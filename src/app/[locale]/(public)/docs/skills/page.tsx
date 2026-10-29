@@ -223,11 +223,11 @@ const CONTENT = {
       claudeAiNote:
         'You still connect Antwork as a connector. The ZIP is rebuilt from the GitHub repo on every change, so this link always serves the current version. On claude.ai the audit runs its five dimensions one after another instead of in parallel.',
       code: `/plugin marketplace add polynode-co/antwork
-/plugin install antwork-skills@antwork`,
+/plugin install antwork@antwork`,
       codexBody:
         'Codex reads the same plugin marketplace, so the first two commands add the skills and the Antwork MCP server, and the third signs you in.',
       codexCode: `codex plugin marketplace add polynode-co/antwork
-codex plugin add antwork-skills@antwork
+codex plugin add antwork@antwork
 codex mcp login antwork`,
       skillsCliTitle: 'Any agent, with the skills CLI',
       skillsCliBody:
@@ -333,11 +333,11 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
       claudeAiNote:
         'Antwork se sigue conectando como conector. El ZIP se regenera desde el repositorio de GitHub con cada cambio, así que este enlace sirve siempre la versión actual. En claude.ai la auditoría recorre sus cinco dimensiones una tras otra en lugar de en paralelo.',
       code: `/plugin marketplace add polynode-co/antwork
-/plugin install antwork-skills@antwork`,
+/plugin install antwork@antwork`,
       codexBody:
         'Codex lee el mismo marketplace de plugins, así que los dos primeros comandos añaden las skills y el servidor MCP de Antwork, y el tercero inicia la sesión.',
       codexCode: `codex plugin marketplace add polynode-co/antwork
-codex plugin add antwork-skills@antwork
+codex plugin add antwork@antwork
 codex mcp login antwork`,
       skillsCliTitle: 'Cualquier agente, con la CLI de skills',
       skillsCliBody:

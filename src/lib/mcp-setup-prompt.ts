@@ -24,7 +24,7 @@ import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL } from './mcp-install'
 
 /** The Claude Code plugin marketplace, as `/docs/skills` publishes it. */
 export const ANTWORK_PLUGIN_MARKETPLACE = 'polynode-co/antwork'
-export const ANTWORK_PLUGIN_ID = 'antwork-skills@antwork'
+export const ANTWORK_PLUGIN_ID = 'antwork@antwork'
 
 /**
  * The same skills packaged as one claude.ai upload. A rolling release asset in
