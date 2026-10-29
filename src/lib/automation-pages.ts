@@ -277,6 +277,18 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok-bot', platform: 'discord' },
   { client: 'grok-bot', platform: 'mastodon' },
   { client: 'grok-bot', platform: 'telegram' },
+  { client: 'claude-duet', platform: 'linkedin' },
+  { client: 'claude-duet', platform: 'x' },
+  { client: 'claude-duet', platform: 'instagram' },
+  { client: 'claude-duet', platform: 'threads' },
+  { client: 'claude-duet', platform: 'tiktok' },
+  { client: 'claude-duet', platform: 'youtube' },
+  { client: 'claude-duet', platform: 'facebook' },
+  { client: 'claude-duet', platform: 'pinterest' },
+  { client: 'claude-duet', platform: 'bluesky' },
+  { client: 'claude-duet', platform: 'discord' },
+  { client: 'claude-duet', platform: 'mastodon' },
+  { client: 'claude-duet', platform: 'telegram' },
   { client: 'n8n', platform: 'linkedin' },
   { client: 'n8n', platform: 'x' },
   { client: 'n8n', platform: 'instagram' },
@@ -1365,6 +1377,89 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, y programar o publicar es un paso aparte y explícito que tú pides.',
         },
       ],
+    },
+  },
+  // Claude Duet, Anthropic's proactive agent (research preview 2026-10-21:
+  // waitlist, US Pro and Max, web and iOS, Claude Opus 5.5). It carries over
+  // the memory, skills and connected apps of the Claude account and runs in
+  // Anthropic's cloud (MacRumors, Computerworld, Pulse2, 2026-10-21). So the
+  // setup is claude.ai's custom connector, and nothing here claims Duet does
+  // more with it than use it: Anthropic has published no Duet connector notes
+  // and we have not run it end to end in Duet.
+  'claude-duet': {
+    en: {
+      lede: 'Claude Duet uses the connectors on your Claude account, so you add Antwork once at claude.ai as a custom connector, approve it on Antwork\'s own page, and Duet can draft, schedule and publish your posts. There is no API key to generate, copy, or paste.',
+      prerequisite: 'Duet is a research preview for Claude Pro and Max in the US, with access from a waitlist.',
+      steps: [
+        {
+          title: 'Add Antwork to Claude',
+          body: `At claude.ai, open Customize, then Connectors, then Add, then Add custom connector. Name it Antwork and paste ${ANTWORK_MCP_URL}.`,
+        },
+        {
+          title: 'Sign in to Antwork',
+          body: 'Claude opens Antwork\'s consent page. Sign in and approve. Duet takes the connectors of the Claude account it runs on, so there is no second setup inside Duet.',
+        },
+        {
+          title: 'Give Duet the routine',
+          body: 'Ask Duet to check how yesterday\'s posts did and draft today\'s for your accounts. Drafts wait in Antwork until you approve publishing or scheduling them.',
+        },
+      ],
+      faq: [
+        {
+          question: 'What is Claude Duet?',
+          answer: 'Anthropic\'s proactive agent, launched on October 21, 2026. It briefs you each morning, keeps watching your connected apps during the day, and prepares next steps for you to approve. It runs on Claude Opus 5.5 in Anthropic\'s cloud.',
+        },
+        {
+          question: 'Do I set Antwork up inside Duet?',
+          answer: 'No. Duet carries over the connected apps of your Claude account, so the custom connector you add at claude.ai is the one it uses. The same connection also works in a normal Claude chat.',
+        },
+        {
+          question: 'Who can use Duet?',
+          answer: 'For now, Claude Pro and Max subscribers in the US who have come off the waitlist. Team and Enterprise plans are not part of the preview. Antwork itself works on every Claude plan, Free included.',
+        },
+        {
+          question: 'Will Duet post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, scheduling or publishing is a separate step you ask for, and Duet asks for approval before acting for you.',
+        },
+      ],
+      seeAlso: { before: 'Just chatting with Claude, not running Duet? ', label: 'Claude', client: 'claude-desktop', after: ' uses the same connector.' },
+    },
+    es: {
+      lede: 'Claude Duet usa los conectores de tu cuenta de Claude, así que añades Antwork una vez en claude.ai como conector personalizado, lo apruebas en la propia página de Antwork y Duet puede redactar, programar y publicar tus publicaciones. No hay ninguna clave de API que generar, copiar ni pegar.',
+      prerequisite: 'Duet es una versión preliminar para Claude Pro y Max en Estados Unidos, con acceso por lista de espera.',
+      steps: [
+        {
+          title: 'Añade Antwork a Claude',
+          body: `En claude.ai, abre Customize, luego Connectors, luego Add y Add custom connector. Llámalo Antwork y pega ${ANTWORK_MCP_URL}.`,
+        },
+        {
+          title: 'Inicia sesión en Antwork',
+          body: 'Claude abre la página de consentimiento de Antwork. Inicia sesión y aprueba. Duet toma los conectores de la cuenta de Claude en la que funciona, así que no hay una segunda configuración dentro de Duet.',
+        },
+        {
+          title: 'Dale la rutina a Duet',
+          body: 'Pídele a Duet que revise cómo fueron las publicaciones de ayer y redacte las de hoy para tus cuentas. Los borradores esperan en Antwork hasta que apruebas publicarlos o programarlos.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Qué es Claude Duet?',
+          answer: 'El agente proactivo de Anthropic, lanzado el 21 de octubre de 2026. Te prepara un resumen cada mañana, vigila tus apps conectadas durante el día y prepara los siguientes pasos para que los apruebes. Funciona con Claude Opus 5.5 en la nube de Anthropic.',
+        },
+        {
+          question: '¿Configuro Antwork dentro de Duet?',
+          answer: 'No. Duet hereda las apps conectadas de tu cuenta de Claude, así que el conector personalizado que añades en claude.ai es el que usa. La misma conexión funciona también en un chat normal de Claude.',
+        },
+        {
+          question: '¿Quién puede usar Duet?',
+          answer: 'Por ahora, los suscriptores de Claude Pro y Max en Estados Unidos que han salido de la lista de espera. Los planes Team y Enterprise no forman parte de la versión preliminar. Antwork funciona en todos los planes de Claude, incluido el gratuito.',
+        },
+        {
+          question: '¿Publicará Duet algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, programar o publicar es un paso aparte que tú pides, y Duet pide tu aprobación antes de actuar por ti.',
+        },
+      ],
+      seeAlso: { before: '¿Solo chateas con Claude, sin Duet? ', label: 'Claude', client: 'claude-desktop', after: ' usa el mismo conector.' },
     },
   },
   // Grok Bot, xAI's cloud agent (beta 2026-08-11, with Cursor). Run end to end

@@ -81,7 +81,10 @@ describe('phoneBarFor', () => {
 
   it('sends every other client to the setup band, never a desktop-only install link', () => {
     for (const client of MCP_CLIENTS.map((c) => c.id).filter((id) => id !== 'claude-desktop' && id !== 'chatgpt')) {
-      for (const page of ['hub', 'leaf'] as const) {
+      // Claude Duet sets up through claude.ai's dialog like Claude, but has a
+      // hub only, so its leaf case never renders.
+      const pages = client === 'claude-duet' ? (['hub'] as const) : (['hub', 'leaf'] as const)
+      for (const page of pages) {
         expect(phoneBarFor(client, page)).toEqual({ kind: 'link', href: '#connect' })
       }
     }

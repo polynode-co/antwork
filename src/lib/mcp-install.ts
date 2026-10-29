@@ -31,6 +31,7 @@ export type McpClientId =
   | 'grok'
   | 'muse'
   | 'grok-bot'
+  | 'claude-duet'
   | 'n8n'
   | 'make'
   | 'perplexity'
@@ -337,6 +338,39 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     // postiz.com/blog/meta-muse-ai-connectors-schedule-social-media-posts.
     // No web URL to open, so the URL is copied. US and Canada only so far.
     install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.muse.description' },
+    attachInstallAfterStep: 1,
+    // Not yet run end to end by us, so it gets its /automate page but no
+    // install card until someone has connected through it.
+    hideFromInstallGrid: true,
+  },
+  {
+    id: 'claude-duet',
+    sourceKind: 'agent',
+    name: 'Claude Duet',
+    // Duet is Anthropic's agent inside Claude and has no mark of its own in
+    // our assets, so it wears Claude's.
+    logo: '/claude-logo.png',
+    stepKeys: [
+      'aiNative.mcpInstall.claudeDuet.step1',
+      'aiNative.mcpInstall.claudeDuet.step2',
+      'aiNative.mcpInstall.claudeDuet.step3',
+    ],
+    // Anthropic's agent (research preview 2026-10-21, US Pro and Max, web and
+    // iOS). It takes the connected apps of the Claude account it runs on
+    // (MacRumors, Computerworld, 2026-10-21), so Antwork is added the way it
+    // is for claude.ai, as a custom connector, and Duet picks it up. Anthropic
+    // has published no Duet-specific connector notes, and we have not run it
+    // end to end in Duet.
+    install: {
+      kind: 'deeplink-copy',
+      deeplinkUrl: CLAUDE_AI_ADD_CONNECTOR_URL,
+      labelKey: 'aiNative.mcpInstall.claudeDesktop.buttonLabel',
+      clipboardValue: ANTWORK_MCP_URL,
+      fields: [
+        { value: ANTWORK_MCP_NAME, labelKey: 'aiNative.mcpInstall.claudeDesktop.nameLabel' },
+        { value: ANTWORK_MCP_URL, labelKey: 'aiNative.mcpInstall.claudeDesktop.urlLabel' },
+      ],
+    },
     attachInstallAfterStep: 1,
     // Not yet run end to end by us, so it gets its /automate page but no
     // install card until someone has connected through it.
