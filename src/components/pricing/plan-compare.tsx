@@ -142,13 +142,18 @@ function CompareLine({ row, featured, band }: { row: CompareRow; featured: CardP
   const hint = t(`rows.${row.key}.hint`);
   const accounts = row.key === 'accounts';
   const line = band ? 'border-[#EDE8DF]' : 'border-rule';
+  // Hover: the row warms a shade so the eye can follow it across, and the cell
+  // under the pointer one shade more. Barely there on purpose.
+  const rowHover = band ? 'group-hover:bg-[#F1EDE5]' : 'group-hover:bg-[#FBF9F5]';
   return (
-    <div className={cn(GRID, band ? 'border-t' : 'border-b', line)}>
+    <div className={cn('group', GRID, band ? 'border-t' : 'border-b', line)}>
       <div
         className={cn(
           'flex items-center px-4 md:px-6',
           accounts ? 'min-h-16' : 'min-h-[46px]',
           band ? 'bg-band' : 'bg-white',
+          'transition-colors duration-150',
+          rowHover,
           STICKY_LABEL
         )}
       >
@@ -166,9 +171,11 @@ function CompareLine({ row, featured, band }: { row: CompareRow; featured: CardP
         <div
           key={plan}
           className={cn(
-            'flex items-center border-l px-3 py-2 md:px-[18px]',
+            'flex items-center border-l px-3 py-2 transition-colors duration-150 md:px-[18px]',
             line,
-            plan === featured && 'bg-flame-tint'
+            plan === featured
+              ? 'bg-flame-tint'
+              : cn(rowHover, band ? 'hover:!bg-[#ECE7DE]' : 'hover:!bg-[#F6F3EE]')
           )}
         >
           {accounts ? <AccountsValue cell={row.cells[plan]} /> : <CellValue cell={row.cells[plan]} accent={plan === featured} />}
