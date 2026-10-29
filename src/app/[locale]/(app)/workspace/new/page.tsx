@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent'
 import { NETWORKS_PARAM, SETUP_PARAM, firstAccountPath, parseNetworks, parseSetupClient } from '@/lib/connections/first-account-setup'
+import { provisionFirstWorkspaceOnce } from '@/lib/provision-first-workspace'
 
 /**
  * Provisions a workspace and drops the user into it.
@@ -36,10 +37,12 @@ import { NETWORKS_PARAM, SETUP_PARAM, firstAccountPath, parseNetworks, parseSetu
  *
  * The guard below is also what makes a double mount harmless. Re-entry was
  * defended by a `useRef`, and a remount re-creates one — React's development
- * double-mount alone was enough to create the workspace twice. The remaining
- * path sends `provision: true`, which the API answers idempotently by returning
- * the workspace the account already owns, so a second call can no longer make a
- * second workspace however many times the effect runs.
+ * double-mount alone was enough to create the workspace twice. The request now
+ * goes through `provisionFirstWorkspaceOnce`, which keeps one per account
+ * across remounts and, under a Web Lock, across tabs; and it sends
+ * `provision: true`, which the API answers idempotently inside a transaction
+ * (`lib/workspace-provisioning.ts`), so even two requests that do get through
+ * make one workspace.
  */
 export default function NewWorkspacePage() {
   const t = useTranslations('onboarding.workspaceSetup')
@@ -76,31 +79,42 @@ export default function NewWorkspacePage() {
         // Server-side rather than a client Firestore write, so that both entry
         // paths land on one implementation and the first-workspace case can be
         // made idempotent against the MCP side creating it first.
-        const createToken = await user.getIdToken()
-        const createRes = await fetch('/api/workspaces', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${createToken}`,
-          },
-          // No name: `provision: true` takes the default from
-          // `lib/workspace-provisioning.ts`, which is also what the agent
-          // service gets when it provisions from the OAuth token exchange.
-          body: JSON.stringify({ provision: true }),
+        //
+        // Through `provisionFirstWorkspaceOnce`: a remount (the ref above does
+        // not survive one) or a second tab that picked up the same sign-in
+        // waits for this request and reuses its answer instead of sending its
+        // own. The second tab of an email-link signup did exactly that on
+        // 2026-10-29 and got a second workspace.
+        const outcome = await provisionFirstWorkspaceOnce(user.uid, async () => {
+          const createToken = await user.getIdToken()
+          const createRes = await fetch('/api/workspaces', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${createToken}`,
+            },
+            // No name: `provision: true` takes the default from
+            // `lib/workspace-provisioning.ts`, which is also what the agent
+            // service gets when it provisions from the OAuth token exchange.
+            body: JSON.stringify({ provision: true }),
+          })
+          // error-reporting: log-only — a failure is decided on below; this
+          // only decides whether we can name a reason in it.
+          const body = await createRes.json().catch(() => ({}))
+          return createRes.ok && typeof body.workspaceId === 'string'
+            ? { ok: true as const, workspaceId: body.workspaceId }
+            : { ok: false as const, status: createRes.status, error: body.error, code: body.code }
         })
 
-        if (!createRes.ok) {
-          // error-reporting: log-only — the throw below carries the failure;
-          // this only decides whether we can name a reason in it.
-          const failure = await createRes.json().catch(() => ({}))
+        if (!outcome.ok) {
           // Held for review by the signup gate: expected, recorded server-side.
-          if (failure.code === 'SIGNUP_HELD') {
+          if (outcome.code === 'SIGNUP_HELD') {
             setHeld(true)
             return
           }
-          throw new Error(failure.error || 'Failed to create workspace')
+          throw new Error(outcome.error || 'Failed to create workspace')
         }
-        const { workspaceId } = await createRes.json()
+        const { workspaceId } = outcome
 
         if (needsFreePlan) {
           try {

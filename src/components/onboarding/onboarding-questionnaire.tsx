@@ -13,7 +13,9 @@ import {
   FOUND_VIA,
   FOUND_VIA_OTHER_MAX,
   ONBOARDING_AI_CLIENT_KEY,
+  ONBOARDING_DONE_EVENT,
   OPTION_LOGOS,
+  rememberOnboardingDone,
   type ActiveSocial,
   type AiTool,
   type FoundVia,
@@ -115,6 +117,16 @@ export function OnboardingQuestionnaire() {
           }),
         })
         if (!res.ok) throw new Error(`onboarding ${res.status}`)
+        // Done as far as this browser is concerned, now, in every tab: the
+        // profile refresh below is a round trip, and a tab that loaded its
+        // profile before this submit would otherwise ask all three again.
+        try {
+          rememberOnboardingDone(user.uid, window.localStorage)
+          window.dispatchEvent(new Event(ONBOARDING_DONE_EVENT))
+        } catch {
+          // error-reporting: log-only — storage blocked; the refresh below
+          // still hides the questionnaire, as it did before.
+        }
         // Hand the first AI they named to Connections, which opens its install
         // steps.
         const client = aiTools.map((a) => AI_TOOL_CLIENT[a]).find(Boolean)
