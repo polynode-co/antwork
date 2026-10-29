@@ -136,24 +136,36 @@ export function PlanCompare({ interval }: { interval: Interval }) {
   );
 }
 
+/**
+ * The footer's cell hover, in ink for a light table: a faint tint, a hairline
+ * inset outline and a small square in the bottom-right corner. One cell at a
+ * time, never the row.
+ */
+const CELL_HOVER =
+  'group/cell relative transition-[background-color,box-shadow] duration-150 hover:bg-ink/[0.015] hover:shadow-[inset_0_0_0_1px_rgba(26,26,26,0.18)]';
+
+function CellCorner() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute -right-[2px] -bottom-[2px] z-10 h-1 w-1 bg-ink/40 opacity-0 transition-opacity duration-150 group-hover/cell:opacity-100"
+    />
+  );
+}
+
 function CompareLine({ row, featured, band }: { row: CompareRow; featured: CardPlan | null; band: boolean }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const label = t(`rows.${row.key}.label`, { count: NETWORK_COUNT });
   const hint = t(`rows.${row.key}.hint`);
   const accounts = row.key === 'accounts';
   const line = band ? 'border-[#EDE8DF]' : 'border-rule';
-  // Hover: the row warms a shade so the eye can follow it across, and the cell
-  // under the pointer one shade more. Barely there on purpose.
-  const rowHover = band ? 'group-hover:bg-[#F1EDE5]' : 'group-hover:bg-[#FBF9F5]';
   return (
-    <div className={cn('group', GRID, band ? 'border-t' : 'border-b', line)}>
+    <div className={cn(GRID, band ? 'border-t' : 'border-b', line)}>
       <div
         className={cn(
           'flex items-center px-4 md:px-6',
           accounts ? 'min-h-16' : 'min-h-[46px]',
           band ? 'bg-band' : 'bg-white',
-          'transition-colors duration-150',
-          rowHover,
           STICKY_LABEL
         )}
       >
@@ -171,14 +183,14 @@ function CompareLine({ row, featured, band }: { row: CompareRow; featured: CardP
         <div
           key={plan}
           className={cn(
-            'flex items-center border-l px-3 py-2 transition-colors duration-150 md:px-[18px]',
+            'flex items-center border-l px-3 py-2 md:px-[18px]',
+            CELL_HOVER,
             line,
-            plan === featured
-              ? 'bg-flame-tint'
-              : cn(rowHover, band ? 'hover:!bg-[#ECE7DE]' : 'hover:!bg-[#F6F3EE]')
+            plan === featured && 'bg-flame-tint'
           )}
         >
           {accounts ? <AccountsValue cell={row.cells[plan]} /> : <CellValue cell={row.cells[plan]} accent={plan === featured} />}
+          <CellCorner />
         </div>
       ))}
     </div>
