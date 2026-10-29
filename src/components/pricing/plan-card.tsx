@@ -174,23 +174,29 @@ export function IntervalToggle({
   save: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex border-[1.5px] border-ink bg-white p-[3px]">
-      {(['month', 'year'] as const).map((option) => (
-        <button
-          key={option}
-          type="button"
-          role="radio"
-          aria-checked={value === option}
-          onClick={() => onChange(option)}
-          className={cn(
-            'inline-flex items-center gap-2 px-4 py-[7px] font-sans text-[14px] transition-colors',
-            value === option ? 'bg-ink text-paper' : 'text-ink hover:bg-band'
-          )}
-        >
-          {option === 'month' ? monthly : yearly}
-          {option === 'year' && <span className="font-mono text-[12px] font-semibold text-flame">{save}</span>}
-        </button>
-      ))}
+    // Two plain words; the active one is ink over a short flame underline, the
+    // other grey. Used on /pricing, /billing and the landing.
+    <div role="radiogroup" aria-label={label} className="inline-flex items-end gap-6">
+      {(['month', 'year'] as const).map((option) => {
+        const active = value === option;
+        return (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(option)}
+            className={cn(
+              'group inline-flex items-baseline gap-1.5 border-b-2 pb-1 font-sans text-[15px] transition-colors',
+              'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40 focus-visible:ring-offset-2',
+              active ? 'border-flame text-ink' : 'border-transparent text-[#8C857D] hover:text-ink'
+            )}
+          >
+            {option === 'month' ? monthly : yearly}
+            {option === 'year' && <span className="font-mono text-[11px] font-semibold text-flame">{save}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }
