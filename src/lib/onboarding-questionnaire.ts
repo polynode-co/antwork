@@ -81,6 +81,61 @@ export function aiToolForClient(clientId: McpClientId | undefined): AiTool | nul
 export const ONBOARDING_AI_CLIENT_KEY = 'antwork:onboarding-ai-client'
 
 /**
+ * The browser's own record that this account finished the questionnaire, so
+ * it is never put up a second time while the profile still says otherwise.
+ *
+ * The profile's `onboardingCompletedAt` is the truth, but each tab holds its
+ * own copy, read once at sign-in. On 2026-10-29 a dev email-link signup had
+ * two tabs (the one that asked for the link, the one the link opened), each
+ * on its own Connections, and answered the questionnaire in both: the second
+ * tab's profile predated the first tab's submit. The same gap opens inside a
+ * tab between a submit and the profile refresh that follows it. So a submit
+ * also writes here: localStorage, because it is shared by every tab and
+ * raises a `storage` event in the others, and keyed by account, because two
+ * people can share a browser.
+ */
+export const onboardingDoneKey = (userId: string) => `antwork:onboarding-done:${userId}`
+
+/** Same-tab twin of the `storage` event, which only fires in other tabs. */
+export const ONBOARDING_DONE_EVENT = 'antwork:onboarding-done'
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
+
+export function rememberOnboardingDone(userId: string, storage: StorageLike): void {
+  try {
+    storage.setItem(onboardingDoneKey(userId), '1')
+  } catch {
+    // error-reporting: log-only — storage blocked; the profile refresh that
+    // follows the submit still hides the questionnaire, as it did before.
+  }
+}
+
+export function onboardingDoneLocally(userId: string | null | undefined, storage: StorageLike | null): boolean {
+  if (!userId || !storage) return false
+  try {
+    return storage.getItem(onboardingDoneKey(userId)) === '1'
+  } catch {
+    // error-reporting: log-only — storage blocked reads as "not recorded here",
+    // which leaves the profile to decide.
+    return false
+  }
+}
+
+/**
+ * Whether Connections puts the questionnaire up: a loaded profile without the
+ * stamp, not mid finish flow (see the page), and not once this browser has
+ * seen the account finish it.
+ */
+export function needsOnboardingQuestionnaire(input: {
+  profileLoaded: boolean
+  completedAt: unknown
+  inFinishFlow: boolean
+  doneLocally: boolean
+}): boolean {
+  return input.profileLoaded && !input.completedAt && !input.inFinishFlow && !input.doneLocally
+}
+
+/**
  * Social networks the user is active on. Several. Seven and "other". The
  * "other" text is also where demand for platforms we do not publish to yet
  * shows up.

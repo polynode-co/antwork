@@ -11,6 +11,8 @@ import { useConnectedClientsPolling } from '@/components/onboarding/install-pane
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PageShell, PageHeader } from '@/components/ui/app-page'
 import { OnboardingQuestionnaire } from '@/components/onboarding/onboarding-questionnaire'
+import { useOnboardingDone } from '@/hooks/use-onboarding-done'
+import { needsOnboardingQuestionnaire } from '@/lib/onboarding-questionnaire'
 import { ClaudeSkillStrip } from '@/components/connections/claude-skill-strip'
 import { SetupCompletePrompt } from '@/components/onboarding/setup-complete-prompt'
 import {
@@ -56,7 +58,8 @@ export default function ConnectionsPage() {
   const params = useParams()
   const workspaceId = params.workspaceId as string
   const { currentWorkspace, loading, scheduledPosts } = useWorkspace()
-  const { userProfile } = useAuth()
+  const { user, userProfile } = useAuth()
+  const onboardingDoneHere = useOnboardingDone(user?.uid)
   const { socialAccounts, allAccounts } = useSocialAccounts()
   const t = useTranslations('connections')
   const router = useRouter()
@@ -323,8 +326,17 @@ export default function ConnectionsPage() {
   // (LinkedIn, Facebook, YouTube) comes back here to choose its account, and
   // the questionnaire in front of it would stall the step. It is asked on the
   // next visit instead.
-  const needsQuestionnaire =
-    Boolean(userProfile) && !userProfile?.onboardingCompletedAt && !inFinishFlow
+  //
+  // Nor once this browser has seen the account finish it, in this tab or
+  // another (`useOnboardingDone`): the profile in hand can predate that
+  // submit, and a second tab, or a second workspace reached before the refresh
+  // lands, would otherwise ask all three questions again.
+  const needsQuestionnaire = needsOnboardingQuestionnaire({
+    profileLoaded: Boolean(userProfile),
+    completedAt: userProfile?.onboardingCompletedAt,
+    inFinishFlow,
+    doneLocally: onboardingDoneHere,
+  })
 
   if (loading || !currentWorkspace) {
     return (

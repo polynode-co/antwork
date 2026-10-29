@@ -89,20 +89,13 @@ export async function createWorkspaceForUser(
   const website = input.website?.trim() ? normalizeWebsite(input.website.trim()) : undefined;
 
   if (input.provision === true) {
-    // Any workspace they belong to, not only one they own: someone who joined
-    // through an invite already has a workspace, and making them a second,
-    // empty one of their own sends them somewhere other than where they were
-    // invited. Filtered in memory: a person has a handful of workspaces, and
-    // `members` + `isActive` would need a composite index.
-    const existing = await adminDb
-      .collection('workspaces')
-      .where('members', 'array-contains', userId)
-      .get();
-    const doc = existing.docs.find((d) => d.get('isActive') !== false);
-
-    if (doc) {
-      return { workspaceId: doc.id, name: doc.get('name') ?? name, adopted: true };
-    }
+    // The cheap answer for the common case: they already have one. Not the
+    // guarantee, which is the transaction at the bottom.
+    const adopted = joinedWorkspace(
+      await adminDb.collection('workspaces').where('members', 'array-contains', userId).get(),
+      name
+    );
+    if (adopted) return adopted;
   }
 
   const { workspaceLimit } = await ownerTeamLimits(userId);
@@ -116,7 +109,7 @@ export async function createWorkspaceForUser(
   if (gate.held) throw new SignupHeldError(gate.reason);
 
   const now = Timestamp.now();
-  const workspaceRef = await adminDb.collection('workspaces').add({
+  const data = {
     name,
     ...(website ? { website } : {}),
     ownerId: userId,
@@ -133,7 +126,61 @@ export async function createWorkspaceForUser(
       socialMediaConnections: { x: false, linkedin: false, facebook: false, threads: false },
       ...(input.settings && typeof input.settings === 'object' ? input.settings : {}),
     },
-  });
+  };
 
-  return { workspaceId: workspaceRef.id, name };
+  if (input.provision !== true) {
+    const workspaceRef = await adminDb.collection('workspaces').add(data);
+    return { workspaceId: workspaceRef.id, name };
+  }
+
+  // The check above and the write here are two steps, and two provisioning
+  // calls for one account can both pass the check before either writes. That
+  // is not hypothetical: on 2026-10-29 a dev email-link signup got two "My
+  // brand" workspaces 120 ms apart, because the tab that asked for the link and
+  // the tab the link opened both picked up the sign-in, both found no
+  // workspace, and both landed on /workspace/new. The OAuth token exchange
+  // races the browser the same way.
+  //
+  // So the decision and the write happen in one transaction that reads and
+  // writes the account's row in `PROVISION_LOCKS`. Two of them touching the
+  // same row cannot both commit: the loser is retried, and on the retry the
+  // query sees the winner's workspace and returns it. The row is only a lock;
+  // its contents are a note for whoever reads it, and a later provision (all
+  // workspaces deleted) simply overwrites it.
+  const lockRef = adminDb.collection(PROVISION_LOCKS).doc(userId);
+  return adminDb.runTransaction(async (tx) => {
+    await tx.get(lockRef);
+    const adopted = joinedWorkspace(
+      await tx.get(adminDb.collection('workspaces').where('members', 'array-contains', userId)),
+      name
+    );
+    if (adopted) return adopted;
+
+    const workspaceRef = adminDb.collection('workspaces').doc();
+    tx.create(workspaceRef, data);
+    tx.set(lockRef, { workspaceId: workspaceRef.id, provisionedAt: now });
+    return { workspaceId: workspaceRef.id, name };
+  });
+}
+
+/**
+ * One row per account, written by the provision path only, so that two
+ * provisioning calls for one account serialise (see the transaction above).
+ */
+export const PROVISION_LOCKS = 'workspace_provisioning';
+
+/**
+ * Any workspace they belong to, not only one they own: someone who joined
+ * through an invite already has a workspace, and making them a second, empty
+ * one of their own sends them somewhere other than where they were invited.
+ * Filtered in memory: a person has a handful of workspaces, and `members` +
+ * `isActive` would need a composite index.
+ */
+function joinedWorkspace(
+  snapshot: { docs: Array<{ id: string; get: (field: string) => unknown }> },
+  fallbackName: string
+): CreateWorkspaceResult | null {
+  const doc = snapshot.docs.find((d) => d.get('isActive') !== false);
+  if (!doc) return null;
+  return { workspaceId: doc.id, name: (doc.get('name') as string | undefined) ?? fallbackName, adopted: true };
 }
