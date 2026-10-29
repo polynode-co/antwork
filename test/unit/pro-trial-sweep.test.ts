@@ -125,3 +125,13 @@ it("says 30 days for a migrated user's trial", async () => {
   await sweepProTrials(NOW)
   expect(events[0].props).toMatchObject({ trial_plan: 'builder', trial_days: 30 })
 })
+
+it('skips a comped user, whom the migration also gave a trial date', async () => {
+  users = [
+    { id: 'comp-ended', data: { proTrialEndsAt: ts(NOW - DAY), accountAllowance: null } },
+    { id: 'comp-ending', data: { proTrialEndsAt: ts(NOW + DAY), accountAllowance: null } },
+  ]
+  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
+  expect(enforced).toEqual([])
+  expect(events).toEqual([])
+})
