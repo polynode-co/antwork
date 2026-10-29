@@ -133,15 +133,17 @@ const resolveSelectionBilling = jest.fn(async () => ({
   url: 'https://checkout.stripe.test/session',
   sessionId: 'cs_test_1',
 }))
+const includedSlotsLeft = jest.fn(async () => 0)
 jest.mock('@/lib/socials/provision-over-allowance', () => ({
   resolveSelectionBilling: (...args: unknown[]) => resolveSelectionBilling(...(args as [])),
+  includedSlotsLeft: (...args: unknown[]) => includedSlotsLeft(...(args as [])),
 }))
 
 import { POST } from '@/app/api/socials/linkedin/select/route'
 
-const post = () =>
+const post = (selectedAccountIds: string[] = ['org-3']) =>
   POST({
-    json: async () => ({ sessionId: 'sess-1', selectedAccountIds: ['org-3'] }),
+    json: async () => ({ sessionId: 'sess-1', selectedAccountIds }),
     headers: new Headers(),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any)
@@ -178,6 +180,10 @@ describe('picker selection past the allowance', () => {
     added = []
     deleted = []
     jest.clearAllMocks()
+    includedSlotsLeft.mockResolvedValue(0)
+    SESSION.accounts = [
+      { id: 'org-3', name: 'Antwork', handle: 'antworkio', type: 'organization' as const },
+    ]
     resolveSelectionBilling.mockResolvedValue({
       outcome: 'checkout',
       url: 'https://checkout.stripe.test/session',
@@ -287,5 +293,50 @@ describe('picker selection past the allowance', () => {
     // Re-stamped, not left alone: an `abandoned` or `released` document
     // reconnected inside the allowance must come back billable.
     expect(update!.fields.billingState).toBe('billable')
+  })
+
+  // A batch connect could open a checkout seconds later, even with zero
+  // accounts live, because every addition was parked the moment the batch
+  // crossed the allowance. The free slots go first now.
+  it('fills the free slots first and parks only the overflow', async () => {
+    accounts = []
+    SESSION.accounts = [
+      { id: 'person-1', name: 'Iker', handle: 'iker', type: 'personal' as unknown as 'organization' },
+      { id: 'org-3', name: 'Antwork', handle: 'antworkio', type: 'organization' as const },
+    ]
+    includedSlotsLeft.mockResolvedValue(1)
+    resolveSelectionBilling.mockResolvedValue({ outcome: 'paywall' } as unknown as {
+      outcome: 'checkout'
+      url: string
+      sessionId: string
+    })
+
+    const res = await post(['person-1', 'org-3'])
+
+    expect(added).toHaveLength(2)
+    expect(added[0].billingState).toBe('billable')
+    expect(added[1].billingState).toBe('pending_payment')
+    expect(added[1].isActive).toBe(false)
+    expect(resolveSelectionBilling).toHaveBeenCalledWith(
+      expect.objectContaining({ pendingAccountIds: ['new-2'], deferCheckout: true })
+    )
+    // To the paywall dialog, not to Stripe.
+    expect(res.status).toBe(402)
+    expect(await res.json()).toEqual(
+      expect.objectContaining({
+        paywallUrl: '/workspace/ws-1/connections?paywall=new-2&platform=linkedin',
+      })
+    )
+  })
+
+  it('opens no checkout when the free slots cover the whole selection', async () => {
+    accounts = []
+    includedSlotsLeft.mockResolvedValue(2)
+
+    const res = await post()
+
+    expect(res.status).toBe(200)
+    expect(added[0].billingState).toBe('billable')
+    expect(resolveSelectionBilling).not.toHaveBeenCalled()
   })
 })

@@ -1303,6 +1303,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           if (!open) setPaywall(null);
         }}
         pending={pendingAccounts.find((a) => a.id === paywall?.id) ?? null}
+        waiting={pendingAccounts.length}
         platform={paywall?.platform ?? ''}
         allowance={allowance ?? 0}
         price={ACCOUNT_PRICE_USD}

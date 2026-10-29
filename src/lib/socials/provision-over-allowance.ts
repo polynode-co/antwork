@@ -23,7 +23,7 @@ import {
   countBillableAccounts,
   countPendingAccounts,
 } from '@/lib/quota-helpers';
-import { billableQuantity } from '@/lib/billing/account-allowance';
+import { billableQuantity, includedRemaining } from '@/lib/billing/account-allowance';
 import { getAccountAllowance } from '@/lib/billing/account-allowance-server';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -393,8 +393,37 @@ export class AccountCheckoutNeeded extends Error {
  */
 export type SelectionBillingOutcome =
   | { outcome: 'checkout'; url: string; sessionId: string }
+  /** No card on file and `deferCheckout` was set: the caller sends the user to `PaywallDialog`. */
+  | { outcome: 'paywall' }
   | { outcome: 'activated'; quantity: number | null }
   | { outcome: 'failed' };
+
+/**
+ * How many more accounts the user's allowance still covers.
+ *
+ * A batch connect (Facebook Pages, a LinkedIn profile plus its company page,
+ * several YouTube channels) used to park EVERY addition the moment the batch
+ * crossed the allowance, so the free slots it should have filled went unused
+ * and the user got nothing without paying. On 2026-10-28 one user connected
+ * three Pages as their very first accounts and landed on a card form with zero accounts live.
+ * The pickers now fill
+ * these slots first and park only what is left over.
+ *
+ * Zero when the count cannot be read: the safe direction parks the batch, which
+ * is what happened before.
+ */
+export async function includedSlotsLeft(userId: string): Promise<number> {
+  try {
+    const [allowance, billable] = await Promise.all([
+      getAccountAllowance(userId),
+      countBillableAccounts(userId),
+    ]);
+    return includedRemaining(billable, allowance);
+  } catch (error) {
+    await reportServerError(error, 'billing.included_slots_lookup', { distinctId: userId });
+    return 0;
+  }
+}
 
 /**
  * Resolve a picker selection that goes past the included accounts.
@@ -421,6 +450,14 @@ export async function resolveSelectionBilling(input: {
    * abandoned once. Required so the difference cannot be lost by accident.
    */
   trigger: AccountCheckoutTrigger;
+  /**
+   * Stop short of Stripe when there is no card on file and answer `paywall`, so
+   * the caller lands the user on `PaywallDialog` (pay, swap, or later) rather
+   * than a card form straight out of the platform's sign-in. Set by the
+   * connect-time pickers; `resume-checkout` leaves it off, because it IS the
+   * dialog's "add" button.
+   */
+  deferCheckout?: boolean;
 }): Promise<SelectionBillingOutcome> {
   const adminDb = getAdminDb();
 
@@ -509,6 +546,8 @@ export async function resolveSelectionBilling(input: {
       return { outcome: 'activated', quantity: null };
     }
   }
+
+  if (input.deferCheckout) return { outcome: 'paywall' };
 
   const userEmail = (await adminDb.collection('users').doc(input.userId).get()).data()?.email as
     | string
