@@ -48,6 +48,12 @@ export function organizationActor(account: SocialAccount): string {
   return id.startsWith('urn:li:') ? id : `urn:li:organization:${id}`;
 }
 
+/** The object a comment hangs on: `urn:li:comment:(<object>,<id>)` → `<object>`. */
+export function commentThreadUrn(commentUrn: string): string | null {
+  const m = /^urn:li:comment:\((urn:li:[^,]+),[^)]+\)$/.exec(commentUrn);
+  return m ? m[1] : null;
+}
+
 function postUrn(platformPostId: string): string {
   return platformPostId.startsWith('urn:li:') ? platformPostId : `urn:li:share:${platformPostId}`;
 }
@@ -152,9 +158,12 @@ async function replyToComment(
 ): Promise<Comment> {
   const actor = organizationActor(account);
   const urn = postUrn(platformPostId);
-  // A nested reply is created under its parent comment, with `parentComment` set.
+  // A nested reply is created under its parent comment, with `parentComment`
+  // set and `object` the thread the parent belongs to: the URN inside the
+  // comment URN (`urn:li:comment:(urn:li:activity:…,…)`). LinkedIn answers a
+  // share URN there with a 400, because a share's comments live on its activity.
   const target = commentId ?? urn;
-  const body: Record<string, unknown> = { actor, object: urn, message: { text } };
+  const body: Record<string, unknown> = { actor, object: commentId ? commentThreadUrn(commentId) ?? urn : urn, message: { text } };
   if (commentId) body.parentComment = commentId;
 
   const res = await call(account, `${API}/${encodeURIComponent(target)}/comments`, { method: 'POST', body });
