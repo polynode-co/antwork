@@ -28,6 +28,9 @@ What this module adds on top, and why each piece exists:
 * **Analytics arguments are optional.** The SDK marks `context` and
   `llm_model` required on every tool, with no option to turn that off; see
   `OptionalAnalyticsArguments`.
+* **A looping client is counted once an hour.** `$mcp_initialize` and the
+  `*_list` events say "this client loaded the connector"; a repeat inside the
+  hour for the same user and client adds nothing. See `_repeat_handshake`.
 * **Delivery on Cloud Run.** CPU is request-scoped (`cpu_idle = true`), so a
   batch flushed "later" may never go. The middleware awaits `drain` and
   `flush` before the request finishes, the same guarantee `sync_mode` gives
@@ -236,6 +239,34 @@ def _session_id(props: dict, state: dict) -> str | None:
     return "ses_" + hashlib.sha256(key.encode()).hexdigest()[:32]
 
 
+# A client install can reconnect every few seconds for days
+# with nothing calling a tool, flooding the event stream from one person. Per instance and in
+# memory, so
+# a repeat can still land once per Cloud Run instance; that is the right cost
+# for keeping no shared store. Tool calls are never throttled.
+HANDSHAKE_EVENTS = frozenset(
+    {"$mcp_initialize", "$mcp_tools_list", "$mcp_resources_list", "$mcp_prompts_list"}
+)
+_HANDSHAKE_WINDOW_SECONDS = 60 * 60
+_HANDSHAKE_SEEN_MAX = 10_000
+_handshakes_seen: set[str] = set()
+
+
+def _repeat_handshake(name: str, dims: dict) -> bool:
+    """True when this user and client already sent `name` within the hour."""
+    uid = dims.get("user_id")
+    if name not in HANDSHAKE_EVENTS or not uid or _HANDSHAKE_WINDOW_SECONDS <= 0:
+        return False
+    window = int(datetime.now(timezone.utc).timestamp()) // _HANDSHAKE_WINDOW_SECONDS
+    key = f"{uid}|{dims.get('client_id') or ''}|{name}|{window}"
+    if key in _handshakes_seen:
+        return True
+    if len(_handshakes_seen) >= _HANDSHAKE_SEEN_MAX:
+        _handshakes_seen.clear()
+    _handshakes_seen.add(key)
+    return False
+
+
 def _last_tool_person_properties(tool_name: Any, dims: dict) -> dict:
     """Stall detection: "connected an AI months ago, no tool call since"."""
     return {
@@ -254,6 +285,8 @@ def _before_send(event: dict) -> dict | None:
 
     state = CALL_STATE.get() or {}
     dims = state.get("dims") or {}
+    if _repeat_handshake(name, dims):
+        return None
     props = dict(event.get("properties") or {})
 
     # Always the authenticated uid. The SDK caches identity per session, and a
