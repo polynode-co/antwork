@@ -4,7 +4,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
 import { countBillableAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
-import { PAID_PLAN_NAMES, PLANS, hasPaidPro, trialPlanOf } from './entitlements';
+import { PAID_PLAN_NAMES, PLANS, trialPlanOf, trialStatus } from './entitlements';
 import { enforcePlanAccountLimit } from './pro-subscription';
 
 const DAY = 86_400_000;
@@ -43,7 +43,10 @@ function trialFacts(
  *   - once it has ended, the accounts above Free's are paused and
  *     `pro_trial_ended` triggers the "you're on Free now" email.
  * Both carry the trial's plan and length (`trialFacts`), which the emails name.
- * A user who paid is skipped. Latched by `proTrialEndingNotifiedAt` and
+ * A user who paid is skipped, and so is a comp (`accountAllowance: null`):
+ * the migration stamps its 30-day trial on comped users too, and they never
+ * drop to Free, so "your trial ends" and "you're on Free now" would both be
+ * false. Latched by `proTrialEndingNotifiedAt` and
  * `proTrialEndedAt`, so a re-run sends nothing twice.
  */
 export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
@@ -63,7 +66,8 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
   let ended = 0;
   for (const doc of snapshot.docs) {
     const user = doc.data();
-    if (hasPaidPro(user)) continue;
+    // `none` is paying or comped: no trial to end.
+    if (trialStatus(user, nowMs) === 'none') continue;
     const endMs = (user.proTrialEndsAt as Timestamp).toMillis();
     const facts = trialFacts(user, endMs, doc.createTime ? doc.createTime.toMillis() : null);
     try {
