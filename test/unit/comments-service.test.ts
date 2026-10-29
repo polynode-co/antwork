@@ -3,7 +3,11 @@
  * shares, the character limit, and that a network's refusal is a counted
  * product outcome rather than a throw.
  */
-const docs: Record<string, Record<string, Record<string, unknown>>> = { posts: {}, social_accounts: {} }
+const docs: Record<string, Record<string, Record<string, unknown>>> = {
+  posts: {},
+  social_accounts: {},
+  workspaces: { ws1: { ownerId: 'owner1' } },
+}
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
     collection: (name: string) => ({
@@ -27,6 +31,11 @@ jest.mock('@/lib/server-analytics', () => ({
   captureServer: async (_id: string, event: string, props: Record<string, unknown>) => {
     captured.push({ event, props })
   },
+}))
+/** Workspace owners on Free under the plans model: no comments. */
+const freeOwners = new Set<string>()
+jest.mock('@/lib/billing/analytics-access', () => ({
+  ownerHasComments: async (ownerId: string | undefined) => !ownerId || !freeOwners.has(ownerId),
 }))
 const mockMastodon = { listComments: jest.fn(), replyToComment: jest.fn() }
 jest.mock('@/lib/platforms/mastodon/comments', () => ({ get mastodonComments() { return mockMastodon } }))
@@ -57,10 +66,29 @@ beforeEach(() => {
   members.clear()
   members.add('u1:ws1')
   nonSenders.clear()
+  freeOwners.clear()
   captured.length = 0
   mockMastodon.listComments.mockReset()
   mockMastodon.replyToComment.mockReset()
   seed({})
+})
+
+describe('the plan', () => {
+  it('refuses reading and replying when the workspace owner is on Free, before any network call', async () => {
+    freeOwners.add('owner1')
+    const read = await listPostComments(POST_ID, actor)
+    expect(read).toMatchObject({ ok: false, code: 'comments_requires_upgrade', status: 402 })
+    expect(read.ok === false && read.upgradeUrl).toContain('/billing')
+    const reply = await replyToPostComment(POST_ID, 'c1', 'thanks', actor)
+    expect(reply).toMatchObject({ ok: false, code: 'comments_requires_upgrade', status: 402 })
+    expect(mockMastodon.listComments).not.toHaveBeenCalled()
+    expect(mockMastodon.replyToComment).not.toHaveBeenCalled()
+  })
+
+  it('answers post_not_found, not the plan, to someone outside the workspace', async () => {
+    freeOwners.add('owner1')
+    expect(await listPostComments(POST_ID, { actorId: 'stranger' })).toMatchObject({ code: 'post_not_found' })
+  })
 })
 
 describe('listPostComments', () => {

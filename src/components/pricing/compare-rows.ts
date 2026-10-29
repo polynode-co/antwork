@@ -58,9 +58,9 @@ const countOrUnlimited = (n: number | null): CompareCell =>
  * or re-limiting a plan is one edit and the table follows.
  *
  * Grouped: limits first, then what every plan can do, then the Agency rows.
- * Comments and the REST API are on every plan: neither route checks the plan
- * (`lib/comments/service.ts`, `api/user/api-keys`), only the same active
- * subscription the web app needs.
+ * The REST API is on every plan: `api/user/api-keys` checks only the same
+ * active subscription the web app needs. Comments are paid plans only
+ * (`plans.json`, checked in `lib/comments/service.ts`).
  */
 export function compareRows(): CompareRow[] {
   return [
@@ -87,7 +87,7 @@ export function compareRows(): CompareRow[] {
     { key: 'agents', cells: each(() => YES) },
     { key: 'networks', cells: each(() => YES) },
     { key: 'calendar', cells: each(() => YES) },
-    { key: 'comments', cells: each(() => YES) },
+    { key: 'comments', cells: each((plan) => flag(PLANS[plan].comments)) },
     { key: 'api', cells: each(() => YES) },
     { key: 'teammates', cells: each((plan) => (PLANS[plan].teammates ? { kind: 'word', word: 'free' } : NO)) },
     // Agency

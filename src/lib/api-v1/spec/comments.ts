@@ -4,8 +4,9 @@ import type { EndpointSpec } from './types'
 
 const postIdParam = { name: 'postId', in: 'path', required: true, description: 'A published post id.', schema: { type: 'string' } } as const
 
-const REFUSALS = ['post_not_found', 'not_published', 'comments_unsupported', 'reconnect_for_comments', 'account_inactive', 'platform_error'] as const
+const REFUSALS = ['post_not_found', 'comments_requires_upgrade', 'not_published', 'comments_unsupported', 'reconnect_for_comments', 'account_inactive', 'platform_error'] as const
 const REFUSAL_STATUSES = {
+  comments_requires_upgrade: 402,
   not_published: 409,
   comments_unsupported: 409,
   reconnect_for_comments: 409,

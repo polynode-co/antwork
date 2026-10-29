@@ -3718,6 +3718,9 @@
         "reconnectEyebrow": "Vuelve a conectar para ver los comentarios",
         "reconnectBody": "{platform} rechazó el permiso de esta cuenta para leer o responder comentarios. Vuelve a conectarla e inténtalo de nuevo.",
         "reconnectAction": "Volver a conectar",
+        "upgradeEyebrow": "En todos los planes de pago",
+        "upgradeBody": "Lee y responde a los comentarios de tus publicaciones de {platform} desde Antwork, en la web o desde tu IA. Free sigue redactando, programando y publicando.",
+        "upgradeAction": "Ver planes",
         "reasons": {
           "coming_soon": "Los comentarios de {platform} llegan pronto.",
           "no_comments_api": "{platform} no comparte comentarios con apps.",
@@ -10165,6 +10168,7 @@
         "post_already_published": "`409` — la publicación ya está publicada; una edición no llegaría a la publicación en vivo.",
         "post_not_editable": "`409` — solo se puede editar un borrador, una publicación programada, una fallida o una `pending_approval`.",
         "not_published": "`409` — la publicación aún no está publicada, así que no tiene comentarios que leer ni responder.",
+        "comments_requires_upgrade": "`402` — leer y responder comentarios forma parte de todos los planes de pago, y el propietario del espacio de trabajo está en Free.",
         "comments_unsupported": "`409` — esta red, o este tipo de cuenta, no comparte comentarios con apps (TikTok, Pinterest, Discord, Telegram, perfiles personales de LinkedIn), o sus comentarios aún no están en Antwork (Instagram, Facebook, Threads; respuestas en YouTube).",
         "reconnect_for_comments": "`409` — la red rechazó el permiso de la cuenta para leer o responder comentarios. Vuelve a conectar la cuenta en Antwork.",
         "campaign_not_found": "`404` — no existe esa campaña en tu cuenta.",
@@ -11542,6 +11546,7 @@
         "paused": "Algunas de tus cuentas están en pausa porque superan el límite de tu plan. Al mejorar el plan vuelven todas.",
         "trial": "Conserva todo lo que usas en tu prueba.",
         "analytics": "Las analíticas forman parte de todos los planes de pago. En Gratis sigues redactando, programando y publicando.",
+        "comments": "Leer y responder comentarios forma parte de todos los planes de pago. Free sigue redactando, programando y publicando.",
         "all_clients": "Ver todos tus clientes en un solo lugar, con una sola cola de aprobación, es parte del plan Agency.",
         "choose": "Elige el plan que te encaje. Puedes cambiar, o pasar a Gratis, cuando quieras."
       },

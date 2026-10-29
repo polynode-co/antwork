@@ -14,6 +14,7 @@ export type UpgradeReason =
   | 'paused'
   | 'trial'
   | 'analytics'
+  | 'comments'
   /** The all-clients view (`/agency`), an Agency feature. */
   | 'all_clients'
   | 'choose';
@@ -28,6 +29,7 @@ const REASONS: readonly UpgradeReason[] = [
   'paused',
   'trial',
   'analytics',
+  'comments',
   'all_clients',
   'choose',
 ];

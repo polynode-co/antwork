@@ -14,7 +14,7 @@ import { replyToPostComment } from '@/lib/comments/service';
  *
  * Body: { actorId, postId, commentId?, text }
  * 200:  { ok, postId, platform, comment }
- * 4xx:  { error: <code>, message, reason?, scopes? } — `post_not_found`,
+ * 4xx:  { error: <code>, message, reason?, scopes? } — `post_not_found`, 402 `comments_requires_upgrade`,
  *       `not_published`, `comments_unsupported`, `reconnect_for_comments`,
  *       `account_inactive`, `invalid_text`; 502 `platform_error`.
  */
@@ -48,8 +48,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     );
     if (!result.ok) {
       // error-reporting: log-only — the comments engine refused the reply; reply_to_comment returns the code to the model.
-      const { code, message, reason, scopes, status } = result;
-      return NextResponse.json({ error: code, message, ...(reason ? { reason } : {}), ...(scopes ? { scopes } : {}) }, { status });
+      const { code, message, reason, scopes, userMessage, upgradeUrl, status } = result;
+      return NextResponse.json(
+        {
+          error: code,
+          message,
+          ...(reason ? { reason } : {}),
+          ...(scopes ? { scopes } : {}),
+          ...(userMessage ? { userMessage, upgradeUrl } : {}),
+        },
+        { status },
+      );
     }
     return NextResponse.json(result);
   } catch (error) {
