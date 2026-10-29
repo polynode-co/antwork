@@ -85,6 +85,8 @@ export async function GET(request: NextRequest) {
   // pages_manage_posts: Required to post to pages
   // pages_read_engagement: Required to read post reactions, comments, shares, and insights
   // read_insights: Required for post insights (impressions, engaged users).
+  // pages_manage_engagement + pages_read_user_content: comments, asked only
+  // for the accounts meta-comments-scopes.ts allows.
   //
   // business_management is NOT here by default, and that is the point. It is
   // genuinely required for pages owned by a Business portfolio — without it
@@ -97,7 +99,7 @@ export async function GET(request: NextRequest) {
   // connect attempts, no returns. So: ask for the plain page scopes
   // first, and let `no_facebook_pages` escalate to business access for the
   // users who actually need it (see the callback).
-  const scope = facebookConnectScopes({ businessAccess }).join(',');
+  const scope = facebookConnectScopes({ businessAccess, userId }).join(',');
 
   // No `auth_type`. It used to be pinned to `reauthenticate`, which forces a
   // password re-entry on every attempt even for a user already logged into

@@ -7,6 +7,7 @@ import {
   connectedPlatformFromSuccess,
   firstAccountPath,
   markFirstAccountSetup,
+  parseNetworks,
   parseSetupClient,
   readFirstAccountSetup,
 } from '@/lib/connections/first-account-setup'
@@ -74,7 +75,7 @@ describe('first-account setup', () => {
     const home = read('src/app/[locale]/(app)/home/page.tsx')
     expect(home.indexOf('activate-free-plan')).toBeLessThan(home.indexOf('router.replace(firstAccountPath('))
     expect(home).toContain('carry.set(SETUP_PARAM')
-    expect(read('src/app/[locale]/(app)/workspace/new/page.tsx')).toContain('firstAccountPath(setupClient, undefined, undefined, undefined, true)')
+    expect(read('src/app/[locale]/(app)/workspace/new/page.tsx')).toContain('firstAccountPath(setupClient, undefined, undefined, undefined, true, parseNetworks(')
     // The consent page opens the tab through /home, never the step itself.
     const consent = read('src/app/[locale]/(public)/oauth/consent/page.tsx')
     expect(consent).toContain('/home?${SETUP_PARAM}=')
@@ -88,7 +89,7 @@ describe('first-account setup', () => {
     expect(firstAccountPath('Claude')).not.toContain(`${FROM_CONSENT_PARAM}=`)
     const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
     expect(read('src/app/[locale]/(app)/home/page.tsx')).toContain(
-      'firstAccountPath(setupClient, undefined, undefined, undefined, true)'
+      'firstAccountPath(setupClient, undefined, undefined, undefined, true, parseNetworks('
     )
     // "Add another account" reopens the list without the mark, so it is never skipped.
     const step = read('src/app/[locale]/(app)/setup/first-account/page.tsx')
@@ -196,3 +197,18 @@ describe('first-account setup', () => {
   })
 })
 
+describe('networks picked on the consent page', () => {
+  it('keeps real connect platforms, in order, once each', () => {
+    expect(parseNetworks('linkedin,instagram,other,linkedin,nope')).toEqual(['linkedin', 'instagram'])
+    expect(parseNetworks(null)).toEqual([])
+  })
+
+  it('rides on the step path only when there are some', () => {
+    expect(firstAccountPath('Claude', undefined, undefined, undefined, true, ['linkedin', 'x'])).toBe(
+      '/setup/first-account?client=Claude&from=1&networks=linkedin%2Cx'
+    )
+    expect(firstAccountPath('Claude', undefined, undefined, undefined, true, [])).toBe(
+      '/setup/first-account?client=Claude&from=1'
+    )
+  })
+})

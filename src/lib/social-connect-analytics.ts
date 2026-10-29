@@ -241,6 +241,8 @@ export async function captureSocialConnectFailed(args: {
    * than a toast (`facebook_page_guide` for Facebook's no-Pages outcome).
    */
   recoveryShown?: string
+  /** For a refused typed input: what it looked like, never the text (Telegram's `channelInputShape`). */
+  inputShape?: string
 }): Promise<void> {
   if (args.userId) {
     await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed' })
@@ -251,6 +253,7 @@ export async function captureSocialConnectFailed(args: {
       workspace_id: args.workspaceId ?? null,
       reason: args.reason,
       ...(args.recoveryShown ? { recovery_shown: args.recoveryShown } : {}),
+      ...(args.inputShape ? { input_shape: args.inputShape } : {}),
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;

@@ -1,0 +1,319 @@
+/**
+ * Instagram, Facebook and Threads comments: what each adapter asks the Graph
+ * API for and how it maps the answer, the reply payloads (Threads' two steps
+ * included), Meta's permission error as `reconnect_for_comments` with the
+ * scopes, and the per-scope switch (`META_COMMENTS_APPROVED`) that keeps a
+ * scope outside it to the allow-listed accounts.
+ */
+type Doc = Record<string, unknown>
+const store: Record<string, Record<string, Doc>> = {}
+const col = (name: string) => (store[name] ??= {})
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: (name: string) => ({
+      doc: (id: string) => ({
+        get: async () => ({ id, exists: id in col(name), data: () => col(name)[id] }),
+        set: async (data: Doc) => {
+          col(name)[id] = data
+        },
+        update: async (data: Doc) => {
+          col(name)[id] = { ...col(name)[id], ...data }
+        },
+        delete: async () => {
+          delete col(name)[id]
+        },
+      }),
+    }),
+  }),
+  getAdminStorage: () => ({}),
+}))
+jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: async () => true, canInWorkspace: async () => true }))
+const captured: Array<{ event: string; props: Record<string, unknown> }> = []
+jest.mock('@/lib/server-analytics', () => ({
+  captureServer: async (_id: string, event: string, props: Record<string, unknown>) => {
+    captured.push({ event, props })
+  },
+}))
+jest.mock('@/lib/platforms/instagram/token', () => ({ isInstagramTokenExpired: () => false, refreshInstagramToken: jest.fn() }))
+jest.mock('@/lib/platforms/threads/token', () => ({ isThreadsTokenExpired: () => false, refreshThreadsToken: jest.fn() }))
+
+import type { SocialAccount } from '@/types/database'
+import { instagramComments } from '@/lib/platforms/instagram/comments'
+import { facebookComments } from '@/lib/platforms/facebook/comments'
+import { threadsComments } from '@/lib/platforms/threads/comments'
+import { metaErrorKind } from '@/lib/platforms/common/meta-comments'
+import { commentSupportFor } from '@/lib/comments/registry'
+import { listPostComments, replyToPostComment } from '@/lib/comments/service'
+import { isCommentsPlatformError } from '@/lib/comments/types'
+import {
+  FACEBOOK_COMMENTS_SCOPES,
+  INSTAGRAM_COMMENTS_SCOPES,
+  META_COMMENTS_LIVE,
+  THREADS_COMMENTS_SCOPES,
+  metaCommentsRequestedFor,
+} from '@/lib/socials/meta-comments-scopes'
+import { facebookConnectScopes } from '@/lib/socials/facebook-scopes'
+
+const REVIEWER = 'RedactedUid03000000000000000'
+const OUTSIDER = 'someExternalUser'
+
+const fetchMock = jest.fn()
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+const permissionError = (code = 10) =>
+  json({ error: { message: '(#10) Application does not have permission for this action', type: 'OAuthException', code } }, 400)
+
+const acct = (over: Partial<SocialAccount> & Record<string, unknown>) =>
+  ({ id: 'acc1', ownerId: REVIEWER, accessToken: 'tok', isActive: true, accountName: 'me', accountHandle: '@me', ...over }) as unknown as SocialAccount
+
+const ig = acct({ platform: 'instagram', accountId: '178', loginType: 'instagram_business_login' })
+const fb = acct({ platform: 'facebook', accountId: 'page1', accountName: 'Acme Page', accountType: 'page' })
+const th = acct({ platform: 'threads', accountId: 't1' })
+
+async function thrown(promise: Promise<unknown>) {
+  try {
+    await promise
+  } catch (error) {
+    return error
+  }
+  throw new Error('expected a throw')
+}
+
+const calledUrl = (i = 0) => new URL(String(fetchMock.mock.calls[i][0]))
+const calledBody = (i = 0) => new URLSearchParams(String(fetchMock.mock.calls[i][1]?.body))
+
+beforeEach(() => {
+  fetchMock.mockReset()
+  global.fetch = fetchMock as unknown as typeof fetch
+  captured.length = 0
+  for (const k of Object.keys(store)) delete store[k]
+})
+
+describe('Meta Graph errors', () => {
+  it('reads Meta codes, not only the status', () => {
+    const body = (code: number, sub?: number) => JSON.stringify({ error: { message: 'x', code, error_subcode: sub } })
+    expect(metaErrorKind(400, body(190))).toBe('auth')
+    expect(metaErrorKind(400, body(10))).toBe('permission')
+    expect(metaErrorKind(403, body(200))).toBe('permission')
+    expect(metaErrorKind(400, body(4))).toBe('rate_limited')
+    expect(metaErrorKind(400, body(100, 33))).toBe('not_found')
+    expect(metaErrorKind(500, body(2))).toBe('unavailable')
+    expect(metaErrorKind(400, body(100))).toBe('rejected')
+    expect(metaErrorKind(400, 'Missing permission')).toBe('permission')
+    expect(metaErrorKind(502, '<html>')).toBe('unavailable')
+  })
+})
+
+describe('Instagram', () => {
+  it('lists top-level comments with their replies, newest first, replies not answerable', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        data: [
+          { id: 'c1', text: 'love it', username: 'ana', timestamp: '2026-10-27T10:00:00+0000', like_count: 2, replies: { data: [{ id: 'r1', text: 'thanks', username: 'me', timestamp: '2026-10-27T11:00:00+0000' }] } },
+          { id: 'c2', text: 'where?', username: 'bob', timestamp: '2026-10-27T12:00:00+0000' },
+        ],
+        paging: { cursors: { after: 'A1' }, next: 'https://next' },
+      }),
+    )
+    const page = await instagramComments.listComments(ig, 'm1', { limit: 20 })
+    const url = calledUrl()
+    expect(url.origin + url.pathname).toBe('https://graph.instagram.com/v23.0/m1/comments')
+    expect(url.searchParams.get('fields')).toBe('id,text,username,timestamp,like_count,replies{id,text,username,timestamp,like_count}')
+    expect(url.searchParams.get('access_token')).toBe('tok')
+    expect(page.nextCursor).toBe('A1')
+    expect(page.comments.map((c) => c.id)).toEqual(['c2', 'c1'])
+    const [, c1] = page.comments
+    expect(c1).toMatchObject({ parentId: null, canReply: true, likeCount: 2, author: { name: 'ana', handle: '@ana' }, createdAt: '2026-10-27T10:00:00.000Z' })
+    expect(c1.replies?.[0]).toMatchObject({ id: 'r1', parentId: 'c1', canReply: false, isOwn: true })
+  })
+
+  it('replies to a comment on /replies and to the post on /comments', async () => {
+    fetchMock.mockResolvedValueOnce(json({ id: 'new1' })).mockResolvedValueOnce(json({ id: 'new2' }))
+    const reply = await instagramComments.replyToComment!(ig, 'm1', 'c1', 'thank you')
+    expect(calledUrl(0).pathname).toBe('/v23.0/c1/replies')
+    expect(fetchMock.mock.calls[0][1].method).toBe('POST')
+    expect(Object.fromEntries(calledBody(0))).toEqual({ message: 'thank you', access_token: 'tok' })
+    expect(reply).toMatchObject({ id: 'new1', parentId: 'c1', text: 'thank you', isOwn: true })
+    await instagramComments.replyToComment!(ig, 'm1', null, 'hello all')
+    expect(calledUrl(1).pathname).toBe('/v23.0/m1/comments')
+  })
+
+  it('reads the old Facebook Login accounts from graph.facebook.com', async () => {
+    fetchMock.mockResolvedValueOnce(json({ data: [] }))
+    await instagramComments.listComments({ ...ig, loginType: 'facebook_login' } as SocialAccount, 'm1', { limit: 5 })
+    expect(calledUrl().origin).toBe('https://graph.facebook.com')
+  })
+
+  it('a permission error carries the scope a reconnect grants', async () => {
+    fetchMock.mockResolvedValueOnce(permissionError())
+    const error = await thrown(instagramComments.listComments(ig, 'm1', { limit: 5 }))
+    expect(isCommentsPlatformError(error) && error.kind).toBe('permission')
+    expect(isCommentsPlatformError(error) && error.scopes).toEqual(INSTAGRAM_COMMENTS_SCOPES)
+  })
+})
+
+describe('Facebook', () => {
+  it('lists top-level comments with the page token, replies nested', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        data: [
+          {
+            id: 'p_c1', message: 'great', from: { id: 'u9', name: 'Ana' }, created_time: '2026-10-27T10:00:00+0000', like_count: 1,
+            permalink_url: 'https://facebook.com/c1',
+            comments: { data: [{ id: 'p_r1', message: 'thanks', from: { id: 'page1', name: 'Acme Page' }, created_time: '2026-10-27T11:00:00+0000' }] },
+          },
+          { id: 'p_c2', message: 'no name shared', created_time: '2026-10-27T09:00:00+0000' },
+        ],
+      }),
+    )
+    const page = await facebookComments.listComments(fb, 'page1_post1', { limit: 20 })
+    const url = calledUrl()
+    expect(url.pathname).toBe('/v21.0/page1_post1/comments')
+    expect(url.searchParams.get('filter')).toBe('toplevel')
+    expect(url.searchParams.get('fields')).toContain('comments{id,message,from,created_time,like_count')
+    expect(page.nextCursor).toBeNull()
+    expect(page.comments[0]).toMatchObject({ id: 'p_c1', author: { name: 'Ana', handle: null }, canReply: true, url: 'https://facebook.com/c1' })
+    expect(page.comments[0].replies?.[0]).toMatchObject({ id: 'p_r1', parentId: 'p_c1', canReply: false, isOwn: true })
+    expect(page.comments[1].author.name).toBe('')
+  })
+
+  it('replies on the comment, or on the post itself', async () => {
+    fetchMock.mockResolvedValueOnce(json({ id: 'x1' })).mockResolvedValueOnce(json({ id: 'x2' }))
+    const reply = await facebookComments.replyToComment!(fb, 'page1_post1', 'p_c1', 'thanks Ana')
+    expect(calledUrl(0).pathname).toBe('/v21.0/p_c1/comments')
+    expect(Object.fromEntries(calledBody(0))).toEqual({ message: 'thanks Ana', access_token: 'tok' })
+    expect(reply).toMatchObject({ id: 'x1', parentId: 'p_c1', isOwn: true, author: { name: 'Acme Page' } })
+    await facebookComments.replyToComment!(fb, 'page1_post1', null, 'hi')
+    expect(calledUrl(1).pathname).toBe('/v21.0/page1_post1/comments')
+  })
+
+  it('#200 is a missing permission with both page scopes', async () => {
+    fetchMock.mockResolvedValueOnce(permissionError(200))
+    const error = await thrown(facebookComments.listComments(fb, 'page1_post1', { limit: 5 }))
+    expect(isCommentsPlatformError(error) && error.scopes).toEqual(FACEBOOK_COMMENTS_SCOPES)
+  })
+})
+
+describe('Threads', () => {
+  it('flattens the conversation into one nesting level by replied_to', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        data: [
+          { id: 'r3', text: 'deep', username: 'cat', timestamp: '2026-10-27T13:00:00+0000', replied_to: { id: 'r2' }, is_reply: true },
+          { id: 'r2', text: 'yes', username: 'me', timestamp: '2026-10-27T12:00:00+0000', replied_to: { id: 'r1' }, is_reply: true },
+          { id: 'r1', text: 'nice', username: 'ana', timestamp: '2026-10-27T10:00:00+0000', replied_to: { id: 'post1' }, is_reply: true, permalink: 'https://threads.net/p/r1' },
+        ],
+        paging: { cursors: { after: 'C' } },
+      }),
+    )
+    const page = await threadsComments.listComments(th, 'post1', { limit: 20 })
+    const url = calledUrl()
+    expect(url.pathname).toBe('/v1.0/post1/conversation')
+    expect(url.searchParams.get('fields')).toContain('replied_to')
+    expect(page.nextCursor).toBeNull()
+    expect(page.comments).toHaveLength(1)
+    expect(page.comments[0]).toMatchObject({ id: 'r1', parentId: 'post1', url: 'https://threads.net/p/r1' })
+    expect(page.comments[0].replies?.map((r) => [r.id, r.parentId, r.canReply])).toEqual([
+      ['r2', 'r1', true],
+      ['r3', 'r2', true],
+    ])
+    expect(page.comments[0].replies?.[0].isOwn).toBe(true)
+  })
+
+  it('replies in two steps: a TEXT container with reply_to_id, then threads_publish', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ id: 'cont1' }))
+      .mockResolvedValueOnce(json({ status: 'FINISHED' }))
+      .mockResolvedValueOnce(json({ id: 'pub1' }))
+    const reply = await threadsComments.replyToComment!(th, 'post1', 'r1', 'thanks!')
+    expect(calledUrl(0).pathname).toBe('/v1.0/me/threads')
+    expect(Object.fromEntries(calledBody(0))).toEqual({ media_type: 'TEXT', text: 'thanks!', reply_to_id: 'r1', access_token: 'tok' })
+    expect(calledUrl(1).pathname).toBe('/v1.0/cont1')
+    expect(calledUrl(2).pathname).toBe('/v1.0/me/threads_publish')
+    expect(Object.fromEntries(calledBody(2))).toEqual({ creation_id: 'cont1', access_token: 'tok' })
+    expect(reply).toMatchObject({ id: 'pub1', parentId: 'r1', text: 'thanks!', isOwn: true })
+  })
+
+  it('a reply to the post itself answers the post id', async () => {
+    fetchMock.mockResolvedValueOnce(json({ id: 'cont1' })).mockResolvedValueOnce(json({ status: 'FINISHED' })).mockResolvedValueOnce(json({ id: 'pub1' }))
+    await threadsComments.replyToComment!(th, 'post1', null, 'hi')
+    expect(calledBody(0).get('reply_to_id')).toBe('post1')
+  })
+
+  it('a token without the reply scopes is a permission error with both', async () => {
+    fetchMock.mockResolvedValueOnce(permissionError())
+    const error = await thrown(threadsComments.replyToComment!(th, 'post1', 'r1', 'x'))
+    expect(isCommentsPlatformError(error) && error.scopes).toEqual(THREADS_COMMENTS_SCOPES)
+  })
+})
+
+describe('the comments gate (META_COMMENTS_LIVE)', () => {
+  it('is off: the comment scopes are asked only of the listed accounts', () => {
+    expect(META_COMMENTS_LIVE).toBe(false)
+    expect(metaCommentsRequestedFor(REVIEWER)).toBe(true)
+    expect(metaCommentsRequestedFor(OUTSIDER)).toBe(false)
+    expect(facebookConnectScopes({ businessAccess: false, userId: REVIEWER })).toEqual(expect.arrayContaining([...FACEBOOK_COMMENTS_SCOPES]))
+    expect(facebookConnectScopes({ businessAccess: false, userId: OUTSIDER })).not.toContain('pages_manage_engagement')
+  })
+
+  it('tells everyone else "coming soon", never "reconnect"', () => {
+    for (const platform of ['instagram', 'facebook', 'threads']) {
+      expect(commentSupportFor(platform, { ownerId: OUTSIDER } as SocialAccount)).toMatchObject({ read: { ok: false, reason: 'coming_soon' }, adapter: null })
+      expect(commentSupportFor(platform, { ownerId: REVIEWER } as SocialAccount)).toMatchObject({ read: { ok: true }, reply: { ok: true }, topLevelReply: true })
+    }
+  })
+
+  it('an Instagram account whose recorded grant lacks the scope asks for a reconnect', () => {
+    const support = commentSupportFor('instagram', { ownerId: REVIEWER, grantedPermissions: ['instagram_business_basic'] } as unknown as SocialAccount)
+    expect(support.read).toMatchObject({ ok: false, reconnect: true, scopes: ['instagram_business_manage_comments'] })
+    const granted = commentSupportFor('instagram', { ownerId: REVIEWER, grantedPermissions: ['instagram_business_manage_comments'] } as unknown as SocialAccount)
+    expect(granted.read.ok).toBe(true)
+  })
+
+  it('the connect routes ask through the switch', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { readFileSync } = require('fs') as typeof import('fs')
+    for (const p of ['instagram', 'threads']) {
+      const route = readFileSync(`src/app/api/socials/${p}/connect/route.ts`, 'utf8')
+      expect(route).toContain('metaCommentsRequestedFor(userId)')
+    }
+    expect(readFileSync('src/app/api/socials/facebook/connect/route.ts', 'utf8')).toContain('facebookConnectScopes({ businessAccess, userId })')
+  })
+})
+
+describe('through the service', () => {
+  const POST = 'post0000000000000001'
+  const seed = (platform: string, account: Doc) => {
+    col('posts')[POST] = { workspaceId: 'ws1', platform, accountId: 'acc1', platformStatus: { [platform]: { status: 'success', postId: 'm1' } } }
+    col('social_accounts').acc1 = { platform, isActive: true, accessToken: 'tok', accountName: 'me', accountHandle: '@me', maxCharacters: 2200, ...account }
+  }
+
+  it("Meta's permission error is reconnect_for_comments with the scopes, counted", async () => {
+    seed('facebook', { ownerId: REVIEWER, accountId: 'page1' })
+    fetchMock.mockResolvedValueOnce(permissionError())
+    const out = await listPostComments(POST, { actorId: 'u1' })
+    expect(out).toMatchObject({ ok: false, code: 'reconnect_for_comments', status: 409, scopes: [...FACEBOOK_COMMENTS_SCOPES] })
+    expect(captured).toEqual([{ event: 'comments_platform_refused', props: expect.objectContaining({ platform: 'facebook', kind: 'permission' }) }])
+  })
+
+  it('a recorded Instagram grant without the scope refuses before calling Meta', async () => {
+    seed('instagram', { ownerId: REVIEWER, grantedPermissions: ['instagram_business_basic'] })
+    expect(await listPostComments(POST, { actorId: 'u1' })).toMatchObject({ code: 'reconnect_for_comments', scopes: ['instagram_business_manage_comments'] })
+    expect(await replyToPostComment(POST, 'c1', 'hi', { actorId: 'u1' })).toMatchObject({ code: 'reconnect_for_comments' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('a non-review owner gets coming_soon, with no call', async () => {
+    seed('threads', { ownerId: OUTSIDER })
+    expect(await listPostComments(POST, { actorId: 'u1' })).toMatchObject({ code: 'comments_unsupported', reason: 'coming_soon' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('a review owner reads and replies, and the reply is counted', async () => {
+    seed('instagram', { ownerId: REVIEWER, loginType: 'instagram_business_login' })
+    fetchMock.mockResolvedValueOnce(json({ data: [{ id: 'c1', text: 'hey', username: 'ana', timestamp: '2026-10-27T10:00:00+0000' }] }))
+    expect(await listPostComments(POST, { actorId: 'u1' })).toMatchObject({ ok: true, reply: { allowed: true, topLevel: true }, comments: [{ id: 'c1', canReply: true }] })
+    fetchMock.mockResolvedValueOnce(json({ id: 'r9' }))
+    expect(await replyToPostComment(POST, 'c1', 'thanks', { actorId: 'u1' })).toMatchObject({ ok: true, comment: { id: 'r9' } })
+    expect(captured.map((c) => c.event)).toEqual(['post_comments_viewed', 'comment_replied'])
+  })
+})

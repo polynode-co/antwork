@@ -962,7 +962,7 @@
             {
               "name": "get_post",
               "kind": "read",
-              "desc": "Single post with full payload (text, media, status, per-platform URLs, and an `editUrl` to the web composer)."
+              "desc": "Single post with full payload (text, media, status, per-platform URLs, and an `editUrl` to the web composer). With `include_comments`, a published post's latest 20 comments, read live from the network."
             }
           ],
           "tab": "Posts · read"
@@ -1005,6 +1005,11 @@
               "name": "schedule_post",
               "kind": "destructive",
               "desc": "Schedule one post, several, or a whole campaign for a future time. A post that cannot be scheduled is reported on its own and the rest still go. TikTok posts take your answers as `tiktok_settings`, as on publish_post."
+            },
+            {
+              "name": "reply_to_comment",
+              "kind": "write",
+              "desc": "Reply in public, as the account, to a comment on a published post (or to the post itself), once you approved the exact text. X, Mastodon, Bluesky and LinkedIn company pages."
             }
           ],
           "tab": "Publishing"
@@ -3690,6 +3695,38 @@
       "syncedAt": "Synced {time}",
       "noEngagementYet": "No engagement yet. {platform} usually reports within a few hours.",
       "timeline": "Timeline",
+      "comments": {
+        "title": "Comments",
+        "refresh": "Refresh",
+        "loading": "Reading comments…",
+        "empty": "No comments yet.",
+        "error": "Couldn't load the comments.",
+        "retry": "Try again",
+        "unknownAuthor": "{platform} member",
+        "openOnPlatform": "Open on {platform}",
+        "reply": "Reply",
+        "replyToPost": "Reply to the post",
+        "replyPlaceholder": "Write a reply…",
+        "send": "Send reply",
+        "sending": "Sending…",
+        "cancel": "Cancel",
+        "replySent": "Reply posted",
+        "replyFailed": "Couldn't post the reply.",
+        "olderThanSearchWindow": "On {platform}, Antwork can only read replies from the last 7 days, and this post is older. Earlier replies are still on {platform}.",
+        "loadMore": "Load more",
+        "publicNote": "Replies post in public on {platform}, as {account}.",
+        "reconnectEyebrow": "Reconnect to see comments",
+        "reconnectBody": "{platform} refused this account's permission to read or reply to comments. Reconnect it and try again.",
+        "reconnectAction": "Reconnect",
+        "reasons": {
+          "coming_soon": "Comments on {platform} are coming soon.",
+          "no_comments_api": "{platform} doesn't share comments with apps.",
+          "linkedin_personal": "LinkedIn doesn't share comments on personal profiles with apps. Comments work on company pages.",
+          "discord_webhook": "Antwork posts to Discord through a webhook, which can't read replies.",
+          "telegram_bot": "Antwork's bot isn't in the channel's discussion group, so it can't read comments.",
+          "youtube_reply_scope": "Replying on YouTube isn't available yet. You can read the comments here and answer them on YouTube."
+        }
+      },
       "timelineCreated": "Created",
       "timelineScheduled": "Scheduled",
       "timelineProposed": "Proposed time (not scheduled)",
@@ -4895,6 +4932,8 @@
         "channelFetchFailed": "Failed to fetch YouTube channel information. Please try again.",
         "noChannelFound": "No YouTube channel found. Please ensure you have a YouTube channel.",
         "instagramInsufficientRole": "Instagram isn't letting Antwork connect this account yet. Write to us and we'll sort it out, or connect another platform in the meantime.",
+        "instagramPersonalAccount": "Instagram says this is a Personal account, and only Professional accounts (Creator or Business) can be connected. Switch it in the Instagram app (it's free and keeps your followers), then connect again.",
+        "instagramPersonalAccountGuide": "How to switch",
         "connectionFailed": "Failed to connect social account. Please try again.",
         "tokenExchangeFailed": "Authentication failed. Please try connecting again.",
         "tokenExchangeFailedPlatform": "{platform} didn't accept that sign-in. It usually means the sign-in expired, so connect again and it should go through.",
@@ -5207,7 +5246,7 @@
           "friend": "A friend or colleague",
           "other": "Somewhere else"
         },
-        "optionalPlaceholder": "Optional. Pick one"
+        "placeholder": "Pick one"
       },
       "aiTools": {
         "title": "Which AI do you use?",
@@ -5239,8 +5278,7 @@
         },
         "otherPlaceholder": "Which one?"
       },
-      "skip": "Skip for now",
-      "failed": "That didn't save. Try again, or skip for now.",
+      "failed": "That didn't save. Try again.",
       "ok": "Continue",
       "finish": "Finish",
       "pressEnter": "press Enter ↵",
@@ -9084,6 +9122,9 @@
     "trustMeta": "OAuth 2.1 · PKCE · Revocable",
     "trustCopy": "Revoke any time from Settings → Connected apps.",
     "authorizedEyebrow": "Authorized",
+    "questionsTitle": "One last thing",
+    "questionsBody": "You're connected. Two quick answers help us build Antwork around how you post.",
+    "questionsContinue": "Continue to {client}",
     "authorizedTitle": "Connection live.",
     "authorizedBody": "<name>{client}</name> can now talk to your Antwork workspace. You can close this tab and head back to the app.",
     "firstPromptLabel": "Try this first",
@@ -10104,6 +10145,9 @@
         "post_not_found": "`404` — no such post on your account.",
         "post_already_published": "`409` — the post is published; an edit would not reach the live post.",
         "post_not_editable": "`409` — only a draft, scheduled, failed or `pending_approval` post can be edited.",
+        "not_published": "`409` — the post is not published yet, so it has no comments to read or answer.",
+        "comments_unsupported": "`409` — this network, or this kind of account, does not share comments with apps (TikTok, Pinterest, Discord, Telegram, LinkedIn personal profiles), or its comments are not in Antwork yet (Instagram, Facebook, Threads; YouTube replies).",
+        "reconnect_for_comments": "`409` — the network refused the account's permission to read or reply to comments. Reconnect the account in Antwork.",
         "campaign_not_found": "`404` — no such campaign on your account.",
         "too_many_posts": "`400` — the campaign has more posts than one call sends; send them one by one.",
         "idempotency_in_flight": "`409` — a request with this `Idempotency-Key` is still running.",
@@ -10130,6 +10174,7 @@
         "url_ingest_rate_limited": "`429` — this key fetched too many links in 10 minutes. Wait for `Retry-After`.",
         "platform_read_rate_limited": "`429` — this key made too many reads that go to a platform (`platform-posts:fetch`, `include=recentPosts`) in 10 minutes. Wait for `Retry-After`.",
         "storage_failed": "`500` — the file downloaded but could not be stored. Retry.",
+        "platform_error": "`502` — the network refused or did not answer the comments request, rate-limited it, or Antwork's own API allowance with it (X) is spent for now. The `message` says which. Retry later.",
         "invalid_name": "`400` — a workspace `name` is missing, empty or longer than 60 characters.",
         "invalid_website": "`400` — `website` is not an https URL.",
         "invalid_logo_url": "`400` — `logoUrl` is not an https URL.",
@@ -10158,6 +10203,7 @@
         "schedule_queue_full": "This account already has the most posts Antwork queues for one account (100 on free, 1,000 on paid). Schedule more once some have published.",
         "duplicate_post": "The text repeats a recent post on this X or Threads account, which both treat as spam.",
         "posting_too_close": "Another post goes out on this X or Threads account within 30 minutes. Space them further apart.",
+        "x_link_requires_paid": "An X post with a link, from an account on the free plan. Links in X posts are included on paid plans; remove the link or upgrade.",
         "schedule_failed": "The post was created but could not be queued (`failed`). It exists and will not go out.",
         "invalid_option": "A setting in `options` is unknown, has a value the platform does not take, or is for a platform not in the request. In the `accounts` form it refuses the whole request (`400`, with `param`); in `posts` it refuses that post.",
         "tiktok_settings_need_the_creator": "TikTok settings were sent where they would be shared or kept on a draft edit (`options.tiktok` on the `accounts` form, or `PATCH /posts/{id}`). TikTok requires the user to choose them for each post: send them in that post's `posts[].options`, or as `tiktokSettings` on /publish or /schedule.",
@@ -10958,17 +11004,19 @@
       "botFallback": "Antwork's bot",
       "step1": "In Telegram, open your channel, then its info page, then Administrators.",
       "step2": "Tap Add Admin, search for {bot}, and leave Post messages and Delete messages on.",
-      "step3": "Type the channel's @username below. For a private channel, use its numeric id, which starts with -100.",
+      "step3": "Type the channel's @username below. For a private channel, open it in web.telegram.org and paste the address from your browser.",
       "channelLabel": "Channel",
       "channelPlaceholder": "@yourchannel",
-      "channelHint": "A t.me/yourchannel link works too. Groups and personal chats cannot be connected.",
+      "channelHint": "A t.me/yourchannel link or a numeric id starting with -100 works too. Groups and personal chats cannot be connected.",
       "submit": "Connect channel",
       "submitting": "Checking…",
       "storedNote": "Antwork stores the channel, not a password or token. Removing {bot} from the channel disconnects Antwork.",
       "errors": {
         "invalid_request": "Enter your channel's @username.",
         "state_expired": "This connect link has expired. Start connecting Telegram again from Antwork.",
-        "invalid_channel": "That doesn't look like a channel. Enter its @username, a t.me link, or a numeric id that starts with -100. Invite links (t.me/+…) don't work.",
+        "invalid_channel": "That doesn't look like a channel. Enter its @username, a t.me link, or a numeric id that starts with -100.",
+        "invite_link": "That is an invite link, which Telegram doesn't let bots open. For a public channel enter its @username. For a private one, open it in web.telegram.org and paste the address from your browser, or the numeric id that starts with -100.",
+        "channel_title": "That looks like the channel's name. Enter its @username instead (on its info page, under Link), or for a private channel open it in web.telegram.org and paste the address from your browser.",
         "not_found": "Telegram couldn't find that channel, or {bot} isn't in it yet. Check the username and add the bot as an administrator first.",
         "not_channel": "That is a group or a personal chat. Antwork publishes to Telegram channels only.",
         "bot_not_admin": "{bot} is not an administrator of this channel. Add it under Administrators, then try again.",

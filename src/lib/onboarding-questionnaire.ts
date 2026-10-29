@@ -65,6 +65,17 @@ export const AI_TOOL_CLIENT: Partial<Record<AiTool, McpClientId>> = {
   grok: 'grok',
 }
 
+/**
+ * The AI-tools answer for the client someone is connecting from, so the
+ * consent screen records it without asking. `null` for a client with no
+ * option of its own; the caller sends it as `other` with the client's name.
+ */
+export function aiToolForClient(clientId: McpClientId | undefined): AiTool | null {
+  if (!clientId) return null
+  const match = (Object.entries(AI_TOOL_CLIENT) as Array<[AiTool, McpClientId]>).find(([, id]) => id === clientId)
+  return match ? match[0] : null
+}
+
 /** Session-scoped handoff from the questionnaire to Connections' install panel.
  *  A per-viewer convenience: if storage is blocked, nothing opens, as before. */
 export const ONBOARDING_AI_CLIENT_KEY = 'antwork:onboarding-ai-client'

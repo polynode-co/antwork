@@ -13,6 +13,8 @@ const KNOWN_ERRORS = new Set([
   'invalid_request',
   'state_expired',
   'invalid_channel',
+  'invite_link',
+  'channel_title',
   'not_found',
   'not_channel',
   'bot_not_admin',

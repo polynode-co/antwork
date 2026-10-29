@@ -47,6 +47,9 @@ export const DOCUMENTED_ERROR_CODES = [
   'post_not_found',
   'post_already_published',
   'post_not_editable',
+  'not_published',
+  'comments_unsupported',
+  'reconnect_for_comments',
   'campaign_not_found',
   'too_many_posts',
   'account_not_found',
@@ -64,6 +67,7 @@ export const DOCUMENTED_ERROR_CODES = [
   'url_ingest_rate_limited',
   'platform_read_rate_limited',
   'storage_failed',
+  'platform_error',
   'idempotency_in_flight',
   'idempotency_key_reused',
   'rate_limit_burst',
@@ -102,6 +106,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'schedule_queue_full',
   'duplicate_post',
   'posting_too_close',
+  'x_link_requires_paid',
   'schedule_failed',
 ] as const
 

@@ -105,7 +105,12 @@ const MEMBERS_SECTION = 'src/components/workspace/workspace-members-section.tsx'
 const TEAM_REASON = 'Membership decides who acts on accounts the owner pays for, so it changes in the web app only, like a disconnect.'
 const TEAM_DECISION = 'Team collaboration plan (members free, owner pays), approved by Iker 2026-10-23; PRs #2092-#2095'
 const ROLES_DECISION = 'Agency plan, PR 4 "Roles": set_member_role is web only (approved by Iker 2026-10-28)'
-const COMMENTING_DECISION = 'CLAUDE.md "Do NOT reintroduce": commenting (/api/posts/comment, first comments)'
+const COMMENTING_DECISION =
+  'Iker, 2026-10-28: read and reply to comments on published posts come back on every surface; first comments (posted automatically at publish) stay out. CLAUDE.md "Do NOT reintroduce": first comments'
+const COMMENTS_PANEL = 'src/components/posts/dialogs/post-details/comments-panel.tsx'
+/** Which networks do what: `src/lib/comments/registry.ts`, one table for every surface. */
+const COMMENTS_NETWORKS =
+  'X, Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads for everyone; replies (`comments.insert` / `commentThreads.insert`) need `youtube.force-ssl`, a sensitive scope, so only `inScopeReview` owners are asked for it and everyone else answers `youtube_reply_scope` until `YOUTUBE_REPLIES_LIVE` (src/lib/socials/youtube-scopes.ts); a token without it answers `reconnect_for_comments` with `scopes`. X reads are billed per reply, so a read is capped at 50, never auto-pages, is cached 10 minutes in `comment_cache` (a reply clears it), and reaches back only 7 days (`olderThanSearchWindow` on an older post). Instagram, Facebook and Threads read and reply (src/lib/platforms/{instagram,facebook,threads}/comments.ts), but their comment scopes are asked only of `inScopeReview` owners, everyone else answers "coming soon" until `META_COMMENTS_LIVE` (src/lib/socials/meta-comments-scopes.ts); an account without the scope answers `reconnect_for_comments` with `scopes`; TikTok, Pinterest, Discord (webhook), Telegram (bot outside the discussion group) and LinkedIn personal profiles answer `comments_unsupported`. Live from the network, never stored (src/lib/comments/service.ts).'
 const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
 const APPROVAL_REASON = 'A human approves, not the agent: the gate exists to hold what the agent (or an API client) sends.'
 const CLIENT_LINKS_SECTION = 'src/components/workspace/client-links-section.tsx'
@@ -239,12 +244,28 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
   },
   {
-    id: 'comment',
+    id: 'comments_read',
+    group: 'reading',
+    label: 'Read the comments on a published post',
+    web: okNote(COMMENTS_NETWORKS, 'GET /api/posts/[postId]/comments', COMMENTS_PANEL),
+    mcp: okNote('`get_post(include_comments=True)`: the latest 20, through the internal post-comments route.', 'get_post'),
+    api: okNote('`limit` 1-50, `cursor` where the network pages.', 'GET /api/v1/posts/[postId]/comments'),
+  },
+  {
+    id: 'comments_reply',
+    group: 'sending',
+    label: 'Reply to a comment, or to the post, as the account',
+    web: okNote('A reply box per comment and one for the post, in the post details.', 'POST /api/posts/[postId]/comments', COMMENTS_PANEL),
+    mcp: okNote('Publish scope. The instructions require the user to approve the exact text first.', 'reply_to_comment'),
+    api: okNote('`write` scope, `Idempotency-Key` honoured.', 'POST /api/v1/posts/[postId]/comments'),
+  },
+  {
+    id: 'first_comment',
     group: 'drafting',
-    label: 'Comment on a post / first comment',
-    web: absent('Commenting was removed from every surface.', COMMENTING_DECISION),
-    mcp: absent('Commenting was removed from every surface.', COMMENTING_DECISION),
-    api: absent('Commenting was removed from every surface.', COMMENTING_DECISION),
+    label: 'First comment (posted automatically right after publishing)',
+    web: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
+    mcp: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
+    api: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
   },
 
   // ── Media ───────────────────────────────────────────────────────────────

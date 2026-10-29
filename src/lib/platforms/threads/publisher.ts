@@ -605,7 +605,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
  * `maxWaitMs`, then the publish is attempted anyway: a status endpoint
  * hiccup must not be what fails a post.
  */
-async function waitForThreadsContainer(
+export async function waitForThreadsContainer(
   creationId: string,
   accessToken: string,
   maxWaitMs: number,

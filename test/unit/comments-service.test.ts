@@ -1,0 +1,184 @@
+/**
+ * `listPostComments` / `replyToPostComment`: the refusals every surface
+ * shares, the character limit, and that a network's refusal is a counted
+ * product outcome rather than a throw.
+ */
+const docs: Record<string, Record<string, Record<string, unknown>>> = { posts: {}, social_accounts: {} }
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: (name: string) => ({
+      doc: (id: string) => ({
+        get: async () => ({ id, exists: id in (docs[name] ?? {}), data: () => docs[name]?.[id] }),
+        update: jest.fn(),
+      }),
+    }),
+  }),
+}))
+const members = new Set<string>()
+/** Members whose role does not hold `send_post`. */
+const nonSenders = new Set<string>()
+jest.mock('@/lib/workspace-access', () => ({
+  isWorkspaceMember: async (uid: string, wid: string) => members.has(`${uid}:${wid}`),
+  canInWorkspace: async (uid: string, wid: string, action: string) =>
+    members.has(`${uid}:${wid}`) && !(action === 'send_post' && nonSenders.has(`${uid}:${wid}`)),
+}))
+const captured: Array<{ event: string; props: Record<string, unknown> }> = []
+jest.mock('@/lib/server-analytics', () => ({
+  captureServer: async (_id: string, event: string, props: Record<string, unknown>) => {
+    captured.push({ event, props })
+  },
+}))
+const mockMastodon = { listComments: jest.fn(), replyToComment: jest.fn() }
+jest.mock('@/lib/platforms/mastodon/comments', () => ({ get mastodonComments() { return mockMastodon } }))
+
+import { listPostComments, replyToPostComment } from '@/lib/comments/service'
+import { CommentsPlatformError } from '@/lib/comments/types'
+
+const POST_ID = 'post0000000000000001'
+const actor = { actorId: 'u1' }
+
+function seed(post: Record<string, unknown>, account: Record<string, unknown> = {}) {
+  docs.posts = {
+    [POST_ID]: {
+      workspaceId: 'ws1',
+      platform: 'mastodon',
+      accountId: 'acc1',
+      status: 'published',
+      platformStatus: { mastodon: { status: 'success', postId: '555' } },
+      ...post,
+    },
+  }
+  docs.social_accounts = { acc1: { platform: 'mastodon', accountType: 'personal', isActive: true, maxCharacters: 500, ...account } }
+}
+
+const comment = (id: string) => ({ id, parentId: '555', author: { name: 'A', handle: '@a', avatarUrl: null }, text: 'hi', createdAt: null, canReply: true, replies: [] })
+
+beforeEach(() => {
+  members.clear()
+  members.add('u1:ws1')
+  nonSenders.clear()
+  captured.length = 0
+  mockMastodon.listComments.mockReset()
+  mockMastodon.replyToComment.mockReset()
+  seed({})
+})
+
+describe('listPostComments', () => {
+  it('reads through the adapter, caps at the limit, and counts the view', async () => {
+    mockMastodon.listComments.mockResolvedValue({ comments: [comment('1'), comment('2'), comment('3')], nextCursor: null })
+    const out = await listPostComments(POST_ID, actor, { limit: 2 })
+    expect(out).toMatchObject({ ok: true, platform: 'mastodon', accountId: 'acc1', reply: { allowed: true, topLevel: true } })
+    if (!out.ok) throw new Error('refused')
+    expect(out.comments.map((c) => c.id)).toEqual(['1', '2'])
+    expect(mockMastodon.listComments.mock.calls[0][1]).toBe('555')
+    expect(captured).toEqual([{ event: 'post_comments_viewed', props: expect.objectContaining({ platform: 'mastodon', comment_count: 2 }) }])
+  })
+
+  it('answers post_not_found for a non-member, a deleted post, another workspace, or a bad id', async () => {
+    members.clear()
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ ok: false, code: 'post_not_found', status: 404 })
+    members.add('u1:ws1')
+    expect(await listPostComments(POST_ID, { actorId: 'u1', workspaceId: 'other' })).toMatchObject({ code: 'post_not_found' })
+    expect(await listPostComments('not/an/id', actor)).toMatchObject({ code: 'post_not_found' })
+    seed({ deletedAt: new Date() })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'post_not_found' })
+  })
+
+  it('answers not_published for a draft or a failed post', async () => {
+    seed({ status: 'draft', platformStatus: {} })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'not_published', status: 409 })
+    seed({ platformStatus: { mastodon: { status: 'failed' } } })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'not_published' })
+  })
+
+  it('answers comments_unsupported with the reason, without calling any network', async () => {
+    seed({ platform: 'tiktok', platformStatus: { tiktok: { status: 'success', postId: 'v1' } } }, { platform: 'tiktok' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'no_comments_api', status: 409 })
+    seed({ platform: 'linkedin', platformStatus: { linkedin: { status: 'success', postId: 'urn:li:share:1' } } }, { platform: 'linkedin', accountType: 'personal' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'linkedin_personal' })
+    seed({ platform: 'instagram', platformStatus: { instagram: { status: 'success', postId: '1' } } }, { platform: 'instagram' })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'coming_soon' })
+  })
+
+  it('answers reconnect_for_comments for an account marked for reconnection, account_inactive for a removed one', async () => {
+    seed({}, { isActive: false })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'reconnect_for_comments' })
+    docs.social_accounts = {}
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'account_inactive' })
+  })
+
+  it("turns the network's refusal into a code and a product event, never a throw", async () => {
+    mockMastodon.listComments.mockRejectedValue(new CommentsPlatformError('mastodon', 'auth', 401, 'revoked'))
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'reconnect_for_comments' })
+    mockMastodon.listComments.mockRejectedValue(new CommentsPlatformError('mastodon', 'unavailable', 503, 'down'))
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'platform_error', status: 502 })
+    expect(captured.map((c) => c.event)).toEqual(['comments_platform_refused', 'comments_platform_refused'])
+    expect(captured[0].props).toMatchObject({ action: 'list', kind: 'auth', platform_status: 401 })
+  })
+
+  it('rethrows a failure in our own code', async () => {
+    mockMastodon.listComments.mockRejectedValue(new TypeError('cannot read x of undefined'))
+    await expect(listPostComments(POST_ID, actor)).rejects.toThrow(TypeError)
+  })
+
+  it('YouTube reads but says why it cannot reply', async () => {
+    seed({ platform: 'youtube', platformStatus: { youtube: { status: 'success', postId: 'vid' } } }, { platform: 'youtube' })
+    const fetchMock = jest.fn().mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+    global.fetch = fetchMock as unknown as typeof fetch
+    docs.social_accounts.acc1.accessToken = 'yt'
+    const out = await listPostComments(POST_ID, actor)
+    expect(out).toMatchObject({ ok: true, reply: { allowed: false, reason: 'youtube_reply_scope' } })
+    expect(await replyToPostComment(POST_ID, 'c1', 'hi', actor)).toMatchObject({ code: 'comments_unsupported', reason: 'youtube_reply_scope' })
+  })
+
+  it('YouTube replies for an allow-listed account (YOUTUBE_REPLIES_LIVE off); a missing scope asks for a reconnect', async () => {
+    seed({ platform: 'youtube', platformStatus: { youtube: { status: 'success', postId: 'vid' } } }, { platform: 'youtube', ownerId: 'RedactedUid03000000000000000', accessToken: 'yt' })
+    const fetchMock = jest.fn().mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+    global.fetch = fetchMock as unknown as typeof fetch
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ ok: true, reply: { allowed: true, topLevel: true } })
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: { errors: [{ reason: 'insufficientPermissions' }] } }), { status: 403 }))
+    expect(await replyToPostComment(POST_ID, 'c1', 'hi', actor)).toMatchObject({
+      code: 'reconnect_for_comments',
+      scopes: ['https://www.googleapis.com/auth/youtube.force-ssl'],
+    })
+    expect(captured.at(-1)).toMatchObject({ event: 'comments_platform_refused', props: { platform: 'youtube', action: 'reply', kind: 'permission' } })
+  })
+})
+
+describe('replyToPostComment', () => {
+  it('sends the trimmed text and counts the reply', async () => {
+    mockMastodon.replyToComment.mockResolvedValue({ ...comment('9'), isOwn: true })
+    const out = await replyToPostComment(POST_ID, '1', '  thanks!  ', actor)
+    expect(out).toMatchObject({ ok: true, comment: { id: '9', canReply: true } })
+    expect(mockMastodon.replyToComment.mock.calls[0].slice(1)).toEqual(['555', '1', 'thanks!'])
+    expect(captured).toEqual([{ event: 'comment_replied', props: expect.objectContaining({ platform: 'mastodon', is_top_level: false }) }])
+  })
+
+  it('a member whose role cannot send reads the comments but cannot reply', async () => {
+    nonSenders.add('u1:ws1')
+    mockMastodon.listComments.mockResolvedValue({ comments: [comment('1')], nextCursor: null })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ ok: true })
+    expect(await replyToPostComment(POST_ID, '1', 'thanks', actor)).toMatchObject({ ok: false, code: 'post_not_found' })
+    expect(mockMastodon.replyToComment).not.toHaveBeenCalled()
+  })
+
+  it('refuses an empty reply and one over the network limit before calling it', async () => {
+    expect(await replyToPostComment(POST_ID, '1', '   ', actor)).toMatchObject({ code: 'invalid_text', status: 400 })
+    expect(await replyToPostComment(POST_ID, '1', 'x'.repeat(501), actor)).toMatchObject({ code: 'invalid_text' })
+    seed({}, { maxCharacters: 1000 })
+    mockMastodon.replyToComment.mockResolvedValue(comment('9'))
+    expect(await replyToPostComment(POST_ID, '1', 'x'.repeat(501), actor)).toMatchObject({ ok: true })
+    expect(mockMastodon.replyToComment).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a reply on a network that shares no comments', async () => {
+    seed({ platform: 'pinterest', platformStatus: { pinterest: { status: 'success', postId: 'p' } } }, { platform: 'pinterest' })
+    expect(await replyToPostComment(POST_ID, null, 'hi', actor)).toMatchObject({ code: 'comments_unsupported', reason: 'no_comments_api' })
+  })
+
+  it("a network's refusal of the reply is a code and an event", async () => {
+    mockMastodon.replyToComment.mockRejectedValue(new CommentsPlatformError('mastodon', 'rejected', 422, 'Validation failed'))
+    expect(await replyToPostComment(POST_ID, null, 'hi', actor)).toMatchObject({ code: 'platform_error' })
+    expect(captured[0]).toMatchObject({ event: 'comments_platform_refused', props: { action: 'reply', kind: 'rejected' } })
+  })
+})

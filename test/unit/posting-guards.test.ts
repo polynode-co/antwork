@@ -18,9 +18,12 @@ interface StoredPost {
 let stored: StoredPost[] = [];
 let filters: Array<[string, string, unknown]> = [];
 
+let ownerDoc: Record<string, unknown> | undefined = {};
+
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
-    collection: () => {
+    collection: (name: string) => {
+      if (name === 'users') return { doc: () => ({ get: async () => ({ data: () => ownerDoc }) }) };
       // Each query keeps its own range; `filters` records every read.
       const own: Array<[string, string, unknown]> = [];
       const query = {
@@ -55,6 +58,7 @@ import {
   assertPostingAllowed,
   isPostingGuardRefusal,
   isSubstantiallySimilar,
+  hasLink,
   nextFreeSlot,
   postingGuardRefusalPayload,
   MIN_GAP_MS,
@@ -85,6 +89,7 @@ async function refusal(input: Partial<Parameters<typeof assertPostingAllowed>[0]
 beforeEach(() => {
   stored = [];
   filters = [];
+  ownerDoc = {};
 });
 
 describe('isSubstantiallySimilar', () => {
@@ -184,3 +189,43 @@ describe('assertPostingAllowed', () => {
     expect((await refusal({ text: LONG }))?.code).toBe('duplicate_post');
   });
 });
+
+describe('links in X posts are a paid feature', () => {
+  const PAID = { accountSubscriptionId: 'sub_1' };
+
+  it.each([
+    'Read it here https://example.com/post',
+    'Shop now at shopexample.com',
+    'See www.example.org',
+    'Try stockexample.cc today',
+  ])('sees a link in %j', (text) => {
+    expect(hasLink(text)).toBe(true);
+  });
+
+  it.each(['Shipped v2 today, details in my bio', 'Node.js and React tips', 'Up 3.5% this week'])('sees none in %j', (text) => {
+    expect(hasLink(text)).toBe(false);
+  });
+
+  it('refuses a free X post with a link, with a message that says why', async () => {
+    const r = await refusal({ text: 'New post https://example.com', ownerId: 'uid-1' });
+    expect(r?.code).toBe('x_link_requires_paid');
+    expect(postingGuardRefusalPayload(r!).message).toMatch(/paid plan|upgrade/i);
+  });
+
+  it('lets a paid owner post the link', async () => {
+    ownerDoc = PAID;
+    expect(await refusal({ text: 'New post https://example.com', ownerId: 'uid-1' })).toBeNull();
+  });
+
+  it('leaves Threads links and link-free X posts alone', async () => {
+    expect(await refusal({ platform: 'threads', text: 'New post https://example.com', ownerId: 'uid-1' })).toBeNull();
+    expect(await refusal({ text: 'Something entirely new to say', ownerId: 'uid-1' })).toBeNull();
+  });
+
+  it('does not refuse a post our own retry re-sends, which was accepted before the rule', async () => {
+    expect(
+      await refusal({ text: 'New post https://example.com', ownerId: 'uid-1', enforceXLinkRule: false }),
+    ).toBeNull();
+  });
+});
+

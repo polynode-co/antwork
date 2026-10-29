@@ -27,6 +27,7 @@ import {
 import { createEditBoard, prepareEdit, type EditRefusalKind, type EditSpec } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost, type UpdateRefusal } from '@/lib/posts/update-post';
 import { PENDING_APPROVAL_MESSAGE } from '@/lib/posts/send-refusal-payload';
+import { isDocumentId } from '@/lib/firestore-ids';
 
 type Json = Record<string, unknown>;
 
@@ -189,6 +190,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
 
+    if (!isDocumentId(postId)) return refused({ error: 'Post not found.' });
     const db = getAdminDb();
     const snap = await db.collection('posts').doc(postId).get();
     const post = snap.exists ? (snap.data() ?? {}) : null;

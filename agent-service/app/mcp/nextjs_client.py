@@ -438,6 +438,34 @@ def read_post(workspace_id: str, *, actor_id: str, post_id: str) -> dict[str, An
     return _call(url, {"actorId": actor_id, "postId": post_id}, timeout=20)
 
 
+def post_comments(workspace_id: str, *, actor_id: str, post_id: str, limit: int = 20) -> dict[str, Any]:
+    """MCP `get_post(include_comments=True)`: a published post's comments, live from the network.
+
+    `listPostComments` in `src/lib/comments/service.ts`: `{comments,
+    nextCursor, reply, platform, accountId}`. A post with nothing to read
+    raises `InternalRefusal` with its code (`not_published`,
+    `comments_unsupported`, `reconnect_for_comments`, `platform_error`, ...).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-comments"
+    return _call(url, {"actorId": actor_id, "postId": post_id, "limit": limit}, timeout=40)
+
+
+def reply_comment(
+    workspace_id: str, *, actor_id: str, post_id: str, comment_id: str | None, text: str
+) -> dict[str, Any]:
+    """MCP `reply_to_comment`: post a reply on the network as the post's account.
+
+    `replyToPostComment` in `src/lib/comments/service.ts`: `{postId,
+    platform, comment}`. A refusal raises `InternalRefusal` with its code
+    (`invalid_text`, `comments_unsupported`, `reconnect_for_comments`, ...).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/reply-comment"
+    payload: dict[str, Any] = {"actorId": actor_id, "postId": post_id, "text": text}
+    if comment_id:
+        payload["commentId"] = comment_id
+    return _call(url, payload, timeout=40)
+
+
 def list_workspaces(user_id: str) -> dict[str, Any]:
     """MCP `list_workspaces`' reads, by Next.js, in one call.
 

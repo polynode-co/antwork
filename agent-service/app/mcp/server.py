@@ -696,10 +696,9 @@ mcp = MCPServer(
         "on a failed post retries it. After a draft, offer the user its next "
         "step as a choice: publish now, schedule (propose a time, e.g. when "
         "the account's `topPosts` went out), or keep as a draft; their pick is "
-        "the approval for that call. In a workspace that requires approval, "
-        "a send answers `status: \"pending_approval\"`: it waits for a person "
-        "to approve it in Antwork and is not scheduled or published yet, and "
-        "nothing in the tools approves it.\n"
+        "the approval for that call. Where the workspace requires approval, a "
+        "send answers `status: \"pending_approval\"`: it is not sent until a "
+        "person approves it in Antwork, and no tool approves it.\n"
         "update_post is for a later change the user asks for, batched into "
         "one call.\n\n"
         "Platform rules (refused at publish, flagged at draft):\n"
@@ -712,6 +711,10 @@ mcp = MCPServer(
         "takes it from the chat, a URL or an upload) before writing captions, "
         "and never draft a series of them with nothing attached. Without a "
         "file in reach, draft one and hand over its `mediaUrl`.\n"
+        "- X: no link unless the user gave you one. X bills a post with a link "
+        "about 13 times more, and on the free plan an X post with a link is "
+        "refused (`x_link_requires_paid`): remove it, or tell the user links "
+        "on X need a paid plan (the profile bio is the usual home for one).\n"
         "- TikTok settings are the user's, per post, never yours: publish_post "
         "or schedule_post on a TikTok post answers `tiktok_choices_needed`. "
         "Show the post and the creator nickname, ask each choice in "
@@ -733,6 +736,11 @@ mcp = MCPServer(
         "`attach_to_post_ids`; its parameters say which source fits where the "
         "file is. attach_media sets a post's exact media list. Without any "
         "usable source, the post's `mediaUrl` is where the user adds it.\n\n"
+        "Comments: get_post(include_comments=True) reads a published post's "
+        "latest comments live from the network. reply_to_comment posts in "
+        "public at once, as that account: call it only after the user "
+        "approved the exact text, written in the account's voice (its "
+        "`recentPosts` in get_post_context).\n\n"
         "Analytics: get_performance (lifetime per post) and "
         "get_engagement_history (per day) return `{schema, rows, rowCount}` "
         "tables to chart. Metrics refresh every 6 hours; nothing forces a "
@@ -1476,9 +1484,13 @@ async def get_engagement_history(
     return await _stamp_connections(payload, wid)
 
 
-@mcp.tool(annotations=_annot("Get post by ID", read_only=True))
+@mcp.tool(annotations=_annot("Get post by ID", read_only=True, open_world=True))
 @requires("read")
-async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, Any]:
+async def get_post(
+    post_id: str,
+    workspace_id: str | None = None,
+    include_comments: bool = False,
+) -> dict[str, Any]:
     """One post in full: text, account, status, schedule, media, links, and for a published post its lifetime metrics.
 
     `metricCells` holds each metric (likes, comments, shares, impressions,
@@ -1492,8 +1504,50 @@ async def get_post(post_id: str, workspace_id: str | None = None) -> dict[str, A
     Args:
         post_id: The post ID.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        include_comments: Published posts only: add `comments`, the latest 20
+            read live from the network (newest first, replies one level
+            deep, each with the `id` reply_to_comment takes), and
+            `commentReply` (whether this network takes replies). A network
+            that shares no comments answers `commentsUnavailable` instead;
+            `commentsNote` says the list misses older replies (X: 7 days).
     """
-    return await _get_post_via_next(post_id, workspace_id)
+    post = await _get_post_via_next(post_id, workspace_id)
+    if include_comments and "error" not in post and post.get("status") == "published":
+        post.update(await _post_comments(post.get("id") or post_id, workspace_id))
+    return post
+
+
+#: Comments `get_post(include_comments=True)` adds: the web panel's first page.
+_COMMENTS_LIMIT = 20
+
+
+async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, Any]:
+    """`comments` and `commentReply` for get_post, or `commentsUnavailable` with the refusal."""
+    wid = await resolve_workspace_id(workspace_id)
+    if not wid:
+        return {"commentsUnavailable": {"error": "post_not_found", "message": "Post not found."}}
+    try:
+        read = await asyncio.to_thread(
+            nextjs_client.post_comments, wid, actor_id=get_user_id(), post_id=post_id, limit=_COMMENTS_LIMIT
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — the network or the account says no
+        # (`comments_unsupported`, `reconnect_for_comments`, ...); the code is the answer.
+        return {"commentsUnavailable": refusal.payload}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP get_post comments] route failed: %s", e)
+        return {"commentsUnavailable": {"error": "comments_failed", "message": "Failed to read the comments."}}
+    except Exception:
+        logger.exception("[MCP get_post comments] failed for post %s", post_id)
+        return {"commentsUnavailable": {"error": "comments_failed", "message": "Failed to read the comments."}}
+    out: dict[str, Any] = {"comments": read.get("comments") or [], "commentReply": read.get("reply") or {}}
+    if read.get("nextCursor"):
+        out["moreComments"] = True
+    if read.get("olderThanSearchWindow"):
+        # X searches 7 days back: earlier replies are missing, not absent.
+        out["commentsNote"] = read.get("note") or "Replies older than 7 days are not in this list."
+    return out
 
 
 async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str, Any]:
@@ -2852,6 +2906,61 @@ async def _schedule_single(
     payload = result if isinstance(result, dict) else {"result": result}
     payload.update(_post_links(wid, post_id))
     return await _stamp_connections(payload, wid)
+
+
+@mcp.tool(annotations=_annot("Reply to a comment", open_world=True))
+@requires("publish")
+async def reply_to_comment(
+    post_id: str,
+    text: str,
+    comment_id: str | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Reply, in public and at once, to a comment on a published post, as the account that posted it.
+
+    Only after the user approved this exact text. Comment ids come from
+    get_post(post_id, include_comments=True); without `comment_id` the reply
+    answers the post itself. On Mastodon start the text with the comment's
+    `mention` so its author is notified. Held to the network's character
+    limit. X, Mastodon, Bluesky and LinkedIn company pages take replies;
+    other networks answer `comments_unsupported` with the reason.
+
+    Args:
+        post_id: The published post the comment is on.
+        text: The reply, exactly as the user approved it.
+        comment_id: The comment to answer. Omit to reply to the post.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    wid = await resolve_workspace_id(workspace_id)
+    if not wid:
+        return {"error": "Post not found."}
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.reply_comment,
+            wid,
+            actor_id=get_user_id(),
+            post_id=post_id,
+            comment_id=comment_id or None,
+            text=text,
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a product refusal (`invalid_text`,
+        # `comments_unsupported`, `reconnect_for_comments`, `platform_error`);
+        # the payload carries the code and the message.
+        return refusal.payload
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP reply_to_comment] route failed: %s", e)
+        return {"error": "Failed to send the reply."}
+    except Exception:
+        logger.exception("[MCP reply_to_comment] failed for post %s", post_id)
+        return {"error": "Failed to send the reply."}
+    return {
+        "success": True,
+        "postId": answer.get("postId") or post_id,
+        "platform": answer.get("platform"),
+        "comment": answer.get("comment"),
+    }
 
 
 @mcp.tool(annotations=_annot("Schedule posts", destructive=True, open_world=True))

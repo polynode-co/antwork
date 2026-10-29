@@ -20,7 +20,7 @@ import sharp from 'sharp'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { publishToTelegram } from '@/lib/platforms/telegram/publisher'
 import { deleteFromTelegram } from '@/lib/platforms/telegram/deleter'
-import { decodeMessageIds, normalizeChannelRef, telegramPostUrl } from '@/lib/platforms/telegram/api'
+import { channelInputShape, decodeMessageIds, normalizeChannelRef, telegramPostUrl } from '@/lib/platforms/telegram/api'
 import { isPreflightRejection, parsePlatformError, wasRecognised } from '@/lib/platforms/common/error-parser'
 import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor'
 
@@ -211,6 +211,28 @@ describe('channel refs and post URLs', () => {
     expect(normalizeChannelRef('t.me/+AbCdEf')).toBeNull()
     expect(normalizeChannelRef('-12345')).toBeNull()
     expect(normalizeChannelRef('1abc')).toBeNull()
+  })
+
+  it('takes the other forms people paste', () => {
+    expect(normalizeChannelRef('https://t.me/s/acmenews')).toBe('@acmenews')
+    expect(normalizeChannelRef('https://t.me/acmenews/123')).toBe('@acmenews')
+    expect(normalizeChannelRef('t.me/acmenews?start=x')).toBe('@acmenews')
+    expect(normalizeChannelRef('telegram.dog/acmenews')).toBe('@acmenews')
+    expect(normalizeChannelRef('https://web.telegram.org/a/#-1001234567890')).toBe('-1001234567890')
+    expect(normalizeChannelRef('https://web.telegram.org/k/#-1234567890')).toBe('-1001234567890')
+    expect(normalizeChannelRef('https://web.telegram.org/k/#@acmenews')).toBe('@acmenews')
+    expect(normalizeChannelRef('-100 1234 567890')).toBe('-1001234567890')
+    expect(normalizeChannelRef('\u22121001234567890')).toBe('-1001234567890')
+    expect(normalizeChannelRef('1001234567890')).toBe('-1001234567890')
+  })
+
+  it('names the shape of a refused input, never keeping the text', () => {
+    expect(channelInputShape('https://t.me/+AbCdEfGhIj')).toBe('invite_link')
+    expect(channelInputShape('t.me/joinchat/AbCdEf')).toBe('invite_link')
+    expect(channelInputShape('Acme News Daily')).toBe('channel_title')
+    expect(channelInputShape('Noticias Ñandú')).toBe('channel_title')
+    expect(channelInputShape('https://instagram.com/acme')).toBe('other_link')
+    expect(channelInputShape('ab')).toBe('other')
   })
 
   it('links a public channel by username and a private one through t.me/c', () => {

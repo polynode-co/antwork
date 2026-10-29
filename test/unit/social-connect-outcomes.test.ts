@@ -67,7 +67,10 @@ describe('social connect outcomes', () => {
 
   it.each(FORM_PLATFORMS)('%s counts every refusal it answers', (platform) => {
     const source = callback(platform)
-    expect(source).toContain(`captureSocialConnectFailed({ userId, workspaceId, platform: '${platform}', reason: code })`)
+    // Telegram also passes the refused input's shape (never its text).
+    expect(source).toMatch(
+      new RegExp(`captureSocialConnectFailed\\(\\{ userId, workspaceId, platform: '${platform}', reason: code(, inputShape)? \\}\\)`),
+    )
     // Every refusal after the state is verified goes through `fail`, which counts it.
     const afterState = source.slice(source.indexOf('const fail = async'))
     expect(afterState).not.toMatch(/return refuse\('(?!connection_failed)/)

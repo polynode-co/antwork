@@ -10,7 +10,7 @@ import { isBillableAccount } from '@/lib/socials/billable-account'
 import { useSubscription } from '@/hooks/use-subscription'
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
 import { PLANS } from '@/lib/billing/entitlements'
-import { SETUP_PARAM } from '@/lib/connections/first-account-setup'
+import { NETWORKS_PARAM, SETUP_PARAM, parseNetworks } from '@/lib/connections/first-account-setup'
 import { isTouchDevice } from '@/lib/touch-device'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -19,8 +19,9 @@ import { matchMcpClient } from '@/lib/mcp-install'
 import { activation, trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
-import { type FoundVia } from '@/lib/onboarding-questionnaire'
+import { aiToolForClient, type ActiveSocial, type FoundVia } from '@/lib/onboarding-questionnaire'
 import { FoundViaSelect } from '@/components/onboarding/found-via-select'
+import { ActiveSocialsPicker } from '@/components/onboarding/active-socials-picker'
 import { ArrowRight, Check, Eye, Pencil, Send, ImageIcon, Lock, Shield, Mail, Loader2, Copy, Unlink, Gift } from 'lucide-react'
 import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
 
@@ -62,6 +63,7 @@ const BORDER_STRONG = 'border-[#D8D3C9]'
 
 /** Mono eyebrow: the design language's signature label. */
 const EYEBROW = `font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${LABEL}`
+const QUESTION_FIELD = `w-full h-10 px-3 bg-paper border-[1.5px] ${BORDER_STRONG} rounded-[4px] text-[13.5px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink transition-colors disabled:opacity-50`
 
 /**
  * The dead-end recovery card: the broken pairing lockup, a cause box, and two
@@ -141,12 +143,17 @@ export default function OAuthConsentPage() {
   const t = useTranslations('oauthConsent')
   const searchParams = useSearchParams()
   const { user, userProfile, loading: authLoading, sendSignInLink, signInWithGoogle, logout } = useAuth()
-  // Allow works without it.
   const [foundVia, setFoundVia] = useState<FoundVia | ''>('')
   const [foundViaOther, setFoundViaOther] = useState('')
-  const asksSource = Boolean(
-    userProfile && !userProfile.onboardingCompletedAt && !userProfile.foundViaAnsweredAt,
-  )
+  const [activeSocials, setActiveSocials] = useState<ActiveSocial[]>([])
+  const [activeSocialsOther, setActiveSocialsOther] = useState('')
+  const asksQuestions = Boolean(userProfile && !userProfile.onboardingCompletedAt)
+  const asksSource = asksQuestions && !userProfile?.foundViaAnsweredAt
+  const questionsAnswered = (!asksSource || foundVia !== '') && activeSocials.length > 0
+  const pickedNetworks = parseNetworks(activeSocials.join(','))
+  /** An approved connection waiting on the questions: where to send them, and whether to hold first. */
+  const [afterQuestions, setAfterQuestions] = useState<{ uri: string; hold: boolean } | null>(null)
+  const afterQuestionsRef = useRef<{ uri: string; hold: boolean } | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [authorized, setAuthorized] = useState(false)
   const [codeExpired, setCodeExpired] = useState(false)
@@ -283,7 +290,9 @@ export default function OAuthConsentPage() {
       // `setup` (see `first-account-setup.ts`).
       const prefix = locale === 'en' ? '' : `/${locale}`
       window.open(
-        `${prefix}/home?${SETUP_PARAM}=${encodeURIComponent(matchMcpClient(rawClientName)?.name || clientName)}`,
+        `${prefix}/home?${SETUP_PARAM}=${encodeURIComponent(matchMcpClient(rawClientName)?.name || clientName)}` +
+          // The networks they just said they post on, listed first in the step.
+          (pickedNetworks.length ? `&${NETWORKS_PARAM}=${pickedNetworks.join(',')}` : ''),
         '_blank'
       )
     }
@@ -294,6 +303,50 @@ export default function OAuthConsentPage() {
   }
   const onHoldElapsed = useEffectEvent(() => continueToClient('timer'))
   const onHeldApprovalExpiring = useEffectEvent(() => continueToClient('expiry'))
+
+  /** Record the answers (unless the deadline cut in first), then hand back as Allow would have. */
+  const finishQuestions = (answered: boolean) => {
+    const next = afterQuestionsRef.current
+    if (!next) return
+    afterQuestionsRef.current = null
+    if (answered && user) {
+      const tool = aiToolForClient(matchMcpClient(rawClientName)?.id)
+      const answers = {
+        ...(asksSource ? { foundVia, foundViaOther } : {}),
+        aiTools: [tool ?? 'other'],
+        aiToolsOther: tool ? '' : clientName,
+        activeSocials,
+        activeSocialsOther,
+      }
+      // `keepalive` so it survives the redirect below; the hand-back never
+      // waits on, or fails because of, this write.
+      void user
+        .getIdToken()
+        .then((idToken) =>
+          fetch('/api/user/onboarding', {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+            body: JSON.stringify({ outcome: 'completed', answers }),
+          })
+        )
+        .catch(() => {
+          // error-reporting: log-only — an unrecorded answer costs one data
+          // point; the route reports its own server-side failures.
+        })
+    }
+    if (next.hold) {
+      heldRedirect.current = next.uri
+      setPendingRedirect(next.uri)
+      setAfterQuestions(null)
+      return
+    }
+    window.location.href = next.uri
+    // Same fallback as the instant hand-back: a custom-scheme or localhost
+    // redirect leaves the browser here.
+    setTimeout(() => setAuthorized(true), 1500)
+  }
+  const onQuestionsExpiring = useEffectEvent(() => finishQuestions(false))
 
   useEffect(() => {
     if (!pendingRedirect || continuing) return
@@ -352,6 +405,10 @@ export default function OAuthConsentPage() {
       // deadline only cuts its countdown short, it never strands it.
       if (heldRedirect.current) {
         onHeldApprovalExpiring()
+        return
+      }
+      if (afterQuestionsRef.current) {
+        onQuestionsExpiring()
         return
       }
       if (decisionInFlight.current || redirected.current) return
@@ -420,19 +477,6 @@ export default function OAuthConsentPage() {
 
     try {
       const idToken = await user.getIdToken()
-      if (action === 'approve' && asksSource && foundVia) {
-        // Fire and forget, `keepalive` so it survives the redirect below. The
-        // connection must never wait on, or fail because of, a survey answer.
-        void fetch('/api/user/onboarding', {
-          method: 'POST',
-          keepalive: true,
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-          body: JSON.stringify({ outcome: 'found_via', answers: { foundVia, foundViaOther } }),
-        }).catch(() => {
-          // error-reporting: log-only — an unrecorded survey answer costs one
-          // data point; the route reports its own server-side failures.
-        })
-      }
       // Resolve agent service URL:
       // 1. NEXT_PUBLIC_AGENT_SERVICE_URL (explicit env var — used in dev,
       //    ngrok tunneling, or any non-default deployment)
@@ -492,6 +536,12 @@ export default function OAuthConsentPage() {
       const data = await response.json()
       if (data.redirect_uri) {
         redirected.current = true
+        if (asksQuestions) {
+          afterQuestionsRef.current = { uri: data.redirect_uri, hold: holdsForPrompt }
+          setAfterQuestions(afterQuestionsRef.current)
+          setSubmitting(false)
+          return
+        }
         if (holdsForPrompt) {
           heldRedirect.current = data.redirect_uri
           setPendingRedirect(data.redirect_uri)
@@ -656,6 +706,56 @@ export default function OAuthConsentPage() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (afterQuestions) {
+    return (
+      <div className="min-h-screen bg-band flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-[520px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
+          <div className="px-5 sm:px-9 pt-9 pb-6 space-y-2">
+            <p className={`${EYEBROW} flex items-center gap-1.5`}>
+              <Check className="w-3.5 h-3.5 text-ok" strokeWidth={2.5} aria-hidden />
+              {t('authorizedEyebrow')}
+            </p>
+            <h1 className="font-ibm-plex text-[25px] sm:text-[28px] leading-[1.15] font-bold text-ink">
+              {t('questionsTitle')}
+            </h1>
+            <p className="text-[14px] leading-[21px] text-ink-soft">{t('questionsBody')}</p>
+          </div>
+          <div className="px-5 sm:px-9 pb-6 space-y-5">
+            {asksSource && (
+              <FoundViaSelect
+                value={foundVia}
+                other={foundViaOther}
+                onChange={setFoundVia}
+                onOtherChange={setFoundViaOther}
+                labelClassName={`${EYEBROW} block`}
+                fieldClassName={QUESTION_FIELD}
+              />
+            )}
+            <ActiveSocialsPicker
+              value={activeSocials}
+              other={activeSocialsOther}
+              onChange={setActiveSocials}
+              onOtherChange={setActiveSocialsOther}
+              labelClassName={`${EYEBROW} block`}
+              fieldClassName={QUESTION_FIELD}
+            />
+          </div>
+          <div className={`px-5 sm:px-9 py-5 border-t ${BORDER_STRONG} bg-band`}>
+            <button
+              type="button"
+              onClick={() => finishQuestions(true)}
+              disabled={!questionsAnswered}
+              className={raisedButtonClass('primary', 'md', 'w-full justify-center disabled:opacity-50')}
+            >
+              {t('questionsContinue', { client: clientLabel })}
+              <ArrowRight className="w-[15px] h-[15px]" />
+            </button>
           </div>
         </div>
       </div>
@@ -920,20 +1020,6 @@ export default function OAuthConsentPage() {
                 </button>
               </div>
             </div>
-
-            {asksSource && (
-              <div className="px-5 sm:px-9 pb-[18px]">
-                <FoundViaSelect
-                  value={foundVia}
-                  other={foundViaOther}
-                  onChange={setFoundVia}
-                  onOtherChange={setFoundViaOther}
-                  disabled={submitting}
-                  labelClassName={`${EYEBROW} block`}
-                  fieldClassName={`w-full h-10 px-3 bg-paper border-[1.5px] ${BORDER_STRONG} rounded-[4px] text-[13.5px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink transition-colors disabled:opacity-50`}
-                />
-              </div>
-            )}
 
             {offersSetupStep && (
               <div className="px-5 sm:px-9 pb-[22px]">

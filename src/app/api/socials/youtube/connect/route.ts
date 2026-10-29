@@ -64,11 +64,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Server not configured' }, { status: 500 })
   }
 
-  // youtube.upload (publish) and youtube.readonly (channel info, video URLs)
-  // for everyone; yt-analytics.readonly (watch time, shares, subscribers
-  // gained), only for the listed accounts. See
-  // src/lib/socials/youtube-scopes.ts.
-  const scope = youtubeConnectScope();
+  // youtube.upload (publish), youtube.readonly (channel info, video URLs,
+  // comments) and yt-analytics.readonly for everyone; youtube.force-ssl
+  // (replying to comments), a sensitive scope, only for the accounts
+  // src/lib/socials/youtube-scopes.ts allows.
+  const scope = youtubeConnectScope(userId);
 
   // Force OAuth consent screen to always show, even if user has previously granted permissions
   // prompt=consent forces the consent screen to appear every time
