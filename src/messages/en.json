@@ -8888,7 +8888,7 @@
         },
         "q9": {
           "q": "What happens when the trial ends?",
-          "a": "Every new account gets {trial} days of Pro without a card. On day {trial} it moves to Free unless you pay. Nothing is deleted: if more than {free} accounts are connected, the extra ones are paused, kept connected but not publishing, until you pay or disconnect others."
+          "a": "Every new account gets {trial} days of Pro without a card. You can try Business, Scale or Agency instead from the pricing page: one trial per account, and moving it to another plan keeps the same end date. When it ends, the account moves to Free unless you pay. Nothing is deleted: if more than {free} accounts are connected, the extra ones are paused, kept connected but not publishing, until you pay or disconnect others."
         },
         "q10": {
           "q": "What does Free leave out?",
@@ -8961,7 +8961,7 @@
             "caps": "Higher daily posting limits",
             "workspaces": "Unlimited workspaces and teammates"
           },
-          "cta": "Get Business",
+          "cta": "Start {trial}-day trial",
           "reassure": "Cancel any time"
         },
         "scale": {
@@ -8974,7 +8974,7 @@
             "caps": "Higher daily posting limits",
             "workspaces": "Unlimited workspaces and teammates"
           },
-          "cta": "Get Scale",
+          "cta": "Start {trial}-day trial",
           "reassure": "Cancel any time"
         },
         "agency": {
@@ -8989,7 +8989,7 @@
           },
           "includes": "Everything in {plan}, plus",
           "thenEach": "then ${extra} each",
-          "cta": "Get Agency",
+          "cta": "Start {trial}-day trial",
           "reassure": "Cancel any time"
         },
         "current": {
@@ -8998,6 +8998,7 @@
           "manage": "Manage your plan",
           "upgrade": "Upgrade to {plan}",
           "switch": "Switch to {plan}",
+          "switchTrial": "Switch trial to {plan}",
           "keep": "Keep {plan} after the trial",
           "moveToFree": "Move to Free",
           "switchToYearly": "Switch to yearly",
@@ -9818,7 +9819,7 @@
       "disconnect": "Disconnecting an account frees its place for another.",
       "ceilingTitle": "The self-serve ceiling",
       "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price.",
-      "trial": "During the trial: up to {builder} accounts, as on Pro. More than that needs Business with a card.",
+      "trial": "During the trial: as many accounts as the plan being tried includes, {builder} on Pro, the plan every sign-up starts on. More than that needs a paid plan.",
       "paused": "When the trial ends without paying, or a paid plan ends: accounts above {free} are paused. They stay connected but do not publish, and nothing is deleted. Disconnect one to bring the next back, or upgrade."
     },
     "posts": {
@@ -11545,7 +11546,9 @@
         "choose": "Pick the plan that fits. You can switch, or move to Free, at any time."
       },
       "starting": "Opening checkout…",
-      "failed": "Could not open checkout. Try again in a moment."
+      "failed": "Could not open checkout. Try again in a moment.",
+      "trialOn": "You are trying {plan} until {date}. No card needed.",
+      "trialFailed": "Could not start the trial. Please try again."
     },
     "paused": {
       "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Disconnect one to bring the next back, or upgrade.",
@@ -11562,7 +11565,7 @@
       "title": "Choose your plan",
       "tier": {
         "free": "Free",
-        "trial": "Pro trial",
+        "trial": "{plan} trial",
         "builder": "Pro",
         "business": "Business",
         "scale": "Scale",
@@ -11607,6 +11610,10 @@
         "switchToMonthly": "Switch to monthly",
         "keep": "Keep {plan}",
         "keepOffer": "Keep {plan}, {percent}% off",
+        "startTrial": "Start {trial}-day trial",
+        "startTrialSub": "No card. Then Free, unless you pay",
+        "switchTrial": "Switch trial to {plan}",
+        "switchTrialSub": "Same trial, still ends {date}. No card",
         "checkoutSub": "Goes to Stripe checkout",
         "freeFrom": "Your plan from {date}",
         "nothingToDo": "Nothing to do",

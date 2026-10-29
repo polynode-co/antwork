@@ -77,8 +77,11 @@ describe('plan figures', () => {
       extraAccountYearlyUsd: 19,
       features: ALL_FEATURES,
     })
-    expect(PLANS.trialDays).toBe(14)
+    // A sign-up's trial is a week of Pro (Iker, 2026-10-29); the users moved
+    // onto the plans at launch keep 30 days, their notice period.
+    expect(PLANS.trialDays).toBe(7)
     expect(PLANS.trialPlan).toBe('builder')
+    expect(PLANS.migrationTrialDays).toBe(30)
   })
 
   it('lists every feature flag on every plan', () => {
@@ -119,6 +122,7 @@ describe('resolvePlanEntitlements', () => {
       teammates: false,
       features: NO_FEATURES,
       trialEndsAt: null,
+      trialPlan: null,
     })
     expect(resolvePlanEntitlements(undefined, NOW).tier).toBe('free')
   })
@@ -134,6 +138,7 @@ describe('resolvePlanEntitlements', () => {
       teammates: true,
       features: NO_FEATURES,
       trialEndsAt: end,
+      trialPlan: 'builder',
     })
   })
 
@@ -162,6 +167,7 @@ describe('resolvePlanEntitlements', () => {
         teammates: true,
         features: NO_FEATURES,
         trialEndsAt: null,
+        trialPlan: null,
       })
       expect(
         resolvePlanEntitlements({ proSubscriptionId: 'sub_1', proStatus, proPlan: 'business' }, NOW)
@@ -182,6 +188,7 @@ describe('resolvePlanEntitlements', () => {
       teammates: true,
       features: NO_FEATURES,
       trialEndsAt: null,
+      trialPlan: null,
     })
   })
 
@@ -199,6 +206,7 @@ describe('resolvePlanEntitlements', () => {
       teammates: true,
       features: ALL_FEATURES,
       trialEndsAt: null,
+      trialPlan: null,
     })
     for (const feature of PLAN_FEATURES) expect(planHasFeature(agency, feature)).toBe(true)
   })
@@ -265,6 +273,7 @@ describe('resolvePlanEntitlements', () => {
       teammates: true,
       features: ALL_FEATURES,
       trialEndsAt: null,
+      trialPlan: null,
     })
   })
 

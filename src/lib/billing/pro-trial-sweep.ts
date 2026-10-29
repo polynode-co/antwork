@@ -4,22 +4,45 @@ import { captureServer } from '@/lib/server-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
 import { countBillableAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
-import { PLANS, hasPaidPro } from './entitlements';
+import { PAID_PLAN_NAMES, PLANS, hasPaidPro, trialPlanOf } from './entitlements';
 import { enforcePlanAccountLimit } from './pro-subscription';
 
 const DAY = 86_400_000;
-/** The "your trial ends soon" moment: day 10 of 14. */
-const ENDING_NOTICE_DAYS = 4;
+/**
+ * The "your trial ends soon" moment, in days before the end: day 5 of a
+ * 7-day trial. A trial shorter than this gets the notice on its first sweep.
+ */
+export const ENDING_NOTICE_DAYS = 2;
+
+/**
+ * What the trial emails say about the trial itself: which plan it gave, and
+ * how long it was. The length is from `proTrialStartedAt` when it is stored
+ * (every trial stamped since the trial could be any plan, and the migration's
+ * 30 days), else from the document's birth, which is when a sign-up trial
+ * started. `null` when neither is known; the emails then leave it out.
+ */
+function trialFacts(
+  user: FirebaseFirestore.DocumentData,
+  endMs: number,
+  createdAtMs: number | null
+): { trial_plan: string; trial_plan_name: string; trial_days: number | null } {
+  const plan = trialPlanOf(user);
+  const started = user.proTrialStartedAt as Timestamp | undefined;
+  const startMs = typeof started?.toMillis === 'function' ? started.toMillis() : createdAtMs;
+  const days = startMs !== null && startMs < endMs ? Math.round((endMs - startMs) / DAY) : null;
+  return { trial_plan: plan, trial_plan_name: PAID_PLAN_NAMES[plan], trial_days: days };
+}
 
 /**
  * The daily trial sweep (Free/Pro plans).
  *
  * The trial is a date on the user document, so nothing in Stripe marks its
  * end. This does, once per user:
- *   - 4 days before the end, `pro_trial_ending` with what the user used, which
- *     triggers the "your trial ends soon" email;
- *   - once it has ended, the accounts above Free's 3 are paused and
+ *   - `ENDING_NOTICE_DAYS` before the end, `pro_trial_ending` with what the
+ *     user used, which triggers the "your trial ends soon" email;
+ *   - once it has ended, the accounts above Free's are paused and
  *     `pro_trial_ended` triggers the "you're on Free now" email.
+ * Both carry the trial's plan and length (`trialFacts`), which the emails name.
  * A user who paid is skipped. Latched by `proTrialEndingNotifiedAt` and
  * `proTrialEndedAt`, so a re-run sends nothing twice.
  */
@@ -42,6 +65,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
     const user = doc.data();
     if (hasPaidPro(user)) continue;
     const endMs = (user.proTrialEndsAt as Timestamp).toMillis();
+    const facts = trialFacts(user, endMs, doc.createTime ? doc.createTime.toMillis() : null);
     try {
       if (endMs > nowMs) {
         if (user.proTrialEndingNotifiedAt) continue;
@@ -50,6 +74,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
           getPostQuotaSnapshot(doc.id),
         ]);
         await captureServer(doc.id, EVENTS.PRO_TRIAL_ENDING, {
+          ...facts,
           days_left: Math.ceil((endMs - nowMs) / DAY),
           trial_ends_at: new Date(endMs).toISOString(),
           accounts,
@@ -65,7 +90,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
         await captureServer(
           doc.id,
           EVENTS.PRO_TRIAL_ENDED,
-          { accounts_paused: moved.paused },
+          { ...facts, accounts_paused: moved.paused },
           { set: { billing_model: 'plans', plan_tier: 'free' } }
         );
         await doc.ref.update({ proTrialEndedAt: Timestamp.fromMillis(nowMs) });

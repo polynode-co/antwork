@@ -21,6 +21,7 @@ jest.mock('@/lib/quota-helpers', () => ({
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
 
 import { getPlansSummary } from '@/lib/billing/plans-summary'
+import { PLANS } from '@/lib/billing/entitlements'
 
 beforeEach(() => {
   delete process.env.PLANS_LAUNCHED_AT
@@ -55,7 +56,10 @@ it('shows the trial end for a new sign-up', async () => {
   userDoc = { billingModel: 'plans' }
   const summary = await getPlansSummary('u1')
   expect(summary?.tier).toBe('trial')
-  expect(Date.parse(summary!.trialEndsAt!)).toBe(createdAtMs + 14 * 86_400_000)
+  expect(Date.parse(summary!.trialEndsAt!)).toBe(createdAtMs + PLANS.trialDays * 86_400_000)
+  // Every sign-up's trial is Pro, and it can still be moved to another plan.
+  expect(summary?.trialPlan).toBe('builder')
+  expect(summary?.canTrial).toBe(true)
 })
 
 it('carries the founding offer while it runs and the user is not paying', async () => {

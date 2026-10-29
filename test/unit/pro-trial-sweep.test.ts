@@ -1,6 +1,8 @@
 /**
- * The daily trial sweep: one notice on day 10, one move to Free after day 14,
- * nothing for a user who paid, nothing twice.
+ * The daily trial sweep: one notice `ENDING_NOTICE_DAYS` before the end, one
+ * move to Free once it has passed (a week after sign-up), nothing for a user
+ * who paid, nothing twice. Both events name the plan tried and the trial's
+ * length, which the emails quote.
  */
 
 const DAY = 86_400_000
@@ -47,19 +49,36 @@ jest.mock('@/lib/billing/pro-subscription', () => ({
   },
 }))
 
-import { sweepProTrials } from '@/lib/billing/pro-trial-sweep'
+import { ENDING_NOTICE_DAYS, sweepProTrials } from '@/lib/billing/pro-trial-sweep'
+import { PLANS } from '@/lib/billing/entitlements'
 
 beforeEach(() => {
   events = []
   enforced.length = 0
 })
 
-it('sends the day-10 notice once, with what the user used', async () => {
-  users = [{ id: 'ending', data: { proTrialEndsAt: ts(NOW + 4 * DAY - 60_000) } }]
+it('sends the ending notice once, with what the user used and the trial it was', async () => {
+  const end = NOW + ENDING_NOTICE_DAYS * DAY - 60_000
+  users = [
+    {
+      id: 'ending',
+      data: { proTrialEndsAt: ts(end), proTrialStartedAt: ts(end - PLANS.trialDays * DAY), trialPlan: 'business' },
+    },
+  ]
+  expect(ENDING_NOTICE_DAYS).toBeLessThan(PLANS.trialDays)
   expect(await sweepProTrials(NOW)).toEqual({ ending: 1, ended: 0 })
   expect(events[0]).toMatchObject({
     event: 'pro_trial_ending',
-    props: { days_left: 4, accounts: 5, accounts_over_free: 3, posts_this_month: 23, free_posts_per_month: 10 },
+    props: {
+      days_left: ENDING_NOTICE_DAYS,
+      accounts: 5,
+      accounts_over_free: 3,
+      posts_this_month: 23,
+      free_posts_per_month: 10,
+      trial_plan: 'business',
+      trial_plan_name: 'Business',
+      trial_days: PLANS.trialDays,
+    },
   })
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
 })
@@ -68,7 +87,11 @@ it('moves an ended trial to Free once and reports what was paused', async () => 
   users = [{ id: 'ended', data: { proTrialEndsAt: ts(NOW - DAY) } }]
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 1 })
   expect(enforced).toEqual(['ended'])
-  expect(events[0]).toMatchObject({ event: 'pro_trial_ended', props: { accounts_paused: 2 } })
+  // A trial from before the plan was stored is Pro; with no start known, no length.
+  expect(events[0]).toMatchObject({
+    event: 'pro_trial_ended',
+    props: { accounts_paused: 2, trial_plan: 'builder', trial_plan_name: 'Pro', trial_days: null },
+  })
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
 })
 
@@ -78,4 +101,27 @@ it('skips a user who paid for Pro', async () => {
   ]
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
   expect(enforced).toEqual([])
+})
+
+it('drops an Agency trial to Free a week after it started', async () => {
+  const started = NOW - PLANS.trialDays * DAY - 60_000
+  users = [
+    {
+      id: 'agency',
+      data: { proTrialStartedAt: ts(started), proTrialEndsAt: ts(started + PLANS.trialDays * DAY), trialPlan: 'agency' },
+    },
+  ]
+  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 1 })
+  expect(enforced).toEqual(['agency'])
+  expect(events[0]).toMatchObject({
+    event: 'pro_trial_ended',
+    props: { trial_plan: 'agency', trial_plan_name: 'Agency', trial_days: PLANS.trialDays },
+  })
+})
+
+it("says 30 days for a migrated user's trial", async () => {
+  const end = NOW - DAY
+  users = [{ id: 'moved', data: { proTrialStartedAt: ts(end - 30 * DAY), proTrialEndsAt: ts(end) } }]
+  await sweepProTrials(NOW)
+  expect(events[0].props).toMatchObject({ trial_plan: 'builder', trial_days: 30 })
 })

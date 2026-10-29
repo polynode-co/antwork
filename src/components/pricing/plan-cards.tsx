@@ -35,9 +35,13 @@ export function usePlanReader() {
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
   const tier = plans?.tier ?? null;
   const paidTier: PaidPlan | null = isPaidPlan(tier) ? tier : null;
-  /** The card that is the reader's: the trial runs on Pro. */
-  const currentCard: CardPlan | null = tier === 'free' ? 'free' : tier === 'trial' ? 'builder' : paidTier;
-  return { resolving, signedIn: !authLoading && user !== null, plans, tier, paidTier, currentCard };
+  /** The plan the running trial gives (Pro unless another was chosen). */
+  const trialPlan: PaidPlan | null = tier === 'trial' ? (plans?.trialPlan ?? 'builder') : null;
+  /** The card that is the reader's: a trial's is the plan it gives. */
+  const currentCard: CardPlan | null = tier === 'free' ? 'free' : (trialPlan ?? paidTier);
+  /** Whether a paid card's button tries the plan (no card) rather than buying it. */
+  const canTrial = plans?.canTrial === true;
+  return { resolving, signedIn: !authLoading && user !== null, plans, tier, paidTier, trialPlan, currentCard, canTrial };
 }
 
 export type Reader = ReturnType<typeof usePlanReader>;
@@ -57,22 +61,27 @@ export function featuredButtonExtra(plan: CardPlan, featured: CardPlan | null): 
 
 export type Action =
   | { kind: 'start'; label: string }
-  | { kind: 'link'; href: string; label: string; agency?: boolean };
+  | { kind: 'link'; href: string; label: string; agency?: boolean; trial?: boolean };
 
 /**
  * What a card's button says and where it goes.
  *
- * Signed out: Free and Pro start an account (the trial is Pro), Business and
- * Agency go to `/pricing?start=<plan>&interval=<interval>`, which
- * `ProCheckoutStarter` turns into Stripe Checkout after a sign-in. Signed in
- * on the plans, the buttons say what choosing them does for this reader, and
- * anything that would change a live subscription goes to `/billing`, where
- * the switch is confirmed inside the card.
+ * Signed out: Free and Pro start an account (every sign-up's trial is Pro);
+ * Business, Scale and Agency start that plan's trial through
+ * `/pricing?start=<plan>&interval=<interval>&trial=1`, which
+ * `ProCheckoutStarter` turns into that trial after a sign-up (or, for an
+ * account whose trial is used, into Stripe Checkout). Signed in on the
+ * plans, the buttons say what choosing them does for this reader: while the
+ * account's one trial is open, another paid plan moves the trial to it (same
+ * end date) and the trial's own plan is kept by paying; after it, a plan is
+ * bought. Anything that would change a live subscription goes to
+ * `/billing`, where the switch is confirmed inside the card.
  */
 export function planAction(plan: CardPlan, interval: Interval, reader: Reader, copy: ReturnType<typeof usePlanCopy>): Action {
   const { t } = copy;
   const tCurrent = (key: string, values?: Record<string, string>) => t(`current.${key}`, values);
   const start = `/pricing?start=${plan}&interval=${interval}`;
+  const trialStart = `${start}&trial=1`;
   const { plans, tier, paidTier } = reader;
   const onPlans = plans !== null && tier !== 'comped';
 
@@ -83,12 +92,12 @@ export function planAction(plan: CardPlan, interval: Interval, reader: Reader, c
   }
   const name = copy.name(plan);
   if (!onPlans) {
-    if (plan === 'builder') {
-      return reader.signedIn
-        ? { kind: 'link', href: start, label: tCurrent('upgrade', { plan: name }) }
-        : { kind: 'start', label: t('builder.cta', PLAN_COPY_VARS) };
+    if (reader.signedIn) {
+      return { kind: 'link', href: start, label: tCurrent('upgrade', { plan: name }), agency: plan === 'agency' };
     }
-    return { kind: 'link', href: start, label: t(`${plan}.cta`), agency: plan === 'agency' };
+    // Pro's trial is the one every sign-up gets, so Pro just starts an account.
+    if (plan === 'builder') return { kind: 'start', label: t('builder.cta', PLAN_COPY_VARS) };
+    return { kind: 'link', href: trialStart, label: t(`${plan}.cta`, PLAN_COPY_VARS), agency: plan === 'agency', trial: true };
   }
   if (paidTier === plan) {
     // Their plan on the other billing period: the switch lives on /billing.
@@ -99,8 +108,18 @@ export function planAction(plan: CardPlan, interval: Interval, reader: Reader, c
       label: otherInterval ? tCurrent(interval === 'year' ? 'switchToYearly' : 'switchToMonthly') : tCurrent('manage'),
     };
   }
-  if (tier === 'trial' && plan === 'builder') {
-    return { kind: 'link', href: start, label: tCurrent('keep', { plan: name }) };
+  if (tier === 'trial' && plan === reader.trialPlan) {
+    return { kind: 'link', href: start, label: tCurrent('keep', { plan: name }), agency: plan === 'agency' };
+  }
+  if (reader.canTrial && !paidTier) {
+    return {
+      kind: 'link',
+      href: trialStart,
+      // Inside the trial the end date stays, so it is not a fresh N days.
+      label: tier === 'trial' ? tCurrent('switchTrial', { plan: name }) : t(`${plan}.cta`, PLAN_COPY_VARS),
+      agency: plan === 'agency',
+      trial: true,
+    };
   }
   return {
     kind: 'link',
@@ -236,10 +255,13 @@ export function PlanCards({
                 />
               }
               sub={
-                // Pro's line is about the trial, which a payer or a trial user is past.
-                plan === 'builder' && (paying || reader.tier === 'trial') ? undefined : (
+                // Pro's line is about the trial, which a payer is past; the
+                // trial's own card is kept by paying, so it has no line.
+                (plan === 'builder' && paying) || (reader.tier === 'trial' && plan === reader.trialPlan) ? undefined : (
                   <span className={cn(reader.resolving && 'invisible')}>
-                    {t(`${plan}.reassure`, PLAN_COPY_VARS)}
+                    {action.kind === 'link' && action.trial
+                      ? t('builder.reassure', PLAN_COPY_VARS)
+                      : t(`${plan}.reassure`, PLAN_COPY_VARS)}
                   </span>
                 )
               }

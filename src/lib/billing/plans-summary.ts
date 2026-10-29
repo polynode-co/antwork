@@ -6,6 +6,8 @@ import {
   PLANS,
   activeFoundingOfferEnd,
   resolvePlanEntitlements,
+  trialStatus,
+  type PaidPlan,
   type PlanEntitlements,
   type PlanTier,
 } from './entitlements';
@@ -35,6 +37,15 @@ export interface PlansSummary {
   teammatesUsed: number;
   teammatesAllowed: boolean;
   trialEndsAt: string | null;
+  /** The paid plan the running trial gives, or `null` outside it. */
+  trialPlan: PaidPlan | null;
+  /**
+   * Whether choosing a paid plan's trial does anything: inside the trial (it
+   * moves the trial to that plan, same end) or before any trial. `false`
+   * once the account's one trial is used, paying or comped: a plan is then
+   * bought at checkout.
+   */
+  canTrial: boolean;
   proInterval: 'month' | 'year' | null;
   /** When the paid period renews (or, if cancelling, ends). */
   currentPeriodEnd: string | null;
@@ -70,7 +81,9 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
     const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;
     if (resolveBillingModel(data?.billingModel, createdAtMs) !== 'plans') return null;
 
-    const entitlements = resolvePlanEntitlements(data, Date.now(), createdAtMs);
+    const nowMs = Date.now();
+    const entitlements = resolvePlanEntitlements(data, nowMs, createdAtMs);
+    const trial = trialStatus(data, nowMs, createdAtMs);
     const [accountsUsed, accountsPaused, posts, team] = await Promise.all([
       countBillableAccounts(userId),
       countPausedAccounts(userId),
@@ -95,6 +108,8 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       teammatesUsed: team.teammates,
       teammatesAllowed: entitlements.teammates,
       trialEndsAt: entitlements.trialEndsAt ? new Date(entitlements.trialEndsAt).toISOString() : null,
+      trialPlan: entitlements.trialPlan,
+      canTrial: trial === 'active' || trial === 'available',
       proInterval: interval === 'month' || interval === 'year' ? interval : null,
       currentPeriodEnd: isoOf(data?.proCurrentPeriodEnd),
       cancelAtPeriodEnd: data?.proCancelAtPeriodEnd === true,

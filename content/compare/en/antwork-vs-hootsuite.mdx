@@ -20,7 +20,7 @@ faqs:
   - question: "Can Hootsuite work with ChatGPT or Claude?"
     answer: "Yes. Hootsuite's MCP page says its Perch, Nest, Lumen and Parliament servers connect to ChatGPT and Claude through pre-built connectors, and Perch lets you 'Draft and schedule posts in Hootsuite via your LLM of choice'. Hootsuite does not say which plans include it. Antwork's MCP is on every account, including the free one, and it is an official app in ChatGPT's directory."
   - question: "Is there a free plan, like a free Hootsuite?"
-    answer: "Hootsuite has no free plan, only a 14-day trial that needs no credit card. Antwork has a free plan for 2 accounts and 10 posts a month with no time limit, and new accounts start with a 14-day Pro trial, no card."
+    answer: "Hootsuite has no free plan, only a 14-day trial that needs no credit card. Antwork has a free plan for 2 accounts and 10 posts a month with no time limit, and new accounts start with a {{trialDays}}-day Pro trial, no card."
   - question: "Is Antwork cheaper than Hootsuite for a team of 5?"
     answer: "Usually, yes. Hootsuite prices per user, from $99 a month on Standard to $399 on Advanced, billed annually, so every teammate is another seat. Antwork prices by plan (Pro is $19 a month for 5 accounts, Business $29 for 10) and never per teammate, so a 5-person team pays the same as a single user."
   - question: "Does Hootsuite have better social listening than Antwork?"
@@ -41,7 +41,7 @@ This is the honest comparison: pricing, AI, platforms, and where each tool actua
 | **Founded** | 2026 | 2008 |
 | **What it is** | Creating, scheduling and publishing posts, from your AI assistant or the web app | Suite: Perch (publishing), Nest (inbox), Lumen (listening), Parliament (advocacy) ([newsroom](https://www.hootsuite.com/newsroom/press-releases/hootsuite-rebuilds-for-ai-era-introducing-wisdom)) |
 | **Pricing model** | Free for 2 accounts and 10 posts a month; Pro $19/mo for 5 accounts; Business $29/mo for 10; Scale $39/mo for 30; Agency $89/mo for 100, then $2 per extra account ([pricing](/pricing)) | Per user, $99 to $399/user/mo, billed annually ([plans](https://www.hootsuite.com/plans)) |
-| **Free plan or trial** | Free plan: 2 accounts, 10 posts a month, no time limit; new accounts start with 14 days of Pro, no card | No free plan; 14-day trial, no card |
+| **Free plan or trial** | Free plan: 2 accounts, 10 posts a month, no time limit; new accounts start with {{trialDays}} days of Pro, no card | No free plan; 14-day trial, no card |
 | **AI** | Your own AI drafts, reading each account's recent posts first | Wisdom, "in every plan" |
 | **ChatGPT and Claude** | MCP on every account; official ChatGPT app ([docs](/docs/mcp)) | Perch MCP drafts and schedules; plans not stated ([MCP](https://www.hootsuite.com/integrations/mcp)) |
 | **Teammates** | Unlimited, at no extra cost | Each one is a seat |
@@ -86,7 +86,7 @@ Both publish to LinkedIn, X, Instagram, Facebook, Threads, TikTok, YouTube, Pint
 - **Works from your AI assistant**: Claude, ChatGPT, Cursor and other MCP clients, on every account including the free one.
 - **Plan pricing, never per seat**: free for 2 accounts and 10 posts a month; Pro is {{proPrice}} a month for {{proAccounts}} accounts, Business {{businessPrice}} a month for {{businessAccounts}}, Scale {{scalePrice}} a month for {{scaleAccounts}} and Agency {{agencyPrice}} a month for {{agencyAccounts}}, all with unlimited posts. Unlimited workspaces and teammates on every paid plan.
 - **Drafts from your own posts**: your AI reads each account's recent posts before drafting, not a template.
-- **A free plan with no time limit**, plus a 14-day Pro trial for new accounts.
+- **A free plan with no time limit**, plus a {{trialDays}}-day Pro trial for new accounts.
 
 ### Antwork Cons
 - **No social inbox** for customer service at scale.

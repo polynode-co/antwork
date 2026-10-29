@@ -728,14 +728,19 @@ export async function checkSocialAccountLimit(
       used: currentCount,
       limit: planLimit,
     });
+    // A trial reads as the plan it gives ("Your Business trial includes 10").
+    const limitedPlan = entitlements.tier === 'trial' ? entitlements.trialPlan : entitlements.tier;
+    const what = entitlements.tier === 'trial' ? 'trial' : 'plan';
     const message =
-      entitlements.tier === 'free'
+      limitedPlan === 'free'
         ? `Your Free plan includes ${planLimit} social accounts. Upgrade to Pro for ${PLANS.builder.accounts}, or Business for ${PLANS.business.accounts}.`
-        : entitlements.tier === 'business'
-          ? `Your Business plan includes ${planLimit} social accounts. Upgrade to Scale to connect up to ${PLANS.scale.accounts}.`
-          : entitlements.tier === 'scale'
-            ? `Your Scale plan includes ${planLimit} social accounts. Upgrade to Agency to connect up to ${PLANS.agency.accounts}.`
-            : `Your ${entitlements.tier === 'trial' ? 'trial' : 'Pro plan'} includes ${planLimit} social accounts. Upgrade to Business to connect up to ${PLANS.business.accounts}.`;
+        : limitedPlan === 'business'
+          ? `Your Business ${what} includes ${planLimit} social accounts. Upgrade to Scale to connect up to ${PLANS.scale.accounts}.`
+          : limitedPlan === 'scale'
+            ? `Your Scale ${what} includes ${planLimit} social accounts. Upgrade to Agency to connect up to ${PLANS.agency.accounts}.`
+            : limitedPlan === 'agency'
+              ? `Your Agency ${what} includes ${planLimit} social accounts. Adding more needs a paid Agency plan, which bills each extra account.`
+              : `Your Pro ${what} includes ${planLimit} social accounts. Upgrade to Business to connect up to ${PLANS.business.accounts}.`;
     throw new PlanAccountLimitError(currentCount, planLimit, message);
   }
 

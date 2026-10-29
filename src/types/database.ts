@@ -92,6 +92,18 @@ export interface User {
    */
   proTrialEndsAt?: Date;
   /**
+   * When the trial began (the sign-up, a chosen trial, or the migration), so
+   * the trial emails can say how long it was. Server-side only.
+   */
+  proTrialStartedAt?: Date;
+  /**
+   * The paid plan the no-card trial gives (`builder` | `business` | `scale` |
+   * `agency`); absent means Pro (`PLANS.trialPlan`). Changing it never moves
+   * `proTrialEndsAt`, and `proTrialEndsAt` is never deleted, so it records
+   * that the account's one trial has been used. Server-side only.
+   */
+  trialPlan?: 'builder' | 'business' | 'scale' | 'agency';
+  /**
    * The founding offer for users who were here before the plans: until this
    * date, a yearly Pro, Business, Scale or Agency checkout takes `PLANS.foundingOffer`'s
    * coupon (50% off the first year). Stamped by `scripts/migrate-to-plans.js
