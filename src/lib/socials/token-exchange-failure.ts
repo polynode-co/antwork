@@ -54,6 +54,11 @@ const REPLAYED_PATTERNS = [
   'has been used',
   'already been redeemed',
   'already redeemed',
+  // Instagram Login's wording for a code already spent. On prd 2026-10-29 it
+  // came 0.7s after the same code had connected the account (Safari, twice),
+  // so the secret was demonstrably fine; a wrong secret answers `Error
+  // validating client secret` instead, which stays `unexpected`.
+  'must provide a valid client_secret and code',
 ]
 
 /**
