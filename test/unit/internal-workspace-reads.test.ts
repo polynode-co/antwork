@@ -179,6 +179,23 @@ describe('workspace reads contract fixture (the MCP tool calls)', () => {
 })
 
 describe('workspaces and social-accounts routes', () => {
+  it('a plans user reads as their tier, not the legacy `plan` field', async () => {
+    const base = { plan: 'free', billingModel: 'plans' }
+    store.users = {
+      ...(store.users ?? {}),
+      'u-agency': { ...base, proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency' },
+      'u-pro': { ...base, proSubscriptionId: 'sub_2', proStatus: 'active', proPlan: 'builder' },
+      'u-trial': { ...base, trialPlan: 'business', proTrialEndsAt: { toMillis: () => Date.parse('2099-01-01T00:00:00.000Z') } },
+      'u-legacy': { plan: 'free' },
+    }
+    const account = async (userId: string) =>
+      (await json(await call({ kind: 'workspaces', userId, activeWorkspace: null }))).body.account as Doc
+    expect((await account('u-agency')).plan).toBe('agency')
+    expect((await account('u-pro')).plan).toBe('pro')
+    expect(await account('u-trial')).toMatchObject({ plan: 'trial', trialPlan: 'business', trialEndsAt: '2099-01-01T00:00:00.000Z' })
+    expect((await account('u-legacy')).plan).toBe('free')
+  })
+
   it('refuse a caller without the agent identity', async () => {
     ;(verifyGoogleOidcRequest as jest.Mock).mockResolvedValue(false)
     expect((await call({ kind: 'workspaces', userId: 'u1', activeWorkspace: null })).status).toBe(401)

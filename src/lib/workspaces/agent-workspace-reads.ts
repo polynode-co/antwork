@@ -1,6 +1,8 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
+import { resolveBillingModel } from '@/lib/billing/billing-model';
+import { resolvePlanEntitlements } from '@/lib/billing/entitlements';
 
 /**
  * MCP's workspace reads: `list_workspaces` and `list_social_accounts`, behind
@@ -42,7 +44,7 @@ export async function memberWorkspacesForAgent(userId: string): Promise<Doc[]> {
 }
 
 /** `list_workspaces`' `account` block: profile fields, then the plan's quota when it can be read. */
-async function accountSummary(userId: string, user: Doc): Promise<Doc> {
+async function accountSummary(userId: string, user: Doc, createdAtMs: number | null): Promise<Doc> {
   const account: Doc = {
     userId,
     email: pyGet(user, 'email', ''),
@@ -50,6 +52,18 @@ async function accountSummary(userId: string, user: Doc): Promise<Doc> {
     plan: pyGet(user, 'plan', ''),
     subscriptionStatus: pyGet(user, 'subscriptionStatus', ''),
   };
+  // Under plans the stored `plan` is the legacy field (`free` for everyone), so
+  // an Agency payer read as free to their AI. The tier comes from the same
+  // resolver the billing page uses; Pro is `builder` in code.
+  if (resolveBillingModel(user.billingModel, createdAtMs) === 'plans') {
+    const entitlements = resolvePlanEntitlements(user, Date.now(), createdAtMs);
+    const publicName = (tier: string) => (tier === 'builder' ? 'pro' : tier);
+    account.plan = publicName(entitlements.tier);
+    if (entitlements.tier === 'trial' && entitlements.trialPlan) {
+      account.trialPlan = publicName(entitlements.trialPlan);
+      account.trialEndsAt = new Date(entitlements.trialEndsAt as number).toISOString();
+    }
+  }
   let quota: Awaited<ReturnType<typeof getPostQuotaSnapshot>>;
   let workspaces: Awaited<ReturnType<typeof getWorkspaceQuota>>;
   try {
@@ -108,7 +122,7 @@ export async function listWorkspacesForAgent(userId: string): Promise<{
   return {
     workspaces,
     defaultWorkspaceId: typeof stored === 'string' && stored ? stored : null,
-    account: await accountSummary(userId, user),
+    account: await accountSummary(userId, user, userSnap?.createTime ? userSnap.createTime.toMillis() : null),
   };
 }
 
