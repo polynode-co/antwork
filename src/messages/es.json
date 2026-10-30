@@ -4157,6 +4157,7 @@
         "youtubeTitle": "El título del vídeo en YouTube. Si lo dejas vacío se usan los primeros 100 caracteres de tu post, que es lo que Antwork ha hecho siempre.",
         "youtubeCategory": "Cómo clasifica YouTube el vídeo. Gente y blogs es la opción por defecto y es segura para la mayoría de contenidos.",
         "youtubeMadeForKids": "YouTube lo exige en cada subida. Actívalo solo si el vídeo está dirigido a niños: desactiva los comentarios y los anuncios personalizados.",
+        "youtubeSyntheticMedia": "YouTube pide declarar el contenido realista creado o alterado con IA, como una persona real diciendo algo que no dijo. No hace falta para contenido claramente irreal o animado, ni si la IA solo se usó para guiones o subtítulos.",
         "pinterestLink": "Adónde llega la gente al hacer clic en el pin. Los pines con enlace llevan tráfico a tu web."
       },
       "disabledReasons": {
@@ -4198,6 +4199,7 @@
       "youtubeTitlePlaceholder": "Déjalo vacío para usar el inicio de tu post",
       "youtubeCategory": "Categoría",
       "youtubeMadeForKids": "Contenido para niños",
+      "youtubeSyntheticMedia": "Contenido alterado o sintético",
       "youtubeCategories": {
         "filmAnimation": "Cine y animación",
         "autosVehicles": "Coches y vehículos",

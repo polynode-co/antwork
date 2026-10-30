@@ -1499,6 +1499,18 @@ export function ComposeActions({
                         }
                       }}
                     />
+
+                    <PlatformOptionToggle
+                      label={t('youtubeSyntheticMedia')}
+                      hint={t('tooltips.youtubeSyntheticMedia')}
+                      checked={youtubeConfig.containsSyntheticMedia === true}
+                      disabled={isReadOnly}
+                      onCheckedChange={(checked) => {
+                        if (onYoutubeConfigChange) {
+                          onYoutubeConfigChange(account.id, { containsSyntheticMedia: checked })
+                        }
+                      }}
+                    />
                   </div>
                 )
               })}

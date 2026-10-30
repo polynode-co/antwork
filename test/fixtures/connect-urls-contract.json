@@ -122,8 +122,9 @@
           "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
           "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's."
         },
+        "expiresAt": "2026-10-24T10:15:00.000Z",
         "workspaceId": "ws-a",
-        "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find."
+        "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find. The links expire 15 minutes after they are made (`expiresAt`): if the user comes back later, call get_connection_urls again for fresh ones."
       },
       "expectedCache": [
         {
@@ -283,8 +284,9 @@
           "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
           "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's."
         },
+        "expiresAt": "2026-10-24T10:15:00.000Z",
         "workspaceId": "ws-a",
-        "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find."
+        "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find. The links expire 15 minutes after they are made (`expiresAt`): if the user comes back later, call get_connection_urls again for fresh ones."
       },
       "expectedCache": [
         {
@@ -443,8 +445,9 @@
           "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
           "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's."
         },
+        "expiresAt": "2026-10-24T10:15:00.000Z",
         "workspaceId": "ws-empty",
-        "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find."
+        "nextStep": "The account appears only after the user finishes the platform's sign-in window. Ask them to tell you when they are done, then call list_social_accounts once. Do not call it in a loop to wait: nothing changes until they finish, and if they gave up there is nothing to find. The links expire 15 minutes after they are made (`expiresAt`): if the user comes back later, call get_connection_urls again for fresh ones."
       },
       "expectedCache": [],
       "route": {

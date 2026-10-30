@@ -496,6 +496,11 @@ async def _with_first_draft_hint(
     return payload
 
 
+def _norm_platform(platform: str | None) -> str | None:
+    """Platform keys are lowercase; agents sometimes send the display name ("TikTok")."""
+    return platform.strip().lower() if isinstance(platform, str) else platform
+
+
 def _validate_platforms(platforms: list[str] | None) -> str | None:
     if not platforms:
         return None
@@ -1078,6 +1083,7 @@ async def list_posts(
     # `search_posts` (2026-10-03) and `get_calendar` (2026-10-16) folded in
     # here: each was this tool plus a filter or a grouping, and a second
     # description in every session's tool list.
+    platform = _norm_platform(platform)
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -1179,7 +1185,9 @@ CONNECT_WAIT_NEXT_STEP = (
     "The account appears only after the user finishes the platform's sign-in "
     "window. Ask them to tell you when they are done, then call "
     "list_social_accounts once. Do not call it in a loop to wait: nothing "
-    "changes until they finish, and if they gave up there is nothing to find."
+    "changes until they finish, and if they gave up there is nothing to find. "
+    "The links expire 15 minutes after they are made (`expiresAt`): if the "
+    "user comes back later, call get_connection_urls again for fresh ones."
 )
 
 
@@ -1224,6 +1232,7 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
             "notConnected": answer.get("notConnected") or [],
             "comingSoon": answer.get("comingSoon") or {},
             "requirements": answer.get("requirements") or {},
+            "expiresAt": answer.get("expiresAt"),
             "workspaceId": wid,
             "nextStep": CONNECT_WAIT_NEXT_STEP,
         },
@@ -1257,6 +1266,7 @@ async def fetch_platform_posts(
     if isinstance(wid, dict):
         return wid
 
+    platform = _norm_platform(platform)
     if platform:
         err = _validate_platforms([platform])
         if err:
@@ -1365,6 +1375,7 @@ async def get_post_context(
 
     if account_ids:
         return await _post_context_via_next(wid, single_platform=None, accountIds=list(account_ids))
+    platform = _norm_platform(platform)
     if platform is not None:
         err = _validate_platforms([platform])
         if err:
@@ -1401,6 +1412,7 @@ async def get_performance(
         platform: Restrict to one platform.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    platform = _norm_platform(platform)
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -1859,7 +1871,7 @@ async def create_post(
         campaign_id: Add this draft to an existing campaign.
         user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram people on the media: [{username, platform: "instagram", type: "photo_tag", x, y (0-1 from left/top), mediaIndex (carousel photo, 0-based)}]; a photo needs x/y (centre if omitted), a reel takes the username only, a story either. Tagged accounts must be public; `recentTags` in get_post_context lists handles tagged before. The result's `tagChecks` shows each handle as found on Instagram or `unchecked` (personal accounts can't be looked up; still taggable).
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
-        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids. TikTok settings are set by the user at `settingsUrl`, not here.
+        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI). TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """

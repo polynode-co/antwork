@@ -45,6 +45,12 @@ export interface YouTubePostConfig {
   madeForKids?: boolean;
 
   /**
+   * YouTube's altered-or-synthetic-content disclosure (`status.containsSyntheticMedia`):
+   * realistic content made or changed with AI. Unset leaves the upload undeclared.
+   */
+  containsSyntheticMedia?: boolean;
+
+  /**
    * Ask YouTube to hold the video and release it at this instant (ISO 8601).
    *
    * Different from scheduling a post in Antwork, which holds the *upload*.
