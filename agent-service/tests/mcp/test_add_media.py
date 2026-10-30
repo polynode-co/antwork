@@ -301,10 +301,43 @@ async def test_file_store_failure_names_the_caps(env, monkeypatch):
 
 
 async def test_url_is_rate_limited(env, monkeypatch):
-    monkeypatch.setattr(server.url_fetch_limiter, "retry_after", lambda _uid: 120)
+    monkeypatch.setattr(server.url_fetch_limiter, "peek", lambda _uid: 120)
+    monkeypatch.setattr(server.nextjs_client, "ingest_media", lambda w, u, *, actor_id, reuse_only: {"reuseMiss": True})
     result = await _url()
     assert "Too many URL uploads" in result["error"]
     assert "add_media(upload={})" in result["error"]
+
+
+async def test_url_stored_in_the_last_day_is_reused_past_the_limit(env, monkeypatch):
+    # Prd 2026-10-25: one OneDrive video re-attached every 30s, refused from the 21st time.
+    monkeypatch.setattr(server.url_fetch_limiter, "peek", lambda _uid: 120)
+    monkeypatch.setattr(server.url_fetch_limiter, "retry_after", lambda _uid: pytest.fail("a reuse is not a fetch"))
+    calls = []
+
+    def ingest(w, u, *, actor_id, reuse_only):
+        calls.append(reuse_only)
+        return {"url": URL, "mediaId": "m1", "type": "video", "reused": True}
+
+    monkeypatch.setattr(server.nextjs_client, "ingest_media", ingest)
+    result = await server.add_media(url="https://example.com/v.mp4", attach_to_post_ids=["p1"])
+    assert calls == [True]
+    assert result["reused"] is True and result["mediaId"] == "m1" and result["attached"] == ["p1"]
+
+
+async def test_url_counts_only_a_real_fetch(env, monkeypatch):
+    hits = []
+    monkeypatch.setattr(server.url_fetch_limiter, "retry_after", lambda uid: hits.append(uid) or 0.0)
+    monkeypatch.setattr(
+        server.nextjs_client, "ingest_media",
+        lambda w, u, *, actor_id: {"url": URL, "mediaId": "m1", "type": "image", "reused": True},
+    )
+    await _url()
+    assert hits == []
+    monkeypatch.setattr(
+        server.nextjs_client, "ingest_media", lambda w, u, *, actor_id: {"url": URL, "mediaId": "m2", "type": "image"}
+    )
+    await _url()
+    assert len(hits) == 1
 
 
 # --- upload: a one-time address -------------------------------------------------

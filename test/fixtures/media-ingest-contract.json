@@ -16,7 +16,8 @@
           "type": "image",
           "mimeType": "image/png",
           "size": 208,
-          "durationSeconds": null
+          "durationSeconds": null,
+          "reused": false
         },
         "record": {
           "workspaceId": "ws1",
@@ -27,6 +28,8 @@
           "uploadedBy": "u1",
           "usedInPosts": 0,
           "tags": [],
+          "sourceUrlHash": "201959a09e3c6999ab39435e64ae1557c0ab8513a2a493552b811e3f24c22376",
+          "mimeType": "image/png",
           "uploadedAt": "date"
         }
       }
@@ -45,7 +48,8 @@
           "type": "video",
           "mimeType": "video/mp4",
           "size": 312,
-          "durationSeconds": null
+          "durationSeconds": null,
+          "reused": false
         },
         "record": {
           "workspaceId": "ws1",
@@ -56,6 +60,8 @@
           "uploadedBy": "u1",
           "usedInPosts": 0,
           "tags": [],
+          "sourceUrlHash": "ec4f5cd0c400e4103ca7c2d94234c067bcbeb668d69e60e1c55628014c1eb5f2",
+          "mimeType": "video/mp4",
           "uploadedAt": "date"
         }
       }
@@ -74,7 +80,8 @@
           "type": "document",
           "mimeType": "application/pdf",
           "size": 209,
-          "durationSeconds": null
+          "durationSeconds": null,
+          "reused": false
         },
         "record": {
           "workspaceId": "ws1",
@@ -85,6 +92,8 @@
           "uploadedBy": "u1",
           "usedInPosts": 0,
           "tags": [],
+          "sourceUrlHash": "3f67b10c503346cd9c083a6a68d009032e24f69f6f1738321c7af850ab23eafd",
+          "mimeType": "application/pdf",
           "uploadedAt": "date"
         }
       }
@@ -103,7 +112,8 @@
           "type": "video",
           "mimeType": "image/png",
           "size": 208,
-          "durationSeconds": null
+          "durationSeconds": null,
+          "reused": false
         },
         "record": {
           "workspaceId": "ws1",
@@ -114,6 +124,8 @@
           "uploadedBy": "u1",
           "usedInPosts": 0,
           "tags": [],
+          "sourceUrlHash": "51d5dcb1aeded4d82e2978a636351f89bc08754366cc074325f003a99af0bd40",
+          "mimeType": "image/png",
           "uploadedAt": "date"
         }
       }

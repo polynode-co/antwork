@@ -367,16 +367,22 @@ def check_media_storage(workspace_id: str, *, actor_id: str, size: int) -> None:
     _call(url, {"actorId": actor_id, "size": size}, timeout=10)
 
 
-def ingest_media(workspace_id: str, source_url: str, *, actor_id: str) -> dict[str, Any]:
+def ingest_media(workspace_id: str, source_url: str, *, actor_id: str, reuse_only: bool = False) -> dict[str, Any]:
     """Fetch a public URL into the workspace's media library through Next.js.
 
     `ingestUrl` (`src/lib/media/ingest-url.ts`), the store behind
     `POST /api/v1/media` too. Returns ``{mediaId, url, type, mimeType, size,
     durationSeconds}``, or ``{failure: {code, status?, size?, maxSize?}}`` for a
-    link that did not become a file. 75s: the route's own fetch gives up at 60.
+    link that did not become a file. A link the workspace stored in the last
+    24 hours answers with that file and ``reused: true``; with *reuse_only*
+    nothing is fetched and a link without one answers ``{reuseMiss: true}``.
+    75s: the route's own fetch gives up at 60.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/media-ingest"
-    return _call(url, {"actorId": actor_id, "url": source_url}, timeout=75)
+    body: dict[str, Any] = {"actorId": actor_id, "url": source_url}
+    if reuse_only:
+        body["reuseOnly"] = True
+    return _call(url, body, timeout=75)
 
 
 def engagement_history(

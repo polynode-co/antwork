@@ -277,8 +277,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: 'Upload media to the library',
     web: okNote(`${STORAGE_LIMIT_NOTE}: checked at POST /api/media/upload-url before the browser writes the bytes, and again at register; a toast links to /billing?reason=storage_limit.`, 'POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
-    mcp: okNote(`One source per call: ChatGPT \`file\`, \`url\`, \`upload\` ticket. The agent moves the bytes of a \`file\` or an upload; the library record is \`registerMedia\` (internal media-register route) and the ticket \`mintUploadTicket\` (internal upload-ticket route), as on the web and the API. ${STORAGE_LIMIT_NOTE}: the agent asks the internal storage-check route before it stores, and answers with \`userMessage\` / \`upgradeUrl\`.`, 'add_media'),
-    api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on) or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
+    mcp: okNote(`One source per call: ChatGPT \`file\`, \`url\`, \`upload\` ticket. The agent moves the bytes of a \`file\` or an upload; the library record is \`registerMedia\` (internal media-register route) and the ticket \`mintUploadTicket\` (internal upload-ticket route), as on the web and the API. A \`url\` this workspace stored in the last 24 hours answers with that file (\`reused: true\`, \`findRecentIngest\`), not fetched again and not counted against the agent's URL limit. ${STORAGE_LIMIT_NOTE}: the agent asks the internal storage-check route before it stores, and answers with \`userMessage\` / \`upgradeUrl\`.`, 'add_media'),
+    api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on, reusing a link stored in the last 24 hours the same way) or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
   },
   {
     id: 'media_attach_on_create',

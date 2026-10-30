@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
-import { ingestUrl } from '@/lib/media/ingest-url';
+import { findRecentIngest, ingestUrl } from '@/lib/media/ingest-url';
 import { storageRefusalForAgent } from '@/lib/media/storage-limit';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
@@ -19,8 +19,10 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  * the agent's `_attach_to_posts`, as before; the per-user URL rate limit
  * stays in the agent too.
  *
- * Body: { actorId, url }
- * 200:  { mediaId, url, type, mimeType, size, durationSeconds }
+ * Body: { actorId, url, reuseOnly? }
+ * 200:  { mediaId, url, type, mimeType, size, durationSeconds, reused }
+ *     | { reuseMiss: true } — `reuseOnly` (the agent's URL limit is used up)
+ *       and this workspace stored nothing from that link in the last 24 hours
  *     | { failure: { code, status?, size?, maxSize? } } — the agent's
  *       `UrlUploadFailure`, which it words for the model as it always has.
  * 402:  { error: 'storage_limit_reached', userMessage, upgradeUrl, ... } — the
@@ -33,7 +35,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const body = (await request.json()) as { actorId?: unknown; url?: unknown };
+    const body = (await request.json()) as { actorId?: unknown; url?: unknown; reuseOnly?: unknown };
     if (typeof body.actorId !== 'string' || !body.actorId) return invalid('actorId is required.');
     if (typeof body.url !== 'string' || !body.url.trim()) return invalid('url is required.');
 
@@ -41,12 +43,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
 
+    if (body.reuseOnly === true) {
+      const recent = await findRecentIngest(workspaceId, body.url.trim());
+      return NextResponse.json(recent ? { ...recent, reused: true } : { reuseMiss: true });
+    }
     const outcome = await ingestUrl({ workspaceId, userId: body.actorId, sourceUrl: body.url.trim() });
     if (!outcome.ok && outcome.failure.code === 'storage_limit_reached' && outcome.failure.refusal) {
       return NextResponse.json(storageRefusalForAgent(outcome.failure.refusal), { status: 402 });
     }
     if (!outcome.ok) return NextResponse.json({ failure: outcome.failure });
-    return NextResponse.json(outcome.media);
+    return NextResponse.json({ ...outcome.media, reused: outcome.reused });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.media_ingest', {
       body: { error: 'Failed to upload media.' },
