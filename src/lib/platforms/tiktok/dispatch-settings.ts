@@ -137,7 +137,8 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
         error: 'tiktok_choices_needed',
         message:
           `TikTok needs the account owner's own choices for this post (posting${nickname}). ` +
-          `Ask the user each one in \`tiktokChoices\` and call again with \`${param}\`. Never choose for them.`,
+          `Ask the user each one in \`tiktokChoices\` and call again with \`${param}\`. Never choose for them. ` +
+          `Calling again without \`${param}\` returns this same answer; stop and ask the user.`,
         ...base,
         tiktokChoices: choices,
       },
