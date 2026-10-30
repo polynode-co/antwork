@@ -14,7 +14,7 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
 /**
  * POST /api/internal/workspace/[workspaceId]/engagement-history
  *
- * Called by the agent service (OIDC auth) for MCP `get_engagement_history`
+ * Called by the agent service (OIDC auth) for MCP `get_performance(post_id=…)`
  *. The tables come from
  * `src/lib/metrics/engagement-history.ts`, the same functions
  * `GET /api/v1/analytics/daily` reads. The agent adds its connection stamps.

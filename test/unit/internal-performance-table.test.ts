@@ -36,9 +36,16 @@ jest.mock('@/lib/firebase-admin', () => ({
   }),
 }))
 jest.mock('@/lib/billing/analytics-access', () => ({ ownerHasAnalytics: jest.fn(async () => true) }))
+jest.mock('@/lib/metrics/engagement-history', () => ({
+  ...jest.requireActual('@/lib/metrics/engagement-history'),
+  workspaceEngagementHistory: jest.fn(),
+}))
+jest.mock('@/lib/metrics/performance-findings', () => ({ buildPerformanceFindings: jest.fn(async () => ({ timezone: 'UTC' })) }))
 
 import { POST } from '@/app/api/internal/workspace/[workspaceId]/performance-table/route'
 import { buildWorkspacePerformance } from '@/lib/metrics/performance'
+import { workspaceEngagementHistory } from '@/lib/metrics/engagement-history'
+import { buildPerformanceFindings } from '@/lib/metrics/performance-findings'
 
 const build = buildWorkspacePerformance as jest.Mock
 const call = (body: unknown) =>
@@ -80,5 +87,54 @@ describe('performance-table route', () => {
 
   it('refuses a non-member', async () => {
     expect((await call({ actorId: 'x', days: 30, limit: 30 })).status).toBe(403)
+  })
+})
+
+describe('performance-table with report (get_performance since 2026-10-30)', () => {
+  const report = () => ({
+    ...structuredClone(fixture.reports[fixture.cases[0].report]),
+    accounts: [{ id: 'acc_li', platform: 'linkedin', isActive: true }],
+  })
+  const history = {
+    schema: { fields: [] },
+    rows: [
+      { date: '2026-10-22', platform: 'linkedin', likes: 3 },
+      { date: '2026-10-22', platform: 'x', likes: 1 },
+      { date: '2026-10-22', platform: 'all', likes: 4 },
+    ],
+    rowCount: 3,
+    startDate: '2026-09-24',
+    endDate: '2026-10-23',
+    followers: {
+      schema: { fields: [] },
+      rows: [
+        { date: '2026-10-22', accountId: 'acc_li', platform: 'linkedin', followers: 10 },
+        { date: '2026-10-22', accountId: 'acc_x', platform: 'x', followers: 5 },
+      ],
+      rowCount: 2,
+    },
+  }
+
+  it('without report the answer is the table alone and nothing else is read', async () => {
+    build.mockResolvedValueOnce(report())
+    const body = (await (await call({ actorId: fixture.actorId, days: 30, limit: 30 })).json()) as Doc
+    expect(body.findings).toBeUndefined()
+    expect(build.mock.calls.at(-1)![1].compare).toBeUndefined()
+    expect(workspaceEngagementHistory).not.toHaveBeenCalled()
+  })
+
+  it('adds the daily and follower tables and the findings, narrowed to the account', async () => {
+    build.mockResolvedValueOnce(report())
+    ;(workspaceEngagementHistory as jest.Mock).mockResolvedValueOnce(structuredClone(history))
+    const res = await call({ actorId: fixture.actorId, days: 30, limit: 30, report: true, accountId: 'acc_li' })
+    const body = (await res.json()) as Doc & { daily: Doc; followers: Doc }
+    expect(res.status).toBe(200)
+    expect(build.mock.calls.at(-1)![1]).toMatchObject({ compare: true, accountId: 'acc_li' })
+    expect(workspaceEngagementHistory).toHaveBeenCalledWith(fixture.workspaceId, { days: 30 })
+    expect(body.daily.rows).toEqual([{ date: '2026-10-22', platform: 'linkedin', likes: 3 }])
+    expect(body.followers.rows).toEqual([{ date: '2026-10-22', accountId: 'acc_li', platform: 'linkedin', followers: 10 }])
+    expect(body.findings).toEqual({ timezone: 'UTC' })
+    expect((buildPerformanceFindings as jest.Mock).mock.calls.at(-1)![0]).toMatchObject({ accountId: 'acc_li', actorId: fixture.actorId })
+    expect(body.rows).toBeDefined()
   })
 })

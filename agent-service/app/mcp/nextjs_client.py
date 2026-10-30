@@ -392,7 +392,7 @@ def engagement_history(
     days: int | None,
     post_id: str | None = None,
 ) -> dict[str, Any]:
-    """`get_engagement_history`'s tables, read by Next.js.
+    """`get_performance`'s per-post history (`post_id`), read by Next.js.
 
     `src/lib/metrics/engagement-history.ts`, the same function
     `GET /api/v1/analytics/daily` answers from. Returns the workspace table
@@ -547,18 +547,31 @@ def social_accounts(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
 
 
 def performance_table(
-    workspace_id: str, *, actor_id: str, days: int, limit: int, platform: str | None = None
+    workspace_id: str,
+    *,
+    actor_id: str,
+    days: int,
+    limit: int,
+    platform: str | None = None,
+    account_id: str | None = None,
+    report: bool = False,
 ) -> dict[str, Any]:
     """MCP `get_performance`'s table, built by Next.js (`performanceTable`).
 
     `{schema, rows, rowCount, platformTotals, window}`, or for a window with no
-    measured posts `{..., platformTotals: [], message, empty: true}`.
+    measured posts `{..., platformTotals: [], message, empty: true}`. With
+    *report*, also `daily` and `followers` (the engagement-history tables) and
+    `findings` (`src/lib/metrics/performance-findings.ts`).
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/performance-table"
     body: dict[str, Any] = {"actorId": actor_id, "days": days, "limit": limit}
     if platform:
         body["platform"] = platform
-    return _call(url, body, timeout=30)
+    if account_id:
+        body["accountId"] = account_id
+    if report:
+        body["report"] = True
+    return _call(url, body, timeout=45 if report else 30)
 
 
 def post_context(workspace_id: str, *, actor_id: str, **selection: Any) -> dict[str, Any]:

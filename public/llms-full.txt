@@ -40,7 +40,7 @@ A draft is scheduled or published only when you ask. A scheduled post is queued 
 
 ### Analytics (https://antwork.io/docs/mcp/tools)
 
-Lifetime metrics per published post and its day-by-day engagement history, refreshed from each platform every six hours. Analytics, including the MCP analytics tools (`get_performance`, `get_engagement_history`), are on every paid plan.
+Lifetime metrics per published post and its day-by-day engagement history, refreshed from each platform every six hours. Analytics, including the MCP analytics tool (`get_performance`, with findings worked out from the numbers), are on every paid plan.
 
 ### Workspaces (https://antwork.io/pricing)
 

@@ -7,6 +7,8 @@ import { analyticsRefusalFields } from '@/lib/billing/limit-reply';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { performanceTable } from '@/lib/metrics/performance-table';
+import { workspaceEngagementHistory } from '@/lib/metrics/engagement-history';
+import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was read.
@@ -31,7 +33,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const body = (await request.json()) as { actorId?: unknown; days?: unknown; limit?: unknown; platform?: unknown };
+    const body = (await request.json()) as {
+      actorId?: unknown;
+      days?: unknown;
+      limit?: unknown;
+      platform?: unknown;
+      accountId?: unknown;
+      report?: unknown;
+    };
     if (typeof body.actorId !== 'string' || !body.actorId) return invalid('actorId is required.');
     if (!Number.isInteger(body.days) || (body.days as number) < 1 || (body.days as number) > 365) {
       return invalid('days must be an integer from 1 to 365.');
@@ -40,6 +49,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return invalid('limit must be an integer from 1 to 50.');
     }
     if (body.platform != null && typeof body.platform !== 'string') return invalid('platform must be a string.');
+    if (body.accountId != null && (typeof body.accountId !== 'string' || !body.accountId)) {
+      return invalid('accountId must be a string.');
+    }
     if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
@@ -62,13 +74,45 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const from = new Date(to);
     from.setUTCDate(from.getUTCDate() - ((body.days as number) - 1));
     from.setUTCHours(0, 0, 0, 0);
+    const platform = (body.platform as string | null | undefined) || undefined;
+    const accountId = (body.accountId as string | null | undefined) || undefined;
+    const withReport = body.report === true;
     const report = await buildWorkspacePerformance(workspaceId, {
       from,
       to,
-      platform: (body.platform as string | null | undefined) || undefined,
+      platform,
+      accountId,
       limit: 200,
+      ...(withReport ? { compare: true } : {}),
     });
-    return NextResponse.json(performanceTable(report, body.limit as number));
+    const table = performanceTable(report, body.limit as number);
+    if (!withReport) return NextResponse.json(table);
+
+    // `get_performance` since 2026-10-30: the per-day table and the follower
+    // table `get_engagement_history` returned, and the findings, in one call.
+    const { followers, ...history } = await workspaceEngagementHistory(workspaceId, { days: body.days as number });
+    const inView = (row: Record<string, unknown>) =>
+      accountId ? row.accountId === accountId : !platform || row.platform === platform;
+    // The daily table is per platform, so an account narrows it to its platform.
+    const dailyPlatform = accountId ? report.accounts.find((a) => a.id === accountId)?.platform : platform;
+    const dailyRows = dailyPlatform ? history.rows.filter((r) => r.platform === dailyPlatform) : history.rows;
+    const followerRows = followers.rows.filter(inView);
+    const findings = await buildPerformanceFindings({
+      workspaceId,
+      actorId: body.actorId,
+      report,
+      followerRows,
+      from,
+      to,
+      platform,
+      accountId,
+    });
+    return NextResponse.json({
+      ...table,
+      daily: { ...history, rows: dailyRows, rowCount: dailyRows.length },
+      followers: { ...followers, rows: followerRows, rowCount: followerRows.length },
+      findings,
+    });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.performance_table', {
       body: { error: 'Failed to build workspace performance' },

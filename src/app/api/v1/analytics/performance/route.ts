@@ -6,6 +6,8 @@ import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { MAX_WINDOW_DAYS, buildWorkspacePerformance, parsePerformanceRange } from '@/lib/metrics/performance';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
+import { clampHistoryDays, workspaceEngagementHistory } from '@/lib/metrics/engagement-history';
+import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 
 /**
  * `GET /api/v1/analytics/performance` — lifetime metrics per published post,
@@ -88,17 +90,38 @@ async function handleGet(request: NextRequest) {
       }
     }
 
+    const truthy = (name: string) => params.get(name) === 'true' || params.get(name) === '1';
+    // The findings compare with the previous window, so they bring `compare` along.
+    const withFindings = truthy('findings');
+    const platform = params.get('platform') || undefined;
     const performance = await buildWorkspacePerformance(workspace.workspaceId, {
       from: range.from,
       to: range.to,
-      platform: params.get('platform') || undefined,
+      platform,
       accountId,
       limit,
-      compare: params.get('compare') === 'true' || params.get('compare') === '1',
+      compare: truthy('compare') || withFindings,
     });
 
+    let findings: Awaited<ReturnType<typeof buildPerformanceFindings>> | undefined;
+    if (withFindings) {
+      // MCP `get_performance`'s findings, from the same function.
+      const days = clampHistoryDays(Math.ceil((range.to.getTime() - range.from.getTime()) / 86_400_000));
+      const { followers } = await workspaceEngagementHistory(workspace.workspaceId, { days });
+      findings = await buildPerformanceFindings({
+        workspaceId: workspace.workspaceId,
+        actorId: ownerId,
+        report: performance,
+        followerRows: followers.rows.filter((r) => (accountId ? r.accountId === accountId : !platform || r.platform === platform)),
+        from: range.from,
+        to: range.to,
+        platform,
+        accountId,
+      });
+    }
+
     return NextResponse.json(
-      { object: 'performance', workspaceId: workspace.workspaceId, ...performance },
+      { object: 'performance', workspaceId: workspace.workspaceId, ...performance, ...(findings ? { findings } : {}) },
       { headers },
     );
   } catch (error) {

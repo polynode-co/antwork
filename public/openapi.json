@@ -390,7 +390,7 @@
       "get": {
         "operationId": "getDailyEngagement",
         "summary": "Engagement earned per day, as a table; or one post’s per-day history.",
-        "description": "The tables MCP get_engagement_history returns, from the same function. A null cell is a day not measured or a field the platform does not report; a 0 is a measured zero. `reachBasis` names what `impressions` counts, and different bases do not add, so the `all` row’s impressions is null on a mixed day. The daily rollup runs once a day.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/daily",
+        "description": "The per-day and follower tables MCP get_performance returns, from the same function. A null cell is a day not measured or a field the platform does not report; a 0 is a measured zero. `reachBasis` names what `impressions` counts, and different bases do not add, so the `all` row’s impressions is null on a mixed day. The daily rollup runs once a day.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/daily",
         "x-antwork-scope": "read",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/daily"
@@ -599,6 +599,15 @@
             "in": "query",
             "required": false,
             "description": "`true` adds `previous`: the same totals over the preceding window.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "findings",
+            "in": "query",
+            "required": false,
+            "description": "`true` adds `findings` (and `previous`): the period comparison, top and bottom posts, best windows, follower change and today's position against the daily cap.",
             "schema": {
               "type": "boolean"
             }
@@ -5044,6 +5053,68 @@
           "previous": {
             "type": "array",
             "description": "With `compare`: the platform totals over the preceding window."
+          },
+          "findings": {
+            "$ref": "#/components/schemas/PerformanceFindings"
+          }
+        }
+      },
+      "PerformanceFindings": {
+        "type": "object",
+        "description": "With `findings`: what the window says, each a comparison of numbers in the report, with a floor below which it says there is not enough data. The same block MCP get_performance returns.",
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "description": "The workspace timezone the weekdays and hours are in."
+          },
+          "comparison": {
+            "type": "object",
+            "description": "Per platform, this window against the preceding one of equal length. Reach is compared only when both windows count the same thing (`basis`).",
+            "properties": {
+              "previousFrom": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "previousTo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "platforms": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "ranking": {
+            "type": "object",
+            "description": "The top and bottom three posts by engagement rate, and the traits most of the top ones share and fewer bottom ones do; `enoughData: false` under six rated posts."
+          },
+          "bestWindows": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Per account: windows from its own posts, or labelled fallbacks when it has too few."
+          },
+          "followers": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Per account: first and last measured follower count in the window."
+          },
+          "postAgainToday": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Per account: posts in the last 24 hours, scheduled in the next 24, the usual count on posting days, and the daily cap."
           }
         }
       },

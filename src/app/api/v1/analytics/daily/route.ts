@@ -12,7 +12,7 @@ const MAX_DAYS = 365;
 /**
  * `GET /api/v1/analytics/daily` — engagement earned per day, as a table.
  *
- * The same tables MCP `get_engagement_history` returns, from the same
+ * The same tables MCP `get_performance` returns as `daily` and `followers`, from the same
  * functions (`src/lib/metrics/engagement-history.ts`): one row per
  * (date, platform) plus an `all` row per date, and a `followers` table, one row
  * per (date, account). With `postId`, that post's cumulative and daily

@@ -1020,12 +1020,7 @@
             {
               "name": "get_performance",
               "kind": "read",
-              "desc": "Engagement por post publicado y por plataforma en un periodo. Los totales van por plataforma, nunca sumados entre ellas. En todos los planes de pago."
-            },
-            {
-              "name": "get_engagement_history",
-              "kind": "read",
-              "desc": "Engagement diario del workspace, más una tabla diaria de `followers` por cuenta, o de un solo post con `post_id` (columnas acumuladas y diarias). En todos los planes de pago."
+              "desc": "Engagement por post publicado, por día y seguidores por cuenta en un periodo, con las conclusiones ya calculadas: el cambio frente al periodo anterior, los mejores y peores posts, las mejores franjas para publicar y lo publicado hoy frente al límite diario. O el historial diario de un post con `post_id`. En todos los planes de pago."
             }
           ],
           "tab": "Analítica"
@@ -10406,14 +10401,14 @@
       "performance": {
         "subtitle": "Cómo les fue a tus publicaciones: métricas acumuladas por publicación y totales por plataforma.",
         "description": "GET /api/v1/analytics/performance: me gusta, comentarios, compartidos, impresiones y tasa de interacción acumulados por publicación y por plataforma, en un periodo de fechas.",
-        "body": "Las mismas cifras que la página de analítica de Antwork y la herramienta MCP `get_performance`. Elige el periodo con `days` (de 1 a {max}, 30 por defecto) o con `from` y `to` en formato `YYYY-MM-DD`. Acota con `platform` o `accountId`; `compare=true` añade `previous`, los totales del periodo anterior. Como mucho 500 filas, según `limit`. Requiere el permiso `read`.",
+        "body": "Las mismas cifras que la página de analítica de Antwork y la herramienta MCP `get_performance`. Elige el periodo con `days` (de 1 a {max}, 30 por defecto) o con `from` y `to` en formato `YYYY-MM-DD`. Acota con `platform` o `accountId`; `compare=true` añade `previous`, los totales del periodo anterior; `findings=true` añade las conclusiones que devuelve la herramienta MCP `get_performance` (el cambio frente al periodo anterior, los mejores y peores posts, las mejores franjas, el cambio de seguidores y lo de hoy frente al límite diario). Como mucho 500 filas, según `limit`. Requiere el permiso `read`.",
         "cellsBody": "Cada métrica es una celda, no un número suelto. `state: \"measured\"` lleva un `value`. `unsupported` significa que la plataforma no puede dar ese contador (Pinterest no tiene me gusta). `unreadable` es un valor arrastrado de una lectura anterior, con `asOf` indicando su antigüedad. Un dato desconocido nunca se da como 0.",
         "freshnessBody": "Las métricas se actualizan cada seis horas. `syncedAt` en una plataforma indica cuándo se leyeron sus cifras por última vez."
       },
       "daily": {
         "subtitle": "La interacción conseguida por día y por plataforma, y los seguidores por cuenta: una tabla para graficar.",
         "description": "GET /api/v1/analytics/daily: me gusta, comentarios, compartidos, impresiones y el resto de contadores conseguidos por día y por plataforma, los seguidores por cuenta, o el historial diario de una publicación.",
-        "body": "Las mismas tablas que la herramienta MCP `get_engagement_history`, de la misma función. `days` es la ventana hacia atrás, hoy incluido, de 1 a {max} (30 por defecto). Necesita el permiso `read`.",
+        "body": "Las mismas tablas por día y de seguidores que la herramienta MCP `get_performance`, de la misma función. `days` es la ventana hacia atrás, hoy incluido, de 1 a {max} (30 por defecto). Necesita el permiso `read`.",
         "tableBody": "`schema` da el nombre y el tipo de cada columna; `rows` tiene una fila por fecha y plataforma, más una fila `all` por fecha. Una celda null es un día sin medición o un campo que la plataforma no ofrece: dibuja un hueco. Un 0 es un cero medido. `reachBasis` dice qué cuenta `impressions` (impresiones, visualizaciones o alcance); bases distintas no se suman, así que las impresiones de la fila `all` son null en un día que las mezcla, y su alcance siempre es null. `degraded` señala ceros que son artefactos, y `awaitingPermission` los campos que la plataforma aún no ha liberado.",
         "followersBody": "`followers` es una segunda tabla, una fila por fecha y cuenta: el número (null, nunca 0, cuando no se pudo leer, con `unavailableReason`), `dailyChange` frente al día contado anterior de la cuenta, y `approximate` donde la plataforma redondea (YouTube).",
         "postBody": "Con `postId`, una sola publicación: columnas `cumulative*` y `daily*` para cada contador, por plataforma. Sin `days`, todo su historial. Un `spanDays` mayor que 1 significa que el valor diario cubre varios días desde la lectura anterior; `unreadableFields` se arrastraron de una lectura anterior.",

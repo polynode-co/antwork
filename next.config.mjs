@@ -485,8 +485,8 @@ const nextConfig = {
       // was about:
       // - ai-content: Antwork does not write the posts, your AI does, which is
       //   what /automate is about (its one query with search volume is "ai posting").
-      // - analytics: the metrics are MCP tools (get_performance,
-      //   get_engagement_history), listed in the catalogue.
+      // - analytics: the metrics are the MCP tool get_performance, listed in
+      //   the catalogue.
       // - scheduling: the landing's "how it works" is the draft-schedule loop.
       // - voice-profiles: there is no stored profile; the landing's drafting
       //   section shows voice read from each account's recent posts. brand-dna

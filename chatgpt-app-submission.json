@@ -111,19 +111,7 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Reads stored engagement metrics per published post and returns them as a table.",
-        "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
-        "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
-      }
-    },
-    "get_engagement_history": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Reads stored per-day engagement history for the workspace and returns it unchanged.",
+        "read_only_justification": "Reads stored engagement metrics per published post, per day and per account, and returns them as tables with comparisons computed from them.",
         "open_world_justification": "Reads only from Antwork's own private workspace storage and does not touch external or public systems.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
       }

@@ -50,7 +50,9 @@ def env(monkeypatch):
 async def _run(monkeypatch, case, *, via_next: bool):
     calls = []
 
-    def table(wid, *, actor_id, days, limit, platform=None):
+    def table(wid, *, actor_id, days, limit, platform=None, account_id=None, report=False):
+        # The tool always asks for the report: the daily and follower tables and the findings.
+        assert report is True and account_id is None
         calls.append(("table", wid, actor_id, days, limit, platform))
         return copy.deepcopy(case["route"]["body"])
 
@@ -80,3 +82,25 @@ def test_the_client_posts_to_the_table_route(monkeypatch):
     nextjs_client.performance_table("ws1", actor_id="u1", days=7, limit=5, platform="x")
     assert sent[0][0].endswith("/api/internal/workspace/ws1/performance-table")
     assert sent[0][1] == {"actorId": "u1", "days": 7, "limit": 5, "platform": "x"}
+
+
+def test_the_client_asks_for_the_report_and_one_account(monkeypatch):
+    sent = []
+    monkeypatch.setattr(nextjs_client, "_call", lambda url, payload, *, timeout=30: sent.append(payload) or {})
+    nextjs_client.performance_table("ws1", actor_id="u1", days=7, limit=5, account_id="acc_1", report=True)
+    assert sent == [{"actorId": "u1", "days": 7, "limit": 5, "accountId": "acc_1", "report": True}]
+
+
+async def test_the_report_passes_through_with_its_findings(env, monkeypatch):
+    answer = {"schema": {"fields": []}, "rows": [], "rowCount": 0, "platformTotals": {},
+              "daily": {"rows": []}, "followers": {"rows": []}, "findings": {"timezone": "UTC"}}
+    seen = {}
+
+    def table(wid, **kwargs):
+        seen.update(kwargs)
+        return copy.deepcopy(answer)
+
+    monkeypatch.setattr(nextjs_client, "performance_table", table)
+    result = await server.get_performance(account_id="acc_1", days=14)
+    assert result["findings"] == {"timezone": "UTC"} and result["daily"] == {"rows": []}
+    assert seen["account_id"] == "acc_1" and seen["days"] == 14 and seen["report"] is True
