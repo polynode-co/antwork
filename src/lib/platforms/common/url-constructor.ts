@@ -92,6 +92,11 @@ export function constructPlatformUrl(
     case 'telegram':
       // https://t.me/{username}/{messageId}, or t.me/c/… for a private channel.
       return telegramPostUrl(account, postId);
+
+    case 'google_business':
+      // The publisher stores Google's own `searchUrl`; a post name alone
+      // (`accounts/…/localPosts/…`) has no public URL to build.
+      return undefined;
     
     default:
       return undefined;

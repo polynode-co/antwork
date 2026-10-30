@@ -10,6 +10,7 @@ export { BlueskyPreview } from './bluesky-preview'
 export { DiscordPreview } from './discord-preview'
 export { MastodonPreview } from './mastodon-preview'
 export { TelegramPreview } from './telegram-preview'
+export { GoogleBusinessPreview } from './google-business-preview'
 
 
 

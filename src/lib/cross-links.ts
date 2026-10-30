@@ -34,7 +34,7 @@ import { counterLeafFor, counterLeafPath } from '@/components/tools/character-co
 /** The `/socials/<slug>` pages, in the order the socials hub lists them. */
 export const SOCIAL_SLUGS = [
   'linkedin', 'x', 'instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'pinterest',
-  'bluesky', 'mastodon', 'discord', 'telegram',
+  'bluesky', 'mastodon', 'discord', 'telegram', 'google_business',
 ] as const;
 export type SocialSlug = (typeof SOCIAL_SLUGS)[number];
 

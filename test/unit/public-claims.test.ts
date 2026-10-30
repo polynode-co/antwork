@@ -173,11 +173,11 @@ describe('the platform count', () => {
   // the ones its studies cover, not the ones Antwork publishes to.
   const count = Object.keys(PLATFORM_TEXT_LIMITS).length;
   const WORDS: Record<string, number> = {
-    seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
-    siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
+    seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
+    siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13,
   };
   // "The other seven" counts the rest of a list, not the whole.
-  const CLAIM = /(?<!other |otras )\b(7|8|9|10|11|12|seven|eight|nine|ten|eleven|twelve|siete|ocho|nueve|diez|once|doce)\s+(?:supported\s+|social(?: media)?\s+)?(networks|platforms|redes|plataformas)\b/gi;
+  const CLAIM = /(?<!other |otras )\b(7|8|9|10|11|12|13|seven|eight|nine|ten|eleven|twelve|thirteen|siete|ocho|nueve|diez|once|doce|trece)\s+(?:supported\s+|social(?: media)?\s+)?(networks|platforms|redes|plataformas)\b/gi;
 
   const strings = (value: unknown, path = '', out: [string, string][] = []): [string, string][] => {
     if (typeof value === 'string') out.push([path, value]);

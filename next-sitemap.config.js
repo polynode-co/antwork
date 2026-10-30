@@ -368,7 +368,7 @@ module.exports = {
           automationSrc.indexOf('export function isAutomationPair')
         );
         const automationPairs = Array.from(
-          matrixBlock.matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9-]+)'\s*\}/g)
+          matrixBlock.matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9_-]+)'\s*\}/g)
         ).map((m) => ({ client: m[1], platform: m[2] }));
         if (automationPairs.length === 0) {
           throw new Error(
@@ -382,7 +382,7 @@ module.exports = {
           automationSrc.indexOf('export function hasAutomationLeafPage')
         );
         const automationLeaves = Array.from(
-          leafBlock.matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9-]+)'\s*\}/g)
+          leafBlock.matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9_-]+)'\s*\}/g)
         ).map((m) => ({ client: m[1], platform: m[2] }));
         if (automationLeaves.length === 0) {
           throw new Error(

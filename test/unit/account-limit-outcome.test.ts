@@ -76,8 +76,8 @@ describe('select routes route every outcome through the classifier', () => {
     })
     .map(({ platform, path }) => [platform, readFileSync(path, 'utf8')] as const)
 
-  it('finds all three pickers', () => {
-    expect(SELECTS.map(([p]) => p).sort()).toEqual(['facebook', 'linkedin', 'youtube'])
+  it('finds all four pickers', () => {
+    expect(SELECTS.map(([p]) => p).sort()).toEqual(['facebook', 'google_business', 'linkedin', 'youtube'])
   })
 
   it.each(SELECTS.map(([p, s]) => [p, s]))('%s uses the classifier', (_platform, source) => {

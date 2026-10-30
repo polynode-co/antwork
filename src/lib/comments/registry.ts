@@ -111,6 +111,8 @@ export function commentSupportFor(
       return unsupported('telegram_bot');
     case 'tiktok':
     case 'pinterest':
+    // Business Profile updates take no comments; reviews are a different API.
+    case 'google_business':
     default:
       return unsupported('no_comments_api');
   }

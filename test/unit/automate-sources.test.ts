@@ -119,9 +119,9 @@ describe('/integrations', () => {
     expect(src).toContain('`/socials/${slug}`')
   })
 
-  it('covers all twelve destinations', () => {
+  it('covers all thirteen destinations', () => {
     expect(Object.keys(PLATFORM_TEXT_LIMITS).sort()).toEqual(
-      ['bluesky', 'discord', 'facebook', 'instagram', 'linkedin', 'mastodon', 'pinterest', 'telegram', 'threads', 'tiktok', 'x', 'youtube']
+      ['bluesky', 'discord', 'facebook', 'google_business', 'instagram', 'linkedin', 'mastodon', 'pinterest', 'telegram', 'threads', 'tiktok', 'x', 'youtube']
     )
   })
 

@@ -24,6 +24,7 @@ const PLATFORM_NAMES = {
   discord: 'Discord',
   mastodon: 'Mastodon',
   telegram: 'Telegram',
+  google_business: 'Google Business Profile',
 };
 
 const platformName = (id) =>

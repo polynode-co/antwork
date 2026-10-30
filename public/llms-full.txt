@@ -50,7 +50,7 @@ Separate brands or clients, each with its own connected accounts, media and cale
 
 ## Supported platforms
 
-LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky, Mastodon, Discord channels, Telegram channels.
+LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky, Mastodon, Discord channels, Telegram channels, Google Business Profile locations.
 
 Bluesky connects with an app password, not the account password, and Antwork keeps only the session Bluesky issues. A post takes 300 characters, counted as graphemes, with clickable links, @mentions, #hashtags and link-preview cards, and up to 4 images or 1 MP4 video (100 MB, 3 minutes; Bluesky only accepts video from accounts with a confirmed email). Posts can be deleted from Bluesky through Antwork. Antwork reads likes, reposts, replies, quotes and followers; Bluesky reports no views or impressions. Daily caps: 50 posts per account per rolling 24 hours on Free, 150 on Pro and Business.
 
@@ -59,6 +59,8 @@ Mastodon connects through the user's own server: any Mastodon server, signed in 
 Discord connects one channel through a webhook the user makes in Server Settings > Integrations > Webhooks and pastes into Antwork; nobody signs in. 2,000 characters and up to 10 images and videos per message, each at most 10 MB (the limit for servers without boosts). Mentions never ping: @everyone, @here and roles go out as text. A webhook cannot read the channel, so there are no metrics and no recent posts to draft from.
 
 Telegram publishes to a channel the user administers, through Antwork's own bot added as an administrator with Post messages (and Delete messages, so deletes propagate). The user enters the channel's @username, or its numeric id for a private channel; groups and personal chats cannot be connected. 4,096 characters for text, 1,024 for a caption on media, never split; albums of up to 10 photos and MP4 videos. Antwork reads the channel's subscriber count, nothing per post. Driving Antwork from a Telegram chat (through OpenClaw or Hermes Agent) is a different thing: https://antwork.io/automate/telegram
+
+Google Business Profile connects with the Google account that owns or manages the business; each location the user picks is its own account. Antwork publishes standard updates ("What's new"): up to 1,500 characters and at most one photo (JPEG or PNG, up to 5 MB). No video, events, offers or buttons yet, and no per-post metrics (Google reports none for an update).
 
 What each one accepts — character limits, media formats, file sizes, duration ceilings — is published at https://antwork.io/docs/platforms and read from the same rules file the publishers validate against. Per-platform pages: https://antwork.io/socials (one per platform, e.g. https://antwork.io/socials/mastodon)
 
@@ -90,9 +92,9 @@ Limits, allowances and what each post status means: https://antwork.io/docs/limi
 - **Tool reference**: https://antwork.io/docs/mcp/tools — every tool the server exposes, by category
 - **Troubleshooting**: https://antwork.io/docs/mcp/troubleshooting
 - **CLI**: https://antwork.io/docs/cli — `npm install -g antwork`, browser sign-in
-- **Antwork for developers**: https://antwork.io/developers — the REST API and the MCP server and agent skills (twelve networks on both; TikTok posts publish with the user's own choices, which the API or the AI asks for), with each platform's own requirements next to what Antwork already handles
-- **Social media API**: https://antwork.io/developers/social-media-api, one API key for every network Antwork publishes to: REST (`POST /api/v1/posts`) for all twelve networks, and the same key on the MCP endpoint for agents. On TikTok the user chooses each post's audience and settings, asked from TikTok's live options. Includes the endpoints, auth, per-network requirements, pricing, and a sourced comparison with Ayrshare, Blotato and the Buffer API
-- **REST API**: https://antwork.io/docs/api — posts, campaigns, media, workspaces, accounts and analytics on all twelve networks from a server, with an API key (TikTok: the user's own choices for each post, sent as `tiktokSettings`)
+- **Antwork for developers**: https://antwork.io/developers — the REST API and the MCP server and agent skills (thirteen networks on both; TikTok posts publish with the user's own choices, which the API or the AI asks for), with each platform's own requirements next to what Antwork already handles
+- **Social media API**: https://antwork.io/developers/social-media-api, one API key for every network Antwork publishes to: REST (`POST /api/v1/posts`) for all thirteen networks, and the same key on the MCP endpoint for agents. On TikTok the user chooses each post's audience and settings, asked from TikTok's live options. Includes the endpoints, auth, per-network requirements, pricing, and a sourced comparison with Ayrshare, Blotato and the Buffer API
+- **REST API**: https://antwork.io/docs/api — posts, campaigns, media, workspaces, accounts and analytics on all thirteen networks from a server, with an API key (TikTok: the user's own choices for each post, sent as `tiktokSettings`)
 - **OpenAPI spec**: https://antwork.io/openapi.json — the whole REST API as OpenAPI 3.1
 - **Platform specifications**: https://antwork.io/docs/platforms
 - **Limits and allowances**: https://antwork.io/docs/limits
@@ -121,7 +123,7 @@ What it covers, all under https://antwork.io/api/v1:
 ## Connect an AI client
 
 - **All sources, by kind**: https://antwork.io/automate
-- **Every integration (sources, the twelve networks, developer surfaces)**: https://antwork.io/integrations
+- **Every integration (sources, the thirteen networks, developer surfaces)**: https://antwork.io/integrations
 - Claude: https://antwork.io/automate/claude
 - ChatGPT: https://antwork.io/automate/chatgpt (Antwork in the ChatGPT plugin directory: https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80, an official plugin, so connecting is one Connect click with no server URL to paste)
 - Claude Code: https://antwork.io/automate/claude-code

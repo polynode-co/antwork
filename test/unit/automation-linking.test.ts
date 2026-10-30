@@ -573,7 +573,7 @@ describe('/automate link graph', () => {
       const pairsIn = (from: string, to: string) => [
         ...lib
           .slice(lib.indexOf(from), lib.indexOf(to))
-          .matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9-]+)'\s*\}/g),
+          .matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9_-]+)'\s*\}/g),
       ]
       expect(pairsIn('AUTOMATION_MATRIX', 'export function isAutomationPair')).toHaveLength(
         AUTOMATION_MATRIX.length

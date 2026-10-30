@@ -5,7 +5,7 @@ import { resolveClientLinkToken } from './client-links';
 import { CLIENT_LINK_HEADER } from './picker-headers';
 
 /**
- * Who is answering an account picker (`/api/socials/{linkedin,facebook,youtube}/{accounts,select}`):
+ * Who is answering an account picker (`/api/socials/{linkedin,facebook,youtube,google_business}/{accounts,select}`):
  * a signed-in member (their uid, from the Firebase ID token), or a client
  * whose connect started from their client link (`client:<linkId>`, from the
  * link token in {@link CLIENT_LINK_HEADER}, which must still have the

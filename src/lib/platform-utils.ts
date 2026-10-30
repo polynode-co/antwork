@@ -31,6 +31,8 @@ export function getPlatformLogo(platform: string): string | null {
       return '/mastodon-logo.svg'
     case 'telegram':
       return '/telegram-logo.svg'
+    case 'google_business':
+      return '/google-business-logo.png'
     default:
       return null
   }
@@ -72,6 +74,8 @@ export function getPlatformDisplayName(platform: string): string {
       return 'Mastodon'
     case 'telegram':
       return 'Telegram'
+    case 'google_business':
+      return 'Google Business Profile'
     default:
       return platform
   }
@@ -116,6 +120,8 @@ export function getPlatformIconAsset(
       return { src: '/mastodon-logo.svg' }
     case 'telegram':
       return { src: '/telegram-logo.svg' }
+    case 'google_business':
+      return { src: '/google-business-logo.png' }
     default:
       return { src: '' }
   }

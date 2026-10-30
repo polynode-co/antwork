@@ -109,6 +109,7 @@ describe('every caller declares which user action it is', () => {
     'src/app/api/socials/[accountId]/resume-checkout/route.ts',
     'src/app/api/socials/facebook/callback/route.ts',
     'src/app/api/socials/facebook/select/route.ts',
+    'src/app/api/socials/google_business/select/route.ts',
     'src/app/api/socials/linkedin/select/route.ts',
     'src/app/api/socials/youtube/select/route.ts',
   ]

@@ -9,13 +9,14 @@ import { ClientAccountPicker } from '@/components/client-link/client-account-pic
 
 /**
  * The account picker for a client connecting from their client link:
- * LinkedIn, Facebook and YouTube return several accounts from one consent,
+ * LinkedIn, Facebook, YouTube and Google Business Profile return several
+ * accounts from one consent,
  * and the callback sends the browser to `?select=<platform>&sessionId=…`,
  * which the proxy brings here (`lib/client-links/connect-return.ts`).
  */
 export const dynamic = 'force-dynamic';
 
-const PICKERS = ['linkedin', 'facebook', 'youtube'] as const;
+const PICKERS = ['linkedin', 'facebook', 'youtube', 'google_business'] as const;
 
 type Props = {
   params: Promise<{ locale: string; token: string }>;

@@ -33,13 +33,13 @@ const CALLBACKS = readdirSync(join(process.cwd(), DIR), { withFileTypes: true })
   })
   .map(({ platform, path }) => [platform, read(path)] as const)
 
-const PICKERS = ['linkedin', 'facebook', 'youtube'].map(
+const PICKERS = ['linkedin', 'facebook', 'youtube', 'google_business'].map(
   (p) => [p, read(`${DIR}/${p}/select/route.ts`)] as const
 )
 
 describe('reconnect gate coverage', () => {
   it('finds every callback that writes an account', () => {
-    expect(CALLBACKS.length).toBe(12)
+    expect(CALLBACKS.length).toBe(13)
   })
 
   it.each(CALLBACKS.map(([p, s]) => [p, s]))(

@@ -200,6 +200,7 @@ export interface Workspace {
       discord?: boolean;
       mastodon?: boolean;
       telegram?: boolean;
+      google_business?: boolean;
     };
     // Selected social accounts for posting (account IDs from social_accounts collection)
     selectedSocialAccounts?: {
@@ -215,6 +216,7 @@ export interface Workspace {
       discord?: string[];
       mastodon?: string[];
       telegram?: string[];
+      google_business?: string[];
     };
     defaultPostingSchedule?: {
       timezone: string;
@@ -270,7 +272,7 @@ export interface UserTag {
   /** Platform-specific identifier. LinkedIn URN (urn:li:person:xxx or urn:li:organization:xxx), Instagram username, etc. */
   platformId?: string;
   /** Which platform this tag applies to. If omitted, applies to all platforms on the post. */
-  platform?: 'linkedin' | 'instagram' | 'x' | 'facebook' | 'threads' | 'tiktok' | 'youtube' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram';
+  platform?: 'linkedin' | 'instagram' | 'x' | 'facebook' | 'threads' | 'tiktok' | 'youtube' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram' | 'google_business';
   /** Tag type — mention inserts @name in text, photo_tag tags user in image (Instagram only) */
   type?: 'mention' | 'photo_tag';
   /** Position coordinates for Instagram photo tags (0.0 to 1.0) */
@@ -299,7 +301,7 @@ export interface ScheduledPost {
    * by its Firestore ID. `platform` is derived from the account at write time.
    */
   accountId?: string;
-  platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram';
+  platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram' | 'google_business';
   /** Optional opaque grouping ID for related drafts (cross-account variants of one idea). */
   campaignId?: string;
   /**
@@ -375,6 +377,7 @@ export interface ScheduledPost {
     discord?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     mastodon?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     telegram?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    google_business?: 'success' | 'failed' | PlatformError | PlatformSuccess;
   };
   // Per-platform engagement metrics (likes, comments, shares, impressions)
   platformMetrics?: {
@@ -390,6 +393,7 @@ export interface ScheduledPost {
     discord?: PlatformMetrics;
     mastodon?: PlatformMetrics;
     telegram?: PlatformMetrics;
+    google_business?: PlatformMetrics;
   };
   metricsUpdatedAt?: Date;
   // Soft-delete marker for published posts whose analytics we want to preserve.
@@ -411,6 +415,7 @@ export interface ScheduledPost {
     discord?: Date;
     mastodon?: Date;
     telegram?: Date;
+    google_business?: Date;
   };
   // Platform-specific metadata (e.g., Pinterest board IDs per account)
   platformMetadata?: {
@@ -428,7 +433,7 @@ export interface SocialAccount {
   // members are free, so an account a member connects is billed to the owner.
   ownerId: string;
   connectedBy?: string; // User ID of the member who last connected it (absent before teams)
-  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram';
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram' | 'google_business';
   accountId: string; // Platform-specific account ID (Page ID for Facebook, Instagram User ID, etc.)
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle
@@ -541,6 +546,16 @@ export interface SocialAccount {
    * default). The publisher holds a post to it.
    */
   maxCharacters?: number;
+  /**
+   * Google Business Profile only: the Business Profile account that holds the
+   * location (`accounts/123`), which the v4 `localPosts` path needs alongside
+   * it. `accountId` is the location's own id (the `456` of `locations/456`);
+   * the access and refresh tokens are the Google user's, the same on every
+   * location connected in one consent.
+   */
+  googleBusinessAccountName?: string;
+  /** Google Business Profile only: the location's language, sent as each post's `languageCode`. */
+  googleBusinessLanguageCode?: string;
   // The voice-profile fields (voiceAnalysis, voiceProfileStatus,
   // voicePostCount, lastVoiceSyncAt, voiceGenerationStartedAt) were dropped
   // from this type when the extraction pipeline was removed. The data is left

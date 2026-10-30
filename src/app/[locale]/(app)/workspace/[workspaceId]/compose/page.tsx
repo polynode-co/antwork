@@ -688,7 +688,7 @@ export default function ComposePage() {
   const convertPlatformsToAccountIds = useCallback((platforms: string[]): string[] => {
     if (!platforms || platforms.length === 0) return []
     
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business']
     const accountIds: string[] = []
     const usedAccountIds = new Set<string>()
     

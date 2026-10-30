@@ -31,10 +31,13 @@ const PLATFORMS = [
   'discord',
   'mastodon',
   'telegram',
+  // The callback's directory is the registered redirect URI's segment; the
+  // platform key, and its other routes, are `google_business`.
+  'google-business',
 ] as const
 
 /** Platforms whose accounts are chosen in a picker after the OAuth callback. */
-const MULTI_ACCOUNT_PLATFORMS = ['linkedin', 'youtube', 'facebook'] as const
+const MULTI_ACCOUNT_PLATFORMS = ['linkedin', 'youtube', 'facebook', 'google_business'] as const
 
 function callbackSource(platform: string): string {
   return readFileSync(join(CALLBACK_DIR, platform, 'callback/route.ts'), 'utf8')

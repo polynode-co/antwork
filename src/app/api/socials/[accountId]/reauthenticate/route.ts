@@ -116,6 +116,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
         // Lands on the channel form, which re-checks the bot's rights there.
         connectUrl = `${baseUrl}/api/socials/telegram/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
         break;
+      case 'google_business':
+        // Google's consent again, then the location picker, like YouTube's
+        // channels; the select route writes onto this document
+        // (`resolveReauthTargetDoc`).
+        connectUrl = `${baseUrl}/api/socials/google_business/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
+        break;
       default:
         return NextResponse.json(
           { error: `Reauthentication not supported for ${platform}` },

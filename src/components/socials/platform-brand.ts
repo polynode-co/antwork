@@ -20,6 +20,7 @@ export type SocialPlatform =
   | 'discord'
   | 'mastodon'
   | 'telegram'
+  | 'google_business'
 
 export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string }> = {
   linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
@@ -34,6 +35,7 @@ export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string
   discord: { name: 'Discord', logo: '/discord-logo.svg' },
   mastodon: { name: 'Mastodon', logo: '/mastodon-logo.svg' },
   telegram: { name: 'Telegram', logo: '/telegram-logo.svg' },
+  google_business: { name: 'Google Business Profile', logo: '/google-business-logo.png' },
 }
 
 /** The order the picker draws them in — the design's row, left to right. */
@@ -50,6 +52,7 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
   'discord',
   'mastodon',
   'telegram',
+  'google_business',
 ]
 
 /**
@@ -87,6 +90,9 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
  *               own login (`/connect/mastodon/server`).
  *   telegram  — a channel (not a group) with Antwork's bot added as an admin
  *               with Post messages; the connect form checks both.
+ *   google_business — a business location the Google account owns or
+ *               manages; the callback errors `no_locations_found` when
+ *               the account lists none.
  *
  * linkedin and x are absent deliberately: an account is the only requirement,
  * and both need nothing more.
@@ -106,6 +112,7 @@ export const PLATFORMS_WITH_REQUIREMENT: SocialPlatform[] = [
   'discord',
   'mastodon',
   'telegram',
+  'google_business',
 ]
 
 export function hasRequirement(platform: SocialPlatform): boolean {

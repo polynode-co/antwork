@@ -33,6 +33,10 @@ export type MetricsFetcher = (
  * Telegram is absent on purpose: the Bot API exposes no statistics for a
  * channel post (views, reactions and forwards are in the Telegram app only),
  * so its posts carry no metrics and nothing is fetched.
+ *
+ * Google Business Profile is absent on purpose: Google reports no metrics for
+ * a single update, only location-wide daily series (Business Profile
+ * Performance API), which do not fit a per-post table.
  */
 export const METRICS_SUPPORTED_PLATFORMS = ['x', 'instagram', 'facebook', 'linkedin', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'mastodon'] as const;
 

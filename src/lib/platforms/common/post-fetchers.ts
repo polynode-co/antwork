@@ -45,6 +45,10 @@ export async function getRefreshFn(
       case 'mastodon':
         // Mastodon tokens do not expire and there is no refresh grant.
         return undefined;
+      case 'google_business': {
+        const mod = await import('@/lib/platforms/google-business/token');
+        return mod.refreshGoogleBusinessToken;
+      }
       default:
         return undefined;
     }

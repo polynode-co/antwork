@@ -538,6 +538,34 @@ function TelegramCard({ account, name, text, media, t }: CardProps) {
   )
 }
 
+/**
+ * A Google Business Profile update as it shows on the business's profile in
+ * Search and Maps: the business name over the post, the one photo first, then
+ * the text. Only standard updates are published, so there is no event or offer
+ * header and no button.
+ */
+function GoogleBusinessCard({ account, name, text, media, t }: CardProps) {
+  return (
+    <div className="flex flex-col bg-white text-[#202124]">
+      <div className="flex items-center gap-2.5 px-3.5 pt-3 pb-2.5">
+        <PreviewAvatar account={account} size={32} />
+        <div className="flex flex-col min-w-0">
+          <span className="truncate font-sans text-[13.5px] font-medium leading-[18px]">{name}</span>
+          <span className="font-sans text-[11.5px] text-[#70757A]">{t('previewNow')}</span>
+        </div>
+      </div>
+      {media.length > 0 && <MediaGrid media={media.slice(0, 1)} single="aspect-[4/3]" />}
+      <div className="px-3.5 pt-2.5 pb-3.5">
+        {text ? (
+          <p className="whitespace-pre-wrap break-words font-sans text-[13.5px] leading-[20px]">{text}</p>
+        ) : (
+          <EmptyText t={t} className="font-sans text-[13.5px]" />
+        )}
+      </div>
+    </div>
+  )
+}
+
 function TikTokCard({ account, name, handle, text, media, t }: CardProps) {
   return (
     // 9:16 is the frame the video fills. Without one there is nothing to fill
@@ -823,6 +851,9 @@ export function ComposePreviewCard({
       break
     case 'telegram':
       card = <TelegramCard {...props} />
+      break
+    case 'google_business':
+      card = <GoogleBusinessCard {...props} />
       break
     default:
       card = <LinkedInCard {...props} />

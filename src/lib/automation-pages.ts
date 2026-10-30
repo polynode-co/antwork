@@ -145,6 +145,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-desktop', platform: 'discord' },
   { client: 'claude-desktop', platform: 'mastodon' },
   { client: 'claude-desktop', platform: 'telegram' },
+  { client: 'claude-desktop', platform: 'google_business' },
   { client: 'chatgpt', platform: 'linkedin' },
   { client: 'chatgpt', platform: 'x' },
   { client: 'chatgpt', platform: 'instagram' },
@@ -157,6 +158,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'chatgpt', platform: 'discord' },
   { client: 'chatgpt', platform: 'mastodon' },
   { client: 'chatgpt', platform: 'telegram' },
+  { client: 'chatgpt', platform: 'google_business' },
   { client: 'claude-code', platform: 'linkedin' },
   { client: 'claude-code', platform: 'x' },
   { client: 'claude-code', platform: 'instagram' },
@@ -169,6 +171,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-code', platform: 'discord' },
   { client: 'claude-code', platform: 'mastodon' },
   { client: 'claude-code', platform: 'telegram' },
+  { client: 'claude-code', platform: 'google_business' },
   { client: 'openclaw', platform: 'linkedin' },
   { client: 'openclaw', platform: 'x' },
   { client: 'openclaw', platform: 'instagram' },
@@ -181,6 +184,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'openclaw', platform: 'discord' },
   { client: 'openclaw', platform: 'mastodon' },
   { client: 'openclaw', platform: 'telegram' },
+  { client: 'openclaw', platform: 'google_business' },
   { client: 'cursor', platform: 'linkedin' },
   { client: 'cursor', platform: 'x' },
   { client: 'cursor', platform: 'instagram' },
@@ -193,6 +197,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'cursor', platform: 'discord' },
   { client: 'cursor', platform: 'mastodon' },
   { client: 'cursor', platform: 'telegram' },
+  { client: 'cursor', platform: 'google_business' },
   { client: 'vscode', platform: 'linkedin' },
   { client: 'vscode', platform: 'x' },
   { client: 'vscode', platform: 'instagram' },
@@ -205,6 +210,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'vscode', platform: 'discord' },
   { client: 'vscode', platform: 'mastodon' },
   { client: 'vscode', platform: 'telegram' },
+  { client: 'vscode', platform: 'google_business' },
   { client: 'codex', platform: 'linkedin' },
   { client: 'codex', platform: 'x' },
   { client: 'codex', platform: 'instagram' },
@@ -217,6 +223,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'codex', platform: 'discord' },
   { client: 'codex', platform: 'mastodon' },
   { client: 'codex', platform: 'telegram' },
+  { client: 'codex', platform: 'google_business' },
   { client: 'gemini-cli', platform: 'linkedin' },
   { client: 'gemini-cli', platform: 'x' },
   { client: 'gemini-cli', platform: 'instagram' },
@@ -229,6 +236,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'gemini-cli', platform: 'discord' },
   { client: 'gemini-cli', platform: 'mastodon' },
   { client: 'gemini-cli', platform: 'telegram' },
+  { client: 'gemini-cli', platform: 'google_business' },
   { client: 'hermes', platform: 'linkedin' },
   { client: 'hermes', platform: 'x' },
   { client: 'hermes', platform: 'instagram' },
@@ -241,6 +249,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'hermes', platform: 'discord' },
   { client: 'hermes', platform: 'mastodon' },
   { client: 'hermes', platform: 'telegram' },
+  { client: 'hermes', platform: 'google_business' },
   { client: 'grok', platform: 'linkedin' },
   { client: 'grok', platform: 'x' },
   { client: 'grok', platform: 'instagram' },
@@ -253,6 +262,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok', platform: 'discord' },
   { client: 'grok', platform: 'mastodon' },
   { client: 'grok', platform: 'telegram' },
+  { client: 'grok', platform: 'google_business' },
   { client: 'muse', platform: 'linkedin' },
   { client: 'muse', platform: 'x' },
   { client: 'muse', platform: 'instagram' },
@@ -265,6 +275,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'muse', platform: 'discord' },
   { client: 'muse', platform: 'mastodon' },
   { client: 'muse', platform: 'telegram' },
+  { client: 'muse', platform: 'google_business' },
   { client: 'grok-bot', platform: 'linkedin' },
   { client: 'grok-bot', platform: 'x' },
   { client: 'grok-bot', platform: 'instagram' },
@@ -277,6 +288,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok-bot', platform: 'discord' },
   { client: 'grok-bot', platform: 'mastodon' },
   { client: 'grok-bot', platform: 'telegram' },
+  { client: 'grok-bot', platform: 'google_business' },
   { client: 'claude-duet', platform: 'linkedin' },
   { client: 'claude-duet', platform: 'x' },
   { client: 'claude-duet', platform: 'instagram' },
@@ -289,6 +301,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-duet', platform: 'discord' },
   { client: 'claude-duet', platform: 'mastodon' },
   { client: 'claude-duet', platform: 'telegram' },
+  { client: 'claude-duet', platform: 'google_business' },
   { client: 'n8n', platform: 'linkedin' },
   { client: 'n8n', platform: 'x' },
   { client: 'n8n', platform: 'instagram' },
@@ -301,6 +314,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'n8n', platform: 'discord' },
   { client: 'n8n', platform: 'mastodon' },
   { client: 'n8n', platform: 'telegram' },
+  { client: 'n8n', platform: 'google_business' },
   { client: 'make', platform: 'linkedin' },
   { client: 'make', platform: 'x' },
   { client: 'make', platform: 'instagram' },
@@ -313,6 +327,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'make', platform: 'discord' },
   { client: 'make', platform: 'mastodon' },
   { client: 'make', platform: 'telegram' },
+  { client: 'make', platform: 'google_business' },
   { client: 'perplexity', platform: 'linkedin' },
   { client: 'perplexity', platform: 'x' },
   { client: 'perplexity', platform: 'instagram' },
@@ -325,6 +340,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'perplexity', platform: 'discord' },
   { client: 'perplexity', platform: 'mastodon' },
   { client: 'perplexity', platform: 'telegram' },
+  { client: 'perplexity', platform: 'google_business' },
   { client: 'le-chat', platform: 'linkedin' },
   { client: 'le-chat', platform: 'x' },
   { client: 'le-chat', platform: 'instagram' },
@@ -337,6 +353,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'le-chat', platform: 'discord' },
   { client: 'le-chat', platform: 'mastodon' },
   { client: 'le-chat', platform: 'telegram' },
+  { client: 'le-chat', platform: 'google_business' },
   { client: 'antigravity', platform: 'linkedin' },
   { client: 'antigravity', platform: 'x' },
   { client: 'antigravity', platform: 'instagram' },
@@ -349,6 +366,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'antigravity', platform: 'discord' },
   { client: 'antigravity', platform: 'mastodon' },
   { client: 'antigravity', platform: 'telegram' },
+  { client: 'antigravity', platform: 'google_business' },
   { client: 'gemini-app', platform: 'linkedin' },
   { client: 'gemini-app', platform: 'x' },
   { client: 'gemini-app', platform: 'instagram' },
@@ -361,6 +379,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'gemini-app', platform: 'discord' },
   { client: 'gemini-app', platform: 'mastodon' },
   { client: 'gemini-app', platform: 'telegram' },
+  { client: 'gemini-app', platform: 'google_business' },
 ]
 
 /**
@@ -2158,6 +2177,7 @@ const TELEGRAM_MAX_ITEMS = getPlatformSpecs('telegram')?.maxTotalItems ?? 1
 const TELEGRAM_PHOTO_SIZE = TELEGRAM_MEDIA?.image?.maxSizeHuman ?? ''
 const TELEGRAM_VIDEO_SIZE = TELEGRAM_MEDIA?.video?.maxSizeHuman ?? ''
 const TELEGRAM_CAPTION = CAPTION_LIMITS.telegram ?? PLATFORM_TEXT_LIMITS.telegram
+const GOOGLE_BUSINESS_PHOTO_SIZE = getPlatformSpecs('google_business')?.mediaTypes.image?.maxSizeHuman ?? ''
 /* The Bluesky copy quotes these, from the same `bluesky` rules its publisher reads. */
 const BLUESKY_MEDIA = getPlatformSpecs('bluesky')?.mediaTypes
 const BLUESKY_MAX_IMAGES = BLUESKY_MEDIA?.image?.maxItemsPerPost ?? 1
@@ -3256,6 +3276,64 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Envía estas cuatro fotos a Telegram como un álbum con un pie corto.',
         'Programa un post de Telegram con los detalles del evento para el jueves a las 18:00.',
         'Convierte la intro de mi newsletter en un post de Telegram que quepa en el pie con esta imagen.',
+      ],
+    },
+  },
+  google_business: {
+    en: {
+      lede: 'Google Business Profile is the only platform here where an account is a business location, and the only one where your post shows on Google Search and Maps.',
+      only: [
+        {
+          title: 'One account per location',
+          body: 'Sign in with the Google account that owns or manages the business, then pick the locations to connect. Each location is its own account, so a business with three branches connects three, and a campaign sends one update to each in its own words.',
+        },
+        {
+          title: `${n(PLATFORM_TEXT_LIMITS.google_business, 'en')} characters and one photo`,
+          body: `An update takes up to ${n(PLATFORM_TEXT_LIMITS.google_business, 'en')} characters and at most one photo, JPEG or PNG up to ${GOOGLE_BUSINESS_PHOTO_SIZE}. No video.`,
+        },
+        {
+          title: 'Updates, not events or offers',
+          body: 'Antwork publishes standard updates, the "What\'s new" posts on your profile. Events, offers and call-to-action buttons are still made in Google.',
+        },
+        {
+          title: 'No per-post numbers',
+          body: 'Google reports no views or clicks for a single update, so Antwork shows none, and it does not read your past updates for the agent to match.',
+        },
+      ],
+      card: { who: 'A business location you manage', posts: 'Text and one photo' },
+      prompts: [
+        'Post on our Google profile that we open late on Fridays this month.',
+        'Schedule a Google update about the new lunch menu with this photo for Monday at 10:00.',
+        'Send the bank holiday opening hours to all our Google locations.',
+        'Turn this Instagram caption into a Google Business Profile update.',
+      ],
+    },
+    es: {
+      lede: 'El Perfil de Empresa de Google es la única plataforma de aquí donde una cuenta es una ubicación del negocio, y la única donde tu publicación aparece en la Búsqueda y en Maps de Google.',
+      only: [
+        {
+          title: 'Una cuenta por ubicación',
+          body: 'Entra con la cuenta de Google que es propietaria o administradora del negocio y elige las ubicaciones que quieres conectar. Cada ubicación es su propia cuenta, así que un negocio con tres locales conecta tres, y una campaña envía una novedad a cada uno con sus propias palabras.',
+        },
+        {
+          title: `${n(PLATFORM_TEXT_LIMITS.google_business, 'es')} caracteres y una foto`,
+          body: `Una novedad admite hasta ${n(PLATFORM_TEXT_LIMITS.google_business, 'es')} caracteres y como mucho una foto, JPEG o PNG de hasta ${GOOGLE_BUSINESS_PHOTO_SIZE}. Sin vídeo.`,
+        },
+        {
+          title: 'Novedades, no eventos ni ofertas',
+          body: 'Antwork publica novedades estándar, las publicaciones de «Novedades» de tu perfil. Los eventos, las ofertas y los botones de acción se siguen creando en Google.',
+        },
+        {
+          title: 'Sin cifras por publicación',
+          body: 'Google no da visualizaciones ni clics de cada novedad, así que Antwork no muestra ninguna, y no lee tus novedades anteriores para que el agente las imite.',
+        },
+      ],
+      card: { who: 'Una ubicación del negocio que gestionas', posts: 'Texto y una foto' },
+      prompts: [
+        'Publica en nuestro perfil de Google que este mes abrimos hasta tarde los viernes.',
+        'Programa una novedad en Google sobre el nuevo menú de mediodía con esta foto para el lunes a las 10:00.',
+        'Envía el horario del festivo a todas nuestras ubicaciones de Google.',
+        'Convierte este texto de Instagram en una novedad de mi Google Business Profile.',
       ],
     },
   },

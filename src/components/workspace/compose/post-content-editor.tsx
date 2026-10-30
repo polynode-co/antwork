@@ -29,6 +29,7 @@ const getMentionPlatformIcon = (platform: string): { src: string; unoptimized?: 
     case 'discord': return { src: '/discord-logo.svg' }
     case 'mastodon': return { src: '/mastodon-logo.svg' }
     case 'telegram': return { src: '/telegram-logo.svg' }
+    case 'google_business': return { src: '/google-business-logo.png' }
     default: return { src: '' }
   }
 }
