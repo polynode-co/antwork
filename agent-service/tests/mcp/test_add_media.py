@@ -167,7 +167,7 @@ async def test_a_file_reference_without_a_url_gets_the_refusal_not_a_schema_erro
     model = _tools()["add_media"].fn_metadata.arg_model
     parsed = model.model_validate({"file": file}).file
     assert parsed.download_url == ""
-    monkeypatch.setattr(server, "upload_from_url", lambda *a, **k: pytest.fail("must not fetch"))
+    monkeypatch.setattr(server, "fetch_and_upload_from_url", lambda *a, **k: pytest.fail("must not fetch"))
     result = await server.add_media(file=parsed, attach_to_post_ids=["p1"])
     assert "did not send a fetchable file reference" in result["error"]
     assert result["recoverable"] is True
