@@ -297,15 +297,26 @@ export default function MediaPage() {
     }
   }
 
-  const deleteOne = async (mediaFile: MediaFile) => {
-    await StorageService.deletePostMedia(mediaFile.url)
+  /**
+   * The library record first, then the file, and the file only once the server
+   * has agreed. The server refuses a file a post still uses (409), which is
+   * the check that holds when this page's usage count is stale; deleting the
+   * file first used to remove it whatever the server then said.
+   *
+   * @returns false when the server refused because a post uses the file.
+   */
+  const deleteOne = async (mediaFile: MediaFile): Promise<boolean> => {
     if (mediaFile.source === 'uploaded') {
       const token = await user?.getIdToken()
-      await fetch(`/api/workspace/${workspaceId}/media?mediaId=${mediaFile.id}`, {
+      const response = await fetch(`/api/workspace/${workspaceId}/media?mediaId=${mediaFile.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       })
+      if (response.status === 409) return false
+      if (!response.ok) throw await apiResponseError(response, 'Failed to delete media')
     }
+    await StorageService.deletePostMedia(mediaFile.url)
+    return true
   }
 
   const handleDeleteSelected = async () => {
@@ -313,14 +324,18 @@ export default function MediaPage() {
     // renders it. Refused per file rather than for the whole batch, so a mixed
     // selection still deletes what it can.
     const deletable = selectedFiles.filter((file) => file.usedInPosts === 0)
-    const blocked = selectedFiles.length - deletable.length
+    const blockedHere = selectedFiles.length - deletable.length
 
-    if (blocked > 0) toast.error(tToasts('cannotDeleteSome', { count: blocked }))
-    if (deletable.length === 0) return
+    if (deletable.length === 0) {
+      toast.error(tToasts('cannotDeleteSome', { count: blockedHere }))
+      return
+    }
 
     try {
-      await Promise.all(deletable.map(deleteOne))
-      toast.success(tToasts('deleteSuccess'))
+      const deleted = await Promise.all(deletable.map(deleteOne))
+      const blocked = blockedHere + deleted.filter((ok) => !ok).length
+      if (blocked > 0) toast.error(tToasts('cannotDeleteSome', { count: blocked }))
+      if (deleted.some(Boolean)) toast.success(tToasts('deleteSuccess'))
       setSelected(new Set())
       await loadMediaFiles()
       void loadStorage()

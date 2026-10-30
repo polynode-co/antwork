@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { reportHandledError } from '@/lib/error-reporting'
 import { useAuth } from '@/components/auth/auth-context'
@@ -70,9 +70,15 @@ export function useMediaLibrary(
 
   const [files, setFiles] = useState<LibraryMediaFile[]>([])
   const [loading, setLoading] = useState(true)
+  // `load` reruns when the workspace's posts arrive, so two loads overlap on
+  // every page open: one counted against no posts, one against all of them.
+  // Only the latest may write, or the first, finishing last, shows every file
+  // as unused (2026-10-29: a scheduled post's photo was then deletable).
+  const latestLoad = useRef(0)
 
   const load = useCallback(async () => {
     if (!workspaceId || !user) return
+    const thisLoad = ++latestLoad.current
     try {
       setLoading(true)
 
@@ -147,12 +153,13 @@ export function useMediaLibrary(
         }
       }
 
+      if (thisLoad !== latestLoad.current) return
       setFiles([...uploaded, ...fromPosts])
     } catch (error) {
       reportHandledError(error, `${scope}.load_files`)
       onError?.()
     } finally {
-      setLoading(false)
+      if (thisLoad === latestLoad.current) setLoading(false)
     }
     // `onError` is a toast call the caller redefines every render; depending on
     // it would refetch the library on every keystroke.
