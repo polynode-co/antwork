@@ -62,6 +62,77 @@ export function pinterestVideoCover(
   return { cover_image_key_frame_time: PINTEREST_COVER_KEY_FRAME_SECONDS };
 }
 
+type StorageFile = ReturnType<ReturnType<ReturnType<typeof getAdminStorage>['bucket']>['file']>;
+
+/** How long a registered video may take to upload and process before the attempt gives up. */
+export const PINTEREST_MEDIA_WAIT_MS = 10 * 60 * 1000;
+const PINTEREST_MEDIA_POLL_MS = 5000;
+
+/**
+ * Upload a video to Pinterest and wait until it can be pinned; returns the media_id.
+ *
+ * Pinterest never fetches a video from a URL. `POST /v5/media` only reserves an
+ * upload: it answers with an S3 `upload_url` and `upload_parameters`, and the
+ * bytes go there as a multipart POST (the parameters first, `file` last).
+ * Without that upload the media stays at `registered` and no pin can use it.
+ */
+export async function uploadPinterestVideo(
+  apiBaseUrl: string,
+  accessToken: string,
+  video: { bytes: Uint8Array; contentType: string; fileName: string },
+  options: { waitMs?: number; pollMs?: number } = {}
+): Promise<string> {
+  const registerResponse = await fetch(`${apiBaseUrl}/v5/media`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ media_type: 'video' }),
+  });
+  if (!registerResponse.ok) {
+    const errorText = await registerResponse.text();
+    throw new Error(`Pinterest video media registration failed (${registerResponse.status}): ${errorText}`);
+  }
+  const registered = await registerResponse.json() as {
+    media_id?: string;
+    upload_url?: string;
+    upload_parameters?: Record<string, string>;
+  };
+  if (!registered.media_id || !registered.upload_url) {
+    throw new Error('Pinterest media registration returned no media_id or upload_url');
+  }
+
+  const form = new FormData();
+  for (const [key, value] of Object.entries(registered.upload_parameters || {})) form.append(key, value);
+  form.append('file', new Blob([video.bytes as BlobPart], { type: video.contentType }), video.fileName);
+  const uploadResponse = await fetch(registered.upload_url, { method: 'POST', body: form });
+  if (!uploadResponse.ok) {
+    const errorText = await uploadResponse.text();
+    throw new Error(`Pinterest video upload failed (${uploadResponse.status}): ${errorText.slice(0, 300)}`);
+  }
+  console.log(`✓ Pinterest video uploaded (${video.bytes.byteLength} bytes), media_id: ${registered.media_id}`);
+
+  const waitMs = options.waitMs ?? PINTEREST_MEDIA_WAIT_MS;
+  const pollMs = options.pollMs ?? PINTEREST_MEDIA_POLL_MS;
+  const deadline = Date.now() + waitMs;
+  let status = 'registered';
+  while (Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, pollMs));
+    const statusResponse = await fetch(`${apiBaseUrl}/v5/media/${registered.media_id}`, {
+      headers: { 'Authorization': `Bearer ${accessToken}` },
+    });
+    if (!statusResponse.ok) {
+      const errorText = await statusResponse.text();
+      throw new Error(`Failed to check Pinterest media status (${statusResponse.status}): ${errorText}`);
+    }
+    const statusData = await statusResponse.json() as { status?: string; status_message?: string };
+    status = statusData.status || status;
+    if (status === 'succeeded') return registered.media_id;
+    if (status === 'failed') {
+      throw new Error(`Pinterest could not process the video: ${statusData.status_message || 'no reason given'}. Check it meets Pinterest's video requirements.`);
+    }
+  }
+  throw new Error(`Pinterest was still processing the video after ${Math.round(waitMs / 60000)} minutes (status: ${status}).`);
+}
+
 /**
  * Publish to Pinterest
  * Pinterest API v5 requires image or video media
@@ -119,6 +190,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   let isVideo = false;
 
   let mediaDeleted = false;
+  let videoFile: StorageFile | null = null;
   for (const mediaUrlItem of post.content.mediaUrls) {
     try {
       // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
@@ -156,6 +228,7 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
         mediaDeleted = true;
         continue;
       }
+      if (isVideoFile) videoFile = file;
 
       // Adapt image for platform (resize/convert/compress) — skip videos
       if (isImageFile && !isVideoFile) {
@@ -251,107 +324,16 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
   console.log(`Found ${isVideo ? 'video' : 'image'} for Pinterest pin:`, { mediaUrl: mediaUrl.substring(0, 100) + '...' });
 
-  // For videos, Pinterest requires a two-step process:
-  // 1. Register the media upload to get a media_id
-  // 2. Wait for the upload to process
-  // 3. Create the pin using the media_id
   let mediaId: string | undefined;
   if (isVideo) {
-    console.log('Registering video media upload with Pinterest...');
-    console.log('Note: Pinterest needs to download the video from the URL. Ensure the URL is publicly accessible.');
-    
-    // Check if URL appears to be a Firebase Storage URL with token
-    // Pinterest may have trouble accessing these URLs
-    if (mediaUrl.includes('firebasestorage.googleapis.com') && mediaUrl.includes('token=')) {
-      console.warn('⚠️ Using Firebase Storage URL with token. Pinterest may not be able to access this URL.');
-      console.warn('Consider making the file publicly accessible or using a different storage solution for Pinterest videos.');
-    }
-    
-    const mediaRegisterResponse = await fetch(`${apiBaseUrl}/v5/media`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${account.accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        media_type: 'video',
-        upload_url: mediaUrl,
-      }),
+    if (!videoFile) throw new Error('Pinterest video file handle missing after media lookup');
+    const [videoBytes] = await videoFile.download();
+    const [videoMetadata] = await videoFile.getMetadata();
+    mediaId = await uploadPinterestVideo(apiBaseUrl, account.accessToken, {
+      bytes: videoBytes,
+      contentType: videoMetadata.contentType || 'video/mp4',
+      fileName: videoFile.name.split('/').pop() || 'video.mp4',
     });
-
-    if (!mediaRegisterResponse.ok) {
-      const errorText = await mediaRegisterResponse.text();
-      console.error('Pinterest media registration error:', {
-        status: mediaRegisterResponse.status,
-        statusText: mediaRegisterResponse.statusText,
-        error: errorText,
-      });
-      throw new Error(`Pinterest video media registration failed (${mediaRegisterResponse.status}): ${errorText}`);
-    }
-
-    const mediaRegisterData = await mediaRegisterResponse.json();
-    mediaId = mediaRegisterData.media_id;
-    
-    if (!mediaId) {
-      throw new Error('Pinterest media registration succeeded but no media_id was returned');
-    }
-
-    console.log('✓ Pinterest video media registered, media_id:', mediaId);
-
-    // Poll for media upload status until it's succeeded
-    // Pinterest needs to download the video from the URL, which can take time
-    // Note: The video URL must be publicly accessible for Pinterest to download it
-    let status = 'registered';
-    let attempts = 0;
-    const maxAttempts = 120; // Wait up to 20 minutes (120 * 10 seconds)
-    const pollInterval = 10000; // Check every 10 seconds (reduced frequency)
-    
-    console.log('Polling Pinterest for video processing status (this may take several minutes)...');
-    
-    while (status === 'registered' && attempts < maxAttempts) {
-      await new Promise(resolve => setTimeout(resolve, pollInterval));
-      attempts++;
-      
-      const statusResponse = await fetch(`${apiBaseUrl}/v5/media/${mediaId}`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${account.accessToken}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!statusResponse.ok) {
-        const errorText = await statusResponse.text();
-        console.error(`Pinterest media status check failed (${statusResponse.status}):`, errorText);
-        throw new Error(`Failed to check Pinterest media status: ${errorText}`);
-      }
-
-      const statusData = await statusResponse.json();
-      status = statusData.status;
-      
-      // Log progress every 6 attempts (every minute) to reduce log spam
-      if (attempts % 6 === 0 || status !== 'registered') {
-        const elapsedMinutes = Math.floor((attempts * pollInterval) / 60000);
-        console.log(`Pinterest media status check ${attempts} (${elapsedMinutes}m elapsed): ${status}`);
-        
-        // Log additional details if available
-        if (statusData.status_message) {
-          console.log(`Status message: ${statusData.status_message}`);
-        }
-      }
-      
-      if (status === 'failed') {
-        const errorMsg = statusData.status_message || 'Unknown error';
-        throw new Error(`Pinterest video upload failed: ${errorMsg}. The video may not meet Pinterest requirements or the URL may not be accessible.`);
-      }
-    }
-
-    if (status !== 'succeeded') {
-      const elapsedMinutes = Math.floor((attempts * pollInterval) / 60000);
-      throw new Error(`Pinterest video upload did not complete after ${elapsedMinutes} minutes. Status: ${status}. The video URL may not be publicly accessible, or the video may be too large. Please ensure the video URL is publicly accessible and try again.`);
-    }
-
-    console.log(`✓ Pinterest video upload succeeded after ${Math.floor((attempts * pollInterval) / 60000)} minutes, ready to create pin`);
   }
 
   // Pinterest API v5 - Create Pin
