@@ -1567,17 +1567,60 @@ async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, An
     return out
 
 
+# A post id the tools cannot find. `hint` says what a post id is, because the
+# usual miss is a campaign id or the platform's own post id passed as one.
+_NOT_FOUND: dict[str, Any] = {
+    "error": "Post not found.",
+    "hint": (
+        "A post id comes from create_post, create_campaign or list_posts; a "
+        "campaign_id or the platform's own post id is not one. list_posts finds the post."
+    ),
+}
+
+
+async def _post_not_found(
+    post_id: str, wid: str | None, post: dict | None = None
+) -> dict[str, Any]:
+    """The answer for a post the resolved workspace does not hold.
+
+    A post that lives in another of the caller's workspaces (or the call
+    resolved none, with several to choose from) names that workspace, so the
+    model retries there instead of telling the user the post is gone. A post
+    the caller cannot reach reads as missing, as before: its existence is not
+    the caller's to learn.
+    """
+    if post is None:
+        post = await asyncio.to_thread(get_post_by_id, post_id)
+    home = (post or {}).get("workspaceId")
+    if home and home != wid:
+        for ws in await get_user_workspaces():
+            if ws.get("id") == home:
+                name = ws.get("name") or home
+                return {
+                    "error": "post_in_other_workspace",
+                    "message": (
+                        f"Post {post_id} is in the workspace '{name}', not the one this "
+                        f"call used. Retry with workspace_id='{home}'; set_default_workspace "
+                        "switches for later calls if the user wants."
+                    ),
+                    "postId": post_id,
+                    "workspaceId": home,
+                    "workspaceName": name,
+                }
+    return dict(_NOT_FOUND)
+
+
 async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str, Any]:
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid:
-        return {"error": "Post not found."}
+        return await _post_not_found(post_id, None)
     try:
         read = await asyncio.to_thread(
             nextjs_client.read_post, user_wid, actor_id=get_user_id(), post_id=post_id
         )
     except nextjs_client.InternalRefusal:
         # error-reporting: log-only — a post this workspace does not have.
-        return {"error": "Post not found."}
+        return await _post_not_found(post_id, user_wid)
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
         logger.error("[MCP get_post] route failed: %s", e)
@@ -2176,10 +2219,10 @@ async def update_post_tool(
     # Resolve workspace from the post itself
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
-        return {"error": "Post not found."}
+        return dict(_NOT_FOUND)
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid or post.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
+        return await _post_not_found(post_id, user_wid, post)
     wid = user_wid
     refusal = _published_post_refusal(post, post_id)
     if refusal:
@@ -2618,10 +2661,10 @@ async def _single_target(
     """`(post, wid)` for a single-post dispatch, or the not-found refusal."""
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
-        return {"error": "Post not found."}
+        return dict(_NOT_FOUND)
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid or post.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
+        return await _post_not_found(post_id, user_wid, post)
     return post, user_wid
 
 
@@ -2943,6 +2986,15 @@ async def _schedule_single(
         refused = {**refusal.payload, "postId": post_id}
         # A dispatch guard answered by the route reads as it did from here.
         return await _stamp_connections(refused, wid) if refused.get("error") in _GUARD_CODES else refused
+    except nextjs_client.InternalServerError as e:
+        if 400 <= e.status_code < 500:
+            # error-reporting: log-only — the route declined in a sentence (a
+            # 4xx with no code); relaying it beats a generic failure the model
+            # can only answer by retrying.
+            logger.warning("[MCP schedule_post] route refused (%s): %s", e.status_code, e)
+            return {"error": str(e), "postId": post_id}
+        logger.error("[MCP schedule_post] Error: %s", e, exc_info=True)
+        return {"error": f"Failed to schedule post {post_id} for {scheduled_for}."}
     except Exception as e:
         logger.error("[MCP schedule_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to schedule post {post_id} for {scheduled_for}."}

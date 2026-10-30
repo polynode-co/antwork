@@ -132,6 +132,11 @@ def env(monkeypatch):
         return payload
 
     monkeypatch.setattr(server, "_stamp_connections", stamp)
+
+    async def workspaces():
+        return [{"id": w, "name": w} for w, v in FIXTURE["workspaces"].items() if v["ownerId"] == ACTOR]
+
+    monkeypatch.setattr(server, "get_user_workspaces", workspaces)
     user = context._user_id.set(ACTOR)
     yield
     context._user_id.reset(user)
@@ -191,11 +196,25 @@ async def test_on_a_route_failure_reads_as_a_failure(env, monkeypatch):
         assert out == {"error": "Failed to read the post."}
 
 
-async def test_get_post_without_a_workspace_is_not_found(env, monkeypatch):
+async def test_get_post_without_a_workspace_names_the_one_that_holds_it(env, monkeypatch):
     case = {"kind": "get", "workspaceId": None, "args": {"post_id": "p01"}}
     out, calls = await _run(monkeypatch, case, via_next=True, answer={})
-    assert out == {"error": "Post not found."}
+    assert out["error"] == "post_in_other_workspace"
+    assert (out["postId"], out["workspaceId"]) == ("p01", "ws-1")
     assert calls == []
+
+
+async def test_get_post_without_a_workspace_on_an_unknown_id_is_not_found(env, monkeypatch):
+    case = {"kind": "get", "workspaceId": None, "args": {"post_id": "nope"}}
+    out, _ = await _run(monkeypatch, case, via_next=True, answer={})
+    assert out == server._NOT_FOUND
+
+
+async def test_a_post_in_a_workspace_the_caller_is_not_in_reads_as_missing(env, monkeypatch):
+    # q01 lives in ws-2, which the actor does not belong to: its existence is not theirs to learn.
+    case = {"kind": "get", "workspaceId": None, "args": {"post_id": "q01"}}
+    out, _ = await _run(monkeypatch, case, via_next=True, answer={})
+    assert out == server._NOT_FOUND
 
 
 

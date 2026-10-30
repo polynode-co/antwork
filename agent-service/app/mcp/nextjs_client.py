@@ -90,6 +90,12 @@ def _call(url: str, payload: dict[str, Any], *, timeout: float = 30) -> dict[str
         error_value = data.get("error")
         if isinstance(error_value, str) and _MACHINE_CODE.match(error_value):
             raise InternalRefusal(data)
+        # Some refusals put the sentence in `error` and the code in `code`
+        # (Pinterest's board-required): re-shape them as the coded refusal they
+        # are, or the tool answers its generic "Failed to …" and the model retries.
+        code_value = data.get("code")
+        if isinstance(code_value, str) and _MACHINE_CODE.match(code_value) and resp.status_code < 500:
+            raise InternalRefusal({**data, "error": code_value, "message": data.get("message") or error_value})
         error_msg = error_value or f"Status {resp.status_code}"
         raise InternalServerError(str(error_msg), resp.status_code)
     return data

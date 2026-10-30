@@ -2634,7 +2634,7 @@
         "body": {
           "refused": {
             "error": "daily_cap_reached",
-            "message": "This linkedin account already has 3 posts in the 24 hours before this time, the most Antwork sends to one account in a day. The draft is saved. The earliest time it fits is 2026-11-06 10:00 UTC; or spread the posts out so no 24 hours holds more than 3. Accounts on a paid plan can post up to 10 a day.",
+            "message": "This linkedin account already has 3 posts in the 24 hours before this time, the most Antwork sends to one account in a day. The draft is saved. The earliest time it fits is 2026-11-06 10:00 UTC; or spread the posts out so no 24 hours holds more than 3. Accounts on a paid plan can post up to 10 a day. The same time again gets this same answer; schedule it at `nextFreeAt`.",
             "platform": "linkedin",
             "dailyCap": 3,
             "capTier": "free",
@@ -2749,6 +2749,7 @@
             "message": "This repeats a post already on this X account. X treats repeated posts as spam, so change the wording before posting it again.",
             "platform": "x",
             "duplicateOf": "p_other",
+            "retryable": false,
             "postId": "p_x_draft"
           }
         },
