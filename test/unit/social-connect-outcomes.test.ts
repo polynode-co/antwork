@@ -131,8 +131,10 @@ describe('social connect outcomes', () => {
     )
     expect(page).toContain('holdPendingPicker(selectParam, sessionIdParam)')
     expect(page).toContain('readPendingPicker()')
-    // Hold BEFORE the strip, or a remount between them loses it.
-    expect(page.indexOf('holdPendingPicker(')).toBeLessThan(page.indexOf('clearPickerParams()\n'))
+    // Hold BEFORE the strip, or a remount between them loses it. The last
+    // strip is the opening path's; an earlier one drops a spent session.
+    expect(page.indexOf('holdPendingPicker(')).toBeLessThan(page.lastIndexOf('clearPickerParams()\n'))
+    expect(page).toContain('isPickerSessionSpent(sessionIdParam)')
   })
 
   it('marks a connect as started before leaving for the provider', () => {

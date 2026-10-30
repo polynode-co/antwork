@@ -36,6 +36,7 @@ import {
   parseSetupClient,
 } from '@/lib/connections/first-account-setup'
 import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
+import { isPickerSessionSpent } from '@/lib/connections/pending-picker'
 
 /**
  * "Where should <client> post?" — the tab the consent page opens for an account
@@ -122,7 +123,7 @@ function FirstAccountStep() {
   const selectParam = searchParams.get('select')
   const sessionIdParam = searchParams.get('sessionId')
   const picker =
-    !connected && isPickerPlatform(selectParam) && sessionIdParam
+    !connected && isPickerPlatform(selectParam) && sessionIdParam && !isPickerSessionSpent(sessionIdParam)
       ? { platform: selectParam, sessionId: sessionIdParam }
       : null
   const clientMeta = matchMcpClient(client)
