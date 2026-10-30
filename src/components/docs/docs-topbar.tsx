@@ -17,7 +17,7 @@ import { DocsSearchTrigger, type DocsSearchEntry } from '@/components/docs/docs-
  * No changelog link: /changelog is product news, not reference, so it lives
  * in the site footer with the blog.
  */
-const GITHUB_URL = 'https://github.com/polynode-co/antwork-skills'
+const GITHUB_URL = 'https://github.com/polynode-co/antwork'
 
 export function DocsTopBar({ searchEntries }: { searchEntries: DocsSearchEntry[] }) {
   const t = useTranslations('docsChrome')

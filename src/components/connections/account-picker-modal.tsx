@@ -348,16 +348,19 @@ export function AccountPickerModal({
       })
 
       // 402: the selection is past the included accounts, so it is a purchase.
-      // Go to Checkout rather than showing an error — the user picked these
-      // deliberately and is being asked to pay, not refused.
+      // Go to the paywall dialog (no card on file) or Checkout rather than
+      // showing an error — the user picked these deliberately and is being
+      // asked to pay, not refused.
       if (response.status === 402) {
         // error-reporting: log-only — an unparseable 402 body falls through to
         // the refusal below, which does report.
         const body = (await response.json().catch(() => null)) as {
+          paywallUrl?: string | null
           checkoutUrl?: string | null
         } | null
-        if (body?.checkoutUrl) {
-          window.location.href = body.checkoutUrl
+        const next = body?.paywallUrl ?? body?.checkoutUrl
+        if (next) {
+          window.location.href = next
           return
         }
       }

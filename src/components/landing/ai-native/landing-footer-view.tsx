@@ -117,7 +117,7 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
         { label: t('links.troubleshooting'), href: '/docs/troubleshooting' },
         {
           label: t('links.github'),
-          href: 'https://github.com/polynode-co/antwork-skills',
+          href: 'https://github.com/polynode-co/antwork',
           external: true,
         },
       ],

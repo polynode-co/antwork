@@ -626,7 +626,7 @@ async def _pending_payment_accounts(wid: str) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 # Mirrors `version` in server.json (the MCP registry entry).
-_SERVER_VERSION = "1.0.3"
+_SERVER_VERSION = "1.0.4"
 
 mcp = MCPServer(
     "Antwork",

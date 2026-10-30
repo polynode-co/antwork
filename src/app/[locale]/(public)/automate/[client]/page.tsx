@@ -260,7 +260,8 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 copied: t.copied,
                 installButton: t.installButton(c.name),
                 openButton: t.connect(c.name),
-                openNote: t.opensWithUrl(c.name),
+                // Duet's setup is claude.ai's own dialog, so the link opens Claude.
+                openNote: t.opensWithUrl(client === 'claude-duet' ? 'Claude' : c.name),
               }}
             />
           )
@@ -669,6 +670,7 @@ function isConnectorChatApp(client: string): boolean {
     client === 'grok' ||
     client === 'muse' ||
     client === 'grok-bot' ||
+    client === 'claude-duet' ||
     client === 'perplexity' ||
     client === 'le-chat' ||
     client === 'gemini-app'
@@ -770,7 +772,11 @@ const LABELS = {
     h1: (c: string) => `Post to social media from ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) =>
-      client === 'claude-desktop' ? 'Updated 9 October 2026 · works in claude.ai, desktop and mobile' : 'Updated 9 October 2026',
+      client === 'claude-desktop'
+        ? 'Updated 9 October 2026 · works in claude.ai, desktop and mobile'
+        : client === 'claude-duet'
+          ? 'Updated 29 October 2026 · Duet is a research preview'
+          : 'Updated 9 October 2026',
     subhead: (client: string, c: string, list: string) =>
       isWorkflowTool(client)
         ? `Add Antwork to a ${c} workflow and every run saves a draft for ${list}, written in that account's voice. Workflows create drafts only; publishing stays your step in Antwork.`
@@ -807,7 +813,9 @@ const LABELS = {
             : client === 'muse'
               ? 'as a custom connector in Muse'
             : client === 'grok-bot'
-              ? 'as a custom connector by sending Grok Bot its URL'
+              ? 'from its connector catalog, by asking Grok Bot to connect Antwork'
+            : client === 'claude-duet'
+              ? 'once at claude.ai as a custom connector, which Duet then uses'
             : client === 'perplexity'
               ? "as a custom remote connector on Perplexity's Plugins page"
             : client === 'le-chat'
@@ -977,7 +985,11 @@ const LABELS = {
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) =>
-      client === 'claude-desktop' ? 'Actualizado el 9 de octubre de 2026 · funciona en claude.ai, escritorio y móvil' : 'Actualizado el 9 de octubre de 2026',
+      client === 'claude-desktop'
+        ? 'Actualizado el 9 de octubre de 2026 · funciona en claude.ai, escritorio y móvil'
+        : client === 'claude-duet'
+          ? 'Actualizado el 29 de octubre de 2026 · Duet es una versión preliminar'
+          : 'Actualizado el 9 de octubre de 2026',
     subhead: (client: string, c: string, list: string) =>
       isWorkflowTool(client)
         ? `Añade Antwork a un flujo de ${c} y cada ejecución guarda un borrador para ${list}, escrito con el tono de esa cuenta. Los flujos solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.`
@@ -1014,7 +1026,9 @@ const LABELS = {
             : client === 'muse'
               ? 'como conector personalizado en Muse'
             : client === 'grok-bot'
-              ? 'como conector personalizado enviando su URL a Grok Bot'
+              ? 'desde su catálogo de conectores, pidiéndole a Grok Bot que conecte Antwork'
+            : client === 'claude-duet'
+              ? 'una vez en claude.ai como conector personalizado, que Duet usa después'
             : client === 'perplexity'
               ? 'como conector remoto personalizado en la página de Plugins de Perplexity'
             : client === 'le-chat'

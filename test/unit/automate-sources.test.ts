@@ -55,7 +55,7 @@ describe('automate sources', () => {
     expect(ids('coding')).toEqual(
       expect.arrayContaining(['claude-code', 'codex', 'cursor', 'vscode', 'gemini-cli', 'antigravity'])
     )
-    expect(ids('agent')).toEqual(expect.arrayContaining(['openclaw', 'hermes', 'grok-bot', 'muse']))
+    expect(ids('agent')).toEqual(expect.arrayContaining(['openclaw', 'hermes', 'grok-bot', 'muse', 'claude-duet']))
     expect(ids('automation')).toEqual(expect.arrayContaining(['n8n', 'make', 'zapier']))
     expect(ids('messaging')).toEqual(expect.arrayContaining(['telegram', 'whatsapp']))
   })
