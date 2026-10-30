@@ -2501,13 +2501,18 @@ _GUARD_CODES = frozenset({
 
 
 def _tiktok_settings_by_post(
-    tiktok_settings: dict[str, Any] | None, post_ids: list[str]
+    tiktok_settings: dict[str, Any] | None,
+    post_ids: list[str],
+    tiktok_ids: list[str] | None = None,
 ) -> dict[str, dict[str, Any]] | dict[str, Any]:
     """`tiktok_settings` per post id, or a refusal.
 
     One post takes the settings themselves; several take them keyed by post
-    id, so each TikTok post carries its own answers. Only routed here: the
-    Next.js route checks them against the creator's live options.
+    id, so each TikTok post carries its own answers. A batch whose only
+    TikTok post is one of several (TikTok + Instagram, say) also takes the
+    settings themselves, for that one post: agents sent them that way and got
+    `invalid_arguments` (2026-10-28/29). Only routed here: the Next.js route
+    checks them against the creator's live options.
     """
     if not tiktok_settings:
         return {}
@@ -2519,11 +2524,17 @@ def _tiktok_settings_by_post(
         return {"byPost": tiktok_settings}
     if len(post_ids) == 1:
         return {"byPost": {post_ids[0]: tiktok_settings}}
+    if tiktok_ids is not None and len(tiktok_ids) == 1:
+        return {"byPost": {tiktok_ids[0]: tiktok_settings}}
+    named = (
+        f" The TikTok posts here: {', '.join(tiktok_ids)}." if tiktok_ids else ""
+    )
     return {
         "error": "invalid_arguments",
         "message": (
             "With several posts, tiktok_settings is keyed by post id: "
             "{\"<post_id>\": {privacyLevel, ...}}, each with that post's own answers."
+            + named
         ),
     }
 
@@ -2813,7 +2824,11 @@ async def publish_post(
     if isinstance(resolved, dict):
         return resolved
     posts, results = resolved
-    tiktok = _tiktok_settings_by_post(tiktok_settings, [p["id"] for p in posts])
+    tiktok = _tiktok_settings_by_post(
+        tiktok_settings,
+        [p["id"] for p in posts],
+        [p["id"] for p in posts if p.get("platform") == "tiktok"],
+    )
     if "error" in tiktok:
         return tiktok
     tiktok_by_post = tiktok.get("byPost", {})
@@ -3010,7 +3025,11 @@ async def schedule_post(
     if isinstance(resolved, dict):
         return resolved
     posts, results = resolved
-    tiktok = _tiktok_settings_by_post(tiktok_settings, [p["id"] for p in posts])
+    tiktok = _tiktok_settings_by_post(
+        tiktok_settings,
+        [p["id"] for p in posts],
+        [p["id"] for p in posts if p.get("platform") == "tiktok"],
+    )
     if "error" in tiktok:
         return tiktok
     tiktok_by_post = tiktok.get("byPost", {})
