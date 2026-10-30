@@ -118,6 +118,9 @@ export interface User {
   proInterval?: 'month' | 'year';
   proPlan?: PaidPlan;
   proCancelAtPeriodEnd?: boolean;
+  /** A downgrade waiting for the renewal: the plan and period it moves to (`scheduleDowngrade`). */
+  proScheduledPlan?: PaidPlan;
+  proScheduledInterval?: 'month' | 'year';
   /** Per billing period, before tax, after discounts (cents). */
   proAmountCents?: number;
   proCurrentPeriodEnd?: Date;

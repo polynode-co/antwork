@@ -257,6 +257,15 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     if (isCurrent && plans.proInterval === interval) {
       return { button: <span className={planButtonClass('currentDark')}>{t('cards.current')}</span> };
     }
+    if (plans.scheduledPlan === plan && plans.scheduledInterval === interval) {
+      return {
+        button: (
+          <span className={planButtonClass(onDark ? 'currentDark' : 'current')}>
+            {t('cards.movingToFree', { date: date(plans.currentPeriodEnd, false) })}
+          </span>
+        ),
+      };
+    }
     if (paid) {
       // A live subscription: the switch is confirmed in the dialog.
       return {
@@ -460,7 +469,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
                   <span className="text-center font-sans text-[12px] text-ink-soft">{keepLine(trialPlan)}</span>
                 </>
               )}
-              {paid && plans.cancelAtPeriodEnd && (
+              {paid && (plans.cancelAtPeriodEnd || plans.scheduledPlan) && (
                 <button
                   type="button"
                   onClick={() => setCancellation(false)}
@@ -476,7 +485,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                 </button>
               )}
-              {paid && !plans.cancelAtPeriodEnd && (
+              {paid && !plans.cancelAtPeriodEnd && !plans.scheduledPlan && (
                 <button
                   type="button"
                   onClick={() => setConfirming('free')}
@@ -545,6 +554,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
       {paid && confirming !== null && confirming !== 'free' && (
         <SwitchConfirm
           plan={confirming}
+          currentPlan={paid}
           interval={interval}
           intervalOnly={confirming === paid}
           accountsHeld={accountsHeld}
@@ -580,6 +590,14 @@ function PaidFigures({
       <BigFigure figure={`$${price}`} unit={t(yearly ? 'panel.perYear' : 'panel.perMonth')} />
       {plans.cancelAtPeriodEnd ? (
         <PanelLine accent>{t('panel.movesToFree', { date: date(plans.currentPeriodEnd) })}</PanelLine>
+      ) : plans.scheduledPlan ? (
+        <PanelLine accent>
+          {t('panel.movesTo', {
+            plan: t(`tier.${plans.scheduledPlan}`),
+            period: plans.scheduledInterval ?? 'month',
+            date: date(plans.currentPeriodEnd),
+          })}
+        </PanelLine>
       ) : (
         plans.currentPeriodEnd && <PanelLine>{t('panel.renews', { date: date(plans.currentPeriodEnd) })}</PanelLine>
       )}
@@ -681,12 +699,14 @@ function ConfirmDialog({
 
 /**
  * The confirm before a live subscription changes plan or period. It
- * says what Stripe takes (or credits) today, from its proration preview,
+ * says what Stripe takes today, from its proration preview (a downgrade takes
+ * nothing and waits for the renewal),
  * what the plan costs after, and what a move to a plan with fewer included
  * accounts pauses (plans that bill extra accounts pause nothing).
  */
 function SwitchConfirm({
   plan,
+  currentPlan,
   interval,
   intervalOnly,
   accountsHeld,
@@ -696,6 +716,8 @@ function SwitchConfirm({
   onCancel,
 }: {
   plan: PaidPlan;
+  /** The plan billed now, which a downgrade keeps until the renewal. */
+  currentPlan: PaidPlan;
   interval: Interval;
   /** Same plan, other billing period. */
   intervalOnly: boolean;
@@ -712,30 +734,28 @@ function SwitchConfirm({
   const figures = PLANS[plan];
   const price = usd(interval === 'year' ? figures.yearlyUsd : figures.monthlyUsd);
 
+  const longDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  const startsAt = preview.state === 'ready' ? preview.startsAt : null;
   let charge: string;
   let amount: string | null = null;
-  if (preview.state === 'ready') {
+  if (preview.state === 'ready' && startsAt) {
+    // A downgrade: nothing today, the smaller plan from the renewal.
+    charge = t('atRenewal', { plan: tPage(`tier.${currentPlan}`), date: longDate(startsAt) });
+  } else if (preview.state === 'ready') {
     const formatted = formatMinor(preview.amountDue, preview.currency, locale);
     if (preview.amountDue > 0) amount = formatted;
-    charge =
-      preview.amountDue > 0
-        ? t('chargeToday', { amount: formatted, period: interval })
-        : preview.amountDue < 0
-          ? t('creditToday', { amount: formatted, period: interval })
-          : t('nothingToday');
+    charge = preview.amountDue > 0 ? t('chargeToday', { amount: formatted, period: interval }) : t('nothingToday');
   } else if (preview.state === 'failed') {
     charge = t('chargeUnknown');
   } else {
     charge = t('working');
   }
   // A period change moves the renewal date, so only a plan change can name it.
-  const then =
-    !intervalOnly && periodEnd
-      ? t('then', {
-          price,
-          period: interval,
-          date: new Date(periodEnd).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }),
-        })
+  const then = startsAt
+    ? t('thenFrom', { price, period: interval })
+    : !intervalOnly && periodEnd
+      ? t('then', { price, period: interval, date: longDate(periodEnd) })
       : t('thenNoDate', { price, period: interval });
   const paused = billsExtraAccounts(plan) ? 0 : Math.max(0, accountsHeld - figures.accounts);
 
@@ -747,8 +767,19 @@ function SwitchConfirm({
           ? t(interval === 'year' ? 'eyebrowYearly' : 'eyebrowMonthly')
           : t('eyebrow', { plan: tPage(`tier.${plan}`) })
       }
-      lines={[`${charge} ${then}`, ...(paused > 0 ? [t('paused', { count: paused, limit: figures.accounts })] : [])]}
-      confirmLabel={busy ? t('working') : amount ? t('confirmPay', { amount }) : t('confirm')}
+      lines={[
+        `${charge} ${then}`,
+        ...(paused > 0
+          ? [
+              startsAt
+                ? t('pausedAtRenewal', { count: paused, limit: figures.accounts })
+                : t('paused', { count: paused, limit: figures.accounts }),
+            ]
+          : []),
+      ]}
+      confirmLabel={
+        busy ? t('working') : amount ? t('confirmPay', { amount }) : startsAt ? t('confirmAtRenewal') : t('confirm')
+      }
       cancelLabel={t('cancel')}
       busy={busy}
       confirmDisabled={preview.state === 'loading' || preview.state === 'idle'}

@@ -20,6 +20,7 @@ import {
   hasPaidPro,
   isComped,
   isPaidPlan,
+  isPlanDowngrade,
   paidPlanOf,
   resolvePlanEntitlements,
   trialEnd,
@@ -168,6 +169,11 @@ export async function createProCheckoutSession(input: {
   // One subscription per user. A second checkout would bill twice.
   const current = paidPlanOf(user);
   if (current === input.plan && user?.proInterval === input.interval) {
+    // Picking the plan they are on while a downgrade waits keeps it.
+    if (user?.proScheduledPlan) {
+      await keepCurrentPlan(input.userId, user);
+      return { url: `${process.env.APP_URL}${returnTo}?success=plan_changed`, sessionId: null };
+    }
     throw new AlreadyOnProError(input.userId);
   }
   if (current) {
@@ -338,13 +344,127 @@ export function planChangeDiscounts(
   return kept.length > 0 ? kept : '';
 }
 
+/** The plan and period a subscription bills now. */
+function currentPlanOf(subscription: Stripe.Subscription): { plan: PaidPlan; interval: ProInterval } {
+  const planItem = subscription.items.data.find((item) => isPaidPlan(plansPriceKind(item.price.id)?.item));
+  const kind = plansPriceKind(planItem?.price.id);
+  if (!kind || !isPaidPlan(kind.item)) throw new Error(`Subscription ${subscription.id} has no plan item`);
+  return { plan: kind.item, interval: kind.interval };
+}
+
+function scheduleIdOf(subscription: Stripe.Subscription): string | null {
+  const schedule = subscription.schedule;
+  if (!schedule) return null;
+  return typeof schedule === 'string' ? schedule : schedule.id;
+}
+
+/**
+ * Drop a waiting downgrade: the schedule lets go of the subscription, which
+ * stays on the plan it bills now. A no-op without one.
+ */
+async function releaseSchedule(stripe: Stripe, subscription: Stripe.Subscription): Promise<boolean> {
+  const id = scheduleIdOf(subscription);
+  if (!id) return false;
+  await retryStripeCall(() => stripe.subscriptionSchedules.release(id));
+  return true;
+}
+
+/** A discount on a schedule phase, as the phase params take it back. */
+function phaseDiscount(
+  d: Stripe.SubscriptionSchedule.Phase.Discount
+): Stripe.SubscriptionScheduleUpdateParams.Phase.Discount {
+  const id = (v: unknown) => (typeof v === 'string' ? v : (v as { id?: string } | null)?.id);
+  if (d.discount) return { discount: id(d.discount) };
+  if (d.promotion_code) return { promotion_code: id(d.promotion_code) };
+  return { coupon: id(d.coupon) };
+}
+
+/**
+ * A downgrade (`isPlanDowngrade`): the subscription keeps its plan to the end
+ * of the period it was paid for, then renews on the smaller one. No credit for
+ * the rest of the period, as cancelling gives none. A subscription schedule of
+ * two phases: the current one as it is, then the new items for one period,
+ * after which the schedule releases the subscription. The renewal's
+ * `customer.subscription.updated` is what moves the plan and pauses accounts
+ * above it (`syncProSubscription`).
+ */
+async function scheduleDowngrade(
+  stripe: Stripe,
+  subscription: Stripe.Subscription,
+  user: Record<string, unknown>,
+  plan: PaidPlan,
+  interval: ProInterval
+): Promise<Stripe.Subscription> {
+  const schedule = await retryStripeCall(() =>
+    stripe.subscriptionSchedules.create({ from_subscription: subscription.id })
+  );
+  const current = schedule.phases[0];
+  const priceId = (price: string | Stripe.Price | Stripe.DeletedPrice) => (typeof price === 'string' ? price : price.id);
+  const extraItem = subscription.items.data.find((item) => plansPriceKind(item.price.id)?.item === 'extra_account');
+  const nextItems: Stripe.SubscriptionScheduleUpdateParams.Phase.Item[] = [
+    { price: getPlanPriceId(plan, interval), quantity: 1 },
+  ];
+  if (extraItem && billsExtraAccounts(plan) && (extraItem.quantity ?? 0) > 0) {
+    nextItems.push({ price: getExtraAccountPriceId(plan, interval), quantity: extraItem.quantity });
+  }
+  const currentDiscounts = (current.discounts ?? []).map(phaseDiscount);
+  const changed = planChangeDiscounts(subscription, user, plan, interval);
+  const nextDiscounts =
+    changed === undefined || changed === null ? currentDiscounts : changed === '' ? [] : changed.map((d) => ({ discount: d.discount }));
+
+  await retryStripeCall(() =>
+    stripe.subscriptionSchedules.update(schedule.id, {
+      end_behavior: 'release',
+      phases: [
+        {
+          items: current.items.map((item) => ({ price: priceId(item.price), quantity: item.quantity })),
+          discounts: currentDiscounts,
+          start_date: current.start_date,
+          end_date: current.end_date,
+          proration_behavior: 'none',
+        },
+        {
+          items: nextItems,
+          discounts: nextDiscounts,
+          duration: { interval, interval_count: 1 },
+          proration_behavior: 'none',
+        },
+      ],
+    })
+  );
+  return retryStripeCall(() => stripe.subscriptions.retrieve(subscription.id));
+}
+
+/**
+ * Take back what is waiting at the end of the period, a move to Free or a
+ * downgrade, so the plan renews as it is.
+ */
+export async function keepCurrentPlan(userId: string, user: Record<string, unknown>): Promise<void> {
+  const stripe = stripeClient();
+  const subscription = await retryStripeCall(() => stripe.subscriptions.retrieve(user.proSubscriptionId as string));
+  const released = await releaseSchedule(stripe, subscription);
+  const updated = subscription.cancel_at_period_end
+    ? await retryStripeCall(() => stripe.subscriptions.update(subscription.id, { cancel_at_period_end: false }))
+    : released
+      ? await retryStripeCall(() => stripe.subscriptions.retrieve(subscription.id))
+      : subscription;
+  await captureServer(userId, EVENTS.PLAN_CANCEL_UNDONE, { plan: paidPlanOf(user), downgrade: released });
+  await syncProSubscription(updated);
+}
+
 /**
  * Move a live subscription between Pro, Business, Scale and Agency, or between
- * monthly and yearly, or both. Prorated by Stripe and invoiced at once. Every
- * item on one subscription shares its interval, so the extra-account item
- * moves with the plan item. Going down from Agency drops the extra-account
- * item, and the sync below pauses accounts above the new plan's limit; going
- * up restores them and, on Agency, adds extras.
+ * monthly and yearly, or both.
+ *
+ * Up (a bigger plan, or monthly to yearly): prorated by Stripe and invoiced at
+ * once. Every item on one subscription shares its interval, so the
+ * extra-account item moves with the plan item; going up restores paused
+ * accounts and, on Agency, adds extras.
+ *
+ * Down (`isPlanDowngrade`): waits for the end of the paid period, with no
+ * credit (`scheduleDowngrade`). A downgrade already waiting is dropped first,
+ * whichever way this one goes.
+ *
  * Without `toInterval` the interval stays as it is. A grandfathered price is
  * dropped and the founding offer applied as `planChangeDiscounts` says.
  */
@@ -355,11 +475,36 @@ export async function changePaidPlan(
   toInterval?: ProInterval
 ): Promise<void> {
   const stripe = stripeClient();
-  const subscription = await retryStripeCall(() =>
+  let subscription = await retryStripeCall(() =>
     stripe.subscriptions.retrieve(user.proSubscriptionId as string, { expand: ['discounts'] })
   );
+  if (await releaseSchedule(stripe, subscription)) {
+    subscription = await retryStripeCall(() =>
+      stripe.subscriptions.retrieve(subscription.id, { expand: ['discounts'] })
+    );
+  }
+  const from = currentPlanOf(subscription);
   const { items, interval } = planChangeItems(subscription, plan, toInterval);
   const discounts = planChangeDiscounts(subscription, user, plan, interval);
+
+  if (isPlanDowngrade(from, { plan, interval })) {
+    // A move to Free waiting too is replaced by this one.
+    if (subscription.cancel_at_period_end) {
+      subscription = await retryStripeCall(() =>
+        stripe.subscriptions.update(subscription.id, { cancel_at_period_end: false, expand: ['discounts'] })
+      );
+    }
+    const scheduled = await scheduleDowngrade(stripe, subscription, user, plan, interval);
+    await captureServer(userId, EVENTS.PLAN_CHANGED, {
+      from: paidPlanOf(user),
+      plan,
+      interval,
+      founding_offer: false,
+      at_period_end: true,
+    });
+    await syncProSubscription(scheduled);
+    return;
+  }
 
   const updated = await retryStripeCall(() =>
     stripe.subscriptions.update(subscription.id, {
@@ -367,7 +512,7 @@ export async function changePaidPlan(
       ...(discounts !== undefined ? { discounts } : {}),
       // Invoiced and charged now, not queued for the next invoice: the
       // confirm step tells the user what is taken today, and that has to be
-      // true. A move down leaves a credit on the customer's balance.
+      // true. Only moves up come here, so it is always a charge.
       proration_behavior: 'always_invoice',
       // A declined card must leave the plan as it was. The default
       // (`allow_incomplete`) applied the new plan, left the invoice open and
@@ -381,6 +526,7 @@ export async function changePaidPlan(
     plan,
     interval,
     founding_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === PLANS.foundingOffer.couponId),
+    at_period_end: false,
   });
   // The webhook would do this too; doing it now means the page the user
   // returns to already shows the new plan.
@@ -390,18 +536,26 @@ export async function changePaidPlan(
 /**
  * What switching a live subscription to `plan` on `interval` would charge
  * today, from Stripe's own proration preview, so the confirm step can say the
- * amount instead of "the difference". Negative is a credit for the next
- * invoice. Changes nothing.
+ * amount instead of "the difference". A downgrade charges nothing and answers
+ * `startsAt`, the end of the paid period, when it takes over. Changes nothing.
  */
 export async function previewPaidPlanChange(
   user: Record<string, unknown>,
   plan: PaidPlan,
   interval: ProInterval
-): Promise<{ amountDue: number; currency: string }> {
+): Promise<{ amountDue: number; currency: string; startsAt: string | null }> {
   const stripe = stripeClient();
   const subscription = await retryStripeCall(() =>
     stripe.subscriptions.retrieve(user.proSubscriptionId as string, { expand: ['discounts'] })
   );
+  if (isPlanDowngrade(currentPlanOf(subscription), { plan, interval })) {
+    const periodEnd = subscription.items.data[0]?.current_period_end;
+    return {
+      amountDue: 0,
+      currency: subscription.currency,
+      startsAt: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+    };
+  }
   const { items } = planChangeItems(subscription, plan, interval);
   // The discounts the switch would leave (founding offer on, grandfathered
   // price off), so the confirm states what the card is actually charged.
@@ -417,12 +571,7 @@ export async function previewPaidPlanChange(
   );
   // A charge is `amount_due`: what the card pays after any credit already on
   // the customer's balance (the invoice `total` overstated it by that credit).
-  // A move down is a negative `total`, which `amount_due` floors at zero, so
-  // the credit comes from `total`.
-  return {
-    amountDue: preview.total < 0 ? preview.total : preview.amount_due,
-    currency: preview.currency,
-  };
+  return { amountDue: preview.amount_due, currency: preview.currency, startsAt: null };
 }
 
 /**
@@ -518,16 +667,40 @@ export async function setPaidPlanCancellation(
   user: Record<string, unknown>,
   cancel: boolean
 ): Promise<void> {
+  if (!cancel) {
+    await keepCurrentPlan(userId, user);
+    return;
+  }
   const stripe = stripeClient();
+  // A waiting downgrade gives way to the move to Free: Stripe refuses
+  // `cancel_at_period_end` on a subscription a schedule manages.
+  const subscription = await retryStripeCall(() => stripe.subscriptions.retrieve(user.proSubscriptionId as string));
+  await releaseSchedule(stripe, subscription);
   const updated = await retryStripeCall(() =>
-    stripe.subscriptions.update(user.proSubscriptionId as string, {
-      cancel_at_period_end: cancel,
-    })
+    stripe.subscriptions.update(subscription.id, { cancel_at_period_end: true })
   );
-  await captureServer(userId, cancel ? EVENTS.PLAN_CANCEL_SCHEDULED : EVENTS.PLAN_CANCEL_UNDONE, {
-    plan: paidPlanOf(user),
-  });
+  await captureServer(userId, EVENTS.PLAN_CANCEL_SCHEDULED, { plan: paidPlanOf(user) });
   await syncProSubscription(updated);
+}
+
+/**
+ * The plan a waiting downgrade renews onto: the schedule's phase after the one
+ * running now. `null` without a schedule, or once it has taken over.
+ */
+async function scheduledPlanOf(
+  subscription: Stripe.Subscription
+): Promise<{ plan: PaidPlan; interval: ProInterval } | null> {
+  const id = scheduleIdOf(subscription);
+  if (!id || ENDED_STATUSES.has(subscription.status)) return null;
+  const schedule = await retryStripeCall(() => stripeClient().subscriptionSchedules.retrieve(id));
+  if (schedule.status !== 'active' && schedule.status !== 'not_started') return null;
+  const now = Math.floor(Date.now() / 1000);
+  const next = schedule.phases.find((phase) => phase.start_date > now);
+  for (const item of next?.items ?? []) {
+    const kind = plansPriceKind(typeof item.price === 'string' ? item.price : item.price.id);
+    if (kind && isPaidPlan(kind.item)) return { plan: kind.item, interval: kind.interval };
+  }
+  return null;
 }
 
 /** Whether a Stripe subscription belongs to the Free/Pro plans. */
@@ -568,6 +741,7 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
   const wasLive = hasPaidPro(user);
 
   const amountCents = await subscriptionAmountCents(subscription);
+  const scheduled = await scheduledPlanOf(subscription);
   const live = !ENDED_STATUSES.has(subscription.status) && subscription.status !== 'incomplete';
 
   await userRef.update({
@@ -578,6 +752,10 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
     ...(amountCents !== null ? { proAmountCents: amountCents } : {}),
     ...(plan ? { proPlan: plan } : {}),
     proCancelAtPeriodEnd: subscription.cancel_at_period_end === true,
+    // A downgrade waiting for the renewal (`scheduleDowngrade`).
+    ...(scheduled
+      ? { proScheduledPlan: scheduled.plan, proScheduledInterval: scheduled.interval }
+      : { proScheduledPlan: FieldValue.delete(), proScheduledInterval: FieldValue.delete() }),
     ...(interval ? { proInterval: interval } : {}),
     ...(periodEnd ? { proCurrentPeriodEnd: Timestamp.fromMillis(periodEnd * 1000) } : {}),
     // Paying ends the trial: the plan starts now and the trial days are not added
@@ -748,15 +926,17 @@ export async function syncExtraAccounts(
       })
     );
   } else if (extraItem && quantity === 0) {
-    await retryStripeCall(() =>
-      stripe.subscriptionItems.del(extraItem.id, { proration_behavior: 'create_prorations' })
-    );
+    // A removed account is not credited back: the period is paid, as a
+    // cancellation's is. The next renewal bills without it.
+    await retryStripeCall(() => stripe.subscriptionItems.del(extraItem.id, { proration_behavior: 'none' }))
   } else if (extraItem && billsExtraAccounts(plan)) {
+    const fewer = quantity < (extraItem.quantity ?? 0);
     await retryStripeCall(() =>
       stripe.subscriptionItems.update(extraItem.id, {
         quantity,
         ...(wrongPrice ? { price: getExtraAccountPriceId(plan, interval) } : {}),
-        proration_behavior: 'create_prorations',
+        // Adding is charged from today; removing is never credited.
+        proration_behavior: fewer ? 'none' : 'create_prorations',
       })
     );
   }

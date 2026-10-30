@@ -711,7 +711,7 @@
         },
         "cancellation": {
           "title": "Cancellation and Refunds",
-          "content": "You may cancel your subscription at any time through your account settings. Payments are non-refundable, including for partial billing periods. When you remove a connected account partway through a billing period, the unused portion of that account's fee is added to your Antwork account as credit. Credit is applied automatically to future Antwork invoices only. It has no cash value and is not refunded to your payment method, including if you cancel your subscription or close your account. Any refund we choose to issue is at our sole discretion and does not create a right to one."
+          "content": "You may cancel your subscription at any time through your account settings. A cancellation, a move to a smaller plan or to monthly billing, and the removal of a connected account take effect at the end of the billing period you have paid for, and no refund or credit is given for the rest of that period. Payments are non-refundable, including for partial billing periods. Moving to a larger plan is charged the prorated difference on the day you move. Any refund we choose to issue is at our sole discretion and does not create a right to one."
         }
       },
       "termination": {
@@ -11669,12 +11669,13 @@
       "eyebrow": "Plan and billing",
       "titleManage": "Plan and billing",
       "changePlan": "Change plan",
-      "footnote": "Switching plans is prorated: you pay or get credit for the difference that day. Prices in US dollars, before tax.",
+      "footnote": "Moving up is charged the difference that day. Moving down or cancelling takes effect when your paid period ends, with no refund or credit. Prices in US dollars, before tax.",
       "panel": {
         "perYear": "a year",
         "perMonth": "a month",
         "renews": "Renews {date}",
         "movesToFree": "Moves to Free on {date}",
+        "movesTo": "Moves to {plan} {period, select, year {yearly} other {monthly}} on {date}",
         "daysLeft": "{count, plural, one {day left} other {days left}}",
         "trialEnds": "Ends {date} · no card",
         "cancel": "Cancel plan",
@@ -11692,15 +11693,18 @@
       "eyebrowYearly": "Switch to yearly",
       "eyebrowMonthly": "Switch to monthly",
       "chargeToday": "You pay {amount} today, the difference for the rest of your {period, select, year {year} other {month}}.",
-      "creditToday": "You get {amount} in credit for the rest of your {period, select, year {year} other {month}}, taken off your next invoices.",
+      "atRenewal": "Nothing is charged today. You keep {plan} until {date}, when the switch happens.",
       "nothingToday": "Nothing is charged today. The new price starts with your next invoice.",
-      "chargeUnknown": "You pay or get credit for the difference for the rest of this billing period, on the card you already use.",
+      "chargeUnknown": "You pay the difference for the rest of this billing period, on the card you already use.",
       "then": "Then ${price} a {period, select, year {year} other {month}} from {date}.",
       "thenNoDate": "Then ${price} a {period, select, year {year} other {month}}.",
+      "thenFrom": "From then, ${price} a {period, select, year {year} other {month}}.",
       "confirmPay": "Confirm and pay {amount}",
       "confirm": "Confirm switch",
+      "confirmAtRenewal": "Switch at renewal",
       "cancel": "Cancel",
       "paused": "{count, plural, one {Your newest account will be paused} other {Your # newest accounts will be paused}}, not deleted, so {limit} stay active.",
+      "pausedAtRenewal": "{count, plural, one {Your newest account will be paused} other {Your # newest accounts will be paused}} on that day, not deleted, so {limit} stay active.",
       "working": "One moment…",
       "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
     }

@@ -8,8 +8,9 @@ import { isPlanPriceConfigured } from '@/lib/billing/plans-price-ids';
 
 /**
  * What a plan or billing-period switch would charge today, for the confirm
- * step. Body: `{ plan, interval }`. Answers `{ amountDue, currency }` in the
- * currency's minor unit; negative is a credit. Changes nothing.
+ * step. Body: `{ plan, interval }`. Answers `{ amountDue, currency, startsAt }`,
+ * the amount in the currency's minor unit; a downgrade is 0 with `startsAt`,
+ * the renewal it waits for. Changes nothing.
  */
 export async function POST(request: NextRequest) {
   let userId: string | undefined;
