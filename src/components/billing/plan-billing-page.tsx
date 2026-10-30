@@ -392,7 +392,8 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   // --- Usage ----------------------------------------------------------------
 
   const now = new Date(nowMs);
-  const resets = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString();
+  // The server meters posts per calendar month in UTC, and dates print in UTC.
+  const resets = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
 
   return (
     <PageShell>
