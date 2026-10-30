@@ -565,6 +565,33 @@ export const schemas: { [name: string]: JsonSchema } = {
           unlimited: { type: 'boolean' },
         },
       },
+      billing: {
+        type: 'object',
+        description: 'Where to change the plan and what is time-limited or scheduled. Present for accounts on the Free/Pro/Business/Scale/Agency plans.',
+        required: ['billingUrl'],
+        properties: {
+          billingUrl: { type: 'string', format: 'uri', description: 'The plan page: upgrade, switch, cancel, claim the founding offer.' },
+          interval: { enum: ['month', 'year'], description: "A paid plan's billing period." },
+          renewsAt: { type: 'string', format: 'date-time', description: 'When a paid plan renews, or ends if `cancelsAtPeriodEnd`.' },
+          cancelsAtPeriodEnd: { const: true, description: 'The paid plan moves to Free at `renewsAt`.' },
+          scheduledChange: {
+            type: 'object',
+            description: 'A downgrade waiting for the renewal.',
+            properties: {
+              plan: { type: 'string' },
+              interval: { enum: ['month', 'year'] },
+              at: { type: ['string', 'null'], format: 'date-time' },
+            },
+          },
+          foundingOffer: {
+            type: 'object',
+            description: '`percentOff` off the first year of any yearly plan, bought before `endsAt`. Only while the account can still take it.',
+            properties: { percentOff: { type: 'integer' }, endsAt: { type: 'string', format: 'date-time' } },
+          },
+          unlimitedPostsUntil: { type: 'string', format: 'date-time', description: 'Unlimited posts end then; Free allows `postsPerMonthAfter` a month after.' },
+          postsPerMonthAfter: { type: 'integer' },
+        },
+      },
     },
   },
   Workspace: {
