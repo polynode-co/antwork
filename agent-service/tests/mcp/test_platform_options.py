@@ -110,8 +110,9 @@ class TestPinterestNewBoard:
     The board is made by the Next.js app (same helper as the web dialog) and the
     post is bound to it as `boardId`, as the dialog binds the composer's post.
     The post card's "New board" entry sends the same call. Only update_post
-    takes it: it is the tool declared as reaching the platform (openWorldHint),
-    and create_post saves a draft without touching Pinterest.
+    takes it; create_post saves a draft without touching Pinterest (it is
+    open-world for other reasons: `user_tags` looks up LinkedIn Pages and
+    Instagram handles).
     """
 
     BOARD = {"board": {"id": "b-new", "name": "Bread", "description": ""}}
@@ -143,9 +144,10 @@ class TestPinterestNewBoard:
     def test_card_has_no_stored_field_for_it(self):
         assert "newBoardName" not in [f["key"] for f in platform_options.fields_for("pinterest")]
 
-    def test_only_the_open_world_tool_reaches_pinterest(self):
+    def test_tools_that_reach_a_platform_say_so(self):
+        # create_post and create_campaign reach a platform, so they say so
         by_name = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
-        assert by_name["update_post"].annotations.open_world_hint is True
-        assert by_name["create_post"].annotations.open_world_hint is False
+        for name in ("update_post", "create_post", "create_campaign"):
+            assert by_name[name].annotations.open_world_hint is True, name
 
 
