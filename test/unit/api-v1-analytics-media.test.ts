@@ -19,6 +19,11 @@ jest.mock('@/lib/metrics/performance', () => ({
   ...jest.requireActual('@/lib/metrics/performance'),
   buildWorkspacePerformance: jest.fn(),
 }))
+jest.mock('@/lib/metrics/engagement-history', () => ({
+  ...jest.requireActual('@/lib/metrics/engagement-history'),
+  workspaceEngagementHistory: jest.fn(async () => ({ followers: { rows: [{ accountId: 'a1', platform: 'linkedin' }, { accountId: 'a2', platform: 'x' }] } })),
+}))
+jest.mock('@/lib/metrics/performance-findings', () => ({ buildPerformanceFindings: jest.fn(async () => ({ timezone: 'UTC' })) }))
 
 type Row = { id: string; data: Record<string, unknown> }
 let docs: Record<string, Record<string, Record<string, unknown>>>
@@ -128,6 +133,20 @@ describe('GET /api/v1/analytics/performance', () => {
     expect(workspaceId).toBe('ws-1')
     expect(query).toMatchObject({ platform: 'linkedin', compare: true, limit: 200 })
     expect((query.to.getTime() - query.from.getTime()) / 864e5).toBeLessThan(7)
+  })
+
+  it('adds the findings MCP get_performance returns, with the previous window', async () => {
+    const { buildPerformanceFindings } = jest.requireMock('@/lib/metrics/performance-findings')
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?days=7&platform=linkedin&findings=true')))
+    expect(status).toBe(200)
+    expect(body.findings).toEqual({ timezone: 'UTC' })
+    expect(perf.mock.calls[0][1]).toMatchObject({ compare: true })
+    expect(buildPerformanceFindings.mock.calls[0][0].followerRows).toEqual([{ accountId: 'a1', platform: 'linkedin' }])
+  })
+
+  it('leaves findings out unless asked', async () => {
+    const { body } = await json(await performanceRoute(req('/analytics/performance?days=7')))
+    expect(body.findings).toBeUndefined()
   })
 
   it('answers 404 for someone else\'s workspace', async () => {

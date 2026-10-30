@@ -18,6 +18,7 @@ export const getPerformance: EndpointSpec = {
     { name: 'platform', in: 'query', description: 'Only this platform.', schema: { type: 'string' } },
     { name: 'accountId', in: 'query', description: 'Only this account; wins over `platform`.', schema: { type: 'string' } },
     { name: 'compare', in: 'query', description: '`true` adds `previous`: the same totals over the preceding window.', schema: { type: 'boolean' } },
+    { name: 'findings', in: 'query', description: '`true` adds `findings` (and `previous`): the period comparison, top and bottom posts, best windows, follower change and today\'s position against the daily cap.', schema: { type: 'boolean' } },
     { name: 'limit', in: 'query', description: 'Rows, 1 to 500. Default 200.', schema: { type: 'integer', minimum: 1, maximum: 500, default: 200 } },
   ],
   responses: {
@@ -33,7 +34,7 @@ export const getDailyEngagement: EndpointSpec = {
   path: '/analytics/daily',
   summary: 'Engagement earned per day, as a table; or one post’s per-day history.',
   description:
-    'The tables MCP get_engagement_history returns, from the same function. A null cell is a day not measured or a field the platform does not report; a 0 is a measured zero. `reachBasis` names what `impressions` counts, and different bases do not add, so the `all` row’s impressions is null on a mixed day. The daily rollup runs once a day.',
+    'The per-day and follower tables MCP get_performance returns, from the same function. A null cell is a day not measured or a field the platform does not report; a 0 is a measured zero. `reachBasis` names what `impressions` counts, and different bases do not add, so the `all` row’s impressions is null on a mixed day. The daily rollup runs once a day.',
   scope: 'read',
   docs: '/docs/api/daily',
   params: [

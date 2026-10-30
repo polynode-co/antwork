@@ -59,7 +59,7 @@ async def test_list_posts_filters_on_the_lowercase_key(monkeypatch, env):
 async def test_get_performance_filters_on_the_lowercase_key(monkeypatch, env):
     seen = {}
 
-    def table(wid, *, actor_id, days, limit, platform=None):
+    def table(wid, *, actor_id, days, limit, platform=None, **_kwargs):
         seen["platform"] = platform
         return {"schema": [], "rows": [], "rowCount": 0, "platformTotals": {}}
 

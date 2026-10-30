@@ -1,6 +1,6 @@
 """Seed workspace daily engagement metrics so analytics tools return shape.
 
-`get_engagement_history` reads from `workspaces/{id}/daily_metrics`. Empty
+`get_performance` (its `daily` table) reads from `workspaces/{id}/daily_metrics`. Empty
 collection → an empty tabular result with the "no daily data yet" message.
 This script writes ~60 days of realistic-looking rollups so the host LLM
 can render charts with axes, trends, weekend dips, and per-platform
@@ -235,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
 
     written = seed(workspace_id, platforms, days, args.seed)
     print(f"  wrote {written} daily_metrics docs")
-    print("Done. The next get_engagement_history call will return this data.")
+    print("Done. The next get_performance call will return this data.")
     return 0
 
 

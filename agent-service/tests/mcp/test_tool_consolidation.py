@@ -72,10 +72,11 @@ def test_removed_tools_stay_removed():
 
 def test_merged_tools_exist():
     assert {
-        "list_posts", "get_engagement_history", "update_workspace", "add_media",
+        "list_posts", "get_performance", "update_workspace", "add_media",
         "list_workspaces", "get_post_context", "schedule_post", "publish_post",
     } <= set(_tools())
-    assert len(_tools()) == 23
+    assert "get_engagement_history" not in _tools()
+    assert len(_tools()) == 22
 
 
 def test_model_facing_tools_are_not_hidden():
@@ -123,10 +124,10 @@ class TestListPostsGroupByDay:
         assert "error" in result
 
 
-class TestEngagementHistoryPostId:
+class TestPerformancePostId:
     async def test_post_id_routes_to_the_per_post_series(self):
         with patch.object(server, "_post_engagement_history", return_value={"postId": "p1"}) as per_post:
-            result = await server.get_engagement_history(post_id="p1", days=14)
+            result = await server.get_performance(post_id="p1", days=14)
         per_post.assert_awaited_once_with("p1", 14, None)
         assert result == {"postId": "p1"}
 

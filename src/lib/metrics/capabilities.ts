@@ -55,6 +55,7 @@ export type CapabilityVariant =
   | 'linkedin:personal'
   | 'linkedin:organization'
   | 'facebook:page_post'
+  | 'facebook:page_post_extended'
   | 'facebook:media_object'
   | 'x:elevated'
   | 'x:basic'
@@ -226,6 +227,15 @@ const VARIANTS: Partial<Record<CapabilityVariant, PlatformCapabilities>> = {
     comments: no('not_exposed_by_api'),
     clicks: yes(),
   },
+  // A page post whose second call (`fetchPagePostViewsAndShares`) answered:
+  // views (`post_media_view`) as the impressions headline, and shares.
+  'facebook:page_post_extended': {
+    impressions: yes('views'),
+    reach: yes('reach'),
+    shares: yes(),
+    comments: no('not_exposed_by_api'),
+    clicks: yes(),
+  },
   'facebook:media_object': {
     // Plain photo/video objects have likes and comments but no insights.
     comments: yes(),
@@ -333,8 +343,10 @@ export function capabilityVariantFor(
   }
 
   if (platform === 'facebook') {
-    // Only the page-post path reaches the insights endpoint and so has reach.
-    return read.reach != null ? 'facebook:page_post' : 'facebook:media_object';
+    // Only the page-post path reaches the insights endpoint and so has reach;
+    // it declares a views basis only when its views-and-shares call answered.
+    if (read.reach == null) return 'facebook:media_object';
+    return read.basis?.impressions === 'views' ? 'facebook:page_post_extended' : 'facebook:page_post';
   }
 
   return undefined;

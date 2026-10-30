@@ -747,10 +747,9 @@ mcp = MCPServer(
         "public at once, as that account: call it only after the user "
         "approved the exact text, written in the account's voice (its "
         "`recentPosts` in get_post_context).\n\n"
-        "Analytics: get_performance (lifetime per post) and "
-        "get_engagement_history (per day) return `{schema, rows, rowCount}` "
-        "tables to chart. Metrics refresh every 6 hours; nothing forces a "
-        "refresh.\n\n"
+        "Analytics: get_performance returns per-post, per-day and follower "
+        "tables to chart, and `findings` already computed from them. Metrics "
+        "refresh every 6 hours; nothing forces a refresh.\n\n"
         "Plan limits: a result with `userMessage` (and `upgradeUrl`) is the "
         "user's plan stopping the call, not a failure. Tell them that message "
         "as written, link included, and stop; once they say they upgraded, "
@@ -1396,44 +1395,67 @@ async def get_post_context(
 @mcp.tool(annotations=_annot("Get performance summary", read_only=True))
 @requires("read")
 async def get_performance(
-    limit: int = 30,
-    days: int = 30,
+    days: int | None = None,
     platform: str | None = None,
+    account_id: str | None = None,
+    post_id: str | None = None,
+    limit: int = 30,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Lifetime engagement per published post, as a table, with totals per platform.
+    """How published posts are doing: one table per post, the per-day and follower tables, and `findings`.
 
-    `{schema, rows, rowCount, platformTotals}`, one row per post, with
-    `totalEngagement` (likes+comments+shares) for ranking. Also reach, saves,
-    clicks (any click), bookmarks, linkClicks (to the post's URL),
-    profileVisits, follows (gained), watchTimeSeconds and
-    avgWatchTimeSeconds. `impressions` means a different quantity per
-    platform (impressions, views, reach, a rolling 30-day window), named by
-    each row's `reachBasis`, so rows with different bases do not add or
-    compare; `reach` never adds either. A blank cell is a metric the
-    platform does not report for that post, not a zero. `degraded` lists
-    counters carried forward from a failed read.
+    `rows`: one per post published in the last `days`, with likes, comments,
+    shares, impressions, reach, saves, clicks, bookmarks, linkClicks,
+    profileVisits, follows, watchTimeSeconds, avgWatchTimeSeconds and
+    `totalEngagement` (likes+comments+shares), plus `platformTotals`.
+    `impressions` counts a different thing per platform, named by
+    `reachBasis`, so different bases never add or compare; `reach` never adds.
+    A null is a metric not measured or not reported, never a zero.
+    `daily`: engagement per (date, platform) plus an "all" row per date;
+    `followers`: per (date, account).
+
+    `findings`, computed from those numbers, in the workspace `timezone`:
+    `comparison` (each platform against the previous window of equal length),
+    `ranking` (top and bottom posts by engagement rate and the traits the top
+    ones share, or `enoughData: false`), `bestWindows` (from the account's
+    own posts, else labelled fallbacks), `followers` (change over the
+    window) and `postAgainToday` (the last and next 24 hours against the
+    account's usual count and daily cap).
+
+    With `post_id`, that one post's per-day history instead (cumulative* and
+    daily* columns); without `days`, its whole history.
 
     Args:
-        limit: Max rows to return (default 30, max 50).
-        days: Posts published in the last N days (default 30, max 365).
+        days: The window, ending today (1-365, default 30).
         platform: Restrict to one platform.
+        account_id: Restrict to one connected account.
+        post_id: One post's history instead of the workspace's.
+        limit: Max post rows (default 30, max 50).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    # `get_engagement_history` folded in here on 2026-10-30: agents called both,
+    # plus fetch_platform_posts, to answer one question, and built the
+    # comparisons themselves.
+    if post_id:
+        return await _post_engagement_history(post_id, days, workspace_id)
+    if days is None:
+        days = 30
     platform = _norm_platform(platform)
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
 
-    clamped = min(max(1, limit), 50)
     try:
         table = await asyncio.to_thread(
-            nextjs_client.performance_table,
-            wid,
-            actor_id=get_user_id(),
-            days=min(max(1, days), 365),
-            limit=clamped,
-            platform=platform,
+            lambda: nextjs_client.performance_table(
+                wid,
+                actor_id=get_user_id(),
+                days=min(max(1, days), 365),
+                limit=min(max(1, limit), 50),
+                platform=platform,
+                account_id=account_id,
+                report=True,
+            )
         )
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — refusal tier. A machine-coded refusal from
@@ -1444,66 +1466,6 @@ async def get_performance(
         payload = await _stamp_connections(table, wid)
         return await _with_first_draft_hint(payload, wid)
     return await _stamp_connections(table, wid)
-
-
-@mcp.tool(annotations=_annot("Get engagement history", read_only=True))
-@requires("read")
-async def get_engagement_history(
-    days: int | None = None,
-    post_id: str | None = None,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Engagement earned per day, as a long-format table: one row per (date, platform), plus an "all" row per date.
-
-    Columns: date, platform, likes, comments, shares, impressions, reachBasis,
-    reach, saves, clicks, bookmarks, linkClicks, profileVisits, follows,
-    watchTimeSeconds, degraded, awaitingPermission. A null is a day not
-    measured or a field the platform does not report (draw a gap), a 0 is a
-    measured zero. `reachBasis` names what `impressions` counts; different
-    bases do not add, so the "all" row's impressions is null on a mixed day
-    and its reach is always null. `degraded` marks zeros that are artefacts. Also returns
-    `platformTotals`, `rangeTotals`, `startDate` / `endDate`. A `message`
-    saying there is no daily data yet is the answer for any `days` value.
-
-    `followers` is a second table, one row per (date, account): followers,
-    dailyChange, approximate, unavailableReason (null followers, never 0).
-
-    With `post_id`, one post instead: cumulative* and daily* columns per
-    platform for every counter above, `spanDays` (a daily value can cover several days) and
-    `unreadableFields`; without `days`, its whole history.
-
-    Args:
-        days: Trailing window in days (1–365, default 30). Includes today.
-        post_id: One post's history instead of the workspace's.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
-    # `get_post_history` folded in here as `post_id`: no chat ever needed it,
-    # and a second 1.6k-character description for the same question asked of
-    # one post instead of all of them.
-    if post_id:
-        return await _post_engagement_history(post_id, days, workspace_id)
-    if days is None:
-        days = 30
-
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
-    try:
-        payload = await asyncio.to_thread(
-            nextjs_client.engagement_history, wid, actor_id=get_user_id(), days=days
-        )
-    except nextjs_client.InternalRefusal as refusal:
-        # error-reporting: log-only — refusal tier: Free on the plans has no
-        # analytics (`analytics_requires_upgrade`); the payload is the answer.
-        return _analytics_refusal_payload(refusal.payload)
-    except nextjs_client.InternalServerError as e:
-        # error-reporting: log-only — the route reported its own failure.
-        logger.error("[MCP get_engagement_history] route failed: %s", e)
-        return {"error": f"Failed to fetch engagement history (days={days})."}
-    except Exception as e:
-        logger.error("[MCP get_engagement_history] Error: %s", e, exc_info=True)
-        return {"error": f"Failed to fetch engagement history (days={days})."}
-    return await _stamp_connections(payload, wid)
 
 
 @mcp.tool(annotations=_annot("Get post by ID", read_only=True, open_world=True))
@@ -1521,7 +1483,7 @@ async def get_post(
     reported vs a field it does not report). The text is current
     even if the user edited it in the web composer (`editUrl`; `mediaUrl`
     and `settingsUrl` open its media picker and platform settings).
-    Per-day history is get_engagement_history(post_id=...).
+    Per-day history is get_performance(post_id=...).
     `approval` (approval workspaces): state, `decidedBy`, `decidedAt`, and
     `requestedFor` while pending. A draft with state `changes_requested` was
     sent back: make the change its `note` asks, then schedule_post it again.
@@ -1660,7 +1622,7 @@ async def _post_engagement_history(
     days: int | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """`get_engagement_history(post_id=...)`: one post's per-day metrics, long format."""
+    """`get_performance(post_id=...)`: one post's per-day metrics, long format."""
     post = await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return {"error": "Post not found."}
@@ -1681,10 +1643,10 @@ async def _post_engagement_history(
         return {"error": "Post not found."}
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
-        logger.error("[MCP get_engagement_history post_id] route failed: %s", e)
+        logger.error("[MCP get_performance post_id] route failed: %s", e)
         return {"error": f"Failed to load history for post {post_id}."}
     except Exception as e:
-        logger.error("[MCP get_engagement_history post_id] Error: %s", e, exc_info=True)
+        logger.error("[MCP get_performance post_id] Error: %s", e, exc_info=True)
         return {"error": f"Failed to load history for post {post_id}."}
     return await _stamp_connections(payload, wid)
 
@@ -4642,6 +4604,7 @@ REMOVED_TOOLS: dict[str, str] = {
     "schedule_campaign": "Use `schedule_post(campaign_id=...)`.",
     "publish_campaign": "Use `publish_post(campaign_id=...)`.",
     "retry_failed_post": "Use `publish_post(post_id=...)` on the failed post.",
+    "get_engagement_history": "Use `get_performance`, which returns the `daily` and `followers` tables too.",
     "disconnect_social_account": (
         "Disconnecting an account happens in the Antwork web app, on the Connections page, "
         "because it can change the bill."
@@ -4688,6 +4651,10 @@ def _legacy_retry_failed_post(args: dict[str, Any]) -> tuple[str, dict[str, Any]
     return "publish_post", _present(args, "post_id", "workspace_id")
 
 
+def _legacy_get_engagement_history(args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    return "get_performance", _present(args, "days", "post_id", "workspace_id")
+
+
 #: Cut tools still served, under their old names and argument shapes, by the
 #: tool that replaced each.
 #:
@@ -4713,6 +4680,8 @@ LEGACY_TOOL_ALIASES: dict[str, tuple[frozenset[str], Any]] = {
     ),
     "publish_campaign": (frozenset({"campaign_id", "post_ids", "workspace_id"}), _legacy_publish_campaign),
     "retry_failed_post": (frozenset({"post_id", "workspace_id"}), _legacy_retry_failed_post),
+    # Served for a client whose tool list still has it.
+    "get_engagement_history": (frozenset({"days", "post_id", "workspace_id"}), _legacy_get_engagement_history),
 }
 
 

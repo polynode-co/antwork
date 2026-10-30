@@ -105,10 +105,14 @@ async function fetchPagePostMetrics(
     return unreadablePost(failure ?? 'empty_insights');
   }
 
+  const extended = await fetchPagePostViewsAndShares(account, platformPostId);
   const unavailable: CumulativeMetricField[] = [];
   if (likes === null) unavailable.push('likes');
   if (reach === null) unavailable.push('reach');
   if (clicks === null) unavailable.push('clicks');
+  // The views call answered without a number: tried and not read, unlike a
+  // call that did not answer, which leaves views unsupported for this read.
+  if (extended && extended.views === null) unavailable.push('impressions');
   // Left absent, not listed unavailable, when it cannot be established: an
   // incomplete breakdown is not a failed read, and listing it would put every
   // such page post in the refresh's unreadable tally on every tick.
@@ -116,22 +120,62 @@ async function fetchPagePostMetrics(
 
   return {
     likes: likes ?? 0,
-    // The page-post insights call requests neither comments nor shares, so
-    // these were never measured. Marked unsupported in the capability table;
-    // the guard drops them and the UI shows a dash.
     comments: 0,
-    shares: 0,
+    // Shares and views come from the second call. When it did not answer they
+    // stay unsupported (`facebook:page_post`), dropped by the guard, a dash.
+    shares: extended?.shares ?? 0,
     // `post_total_media_view_unique` is REACH — distinct people, not renders — and
-    // is reported once, as `reach`. It used to be copied into `impressions`
-    // as well; the guard drops this 0 because the capability table marks
-    // page-post impressions unsupported.
-    impressions: 0,
+    // is reported once, as `reach`. Views (`post_media_view`, every time the
+    // post was on screen) are the impressions headline, declared only when read.
+    impressions: extended?.views ?? 0,
     reach: reach ?? 0,
     clicks: clicks ?? 0,
     ...(linkClicks !== null ? { linkClicks } : {}),
-    basis: { reach: 'reach' },
+    basis: extended ? { reach: 'reach', impressions: 'views' } : { reach: 'reach' },
     ...(unavailable.length ? { unavailable, unavailableReason: 'partial_insights' } : {}),
   };
+}
+
+/**
+ * A page post's share count and lifetime views, from one call of its own.
+ *
+ * Kept out of the insights call on purpose: one metric name Meta does not
+ * know fails that WHOLE call (as `post_impressions_unique` does), and
+ * likes, reach and clicks must not ride on a newer metric. `post_media_view`
+ * is the `post_impressions` replacement in Meta's views migration. Null when
+ * the call did not answer, which leaves both unsupported for this read
+ * (`capabilityVariantFor`). Meta omits `shares` on a post nobody shared, so
+ * an answered call without it is a measured 0.
+ */
+async function fetchPagePostViewsAndShares(
+  account: SocialAccount,
+  platformPostId: string,
+): Promise<{ shares: number; views: number | null } | null> {
+  try {
+    const fields = 'shares,insights.metric(post_media_view){name,period,values}';
+    const response = await fetch(
+      `https://graph.facebook.com/${FB_API_VERSION}/${platformPostId}?fields=${encodeURIComponent(fields)}&access_token=${account.accessToken}`,
+    );
+    if (!response?.ok) {
+      // error-reporting: log-only — best-effort: the post keeps its insights numbers.
+      console.warn(`[FB Metrics] Views/shares failed for ${platformPostId} (${response?.status})`);
+      return null;
+    }
+    const data = (await response.json()) as {
+      shares?: { count?: number };
+      insights?: { data?: Array<{ name: string; period?: string; values?: Array<{ value: unknown }> }> };
+    };
+    const rows = data.insights?.data ?? [];
+    const lifetime = rows.find((m) => m.name === 'post_media_view' && m.period === 'lifetime') ?? rows.find((m) => m.name === 'post_media_view');
+    const value = lifetime?.values?.[0]?.value;
+    return {
+      shares: typeof data.shares?.count === 'number' ? data.shares.count : 0,
+      views: typeof value === 'number' ? value : null,
+    };
+  } catch {
+    // error-reporting: log-only — best-effort, as above.
+    return null;
+  }
 }
 
 /**

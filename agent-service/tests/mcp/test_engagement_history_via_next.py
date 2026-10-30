@@ -1,4 +1,9 @@
-"""`get_engagement_history` through the Next.js `engagement-history` route gives the same tool results.
+"""One post's history (`get_performance(post_id=...)`) through the Next.js `engagement-history` route.
+
+`get_engagement_history` folded into `get_performance` on 2026-10-30. Its
+workspace tables now arrive inside `get_performance`'s report
+(`test/unit/internal-performance-table.test.ts`); the route below still answers
+`GET /api/v1/analytics/daily` and one post's history, which is what runs here.
 
 `ENGAGEMENT_HISTORY_VIA_NEXT` moves the tables of `get_engagement_history`
 from `get_workspace_daily_metrics` / `get_workspace_follower_history` /
@@ -175,7 +180,7 @@ async def _run(monkeypatch, case, *, via_next: bool, answer=None):
         return copy.deepcopy(answer)
 
     monkeypatch.setattr(nextjs_client, "engagement_history", route)
-    return await server.get_engagement_history(**case["args"]), calls
+    return await server.get_performance(**case["args"]), calls
 
 
 def _expected_answer(case):
@@ -186,7 +191,8 @@ def _expected_answer(case):
     return result
 
 
-CASES = FIXTURE["cases"]
+# The workspace cases are the `daily` table of the report now, checked on the Next side.
+CASES = [c for c in FIXTURE["cases"] if "post_id" in c["args"]]
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
@@ -200,7 +206,7 @@ async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
         assert calls == [{
             "wid": case["workspaceId"],
             "actor": ACTOR,
-            "days": case["args"].get("days", None if "post_id" in case["args"] else 30),
+            "days": case["args"].get("days"),
             "postId": case["args"].get("post_id"),
         }]
 
@@ -208,16 +214,10 @@ async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
 def test_fixture_written():
     if RECORD:
         FIXTURE_PATH.write_text(json.dumps(FIXTURE, indent=2, ensure_ascii=False) + "\n")
-    assert all("expected" in c for c in CASES), "run with ENGAGEMENT_HISTORY_CONTRACT_WRITE=1"
+    assert all("expected" in c for c in FIXTURE["cases"]), "run with ENGAGEMENT_HISTORY_CONTRACT_WRITE=1"
 
 
 async def test_on_a_route_failure_reads_as_the_python_failure(env, monkeypatch):
-    case = {"workspaceId": "ws1", "args": {"days": 7}}
-    out, _ = await _run(monkeypatch, case, via_next=True, answer=nextjs_client.InternalServerError("boom", 500))
-    assert out == {"error": "Failed to fetch engagement history (days=7)."}
-    out, _ = await _run(monkeypatch, case, via_next=True, answer=RuntimeError("connection reset"))
-    assert out == {"error": "Failed to fetch engagement history (days=7)."}
-
     post = {"workspaceId": "ws1", "args": {"post_id": "p1"}}
     out, _ = await _run(monkeypatch, post, via_next=True, answer=nextjs_client.InternalServerError("boom", 500))
     assert out == {"error": "Failed to load history for post p1."}

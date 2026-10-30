@@ -871,6 +871,35 @@ export const schemas: { [name: string]: JsonSchema } = {
       rowCount: { type: 'integer' },
       degradedRows: { type: 'integer' },
       previous: { type: 'array', description: 'With `compare`: the platform totals over the preceding window.' },
+      findings: { $ref: 'PerformanceFindings' },
+    },
+  },
+  PerformanceFindings: {
+    type: 'object',
+    description:
+      'With `findings`: what the window says, each a comparison of numbers in the report, with a floor below which it says there is not enough data. The same block MCP get_performance returns.',
+    properties: {
+      timezone: { type: 'string', description: 'The workspace timezone the weekdays and hours are in.' },
+      comparison: {
+        type: 'object',
+        description: 'Per platform, this window against the preceding one of equal length. Reach is compared only when both windows count the same thing (`basis`).',
+        properties: {
+          previousFrom: { type: ['string', 'null'] },
+          previousTo: { type: ['string', 'null'] },
+          platforms: { type: 'array', items: { type: 'object' } },
+        },
+      },
+      ranking: {
+        type: 'object',
+        description: 'The top and bottom three posts by engagement rate, and the traits most of the top ones share and fewer bottom ones do; `enoughData: false` under six rated posts.',
+      },
+      bestWindows: { type: 'array', items: { type: 'object' }, description: "Per account: windows from its own posts, or labelled fallbacks when it has too few." },
+      followers: { type: 'array', items: { type: 'object' }, description: 'Per account: first and last measured follower count in the window.' },
+      postAgainToday: {
+        type: 'array',
+        items: { type: 'object' },
+        description: 'Per account: posts in the last 24 hours, scheduled in the next 24, the usual count on posting days, and the daily cap.',
+      },
     },
   },
   ConnectUrls: {

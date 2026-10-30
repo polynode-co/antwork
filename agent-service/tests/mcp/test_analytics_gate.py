@@ -30,12 +30,13 @@ def test_other_refusals_pass_through_unchanged():
     assert server._analytics_refusal_payload(other) == other
 
 
-def test_engagement_history_re_emits_the_plan_refusal():
-    async def _wid(_):
+def test_one_posts_history_re_emits_the_plan_refusal():
+    async def _wid(_=None):
         return "ws1"
 
     with (
-        patch.object(server, "_resolve_wid", _wid),
+        patch.object(server, "get_post_by_id", return_value={"id": "p1", "workspaceId": "ws1"}),
+        patch.object(server, "resolve_workspace_id", _wid),
         patch.object(server, "get_user_id", return_value="u1"),
         patch.object(
             server.nextjs_client,
@@ -43,6 +44,6 @@ def test_engagement_history_re_emits_the_plan_refusal():
             side_effect=nextjs_client.InternalRefusal(dict(REFUSAL)),
         ),
     ):
-        result = asyncio.run(server.get_engagement_history(days=7))
+        result = asyncio.run(server.get_performance(post_id="p1"))
     assert result["error"] == "analytics_requires_upgrade"
     assert "ref=mcp_analytics" in result["upgradeUrl"]

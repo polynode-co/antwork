@@ -12,7 +12,7 @@ import { fetchPinterestMetrics, PINTEREST_ANALYTICS_WINDOW_DAYS } from '@/lib/pl
 import { applyMonotonicGuard, postHasVideo } from '@/lib/services/metrics-refresh-service'
 import { dailyDelta } from '@/lib/metrics/daily-delta'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
-import { capabilityFor } from '@/lib/metrics/capabilities'
+import { capabilityFor, capabilityVariantFor } from '@/lib/metrics/capabilities'
 import { averageWatchSeconds, measured, unreadable } from '@/lib/metrics/metric-model'
 import { METRICS_MAX_AGE_DAYS, UNMEASURED_RETRY_PLATFORMS } from '@/lib/metrics/refresh-cadence'
 import { summarise, type PerformanceRow } from '@/lib/metrics/performance'
@@ -143,9 +143,47 @@ describe('Facebook', () => {
       { name: 'post_reactions_by_type_total', values: [{ value: { like: 1 } }] },
     ] }))
     const r = await fetchFacebookMetrics(account, 'page_post')
-    expect(fn).toHaveBeenCalledTimes(1)
+    // The insights call, then the separate views-and-shares call.
+    expect(fn).toHaveBeenCalledTimes(2)
     expect(urls(fn)[0]).toContain('post_clicks_by_type')
+    expect(urls(fn)[0]).not.toContain('post_media_view')
     expect(r.linkClicks).toBe(6)
+  })
+
+  const insights = () => ok({ data: [
+    { name: 'post_total_media_view_unique', period: 'lifetime', values: [{ value: 120 }] },
+    { name: 'post_clicks', values: [{ value: 5 }] },
+    { name: 'post_reactions_by_type_total', values: [{ value: { like: 2 } }] },
+  ] })
+
+  it('reads views and shares in a second call and declares the views basis', async () => {
+    const fn = respond(insights(), ok({ shares: { count: 4 }, insights: { data: [
+      { name: 'post_media_view', period: 'lifetime', values: [{ value: 310 }] },
+    ] } }))
+    const r = await fetchFacebookMetrics(account, 'page_post')
+    expect(decodeURIComponent(urls(fn)[1])).toContain('fields=shares,insights.metric(post_media_view)')
+    expect(r).toMatchObject({ impressions: 310, shares: 4, reach: 120, likes: 2 })
+    expect(r.basis).toEqual({ reach: 'reach', impressions: 'views' })
+    expect(capabilityVariantFor('facebook', undefined, r)).toBe('facebook:page_post_extended')
+    expect(r.unavailable).toBeUndefined()
+  })
+
+  it('reads a missing shares field on an answered call as 0, never as unknown', async () => {
+    respond(insights(), ok({ insights: { data: [{ name: 'post_media_view', period: 'lifetime', values: [{ value: 9 }] }] } }))
+    const r = await fetchFacebookMetrics(account, 'page_post')
+    expect(r.shares).toBe(0)
+    expect(capabilityVariantFor('facebook', undefined, r)).toBe('facebook:page_post_extended')
+  })
+
+  it('keeps the insights numbers and leaves views and shares unsupported when the second call fails', async () => {
+    respond(insights(), { ok: false, status: 400, json: async () => ({}), text: async () => '' })
+    const r = await fetchFacebookMetrics(account, 'page_post')
+    expect(r).toMatchObject({ reach: 120, likes: 2 })
+    expect(r.basis).toEqual({ reach: 'reach' })
+    const variant = capabilityVariantFor('facebook', undefined, r)
+    expect(variant).toBe('facebook:page_post')
+    expect(capabilityFor('facebook', 'impressions', variant)?.supported).toBe(false)
+    expect(capabilityFor('facebook', 'shares', variant)?.supported).toBe(false)
   })
 
   it('reads a missing key as 0 only when the breakdown is complete', () => {
