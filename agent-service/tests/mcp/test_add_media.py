@@ -359,6 +359,21 @@ async def test_upload_blocked_hint_names_our_host_and_the_fallback(env, monkeypa
     assert result["libraryUrl"] == "https://antwork.io/workspace/ws-1/media"
 
 
+async def test_upload_on_chatgpt_points_at_the_file_argument(env):
+    # A ChatGPT sandbox cannot reach the upload address; `file` is the way in.
+    context.set_client_name("openai-mcp")
+    try:
+        note = (await server.add_media(upload=server.UploadRequest()))["chatgpt"]
+    finally:
+        context.set_client_name(None)
+    assert "add_media(file=...)" in note and "add_media(url=...)" in note
+    context.set_client_name("claude-ai")
+    try:
+        assert "chatgpt" not in await server.add_media(upload=server.UploadRequest())
+    finally:
+        context.set_client_name(None)
+
+
 async def test_upload_mint_failure_points_at_the_composer(env, monkeypatch):
     def broken(*_a, **_k):
         raise RuntimeError("firestore down")

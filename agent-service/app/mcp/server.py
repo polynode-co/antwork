@@ -28,6 +28,7 @@ from mcp.types import Icon, ToolAnnotations
 from pydantic import BaseModel, BeforeValidator, WithJsonSchema
 
 from app.analytics import errors, mcp_sdk
+from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL
 from app.firestore.posts import (
     get_media_by_id,
@@ -4101,6 +4102,23 @@ async def _add_from_url_via_next(wid: str, source_url: str, post_ids: list[str])
         return {"error": "Failed to upload media."}
 
 
+# ChatGPT's code sandbox usually has no internet access: an upload address handed
+# to ChatGPT may never receive a file, and an agent can report the upload as
+# "blocked" and reuse an old image.
+# A file in the conversation goes through `file` instead. Facts, not orders:
+# ChatGPT flags imperative tool output as a "Suspicious Instruction".
+CHATGPT_UPLOAD_NOTE = (
+    "ChatGPT's code sandbox usually cannot reach this address, so a PUT from it "
+    "fails with a connection error. A file in this conversation, uploaded by the "
+    "user or generated here, goes in with add_media(file=...), which Antwork "
+    "downloads itself; a public link goes in with add_media(url=...)."
+)
+
+
+def _calling_from_chatgpt() -> bool:
+    return client_surface(get_client_name()) == "chatgpt"
+
+
 async def _add_upload_address(
     wid: str, upload: UploadRequest, post_ids: list[str]
 ) -> dict[str, Any]:
@@ -4194,6 +4212,7 @@ async def _add_upload_address(
             "open, and `libraryUrl` is the Media page."
         ),
         "libraryUrl": _workspace_page_url(wid, "media"),
+        **({"chatgpt": CHATGPT_UPLOAD_NOTE} if _calling_from_chatgpt() else {}),
     }
 
 
