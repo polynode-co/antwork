@@ -6,6 +6,8 @@ import { weightedLength } from '@/lib/platforms/common/weighted-count'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
+// Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 
 /**
  * The per-platform character counters (`/tools/character-counter/twitter`,
@@ -95,7 +97,7 @@ describe('counter row labels', () => {
   // (Telegram did, 2026-10-26).
   it.each([['en', en], ['es', es]] as const)('names every platform in %s', (_locale, messages) => {
     const labels = messages.tools.bestTimeToPost.component.platforms as Record<string, string>
-    for (const platform of Object.keys(PLATFORM_TEXT_LIMITS)) {
+    for (const platform of PUBLIC_PLATFORMS) {
       expect(labels[platform === 'x' ? 'twitter' : platform]).toBeTruthy()
     }
   })

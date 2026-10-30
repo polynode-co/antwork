@@ -7,11 +7,12 @@
  * already had to walk back ("viral", "writes for you", AI-generated captions).
  */
 import { existsSync, readFileSync } from 'fs'
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { SOCIAL_CONTENT, SOCIAL_COMMON, fill, type L } from '@/components/socials/socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from '@/components/socials/socials-hub-content'
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import { AUTOMATION_URL_SLUGS, hasAutomationLeafPage } from '@/lib/automation-pages'
+// Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 
 const VARS = {
   chars: '3,000', caption: '3,000', items: 9, images: 9, imageSize: '10 MB', videoSize: '100 MB', videoCeiling: '3 min max',
@@ -32,7 +33,7 @@ describe('socials landing copy', () => {
 
   // Every platform Antwork publishes to has a page.
   it('covers every platform in the rules file', () => {
-    expect(Object.keys(SOCIAL_CONTENT).sort()).toEqual(Object.keys(PLATFORM_TEXT_LIMITS).sort())
+    expect(Object.keys(SOCIAL_CONTENT).sort()).toEqual(PUBLIC_PLATFORMS.sort())
   })
 
   // Neither has a post fetcher (src/lib/platforms/common/post-fetchers.ts) or

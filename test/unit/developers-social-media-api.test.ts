@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { getDevelopersSubpage } from '@/lib/compare';
 import { developersApiTokens, fillTokens } from '@/lib/developers-api-facts';
-import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations';
+import { type Platform } from '@/lib/platforms/common/text-validations';
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { isPublicApiPlatform } from '@/lib/platforms/common/platform-options';
 import { PLANS } from '@/lib/billing/entitlements';
@@ -10,6 +10,8 @@ import { URL_INGEST_PER_WINDOW } from '@/lib/api-v1/constants';
 import { MAX_CAMPAIGN_POSTS } from '@/lib/api-v1/send';
 import { PLATFORM_READS_PER_WINDOW } from '@/lib/api-v1/platform-read-limit';
 import { MAX_IMAGE_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits';
+// Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 
 /**
  * `/developers/social-media-api` must never promise a REST endpoint the API
@@ -23,7 +25,7 @@ jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: jest.fn() }));
 const LOCALES = ['en', 'es'] as const;
 const load = (l: 'en' | 'es') =>
   getDevelopersSubpage('social-media-api', l, (raw, fl) => fillTokens(raw, developersApiTokens(fl)));
-const platforms = Object.keys(PLATFORM_TEXT_LIMITS) as Platform[];
+const platforms = PUBLIC_PLATFORMS as Platform[];
 const name = (p: Platform) => getPlatformSpecs(p)!.displayName;
 
 describe('/developers/social-media-api', () => {

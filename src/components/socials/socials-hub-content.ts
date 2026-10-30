@@ -29,7 +29,6 @@ export const HUB_PLATFORMS: { slug: SocialSlug; name: string; brand: string; lin
   { slug: 'mastodon', name: 'Mastodon', brand: '#6364FF', line: { en: 'Your account, on any server', es: 'Tu cuenta, en cualquier servidor' } },
   { slug: 'discord', name: 'Discord', brand: '#5865F2', line: { en: 'Announcements to a channel', es: 'Anuncios en un canal' } },
   { slug: 'telegram', name: 'Telegram', brand: '#26A5E4', line: { en: 'Posts to a channel you run', es: 'Posts en un canal que administras' } },
-  { slug: 'google_business', name: 'Google Business Profile', brand: '#4285F4', line: { en: 'Updates for each business location', es: 'Novedades para cada ubicación del negocio' } },
 ]
 
 /** The posts in the hero's week board. Examples, not data. */

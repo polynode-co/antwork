@@ -84,6 +84,13 @@ PLATFORM_CAPTION_LIMITS: dict[str, int] = dict(_RULES.get("captionLimits", {}))
 # The platform key set, which server.py also kept its own copy of.
 VALID_PLATFORMS: frozenset[str] = frozenset(PLATFORM_MEDIA_RULES)
 
+# Platforms that work for allowlisted testers but are not launched
+# (src/lib/platforms/gated.ts). They stay valid, so a tester's own account
+# drafts and publishes, but nothing an agent reads names them: the limits in
+# the instructions and the "Valid:" list come from PUBLIC_PLATFORMS.
+GATED_PLATFORMS: frozenset[str] = frozenset(_RULES.get("gatedPlatforms", []))
+PUBLIC_PLATFORMS: frozenset[str] = VALID_PLATFORMS - GATED_PLATFORMS
+
 
 def _media_word(requires: str) -> str:
     return "a video" if requires == "video" else "an image or video"

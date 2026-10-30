@@ -3,7 +3,6 @@ import { ArrowUpRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { getPlatformConfig } from '@/components/socials/platform-data';
-import { getPlatformDisplayName } from '@/lib/platform-utils';
 import type { SocialSlug } from '@/lib/cross-links';
 
 /**
@@ -24,7 +23,7 @@ export default function PlatformPages({
   if (platforms.length === 0) return null;
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'tools.platformPages');
-  const name = (slug: SocialSlug) => getPlatformConfig(slug)?.name ?? getPlatformDisplayName(slug);
+  const name = (slug: SocialSlug) => getPlatformConfig(slug)?.name ?? slug;
 
   return (
     <section className="py-14 px-4 bg-[#FDFCF9]">

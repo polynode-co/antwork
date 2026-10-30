@@ -3,6 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { pickerConnectedIds } from '@/lib/socials/picker-connected-ids';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
+import { canUsePlatformById } from '@/lib/platforms/gated-server';
 
 const adminDb = getAdminDb();
 
@@ -20,6 +21,10 @@ export async function GET(request: NextRequest) {
     return authResult;
   }
   const authenticatedUserId = authResult;
+  // Gated (`platforms/gated.ts`): only an allowlisted tester answers this picker.
+  if (!(await canUsePlatformById('google_business', authenticatedUserId))) {
+    return NextResponse.json({ error: 'Not available', code: 'platform_unavailable' }, { status: 403 });
+  }
 
   const searchParams = request.nextUrl.searchParams;
   const sessionId = searchParams.get('sessionId');

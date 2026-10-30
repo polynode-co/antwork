@@ -6,6 +6,7 @@ import { checkSocialAccountLimit } from '@/lib/quota-helpers';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
+import { canUsePlatformById } from '@/lib/platforms/gated-server';
 import { isClientActor } from '@/lib/client-links/actor';
 import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
@@ -57,6 +58,10 @@ export async function POST(request: NextRequest) {
       return authResult;
     }
     const authenticatedUserId = authResult;
+    // Gated (`platforms/gated.ts`): only an allowlisted tester answers this picker.
+    if (!(await canUsePlatformById('google_business', authenticatedUserId))) {
+      return NextResponse.json({ error: 'Not available', code: 'platform_unavailable' }, { status: 403 });
+    }
 
     const body = await request.json();
     const { sessionId, selectedAccountIds } = body;

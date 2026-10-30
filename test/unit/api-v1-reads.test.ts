@@ -163,8 +163,9 @@ describe('GET /api/v1/platforms', () => {
     expect(body.platforms.find((p: { id: string }) => p.id === 'discord').text.limit).toBe(2000)
     expect(body.platforms.find((p: { id: string }) => p.id === 'mastodon').text.counting).toBe('weighted')
     expect(body.platforms.find((p: { id: string }) => p.id === 'telegram').text.limit).toBe(4096)
-    expect(body.platforms.find((p: { id: string }) => p.id === 'google_business').media.maxItems).toBe(1)
-    expect(body.platforms).toHaveLength(13)
+    // Gated (src/lib/platforms/gated.ts): never announced in the static answer.
+    expect(body.platforms.find((p: { id: string }) => p.id === 'google_business')).toBeUndefined()
+    expect(body.platforms).toHaveLength(12)
   })
 })
 

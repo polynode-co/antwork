@@ -15,6 +15,7 @@ import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/p
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 import { listPickerLocations, type PickerLocation } from '@/lib/platforms/google-business/api';
 import { googleBusinessExpiresAt, googleBusinessRedirectUri } from '@/lib/platforms/google-business/token';
+import { canUsePlatformById } from '@/lib/platforms/gated-server';
 
 const adminDb = getAdminDb();
 
@@ -59,6 +60,11 @@ export async function GET(request: NextRequest) {
     const { workspaceId, onboarding } = stateData;
     // A client link's connect is `client:<linkId>`; the state's userId is then the owner.
     const actorId = connectActorId(stateData);
+    // The connect route refused anyone else; checked again before the code is
+    // spent, since this URL can be reached with any state we signed.
+    if (!(await canUsePlatformById('google_business', actorId))) {
+      return respondToConnectFailure({ platform: 'google_business', workspaceId, userId: stateData.userId, code: 'platform_unavailable' });
+    }
     // Members are free: the workspace owner pays for every account (see youtube/callback).
     const userId = await workspaceBillingOwner(workspaceId, actorId);
 

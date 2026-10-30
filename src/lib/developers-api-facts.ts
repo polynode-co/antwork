@@ -9,6 +9,7 @@ import { PLATFORM_READS_PER_WINDOW } from '@/lib/api-v1/platform-read-limit';
 import { MAX_IMAGE_UPLOAD_BYTES, MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits';
 import { BURST_PER_MINUTE, DAILY_CALL_LIMIT } from '@/lib/api-v1/rate-limit';
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 /**
  * Every Antwork number and platform list on `/developers/social-media-api`.
@@ -27,7 +28,7 @@ import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
 
 type Locale = 'en' | 'es';
 
-const PLATFORMS = Object.keys(PLATFORM_TEXT_LIMITS) as Platform[];
+const PLATFORMS = PUBLIC_PLATFORMS as Platform[];
 
 function nameOf(platform: Platform): string {
   return getPlatformSpecs(platform)?.displayName ?? platform;

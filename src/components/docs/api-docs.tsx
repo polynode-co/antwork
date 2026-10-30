@@ -7,9 +7,9 @@ import { getMessages, createTranslator } from '@/lib/translations'
 import { DocsPageLayout, type DocsMetaChip, type DocsSection } from '@/components/docs/docs-page-layout'
 import type { CodeSample } from '@/components/docs/code-tabs'
 import { isPublicApiPlatform } from '@/lib/platforms/common/platform-options'
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import type { DocsMethod } from '@/lib/docs-surfaces'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 /**
  * What the REST API pages share.
@@ -55,7 +55,7 @@ export async function docsPageMetadata(
 /** "X, LinkedIn, … and Bluesky", from the platforms the create route accepts. */
 export function apiPlatformList(locale: string): string {
   const t = createTranslator(getMessages(locale), 'docsApi')
-  const names = Object.keys(PLATFORM_TEXT_LIMITS).filter(isPublicApiPlatform).map(getPlatformDisplayName)
+  const names = PUBLIC_PLATFORMS.filter(isPublicApiPlatform).map(getPlatformDisplayName)
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t('platformsAnd')} ${names.at(-1)}` : names.join('')
 }
 

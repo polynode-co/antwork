@@ -4977,7 +4977,8 @@
         "connectRestart": "La conexión volvió incompleta. Vuelve a empezarla desde aquí.",
         "tiktokComingSoon": "TikTok llegará pronto. Podrás conectarlo en cuanto esté listo.",
         "noLocationsFound": "Esa cuenta de Google no posee ni gestiona ninguna ubicación del Perfil de Empresa. Inicia sesión con la cuenta que gestiona tu negocio en Google.",
-        "locationsFetchFailed": "No hemos podido leer las ubicaciones de tu negocio en Google. Vuelve a intentarlo en un momento."
+        "locationsFetchFailed": "No hemos podido leer las ubicaciones de tu negocio en Google. Vuelve a intentarlo en un momento.",
+        "platformUnavailable": "Esa red aún no está disponible en tu cuenta."
       }
     },
     "accountDetail": {
@@ -5734,7 +5735,7 @@
       },
       "cta": {
         "title": "Las herramientas te dicen cuándo. Antwork lo hace.",
-        "description": "Crea, programa y publica en las trece plataformas desde el asistente de IA en el que ya trabajas. Gratis para {free} cuentas, sin tarjeta.",
+        "description": "Crea, programa y publica en las doce plataformas desde el asistente de IA en el que ya trabajas. Gratis para {free} cuentas, sin tarjeta.",
         "ctaText": "Empezar gratis"
       },
       "moreFreeTools": {
@@ -6081,7 +6082,7 @@
       "cta": {
         "bottom": {
           "title": "Escríbelo una vez. Deja que tu IA lo ajuste a cada red.",
-          "description": "Antwork conoce el límite de cada plataforma y se adapta al publicar, en las trece redes, desde el asistente en el que ya trabajas. Gratis para {free} cuentas, sin tarjeta.",
+          "description": "Antwork conoce el límite de cada plataforma y se adapta al publicar, en las doce redes, desde el asistente en el que ya trabajas. Gratis para {free} cuentas, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -6173,7 +6174,7 @@
       "cta": {
         "bottom": {
           "title": "Una bio con estilo es una línea. Publicar es el trabajo.",
-          "description": "Antwork escribe con tu propia voz y publica en las trece redes desde el asistente de IA que ya usas. Gratis para {free} cuentas, sin tarjeta.",
+          "description": "Antwork escribe con tu propia voz y publica en las doce redes desde el asistente de IA que ya usas. Gratis para {free} cuentas, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -6312,7 +6313,7 @@
       "cta": {
         "bottom": {
           "title": "El tamaño correcto en cada red, sin la lista de comprobación.",
-          "description": "Antwork publica en las trece redes desde tu asistente de IA, así que los tamaños son una cosa menos que recordar. Gratis para {free} cuentas, sin tarjeta.",
+          "description": "Antwork publica en las doce redes desde tu asistente de IA, así que los tamaños son una cosa menos que recordar. Gratis para {free} cuentas, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -6964,8 +6965,7 @@
           "bluesky": "Bluesky",
           "discord": "Discord",
           "mastodon": "Mastodon",
-          "telegram": "Telegram",
-          "google_business": "Perfil de Empresa de Google"
+          "telegram": "Telegram"
         }
       },
       "hub": {
@@ -8220,7 +8220,7 @@
       "cta": {
         "bottom": {
           "title": "Los hashtags son lo fácil. Deja que tu IA escriba la publicación.",
-          "description": "Conecta Antwork a ChatGPT, Claude o cualquier cliente MCP y redactará el texto y los hashtags con tu voz a partir de tus publicaciones recientes, y luego los programará en las trece redes. Dos cuentas gratis, sin tarjeta.",
+          "description": "Conecta Antwork a ChatGPT, Claude o cualquier cliente MCP y redactará el texto y los hashtags con tu voz a partir de tus publicaciones recientes, y luego los programará en las doce redes. Dos cuentas gratis, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -8666,7 +8666,7 @@
       "worksWithNote": "Cualquier cliente compatible con MCP. {platforms} plataformas.",
       "builtBy": "Creado por Iker",
       "signIn": "Iniciar sesión",
-      "description": "Antwork es el gestor de redes sociales con IA que funciona dentro de Claude, Claude Code y ChatGPT. Tu IA prepara contigo, programa y publica en trece redes, y tú apruebas cada post.",
+      "description": "Antwork es el gestor de redes sociales con IA que funciona dentro de Claude, Claude Code y ChatGPT. Tu IA prepara contigo, programa y publica en doce redes, y tú apruebas cada post.",
       "watermark": "Por fin has llegado hasta aquí.",
       "worksWithAi": "Funciona con tu IA",
       "postsTo": "Publica en",
@@ -9414,7 +9414,7 @@
         "sourceValue": "Derivado"
       },
       "tocHelp": {
-        "title": "Una página, trece plataformas",
+        "title": "Una página, doce plataformas",
         "body": "Cada número se lee al compilar de las reglas que aplica el publicador, así que esta página no puede contradecir aquello contra lo que se comprueba una publicación."
       }
     },
@@ -9449,8 +9449,7 @@
         "bluesky": "Cuenta sus 300 caracteres como grafemas, así que un emoji cuenta como uno, y una publicación lleva hasta cuatro imágenes, un vídeo o una tarjeta de enlace, nunca una mezcla.",
         "discord": "Publica en un canal mediante su webhook: hasta 2.000 caracteres y diez imágenes o vídeos de hasta 10 MB cada uno. Las publicaciones nunca mencionan a @everyone, @here ni a roles.",
         "mastodon": "Limita una publicación a 500 caracteres, el valor por defecto de Mastodon, donde cada enlace cuenta como 23, y admite hasta cuatro imágenes o un vídeo, nunca ambos. Antwork publica en tu propio servidor.",
-        "telegram": "Publica en un canal a través del bot de Antwork: 4096 caracteres para texto, 1024 para un pie de foto, y hasta diez fotos y vídeos en un solo álbum.",
-        "google_business": "Publica una novedad estándar en una ubicación del negocio: hasta 1.500 caracteres y como mucho una foto (JPEG o PNG, hasta 5 MB). Todavía sin vídeo, eventos ni ofertas."
+        "telegram": "Publica en un canal a través del bot de Antwork: 4096 caracteres para texto, 1024 para un pie de foto, y hasta diez fotos y vídeos en un solo álbum."
       }
     },
     "table": {
@@ -9649,7 +9648,7 @@
       "platforms": {
         "name": "Plataformas",
         "lede": "Lo que acepta cada plataforma: límites de caracteres, formatos, tamaños de archivo y duraciones máximas. Leído de las reglas que aplica el publicador.",
-        "meta": "Trece plataformas · derivado, nunca escrito a mano"
+        "meta": "Doce plataformas · derivado, nunca escrito a mano"
       },
       "limits": {
         "name": "Límites",
@@ -10068,11 +10067,11 @@
   "docsApi": {
     "meta": {
       "title": "API REST",
-      "description": "Publica en tus cuentas de las trece redes que admite Antwork desde tu propio servidor con una clave de API: crea, edita, publica y programa publicaciones y campañas, sube medios, gestiona espacios de trabajo y lee cuentas y analítica."
+      "description": "Publica en tus cuentas de las doce redes que admite Antwork desde tu propio servidor con una clave de API: crea, edita, publica y programa publicaciones y campañas, sube medios, gestiona espacios de trabajo y lee cuentas y analítica."
     },
     "hero": {
       "title": "API REST",
-      "subtitle": "Crea, edita, envía y sigue publicaciones en tus cuentas conectadas, en las trece redes que admite Antwork, desde un servidor, con una clave de API. El mismo motor que las herramientas MCP de Antwork: publicaciones y campañas, medios, espacios de trabajo, cuentas y analítica.",
+      "subtitle": "Crea, edita, envía y sigue publicaciones en tus cuentas conectadas, en las doce redes que admite Antwork, desde un servidor, con una clave de API. El mismo motor que las herramientas MCP de Antwork: publicaciones y campañas, medios, espacios de trabajo, cuentas y analítica.",
       "docsCrumb": "Documentación",
       "copy": "Copiar",
       "copied": "Copiado"
@@ -11205,8 +11204,7 @@
       "typePage": "Página",
       "typeChannel": "Canal",
       "saveError": "Esas cuentas no se han conectado. Inténtalo de nuevo.",
-      "back": "Volver a tu enlace",
-      "typeLocation": "Ubicación"
+      "back": "Volver a tu enlace"
     },
     "connected": {
       "successTitle": "{platform} está conectado",

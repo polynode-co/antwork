@@ -25,6 +25,7 @@ import { clearPendingConnect, markConnectStarted, takeAbandonedConnect } from '@
 import { fetchConnectTicket } from '@/lib/socials/connect-ticket-client'
 import { reportClientFailure } from '@/lib/client-failure'
 import { isConnectComingSoon, parseConnectIntent, type ConnectPlatform } from '@/lib/connections/connect-intent'
+import { canUsePlatform } from '@/lib/platforms/gated'
 import {
   FROM_CONSENT_PARAM,
   NETWORKS_PARAM,
@@ -132,9 +133,11 @@ function FirstAccountStep() {
   // The networks they said they post on (consent page), listed first, the
   // first of them as the lead; Instagram leads otherwise.
   const picked = parseNetworks(searchParams.get(NETWORKS_PARAM))
+  // A gated platform (`platforms/gated.ts`) only for the people allowed to use it.
+  const offered = PLATFORMS.filter((p) => canUsePlatform(p.id, user))
   const platforms = [
-    ...picked.flatMap((id) => PLATFORMS.filter((p) => p.id === id)),
-    ...PLATFORMS.filter((p) => !picked.includes(p.id)),
+    ...picked.flatMap((id) => offered.filter((p) => p.id === id)),
+    ...offered.filter((p) => !picked.includes(p.id)),
   ]
   const leadId: ConnectPlatform = platforms[0]?.id ?? 'instagram'
   const hasPicker = picker !== null

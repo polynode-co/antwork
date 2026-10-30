@@ -98,7 +98,10 @@ def _char_limit_sentence() -> str:
     orders the same way on every boot and the string is stable in diffs.
     """
     names = {p: r["displayName"] for p, r in platform_rules.PLATFORM_MEDIA_RULES.items()}
-    ordered = sorted(PLATFORM_CHAR_LIMITS.items(), key=lambda kv: (kv[1], kv[0]))
+    ordered = sorted(
+        ((p, limit) for p, limit in PLATFORM_CHAR_LIMITS.items() if p in platform_rules.PUBLIC_PLATFORMS),
+        key=lambda kv: (kv[1], kv[0]),
+    )
     captions = platform_rules.PLATFORM_CAPTION_LIMITS
     return ", ".join(
         f"{names.get(p, p)} {limit}" + (f" ({captions[p]} with media)" if p in captions else "")
@@ -507,7 +510,7 @@ def _validate_platforms(platforms: list[str] | None) -> str | None:
         return None
     invalid = set(platforms) - VALID_PLATFORMS
     if invalid:
-        return f"Invalid platforms: {invalid}. Valid: {sorted(VALID_PLATFORMS)}"
+        return f"Invalid platforms: {invalid}. Valid: {sorted(platform_rules.PUBLIC_PLATFORMS)}"
     return None
 
 
@@ -1366,7 +1369,7 @@ async def get_post_context(
 
     Args:
         platform: "linkedin", "x", "facebook", "instagram", "threads",
-            "tiktok", "youtube", "pinterest", "bluesky", "discord", "mastodon", "telegram" or "google_business". Implied by `account_id`.
+            "tiktok", "youtube", "pinterest", "bluesky", "discord", "mastodon" or "telegram". Implied by `account_id`.
             With neither, the error lists the connected platforms and accounts.
         account_ids: Several accounts at once (a campaign): an `accounts`
             list, each with its own recent posts (fewer per account).
@@ -1878,7 +1881,7 @@ async def create_post(
     goes out (no need to list posts to check for duplicates).
 
     Args:
-        text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels; on Facebook, Pinterest, Discord and Google Business Profile it stays plain text; on LinkedIn it links only with `user_tags`.
+        text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels; on Facebook, Pinterest and Discord it stays plain text; on LinkedIn it links only with `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".

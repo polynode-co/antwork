@@ -32,8 +32,9 @@ import { AgentNetworkSwitchboard } from '@/components/automate/agent-network-swi
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { NetworkConstellation } from '@/components/landing/v5/network-constellation'
 import { networkHref, orbitAgents, orbitCopy, orbitNetworks } from '@/components/landing/v5/constellation-marks'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
-const PLATFORM_COUNT = Object.keys(PLATFORM_TEXT_LIMITS).length
+const PLATFORM_COUNT = PUBLIC_PLATFORMS.length
 
 export const revalidate = 3600
 
@@ -90,7 +91,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
 
   const platformCount = PLATFORM_COUNT
 
-  const platforms = (Object.keys(PLATFORM_TEXT_LIMITS) as (keyof typeof PLATFORM_TEXT_LIMITS)[]).map(
+  const platforms = (PUBLIC_PLATFORMS as (keyof typeof PLATFORM_TEXT_LIMITS)[]).map(
     (slug) => {
       const facts = getPlatformFacts(slug, l)
       // What Antwork posts there: the platform's key facts, or its one-line

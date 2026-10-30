@@ -1046,5 +1046,8 @@
         }
       ]
     }
-  }
+  },
+  "gatedPlatforms": [
+    "google_business"
+  ]
 }

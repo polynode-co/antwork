@@ -9,7 +9,7 @@ import { CLIENT_LINK_HEADER } from '@/lib/client-links/picker-headers'
 import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
 
-type PickerPlatform = 'linkedin' | 'facebook' | 'youtube' | 'google_business'
+type PickerPlatform = 'linkedin' | 'facebook' | 'youtube'
 
 interface PickerAccount {
   id: string
@@ -21,9 +21,8 @@ interface PickerAccount {
 
 /**
  * Which accounts to connect, for a client who started the connect from their
- * client link: LinkedIn (a profile and its pages), Facebook (pages), YouTube
- * (channels) and Google Business Profile (locations) each return several from
- * one consent.
+ * client link: LinkedIn (a profile and its pages), Facebook (pages) and
+ * YouTube (channels) each return several from one consent.
  *
  * The app's `AccountPickerModal` needs a signed-in user and prices the
  * selection for usage billing. A client has neither: they answer with their
@@ -120,9 +119,7 @@ export function ClientAccountPicker({
         : t('typeOrganization')
       : platform === 'youtube'
         ? t('typeChannel')
-        : platform === 'google_business'
-          ? t('typeLocation')
-          : t('typePage')
+        : t('typePage')
 
   return (
     <div className="flex flex-col gap-5">

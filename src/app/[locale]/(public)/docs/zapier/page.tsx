@@ -20,9 +20,9 @@ import { API_KEY_SCOPES } from '@/lib/api-keys/types'
 import { PLANS } from '@/lib/billing/entitlements'
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getPlatformSpecs, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs'
 import { ZAPIER_INVITE_URL } from '@/lib/zapier'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 /**
  * How to connect and use the Antwork app on Zapier (`integrations/zapier/`).
@@ -95,7 +95,7 @@ export default async function ZapierDocsPage({ params }: { params: Promise<{ loc
   const and = isEs ? ' y ' : ' and '
   const invite = ZAPIER_INVITE_URL
 
-  const platforms = Object.keys(PLATFORM_TEXT_LIMITS)
+  const platforms = PUBLIC_PLATFORMS
   const networkList = joinList(platforms.map((p) => getPlatformSpecs(p)?.displayName ?? p), and)
   const mediaList = joinList(
     platforms

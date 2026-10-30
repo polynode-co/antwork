@@ -4977,7 +4977,8 @@
         "connectRestart": "The connection came back incomplete. Please start it again from here.",
         "tiktokComingSoon": "TikTok is coming soon. Connecting opens as soon as it is ready.",
         "noLocationsFound": "That Google account doesn't own or manage any Business Profile locations. Sign in with the account that manages your business on Google.",
-        "locationsFetchFailed": "Couldn't read your business locations from Google. Try again in a moment."
+        "locationsFetchFailed": "Couldn't read your business locations from Google. Try again in a moment.",
+        "platformUnavailable": "That network isn't available on your account yet."
       }
     },
     "accountDetail": {
@@ -5734,7 +5735,7 @@
       },
       "cta": {
         "title": "The tools tell you when. Antwork does it.",
-        "description": "Draft, schedule and publish to all thirteen platforms from inside the AI assistant you already work in. Free for {free} accounts, no card.",
+        "description": "Draft, schedule and publish to all twelve platforms from inside the AI assistant you already work in. Free for {free} accounts, no card.",
         "ctaText": "Start free"
       },
       "moreFreeTools": {
@@ -6081,7 +6082,7 @@
       "cta": {
         "bottom": {
           "title": "Write it once. Let your AI fit it everywhere.",
-          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all thirteen networks, from the assistant you already work in. Free for {free} accounts, no card.",
+          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all twelve networks, from the assistant you already work in. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6173,7 +6174,7 @@
       "cta": {
         "bottom": {
           "title": "A styled bio is one line. The posting is the work.",
-          "description": "Antwork drafts in your own voice and publishes to all thirteen networks from inside the AI assistant you already use. Free for {free} accounts, no card.",
+          "description": "Antwork drafts in your own voice and publishes to all twelve networks from inside the AI assistant you already use. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6312,7 +6313,7 @@
       "cta": {
         "bottom": {
           "title": "Right size, right platform, without the checklist.",
-          "description": "Antwork publishes to all thirteen networks from inside your AI assistant, so the sizing is one less thing to remember. Free for {free} accounts, no card.",
+          "description": "Antwork publishes to all twelve networks from inside your AI assistant, so the sizing is one less thing to remember. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6964,8 +6965,7 @@
           "bluesky": "Bluesky",
           "discord": "Discord",
           "mastodon": "Mastodon",
-          "telegram": "Telegram",
-          "google_business": "Google Business Profile"
+          "telegram": "Telegram"
         }
       },
       "hub": {
@@ -8220,7 +8220,7 @@
       "cta": {
         "bottom": {
           "title": "Hashtags are the easy part. Let your AI write the post.",
-          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all thirteen networks. Two accounts free, no card.",
+          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all twelve networks. Two accounts free, no card.",
           "ctaText": "Start free"
         }
       },
@@ -8666,7 +8666,7 @@
       "worksWithNote": "Any MCP-compatible client. {platforms} platforms.",
       "builtBy": "Built by Iker",
       "signIn": "Sign in",
-      "description": "Antwork is the AI social media manager that works inside Claude, Claude Code and ChatGPT. Your AI drafts with you, schedules and publishes to thirteen networks, and you approve every post.",
+      "description": "Antwork is the AI social media manager that works inside Claude, Claude Code and ChatGPT. Your AI drafts with you, schedules and publishes to twelve networks, and you approve every post.",
       "watermark": "You've finally made it down here.",
       "worksWithAi": "Works with your AI",
       "postsTo": "Posts to",
@@ -9414,7 +9414,7 @@
         "sourceValue": "Derived"
       },
       "tocHelp": {
-        "title": "One page, thirteen platforms",
+        "title": "One page, twelve platforms",
         "body": "Every number here is read at build time from the rules the publisher enforces, so this page cannot disagree with what a post is actually checked against."
       }
     },
@@ -9449,8 +9449,7 @@
         "bluesky": "Counts its 300 characters as graphemes, so an emoji is one, and a post carries up to four images, one video or a link card, never a mix.",
         "discord": "Posts into one channel through its webhook: up to 2,000 characters and ten images or videos, each up to 10 MB. Posts never ping @everyone, @here or roles.",
         "mastodon": "Holds a post to 500 characters, Mastodon's default, where every link counts as 23, and takes up to four images or one video, never both. Antwork publishes to your own server.",
-        "telegram": "Posts to a channel through Antwork's bot: 4,096 characters for text, 1,024 for a caption, and up to ten photos and videos as one album.",
-        "google_business": "Publishes a standard update to one business location: up to 1,500 characters and at most one photo (JPEG or PNG, up to 5 MB). No video, events or offers yet."
+        "telegram": "Posts to a channel through Antwork's bot: 4,096 characters for text, 1,024 for a caption, and up to ten photos and videos as one album."
       }
     },
     "table": {
@@ -9649,7 +9648,7 @@
       "platforms": {
         "name": "Platforms",
         "lede": "What each platform accepts: character limits, media formats, file sizes and duration ceilings. Read from the rules the publisher enforces.",
-        "meta": "Thirteen platforms · derived, never typed"
+        "meta": "Twelve platforms · derived, never typed"
       },
       "limits": {
         "name": "Limits",
@@ -10068,11 +10067,11 @@
   "docsApi": {
     "meta": {
       "title": "REST API",
-      "description": "Post to your accounts on all thirteen networks Antwork supports from your own server with an API key: create, edit, publish and schedule posts and campaigns, upload media, manage workspaces, and read accounts and analytics."
+      "description": "Post to your accounts on all twelve networks Antwork supports from your own server with an API key: create, edit, publish and schedule posts and campaigns, upload media, manage workspaces, and read accounts and analytics."
     },
     "hero": {
       "title": "REST API",
-      "subtitle": "Create, edit, send and track posts on your connected accounts, on all thirteen networks Antwork supports, from a server, with an API key. The same engine as the Antwork MCP tools: posts and campaigns, media, workspaces, accounts and analytics.",
+      "subtitle": "Create, edit, send and track posts on your connected accounts, on all twelve networks Antwork supports, from a server, with an API key. The same engine as the Antwork MCP tools: posts and campaigns, media, workspaces, accounts and analytics.",
       "docsCrumb": "Docs",
       "copy": "Copy",
       "copied": "Copied"
@@ -11205,8 +11204,7 @@
       "typePage": "Page",
       "typeChannel": "Channel",
       "saveError": "Those accounts did not connect. Please try again.",
-      "back": "Back to your link",
-      "typeLocation": "Location"
+      "back": "Back to your link"
     },
     "connected": {
       "successTitle": "{platform} is connected",

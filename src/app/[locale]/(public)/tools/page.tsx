@@ -10,7 +10,7 @@ import {
 import ToolLayout from '@/components/tools/tool-layout';
 import { ToolFooterAction } from '@/components/tools/tool-cta';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 export const revalidate = 3600;
 
@@ -207,7 +207,7 @@ export default async function ToolsPage({
                     {tFeatures(`${key}.title`)}
                   </h3>
                   <p className="text-[13.5px] leading-[21px] text-[#555555]">
-                    {tFeatures(`${key}.description`, { count: Object.keys(PLATFORM_TEXT_LIMITS).length })}
+                    {tFeatures(`${key}.description`, { count: PUBLIC_PLATFORMS.length })}
                   </p>
                 </div>
               );

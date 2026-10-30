@@ -7,7 +7,7 @@ import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { ContextBar, GUTTER, Section } from '@/components/automate/automate-chrome'
 import { SourceGroups, type SourceGroup } from '@/components/automate/source-groups'
-import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
+import { type Platform } from '@/lib/platforms/common/text-validations'
 import {
   automateSourcesByKind,
   getPlatformFacts,
@@ -15,6 +15,7 @@ import {
   SOURCE_KIND_LABELS,
   type AutomationLocale,
 } from '@/lib/automation-pages'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 export const revalidate = 3600
 
@@ -71,7 +72,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
     items: sources.map((s) => ({ name: s.name, href: s.href, mark: s.mark })),
   }))
 
-  const platforms = (Object.keys(PLATFORM_TEXT_LIMITS) as Platform[]).map((slug) => ({
+  const platforms = (PUBLIC_PLATFORMS as Platform[]).map((slug) => ({
     name: getPlatformFacts(slug, l).displayName,
     href: `/socials/${slug}`,
     mark: getPlatformMark(slug),

@@ -7,6 +7,7 @@ import {
   type MediaSpec,
   type MediaType,
 } from '@/lib/platforms/common/media-specs';
+import { isGatedPlatform } from '@/lib/platforms/gated';
 
 /**
  * `GET /api/v1/platforms`: what each platform accepts, for code that writes
@@ -76,7 +77,9 @@ function media(spec: MediaSpec): PublicPlatformMedia {
 }
 
 export function publicPlatforms(): PublicPlatform[] {
-  return Object.entries(PLATFORM_SPECS).map(([id, spec]) => ({
+  // A gated platform (`gated.ts`) is not announced to anyone: the answer is
+  // static, the same for every caller, so it cannot be shown to testers only.
+  return Object.entries(PLATFORM_SPECS).filter(([id]) => !isGatedPlatform(id)).map(([id, spec]) => ({
     object: 'platform',
     id,
     name: spec.displayName,

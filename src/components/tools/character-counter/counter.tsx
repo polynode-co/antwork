@@ -10,11 +10,12 @@ import { PLATFORM_TEXT_LIMITS, DERIVED_TITLE_LIMITS } from '@/lib/platforms/comm
 import { weightedLength } from '@/lib/platforms/common/weighted-count';
 import { splitThread } from '@/components/tools/thread-maker/split';
 import { HASHTAG_RULES } from '@/components/tools/hashtag-generator/hashtag-rules';
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 type Platform = keyof typeof PLATFORM_TEXT_LIMITS;
 
 /** Display order, tightest limit first — the binding constraint is the answer. */
-const PLATFORMS = (Object.keys(PLATFORM_TEXT_LIMITS) as Platform[]).sort(
+const PLATFORMS = (PUBLIC_PLATFORMS as Platform[]).sort(
   (a, b) => PLATFORM_TEXT_LIMITS[a] - PLATFORM_TEXT_LIMITS[b],
 );
 

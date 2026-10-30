@@ -13,9 +13,9 @@ import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } f
 import { CopyButton } from '@/components/docs/copy-button'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { raisedButtonClass } from '@/components/ui/raised-button'
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getClientFacts, getClientMark, type AutomationLocale } from '@/lib/automation-pages'
 import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 export const revalidate = 3600
 
@@ -84,7 +84,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const t = LABELS[l]
 
   // Counted from the rules file rather than typed, like every number here.
-  const platformCount = Object.keys(PLATFORM_TEXT_LIMITS).length
+  const platformCount = PUBLIC_PLATFORMS.length
 
   const routes: {
     id: Route

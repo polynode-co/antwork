@@ -1,7 +1,6 @@
 import { readFileSync, existsSync, readdirSync } from 'fs'
 import { join } from 'path'
 import { networkHref } from '@/components/landing/v5/constellation-marks'
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { SOCIAL_SLUGS } from '@/lib/cross-links'
 import {
   AUTOMATION_LEAF_PAGES,
@@ -21,6 +20,8 @@ import {
   SOURCE_KINDS,
 } from '@/lib/automation-pages'
 import { AI_APP_KINDS, POPULAR_GUIDES, SOURCE_GROUPS, siteNav } from '@/lib/site-nav'
+// Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 
 /**
  * Guards that the `/automate` cluster is reachable by a crawler.
@@ -119,9 +120,9 @@ describe('/automate link graph', () => {
 
     it('the footer lists every network hub', () => {
       expect(siteNav().networks.map((l) => l.href)).toEqual(
-        Object.keys(PLATFORM_TEXT_LIMITS).map((p) => `/socials/${p}`)
+        PUBLIC_PLATFORMS.map((p) => `/socials/${p}`)
       )
-      for (const p of Object.keys(PLATFORM_TEXT_LIMITS)) {
+      for (const p of PUBLIC_PLATFORMS) {
         expect(existsSync(join(root, `src/app/[locale]/(public)/socials/${p}/page.tsx`))).toBe(true)
       }
       expect(read(FOOTER)).toContain("href: '/socials'")
@@ -314,7 +315,7 @@ describe('/automate link graph', () => {
     })
 
     it('every standalone source is listed where it can post, linking to its own page', () => {
-      for (const platform of Object.keys(PLATFORM_TEXT_LIMITS)) {
+      for (const platform of PUBLIC_PLATFORMS) {
         const links = standaloneSourcesForPlatform(platform)
         for (const s of AUTOMATE_STANDALONE_SOURCES) {
           const listed = links.find((l) => l.client === s.slug)
@@ -333,7 +334,7 @@ describe('/automate link graph', () => {
     })
 
     it('every platform Antwork posts to has a pair', () => {
-      for (const platform of Object.keys(PLATFORM_TEXT_LIMITS)) {
+      for (const platform of PUBLIC_PLATFORMS) {
         expect(automationClientsForPlatform(platform).length).toBeGreaterThan(0)
       }
     })
@@ -378,7 +379,7 @@ describe('/automate link graph', () => {
       expect(src).toContain('getPlatformFacts(')
       // Every platform with a /socials page links to it; one without (Bluesky)
       // to its section of the platform reference, never to a 404.
-      for (const slug of Object.keys(PLATFORM_TEXT_LIMITS)) {
+      for (const slug of PUBLIC_PLATFORMS) {
         const href = networkHref(slug)
         if (href.startsWith('/socials/')) {
           expect(existsSync(join(root, `src/app/[locale]/(public)${href}/page.tsx`))).toBe(true)
@@ -573,7 +574,7 @@ describe('/automate link graph', () => {
       const pairsIn = (from: string, to: string) => [
         ...lib
           .slice(lib.indexOf(from), lib.indexOf(to))
-          .matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9_-]+)'\s*\}/g),
+          .matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9-]+)'\s*\}/g),
       ]
       expect(pairsIn('AUTOMATION_MATRIX', 'export function isAutomationPair')).toHaveLength(
         AUTOMATION_MATRIX.length

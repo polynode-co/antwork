@@ -16,13 +16,15 @@ import path from 'path';
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
 import enMessages from '@/messages/en.json';
 import esMessages from '@/messages/es.json';
+// Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 
 const PAGE = path.join(
   process.cwd(),
   'src/app/[locale]/(public)/docs/platforms/page.tsx',
 );
 
-const PLATFORMS = Object.keys(PLATFORM_TEXT_LIMITS);
+const PLATFORMS = PUBLIC_PLATFORMS;
 
 /** The blurb map, which is the only part of the catalogue these tests read. */
 function blurbsFor(locale: 'en' | 'es'): Record<string, string> {
@@ -37,7 +39,7 @@ describe('/docs/platforms covers the rules file', () => {
     // If someone replaces the derived list with a literal array, the page stops
     // tracking the rules file and this whole suite stops meaning anything.
     const source = fs.readFileSync(PAGE, 'utf8');
-    expect(source).toContain('Object.keys(PLATFORM_TEXT_LIMITS)');
+    expect(source).toContain('PUBLIC_PLATFORMS');
   });
 
   it.each(['en', 'es'] as const)('has a blurb for every platform in %s', (locale) => {
@@ -74,7 +76,7 @@ describe('/docs/platforms covers the rules file', () => {
       .readFileSync(PAGE, 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/\/\/.*$/gm, '');
-    const limits = Object.values(PLATFORM_TEXT_LIMITS).map(String);
+    const limits = PUBLIC_PLATFORMS.map((p) => PLATFORM_TEXT_LIMITS[p]).map(String);
     for (const limit of limits) {
       expect(source).not.toContain(limit);
     }

@@ -4,6 +4,7 @@ import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { GOOGLE_BUSINESS_SCOPE, googleBusinessRedirectUri } from '@/lib/platforms/google-business/token';
+import { canUsePlatformById } from '@/lib/platforms/gated-server';
 
 /**
  * Start a Google Business Profile connect: Google's consent for
@@ -30,6 +31,14 @@ export async function GET(request: NextRequest) {
   // Reauth context — see linkedin/connect/route.ts for the rationale.
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
   const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
+
+  // Gated (`platforms/gated.ts`):
+  // only the allowlisted testers get this far, never a client link.
+  if (clientLinkId || !(await canUsePlatformById('google_business', userId))) {
+    return NextResponse.redirect(
+      `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=platform_unavailable&platform=google_business`
+    );
+  }
 
   const clientId = process.env.GOOGLE_BUSINESS_CLIENT_ID;
   if (!clientId) {

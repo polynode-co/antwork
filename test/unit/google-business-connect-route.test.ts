@@ -62,9 +62,19 @@ jest.mock('@/lib/socials/provision-over-allowance', () => ({
   gateReconnect: jest.fn(async () => null),
 }))
 
+// The allowlist itself is tested in google-business-gating.test.ts.
+const allowed = new Set(['u1'])
+jest.mock('@/lib/platforms/gated-server', () => ({
+  canUsePlatformById: async (_platform: string, uid: string) => allowed.has(uid),
+}))
+
+jest.mock('@/lib/client-links/picker-auth', () => ({ pickerActorOrRespond: async () => 'u2' }))
+
 import { NextRequest } from 'next/server'
 import { GET as connect } from '@/app/api/socials/google_business/connect/route'
 import { GET as callback } from '@/app/api/socials/google-business/callback/route'
+import { GET as accounts } from '@/app/api/socials/google_business/accounts/route'
+import { POST as select } from '@/app/api/socials/google_business/select/route'
 import { signConnectState, verifyConnectState } from '@/lib/socials/oauth-state'
 
 const fetchMock = jest.fn()
@@ -129,6 +139,19 @@ describe('GET /api/socials/google_business/connect', () => {
     expect(captureStarted).toHaveBeenCalledWith(expect.objectContaining({ platform: 'google_business' }))
   })
 
+  it('refuses a user who is not on the allowlist, before Google', async () => {
+    allowed.delete('u1')
+    try {
+      const res = await connect(req('/api/socials/google_business/connect?workspaceId=ws1'))
+      expect(res.headers.get('location')).toBe(
+        'https://antwork.io/workspace/ws1/connections?error=platform_unavailable&platform=google_business'
+      )
+      expect(captureStarted).not.toHaveBeenCalled()
+    } finally {
+      allowed.add('u1')
+    }
+  })
+
   it('says so when the client is not configured, before Google', async () => {
     delete process.env.GOOGLE_BUSINESS_CLIENT_ID
     const res = await connect(req('/api/socials/google_business/connect?workspaceId=ws1'))
@@ -140,6 +163,14 @@ describe('GET /api/socials/google-business/callback', () => {
   it('records a decline (or a user not on the Testing list) as a cancelled connect', async () => {
     const res = await callback(req(`/api/socials/google-business/callback?error=access_denied&state=${encodeURIComponent(state())}`))
     expect(res.headers.get('location')).toContain('error=connect_cancelled')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('refuses a state minted for someone not on the allowlist, before the code is spent', async () => {
+    const res = await callback(
+      req(`/api/socials/google-business/callback?code=good-code&state=${encodeURIComponent(state({ userId: 'u2' }))}`)
+    )
+    expect(res.headers.get('location')).toContain('error=platform_unavailable')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -204,5 +235,21 @@ describe('GET /api/socials/google-business/callback', () => {
       ownerId: 'u1',
     })
     expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ platform: 'google_business' }))
+  })
+})
+
+describe('the location picker routes', () => {
+  it('refuse a signed-in user who is not on the allowlist', async () => {
+    const list = await accounts(req('/api/socials/google_business/accounts?sessionId=s1'))
+    expect(list.status).toBe(403)
+    expect(await list.json()).toMatchObject({ code: 'platform_unavailable' })
+    const pick = await select(
+      new NextRequest('https://antwork.io/api/socials/google_business/select', {
+        method: 'POST',
+        body: JSON.stringify({ sessionId: 's1', selectedAccountIds: ['10'] }),
+      })
+    )
+    expect(pick.status).toBe(403)
+    expect(added).toEqual([])
   })
 })

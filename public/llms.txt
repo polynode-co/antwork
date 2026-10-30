@@ -17,7 +17,7 @@ Antwork drafts, schedules and publishes to LinkedIn, X (Twitter), Instagram, Thr
 - [MCP Documentation](https://antwork.io/docs/mcp): How to connect Antwork over MCP, tool reference and troubleshooting
 - [Agent Skills](https://antwork.io/docs/skills): Open-source Claude Code skills that drive Antwork
 - [Automate](https://antwork.io/automate): Every place you post from, grouped by kind (AI chat apps, coding agents, agents and bots, automation tools, messaging apps), and what changes once one is connected
-- [Integrations](https://antwork.io/integrations): One index of every source you post from, all thirteen networks Antwork posts to (https://antwork.io/socials/<platform>), and the developer surfaces (REST API, MCP, CLI, agent skills, Zapier)
+- [Integrations](https://antwork.io/integrations): One index of every source you post from, all twelve networks Antwork posts to (https://antwork.io/socials/<platform>), and the developer surfaces (REST API, MCP, CLI, agent skills, Zapier)
 - [Automate with Claude](https://antwork.io/automate/claude): Custom connector setup, and what drafting from Claude looks like
 - [Automate with ChatGPT](https://antwork.io/automate/chatgpt): Antwork is an official ChatGPT plugin: open its listing, click Connect, sign in. No server URL, no API key
 - [Antwork in the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80): The official listing, with the Connect button
@@ -71,7 +71,7 @@ One person running one brand's or one page's social media with the AI assistant 
 
 ## Platforms
 
-- [All Platforms](https://antwork.io/socials): Manage 13 social media networks from one dashboard
+- [All Platforms](https://antwork.io/socials): Manage 12 social media networks from one dashboard
 - [LinkedIn](https://antwork.io/socials/linkedin): LinkedIn scheduler and content manager
 - [Instagram](https://antwork.io/socials/instagram): Instagram post scheduler with AI
 - [X (Twitter)](https://antwork.io/socials/x): X scheduler and thread manager
@@ -84,7 +84,6 @@ One person running one brand's or one page's social media with the AI assistant 
 - [Mastodon](https://antwork.io/socials/mastodon): Mastodon post scheduler for any server
 - [Discord](https://antwork.io/socials/discord): Discord channel announcements through a channel webhook
 - [Telegram](https://antwork.io/socials/telegram): Telegram channel post scheduler, through Antwork's bot (driving Antwork from a Telegram chat is https://antwork.io/automate/telegram)
-- [Google Business Profile](https://antwork.io/socials/google_business): Google Business Profile post scheduler, one account per business location
 
 ## Free Tools
 
@@ -102,9 +101,9 @@ One person running one brand's or one page's social media with the AI assistant 
 ## For developers
 
 - [MCP server reference](https://antwork.io/docs/mcp): Full tool catalogue, OAuth scopes, and setup for any MCP-aware client. The server speaks Streamable HTTP at https://api.antwork.io/mcp and authenticates with OAuth 2.1 + PKCE; headless clients can send an API key as the bearer token instead.
-- [Antwork for developers](https://antwork.io/developers): The REST API and the MCP server and agent skills (thirteen networks on both; TikTok posts publish with the user's own choices, which the API or the AI asks for), with what each platform requires on your own and what Antwork already handles, sourced per platform.
-- [Social media API](https://antwork.io/developers/social-media-api): One Antwork API key for every network Antwork publishes to. The REST API posts and schedules on all thirteen networks, and agents use the same key on the MCP endpoint; on TikTok the user chooses each post's audience and settings, asked from TikTok's live options. Every endpoint, a curl example, per-network requirements from the rules file, per-account pricing, and a comparison with Ayrshare, Blotato and the Buffer API, every competitor figure linked to the vendor page.
-- [REST API](https://antwork.io/docs/api): The same engine as the MCP tools, from your own server, with an API key created in account settings and scoped `read`, `write`, `publish` or `media`. Create posts and campaigns on all thirteen networks, edit them, set their media, then publish, schedule or unschedule them one by one or a whole campaign at once; upload images and video to the media library from a link or as a one-time upload, and attach them by media id; create and update workspaces and get links that connect accounts; read accounts with their daily cap, recent posts and best times, a platform's posts, each network's rules, performance per post, engagement per day and your plan's usage. On TikTok each post goes with the user's own choices (audience, interactions, disclosure, consent to TikTok's declaration), sent as `tiktokSettings`; without them the API answers `tiktok_choices_needed` with TikTok's live options to ask from.
+- [Antwork for developers](https://antwork.io/developers): The REST API and the MCP server and agent skills (twelve networks on both; TikTok posts publish with the user's own choices, which the API or the AI asks for), with what each platform requires on your own and what Antwork already handles, sourced per platform.
+- [Social media API](https://antwork.io/developers/social-media-api): One Antwork API key for every network Antwork publishes to. The REST API posts and schedules on all twelve networks, and agents use the same key on the MCP endpoint; on TikTok the user chooses each post's audience and settings, asked from TikTok's live options. Every endpoint, a curl example, per-network requirements from the rules file, per-account pricing, and a comparison with Ayrshare, Blotato and the Buffer API, every competitor figure linked to the vendor page.
+- [REST API](https://antwork.io/docs/api): The same engine as the MCP tools, from your own server, with an API key created in account settings and scoped `read`, `write`, `publish` or `media`. Create posts and campaigns on all twelve networks, edit them, set their media, then publish, schedule or unschedule them one by one or a whole campaign at once; upload images and video to the media library from a link or as a one-time upload, and attach them by media id; create and update workspaces and get links that connect accounts; read accounts with their daily cap, recent posts and best times, a platform's posts, each network's rules, performance per post, engagement per day and your plan's usage. On TikTok each post goes with the user's own choices (audience, interactions, disclosure, consent to TikTok's declaration), sent as `tiktokSettings`; without them the API answers `tiktok_choices_needed` with TikTok's live options to ask from.
 - [Antwork for Zapier](https://antwork.io/docs/zapier): Beta, invite only. Connect with an API key from Settings > Developer > Manage API keys; actions Create Draft Post (always a draft, one account per step), Schedule Post and Publish Post Now, the search Find Post, and the polling trigger New Published Post. TikTok posts are drafted from Zapier and sent from Antwork.
 - [OpenAPI spec](https://antwork.io/openapi.json): The whole REST API as OpenAPI 3.1, generated from the endpoint specs the routes are tested against.
 - [Antwork CLI](https://antwork.io/docs/cli): `npm install -g antwork` — draft, schedule and publish from a terminal. Signs in through the browser; not usable in CI, because the authorization server has no device-code or client-credentials grant.

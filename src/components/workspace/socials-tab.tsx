@@ -15,6 +15,7 @@ import { Share2 } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
+import { canUsePlatform } from '@/lib/platforms/gated';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, getCountFromServer } from 'firebase/firestore';
 import type { SocialAccount } from '@/types/database';
@@ -584,6 +585,11 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             break;
           case 'google_business_connection_failed':
             toast.error(tFailedToasts('google_business'));
+            break;
+          // A gated platform (`platforms/gated.ts`) reached by someone not on
+          // its allowlist, e.g. through an old link.
+          case 'platform_unavailable':
+            toast.error(tErrorToasts('platformUnavailable'));
             break;
           case 'locations_fetch_failed':
             toast.error(tErrorToasts('locationsFetchFailed'));
@@ -1226,7 +1232,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             tabIndex={-1}
             className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2 scroll-mt-24 outline-none"
           >
-            {PLATFORM_ORDER.map((platform) => (
+            {PLATFORM_ORDER.filter((platform) => canUsePlatform(platform, user)).map((platform) => (
               <SocialIconButton
                 key={platform}
                 platform={platform}
@@ -1310,7 +1316,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               side — the user is redirected away, refused there, and never sees
               a toast of ours — so it is said here, in standing copy. */}
           <ul className="flex flex-col gap-0.5">
-            {PLATFORMS_WITH_REQUIREMENT.filter((platform) => !isConnectComingSoon(platform, user?.uid)).map((platform) => (
+            {PLATFORMS_WITH_REQUIREMENT.filter((platform) => !isConnectComingSoon(platform, user?.uid) && canUsePlatform(platform, user)).map((platform) => (
               <li key={platform} className="font-sans text-[11px] leading-[1.45] text-[#6B6560]">
                 <span className="font-semibold text-ink">{PLATFORM_BRAND[platform].name}</span>{' '}
                 {tPlatforms(`${platform}.requirement`)}
