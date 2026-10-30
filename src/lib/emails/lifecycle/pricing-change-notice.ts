@@ -13,7 +13,6 @@ const CAMPAIGN = 'pricing-change-notice'
  * CONFIRM BEFORE SENDING: it must match the `foundingOfferEndsAt` the run wrote.
  */
 const OFFER_ENDS = { en: 'November 30', es: '30 de noviembre' } as const
-const NOTICE_DAYS = 30
 
 const F = PLANS.free
 const B = PLANS.builder
@@ -38,7 +37,7 @@ const NETWORKS_SO_FAR = 8
  *
  * Laid out like pen.dev's: the offer and its button first, then a thank-you,
  * then what each plan costs in the first year, then Free, then the button
- * again. Nothing changes for them today (they are on Pro for 30 days); the
+ * again. Nothing changes for them today (Free's accounts, unlimited posts until the offer ends); the
  * discount is applied by itself at checkout on the plan page.
  */
 const COPY = {
@@ -53,8 +52,8 @@ const COPY = {
     business: `<strong>Business: $${usd(firstYear(Z.yearlyUsd) / 12)}/month</strong><br />Up to ${Z.accounts} accounts for several brands or pages.`,
     scale: `<strong>Scale: $${usd(firstYear(S.yearlyUsd) / 12)}/month</strong><br />Up to ${S.accounts} accounts for many brands at once.`,
     agency: `<strong>Agency: $${usd(firstYear(A.yearlyUsd) / 12)}/month</strong><br />Up to ${A.accounts} accounts for the brands you run for clients, with client approvals, a private link per client to review posts and connect their accounts, a monthly report per client, and all your clients in one view.`,
-    today: `Nothing changes for you today: your account is on Pro for the next ${NOTICE_DAYS} days. The discount is applied at checkout, no code needed. After ${OFFER_ENDS.en}, Pro is $${usd(B.monthlyUsd)} a month or $${usd(B.yearlyUsd)} a year, Business $${usd(Z.monthlyUsd)} a month or $${usd(Z.yearlyUsd)} a year, Scale $${usd(S.monthlyUsd)} a month or $${usd(S.yearlyUsd)} a year, and Agency $${usd(A.monthlyUsd)} a month or $${usd(A.yearlyUsd)} a year.`,
-    free: `And if Free is all you need, that is totally fine. You keep ${F.accounts} social accounts and ${F.postsPerMonth} posts a month, drafted by your own AI, with no card. If you have more than ${F.accounts} accounts then, the newest ones are paused, not deleted.`,
+    today: `Nothing changes for you today: until ${OFFER_ENDS.en} you keep your ${F.accounts} social accounts and unlimited posts, as now. The discount is applied at checkout, no code needed. After ${OFFER_ENDS.en}, Pro is $${usd(B.monthlyUsd)} a month or $${usd(B.yearlyUsd)} a year, Business $${usd(Z.monthlyUsd)} a month or $${usd(Z.yearlyUsd)} a year, Scale $${usd(S.monthlyUsd)} a month or $${usd(S.yearlyUsd)} a year, and Agency $${usd(A.monthlyUsd)} a month or $${usd(A.yearlyUsd)} a year.`,
+    free: `And if Free is all you need, that is totally fine. After ${OFFER_ENDS.en} you keep your ${F.accounts} social accounts with ${F.postsPerMonth} posts a month, drafted by your own AI, with no card.`,
     banner: `Founding offer: ${OFF}% off your first year of Pro, $${usd(firstYear(B.yearlyUsd) / 12)} a month billed yearly`,
     cta: `Claim ${OFF}% off`,
     reply: 'Questions, or a case this does not fit? Reply, I read every one.',
@@ -71,8 +70,8 @@ const COPY = {
     business: `<strong>Business: ${usdEs(firstYear(Z.yearlyUsd) / 12)} $/mes</strong><br />Hasta ${Z.accounts} cuentas para varias marcas o páginas.`,
     scale: `<strong>Scale: ${usdEs(firstYear(S.yearlyUsd) / 12)} $/mes</strong><br />Hasta ${S.accounts} cuentas para muchas marcas a la vez.`,
     agency: `<strong>Agency: ${usdEs(firstYear(A.yearlyUsd) / 12)} $/mes</strong><br />Hasta ${A.accounts} cuentas para las marcas que llevas para clientes, con aprobaciones del cliente, un enlace privado por cliente para revisar posts y conectar sus cuentas, un informe mensual por cliente y todos tus clientes en una sola vista.`,
-    today: `Hoy no cambia nada para ti: tu cuenta tiene Pro durante los próximos ${NOTICE_DAYS} días. El descuento se aplica al pagar, sin código. Después del ${OFFER_ENDS.es}, Pro cuesta ${usdEs(B.monthlyUsd)} $ al mes o ${usdEs(B.yearlyUsd)} $ al año, Business ${usdEs(Z.monthlyUsd)} $ al mes o ${usdEs(Z.yearlyUsd)} $ al año, Scale ${usdEs(S.monthlyUsd)} $ al mes o ${usdEs(S.yearlyUsd)} $ al año y Agency ${usdEs(A.monthlyUsd)} $ al mes o ${usdEs(A.yearlyUsd)} $ al año.`,
-    free: `Y si te basta con el plan gratuito, perfecto. Mantienes ${F.accounts} cuentas sociales y ${F.postsPerMonth} posts al mes, redactados por tu propia IA, sin tarjeta. Si entonces tienes más de ${F.accounts} cuentas, las más recientes se pausan, no se borran.`,
+    today: `Hoy no cambia nada para ti: hasta el ${OFFER_ENDS.es} mantienes tus ${F.accounts} cuentas sociales y publicaciones ilimitadas, como ahora. El descuento se aplica al pagar, sin código. Después del ${OFFER_ENDS.es}, Pro cuesta ${usdEs(B.monthlyUsd)} $ al mes o ${usdEs(B.yearlyUsd)} $ al año, Business ${usdEs(Z.monthlyUsd)} $ al mes o ${usdEs(Z.yearlyUsd)} $ al año, Scale ${usdEs(S.monthlyUsd)} $ al mes o ${usdEs(S.yearlyUsd)} $ al año y Agency ${usdEs(A.monthlyUsd)} $ al mes o ${usdEs(A.yearlyUsd)} $ al año.`,
+    free: `Y si te basta con el plan gratuito, perfecto. Después del ${OFFER_ENDS.es} mantienes tus ${F.accounts} cuentas sociales con ${F.postsPerMonth} posts al mes, redactados por tu propia IA, sin tarjeta.`,
     banner: `Oferta fundadora: ${OFF}% de descuento en tu primer año de Pro, ${usdEs(firstYear(B.yearlyUsd) / 12)} $ al mes con facturación anual`,
     cta: `Conseguir el ${OFF}% de descuento`,
     reply: '¿Dudas o un caso que no encaja? Responde, leo todos.',

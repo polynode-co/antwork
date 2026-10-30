@@ -111,6 +111,11 @@ export interface User {
    * --founding-offer`; cleared once a yearly plan is live.
    */
   foundingOfferEndsAt?: Date;
+  /**
+   * Until when a user moved from the old model keeps it: Free's accounts,
+   * unlimited posts (`activeGraceEnd`). Set by `scripts/migrate-to-plans.js`.
+   */
+  freeGraceEndsAt?: Date;
   /** When the founding offer's 7-day reminder went out (`sweepFoundingOffers`); it goes once. */
   foundingOfferEndingNotifiedAt?: Date;
   proSubscriptionId?: string;

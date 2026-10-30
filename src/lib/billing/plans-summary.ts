@@ -6,6 +6,7 @@ import { resolveBillingModel } from './billing-model';
 import {
   PLANS,
   activeFoundingOfferEnd,
+  activeGraceEnd,
   isPaidPlan,
   resolvePlanEntitlements,
   trialStatus,
@@ -50,6 +51,8 @@ export interface PlansSummary {
   mediaStorageUsedBytes: number;
   mediaStorageGb: number | null;
   trialEndsAt: string | null;
+  /** Free with unlimited posts until then: the migration's grace (`activeGraceEnd`). */
+  graceEndsAt: string | null;
   /** The paid plan the running trial gives, or `null` outside it. */
   trialPlan: PaidPlan | null;
   /**
@@ -122,6 +125,7 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
         entitlements.tier === 'free' ||
         (isPaidPlan(entitlements.tier) && interval === 'month'));
     const offerEnd = offerOpen ? activeFoundingOfferEnd(data) : null;
+    const grace = entitlements.tier === 'free' ? activeGraceEnd(data) : null;
     return {
       tier: entitlements.tier,
       comped: entitlements.comped,
@@ -138,6 +142,7 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       mediaStorageUsedBytes,
       mediaStorageGb: entitlements.mediaStorageGb,
       trialEndsAt: entitlements.trialEndsAt ? new Date(entitlements.trialEndsAt).toISOString() : null,
+      graceEndsAt: grace ? new Date(grace).toISOString() : null,
       trialPlan: entitlements.trialPlan,
       canTrial: trial === 'active' || trial === 'available',
       proInterval: interval === 'month' || interval === 'year' ? interval : null,

@@ -11674,6 +11674,7 @@
         "trialEnds": "Ends {date} · no card",
         "cancel": "Cancel plan",
         "freeFacts": "{free} accounts, {posts} posts a month",
+        "freeGraceFacts": "{free} accounts, unlimited posts until {date}, then {posts} a month",
         "onTheHouse": "On the house · nothing to pay, no card needed"
       },
       "offer": {

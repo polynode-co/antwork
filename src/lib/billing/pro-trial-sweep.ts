@@ -8,6 +8,7 @@ import {
   PAID_PLAN_NAMES,
   PLANS,
   activeFoundingOfferEnd,
+  activeGraceEnd,
   hasPaidPro,
   isComped,
   paidPlanOf,
@@ -201,6 +202,8 @@ export async function sweepFoundingOffers(nowMs: number = Date.now()): Promise<{
         ...emailDates('offer_ends_on', offerEnd),
         percent_off: PLANS.foundingOffer.percentOff,
         on_trial: onTrial,
+        // Moved from the old model: unlimited posts until the offer ends.
+        on_grace: !paying && activeGraceEnd(user, nowMs) !== null,
         paying,
         paid_plan: paid,
         paid_plan_name: paid ? PAID_PLAN_NAMES[paid] : null,
