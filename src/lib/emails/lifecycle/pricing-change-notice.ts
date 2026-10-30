@@ -8,11 +8,11 @@ import type { LifecycleEmail } from './types'
 const CAMPAIGN = 'pricing-change-notice'
 
 /**
- * The day the 30-day Pro trial and the founding offer end: 30 days after
- * `scripts/migrate-to-plans.js --trial-days=30 --founding-offer --apply` runs.
+ * The last day of the Pro trial and the founding offer: the migration ran with
+ * `--trial-ends=2026-11-30T23:59:59Z --founding-offer --apply`.
  * CONFIRM BEFORE SENDING: it must match the `foundingOfferEndsAt` the run wrote.
  */
-const OFFER_ENDS = { en: 'November 29', es: '29 de noviembre' } as const
+const OFFER_ENDS = { en: 'November 30', es: '30 de noviembre' } as const
 const NOTICE_DAYS = 30
 
 const F = PLANS.free
@@ -46,7 +46,7 @@ const COPY = {
     subject: `${OFF}% off your first year of Antwork Pro`,
     preheader: `Paid plans are here. Your first year is half off until ${OFFER_ENDS.en}.`,
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    lead: `Paid plans are live in Antwork from today, and I want to mark the moment with the people who got it here. If you pick a yearly Pro, Business, Scale or Agency plan before ${OFFER_ENDS.en}, your first year is half off. For Pro, that comes to $${usd(firstYear(B.yearlyUsd) / 12)} a month.`,
+    lead: `Paid plans are live in Antwork from today, and I want to mark the moment with the people who got it here. If you pick a yearly Pro, Business, Scale or Agency plan by ${OFFER_ENDS.en}, your first year is half off. For Pro, that comes to $${usd(firstYear(B.yearlyUsd) / 12)} a month.`,
     thanks: `So much of Antwork today started with you. You connected your accounts while it was still rough, and published ${POSTS_SO_FAR.en} posts on ${NETWORKS_SO_FAR} networks through it. Every time something broke or was missing for you, it got fixed for everyone after you. I am really grateful for that.`,
     firstYear: `Here is what your first year looks like:`,
     pro: `<strong>Pro: $${usd(firstYear(B.yearlyUsd) / 12)}/month</strong><br />Up to ${B.accounts} social accounts, unlimited posts, analytics on what works, and higher daily posting limits.`,
@@ -64,7 +64,7 @@ const COPY = {
     subject: `${OFF}% de descuento en tu primer año de Antwork Pro`,
     preheader: `Llegan los planes de pago. Tu primer año a mitad de precio hasta el ${OFFER_ENDS.es}.`,
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    lead: `Desde hoy Antwork tiene planes de pago, y quiero celebrarlo con quienes lo habéis traído hasta aquí. Si eliges un plan anual Pro, Business, Scale o Agency antes del ${OFFER_ENDS.es}, tu primer año sale a mitad de precio. En Pro, son ${usdEs(firstYear(B.yearlyUsd) / 12)} $ al mes.`,
+    lead: `Desde hoy Antwork tiene planes de pago, y quiero celebrarlo con quienes lo habéis traído hasta aquí. Si eliges un plan anual Pro, Business, Scale o Agency hasta el ${OFFER_ENDS.es}, tu primer año sale a mitad de precio. En Pro, son ${usdEs(firstYear(B.yearlyUsd) / 12)} $ al mes.`,
     thanks: `Gran parte de lo que es Antwork hoy empezó contigo. Conectaste tus cuentas cuando todavía estaba verde, y entre todos habéis publicado ${POSTS_SO_FAR.es} posts en ${NETWORKS_SO_FAR} redes con él. Cada vez que algo fallaba o faltaba, se arregló para todos los que vinieron después. Te lo agradezco de verdad.`,
     firstYear: `Así queda tu primer año:`,
     pro: `<strong>Pro: ${usdEs(firstYear(B.yearlyUsd) / 12)} $/mes</strong><br />Hasta ${B.accounts} cuentas sociales, posts ilimitados, analíticas de lo que funciona y límites diarios más altos.`,
