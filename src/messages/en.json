@@ -8928,6 +8928,7 @@
         "monthly": "Monthly",
         "yearly": "Yearly",
         "yearlySave": "−{yearlySave}%",
+        "yearlyOffer": "−{percent}% first year",
         "perMonth": "/mo",
         "accountsUnit": "{count, plural, one {social account} other {social accounts}}",
         "groups": {

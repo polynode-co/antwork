@@ -531,7 +531,11 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
               label={tCard('intervalLabel')}
               monthly={tCard('monthly')}
               yearly={tCard('yearly')}
-              save={tCard('yearlySave', PLAN_COPY_VARS)}
+              save={
+                offerPercent !== null
+                  ? tCard('yearlyOffer', { percent: offerPercent })
+                  : tCard('yearlySave', PLAN_COPY_VARS)
+              }
             />
           </div>
           <PlanGroupsGrid interval={interval} copy={copy} parts={parts} footnote={t('footnote')} />

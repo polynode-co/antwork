@@ -3,8 +3,10 @@
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-brand';
+import { PLANS } from '@/lib/billing/entitlements';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel, IntervalToggle } from './plan-card';
+import { usePlanReader } from './plan-cards';
 import type { Interval } from './plan-prices';
 
 /**
@@ -23,6 +25,8 @@ export function PricingHeader({
   as?: 'h1' | 'h2';
 }) {
   const t = useTranslations('aiNative.pricingPage');
+  // A reader who still holds the founding offer sees what yearly saves them.
+  const offer = usePlanReader().plans?.foundingOfferEndsAt != null;
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       <BracketLabel>{t('eyebrow')}</BracketLabel>
@@ -39,7 +43,11 @@ export function PricingHeader({
           label={t('plans.intervalLabel')}
           monthly={t('plans.monthly')}
           yearly={t('plans.yearly')}
-          save={t('plans.yearlySave', PLAN_COPY_VARS)}
+          save={
+            offer
+              ? t('plans.yearlyOffer', { percent: PLANS.foundingOffer.percentOff })
+              : t('plans.yearlySave', PLAN_COPY_VARS)
+          }
         />
       </div>
       {/* Every network, said with logos instead of a sentence. Decorative: the
