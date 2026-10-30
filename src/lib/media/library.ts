@@ -207,6 +207,8 @@ export interface RegisterMediaInput {
   size?: number;
   tags?: string[];
   durationSeconds?: unknown;
+  /** `add_media(url=…)` / `POST /api/v1/media` only: what `findRecentIngest` matches on. */
+  source?: { urlHash: string; mimeType: string };
 }
 
 /**
@@ -232,6 +234,10 @@ export async function registerMedia(input: RegisterMediaInput): Promise<string> 
   const duration = input.durationSeconds;
   if (typeof duration === 'number' && Number.isFinite(duration) && duration > 0) {
     mediaDoc.durationSeconds = duration;
+  }
+  if (input.source) {
+    mediaDoc.sourceUrlHash = input.source.urlHash;
+    mediaDoc.mimeType = input.source.mimeType;
   }
   const ref = await getAdminDb().collection(MEDIA_COLLECTION).add(mediaDoc);
   return ref.id;

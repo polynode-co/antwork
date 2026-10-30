@@ -107,10 +107,15 @@ async def test_on_calls_the_route_as_the_user_and_still_attaches_here(env, monke
 
 
 async def test_on_keeps_the_rate_limit_before_any_call(env, monkeypatch):
-    monkeypatch.setattr(server.url_fetch_limiter, "retry_after", lambda _uid: 120)
-    monkeypatch.setattr(nextjs_client, "ingest_media", lambda *a, **k: pytest.fail("must not call Next.js"))
+    # Past the limit the route is only asked for a stored copy, never to fetch.
+    monkeypatch.setattr(server.url_fetch_limiter, "peek", lambda _uid: 120)
+    asked = []
+    monkeypatch.setattr(
+        nextjs_client, "ingest_media", lambda *a, **k: asked.append(k.get("reuse_only")) or {"reuseMiss": True}
+    )
     result = await server.add_media(url="https://example.com/a.png")
     assert "Too many URL uploads" in result["error"]
+    assert asked == [True]
 
 
 async def test_on_a_slow_route_reads_as_the_python_timeout(env, monkeypatch):

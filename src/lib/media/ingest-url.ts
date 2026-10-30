@@ -30,13 +30,13 @@
  * anything is stored; it carries the `refusal` each surface words.
  */
 
-import { randomBytes, randomUUID } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import rules from '@/lib/platforms/common/platform-rules.json';
-import { getAdminStorage } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import { readVideoDurationSeconds } from '@/lib/platforms/common/video-metadata';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { SsrfError, ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
-import { mediaKindFromSource, mediaNameFromSource, registerMedia, type MediaKind } from './library';
+import { MEDIA_COLLECTION, mediaKindFromSource, mediaNameFromSource, registerMedia, type MediaKind } from './library';
 import { checkMediaStorage, type StorageRefusal } from './storage-limit';
 
 const IMAGE_MAX_BYTES: number = rules.uploadLimits.imageBytes;
@@ -226,16 +226,73 @@ async function storeBytes(workspaceId: string, data: Buffer, contentType: string
   return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
 }
 
+/** How long a fetched link's stored copy stands in for fetching it again. */
+export const INGEST_REUSE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The library keeps a hash of the link, never the link: a signed URL carries
+ * its credential in the query string.
+ */
+export function sourceUrlHash(sourceUrl: string): string {
+  return createHash('sha256').update(sourceUrl).digest('hex');
+}
+
+/**
+ * The file this workspace stored from `sourceUrl` in the last 24 hours, if its
+ * library record is still there. A scheduler can attach the same video to a
+ * new post every 30 seconds, re-downloading it each time until the URL rate
+ * limit refuses the rest. Queried on the hash alone
+ * (its single-field index) and filtered here, so it needs no composite index.
+ */
+export async function findRecentIngest(workspaceId: string, sourceUrl: string): Promise<IngestedMedia | null> {
+  try {
+    const snap = await getAdminDb()
+      .collection(MEDIA_COLLECTION)
+      .where('sourceUrlHash', '==', sourceUrlHash(sourceUrl))
+      .limit(20)
+      .get();
+    const since = Date.now() - INGEST_REUSE_MS;
+    let best: { at: number; media: IngestedMedia } | null = null;
+    for (const doc of snap.docs) {
+      const d = doc.data();
+      if (d.workspaceId !== workspaceId || typeof d.url !== 'string') continue;
+      const raw = d.uploadedAt;
+      const at = raw instanceof Date ? raw.getTime() : typeof raw?.toMillis === 'function' ? raw.toMillis() : NaN;
+      if (!(at >= since) || (best && best.at >= at)) continue;
+      best = {
+        at,
+        media: {
+          mediaId: doc.id,
+          url: d.url,
+          type: d.type as MediaKind,
+          mimeType: typeof d.mimeType === 'string' ? d.mimeType : '',
+          size: typeof d.size === 'number' ? d.size : 0,
+          durationSeconds: typeof d.durationSeconds === 'number' ? d.durationSeconds : null,
+        },
+      };
+    }
+    return best?.media ?? null;
+  } catch (error) {
+    // error-reporting: log-only — a failed lookup only means fetching the link again.
+    console.warn('[ingest-url] reuse lookup failed', error);
+    return null;
+  }
+}
+
 /**
  * Fetch `sourceUrl`, store it in `workspaceId`'s media folder and add it to
  * the library as `userId`'s. The caller has checked the workspace is theirs.
+ * A link this workspace stored in the last 24 hours answers with that file
+ * (`reused: true`) and is not fetched again.
  */
 export async function ingestUrl(input: {
   workspaceId: string;
   userId: string;
   sourceUrl: string;
-}): Promise<{ ok: true; media: IngestedMedia } | { ok: false; failure: IngestFailure }> {
+}): Promise<{ ok: true; media: IngestedMedia; reused: boolean } | { ok: false; failure: IngestFailure }> {
   const { workspaceId, userId, sourceUrl } = input;
+  const recent = await findRecentIngest(workspaceId, sourceUrl);
+  if (recent) return { ok: true, media: recent, reused: true };
   const fetched = await fetchSource(sourceUrl);
   if (!Buffer.isBuffer(fetched)) return { ok: false, failure: fetched };
 
@@ -274,6 +331,7 @@ export async function ingestUrl(input: {
     type,
     size: fetched.length,
     durationSeconds,
+    source: { urlHash: sourceUrlHash(sourceUrl), mimeType: checked },
   });
-  return { ok: true, media: { mediaId, url, type, mimeType: checked, size: fetched.length, durationSeconds } };
+  return { ok: true, media: { mediaId, url, type, mimeType: checked, size: fetched.length, durationSeconds }, reused: false };
 }

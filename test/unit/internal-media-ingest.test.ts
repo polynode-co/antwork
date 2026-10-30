@@ -31,6 +31,7 @@ const fixture = JSON.parse(readFileSync(FIXTURE_PATH, 'utf8')) as { workspaceId:
 const WID = fixture.workspaceId
 
 let added: Doc[]
+let stored: Array<{ id: string; data: Doc }>
 let saved: Array<{ path: string; contentType: string; size: number }>
 let current: Case
 
@@ -62,6 +63,13 @@ jest.mock('@/lib/firebase-admin', () => ({
         added.push(doc)
         return { id: 'm1' }
       },
+      where: (field: string, _op: string, value: unknown) => ({
+        limit: () => ({
+          get: async () => ({
+            docs: stored.filter((d) => d.data[field] === value).map((d) => ({ id: d.id, data: () => d.data })),
+          }),
+        }),
+      }),
     }),
   }),
   getAdminStorage: () => ({
@@ -97,7 +105,14 @@ import { POST } from '@/app/api/internal/workspace/[workspaceId]/media-ingest/ro
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth'
 import { ssrfSafeFetch } from '@/lib/ssrf-safe-fetch'
 import { reportServerError } from '@/lib/server-error-reporting'
-import { classifyMediaBytes, MEDIA_FETCH_HEADERS, remoteErrorCode, sniffMediaType } from '@/lib/media/ingest-url'
+import {
+  classifyMediaBytes,
+  INGEST_REUSE_MS,
+  MEDIA_FETCH_HEADERS,
+  remoteErrorCode,
+  sniffMediaType,
+  sourceUrlHash,
+} from '@/lib/media/ingest-url'
 import { checkMediaStorage } from '@/lib/media/storage-limit'
 
 const call = (workspaceId: string, body: unknown) =>
@@ -110,6 +125,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   added = []
   saved = []
+  stored = []
 })
 
 /** The library record as written, with its write time made stable. */
@@ -247,5 +263,65 @@ describe('sniffing, as `sniff_media_type`', () => {
   it('holds an image to the image cap and a video to the URL cap', () => {
     const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(10 * 1024 * 1024)])
     expect(classifyMediaBytes(png, 104857600)).toEqual({ code: 'too_large', size: png.length, maxSize: 10485760 })
+  })
+})
+
+describe('a link stored in the last 24 hours is reused, not fetched again', () => {
+  // Prd 2026-10-25: one scheduler re-attached the same OneDrive video every 30
+  // seconds, re-downloading it until the agent's URL limit refused the rest.
+  const LINK = 'https://onedrive.live.com/download?resid=ABC&authkey=secret'
+  const storedCopy = (over: Doc = {}) => ({
+    id: 'm_old',
+    data: {
+      workspaceId: WID,
+      url: 'https://firebasestorage.googleapis.com/v0/b/bkt/o/old.mp4?alt=media',
+      type: 'video',
+      size: 1234,
+      durationSeconds: 12,
+      mimeType: 'video/mp4',
+      sourceUrlHash: sourceUrlHash(LINK),
+      uploadedAt: new Date(Date.now() - 60_000),
+      ...over,
+    },
+  })
+
+  it('answers with the stored file and fetches nothing', async () => {
+    stored = [storedCopy()]
+    const res = await call(WID, { actorId: 'u1', url: LINK })
+    expect(await res.json()).toEqual({
+      mediaId: 'm_old',
+      url: 'https://firebasestorage.googleapis.com/v0/b/bkt/o/old.mp4?alt=media',
+      type: 'video',
+      mimeType: 'video/mp4',
+      size: 1234,
+      durationSeconds: 12,
+      reused: true,
+    })
+    expect(ssrfSafeFetch).not.toHaveBeenCalled()
+    expect(added).toEqual([])
+  })
+
+  it.each([
+    ['older than a day', { ageMs: INGEST_REUSE_MS + 1000 }],
+    ['in another workspace', { workspaceId: 'ws2' }],
+  ])('fetches again when the stored copy is %s', async (_label, { ageMs, ...over }: Doc & { ageMs?: number }) => {
+    // The clock is mocked in beforeAll, after this table is built: age it here.
+    stored = [storedCopy(ageMs ? { ...over, uploadedAt: new Date(Date.now() - ageMs) } : over)]
+    current = { url: LINK, remote: { status: 403 } } as unknown as Case
+    await call(WID, { actorId: 'u1', url: LINK })
+    expect(ssrfSafeFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps only a hash of the link, never the link', async () => {
+    current = fixture.cases[0]
+    await call(WID, { actorId: 'u1', url: current.url })
+    expect(added[0].sourceUrlHash).toBe(sourceUrlHash(current.url))
+    expect(JSON.stringify(added[0])).not.toContain(current.url)
+  })
+
+  it('reuseOnly answers a miss without fetching', async () => {
+    const res = await call(WID, { actorId: 'u1', url: LINK, reuseOnly: true })
+    expect(await res.json()).toEqual({ reuseMiss: true })
+    expect(ssrfSafeFetch).not.toHaveBeenCalled()
   })
 })

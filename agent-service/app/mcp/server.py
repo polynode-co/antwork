@@ -4039,38 +4039,59 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
 
 
 async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[str, Any]:
-    """`add_media(url=...)`: fetch a public link server-side (SSRF-safe)."""
-    wait = url_fetch_limiter.retry_after(get_user_id())
+    """`add_media(url=...)`: fetch a public link server-side (SSRF-safe).
+
+    A link this workspace stored in the last 24 hours answers with that file
+    and is not fetched again, so it costs nothing against the URL limit: in prd
+    (2026-10-25) a scheduler re-attached one OneDrive video every 30 seconds
+    and was refused from the 21st time on.
+    """
+    user_id = get_user_id()
+    wait = url_fetch_limiter.peek(user_id)
     if wait:
-        logger.warning("[MCP add_media url] rate limited user=%s", get_user_id())
+        reused = await _add_from_url_via_next(wid, source_url, post_ids, reuse_only=True)
+        if reused is not None:
+            return reused
+        logger.warning("[MCP add_media url] rate limited user=%s", user_id)
         return {
             "error": (
                 f"Too many URL uploads in a short time. Try again in {max(1, round(wait / 60))} "
                 "minute(s), or use `add_media(upload={})` for local files."
             )
         }
-    return await _add_from_url_via_next(wid, source_url, post_ids)
+    result = await _add_from_url_via_next(wid, source_url, post_ids)
+    if not (result or {}).get("reused"):
+        # A fetch, whatever its outcome: a link refused again and again counts too.
+        url_fetch_limiter.retry_after(user_id)
+    return result
 
 
-async def _add_from_url_via_next(wid: str, source_url: str, post_ids: list[str]) -> dict[str, Any]:
+async def _add_from_url_via_next(
+    wid: str, source_url: str, post_ids: list[str], *, reuse_only: bool = False
+) -> dict[str, Any] | None:
     """`_add_from_url` with the fetch, store and library record in Next.js.
 
     Answers exactly as the Python path does: the route's failure is the same
     `UrlUploadFailure`, worded by `_url_upload_failure_response`, and a stored
     file is registered there with the type the Python derives, then attached
-    here by `_attach_to_posts`.
+    here by `_attach_to_posts`. With `reuse_only`, only a file this workspace
+    stored from the link in the last 24 hours, else None.
     """
     try:
         logger.info("[MCP add_media url] workspace=%s host=%s (via Next.js)", wid, _url_host(source_url))
         try:
             answer = await asyncio.to_thread(
-                nextjs_client.ingest_media, wid, source_url, actor_id=get_user_id()
+                lambda: nextjs_client.ingest_media(
+                    wid, source_url, actor_id=get_user_id(), **({"reuse_only": True} if reuse_only else {})
+                )
             )
         except httpx.TimeoutException:
             # error-reporting: log-only — the route's own fetch gives up at 60s;
             # past that the remote host is slow, not a line of ours.
             logger.error("[MCP add_media url] upload timed out after 60s")
             return {"error": "Upload timed out after 60 seconds."}
+        if answer.get("reuseMiss"):
+            return None
         failure = answer.get("failure")
         if isinstance(failure, dict):
             return _url_upload_failure_response(
@@ -4087,6 +4108,8 @@ async def _add_from_url_via_next(wid: str, source_url: str, post_ids: list[str])
             "mediaId": answer["mediaId"],
             "type": answer["type"],
         }
+        if answer.get("reused"):
+            response["reused"] = True
         if post_ids:
             response.update(await _attach_to_posts(wid, answer["url"], post_ids, updated_by=get_user_id()))
         return response
