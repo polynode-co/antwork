@@ -49,7 +49,7 @@ describe('what the editor writes to platformMetadata', () => {
   )
 
   it('carries every field the publisher reads', () => {
-    for (const field of ['privacyStatus', 'title', 'description', 'categoryId', 'madeForKids', 'shorts']) {
+    for (const field of ['privacyStatus', 'title', 'description', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'shorts']) {
       expect(build).toContain(field)
     }
   })

@@ -626,6 +626,12 @@
                     "label": "Made for kids",
                     "type": "bool",
                     "default": null
+                  },
+                  {
+                    "key": "containsSyntheticMedia",
+                    "label": "Altered or synthetic content",
+                    "type": "bool",
+                    "default": null
                   }
                 ],
                 "values": {
@@ -875,6 +881,12 @@
                   {
                     "key": "madeForKids",
                     "label": "Made for kids",
+                    "type": "bool",
+                    "default": null
+                  },
+                  {
+                    "key": "containsSyntheticMedia",
+                    "label": "Altered or synthetic content",
                     "type": "bool",
                     "default": null
                   }
@@ -1128,6 +1140,12 @@
                     "label": "Made for kids",
                     "type": "bool",
                     "default": null
+                  },
+                  {
+                    "key": "containsSyntheticMedia",
+                    "label": "Altered or synthetic content",
+                    "type": "bool",
+                    "default": null
                   }
                 ],
                 "values": {
@@ -1366,6 +1384,12 @@
                     "label": "Made for kids",
                     "type": "bool",
                     "default": null
+                  },
+                  {
+                    "key": "containsSyntheticMedia",
+                    "label": "Altered or synthetic content",
+                    "type": "bool",
+                    "default": null
                   }
                 ],
                 "values": {}
@@ -1489,7 +1513,7 @@
             {
               "status": "rejected",
               "accountId": "acc_yt",
-              "error": "Unknown youtube setting 'resolution'. Valid settings: categoryId, madeForKids, privacyStatus, title."
+              "error": "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, title."
             }
           ]
         },
@@ -5339,6 +5363,12 @@
                     "label": "Made for kids",
                     "type": "bool",
                     "default": null
+                  },
+                  {
+                    "key": "containsSyntheticMedia",
+                    "label": "Altered or synthetic content",
+                    "type": "bool",
+                    "default": null
                   }
                 ],
                 "values": {}
@@ -5845,6 +5875,12 @@
                   {
                     "key": "madeForKids",
                     "label": "Made for kids",
+                    "type": "bool",
+                    "default": null
+                  },
+                  {
+                    "key": "containsSyntheticMedia",
+                    "label": "Altered or synthetic content",
                     "type": "bool",
                     "default": null
                   }

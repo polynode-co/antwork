@@ -87,3 +87,10 @@ def test_the_client_posts_to_the_connect_urls_route(monkeypatch):
     nextjs_client.connect_urls("ws1", actor_id="u1")
     assert sent == [(sent[0][0], {"actorId": "u1"})]
     assert sent[0][0].endswith("/api/internal/workspace/ws1/connect-urls")
+
+
+async def test_the_link_expiry_reaches_the_agent(monkeypatch):
+    case = CASES[0]
+    out, _, _ = await _run(monkeypatch, case, case["route"]["body"])
+    assert out["expiresAt"] == case["route"]["body"]["expiresAt"]
+    assert "15 minutes" in out["nextStep"]

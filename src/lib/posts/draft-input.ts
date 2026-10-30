@@ -149,6 +149,20 @@ function parseSchemeAndHost(text: string): { scheme: string; hostname: string } 
   return { scheme: match[1].toLowerCase(), hostname: hostname.toLowerCase() };
 }
 
+/**
+ * Words agents use for an enum value that has another name here. An Instagram
+ * "reel" is a `timeline` post with a video (`instagram/publisher.ts` sends it
+ * as REELS), so "reel" meant `timeline` every time it was refused.
+ */
+const ENUM_ALIASES: Record<string, Record<string, string>> = {
+  publishType: { reel: 'timeline', reels: 'timeline', feed: 'timeline', post: 'timeline' },
+};
+
+function resolveAlias(field: SettingField, value: unknown): unknown {
+  if (field.type !== 'enum' || typeof value !== 'string') return value;
+  return ENUM_ALIASES[field.key]?.[value.trim().toLowerCase()] ?? value;
+}
+
 function checkSetting(field: SettingField, value: unknown): string | null {
   const { key } = field;
   switch (field.type) {
@@ -307,14 +321,15 @@ export function normalizePlatformOptions(
       problems.push({ field: key, message: `unknown option. ${platform} accepts: ${accepted}` });
       continue;
     }
-    const problem = raw === null || raw === undefined ? null : checkSetting(field, raw);
+    const value = resolveAlias(field, raw);
+    const problem = value === null || value === undefined ? null : checkSetting(field, value);
     if (problem) {
       if (!api) return { error: problem };
       problems.push({ field: key, message: problem });
       continue;
     }
     // An emptied text field clears the setting rather than storing "".
-    patch[key] = typeof raw === 'string' ? pyStrip(raw) || null : raw ?? null;
+    patch[key] = typeof value === 'string' ? pyStrip(value) || null : value ?? null;
   }
   if (problems.length) return refuse(problems, '');
   return {

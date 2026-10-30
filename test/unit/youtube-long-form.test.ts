@@ -140,6 +140,11 @@ describe('the publisher stops assuming every video is a Short', () => {
     expect(publisher).toContain('selfDeclaredMadeForKids')
   })
 
+  it('sends the AI disclosure only when the user declared it', () => {
+    expect(publisher).toContain("typeof config.containsSyntheticMedia === 'boolean'")
+    expect(publisher).toContain('containsSyntheticMedia: config.containsSyntheticMedia')
+  })
+
   it('forces privacy to private when a release time is set', () => {
     // publishAt on a public video is ignored by YouTube, which would publish
     // it immediately. Made unexpressible rather than validated.

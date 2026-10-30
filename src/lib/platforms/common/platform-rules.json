@@ -999,6 +999,12 @@
           "label": "Made for kids",
           "type": "bool",
           "default": null
+        },
+        {
+          "key": "containsSyntheticMedia",
+          "label": "Altered or synthetic content",
+          "type": "bool",
+          "default": null
         }
       ]
     }

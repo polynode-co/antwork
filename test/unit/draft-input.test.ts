@@ -76,7 +76,7 @@ describe('normalizeMcpPlatformOptions', () => {
   })
 
   it.each([
-    ['youtube', { resolution: '4k' }, "Unknown youtube setting 'resolution'. Valid settings: categoryId, madeForKids, privacyStatus, title."],
+    ['youtube', { resolution: '4k' }, "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, title."],
     ['pinterest', { boardId: 'x' }, "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle."],
     ['youtube', { privacyStatus: 'friends' }, 'privacyStatus must be one of: public, unlisted, private.'],
     ['youtube', { madeForKids: 'no' }, 'madeForKids must be true or false.'],
@@ -89,6 +89,23 @@ describe('normalizeMcpPlatformOptions', () => {
     ['', { title: 'x' }, 'platform_options does not apply to this posts: it has no settings.'],
   ])('%s %j is refused: %s', (platform, options, error) => {
     expect(normalizeMcpPlatformOptions(platform, options)).toEqual({ error })
+  })
+
+  it('takes the words agents use for an Instagram or Facebook feed post, stored as timeline', () => {
+    for (const word of ['reel', 'Reels', 'feed', 'post']) {
+      expect(normalizeMcpPlatformOptions('instagram', { publishType: word })).toEqual({ patch: { publishType: 'timeline' } })
+      expect(normalizeMcpPlatformOptions('facebook', { publishType: word })).toEqual({ patch: { publishType: 'timeline' } })
+    }
+    expect(normalizeMcpPlatformOptions('instagram', { publishType: 'story' })).toEqual({ patch: { publishType: 'story' } })
+    expect(normalizeMcpPlatformOptions('instagram', { publishType: 'carousel' })).toEqual({
+      error: 'publishType must be one of: timeline, story.',
+    })
+  })
+
+  it('takes the YouTube altered-or-synthetic declaration', () => {
+    expect(normalizeMcpPlatformOptions('youtube', { containsSyntheticMedia: true })).toEqual({
+      patch: { containsSyntheticMedia: true },
+    })
   })
 
   it('counts a title in code points, as the agent did', () => {
@@ -157,10 +174,10 @@ describe('normalizePlatformOptions for the API', () => {
     expect(api('youtube', { resolution: '4k', privacyStatus: 'friends' })).toEqual({
       error: 'invalid_option',
       message:
-        'unknown option. youtube accepts: categoryId, madeForKids, privacyStatus, title; ' +
+        'unknown option. youtube accepts: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, title; ' +
         'privacyStatus must be one of: public, unlisted, private.',
       problems: [
-        { field: 'resolution', message: 'unknown option. youtube accepts: categoryId, madeForKids, privacyStatus, title' },
+        { field: 'resolution', message: 'unknown option. youtube accepts: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, title' },
         { field: 'privacyStatus', message: 'privacyStatus must be one of: public, unlisted, private.' },
       ],
     })
@@ -187,7 +204,7 @@ describe('describePlatformOptions', () => {
       platformMetadata: { 'acc-yt': { privacyStatus: 'private' }, other: { title: 'not mine' } },
     })
     expect(block?.values).toEqual({ privacyStatus: 'private' })
-    expect(block?.fields.map((f) => f.key)).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids'])
+    expect(block?.fields.map((f) => f.key)).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia'])
   })
 
   it('TikTok has a block with no fields; LinkedIn none', () => {

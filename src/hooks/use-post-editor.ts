@@ -178,6 +178,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         // A tri-state: unset means "let YouTube use the channel default", which
         // is what happened for every video before this field existed.
         if (config?.madeForKids !== undefined) metadata.madeForKids = config.madeForKids
+        if (config?.containsSyntheticMedia !== undefined) metadata.containsSyntheticMedia = config.containsSyntheticMedia
         if (config?.shorts !== undefined) metadata.shorts = config.shorts
       } else if (platform === 'instagram') {
         const reelConfig = instagramReelConfigs[accountId]
@@ -247,6 +248,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
           if (m.description !== undefined) youtube.description = m.description
           if (m.categoryId !== undefined) youtube.categoryId = m.categoryId
           if (m.madeForKids !== undefined) youtube.madeForKids = m.madeForKids
+          if (m.containsSyntheticMedia !== undefined) youtube.containsSyntheticMedia = m.containsSyntheticMedia
           if (m.shorts !== undefined) youtube.shorts = m.shorts
           if (Object.keys(youtube).length > 0) {
             newYoutubeConfigs[accountId] = youtube as YoutubeConfig

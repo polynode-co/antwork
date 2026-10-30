@@ -789,6 +789,12 @@
                 "label": "Made for kids",
                 "type": "bool",
                 "default": null
+              },
+              {
+                "key": "containsSyntheticMedia",
+                "label": "Altered or synthetic content",
+                "type": "bool",
+                "default": null
               }
             ],
             "values": {
@@ -1357,6 +1363,12 @@
                 "label": "Made for kids",
                 "type": "bool",
                 "default": null
+              },
+              {
+                "key": "containsSyntheticMedia",
+                "label": "Altered or synthetic content",
+                "type": "bool",
+                "default": null
               }
             ],
             "values": {
@@ -1532,6 +1544,12 @@
                 "label": "Made for kids",
                 "type": "bool",
                 "default": null
+              },
+              {
+                "key": "containsSyntheticMedia",
+                "label": "Altered or synthetic content",
+                "type": "bool",
+                "default": null
               }
             ],
             "values": {
@@ -1593,7 +1611,7 @@
         "status": 200,
         "body": {
           "refused": {
-            "error": "Unknown youtube setting 'colour'. Valid settings: categoryId, madeForKids, privacyStatus, title.",
+            "error": "Unknown youtube setting 'colour'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, title.",
             "postId": "p_yt_draft",
             "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=p_yt_draft&focus=settings"
           }

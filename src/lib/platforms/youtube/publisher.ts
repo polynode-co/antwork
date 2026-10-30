@@ -261,6 +261,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     hasExplicitTitle: Boolean(config.title),
     publishAt: publishAt ?? null,
     madeForKids: config.madeForKids ?? null,
+    containsSyntheticMedia: config.containsSyntheticMedia ?? null,
   });
 
   // YouTube Data API v3 - Resumable upload
@@ -278,6 +279,9 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       // sent it, so it silently fell back to the channel default.
       ...(config.madeForKids !== undefined
         ? { selfDeclaredMadeForKids: config.madeForKids }
+        : {}),
+      ...(typeof config.containsSyntheticMedia === 'boolean'
+        ? { containsSyntheticMedia: config.containsSyntheticMedia }
         : {}),
       ...(publishAt ? { publishAt } : {}),
     },
