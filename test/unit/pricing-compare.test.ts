@@ -129,6 +129,7 @@ describe('a card price', () => {
       yearTotal: usd(PLANS.agency.yearlyUsd),
       was: null,
       firstYear: null,
+      saved: null,
     })
   })
 
@@ -139,6 +140,8 @@ describe('a card price', () => {
     expect(price.was).toBe(usd(PLANS.business.yearlyUsd / 12))
     expect(price.firstYear).toBe(usd(first))
     expect(price.price).toBe(usd(first / 12))
+    // The card says what the offer saves, not what the second year costs.
+    expect(price.saved).toBe(usd(PLANS.business.yearlyUsd - first))
   })
 
   it('is nothing on Free', () => {

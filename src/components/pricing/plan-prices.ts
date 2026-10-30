@@ -17,16 +17,17 @@ export function planCardPrice(
   plan: CardPlan,
   interval: Interval,
   offerPercent: number | null
-): { price: string; yearTotal: string; was: string | null; firstYear: string | null } {
-  if (plan === 'free') return { price: '0', yearTotal: '0', was: null, firstYear: null };
+): { price: string; yearTotal: string; was: string | null; firstYear: string | null; saved: string | null } {
+  if (plan === 'free') return { price: '0', yearTotal: '0', was: null, firstYear: null, saved: null };
   const figures = PLANS[plan];
   if (interval === 'month') {
-    return { price: usd(figures.monthlyUsd), yearTotal: usd(figures.yearlyUsd), was: null, firstYear: null };
+    return { price: usd(figures.monthlyUsd), yearTotal: usd(figures.yearlyUsd), was: null, firstYear: null, saved: null };
   }
   const listMonthly = usd(figures.yearlyUsd / 12);
   if (offerPercent === null) {
-    return { price: listMonthly, yearTotal: usd(figures.yearlyUsd), was: null, firstYear: null };
+    return { price: listMonthly, yearTotal: usd(figures.yearlyUsd), was: null, firstYear: null, saved: null };
   }
   const first = (figures.yearlyUsd * (100 - offerPercent)) / 100;
-  return { price: usd(first / 12), yearTotal: usd(figures.yearlyUsd), was: listMonthly, firstYear: usd(first) };
+  // What the offer takes off the yearly price in that first year.
+  return { price: usd(first / 12), yearTotal: usd(figures.yearlyUsd), was: listMonthly, firstYear: usd(first), saved: usd(figures.yearlyUsd - first) };
 }
