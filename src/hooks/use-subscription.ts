@@ -17,11 +17,15 @@ export function useSubscription() {
   const subscriptionStatus = useMemo(() => ({
     isActive: subscription?.subscriptionStatus === 'active',
     isTrialing: subscription?.subscriptionStatus === 'trialing',
-    isPastDue: subscription?.subscriptionStatus === 'past_due',
-    isExpired: subscription?.subscriptionStatus === 'canceled' ||
+    // The plans model never locks anyone out: a lapsed plan drops to Free, and
+    // `subscriptionStatus` is the old model's field (the migration left
+    // `canceled` on users whose old subscription it ended).
+    isPastDue: subscription?.billingModel !== 'plans' && subscription?.subscriptionStatus === 'past_due',
+    isExpired: subscription?.billingModel !== 'plans' && (
+               subscription?.subscriptionStatus === 'canceled' ||
                subscription?.subscriptionStatus === 'incomplete_expired' ||
-               subscription?.subscriptionStatus === 'unpaid',
-  }), [subscription?.subscriptionStatus]);
+               subscription?.subscriptionStatus === 'unpaid'),
+  }), [subscription?.billingModel, subscription?.subscriptionStatus]);
 
   return {
     subscription,
