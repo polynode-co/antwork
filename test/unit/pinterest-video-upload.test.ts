@@ -36,7 +36,8 @@ describe('uploadPinterestVideo', () => {
       .mockResolvedValueOnce(json({ status: 'processing' }))
       .mockResolvedValueOnce(json({ status: 'succeeded' }))
 
-    await expect(uploadPinterestVideo(API, 'tok', video, fast)).resolves.toBe('m1')
+    // A deadline far beyond the two polls, so a slow build machine cannot run it out.
+    await expect(uploadPinterestVideo(API, 'tok', video, { waitMs: 10_000, pollMs: 1 })).resolves.toBe('m1')
 
     const [registerUrl, registerInit] = fetchMock.mock.calls[0]
     expect(registerUrl).toBe(`${API}/v5/media`)
