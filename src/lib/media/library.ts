@@ -307,8 +307,8 @@ export type DeleteMediaResult =
  *   the caller decides what to call that (the web says 404 / 403, the API says
  *   404 to both);
  * - with `refuseInUse`, a file still attached to a post is not deleted, and the
- *   posts are returned. MCP and the API refuse; the web media page only offers
- *   unused files for deletion and does not ask.
+ *   posts are returned. MCP, the API and the web media page all refuse; the
+ *   page's own usage count is computed in the browser and can be stale.
  */
 export async function deleteMedia(
   workspaceId: string,

@@ -5,7 +5,9 @@
  *   writes the bytes; a logo is not library media and is not checked;
  * - `POST /api/workspace/[id]/media` (the register) checks again with the same
  *   size, for files uploaded together that each passed alone;
- * - `GET /api/workspace/[id]/media?storage=1` is the media page's usage line.
+ * - `GET /api/workspace/[id]/media?storage=1` is the media page's usage line;
+ * - `DELETE /api/workspace/[id]/media` refuses a file a post still uses, like
+ *   MCP and the API, so a stale count in the page cannot break a post.
  *
  * The refusal is a 402 with the code `apiResponseError` reads and the plan link
  * the toast follows.
@@ -43,8 +45,8 @@ jest.mock('@/lib/media/storage-limit', () => ({
 }))
 
 import { POST as uploadUrl } from '@/app/api/media/upload-url/route'
-import { GET as listMedia, POST as registerRoute } from '@/app/api/workspace/[workspaceId]/media/route'
-import { registerMedia } from '@/lib/media/library'
+import { DELETE as deleteRoute, GET as listMedia, POST as registerRoute } from '@/app/api/workspace/[workspaceId]/media/route'
+import { deleteMedia, registerMedia } from '@/lib/media/library'
 import { checkMediaStorage, type StorageRefusal } from '@/lib/media/storage-limit'
 
 const REFUSAL: StorageRefusal = {
@@ -127,5 +129,24 @@ describe('GET /api/workspace/[workspaceId]/media?storage=1', () => {
   it("answers the owner's usage and the plan's limit", async () => {
     const res = await listMedia(req(null, 'https://antwork.io/api/workspace/ws-a/media?storage=1'), params)
     expect(await res.json()).toEqual({ usedBytes: 322_122_547, limitBytes: 10 * 1024 ** 3, limitGb: 10 })
+  })
+})
+
+describe('DELETE /api/workspace/[workspaceId]/media', () => {
+  const del = () => deleteRoute(req(null, 'https://antwork.io/api/workspace/ws-a/media?mediaId=m1'), params)
+
+  it('asks the library to refuse a file a post uses, and answers 409 with the posts', async () => {
+    const usedInPosts = [{ id: 'p1', status: 'scheduled', scheduledFor: '2026-10-30T11:00:00.000Z' }]
+    ;(deleteMedia as jest.Mock).mockResolvedValueOnce({ status: 'in_use', name: 'photo.jpg', usedInPosts })
+    const res = await del()
+    expect(deleteMedia).toHaveBeenCalledWith('ws-a', 'm1', { refuseInUse: true })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: 'media_in_use', code: 'media_in_use', usedInPosts })
+  })
+
+  it('deletes an unused file', async () => {
+    ;(deleteMedia as jest.Mock).mockResolvedValueOnce({ status: 'deleted', mediaId: 'm1' })
+    const res = await del()
+    expect(res.status).toBe(200)
   })
 })

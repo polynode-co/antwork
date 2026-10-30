@@ -171,9 +171,18 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ wo
       return NextResponse.json({ error: 'Forbidden - not a member of this workspace' }, { status: 403 });
     }
 
-    // The web page only offers files no post uses, so it does not ask the
-    // library to check; MCP and the API do.
-    const result = await deleteMedia(params.workspaceId, mediaId, { refuseInUse: false });
+    // Refused here, not only in the page. The page's usage count is computed in
+    // the browser from the workspace's posts, and a stale count (a library load
+    // that finished before the posts did) once let a file go that a scheduled
+    // post still used: the post failed at publish (2026-10-30). MCP and the API
+    // already refuse.
+    const result = await deleteMedia(params.workspaceId, mediaId, { refuseInUse: true });
+    if (result.status === 'in_use') {
+      return NextResponse.json(
+        { error: 'media_in_use', code: 'media_in_use', usedInPosts: result.usedInPosts },
+        { status: 409 }
+      );
+    }
     if (result.status === 'not_found') {
       return NextResponse.json({ error: 'Media not found' }, { status: 404 });
     }
