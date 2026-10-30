@@ -918,4 +918,42 @@ export const CAPABILITIES: readonly Capability[] = [
     mcp: okNote('`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API.', 'get_post_context'),
     api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports.', 'GET /api/v1/accounts/[accountId]'),
   },
+  {
+    id: 'account_posting_rules',
+    group: 'limits',
+    label: "Set an account's own posting limits and weekly slots",
+    web: okNote(
+      'Connections, an account\'s menu, "Posting schedule": `maxPostsPerDay`, `minGapMinutes`, weekly `slots`, `timezone` (`posting` on the account), through `updateAccountPosting`. Enforced by the same commit check as the platform caps (`account_limit_reached`, 2026-10-30).',
+      'PATCH /api/socials/[accountId]/posting',
+      'src/components/socials/posting-schedule-dialog.tsx',
+      'src/lib/posts/posting-settings-store.ts',
+    ),
+    mcp: okNote('`update_workspace(account_posting={account_id: {...}})`, the same `updateAccountPosting` (internal account-posting route). Read back as `posting` and `dailyPostCap.accountLimit` in `get_post_context` and `list_social_accounts`. On `update_workspace` rather than a new tool: every tool description loads into every session.', 'update_workspace'),
+    api: okNote('`{posting}`, the same `updateAccountPosting`; GET answers `posting` too.', 'PATCH /api/v1/accounts/[accountId]'),
+  },
+  {
+    id: 'schedule_next_slot',
+    group: 'limits',
+    label: "Schedule a post into the account's next free posting slot",
+    web: okNote(
+      'The composer\'s "Next posting slot" (one account selected) fills the picker from `resolveNextSlot`; Schedule then commits as for any time.',
+      'GET /api/socials/[accountId]/next-slot',
+      'src/components/workspace/compose/compose-actions.tsx',
+      'src/lib/posts/next-slot.ts',
+    ),
+    mcp: okNote('`schedule_post(scheduled_for="next_slot")`: the schedule route resolves it with `resolveNextSlot`; a batch takes consecutive free slots one post at a time. The answer names the slot.', 'schedule_post'),
+    api: okNote('`scheduledFor: "next_slot"` on one post; the answer carries `slot`. A campaign schedule takes an explicit time.', 'POST /api/v1/posts/[postId]/schedule'),
+  },
+  {
+    id: 'similar_recent_posts',
+    group: 'limits',
+    label: 'Be told a new post reads like a recent one on the account',
+    web: okNote(
+      'After a create, a warning toast when `similarRecent` is set (`findSimilarRecent`, token-set Jaccard ≥ 0.6, last 30 days, Antwork posts only).',
+      'POST /api/posts/create',
+      'src/lib/posts/similar-posts.ts',
+    ),
+    mcp: okNote('`similarRecent` on create_post / create_campaign rows and on update_post after a text change. Informational; the exact `duplicate_post` refusal at publish is unchanged.', 'create_post'),
+    api: okNote('`similarRecent` on each `post_result`.', 'POST /api/v1/posts'),
+  },
 ]

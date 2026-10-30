@@ -105,6 +105,12 @@ _EXPECTED_CODES = frozenset(
         # (daily-cap.ts). A product limit the model answers by scheduling later.
         "daily_cap_reached",
         "schedule_queue_full",
+        # The account owner's own posting limit (`posting` on the account:
+        # maxPostsPerDay / minGapMinutes), and `schedule_post(next_slot)` with
+        # no slot set or none free (2026-10-30). The user's settings, not ours.
+        "account_limit_reached",
+        "no_posting_slots",
+        "no_free_slot",
         # The same route refusing a time that has already passed, or a date it
         # cannot parse. Prose until 2026-10-13, when one past timestamp on a
         # five-post campaign schedule filed five $exceptions.

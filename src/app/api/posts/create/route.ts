@@ -150,6 +150,7 @@ export async function POST(request: NextRequest) {
       campaignId: typeof body.campaignId === 'string' && body.campaignId ? body.campaignId : undefined,
       createdVia: 'web',
       surface: 'web_create',
+      checkSimilar: true,
     });
 
     // Every target failed validation. Answer in the shape the single-account

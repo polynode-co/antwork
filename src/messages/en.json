@@ -4025,7 +4025,8 @@
         "sentForApproval": "Sent for approval",
         "sentForApprovalDescription": "{count, plural, one {It goes out once someone approves it.} other {# posts go out once someone approves them.}}",
         "viewPosts": "View posts"
-      }
+      },
+      "similarRecent": "This reads nearly like {count, plural, one {another recent post} other {# recent posts}} on this account. Check it is not a repeat."
     },
     "draftSelection": {
       "title": "Load Draft",
@@ -4195,6 +4196,10 @@
         "taggedBefore": "Tagged before",
         "found": "Found on Instagram",
         "unchecked": "Can't check @{username} (personal accounts can't be looked up). You can still tag it."
+      },
+      "nextSlot": {
+        "button": "Next posting slot",
+        "error": "Could not find the next posting slot"
       }
     },
     "sidebar": {
@@ -5130,6 +5135,35 @@
       "monthlyUsed": "{used} of {limit} posts this month.",
       "dailyHint": "Each account has a daily maximum per platform, counted over any 24 hours.",
       "docsLink": "See the limits"
+    },
+    "postingSchedule": {
+      "menuItem": "Posting schedule",
+      "title": "Posting schedule: {account}",
+      "description": "Your own limits for this account, held like the platform's, and the weekly slots “Next posting slot” fills.",
+      "maxPerDay": "Max posts per 24 hours",
+      "minGap": "Minutes between posts",
+      "noLimit": "No limit",
+      "slots": "Weekly slots",
+      "addSlot": "Add slot",
+      "noSlots": "No slots yet.",
+      "day": "Day",
+      "time": "Time",
+      "removeSlot": "Remove slot",
+      "timezone": "Time zone of the slots",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Posting schedule saved",
+      "saveError": "Could not save the posting schedule",
+      "loadError": "Could not load the posting schedule",
+      "days": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      }
     }
   },
   "calendarPage": {
@@ -10224,7 +10258,10 @@
         "invalid_tag_outbound_links": "`400` — `tagOutboundLinks` is not `true` or `false`.",
         "account_under_review": "`403` — the account is under review and cannot create a workspace yet.",
         "workspace_limit": "`402` — the plan's workspace limit is reached (Free has one workspace); every paid plan has unlimited workspaces.",
-        "storage_limit_reached": "`402` — the file would take the workspace owner's media storage, summed across all their workspaces, past their plan's limit. Nothing was stored, and nothing already stored is touched. Delete media no longer needed, or upgrade."
+        "storage_limit_reached": "`402` — the file would take the workspace owner's media storage, summed across all their workspaces, past their plan's limit. Nothing was stored, and nothing already stored is touched. Delete media no longer needed, or upgrade.",
+        "invalid_posting_settings": "The account's posting settings were refused: a value is out of range (maxPostsPerDay above the platform's maximum on the plan, a gap over 1440 minutes, a slot that is not {day 1-7, \"HH:MM\"}, an unknown time zone). The message names which.",
+        "no_posting_slots": "`scheduledFor: \"next_slot\"` on an account with no posting slots. Set `posting.slots` with PATCH /api/v1/accounts/{id}, or send an explicit time. Nothing was scheduled.",
+        "no_free_slot": "`scheduledFor: \"next_slot\"`, but every posting slot is taken or full under the account's limits for the next 30 days. Add slots or send an explicit time. Nothing was scheduled."
       },
       "reasonsTitle": "Why an account was rejected",
       "reasonsBody": "The `reason` on a `rejected` or `failed` entry in a create response.",
@@ -10260,7 +10297,8 @@
         "linkedin_company_not_in_text": "The tagged LinkedIn Page is not mentioned in the text. Add `@` and the Page name where the link should go.",
         "linkedin_company_invalid": "The company tag is not a LinkedIn Page URL or vanity name.",
         "linkedin_company_not_found": "LinkedIn has no Page at that address.",
-        "linkedin_company_lookup_failed": "LinkedIn could not be asked about the Page right now, or the account needs reconnecting."
+        "linkedin_company_lookup_failed": "LinkedIn could not be asked about the Page right now, or the account needs reconnecting.",
+        "account_limit_reached": "A limit the account's owner set (`posting.maxPostsPerDay` or `posting.minGapMinutes`) is reached around the requested time. `nextFreeAt` is the earliest time it fits; the draft is kept."
       }
     },
     "toc": {

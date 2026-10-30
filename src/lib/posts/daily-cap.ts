@@ -3,6 +3,7 @@ import { adminDb } from '@/lib/firebase-admin'
 import { reportServerError } from '@/lib/server-error-reporting'
 import type { SocialAccount } from '@/types/database'
 import { DAILY_POST_CAPS, QUEUED_POST_CAPS, capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits'
+import { parsePostingSettings, slotInstants, type PostingSettings, type PostingSlot } from '@/lib/posts/posting-settings'
 
 type Platform = SocialAccount['platform']
 
@@ -56,8 +57,16 @@ export async function countRecentPublishes(accountId: string, now = Date.now()):
  */
 export class DailyCapRefusal extends Error {
   readonly isDailyCapRefusal = true
-  /** `day`: the rolling 24-hour cap. `queue`: too many posts already waiting. */
-  readonly kind: 'day' | 'queue'
+  /**
+   * `day`: the platform's rolling 24-hour cap. `queue`: too many posts already
+   * waiting. `account`: a limit the account's owner set (`posting` on the
+   * account: `maxPostsPerDay` or `minGapMinutes`).
+   */
+  readonly kind: 'day' | 'queue' | 'account'
+  /** For `account`: which of the owner's limits this post breaks. */
+  readonly reason: 'per_day' | 'min_gap' | null
+  /** For `account` / `min_gap`: the gap the owner set. */
+  readonly minGapMinutes: number | null
   /**
    * For `day`: whether the 24 hours before this post are full (`before`), or
    * this post would push a post already scheduled after it over (`after`).
@@ -71,7 +80,9 @@ export class DailyCapRefusal extends Error {
   readonly paidCap: number
 
   constructor(opts: {
-    kind?: 'day' | 'queue'
+    kind?: 'day' | 'queue' | 'account'
+    reason?: 'per_day' | 'min_gap'
+    minGapMinutes?: number
     side?: 'before' | 'after'
     nextFreeAt?: Date | null
     platform: string
@@ -79,9 +90,11 @@ export class DailyCapRefusal extends Error {
     tier: CapTier
     paidCap: number
   }) {
-    super(opts.kind === 'queue' ? 'schedule_queue_full' : 'daily_cap_reached')
+    super(opts.kind === 'queue' ? 'schedule_queue_full' : opts.kind === 'account' ? 'account_limit_reached' : 'daily_cap_reached')
     this.name = 'DailyCapRefusal'
     this.kind = opts.kind ?? 'day'
+    this.reason = opts.kind === 'account' ? (opts.reason ?? 'per_day') : null
+    this.minGapMinutes = opts.minGapMinutes ?? null
     this.side = opts.side ?? 'before'
     this.nextFreeAt = opts.nextFreeAt ?? null
     this.platform = opts.platform
@@ -91,9 +104,9 @@ export class DailyCapRefusal extends Error {
   }
 }
 
-/** The machine code: `daily_cap_reached` or `schedule_queue_full`. */
-export function dailyCapCode(refusal: DailyCapRefusal): 'daily_cap_reached' | 'schedule_queue_full' {
-  return refusal.kind === 'queue' ? 'schedule_queue_full' : 'daily_cap_reached'
+/** The machine code: `daily_cap_reached`, `schedule_queue_full` or `account_limit_reached`. */
+export function dailyCapCode(refusal: DailyCapRefusal): 'daily_cap_reached' | 'schedule_queue_full' | 'account_limit_reached' {
+  return refusal.kind === 'queue' ? 'schedule_queue_full' : refusal.kind === 'account' ? 'account_limit_reached' : 'daily_cap_reached'
 }
 
 export function isDailyCapRefusal(error: unknown): error is DailyCapRefusal {
@@ -107,6 +120,16 @@ function utcLabel(at: Date): string {
 
 /** One sentence a person can act on. Compose shows it as-is. */
 export function dailyCapMessage(refusal: DailyCapRefusal): string {
+  if (refusal.kind === 'account') {
+    const rule =
+      refusal.reason === 'min_gap'
+        ? `This ${refusal.platform} account's owner set at least ${refusal.minGapMinutes} minutes between its posts, and another post is closer than that to this time.`
+        : `This ${refusal.platform} account's owner set a limit of ${refusal.cap} posts in any 24 hours, and that is reached around this time.`
+    const next = refusal.nextFreeAt
+      ? ` The draft is saved. The earliest time it fits is ${utcLabel(refusal.nextFreeAt)}.`
+      : ' The draft is saved. No time in the next two days fits; schedule it after the posts already queued.'
+    return `${rule}${next} The limit is the user's own setting for this account (\`posting\`), not the platform's.`
+  }
   const upgrade =
     refusal.tier === 'free' && refusal.paidCap > refusal.cap
       ? refusal.kind === 'queue'
@@ -143,13 +166,14 @@ export function dailyCapRefusalPayload(refusal: DailyCapRefusal) {
     error: dailyCapCode(refusal),
     // Agents retried the same time, nightly, until told: name the field to use.
     message:
-      refusal.kind === 'day' && refusal.nextFreeAt
+      refusal.kind !== 'queue' && refusal.nextFreeAt
         ? `${dailyCapMessage(refusal)} The same time again gets this same answer; schedule it at \`nextFreeAt\`.`
         : dailyCapMessage(refusal),
     platform: refusal.platform,
     dailyCap: refusal.cap,
     capTier: refusal.tier,
-    ...(refusal.kind === 'day' ? { nextFreeAt: refusal.nextFreeAt?.toISOString() ?? null } : {}),
+    ...(refusal.kind !== 'queue' ? { nextFreeAt: refusal.nextFreeAt?.toISOString() ?? null } : {}),
+    ...(refusal.kind === 'account' ? { reason: refusal.reason, ...(refusal.minGapMinutes ? { minGapMinutes: refusal.minGapMinutes } : {}) } : {}),
     // A machine-readable stop: nothing about this account changes until a
     // queued post publishes (queue) or the 24-hour window moves on (day).
     retryable: false,
@@ -199,26 +223,57 @@ export function dailyCapConflict(times: number[], t: number, cap: number): 'befo
 
 const MINUTE_MS = 60 * 1000
 
+/** Whether another committed post is within `gapMs` of `t` (either side). Pure. */
+export function gapConflict(times: number[], t: number, gapMs: number): boolean {
+  if (gapMs <= 0) return false
+  return times.some((q) => Math.abs(q - t) < gapMs)
+}
+
 /**
- * The earliest time after `from`, up to `until`, where a post breaks nothing.
- * Pure. `times` must cover [from - SPAN, until + SPAN] for the answer to hold.
+ * The earliest time after `from`, up to `until`, where a post breaks nothing:
+ * the cap and, when given, a minimum gap to every other post. Pure. `times`
+ * must cover [from - SPAN, until + SPAN] for the answer to hold.
  *
- * The answer only changes where a post enters or leaves a span, so those are
- * the only candidates: a minute after each post (it stops being "after"), and
- * a minute after each post leaves the span behind.
+ * The answer only changes where a post enters or leaves a span or a gap, so
+ * those are the only candidates: a minute after each post (it stops being
+ * "after"), a minute after each post leaves the span behind, and the end of
+ * each post's gap.
  */
-export function nextFreeSlot(times: number[], from: number, until: number, cap: number): Date | null {
+export function nextFreeSlot(times: number[], from: number, until: number, cap: number, gapMs = 0): Date | null {
   const candidates = new Set<number>()
   for (const q of times) {
     candidates.add(q + MINUTE_MS)
     candidates.add(q + SPAN_MS + MINUTE_MS)
+    if (gapMs > 0) candidates.add(q + gapMs)
   }
   const sorted = [...candidates]
     .map((c) => Math.ceil(c / MINUTE_MS) * MINUTE_MS)
     .filter((c) => c > from && c <= until)
     .sort((a, b) => a - b)
-  for (const c of sorted) if (!dailyCapConflict(times, c, cap)) return new Date(c)
+  for (const c of sorted) if (!dailyCapConflict(times, c, cap) && !gapConflict(times, c, gapMs)) return new Date(c)
   return null
+}
+
+/**
+ * The owner's `posting` settings on an account, or null. A failed read is
+ * null too: the platform cap still applies, so a hiccup never lets more
+ * through than the platform allows.
+ */
+export async function readPostingSettings(accountId: string): Promise<PostingSettings | null> {
+  try {
+    const doc = await adminDb.collection('social_accounts').doc(accountId).get()
+    return parsePostingSettings(doc.get('posting'))
+  } catch (error) {
+    // error-reporting: log-only — the platform cap still applies without the owner's limit.
+    console.warn('[daily-cap] posting settings read failed', error instanceof Error ? error.message : error)
+    return null
+  }
+}
+
+/** The cap a post on this account is held to: the platform's, or the owner's lower one. */
+function effectiveCap(platformCap: number, posting: PostingSettings | null): { cap: number; byOwner: boolean } {
+  const own = posting?.maxPostsPerDay
+  return own && own < platformCap ? { cap: own, byOwner: true } : { cap: platformCap, byOwner: false }
 }
 
 /**
@@ -276,6 +331,8 @@ export async function assertDailyCapRoom(input: {
   accountId?: string
   platform?: string
   deliverAt: Date
+  /** The account's `posting` settings when the caller has them; read otherwise. */
+  posting?: PostingSettings | null
 }): Promise<void> {
   const { postId, ownerId, workspaceId, deliverAt } = input
   try {
@@ -291,24 +348,38 @@ export async function assertDailyCapRoom(input: {
     }
     if (!accountId || !platform || !(platform in DAILY_POST_CAPS.free)) return
 
-    const near = await committedTimes(accountId, workspaceId, at - SPAN_MS, at + SPAN_MS, postId)
+    const [near, posting] = await Promise.all([
+      committedTimes(accountId, workspaceId, at - SPAN_MS, at + SPAN_MS, postId),
+      input.posting !== undefined ? Promise.resolve(input.posting) : readPostingSettings(accountId),
+    ])
 
     const owner = (await adminDb.collection('users').doc(ownerId).get()).data()
     const tier = capTierFromUser(owner)
-    const cap = dailyCapFor(platform as Platform, tier)
-    const side = dailyCapConflict(near, at, cap)
-    if (side) {
+    const platformCap = dailyCapFor(platform as Platform, tier)
+    const { cap, byOwner } = effectiveCap(platformCap, posting)
+    const gapMs = (posting?.minGapMinutes ?? 0) * MINUTE_MS
+    const platformSide = dailyCapConflict(near, at, platformCap)
+    const ownSide = byOwner ? dailyCapConflict(near, at, cap) : null
+    const gapHit = gapConflict(near, at, gapMs)
+    if (platformSide || ownSide || gapHit) {
       // One more day of posts, so every candidate up to two days out is
-      // checked against all the posts that could count against it.
+      // checked against all the posts that could count against it. The free
+      // time is the one that passes every rule, the owner's too.
       const until = at + 2 * WINDOW_MS
       const later = await committedTimes(accountId, workspaceId, at + SPAN_MS + 1, until + SPAN_MS, postId)
+      const nextFreeAt = nextFreeSlot([...near, ...later], at, until, cap, gapMs)
+      const paidCap = dailyCapFor(platform as Platform, 'paid')
+      if (platformSide) throw new DailyCapRefusal({ side: platformSide, nextFreeAt, platform, cap: platformCap, tier, paidCap })
       throw new DailyCapRefusal({
-        side,
-        nextFreeAt: nextFreeSlot([...near, ...later], at, until, cap),
+        kind: 'account',
+        reason: ownSide ? 'per_day' : 'min_gap',
+        ...(gapMs ? { minGapMinutes: posting?.minGapMinutes } : {}),
+        side: ownSide ?? 'before',
+        nextFreeAt,
         platform,
         cap,
         tier,
-        paidCap: dailyCapFor(platform as Platform, 'paid'),
+        paidCap,
       })
     }
 
@@ -334,9 +405,16 @@ export async function assertDailyCapRoom(input: {
 }
 
 export interface DailyCapPosition {
+  /** The cap that binds: the platform's, or the owner's lower `maxPostsPerDay`. */
   limit: number
   windowHours: 24
   tier: CapTier
+  /** The platform's maximum on this plan, when the owner set a lower one. */
+  platformLimit?: number
+  /** Present when the owner set their own daily maximum on this account. */
+  accountLimit?: number
+  /** Present when the owner set a minimum gap between this account's posts. */
+  minGapMinutes?: number
   /** Absent when the count could not be read: unknown, not zero. */
   publishedLast24h?: number
   /** Posts scheduled on the account for the next 24 hours. Absent when unreadable or not asked for. */
@@ -358,17 +436,24 @@ export interface DailyCapPosition {
  * API, so those said "5 left" where the web and the commit check said 2).
  */
 export async function dailyCapForTier(
-  account: { id: string; platform: string; workspaceId?: string },
+  account: { id: string; platform: string; workspaceId?: string; posting?: PostingSettings | null },
   tier: CapTier,
   now = Date.now(),
 ): Promise<DailyCapPosition | null> {
-  const limit = DAILY_POST_CAPS[tier][account.platform as Platform]
-  if (!limit) return null
-  const [used, scheduled] = await Promise.all([
+  const platformLimit = DAILY_POST_CAPS[tier][account.platform as Platform]
+  if (!platformLimit) return null
+  const [used, scheduled, posting] = await Promise.all([
     countRecentPublishes(account.id, now),
     account.workspaceId ? countScheduledAhead(account.id, account.workspaceId, now) : Promise.resolve(null),
+    account.posting !== undefined ? Promise.resolve(account.posting) : readPostingSettings(account.id),
   ])
+  const { cap: limit, byOwner } = effectiveCap(platformLimit, posting)
   const cap: DailyCapPosition = { limit, windowHours: 24, tier }
+  if (byOwner) {
+    cap.platformLimit = platformLimit
+    cap.accountLimit = limit
+  }
+  if (posting?.minGapMinutes) cap.minGapMinutes = posting.minGapMinutes
   if (used !== null) {
     cap.publishedLast24h = used
     if (scheduled !== null) cap.scheduledNext24h = scheduled
@@ -384,7 +469,7 @@ export async function dailyCapForTier(
  * as free, the lower number, so it never overstates what is allowed.
  */
 export async function dailyCapPosition(
-  account: { id: string; platform: string; workspaceId?: string },
+  account: { id: string; platform: string; workspaceId?: string; posting?: PostingSettings | null },
   ownerId: string,
   now = Date.now(),
 ): Promise<DailyCapPosition | null> {
@@ -440,7 +525,7 @@ export interface DailyCapOutlook extends DailyCapPosition {
  * same reading MCP and the API report.
  */
 export async function dailyCapOutlook(
-  account: { id: string; platform: string; workspaceId: string },
+  account: { id: string; platform: string; workspaceId: string; posting?: PostingSettings | null },
   ownerId: string,
   now = Date.now(),
 ): Promise<DailyCapOutlook | null> {
@@ -449,4 +534,69 @@ export async function dailyCapOutlook(
   return position.scheduledNext24h !== undefined && position.remaining !== undefined
     ? { ...position, leftNext24h: position.remaining }
     : position
+}
+
+export type NextSlotOutcome =
+  | { ok: true; at: Date; slot: PostingSlot; timezone: string }
+  | { ok: false; code: 'no_posting_slots' | 'no_free_slot'; message: string }
+
+/**
+ * The next weekly posting slot on this account that passes every rule: not
+ * already taken by a committed post, inside the platform cap, the owner's
+ * daily maximum and minimum gap, and the scheduling horizon. Slots are in the
+ * account's `posting.timezone`, else the workspace's, else UTC.
+ *
+ * Reads the account (unless given), its committed posts over the horizon and
+ * the owner. A post being rescheduled (`excludeId`) does not block its own slot.
+ */
+export async function findNextPostingSlot(input: {
+  accountId: string
+  workspaceId: string
+  platform: string
+  ownerId: string
+  horizonMs: number
+  workspaceTimeZone?: string | null
+  posting?: PostingSettings | null
+  excludeId?: string
+  now?: number
+}): Promise<NextSlotOutcome> {
+  const now = input.now ?? Date.now()
+  const posting = input.posting !== undefined ? input.posting : await readPostingSettings(input.accountId)
+  if (!posting?.slots?.length) {
+    return {
+      ok: false,
+      code: 'no_posting_slots',
+      message:
+        'This account has no posting slots, so there is no next slot to schedule into. The draft is saved. ' +
+        'Slots are set per account: on the web under Connections (the account\'s posting schedule), through ' +
+        'update_workspace(account_posting={...}) or PATCH /api/v1/accounts/{id} with `posting.slots`. ' +
+        'Or schedule it at an explicit time.',
+    }
+  }
+  const timezone = posting.timezone ?? input.workspaceTimeZone ?? 'UTC'
+  const from = now + MINUTE_MS
+  const until = now + input.horizonMs
+  const candidates = slotInstants(posting.slots, timezone, from, until)
+  const owner = (await adminDb.collection('users').doc(input.ownerId).get()).data()
+  const tier = capTierFromUser(owner)
+  const platformCap = (DAILY_POST_CAPS[tier] as Record<string, number>)[input.platform] ?? Infinity
+  const { cap } = effectiveCap(platformCap, posting)
+  const gapMs = (posting.minGapMinutes ?? 0) * MINUTE_MS
+  const times = candidates.length
+    ? await committedTimes(input.accountId, input.workspaceId, from - SPAN_MS, until + SPAN_MS, input.excludeId)
+    : []
+  for (const c of candidates) {
+    // A slot holds one post: one already committed in that minute takes it.
+    if (times.some((q) => Math.abs(q - c.at) < MINUTE_MS)) continue
+    if (Number.isFinite(cap) && dailyCapConflict(times, c.at, cap)) continue
+    if (gapConflict(times, c.at, gapMs)) continue
+    return { ok: true, at: new Date(c.at), slot: c.slot, timezone }
+  }
+  return {
+    ok: false,
+    code: 'no_free_slot',
+    message:
+      'Every posting slot on this account is taken, or full under its daily limits, for as far ahead as posts can be scheduled. ' +
+      'The draft is saved. Add slots, or schedule it at an explicit time.',
+  }
 }

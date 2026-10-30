@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { findSimilarRecent } from '@/lib/posts/similar-posts';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
@@ -302,6 +303,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
     const mentions = draftMentionNotice(platform, freshText, freshContent.userTags || []);
     if (mentions) response.mentions = mentions;
+    // A text edit: does the new copy now read like another post on the account?
+    if (text !== undefined && readiness.accountId) {
+      const similar = await findSimilarRecent({ workspaceId, accountId: readiness.accountId, text: freshText, excludeId: postId });
+      if (similar.length) response.similarRecent = similar;
+    }
     // Only when this edit moved the post onto a Pinterest account: ordinary
     // edits should not cost a Pinterest round trip each.
     if (newAccount && newPlatform === 'pinterest') {

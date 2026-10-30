@@ -10,7 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreVertical, RefreshCw, KeyRound, Unlink, UserRoundPlus } from 'lucide-react';
+import { CalendarClock, MoreVertical, RefreshCw, KeyRound, Unlink, UserRoundPlus } from 'lucide-react';
+import { PostingScheduleDialog } from '@/components/socials/posting-schedule-dialog';
 import { offersAccountSwitch } from '@/lib/socials/switch-account';
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
@@ -81,7 +82,9 @@ export function ConnectedAccountsList({
   const tSwitch = useTranslations('socials.switchAccount');
   // The next post each account has queued, from the posts the workspace
   // context already holds — no request of its own.
-  const { scheduledPosts } = useWorkspace();
+  const { scheduledPosts, currentWorkspace } = useWorkspace();
+  const tSchedule = useTranslations('socials.postingSchedule');
+  const [scheduleFor, setScheduleFor] = useState<{ id: string; name: string } | null>(null);
   // Read once: "next" is relative to when the page opened, and a clock read
   // in render would be impure.
   const [now] = useState(() => Date.now());
@@ -118,7 +121,8 @@ export function ConnectedAccountsList({
           account.platform !== 'facebook' &&
           account.platform !== 'threads';
         const canSwitch = Boolean(onUseDifferentAccount) && offersAccountSwitch(account.platform);
-        const hasActions = canRefresh || Boolean(onReauthenticate) || Boolean(onDisconnect) || canSwitch;
+        const canSchedule = Boolean(currentWorkspace?.id);
+        const hasActions = canSchedule || canRefresh || Boolean(onReauthenticate) || Boolean(onDisconnect) || canSwitch;
         const stopped =
           account.tokenHealthStatus === 'needs_reconnection' || account.tokenHealthStatus === 'expired';
         const next = nextPostAt.get(account.id);
@@ -242,6 +246,17 @@ export function ConnectedAccountsList({
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-52">
+                    {canSchedule && (
+                      <DropdownMenuItem
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setScheduleFor({ id: account.id, name: account.accountName });
+                        }}
+                      >
+                        <CalendarClock />
+                        {tSchedule('menuItem')}
+                      </DropdownMenuItem>
+                    )}
                     {canRefresh && (
                       <DropdownMenuItem
                         onClick={(event) => {
@@ -277,7 +292,7 @@ export function ConnectedAccountsList({
                     )}
                     {onDisconnect && (
                       <>
-                        {(canRefresh || onReauthenticate || canSwitch) && (
+                        {(canSchedule || canRefresh || onReauthenticate || canSwitch) && (
                           <DropdownMenuSeparator />
                         )}
                         <DropdownMenuItem
@@ -301,6 +316,15 @@ export function ConnectedAccountsList({
           </div>
         );
       })}
+      {scheduleFor && currentWorkspace?.id && (
+        <PostingScheduleDialog
+          open
+          onOpenChange={(open) => !open && setScheduleFor(null)}
+          workspaceId={currentWorkspace.id}
+          accountId={scheduleFor.id}
+          accountName={scheduleFor.name}
+        />
+      )}
     </div>
   );
 }

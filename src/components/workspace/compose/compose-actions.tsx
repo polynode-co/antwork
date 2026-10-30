@@ -32,6 +32,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/components/auth/auth-context'
+import { toast } from 'sonner'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { getPlatformLogo } from '@/lib/platform-utils'
@@ -224,6 +225,40 @@ export function ComposeActions({
   const { user } = useAuth()
   const params = useParams()
   const workspaceId = params.workspaceId as string
+  // "Next posting slot": the one selected account's next free weekly slot
+  // (GET /api/socials/[accountId]/next-slot, the time MCP and the API resolve
+  // `next_slot` to). It fills the picker; Schedule then commits as for any time.
+  const [nextSlotLoading, setNextSlotLoading] = React.useState(false)
+  const fillNextSlot = async (accountId: string) => {
+    if (!user) return
+    setNextSlotLoading(true)
+    try {
+      const token = await user.getIdToken()
+      const res = await fetch(`/api/socials/${accountId}/next-slot?workspaceId=${encodeURIComponent(workspaceId)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const body = (await res
+        .json()
+        // error-reporting: log-only — a non-JSON answer falls back to the generic next-slot error below.
+        .catch(() => ({}))) as { at?: string; message?: string }
+      if (!res.ok || !body.at) {
+        toast.error(body.message || t('nextSlot.error'))
+        return
+      }
+      const at = new Date(body.at)
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const date = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`
+      const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`
+      onScheduledDateChange?.(date)
+      onScheduledTimeChange?.(time)
+      onDateTimeUpdate?.(date, time)
+    } catch {
+      // error-reporting: log-only — a network failure on a helper button; the picker still works by hand.
+      toast.error(t('nextSlot.error'))
+    } finally {
+      setNextSlotLoading(false)
+    }
+  }
 
   // Derive read-only state from review decision or external prop (e.g. scheduled posts)
   const isReadOnly = reviewDecision != null || isReadOnlyProp
@@ -1605,6 +1640,17 @@ export function ComposeActions({
                     onDateTimeUpdate?.(date, time)
                   }}
                 />
+              )}
+              {!isReadOnly && editPlatforms.length === 1 && (
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 self-start font-sans text-[12px] text-ink-soft hover:text-ink disabled:opacity-60"
+                  onClick={() => fillNextSlot(editPlatforms[0])}
+                  disabled={nextSlotLoading}
+                >
+                  {nextSlotLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarClock className="h-3.5 w-3.5" />}
+                  {t('nextSlot.button')}
+                </button>
               )}
             </div>
           )}

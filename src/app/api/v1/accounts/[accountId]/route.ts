@@ -11,6 +11,8 @@ import { voiceSamplesFor } from '@/lib/posts/voice-samples';
 import { bestTimesFor } from '@/lib/best-times/server';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
+import { parsePostingSettings } from '@/lib/posts/posting-settings';
+import { updateAccountPosting } from '@/lib/posts/posting-settings-store';
 
 /** What `include` may ask for: the parts of MCP `get_post_context` that cost a read. */
 const INCLUDES = ['recentPosts', 'bestTimes'] as const;
@@ -90,10 +92,12 @@ async function handleGet(
         extra.reconnect = Boolean(info.reconnect);
       }
     }
+    const posting = parsePostingSettings(data.posting);
     extra.dailyPostCap = await dailyCapPosition(
-      { id: accountId, platform: account.platform, workspaceId: account.workspaceId },
+      { id: accountId, platform: account.platform, workspaceId: account.workspaceId, posting },
       ownerId,
     );
+    extra.posting = posting;
     if (include.has('recentPosts')) {
       extra.recentPosts = await voiceSamplesFor(account.workspaceId, { ...data, id: accountId });
     }
@@ -108,3 +112,56 @@ async function handleGet(
 }
 
 export const GET = withApiRequestAnalytics('GET /v1/accounts/{accountId}', handleGet);
+
+/**
+ * `PATCH /api/v1/accounts/{id}` — the account's own posting rules
+ * (`posting`: maxPostsPerDay, minGapMinutes, slots, timezone), through
+ * `updateAccountPosting`, the write the web and MCP `update_workspace` share.
+ */
+async function handlePatch(request: NextRequest, { params }: { params: Promise<{ accountId: string }> }) {
+  let ownerId: string | undefined;
+  try {
+    const auth = await authenticateApiV1(request, { scope: 'write' });
+    if (!auth.ok) return auth.response;
+    ownerId = auth.principal.ownerId;
+    const headers = rateLimitHeaders(auth.rateLimit);
+    const body = (await request
+      .json()
+      // error-reporting: log-only — a body that will not parse is the caller's mistake, answered by the 400 below.
+      .catch(() => null)) as Record<string, unknown> | null;
+    if (!body || typeof body !== 'object' || Array.isArray(body) || !('posting' in body)) {
+      return apiError(400, 'invalid_request_error', 'invalid_body', 'Send `{"posting": {...}}`.', 'posting', headers);
+    }
+    const extraKeys = Object.keys(body).filter((k) => k !== 'posting');
+    if (extraKeys.length) {
+      return apiError(400, 'invalid_request_error', 'invalid_body', `\`${extraKeys[0]}\` cannot be changed here. Fields: posting.`, extraKeys[0], headers);
+    }
+    const { accountId } = await params;
+    const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
+    const workspaceId = snap.exists ? String(snap.get('workspaceId') ?? '') : '';
+    if (!workspaceId || !(await isWorkspaceMember(ownerId, workspaceId))) {
+      return apiError(404, 'invalid_request_error', 'account_not_found', `No social account \`${accountId}\` on this account.`, undefined, headers);
+    }
+    const outcome = await updateAccountPosting({ workspaceId, accountId, actorId: ownerId, posting: body.posting });
+    if (!outcome.ok && outcome.code === 'invalid_posting_settings') {
+      return apiError(400, 'invalid_request_error', 'invalid_posting_settings', outcome.message, 'posting', headers);
+    }
+    if (!outcome.ok) {
+      // `account_not_found` or `role_forbidden`, as `updateAccountPosting` names them.
+      return apiError(outcome.status, 'invalid_request_error', outcome.code, outcome.message, undefined, headers);
+    }
+    const account = serializeAccount(accountId, snap.data() ?? {});
+    const dailyPostCap = await dailyCapPosition(
+      { id: accountId, platform: account.platform, workspaceId, posting: outcome.posting },
+      ownerId,
+    );
+    return NextResponse.json(
+      { ...account, settings: platformSettingFields(account.platform), dailyPostCap, posting: outcome.posting },
+      { headers },
+    );
+  } catch (error) {
+    return apiServerError(error, 'api.v1.accounts.patch', ownerId);
+  }
+}
+
+export const PATCH = withApiRequestAnalytics('PATCH /v1/accounts/{accountId}', handlePatch);

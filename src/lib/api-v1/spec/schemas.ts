@@ -167,6 +167,21 @@ export const schemas: { [name: string]: JsonSchema } = {
         type: 'boolean',
         description: 'Accepted for approval, not for publishing: the workspace requires approval, so the post is `pending_approval` and goes out once a person approves it in the Antwork app.',
       },
+      similarRecent: {
+        type: 'array',
+        description:
+          'Near-duplicates of this post on the same account from the last 30 days (shared distinct words, Jaccard ≥ 0.6), most similar first, at most 3. A hint, never a refusal.',
+        items: {
+          type: 'object',
+          properties: {
+            postId: { type: 'string' },
+            status: { type: 'string' },
+            at: { type: ['string', 'null'] },
+            similarity: { type: 'number' },
+            excerpt: { type: 'string' },
+          },
+        },
+      },
       tiktokChoices: { $ref: 'TikTokChoices' },
       problems: { type: 'array', items: { type: 'object' }, description: 'With `tiktok_choices_needed` after settings were sent.' },
       tagChecks: {
@@ -294,7 +309,7 @@ export const schemas: { [name: string]: JsonSchema } = {
     type: 'object',
     required: ['scheduledFor'],
     properties: {
-      scheduledFor: { type: 'string', format: 'date-time', description: 'When to publish: in the future, at most 30 days ahead.' },
+      scheduledFor: { type: 'string', description: 'When to publish: an ISO 8601 date-time in the future, at most 30 days ahead, or `"next_slot"` for the account’s next free posting slot (`posting.slots`; the answer names it in `slot`).' },
       tiktokSettings: { $ref: 'TikTokSettings' },
     },
   },
@@ -485,6 +500,44 @@ export const schemas: { [name: string]: JsonSchema } = {
       placeholder: { type: 'string' },
     },
   },
+  PostingSettings: {
+    type: 'object',
+    description:
+      'The account owner’s own posting rules, enforced like the platform caps (`account_limit_reached`): a daily maximum under the platform’s, a minimum gap between posts, and weekly slots that `scheduledFor: "next_slot"` fills.',
+    properties: {
+      maxPostsPerDay: { type: 'integer', minimum: 1, description: 'At most this many posts in any 24 hours, at most the platform’s cap.' },
+      minGapMinutes: { type: 'integer', minimum: 1, maximum: 1440 },
+      timezone: { type: 'string', description: 'IANA zone of `slots`; the workspace’s when absent, else UTC.' },
+      slots: {
+        type: 'array',
+        maxItems: 50,
+        items: {
+          type: 'object',
+          required: ['day', 'time'],
+          properties: {
+            day: { type: 'integer', minimum: 1, maximum: 7, description: '1 = Monday … 7 = Sunday.' },
+            time: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$', description: 'Local time, HH:MM.' },
+          },
+        },
+      },
+    },
+  },
+  AccountUpdate: {
+    type: 'object',
+    required: ['posting'],
+    properties: {
+      posting: {
+        type: 'object',
+        description: 'Fields to change; `null` removes one. `slots: []` or `null` removes the slots.',
+        properties: {
+          maxPostsPerDay: { type: ['integer', 'null'] },
+          minGapMinutes: { type: ['integer', 'null'] },
+          timezone: { type: ['string', 'null'] },
+          slots: { type: ['array', 'null'], items: { type: 'object', properties: { day: { type: 'integer' }, time: { type: 'string' } } } },
+        },
+      },
+    },
+  },
   AccountDetail: {
     allOf: [
       { $ref: 'Account' },
@@ -510,8 +563,12 @@ export const schemas: { [name: string]: JsonSchema } = {
               publishedLast24h: { type: 'integer' },
               scheduledNext24h: { type: 'integer' },
               remaining: { type: 'integer' },
+              platformLimit: { type: 'integer', description: "The platform's maximum on the plan, when the owner set a lower `accountLimit`." },
+              accountLimit: { type: 'integer', description: 'The owner’s own daily maximum (`posting.maxPostsPerDay`); then it is `limit`.' },
+              minGapMinutes: { type: 'integer', description: 'The owner’s minimum gap between this account’s posts.' },
             },
           },
+          posting: { oneOf: [{ $ref: 'PostingSettings' }, { type: 'null' }] },
           recentPosts: {
             type: 'array',
             description: 'With `include=recentPosts`: up to 15 of the account’s posts, its voice, text cut at 600 characters.',

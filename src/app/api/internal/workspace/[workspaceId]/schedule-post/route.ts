@@ -7,6 +7,7 @@ import { agentPendingApprovalBody, agentSendRefusal } from '@/lib/posts/send-ref
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
+import { isNextSlot, resolveNextSlot, type UsedSlot } from '@/lib/posts/next-slot';
 
 const adminDb = getAdminDb();
 
@@ -19,7 +20,10 @@ const PUBLISHED_MESSAGE =
  * Internal endpoint called by the agent service (OIDC auth) to schedule a post.
  * Creates Cloud Tasks that execute publishing at the scheduled time.
  *
- * Body: { postId: string, scheduledFor: string (ISO 8601), actorId: string, tiktokSettings?: object }
+ * Body: { postId: string, scheduledFor: string (ISO 8601, or "next_slot"), actorId: string, tiktokSettings?: object }
+ * `"next_slot"`: the account's next free weekly posting slot (`resolveNextSlot`);
+ * the answer names it in `slot`. No slots, or none free: 409 `no_posting_slots` /
+ * `no_free_slot`, nothing written.
  * The actor must be a member allowed to send posts (`internalActorRefusal`:
  * 403 `not_a_member`); then the account check (`accountDispatchRefusal`) runs
  * before the time is checked, its reconnect links signed for the actor.
@@ -62,7 +66,22 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     // so it retried six times and then published the posts immediately instead
     // (prd, 2026-10-13: five posts, one past timestamp). `serverTime` is there so
     // the model can see how far off its clock or timezone was.
-    const scheduleDate = new Date(scheduledFor);
+    let slot: UsedSlot | undefined;
+    let scheduleDate: Date;
+    if (isNextSlot(scheduledFor)) {
+      const next = await resolveNextSlot({
+        workspaceId: params.workspaceId,
+        accountId: postAccountId(postData) ?? undefined,
+        platform: typeof postData.platform === 'string' ? postData.platform : undefined,
+        postId,
+      });
+      // error-reporting: log-only — no slot set or none free: the user's settings, refused with a code.
+      if (!next.ok) return NextResponse.json({ error: next.code, message: next.message, postId }, { status: 409 });
+      scheduleDate = next.at;
+      slot = next.slot;
+    } else {
+      scheduleDate = new Date(scheduledFor);
+    }
     if (isNaN(scheduleDate.getTime())) {
       // error-reporting: log-only — a malformed date from the caller, refused as a product outcome
       return NextResponse.json(
@@ -132,6 +151,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       postId,
       scheduledFor: scheduleDate.toISOString(),
       platform,
+      ...(slot ? { slot } : {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.schedule_post', {

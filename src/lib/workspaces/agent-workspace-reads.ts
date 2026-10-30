@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { parsePostingSettings } from '@/lib/posts/posting-settings';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
@@ -140,6 +141,7 @@ export async function workspaceSocialAccountsForAgent(workspaceId: string): Prom
     .get();
   return snap.docs.map((doc) => {
     const data = (doc.data() ?? {}) as Doc;
+    const posting = parsePostingSettings(data.posting);
     return {
       id: doc.id,
       platform: pyGet(data, 'platform', ''),
@@ -150,6 +152,8 @@ export async function workspaceSocialAccountsForAgent(workspaceId: string): Prom
       tokenHealthStatus: pyGet(data, 'tokenHealthStatus', 'healthy'),
       expiresAt: pythonIsoformat(data.expiresAt),
       connectedAt: pythonIsoformat(data.connectedAt),
+      // The owner's own posting rules, only when set (`posting-settings.ts`).
+      ...(posting ? { posting } : {}),
     };
   });
 }

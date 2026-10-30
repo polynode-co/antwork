@@ -24,6 +24,24 @@ export const getAccount: EndpointSpec = {
   statuses: { platform_read_rate_limited: 429 },
 }
 
+/** PATCH in `src/app/api/v1/accounts/[accountId]/route.ts`. */
+export const updateAccount: EndpointSpec = {
+  method: 'PATCH',
+  path: '/accounts/{accountId}',
+  summary: 'Set the account’s own posting rules: a daily maximum, a minimum gap between posts, and weekly posting slots.',
+  description:
+    'Enforced like the platform caps: a post that breaks one is refused with `account_limit_reached` and `nextFreeAt`. `slots` are what `scheduledFor: "next_slot"` fills. The same settings as the web’s posting schedule and MCP `update_workspace(account_posting=…)`.',
+  scope: 'write',
+  docs: '/docs/api/get-account',
+  params: [{ name: 'accountId', in: 'path', required: true, description: 'An account id from GET /accounts.', schema: { type: 'string' } }],
+  body: { required: true, schema: { $ref: 'AccountUpdate' } },
+  responses: {
+    '200': { description: 'The account with its settings as saved.', schema: { $ref: 'AccountDetail' } },
+  },
+  codes: ['invalid_body', 'account_not_found', 'invalid_posting_settings', 'role_forbidden'],
+  statuses: { role_forbidden: 403 },
+}
+
 /** `src/app/api/v1/accounts/[accountId]/platform-posts:fetch/route.ts`. */
 export const fetchPlatformPosts: EndpointSpec = {
   method: 'POST',

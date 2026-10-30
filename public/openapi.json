@@ -241,6 +241,133 @@
             }
           }
         }
+      },
+      "patch": {
+        "operationId": "updateAccount",
+        "summary": "Set the account’s own posting rules: a daily maximum, a minimum gap between posts, and weekly posting slots.",
+        "description": "Enforced like the platform caps: a post that breaks one is refused with `account_limit_reached` and `nextFreeAt`. `slots` are what `scheduledFor: \"next_slot\"` fills. The same settings as the web’s posting schedule and MCP `update_workspace(account_posting=…)`.\n\nScope: `write`.\n\nDocs: https://antwork.io/docs/api/get-account",
+        "x-antwork-scope": "write",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/get-account"
+        },
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "description": "An account id from GET /accounts.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account with its settings as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_posting_settings`.",
+            "x-error-codes": [
+              "invalid_body",
+              "invalid_posting_settings"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `role_forbidden`, `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "role_forbidden",
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `account_not_found`.",
+            "x-error-codes": [
+              "account_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/accounts/{accountId}/platform-posts:fetch": {
@@ -2340,7 +2467,7 @@
             }
           },
           "409": {
-            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
+            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `account_limit_reached`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
             "x-error-codes": [
               "post_already_published",
               "post_not_editable",
@@ -2349,6 +2476,7 @@
               "quota_exceeded",
               "daily_cap_reached",
               "schedule_queue_full",
+              "account_limit_reached",
               "duplicate_post",
               "posting_too_close",
               "idempotency_in_flight"
@@ -3038,7 +3166,7 @@
             }
           },
           "409": {
-            "description": "Conflict. Codes: `post_already_published`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
+            "description": "Conflict. Codes: `post_already_published`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `account_limit_reached`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
             "x-error-codes": [
               "post_already_published",
               "token_invalid",
@@ -3046,6 +3174,7 @@
               "quota_exceeded",
               "daily_cap_reached",
               "schedule_queue_full",
+              "account_limit_reached",
               "duplicate_post",
               "posting_too_close",
               "idempotency_in_flight"
@@ -3224,14 +3353,17 @@
             }
           },
           "409": {
-            "description": "Conflict. Codes: `post_already_published`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
+            "description": "Conflict. Codes: `no_posting_slots`, `no_free_slot`, `post_already_published`, `token_invalid`, `account_pending_payment`, `quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `account_limit_reached`, `duplicate_post`, `posting_too_close`, `idempotency_in_flight`.",
             "x-error-codes": [
+              "no_posting_slots",
+              "no_free_slot",
               "post_already_published",
               "token_invalid",
               "account_pending_payment",
               "quota_exceeded",
               "daily_cap_reached",
               "schedule_queue_full",
+              "account_limit_reached",
               "duplicate_post",
               "posting_too_close",
               "idempotency_in_flight"
@@ -4143,8 +4275,30 @@
                   },
                   "remaining": {
                     "type": "integer"
+                  },
+                  "platformLimit": {
+                    "type": "integer",
+                    "description": "The platform's maximum on the plan, when the owner set a lower `accountLimit`."
+                  },
+                  "accountLimit": {
+                    "type": "integer",
+                    "description": "The owner’s own daily maximum (`posting.maxPostsPerDay`); then it is `limit`."
+                  },
+                  "minGapMinutes": {
+                    "type": "integer",
+                    "description": "The owner’s minimum gap between this account’s posts."
                   }
                 }
+              },
+              "posting": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PostingSettings"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "recentPosts": {
                 "type": "array",
@@ -4189,6 +4343,55 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Account"
+            }
+          }
+        }
+      },
+      "AccountUpdate": {
+        "type": "object",
+        "required": [
+          "posting"
+        ],
+        "properties": {
+          "posting": {
+            "type": "object",
+            "description": "Fields to change; `null` removes one. `slots: []` or `null` removes the slots.",
+            "properties": {
+              "maxPostsPerDay": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "minGapMinutes": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "timezone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "slots": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "day": {
+                      "type": "integer"
+                    },
+                    "time": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -5680,6 +5883,50 @@
           }
         }
       },
+      "PostingSettings": {
+        "type": "object",
+        "description": "The account owner’s own posting rules, enforced like the platform caps (`account_limit_reached`): a daily maximum under the platform’s, a minimum gap between posts, and weekly slots that `scheduledFor: \"next_slot\"` fills.",
+        "properties": {
+          "maxPostsPerDay": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "At most this many posts in any 24 hours, at most the platform’s cap."
+          },
+          "minGapMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA zone of `slots`; the workspace’s when absent, else UTC."
+          },
+          "slots": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "day",
+                "time"
+              ],
+              "properties": {
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7,
+                  "description": "1 = Monday … 7 = Sunday."
+                },
+                "time": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                  "description": "Local time, HH:MM."
+                }
+              }
+            }
+          }
+        }
+      },
       "PostList": {
         "type": "object",
         "required": [
@@ -5852,6 +6099,33 @@
             "type": "boolean",
             "description": "Accepted for approval, not for publishing: the workspace requires approval, so the post is `pending_approval` and goes out once a person approves it in the Antwork app."
           },
+          "similarRecent": {
+            "type": "array",
+            "description": "Near-duplicates of this post on the same account from the last 30 days (shared distinct words, Jaccard ≥ 0.6), most similar first, at most 3. A hint, never a refusal.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "postId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "similarity": {
+                  "type": "number"
+                },
+                "excerpt": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "tiktokChoices": {
             "$ref": "#/components/schemas/TikTokChoices"
           },
@@ -5999,8 +6273,7 @@
         "properties": {
           "scheduledFor": {
             "type": "string",
-            "format": "date-time",
-            "description": "When to publish: in the future, at most 30 days ahead."
+            "description": "When to publish: an ISO 8601 date-time in the future, at most 30 days ahead, or `\"next_slot\"` for the account’s next free posting slot (`posting.slots`; the answer names it in `slot`)."
           },
           "tiktokSettings": {
             "$ref": "#/components/schemas/TikTokSettings"

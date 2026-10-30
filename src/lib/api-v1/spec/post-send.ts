@@ -25,6 +25,7 @@ const SEND_CODES = [
   'quota_exceeded',
   'daily_cap_reached',
   'schedule_queue_full',
+  'account_limit_reached',
   'duplicate_post',
   'posting_too_close',
   'x_link_requires_paid',
@@ -39,6 +40,7 @@ const SEND_STATUSES = {
   quota_exceeded: 409,
   daily_cap_reached: 409,
   schedule_queue_full: 409,
+  account_limit_reached: 409,
   duplicate_post: 409,
   posting_too_close: 409,
   x_link_requires_paid: 403,
@@ -75,8 +77,8 @@ export const schedulePost: EndpointSpec = {
   responses: {
     '202': { description: 'Scheduled.', schema: { $ref: 'PostSent' } },
   },
-  codes: ['invalid_body', 'invalid_scheduled_for', 'scheduled_for_in_past', 'scheduled_for_too_far', ...SEND_CODES],
-  statuses: SEND_STATUSES,
+  codes: ['invalid_body', 'invalid_scheduled_for', 'scheduled_for_in_past', 'scheduled_for_too_far', 'no_posting_slots', 'no_free_slot', ...SEND_CODES],
+  statuses: { ...SEND_STATUSES, no_posting_slots: 409, no_free_slot: 409 },
   idempotent: true,
 }
 

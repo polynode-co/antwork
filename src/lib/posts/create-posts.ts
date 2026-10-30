@@ -23,6 +23,7 @@ import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { dailyCapCode, dailyCapMessage, isDailyCapRefusal, type DailyCapRefusal } from '@/lib/posts/daily-cap';
+import { findSimilarRecent, type SimilarPost } from '@/lib/posts/similar-posts';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
@@ -77,6 +78,7 @@ export type RejectionReason =
   | 'quota_exceeded'
   | 'daily_cap_reached'
   | 'schedule_queue_full'
+  | 'account_limit_reached'
   | 'not_bound'
   | 'schedule_failed'
   | 'pinterest_board_required'
@@ -149,6 +151,8 @@ export interface TargetResult {
   error?: string;
   /** A `docIdFor` draft that already existed: a retried request, nothing was written. */
   existing?: true;
+  /** With `checkSimilar`: this account's near-duplicate posts from the last 30 days. Informational. */
+  similarRecent?: SimilarPost[];
   /**
    * `queued` for approval, not for publishing: the workspace requires approval
    * (Agency), so the post is `pending_approval` with no Cloud Task until a
@@ -241,6 +245,13 @@ export interface CreatePostsInput {
   docIdFor?: (index: number) => string;
   /** MCP: the draft carries a time the model proposed (`post_created.has_proposed_time`). */
   hasProposedTime?: boolean;
+  /**
+   * Answer each written post's near-duplicates on its account as
+   * `similarRecent` (`findSimilarRecent`). One query per post, so it is on for
+   * an explicit create (MCP, the API, the composer's create) and off for
+   * draft autosaves.
+   */
+  checkSimilar?: boolean;
 }
 
 export interface CreatePostsResult {
@@ -745,9 +756,11 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
   // A failure on one target records that target and CONTINUES. Returning
   // early here would strand the remaining targets as uncreated while the
   // ones already committed are live and about to publish.
+  const writtenText = new Map<number, string>();
   for (const target of viable) {
     const now = Timestamp.now();
     const targetText = textFor(target);
+    writtenText.set(target.index, targetText);
     const { entry } = target;
 
     // Built fresh per target. This was one shared mutable object that got
@@ -985,6 +998,21 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
   // Caller order, so the client can line results up against the accounts it
   // sent without matching on IDs.
   const posts = entries.map((_, index) => results.get(index)).filter((r): r is TargetResult => !!r);
+
+  if (input.checkSimilar) {
+    await Promise.all(
+      [...results.entries()].map(async ([index, r]) => {
+        if (r.status !== 'queued' || !r.postId || !r.accountId || r.existing) return;
+        const similar = await findSimilarRecent({
+          workspaceId,
+          accountId: r.accountId,
+          text: writtenText.get(index) ?? '',
+          excludeId: r.postId,
+        });
+        if (similar.length) r.similarRecent = similar;
+      })
+    );
+  }
 
   return {
     posts,

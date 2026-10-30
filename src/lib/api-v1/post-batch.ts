@@ -24,6 +24,7 @@ export interface PostResultRow {
   retried?: boolean;
   /** Accepted for approval: the workspace requires it, so the post waits as `pending_approval`. */
   pendingApproval?: boolean;
+  similarRecent?: unknown[];
   /** `tiktok_choices_needed`: what to ask the user for this post. */
   tiktokChoices?: Record<string, unknown>;
   /** `tiktok_choices_needed` after settings were sent: what was wrong with them. */

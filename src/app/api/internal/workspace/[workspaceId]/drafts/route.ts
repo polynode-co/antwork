@@ -200,12 +200,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         requireResolvedAccount: true,
         docIdFor: (i) => draftDocId(ownerId, requestId, prepared[i].index),
         hasProposedTime: body.scheduledFor !== undefined && body.scheduledFor !== null,
+        checkSimilar: true,
       });
       for (const [i, post] of result.posts.entries()) {
         const draft = prepared[i];
         rows[draft.index] =
           post.status === 'queued' && post.postId
-            ? await describeDraft(ctx, draft, post.postId, mediaUrls)
+            ? {
+                ...(await describeDraft(ctx, draft, post.postId, mediaUrls)),
+                ...(post.similarRecent ? { similarRecent: post.similarRecent } : {}),
+              }
             : { status: 'rejected', accountId: draft.entry.ref, error: post.error || 'Failed to create post.' };
       }
     }

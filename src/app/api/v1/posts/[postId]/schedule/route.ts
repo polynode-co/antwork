@@ -7,6 +7,7 @@ import { postDetail } from '@/lib/api-v1/post-result';
 import { sendRefusalBody } from '@/lib/api-v1/commit-refusals';
 import { loadOwnPost, parseScheduledFor, readTikTokSettings, sendStoredPost } from '@/lib/api-v1/send';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
+import { isNextSlot, resolveNextSlot } from '@/lib/posts/next-slot';
 
 /**
  * `POST /api/v1/posts/{id}/schedule` `{scheduledFor}` — schedule a stored post.
@@ -37,8 +38,9 @@ async function handlePost(
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return apiError(400, 'invalid_request_error', 'invalid_body', 'Body must be a JSON object: `{"scheduledFor": "..."}`.', undefined, headers);
     }
-    const when = parseScheduledFor(body);
-    if (!when.ok) return apiError(400, 'invalid_request_error', when.code, when.message, 'scheduledFor', headers);
+    const nextSlot = isNextSlot(body.scheduledFor);
+    const when = nextSlot ? null : parseScheduledFor(body);
+    if (when && !when.ok) return apiError(400, 'invalid_request_error', when.code, when.message, 'scheduledFor', headers);
     const tiktok = readTikTokSettings(body, 'post');
     if (!tiktok.ok) return apiError(400, 'invalid_request_error', 'invalid_option', tiktok.message, 'tiktokSettings', headers);
 
@@ -49,13 +51,35 @@ async function handlePost(
     }
 
     return await withIdempotency(request, ownerId, { postId, action: 'schedule', ...body }, headers, async () => {
-      const sent = await sendStoredPost(snap, { kind: 'schedule', at: when.at, tiktokSettings: tiktok.settings, actorId: ownerId! });
+      let at: Date
+      let slot: unknown
+      if (when) at = when.at
+      else {
+        const data = snap.data() as Record<string, unknown>
+        const next = await resolveNextSlot({
+          workspaceId: String(data.workspaceId ?? ''),
+          accountId: typeof data.accountId === 'string' ? data.accountId : undefined,
+          platform: typeof data.platform === 'string' ? data.platform : undefined,
+          postId,
+        })
+        if (!next.ok) {
+          // error-reporting: log-only — no slot set or none free: the user's settings, refused with a code.
+          const error =
+            next.code === 'no_free_slot'
+              ? { type: 'invalid_request_error', code: 'no_free_slot', message: next.message, param: 'scheduledFor' }
+              : { type: 'invalid_request_error', code: 'no_posting_slots', message: next.message, param: 'scheduledFor' }
+          return { status: 409, body: { error } }
+        }
+        at = next.at
+        slot = next.slot
+      }
+      const sent = await sendStoredPost(snap, { kind: 'schedule', at, tiktokSettings: tiktok.settings, actorId: ownerId! });
       if (!sent.ok) {
         // error-reporting: log-only — a product refusal, answered with its code.
         return { status: sent.refusal.status, body: sendRefusalBody(sent.refusal) };
       }
       const fresh = (await snap.ref.get()).data() as Record<string, unknown>;
-      return { status: 202, body: { ...(await postDetail(postId, fresh)), retried: false } };
+      return { status: 202, body: { ...(await postDetail(postId, fresh)), retried: false, ...(slot ? { slot } : {}) } };
     });
   } catch (error) {
     return apiServerError(error, 'api.v1.posts.schedule', ownerId);

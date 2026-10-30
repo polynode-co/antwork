@@ -4025,7 +4025,8 @@
         "sentForApproval": "Enviada para aprobación",
         "sentForApprovalDescription": "{count, plural, one {Sale cuando alguien la apruebe.} other {# publicaciones salen cuando alguien las apruebe.}}",
         "viewPosts": "Ver publicaciones"
-      }
+      },
+      "similarRecent": "Se parece mucho a {count, plural, one {otra publicación reciente} other {# publicaciones recientes}} de esta cuenta. Comprueba que no sea una repetición."
     },
     "aiChat": {
       "welcome": "Bienvenido al Chat de IA",
@@ -4232,6 +4233,10 @@
         "taggedBefore": "Etiquetadas antes",
         "found": "Encontrada en Instagram",
         "unchecked": "No se puede comprobar @{username} (las cuentas personales no se pueden buscar). Puedes etiquetarla igualmente."
+      },
+      "nextSlot": {
+        "button": "Siguiente franja",
+        "error": "No se encontró la siguiente franja de publicación"
       }
     },
     "sidebar": {
@@ -5130,6 +5135,35 @@
       "monthlyUsed": "{used} de {limit} publicaciones este mes.",
       "dailyHint": "Cada cuenta tiene un máximo diario por plataforma, contado en cualquier periodo de 24 horas.",
       "docsLink": "Ver los límites"
+    },
+    "postingSchedule": {
+      "menuItem": "Horario de publicación",
+      "title": "Horario de publicación: {account}",
+      "description": "Tus propios límites para esta cuenta, que se aplican como los de la plataforma, y las franjas semanales que rellena “Siguiente franja”.",
+      "maxPerDay": "Máx. publicaciones en 24 horas",
+      "minGap": "Minutos entre publicaciones",
+      "noLimit": "Sin límite",
+      "slots": "Franjas semanales",
+      "addSlot": "Añadir franja",
+      "noSlots": "Aún no hay franjas.",
+      "day": "Día",
+      "time": "Hora",
+      "removeSlot": "Quitar franja",
+      "timezone": "Zona horaria de las franjas",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saved": "Horario de publicación guardado",
+      "saveError": "No se pudo guardar el horario de publicación",
+      "loadError": "No se pudo cargar el horario de publicación",
+      "days": {
+        "1": "Lunes",
+        "2": "Martes",
+        "3": "Miércoles",
+        "4": "Jueves",
+        "5": "Viernes",
+        "6": "Sábado",
+        "7": "Domingo"
+      }
     }
   },
   "calendarPage": {
@@ -10224,7 +10258,10 @@
         "invalid_tag_outbound_links": "`400` — `tagOutboundLinks` no es `true` ni `false`.",
         "account_under_review": "`403` — la cuenta está en revisión y todavía no puede crear un espacio.",
         "workspace_limit": "`402` — se ha alcanzado el límite de espacios de trabajo del plan (Gratis tiene uno); los planes de pago tienen espacios ilimitados.",
-        "storage_limit_reached": "`402` — el archivo llevaría el almacenamiento de medios del propietario del espacio de trabajo, sumando todos sus espacios, por encima del límite de su plan. No se ha guardado nada, y lo ya guardado no cambia. Borra medios que ya no necesites o mejora el plan."
+        "storage_limit_reached": "`402` — el archivo llevaría el almacenamiento de medios del propietario del espacio de trabajo, sumando todos sus espacios, por encima del límite de su plan. No se ha guardado nada, y lo ya guardado no cambia. Borra medios que ya no necesites o mejora el plan.",
+        "invalid_posting_settings": "Se rechazó la configuración de publicación de la cuenta: un valor está fuera de rango (maxPostsPerDay por encima del máximo de la plataforma en el plan, un intervalo de más de 1440 minutos, una franja que no es {day 1-7, \"HH:MM\"}, una zona horaria desconocida). El mensaje indica cuál.",
+        "no_posting_slots": "`scheduledFor: \"next_slot\"` en una cuenta sin franjas de publicación. Define `posting.slots` con PATCH /api/v1/accounts/{id} o envía una hora concreta. No se programó nada.",
+        "no_free_slot": "`scheduledFor: \"next_slot\"`, pero todas las franjas están ocupadas o llenas según los límites de la cuenta en los próximos 30 días. Añade franjas o envía una hora concreta. No se programó nada."
       },
       "reasonsTitle": "Por qué se rechazó una cuenta",
       "reasonsBody": "El `reason` de una entrada `rejected` o `failed` en la respuesta de creación.",
@@ -10260,7 +10297,8 @@
         "linkedin_company_not_in_text": "La página de LinkedIn etiquetada no se menciona en el texto. Añade `@` y el nombre de la página donde debe ir el enlace.",
         "linkedin_company_invalid": "La etiqueta de empresa no es una URL de página de LinkedIn ni su nombre personalizado.",
         "linkedin_company_not_found": "LinkedIn no tiene ninguna página en esa dirección.",
-        "linkedin_company_lookup_failed": "No se ha podido consultar la página en LinkedIn ahora mismo, o hay que volver a conectar la cuenta."
+        "linkedin_company_lookup_failed": "No se ha podido consultar la página en LinkedIn ahora mismo, o hay que volver a conectar la cuenta.",
+        "account_limit_reached": "Se alcanza un límite que fijó el propietario de la cuenta (`posting.maxPostsPerDay` o `posting.minGapMinutes`) en torno a la hora pedida. `nextFreeAt` es la primera hora en la que cabe; el borrador se conserva."
       }
     },
     "toc": {

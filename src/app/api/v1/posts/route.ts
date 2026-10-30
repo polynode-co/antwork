@@ -107,6 +107,8 @@ async function resultRow(
     readiness,
     // Accepted, but held for a person to approve: not queued to publish yet.
     ...(p.pendingApproval ? { pendingApproval: true } : {}),
+    // Near-duplicates on the same account from the last 30 days: a hint, never a refusal.
+    ...(p.similarRecent ? { similarRecent: p.similarRecent } : {}),
     ...(id ? postResultLinks(workspaceId, id) : { editUrl: null, settingsUrl: null }),
   };
 }
@@ -406,6 +408,7 @@ async function handlePost(request: NextRequest) {
           createdVia: 'api',
           surface: 'api_create',
           resolved: resolvedTargetsFor(prepared),
+          checkSimilar: true,
         });
         for (const [i, p] of result.posts.entries()) {
           const draft = prepared[i];
@@ -511,6 +514,7 @@ async function handlePost(request: NextRequest) {
           createdVia: 'api',
           surface: 'api_create',
           resolved,
+          checkSimilar: true,
         })
       : null;
 

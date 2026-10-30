@@ -8,6 +8,7 @@ import { recentInstagramTags } from '@/lib/platforms/instagram/tag-lookup';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
 import { capTierFromUser, dailyCapForTier } from '@/lib/posts/daily-cap';
+import { parsePostingSettings } from '@/lib/posts/posting-settings';
 import { workspaceBlock } from '@/lib/workspaces/update-workspace';
 import { followerSummariesForAgent, workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import type { SocialAccount } from '@/types/database';
@@ -493,15 +494,19 @@ async function capTier(userId: string): Promise<'free' | 'paid'> {
 }
 
 async function dailyCapContext(account: Doc, tier: 'free' | 'paid'): Promise<Doc> {
+  // The owner's own rules (`posting`), so an agent reads the limit and the
+  // slots here instead of counting the account's posts itself.
+  const posting = parsePostingSettings(account.posting);
   const cap = await dailyCapForTier(
     {
       id: String(account.id),
       platform: String(account.platform ?? ''),
       ...(account.workspaceId ? { workspaceId: String(account.workspaceId) } : {}),
+      posting,
     },
     tier,
   );
-  return cap ? { dailyPostCap: cap } : {};
+  return { ...(cap ? { dailyPostCap: cap } : {}), ...(posting ? { posting } : {}) };
 }
 
 // ---------------------------------------------------------------------------

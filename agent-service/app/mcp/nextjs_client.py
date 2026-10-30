@@ -367,6 +367,18 @@ def check_media_storage(workspace_id: str, *, actor_id: str, size: int) -> None:
     _call(url, {"actorId": actor_id, "size": size}, timeout=10)
 
 
+def account_posting(workspace_id: str, *, actor_id: str, account_id: str, posting: Any) -> dict[str, Any]:
+    """One account's posting rules (`posting` on the account) through Next.js.
+
+    `updateAccountPosting` (`src/lib/posts/posting-settings-store.ts`), the
+    write the web and PATCH /api/v1/accounts/{id} share. Returns
+    ``{accountId, platform, posting}``; a refused value raises `InternalRefusal`
+    (`invalid_posting_settings`, `role_forbidden`, `account_not_found`).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/account-posting"
+    return _call(url, {"actorId": actor_id, "accountId": account_id, "posting": posting})
+
+
 def ingest_media(workspace_id: str, source_url: str, *, actor_id: str, reuse_only: bool = False) -> dict[str, Any]:
     """Fetch a public URL into the workspace's media library through Next.js.
 

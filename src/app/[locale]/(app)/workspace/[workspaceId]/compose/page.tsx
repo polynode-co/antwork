@@ -85,6 +85,8 @@ interface CreatePostResponse {
     status: 'queued' | 'rejected' | 'failed'
     /** Queued for approval (Agency): no task yet, so there is no outcome to watch. */
     pendingApproval?: true
+    /** Near-duplicates on the same account from the last 30 days (`findSimilarRecent`). */
+    similarRecent?: Array<{ postId: string; status: string; at: string | null; similarity: number }>
   }>
 }
 
@@ -1754,6 +1756,10 @@ export default function ComposePage() {
     isScheduled: boolean = false,
     result?: CreatePostResponse,
   ) => {
+    // The same hint MCP and the API give: this copy reads nearly like another
+    // recent post on the account. Informational; the post is already saved.
+    const similar = (result?.posts ?? []).flatMap((p) => p.similarRecent ?? [])
+    if (similar.length > 0) toast.warning(tToasts('similarRecent', { count: similar.length }))
     // Publishing and scheduling create fresh documents, so whatever was loaded
     // is now a leftover. For a campaign that is every one of its drafts, not
     // just the one `draftId` names — deleting only that one leaves the other

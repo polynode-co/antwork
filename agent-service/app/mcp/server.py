@@ -1721,7 +1721,7 @@ _DRAFT_ROW_KEYS = (
     "characterCount", "characterLimit", "charactersRemaining", "overLimit",
     "characterLimitWarning", "userTags", "platformMetadata", "prefilledSettings",
     "platformOptions", "mediaRequired", "settingsRequired", "pinterestBoardId",
-    "pinterestBoard", "platformMediaRules", "derivedTitle", "mentions", "tagChecks",
+    "pinterestBoard", "platformMediaRules", "derivedTitle", "mentions", "tagChecks", "similarRecent",
 )
 
 
@@ -1872,8 +1872,10 @@ async def create_post(
     they apply: `mediaRequired` (TikTok and YouTube need a video, Instagram
     and Pinterest an image or video), `derivedTitle` (YouTube takes the first
     100 characters unless `platform_options.title` is set), `settingsRequired`
-    (TikTok's audience is chosen by the user at `settingsUrl`) and
-    `pinterestBoard`.
+    (TikTok's audience is chosen by the user at `settingsUrl`),
+    `pinterestBoard`, and `similarRecent`: this account's posts from the last
+    30 days that read nearly the same, which the user hears about before it
+    goes out (no need to list posts to check for duplicates).
 
     Args:
         text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels; on Facebook, Pinterest and Discord it stays plain text; on LinkedIn it links only with `user_tags`.
@@ -2048,7 +2050,10 @@ def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any
 _CHAR_KEYS = ("characterCount", "characterLimit", "charactersRemaining", "overLimit", "characterLimitWarning")
 
 #: The notices the route reads off the saved post, passed through as they come.
-_UPDATE_NOTICE_KEYS = ("publishBlocker", "pinterestBoardCreated", "platformOptions", "derivedTitle", "mentions", "pinterestBoard")
+_UPDATE_NOTICE_KEYS = (
+    "publishBlocker", "pinterestBoardCreated", "platformOptions", "derivedTitle", "mentions", "pinterestBoard",
+    "similarRecent",
+)
 
 
 def _utc_iso(value: str) -> str:
@@ -2594,6 +2599,11 @@ async def _queue_schedule(
     )
 
 
+def _is_next_slot(value: str | None) -> bool:
+    """`scheduled_for="next_slot"`: the account's next free posting slot, resolved by Next."""
+    return isinstance(value, str) and value.strip().lower() == "next_slot"
+
+
 def _is_guard_refusal(entry: dict[str, Any]) -> bool:
     return entry.get("status") == "refused" and entry.get("error") in _GUARD_CODES
 
@@ -3049,10 +3059,11 @@ async def schedule_post(
     Every post first passes the same checks as publish_post. Several posts
     come back per post in `posts` with `scheduledCount`; one that cannot be
     scheduled is reported on its own and the rest still go (at most 10 per
-    call). Different times per post are separate calls.
+    call). Different times per post are separate calls, except `next_slot`,
+    which gives each post its account's next free posting slot in turn.
 
     Args:
-        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future and at most 30 days ahead.
+        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future and at most 30 days ahead; or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot`.
         post_ids: The posts to schedule.
         campaign_id: Every post of a campaign (from create_campaign) instead.
         post_id: One post; the same as `post_ids=[post_id]`.
@@ -3104,14 +3115,21 @@ async def schedule_post(
         held = _pending_approval_entry(post["id"], answer, post.get("platform"))
         if held:
             return held
-        return {
+        entry: dict[str, Any] = {
             "postId": post["id"],
             "platform": post.get("platform"),
             "status": "scheduled",
-            "scheduledFor": scheduled_for,
+            "scheduledFor": (answer or {}).get("scheduledFor") or scheduled_for,
         }
+        if isinstance(answer, dict) and answer.get("slot"):
+            entry["slot"] = answer["slot"]
+        return entry
 
-    scheduled_entries = list(await asyncio.gather(*[_one(p) for p in dispatchable]))
+    if _is_next_slot(scheduled_for):
+        # One at a time: each post takes the slot the previous one left free.
+        scheduled_entries = [await _one(p) for p in dispatchable]
+    else:
+        scheduled_entries = list(await asyncio.gather(*[_one(p) for p in dispatchable]))
     results.extend(_place_guard_refusals(results, early, scheduled_entries))
     scheduled = [r for r in results if r.get("status") == "scheduled"]
     held = [r for r in results if r.get("status") == "pending_approval"]
@@ -3140,7 +3158,7 @@ async def schedule_post(
 _CAMPAIGN_ROW_KEYS = (
     "postId", "accountId", "platform", "accountName", "status",
     "mediaRequired", "settingsRequired", "derivedTitle", "pinterestBoard",
-    "prefilledSettings", "accountHealthWarnings",
+    "prefilledSettings", "accountHealthWarnings", "similarRecent",
     "characterCount", "characterLimit", "overLimit",
     "editUrl", "mediaUrl", "settingsUrl", "publishUrl", "scheduleUrl",
 )
@@ -4377,12 +4395,13 @@ async def update_workspace_tool(
     timezone: str | None = None,
     preferred_times: list[str] | None = None,
     tag_outbound_links: bool | None = None,
+    account_posting: dict[str, dict[str, Any]] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Update the workspace's identity (name, website, logo) or its settings.
+    """Update the workspace's identity (name, website, logo), its settings, or its accounts' posting rules.
 
     Only the fields passed change. The result's `workspace` is the workspace
-    as saved, settings included.
+    as saved, settings included; `accountPosting` the accounts' rules as saved.
 
     Args:
         name: The workspace / brand name (60 characters max).
@@ -4393,8 +4412,16 @@ async def update_workspace_tool(
         tag_outbound_links: Append UTM parameters to links on the workspace's own
             website when a post publishes, so clicks stop reading as "direct"
             traffic. Needs `website` set; no other site's links are touched.
+        account_posting: Per account id, the user's own posting rules, only
+            when the user asks: {maxPostsPerDay, minGapMinutes, timezone, slots:
+            [{day: 1-7 (Monday=1), time: "HH:MM"}]}; null removes one. Enforced
+            like the platform caps (`account_limit_reached`); slots are what
+            schedule_post(scheduled_for="next_slot") fills.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
+    # `account_posting` rides here rather than on a new tool: every tool's
+    # description loads into every session, and an account's rules are a
+    # workspace setting in the user's eyes.
     # One tool where there were two (`update_workspace_identity`,
     # `update_workspace_settings`). Neither was needed from a chat, and both wrote the same
     # document through the same function, so two
@@ -4415,7 +4442,28 @@ async def update_workspace_tool(
         )
         if value is not None
     }
-    return await _update_workspace_via_next(wid, fields)
+    if not account_posting:
+        return await _update_workspace_via_next(wid, fields)
+    result = await _update_workspace_via_next(wid, fields) if fields else {"success": True}
+    if result.get("error"):
+        return result
+    saved: list[dict[str, Any]] = []
+    for account_id, posting in account_posting.items():
+        try:
+            answer = await asyncio.to_thread(
+                nextjs_client.account_posting, wid, actor_id=get_user_id(), account_id=account_id, posting=posting
+            )
+            saved.append(answer)
+        except nextjs_client.InternalRefusal as refusal:
+            # error-reporting: log-only — a refused setting (bad value, role, unknown account), relayed with its code.
+            saved.append({"accountId": account_id, **refusal.payload})
+        except Exception:
+            logger.exception("[MCP update_workspace] account posting write failed")
+            saved.append({"accountId": account_id, "error": "Failed to save the posting settings."})
+    result["accountPosting"] = saved
+    if any(a.get("error") for a in saved):
+        result["success"] = bool(fields) or any(not a.get("error") for a in saved)
+    return result
 
 
 # ---------------------------------------------------------------------------
