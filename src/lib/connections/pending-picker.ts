@@ -38,17 +38,45 @@ type HeldPicker = { platform: string; sessionId: string; heldAt: number }
 
 let held: HeldPicker | null = null
 
+/**
+ * Sessions a select already spent (the route deletes the document on success).
+ *
+ * A picker reopened on one of these can only answer "Session not found": on
+ * prd 2026-10-29 a YouTube connect succeeded (200 in 0.36s, the channel
+ * connected) and the picker came back on the same session, so the user's next
+ * three clicks were 404s and they connected YouTube a second time to be sure.
+ * Whatever reopens it, a stale `select`/`sessionId` pair in the router or a
+ * remount seeded from `held`, this is the one place every reopen goes through.
+ */
+const spent = new Set<string>()
+
 /** Record the picker the URL asked for, before the URL is stripped. */
 export function holdPendingPicker(platform: string, sessionId: string, now = Date.now()): void {
   // Server renders share module state across requests. Nothing calls this
   // outside an effect, but a leak here would hand one user's picker to another.
   if (typeof window === 'undefined') return
+  if (spent.has(sessionId)) return
   held = { platform, sessionId, heldAt: now }
+}
+
+/** The select used this session up; never open a picker on it again. */
+export function markPickerSessionSpent(sessionId: string): void {
+  if (typeof window === 'undefined') return
+  spent.add(sessionId)
+  if (held?.sessionId === sessionId) held = null
+}
+
+export function isPickerSessionSpent(sessionId: string): boolean {
+  return spent.has(sessionId)
 }
 
 /** The picker to restore on (re)mount, or null when there is none or it has expired. */
 export function readPendingPicker(now = Date.now()): { platform: string; sessionId: string } | null {
   if (typeof window === 'undefined' || held === null) return null
+  if (spent.has(held.sessionId)) {
+    held = null
+    return null
+  }
   if (now - held.heldAt > PICKER_SESSION_TTL_MS) {
     held = null
     return null

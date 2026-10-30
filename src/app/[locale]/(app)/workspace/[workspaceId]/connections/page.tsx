@@ -25,6 +25,7 @@ import { ConnectionsFlowStrip } from '@/components/connections/connections-flow-
 import { activation } from '@/lib/analytics'
 import {
   holdPendingPicker,
+  isPickerSessionSpent,
   readPendingPicker,
   releasePendingPicker,
 } from '@/lib/connections/pending-picker'
@@ -129,6 +130,11 @@ export default function ConnectionsPage() {
     if (!isPickerPlatform(selectParam) || !sessionIdParam) return
     // Mid-flow, the picker opens on the step instead (forwarded below).
     if (inFinishFlow) return
+    // Already connected from this session; reopening it can only 404.
+    if (isPickerSessionSpent(sessionIdParam)) {
+      clearPickerParams()
+      return
+    }
     holdPendingPicker(selectParam, sessionIdParam)
     // The round trip came back with an outcome, so it was not abandoned.
     // `SocialsTab` would otherwise find no `success`/`error` and say it was.

@@ -19,6 +19,7 @@ import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/c
 import { activation, trackFlowFailure } from '@/lib/analytics'
 import { FIELD_LABEL, GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
 import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
+import { markPickerSessionSpent } from '@/lib/connections/pending-picker'
 
 /**
  * Which accounts to connect, asked where the accounts live.
@@ -369,9 +370,13 @@ export function AccountPickerModal({
         // Not `(await response.json()).error`: a non-OK response is not
         // guaranteed to be JSON, and a bare `.json()` on an HTML error page put
         // `Unexpected token '<'` in front of the user instead of a reason.
+        // 404: the session document is gone, spent or expired; no retry on it
+        // can work, so it must not reopen either.
+        if (response.status === 404) markPickerSessionSpent(sessionId)
         throw await apiResponseError(response, t('errors.saveFailed'))
       }
 
+      markPickerSessionSpent(sessionId)
       onConnected(platform)
     } catch (error) {
       reportClientFailure(error, 'account_picker_modal.connect')
