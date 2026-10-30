@@ -23,8 +23,8 @@ import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL } from './mcp-install'
  */
 
 /** The Claude Code plugin marketplace, as `/docs/skills` publishes it. */
-export const ANTWORK_PLUGIN_MARKETPLACE = 'polynode-co/antwork-skills'
-export const ANTWORK_PLUGIN_ID = 'antwork-skills@antwork'
+export const ANTWORK_PLUGIN_MARKETPLACE = 'polynode-co/antwork'
+export const ANTWORK_PLUGIN_ID = 'antwork@antwork'
 
 /**
  * The same skills packaged as one claude.ai upload. A rolling release asset in
@@ -32,7 +32,7 @@ export const ANTWORK_PLUGIN_ID = 'antwork-skills@antwork'
  * workflow, so this URL never changes. GitHub counts its downloads.
  */
 export const ANTWORK_CLAUDE_AI_SKILL_URL =
-  'https://github.com/polynode-co/antwork-skills/releases/download/claude-ai-skill/antwork-claude-ai-skill.zip'
+  'https://github.com/polynode-co/antwork/releases/download/claude-ai-skill/antwork-claude-ai-skill.zip'
 
 /**
  * The read the prompt asks for as proof of life. It is free, writes nothing,

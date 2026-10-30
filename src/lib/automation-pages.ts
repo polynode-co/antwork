@@ -277,6 +277,18 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok-bot', platform: 'discord' },
   { client: 'grok-bot', platform: 'mastodon' },
   { client: 'grok-bot', platform: 'telegram' },
+  { client: 'claude-duet', platform: 'linkedin' },
+  { client: 'claude-duet', platform: 'x' },
+  { client: 'claude-duet', platform: 'instagram' },
+  { client: 'claude-duet', platform: 'threads' },
+  { client: 'claude-duet', platform: 'tiktok' },
+  { client: 'claude-duet', platform: 'youtube' },
+  { client: 'claude-duet', platform: 'facebook' },
+  { client: 'claude-duet', platform: 'pinterest' },
+  { client: 'claude-duet', platform: 'bluesky' },
+  { client: 'claude-duet', platform: 'discord' },
+  { client: 'claude-duet', platform: 'mastodon' },
+  { client: 'claude-duet', platform: 'telegram' },
   { client: 'n8n', platform: 'linkedin' },
   { client: 'n8n', platform: 'x' },
   { client: 'n8n', platform: 'instagram' },
@@ -1367,6 +1379,89 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
   },
+  // Claude Duet, Anthropic's proactive agent (research preview 2026-10-21:
+  // waitlist, US Pro and Max, web and iOS, Claude Opus 5.5). It carries over
+  // the memory, skills and connected apps of the Claude account and runs in
+  // Anthropic's cloud (MacRumors, Computerworld, Pulse2, 2026-10-21). So the
+  // setup is claude.ai's custom connector, and nothing here claims Duet does
+  // more with it than use it: Anthropic has published no Duet connector notes
+  // and we have not run it end to end in Duet.
+  'claude-duet': {
+    en: {
+      lede: 'Claude Duet uses the connectors on your Claude account, so you add Antwork once at claude.ai as a custom connector, approve it on Antwork\'s own page, and Duet can draft, schedule and publish your posts. There is no API key to generate, copy, or paste.',
+      prerequisite: 'Duet is a research preview for Claude Pro and Max in the US, with access from a waitlist.',
+      steps: [
+        {
+          title: 'Add Antwork to Claude',
+          body: `At claude.ai, open Customize, then Connectors, then Add, then Add custom connector. Name it Antwork and paste ${ANTWORK_MCP_URL}.`,
+        },
+        {
+          title: 'Sign in to Antwork',
+          body: 'Claude opens Antwork\'s consent page. Sign in and approve. Duet takes the connectors of the Claude account it runs on, so there is no second setup inside Duet.',
+        },
+        {
+          title: 'Give Duet the routine',
+          body: 'Ask Duet to check how yesterday\'s posts did and draft today\'s for your accounts. Drafts wait in Antwork until you approve publishing or scheduling them.',
+        },
+      ],
+      faq: [
+        {
+          question: 'What is Claude Duet?',
+          answer: 'Anthropic\'s proactive agent, launched on October 21, 2026. It briefs you each morning, keeps watching your connected apps during the day, and prepares next steps for you to approve. It runs on Claude Opus 5.5 in Anthropic\'s cloud.',
+        },
+        {
+          question: 'Do I set Antwork up inside Duet?',
+          answer: 'No. Duet carries over the connected apps of your Claude account, so the custom connector you add at claude.ai is the one it uses. The same connection also works in a normal Claude chat.',
+        },
+        {
+          question: 'Who can use Duet?',
+          answer: 'For now, Claude Pro and Max subscribers in the US who have come off the waitlist. Team and Enterprise plans are not part of the preview. Antwork itself works on every Claude plan, Free included.',
+        },
+        {
+          question: 'Will Duet post anything without asking me?',
+          answer: 'Drafting never publishes. Antwork\'s tools save drafts as drafts, scheduling or publishing is a separate step you ask for, and Duet asks for approval before acting for you.',
+        },
+      ],
+      seeAlso: { before: 'Just chatting with Claude, not running Duet? ', label: 'Claude', client: 'claude-desktop', after: ' uses the same connector.' },
+    },
+    es: {
+      lede: 'Claude Duet usa los conectores de tu cuenta de Claude, así que añades Antwork una vez en claude.ai como conector personalizado, lo apruebas en la propia página de Antwork y Duet puede redactar, programar y publicar tus publicaciones. No hay ninguna clave de API que generar, copiar ni pegar.',
+      prerequisite: 'Duet es una versión preliminar para Claude Pro y Max en Estados Unidos, con acceso por lista de espera.',
+      steps: [
+        {
+          title: 'Añade Antwork a Claude',
+          body: `En claude.ai, abre Customize, luego Connectors, luego Add y Add custom connector. Llámalo Antwork y pega ${ANTWORK_MCP_URL}.`,
+        },
+        {
+          title: 'Inicia sesión en Antwork',
+          body: 'Claude abre la página de consentimiento de Antwork. Inicia sesión y aprueba. Duet toma los conectores de la cuenta de Claude en la que funciona, así que no hay una segunda configuración dentro de Duet.',
+        },
+        {
+          title: 'Dale la rutina a Duet',
+          body: 'Pídele a Duet que revise cómo fueron las publicaciones de ayer y redacte las de hoy para tus cuentas. Los borradores esperan en Antwork hasta que apruebas publicarlos o programarlos.',
+        },
+      ],
+      faq: [
+        {
+          question: '¿Qué es Claude Duet?',
+          answer: 'El agente proactivo de Anthropic, lanzado el 21 de octubre de 2026. Te prepara un resumen cada mañana, vigila tus apps conectadas durante el día y prepara los siguientes pasos para que los apruebes. Funciona con Claude Opus 5.5 en la nube de Anthropic.',
+        },
+        {
+          question: '¿Configuro Antwork dentro de Duet?',
+          answer: 'No. Duet hereda las apps conectadas de tu cuenta de Claude, así que el conector personalizado que añades en claude.ai es el que usa. La misma conexión funciona también en un chat normal de Claude.',
+        },
+        {
+          question: '¿Quién puede usar Duet?',
+          answer: 'Por ahora, los suscriptores de Claude Pro y Max en Estados Unidos que han salido de la lista de espera. Los planes Team y Enterprise no forman parte de la versión preliminar. Antwork funciona en todos los planes de Claude, incluido el gratuito.',
+        },
+        {
+          question: '¿Publicará Duet algo sin preguntarme?',
+          answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, programar o publicar es un paso aparte que tú pides, y Duet pide tu aprobación antes de actuar por ti.',
+        },
+      ],
+      seeAlso: { before: '¿Solo chateas con Claude, sin Duet? ', label: 'Claude', client: 'claude-desktop', after: ' usa el mismo conector.' },
+    },
+  },
   // Grok Bot, xAI's cloud agent (beta 2026-08-11, with Cursor). Run end to end
   // by us on 2026-10-24: sent the server URL in chat, it checked its plugin
   // catalog ("Antwork isn't in the catalog"), offered "Add Antwork as a
@@ -1376,15 +1471,15 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
   // @bot tagging on X is unavailable in the EU, UK, Australia and EEA.
   'grok-bot': {
     en: {
-      lede: 'Grok Bot connects to Antwork as a custom connector: send it one URL, say yes when it offers to add Antwork, and approve the connection on Antwork\'s own page. There is no API key to generate, copy, or paste.',
+      lede: 'Antwork is in Grok Bot\'s connector catalog: ask it to connect Antwork, click Connect on the card it shows, and approve the connection on Antwork\'s own page. There is no URL to paste and no API key to generate.',
       steps: [
         {
-          title: 'Send Grok Bot the URL',
-          body: `In your Grok Bot chat, send "Connect Antwork: ${ANTWORK_MCP_URL}". It looks for Antwork in its plugin catalog first, then asks whether to add it as a connector. Say yes.`,
+          title: 'Ask Grok Bot to connect Antwork',
+          body: `In your Grok Bot chat, say "Connect Antwork". It finds Antwork in its catalog; if it offers several schedulers, pick Antwork. If it doesn't find it, send "Connect Antwork: ${ANTWORK_MCP_URL}" instead.`,
         },
         {
           title: 'Sign in to Antwork',
-          body: 'Grok Bot shows an Antwork card. Sign in on it and approve the connection. The consent screen says Grok Bot or Cursor, because Grok Bot connects through Cursor.',
+          body: 'Grok Bot shows a card named antwork-skills. Click Connect, sign in to Antwork and approve the connection. The consent screen says Grok Bot or Cursor, because Grok Bot connects through Cursor.',
         },
         {
           title: 'Ask for a post',
@@ -1394,7 +1489,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       faq: [
         {
           question: 'Does Grok Bot have connectors or plugins?',
-          answer: 'Both. Its Connect apps catalog lists plugins, and it also adds a custom connector when you give it a server URL. Antwork is not in the catalog yet, so you add it by URL.',
+          answer: 'Both. Its Connect apps catalog lists plugins, Antwork among them, and it also adds a custom connector when you give it a server URL.',
         },
         {
           question: 'Is Grok Bot the same as Grok?',
@@ -1411,15 +1506,15 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       ],
     },
     es: {
-      lede: 'Grok Bot se conecta a Antwork como conector personalizado: le envías una URL, dices que sí cuando ofrece añadir Antwork y apruebas la conexión en la propia página de Antwork. No hay ninguna clave de API que generar, copiar ni pegar.',
+      lede: 'Antwork está en el catálogo de conectores de Grok Bot: pídele que conecte Antwork, pulsa Connect en la tarjeta que te muestra y aprueba la conexión en la propia página de Antwork. No hay URL que pegar ni clave de API que generar.',
       steps: [
         {
-          title: 'Envía la URL a Grok Bot',
-          body: `En tu chat de Grok Bot, envía "Connect Antwork: ${ANTWORK_MCP_URL}". Primero busca Antwork en su catálogo de plugins y después te pregunta si lo añade como conector. Di que sí.`,
+          title: 'Pídele a Grok Bot que conecte Antwork',
+          body: `En tu chat de Grok Bot, di "Connect Antwork". Encuentra Antwork en su catálogo; si te ofrece varios programadores, elige Antwork. Si no lo encuentra, envía "Connect Antwork: ${ANTWORK_MCP_URL}".`,
         },
         {
           title: 'Inicia sesión en Antwork',
-          body: 'Grok Bot te muestra una tarjeta de Antwork. Inicia sesión en ella y aprueba la conexión. La pantalla de consentimiento dice Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor.',
+          body: 'Grok Bot te muestra una tarjeta llamada antwork-skills. Pulsa Connect, inicia sesión en Antwork y aprueba la conexión. La pantalla de consentimiento dice Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor.',
         },
         {
           title: 'Pídele una publicación',
@@ -1429,7 +1524,7 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
       faq: [
         {
           question: '¿Grok Bot tiene conectores o plugins?',
-          answer: 'Las dos cosas. Su catálogo Connect apps lista plugins, y además añade un conector personalizado cuando le das la URL de un servidor. Antwork aún no está en el catálogo, así que lo añades por URL.',
+          answer: 'Las dos cosas. Su catálogo Connect apps lista plugins, entre ellos Antwork, y además añade un conector personalizado cuando le das la URL de un servidor.',
         },
         {
           question: '¿Grok Bot es lo mismo que Grok?',
@@ -4545,7 +4640,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I connect LinkedIn to Claude Code?',
           answer:
-            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp in your terminal, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect LinkedIn: it returns a link to LinkedIn\'s own consent screen, and once you approve it Claude Code can post to your profile or Company Page. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork-skills and /plugin install antwork-skills@antwork, which connects the server and adds the posting skills in one step.',
+            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp in your terminal, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect LinkedIn: it returns a link to LinkedIn\'s own consent screen, and once you approve it Claude Code can post to your profile or Company Page. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork and /plugin install antwork@antwork, which connects the server and adds the posting skills in one step.',
         },
         {
           question: 'Can Claude Code write a LinkedIn post from my repository?',
@@ -4591,7 +4686,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo conecto LinkedIn a Claude Code?',
           answer:
-            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp en la terminal, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte LinkedIn: te devuelve un enlace a la propia pantalla de consentimiento de LinkedIn y, al aprobarla, Claude Code puede publicar en tu perfil o tu página de empresa. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork-skills y /plugin install antwork-skills@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
+            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp en la terminal, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte LinkedIn: te devuelve un enlace a la propia pantalla de consentimiento de LinkedIn y, al aprobarla, Claude Code puede publicar en tu perfil o tu página de empresa. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork y /plugin install antwork@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
         },
         {
           question: '¿Puede Claude Code escribir una publicación de LinkedIn a partir de mi repositorio?',
@@ -4635,7 +4730,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I connect Instagram to Claude Code?',
           answer:
-            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect Instagram: it returns a link to Instagram\'s own login screen, where you approve your Business or Creator account. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork-skills and /plugin install antwork-skills@antwork, which connects the server and adds the posting skills in one step.',
+            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect Instagram: it returns a link to Instagram\'s own login screen, where you approve your Business or Creator account. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork and /plugin install antwork@antwork, which connects the server and adds the posting skills in one step.',
         },
         {
           question: 'Can Claude Code post an image from my project folder?',
@@ -4678,7 +4773,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo conecto Instagram a Claude Code?',
           answer:
-            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte Instagram: te devuelve un enlace a la propia pantalla de inicio de sesión de Instagram, donde apruebas tu cuenta de Empresa o Creador. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork-skills y /plugin install antwork-skills@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
+            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte Instagram: te devuelve un enlace a la propia pantalla de inicio de sesión de Instagram, donde apruebas tu cuenta de Empresa o Creador. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork y /plugin install antwork@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
         },
         {
           question: '¿Puede Claude Code publicar una imagen de la carpeta de mi proyecto?',

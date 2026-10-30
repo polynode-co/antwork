@@ -1193,7 +1193,7 @@
             {
               "id": "post-stays-as-draft-after-i-asked-to-schedule-it",
               "title": "\"El post se queda como DRAFT después de pedir programarlo\"",
-              "body": "`create_post` solo crea un borrador. Tu asistente debe encadenar con `schedule_post(post_id, scheduled_for)` o `publish_post(post_id)`. El Antwork Poster Skill (github.com/polynode-co/antwork-skills) codifica este two-step para que Claude no lo salte."
+              "body": "`create_post` solo crea un borrador. Tu asistente debe encadenar con `schedule_post(post_id, scheduled_for)` o `publish_post(post_id)`. El Antwork Poster Skill (github.com/polynode-co/antwork) codifica este two-step para que Claude no lo salte."
             },
             {
               "id": "the-wrong-account-got-the-post-multiple-accounts",
@@ -5024,6 +5024,9 @@
       "swap": "Cambiarla por una de las mías",
       "later": "Ahora no",
       "laterHint": "{account} te espera en esta página durante 48 horas.",
+      "bodyMany": "Tus {allowance} cuentas gratis ya están conectadas. Las otras {count} costarían ${price} al mes cada una.",
+      "addMany": "Añadir las {count} por ${price}/mes cada una",
+      "laterHintMany": "Esperan en esta página durante 48 horas.",
       "swapTitle": "¿Qué cuenta debe sustituir {account}?",
       "swapHint": "La que elijas se desconecta. Sus publicaciones e historial siguen en Antwork y puedes volver a conectarla cuando quieras.",
       "inWorkspace": "en {workspace}",
@@ -8811,11 +8814,16 @@
         "step3": "Muse te responde con un enlace de inicio de sesión. Inicia sesión en Antwork y aprueba la conexión. No hay ninguna clave de API que copiar. Después pide a Muse que conecte tu LinkedIn.",
         "description": "La URL del servidor MCP que le das a Muse"
       },
+      "claudeDuet": {
+        "step1": "Pulsa Conectar y abriremos el diálogo Add custom connector de Claude con la URL MCP copiada en tu portapapeles. Duet usa los conectores de tu cuenta de Claude, así que esta es toda la configuración.",
+        "step2": "Escribe el nombre, pega la URL en MCP server URL y pulsa Continue. Deja Sign in now y Register automatically, y pulsa Add.",
+        "step3": "Antwork te pide iniciar sesión y aprobar la conexión. Después pídele a Duet que redacte las publicaciones de hoy; nada se publica hasta que lo apruebas."
+      },
       "grokBot": {
-        "step1": "Copia la URL del servidor MCP de abajo.",
-        "step2": "Envíala a tu Grok Bot: \"Connect Antwork: \" seguido de la URL. Busca Antwork en su catálogo y después te pide añadirlo como conector. Di que sí.",
-        "step3": "Inicia sesión en la tarjeta de Antwork que te muestra y aprueba la conexión. La pantalla de consentimiento nombra a Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor. Después pídele una publicación.",
-        "description": "La URL del servidor MCP que le das a Grok Bot"
+        "step1": "Pídele a tu Grok Bot: \"Connect Antwork.\" Antwork está en su catálogo de conectores, así que no hay nada que pegar. Si te pregunta qué programador quieres, elige Antwork.",
+        "step2": "Te muestra una tarjeta llamada antwork-skills. Pulsa Connect, inicia sesión en Antwork y aprueba. La pantalla de consentimiento nombra a Grok Bot o Cursor, porque Grok Bot se conecta a través de Cursor.",
+        "step3": "Después pídele una publicación. Si Grok Bot no encuentra Antwork, envíale \"Connect Antwork: \" seguido de la URL del servidor MCP de abajo.",
+        "description": "La URL del servidor MCP, si Grok Bot no encuentra Antwork en su catálogo"
       },
       "n8n": {
         "step1": "Copia la URL del servidor MCP de abajo.",

@@ -308,7 +308,7 @@ export const organizationStructuredData = (locale: string = 'en') => {
       siteConfig.links.twitter,
       // The public Claude Code plugin repo: a profile we own, unlike the
       // directory listings below.
-      "https://github.com/polynode-co/antwork-skills",
+      "https://github.com/polynode-co/antwork",
       ...listingProfiles(),
     ],
     // Named by `@id` rather than inlined, so the Person emitted on /about and

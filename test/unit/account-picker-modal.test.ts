@@ -101,7 +101,8 @@ describe('account picker modal', () => {
     // 402 carries a Stripe URL. That is the one navigation the modal makes, and
     // losing it would silently turn a purchase into a refusal.
     expect(MODAL).toContain('response.status === 402')
-    expect(MODAL).toContain('window.location.href = body.checkoutUrl')
+    expect(MODAL).toContain('body?.paywallUrl ?? body?.checkoutUrl')
+    expect(MODAL).toContain('window.location.href = next')
   })
 
   it('cannot be dismissed mid-save', () => {

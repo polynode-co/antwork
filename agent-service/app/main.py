@@ -232,7 +232,9 @@ _OAUTH_CLIENT_NAME_CACHE: dict[str, str] = {}
 _CLIENT_SURFACE_WRITTEN: dict[str, str] = {}
 
 
-async def _remember_client_surface(client_id: str, name: str | None) -> None:
+async def _remember_client_surface(
+    client_id: str, name: str | None, user_agent: str | None = None
+) -> None:
     """Persist the client's app for the web app, when it is known and changed.
 
     Awaited, like `set_client_info_name`: it runs once per pod per client, so
@@ -241,7 +243,7 @@ async def _remember_client_surface(client_id: str, name: str | None) -> None:
     if is_api_key_client(client_id):
         # No `oauth_clients` document to write to.
         return
-    surface = client_surface(name)
+    surface = client_surface(name, user_agent)
     if surface in ("unknown", "other") or _CLIENT_SURFACE_WRITTEN.get(client_id) == surface:
         return
     _CLIENT_SURFACE_WRITTEN[client_id] = surface
@@ -729,6 +731,11 @@ class MCPRoutingMiddleware:
             await response(scope, receive, send)
             return
 
+        # Only splits Grok Bot out of Cursor (`client_surface`); both say "Cursor".
+        request_user_agent = (
+            dict(scope.get("headers", [])).get(b"user-agent", b"").decode("latin-1") or None
+        )
+
         # Capture/refresh client name. `initialize` carries the canonical
         # name; cache it by OAuth client_id so subsequent `tools/call`
         # requests on the same client inherit it (the OAuth client maps 1:1
@@ -758,7 +765,9 @@ class MCPRoutingMiddleware:
             set_client_name(request_name or _handshake_client_name(client_id))
             # Web app only (which AI to open, which setup to offer). Never
             # read by a tool.
-            await _remember_client_surface(client_id, request_name or _CLIENT_NAME_CACHE.get(client_id))
+            await _remember_client_surface(
+                client_id, request_name or _CLIENT_NAME_CACHE.get(client_id), request_user_agent
+            )
 
         # Who is calling, for analytics. Resolved before the call because the
         # PostHog SDK captures `$mcp_tool_call` inside it; these are the
@@ -776,7 +785,7 @@ class MCPRoutingMiddleware:
             _handshake_client_name(client_id) if client_id and not request_name else None
         )
         analytics_name = request_name or handshake_name
-        surface = client_surface(analytics_name)
+        surface = client_surface(analytics_name, request_user_agent)
         fallback_surface = (
             None if analytics_name or not client_id else _last_known_surface(client_id)
         )

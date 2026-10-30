@@ -16,7 +16,7 @@ import {
   parkedAccountBillingFields,
   reconnectedAccountBillingFields,
 } from '@/lib/socials/account-billing';
-import { resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
+import { includedSlotsLeft, resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
 
 const adminDb = getAdminDb();
 
@@ -258,6 +258,11 @@ export async function POST(request: NextRequest) {
     });
     let reauthConsumed = false;
 
+    // Additions the allowance still covers go live now; only the rest are
+    // parked. Read once, before the loop, because the loop's own writes would
+    // move it.
+    let freeSlots = pendingPayment ? await includedSlotsLeft(userId) : 0;
+
     // Sync selected accounts
     for (const account of selectedAccounts) {
       const accountId = String(account.id); // Ensure ID is always a string
@@ -306,7 +311,11 @@ export async function POST(request: NextRequest) {
         // is what shipped a free account: the check counted a dormant document
         // as new and charged for it, the write treated the same document as a
         // reconnect and activated it.
-        const parking = pendingPayment && !paidAccountIds.has(stripLinkedInUrn(accountId));
+        let parking = pendingPayment && !paidAccountIds.has(stripLinkedInUrn(accountId));
+        if (parking && freeSlots > 0) {
+          freeSlots -= 1;
+          parking = false;
+        }
 
         if (existingDocId) {
           console.log(`[LinkedIn Select] Updating existing account: ${existingDocId} (${accountId})`);
@@ -371,7 +380,7 @@ export async function POST(request: NextRequest) {
 
     // than leaving accounts nobody will ever resolve.
 
-    if (pendingPayment) {
+    if (pendingPayment && pendingAccountIds.length > 0) {
 
       const billing = await resolveSelectionBilling({
 
@@ -384,6 +393,8 @@ export async function POST(request: NextRequest) {
         pendingAccountIds,
 
         trigger: 'account_select',
+
+        deferCheckout: true,
 
       });
 
@@ -415,6 +426,19 @@ export async function POST(request: NextRequest) {
 
       }
 
+      // No card on file: the picker sends the user to the connections page,
+      // where `PaywallDialog` offers pay, swap or later for what was parked.
+      if (billing.outcome === 'paywall') {
+        const params = new URLSearchParams({ paywall: pendingAccountIds[0], platform: 'linkedin' });
+        return NextResponse.json(
+          {
+            code: 'account_payment_required',
+            paywallUrl: `/workspace/${workspaceId}/connections?${params.toString()}`,
+            pending: pendingAccountIds.length,
+          },
+          { status: 402 }
+        );
+      }
       if (billing.outcome === 'checkout') {
         return NextResponse.json(
           {

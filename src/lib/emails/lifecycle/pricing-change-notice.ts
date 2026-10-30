@@ -12,7 +12,7 @@ const CAMPAIGN = 'pricing-change-notice'
  * `scripts/migrate-to-plans.js --trial-days=30 --founding-offer --apply` runs.
  * CONFIRM BEFORE SENDING: it must match the `foundingOfferEndsAt` the run wrote.
  */
-const OFFER_ENDS = { en: 'December 2', es: '2 de diciembre' } as const
+const OFFER_ENDS = { en: 'November 29', es: '29 de noviembre' } as const
 const NOTICE_DAYS = 30
 
 const F = PLANS.free
