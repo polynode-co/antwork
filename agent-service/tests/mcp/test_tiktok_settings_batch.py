@@ -31,3 +31,16 @@ def test_two_tiktok_posts_need_keyed_settings_and_name_them():
 
 def test_no_settings_is_empty():
     assert _tiktok_settings_by_post(None, ["p1", "p2"], ["p1"]) == {}
+
+
+USE_LAST = {"useLast": True, "userConsented": True}
+
+
+def test_use_last_passes_through_for_one_post_and_keyed():
+    assert _tiktok_settings_by_post(USE_LAST, ["p1"]) == {"byPost": {"p1": USE_LAST}}
+    assert _tiktok_settings_by_post({"tt1": USE_LAST}, ["tt1", "tt2"], ["tt1", "tt2"]) == {"byPost": {"tt1": USE_LAST}}
+
+
+def test_flat_use_last_covers_every_tiktok_post_in_the_batch():
+    out = _tiktok_settings_by_post(USE_LAST, ["tt1", "ig1", "tt2"], ["tt1", "tt2"])
+    assert out == {"byPost": {"tt1": USE_LAST, "tt2": USE_LAST}}

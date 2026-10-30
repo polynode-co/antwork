@@ -224,6 +224,11 @@ export const schemas: { [name: string]: JsonSchema } = {
         },
       },
       preview: { type: 'object', properties: { text: { type: 'string' }, mediaUrls: { type: 'array', items: { type: 'string' } } } },
+      lastUsed: {
+        type: 'object',
+        description: 'The account\'s last answers that still apply, when it has some: ask the user once, then send `{useLast: true, userConsented: true}`.',
+        properties: { settings: { type: 'object' }, summary: { type: 'string' } },
+      },
       nextStep: { type: 'string' },
     },
   },
@@ -322,10 +327,27 @@ export const schemas: { [name: string]: JsonSchema } = {
     },
   },
   TikTokSettings: {
+    oneOf: [{ $ref: 'TikTokAnswers' }, { $ref: 'TikTokUseLast' }],
+    description:
+      'The user\'s choices for one TikTok post: each answer, or `useLast` once they said yes to the `lastUsed` settings offered.',
+  },
+  TikTokUseLast: {
+    type: 'object',
+    description:
+      'The account\'s last answers (`tiktokChoices.lastUsed`), re-checked against the creator\'s live options. ' +
+      'Send only after the user said yes to them for this post; nothing stored applies without it.',
+    required: ['useLast', 'userConsented'],
+    additionalProperties: false,
+    properties: {
+      useLast: { const: true },
+      userConsented: { const: true, description: 'The user agreed to their usual settings and the declaration for this post.' },
+    },
+  },
+  TikTokAnswers: {
     type: 'object',
     description:
       'The user\'s own choices for one TikTok post, asked from the `tiktokChoices` of a `tiktok_choices_needed` refusal. ' +
-      'Checked against the creator\'s live options; never chosen for the user or reused from another post.',
+      'Checked against the creator\'s live options; never chosen for the user.',
     required: ['privacyLevel', 'allowComment', 'commercialContent', 'userConsented'],
     properties: {
       privacyLevel: { type: 'string', description: 'One of `tiktokChoices.privacyLevel.options`. No default.' },

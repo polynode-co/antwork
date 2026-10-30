@@ -5982,6 +5982,59 @@
           }
         }
       },
+      "TikTokAnswers": {
+        "type": "object",
+        "description": "The user's own choices for one TikTok post, asked from the `tiktokChoices` of a `tiktok_choices_needed` refusal. Checked against the creator's live options; never chosen for the user.",
+        "required": [
+          "privacyLevel",
+          "allowComment",
+          "commercialContent",
+          "userConsented"
+        ],
+        "properties": {
+          "privacyLevel": {
+            "type": "string",
+            "description": "One of `tiktokChoices.privacyLevel.options`. No default."
+          },
+          "allowComment": {
+            "type": "boolean"
+          },
+          "allowDuet": {
+            "type": "boolean",
+            "description": "Required for a video."
+          },
+          "allowStitch": {
+            "type": "boolean",
+            "description": "Required for a video."
+          },
+          "commercialContent": {
+            "type": "object",
+            "required": [
+              "enabled"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "yourBrand": {
+                "type": "boolean",
+                "description": "Labelled \"Promotional content\"."
+              },
+              "brandedContent": {
+                "type": "boolean",
+                "description": "Labelled \"Paid partnership\". Not with `SELF_ONLY`."
+              }
+            }
+          },
+          "aiGenerated": {
+            "type": "boolean"
+          },
+          "userConsented": {
+            "const": true,
+            "description": "The user agreed to the declaration in `tiktokChoices.declaration`."
+          }
+        }
+      },
       "TikTokChoices": {
         "type": "object",
         "description": "With `tiktok_choices_needed`: what to put in front of the user before a TikTok post goes. Build the UI from it; never pick for the user.",
@@ -6103,61 +6156,49 @@
               }
             }
           },
+          "lastUsed": {
+            "type": "object",
+            "description": "The account's last answers that still apply, when it has some: ask the user once, then send `{useLast: true, userConsented: true}`.",
+            "properties": {
+              "settings": {
+                "type": "object"
+              },
+              "summary": {
+                "type": "string"
+              }
+            }
+          },
           "nextStep": {
             "type": "string"
           }
         }
       },
       "TikTokSettings": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TikTokAnswers"
+          },
+          {
+            "$ref": "#/components/schemas/TikTokUseLast"
+          }
+        ],
+        "description": "The user's choices for one TikTok post: each answer, or `useLast` once they said yes to the `lastUsed` settings offered."
+      },
+      "TikTokUseLast": {
         "type": "object",
-        "description": "The user's own choices for one TikTok post, asked from the `tiktokChoices` of a `tiktok_choices_needed` refusal. Checked against the creator's live options; never chosen for the user or reused from another post.",
+        "description": "The account's last answers (`tiktokChoices.lastUsed`), re-checked against the creator's live options. Send only after the user said yes to them for this post; nothing stored applies without it.",
         "required": [
-          "privacyLevel",
-          "allowComment",
-          "commercialContent",
+          "useLast",
           "userConsented"
         ],
+        "additionalProperties": false,
         "properties": {
-          "privacyLevel": {
-            "type": "string",
-            "description": "One of `tiktokChoices.privacyLevel.options`. No default."
-          },
-          "allowComment": {
-            "type": "boolean"
-          },
-          "allowDuet": {
-            "type": "boolean",
-            "description": "Required for a video."
-          },
-          "allowStitch": {
-            "type": "boolean",
-            "description": "Required for a video."
-          },
-          "commercialContent": {
-            "type": "object",
-            "required": [
-              "enabled"
-            ],
-            "properties": {
-              "enabled": {
-                "type": "boolean"
-              },
-              "yourBrand": {
-                "type": "boolean",
-                "description": "Labelled \"Promotional content\"."
-              },
-              "brandedContent": {
-                "type": "boolean",
-                "description": "Labelled \"Paid partnership\". Not with `SELF_ONLY`."
-              }
-            }
-          },
-          "aiGenerated": {
-            "type": "boolean"
+          "useLast": {
+            "const": true
           },
           "userConsented": {
             "const": true,
-            "description": "The user agreed to the declaration in `tiktokChoices.declaration`."
+            "description": "The user agreed to their usual settings and the declaration for this post."
           }
         }
       },

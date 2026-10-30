@@ -16,6 +16,7 @@ import {
   TIKTOK_PRIVACY_LABELS,
   type TikTokPostConfig,
 } from './creator-info';
+import { rememberTikTokSettings } from './last-settings';
 import { tiktokConfigProblems } from './post-settings';
 
 const adminDb = getAdminDb();
@@ -352,6 +353,9 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
   }
 
   console.log('TikTok upload initialized:', { uploadUrl, publishId });
+  // TikTok took the post with these answers: the next post on this account
+  // offers them in one tap (the composer's own posts included).
+  await rememberTikTokSettings(account.id, accountMetadata);
 
   // Step 2: Upload the video, one PUT per chunk, in order. Each carries
   // Content-Range: bytes {FIRST_BYTE}-{LAST_BYTE}/{TOTAL_BYTE_LENGTH}.

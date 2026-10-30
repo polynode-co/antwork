@@ -838,14 +838,18 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'tiktok_settings',
     group: 'platforms',
     label: 'TikTok post settings (privacy level, interactions, disclosure)',
-    web: ok('src/components/workspace/compose/use-tiktok-creator-info.ts', COMPOSE_SIDEBAR),
+    web: okNote(
+      'The panel offers "Use my last settings" when the account has answers that still apply (`lastSettings` from creator-info); a press fills them, nothing is preselected. One-tap reuse, decided by Iker 2026-10-30.',
+      'src/components/workspace/compose/use-tiktok-creator-info.ts',
+      COMPOSE_SIDEBAR,
+    ),
     mcp: okNote(
-      "Chosen by the user for each post, in the chat: publish_post / schedule_post return `tiktok_choices_needed` (creator nickname, privacy options with no default, interactions off with creator-disabled ones marked, disclosure, max duration, the declaration with TikTok's links), and the model sends the user's answers as `tiktok_settings` with `userConsented: true`. Checked against live creator info by src/lib/platforms/tiktok/post-settings.ts and stored on that post only. Not at draft time (create_post / update_post refuse with `tiktok_settings_need_the_creator`).",
+      "Chosen by the user for each post, in the chat: publish_post / schedule_post return `tiktok_choices_needed` (creator nickname, privacy options with no default, interactions off with creator-disabled ones marked, disclosure, max duration, the declaration with TikTok's links), and the model sends the user's answers as `tiktok_settings` with `userConsented: true`. Checked against live creator info by src/lib/platforms/tiktok/post-settings.ts and stored on that post. The account's last answers (`tiktokLastSettings`) come back as `lastUsed`: one yes to 'your usual settings?' sends `tiktok_settings: {useLast: true, userConsented: true}`, never applied without it (one-tap reuse, decided by Iker 2026-10-30). Not at draft time (create_post / update_post refuse with `tiktok_settings_need_the_creator`).",
       'publish_post',
       'schedule_post',
     ),
     api: okNote(
-      "The same per-post choice: `tiktokSettings` on /publish and /schedule (keyed by post id on the campaign endpoints), or a non-draft `posts[]` entry's `options`. Without them, `tiktok_choices_needed` carries `tiktokChoices` for the caller's own UI. Never shared across accounts (`options.tiktok` on the `accounts` form stays refused). Decided by Iker, 2026-10-23.",
+      "The same per-post choice: `tiktokSettings` on /publish and /schedule (keyed by post id on the campaign endpoints), or a non-draft `posts[]` entry's `options`. Without them, `tiktok_choices_needed` carries `tiktokChoices` (with `lastUsed` when the account has answers that still apply) for the caller's own UI; `{useLast: true, userConsented: true}` applies those after the user's yes. Never shared across accounts (`options.tiktok` on the `accounts` form stays refused). Decided by Iker, 2026-10-23; one-tap reuse 2026-10-30.",
       'POST /api/v1/posts/[postId]/publish',
       'POST /api/v1/posts/[postId]/schedule',
       'POST /api/v1/campaigns/[campaignId]/publish',

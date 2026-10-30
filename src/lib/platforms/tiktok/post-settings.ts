@@ -337,9 +337,18 @@ export function tiktokChoices(
     videoDurationSec = null,
     preview,
     caller,
-  }: TikTokCheckOptions & { preview: TikTokPreview; caller: 'mcp' | 'api' }
+    lastUsed = null,
+  }: TikTokCheckOptions & { preview: TikTokPreview; caller: 'mcp' | 'api'; lastUsed?: TikTokPostConfig | null }
 ): Json {
   const param = caller === 'mcp' ? 'tiktok_settings' : 'tiktokSettings';
+  const reuse = lastUsed
+    ? {
+        lastUsed: {
+          settings: tiktokConfigToInput(lastUsed, { mediaKind }),
+          summary: tiktokLastUsedSummary(lastUsed, { mediaKind }),
+        },
+      }
+    : {};
   return {
     creator: { nickname: creator.nickname, avatarUrl: creator.avatarUrl },
     privacyLevel: {
@@ -371,11 +380,78 @@ export function tiktokChoices(
       requiresConsent: true,
     },
     preview,
+    ...reuse,
     nextStep:
+      (lastUsed
+        ? `This account has last-used settings (lastUsed.summary). Show the user this post (preview) and the creator nickname ` +
+          `and ask ONE question: post with their usual TikTok settings (${tiktokLastUsedSummary(lastUsed, { mediaKind })}), ` +
+          `with the declaration and its links? On yes, call again with ${param}={"useLast": true, "userConsented": true}. ` +
+          `On no, ask each choice as below. `
+        : '') +
       `Show the user this post (preview) and the creator nickname, then ask each choice: who can see it (no default), ` +
       `each interaction (off unless they turn it on), and the commercial content disclosure (off unless they turn it on). ` +
       `Show the declaration with its links and get their agreement. Call again with ${param}=` +
       `{privacyLevel, allowComment${mediaKind === 'photo' ? '' : ', allowDuet, allowStitch'}, commercialContent: {enabled, yourBrand, brandedContent}, userConsented: true} ` +
-      `only after they answer. Never pick for them, and never reuse answers from another post.`,
+      `only after they answer. Never pick for them, and never apply earlier answers without the user's yes for this post.`,
   };
+}
+
+/**
+ * The account's last answers (`social_accounts.tiktokLastSettings`), as they
+ * can apply to this post: interactions the creator turned off, or that a photo
+ * post lacks, come back off. Null when nothing is stored or the stored answers
+ * no longer hold (a privacy level TikTok stopped offering, branded content
+ * posted as "Only me"): the user is then asked each choice again.
+ *
+ * Reuse is one-tap, never silent (2026-10-30, Iker): a chat asks "post with
+ * your usual settings?", the composer fills them on a button press. Nothing
+ * here is applied without that yes.
+ */
+export function tiktokLastUsed(
+  stored: unknown,
+  creator: TikTokCreatorLimits | null,
+  { mediaKind = 'video' }: TikTokCheckOptions = {}
+): TikTokPostConfig | null {
+  if (!isObject(stored) || typeof stored.privacyLevel !== 'string' || !stored.privacyLevel) return null;
+  const offered = interactionsFor(mediaKind);
+  const config: TikTokPostConfig = {
+    privacyLevel: stored.privacyLevel,
+    allowComments: false,
+    allowDuet: false,
+    allowStitch: false,
+    brandedContent: stored.brandedContent === true,
+    brandOrganic: stored.brandOrganic === true,
+    aiGenerated: stored.aiGenerated === true,
+  };
+  for (const item of offered) {
+    config[item.stored] = stored[item.stored] === true && !(creator && creator[item.disabled]);
+  }
+  // Video length is the post's, not the answers': it is checked when they apply.
+  return tiktokConfigProblems(config, creator).length ? null : config;
+}
+
+/** A stored config in the chat/API shape `parseTikTokSettings` takes. */
+export function tiktokConfigToInput(config: TikTokPostConfig, { mediaKind = 'video' }: TikTokCheckOptions = {}): Json {
+  const brand = config.brandOrganic === true;
+  const branded = config.brandedContent === true;
+  return {
+    privacyLevel: config.privacyLevel,
+    allowComment: config.allowComments === true,
+    ...(mediaKind === 'photo' ? {} : { allowDuet: config.allowDuet === true, allowStitch: config.allowStitch === true }),
+    commercialContent: { enabled: brand || branded, yourBrand: brand, brandedContent: branded },
+    aiGenerated: config.aiGenerated === true,
+  };
+}
+
+/** The last answers in one line, for the single question a chat asks. */
+export function tiktokLastUsedSummary(config: TikTokPostConfig, { mediaKind = 'video' }: TikTokCheckOptions = {}): string {
+  const onOff = (v: boolean | undefined) => (v ? 'on' : 'off');
+  const parts = [label(config.privacyLevel ?? ''), `comments ${onOff(config.allowComments)}`];
+  if (mediaKind !== 'photo') parts.push(`duet ${onOff(config.allowDuet)}`, `stitch ${onOff(config.allowStitch)}`);
+  const disclosures = [config.brandOrganic && TIKTOK_DISCLOSURES.yourBrand.label, config.brandedContent && TIKTOK_DISCLOSURES.brandedContent.label]
+    .filter(Boolean)
+    .join(' + ');
+  parts.push(disclosures ? `disclosure: ${disclosures}` : 'no commercial disclosure');
+  if (config.aiGenerated) parts.push('labeled AI-generated');
+  return parts.join(', ');
 }

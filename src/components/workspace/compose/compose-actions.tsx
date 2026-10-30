@@ -1247,6 +1247,18 @@ export function ComposeActions({
                       </div>
                     )}
 
+                    {/* One tap, never preselected (2026-10-30): the account's last
+                        answers that still apply fill every choice on a press. */}
+                    {creatorInfo?.lastSettings && !isReadOnly && onTiktokConfigChange && (
+                      <button
+                        type="button"
+                        className="self-start font-sans text-[13px] font-medium text-ink underline underline-offset-2"
+                        onClick={() => onTiktokConfigChange(account.id, creatorInfo.lastSettings!)}
+                      >
+                        {t('tiktokUseLastSettings')}
+                      </button>
+                    )}
+
                     <PlatformOptionField label={t('whoCanSeeThis')} hint={privacyHint}>
                       <Select
                         value={privacyLevel || ''}

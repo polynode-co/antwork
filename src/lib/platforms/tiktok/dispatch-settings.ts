@@ -4,7 +4,8 @@ import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { detectMediaTypeFromUrl } from '@/lib/media/media-types';
 import { loadTikTokCreatorInfo } from './creator-info-server';
 import { TikTokCreatorInfoError, type TikTokCreatorInfo } from './creator-info';
-import { parseTikTokSettings, tiktokChoices } from './post-settings';
+import { TIKTOK_LAST_SETTINGS_FIELD, rememberTikTokSettings } from './last-settings';
+import { parseTikTokSettings, tiktokChoices, tiktokConfigToInput, tiktokLastUsed } from './post-settings';
 
 /**
  * A TikTok post sent from a chat (MCP `publish_post` / `schedule_post`) or the
@@ -17,6 +18,11 @@ import { parseTikTokSettings, tiktokChoices } from './post-settings';
  *   offered or without `userConsented: true` is refused with the same code,
  *   its `problems` and the choices again. Valid ones replace whatever the post
  *   held for TikTok and are written to this post only.
+ * - `{useLast: true, userConsented: true}`: the account's last answers
+ *   (`tiktokLastSettings`), offered in the refusal as `lastUsed`, applied once
+ *   the user said yes to them for this post. One tap, never silent: without
+ *   both keys nothing stored is used. Nothing usable stored: the refusal.
+ * - Valid answers are remembered on the account for the next post's offer.
  * - None given, but the owner already chose them in the composer: the post
  *   goes as before; the publisher re-checks them against creator info.
  * - TikTok will not let the creator post now: `tiktok_creator_unavailable`.
@@ -127,25 +133,52 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
 
   const { text, mediaUrls } = postContent(post);
   const videoDurationSec = await longestVideo(workspaceId, mediaUrls);
-  const choices = tiktokChoices(creator, { mediaKind: 'video', videoDurationSec, preview: { text, mediaUrls }, caller });
+  const lastUsed = tiktokLastUsed(accountData[TIKTOK_LAST_SETTINGS_FIELD], creator, { mediaKind: 'video' });
+  const choices = tiktokChoices(creator, { mediaKind: 'video', videoDurationSec, preview: { text, mediaUrls }, caller, lastUsed });
   const nickname = creator.nickname ? ` as ${creator.nickname}` : '';
+  const askAgain = `Calling again without \`${param}\` returns this same answer; stop and ask the user.`;
 
   if (!hasSettings) {
     return {
       ok: false,
       refusal: {
         error: 'tiktok_choices_needed',
-        message:
-          `TikTok needs the account owner's own choices for this post (posting${nickname}). ` +
-          `Ask the user each one in \`tiktokChoices\` and call again with \`${param}\`. Never choose for them. ` +
-          `Calling again without \`${param}\` returns this same answer; stop and ask the user.`,
+        message: lastUsed
+          ? `TikTok needs the account owner's yes for this post (posting${nickname}). Ask ONE question: post with their usual ` +
+            `TikTok settings (${(choices.lastUsed as { summary: string }).summary})? On yes, call again with ` +
+            `\`${param}: {"useLast": true, "userConsented": true}\`; on no, ask each choice in \`tiktokChoices\`. ${askAgain}`
+          : `TikTok needs the account owner's own choices for this post (posting${nickname}). ` +
+            `Ask the user each one in \`tiktokChoices\` and call again with \`${param}\`. Never choose for them. ${askAgain}`,
         ...base,
         tiktokChoices: choices,
       },
     };
   }
 
-  const parsed = parseTikTokSettings(settings, creator, { mediaKind: 'video', videoDurationSec });
+  let answers: unknown = settings;
+  if (isObject(settings) && settings.useLast === true) {
+    const extra = Object.keys(settings).filter((k) => k !== 'useLast' && k !== 'userConsented');
+    if (settings.userConsented !== true || extra.length || !lastUsed) {
+      const why = extra.length
+        ? `\`useLast\` goes alone with \`userConsented: true\`; to change a choice, send every choice instead (${extra.join(', ')}).`
+        : settings.userConsented !== true
+          ? 'Send `userConsented: true` with `useLast` only once the user said yes to their usual settings for this post.'
+          : 'This account has no last settings that still apply. Ask the user each choice.';
+      return {
+        ok: false,
+        refusal: {
+          error: 'tiktok_choices_needed',
+          message: `${why} Nothing was posted.`,
+          ...base,
+          problems: [{ field: 'useLast', code: settings.userConsented !== true ? 'consent_required' : 'invalid_shape', message: why }],
+          tiktokChoices: choices,
+        },
+      };
+    }
+    answers = { ...tiktokConfigToInput(lastUsed, { mediaKind: 'video' }), userConsented: true };
+  }
+
+  const parsed = parseTikTokSettings(answers, creator, { mediaKind: 'video', videoDurationSec });
   if (!parsed.ok) {
     return {
       ok: false,
@@ -162,9 +195,10 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
     };
   }
 
-  // This post only, and only its TikTok entry: nothing carries to another post.
+  // This post's TikTok entry, and the account's offer for the next post.
   const metadata = isObject(post.platformMetadata) ? { ...post.platformMetadata } : {};
   metadata[accountId] = parsed.config;
+  await rememberTikTokSettings(accountId, parsed.config);
   return { ok: true, post: { ...post, platformMetadata: metadata }, platformMetadata: metadata };
 }
 

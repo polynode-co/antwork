@@ -724,12 +724,11 @@ mcp = MCPServer(
         "on X need a paid plan (the profile bio is the usual home for one).\n"
         "- TikTok settings are the user's, per post, never yours: publish_post "
         "or schedule_post on a TikTok post answers `tiktok_choices_needed`. "
-        "Show the post and the creator nickname, ask each choice in "
-        "`tiktokChoices` (audience, no default; interactions and disclosure "
-        "off unless the user turns them on), show the declaration with its "
-        "links, then call again with `tiktok_settings` once they answer, "
-        "`userConsented: true` only after they agree. Never reuse answers "
-        "from another post.\n"
+        "Show the post and creator, ask each choice in `tiktokChoices` (no "
+        "defaults) with the declaration, then call again with "
+        "`tiktok_settings`, `userConsented: true` once they agree. With "
+        "`lastUsed`, ask once: their usual settings (`lastUsed.summary`)? A yes "
+        "is `{\"useLast\": true, \"userConsented\": true}`.\n"
         "- A Pinterest pin goes to a board: `pinterest_board_id`, from the "
         "account's `boards` in get_post_context.\n\n"
         "Links: every post result carries `editUrl` (the draft in the "
@@ -2599,6 +2598,9 @@ def _tiktok_settings_by_post(
         return {"byPost": tiktok_settings}
     if len(post_ids) == 1:
         return {"byPost": {post_ids[0]: tiktok_settings}}
+    # One yes to "your usual settings?" covers every TikTok post in the call.
+    if tiktok_ids and tiktok_settings.get("useLast") is True:
+        return {"byPost": {pid: dict(tiktok_settings) for pid in tiktok_ids}}
     if tiktok_ids is not None and len(tiktok_ids) == 1:
         return {"byPost": {tiktok_ids[0]: tiktok_settings}}
     named = (
@@ -2879,8 +2881,11 @@ async def publish_post(
         tiktok_settings: A TikTok post's settings, as the user answered the
             `tiktokChoices` a first call returned: {privacyLevel, allowComment,
             allowDuet, allowStitch, commercialContent: {enabled, yourBrand,
-            brandedContent}, userConsented: true}. Keyed by post id for
-            several posts. Only the user's own answers for this post.
+            brandedContent}, userConsented: true}, or {useLast: true,
+            userConsented: true} once the user said yes to the `lastUsed`
+            settings offered. Keyed by post id for several posts; a flat
+            useLast applies to every TikTok post in the call. Only the user's
+            own answers for this post.
     """
     ids = _dispatch_ids(post_ids, post_id)
     if len(ids) == 1 and not campaign_id:
