@@ -2628,12 +2628,12 @@
         "status": 200,
         "body": {
           "result": {
-            "error": "No active x account 'ig-1' in this workspace."
+            "error": "No active x account 'ig-1' in this workspace. Call list_social_accounts to find the right account ID."
           }
         }
       },
       "expected": {
-        "error": "No active x account 'ig-1' in this workspace."
+        "error": "No active x account 'ig-1' in this workspace. Call list_social_accounts to find the right account ID."
       }
     },
     {
@@ -2650,12 +2650,12 @@
         "status": 200,
         "body": {
           "result": {
-            "error": "No active account 'fb-off' in this workspace."
+            "error": "No active account 'fb-off' in this workspace. Call list_social_accounts to find the right account ID."
           }
         }
       },
       "expected": {
-        "error": "No active account 'fb-off' in this workspace."
+        "error": "No active account 'fb-off' in this workspace. Call list_social_accounts to find the right account ID."
       }
     },
     {
@@ -2672,12 +2672,12 @@
         "status": 200,
         "body": {
           "result": {
-            "error": "No active account 'ghost' in this workspace."
+            "error": "No active account 'ghost' in this workspace. Call list_social_accounts to find the right account ID."
           }
         }
       },
       "expected": {
-        "error": "No active account 'ghost' in this workspace."
+        "error": "No active account 'ghost' in this workspace. Call list_social_accounts to find the right account ID."
       }
     },
     {
