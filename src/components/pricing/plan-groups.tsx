@@ -62,7 +62,7 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
     plan === 'free'
       ? t('free.noCard')
       : discounted
-        ? t('firstYear', { first: price.firstYear ?? '', total: price.yearTotal })
+        ? t('firstYear', { saved: price.saved ?? '' })
         : interval === 'year'
           ? t('billedYearly', { total: price.yearTotal })
           : t('orYearly', { total: price.yearTotal });

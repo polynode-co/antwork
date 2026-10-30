@@ -8940,7 +8940,7 @@
         },
         "billedYearly": "Billed ${total} a year",
         "orYearly": "Or ${total} a year",
-        "firstYear": "${first} your first year, then ${total}",
+        "firstYear": "You save ${saved} the first year",
         "free": {
           "name": "Free",
           "tagline": "For posting a few times a week",

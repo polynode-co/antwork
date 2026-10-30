@@ -411,7 +411,7 @@ describe('pricing copy ships in both locales', () => {
     expect(page.plans.scale.features.accounts).toContain('{scale}')
     expect(page.plans.agency.features.accounts).toContain('{agency}')
     expect(page.plans.billedYearly).toContain('{total}')
-    expect((page.plans as Record<string, unknown>).firstYear).toContain('{first}')
+    expect((page.plans as Record<string, unknown>).firstYear).toContain('{saved}')
     expect(page.faq.q11.a).toContain('{agencyPrice}')
     expect(page.faq.q2.a).toContain('{builderPrice}')
     expect(page.faq.q2.a).toContain('{businessPrice}')

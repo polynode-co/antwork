@@ -352,7 +352,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     if (plan === 'free') {
       note = tier === 'trial' ? tCard('free.landOn', { date: date(plans.trialEndsAt, false) }) : tCard('free.noCard');
     } else if (discounted) {
-      note = tCard('firstYear', { first: price.firstYear ?? '', total: price.yearTotal });
+      note = tCard('firstYear', { saved: price.saved ?? '' });
     } else {
       note = interval === 'year' ? tCard('billedYearly', { total: price.yearTotal }) : tCard('orYearly', { total: price.yearTotal });
     }
@@ -384,7 +384,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     if (interval === 'month') return t('short.paidMonthly', { price: usd(figures.monthlyUsd) });
     if (offerPercent !== null) {
       const price = planCardPrice(plan, 'year', offerPercent);
-      return tCard('firstYear', { first: price.firstYear ?? '', total: price.yearTotal });
+      return tCard('firstYear', { saved: price.saved ?? '' });
     }
     return t('short.paidYearly', { price: usd(figures.yearlyUsd) });
   };

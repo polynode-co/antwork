@@ -8940,7 +8940,7 @@
         },
         "billedYearly": "Facturado {total} $ al año",
         "orYearly": "O {total} $ al año",
-        "firstYear": "{first} $ el primer año, luego {total} $",
+        "firstYear": "Ahorras {saved} $ el primer año",
         "free": {
           "name": "Gratis",
           "tagline": "Para publicar unas veces por semana",
