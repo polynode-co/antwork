@@ -280,11 +280,40 @@ class TestFailureClass:
             "schedule_too_far",
             "schedule_in_past",
             "invalid_scheduled_for",
+            # add_media(upload=...) with a type we cannot store; delete_media on
+            # a file still on a post. Both were prose until 2026-10-30.
+            "unsupported_mime_type",
+            "media_in_use",
         ):
             outcome = mcp_results.read_tool_outcome(
                 200, "application/json", _result({"error": code})
             )
             assert outcome.expected is True, code
+
+    def test_a_prose_refusal_with_a_sibling_code_is_expected(self):
+        """`add_media(url=...)` answers prose in `error` and the cause in `code`.
+
+        Verbatim strings that scored `unexpected` while only `error` was read.
+        """
+        hint = (
+            " Ask the user for a direct, public link to the file. If the file is on "
+            "disk or in your code-execution sandbox, `add_media(upload={})` gives an "
+            "address to send it to with one curl."
+        )
+        for message, code in (
+            ("The host answered HTTP 429 instead of the file." + hint, "remote_http_error"),
+            (
+                "Could not connect to that host (DNS, TLS or connection error). Check the "
+                "link is a public https URL." + hint,
+                "fetch_failed",
+            ),
+        ):
+            outcome = mcp_results.read_tool_outcome(
+                200, "application/json", _result({"error": message, "code": code, "httpStatus": 429})
+            )
+            assert outcome.code == code
+            assert outcome.message == message
+            assert outcome.expected is True, message
 
     def test_prose_refusals_are_expected(self):
         for message in (
@@ -416,6 +445,15 @@ class TestFailureClass:
                 200, "application/json", _result({"error": message})
             )
             assert outcome.expected is False, message
+        # A sibling `code` only counts when it is a code we emit on purpose:
+        # the store-failure branch of `add_media(url=...)` stays a defect.
+        for sibling in ("store_failed", "Not A Code", 7):
+            outcome = mcp_results.read_tool_outcome(
+                200,
+                "application/json",
+                _result({"error": "The file downloaded but could not be stored. Try again.", "code": sibling}),
+            )
+            assert outcome.expected is False, sibling
 
     def test_transport_and_protocol_failures_are_unexpected(self):
         assert mcp_results.read_tool_outcome(503, "application/json", b"").expected is False

@@ -3587,14 +3587,20 @@ def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
     if failure.code == "remote_http_error":
         status = failure.status
         if status in (401, 403):
-            why = f"The host refused the download (HTTP {status}): the link needs a login or blocks automated downloads."
+            # Users retried the same Canva signed
+            why = (
+                f"The host refused the download (HTTP {status}): the link has expired, needs a "
+                "login or blocks downloads. Do not retry this same link; it will fail the same "
+                "way. Ask the user for a fresh export or a direct, public link."
+            )
         elif status in (404, 410):
             why = f"The host says the file does not exist (HTTP {status}). The link may be wrong or expired."
         elif status is not None and status >= 500:
             why = f"The host had an error (HTTP {status}). Trying again later may work."
         else:
             why = f"The host answered HTTP {status} instead of the file."
-        msg = f"{why} Ask the user for a direct, public link to the file. {_LOCAL_FILE_HINT}"
+        ask = "" if status in (401, 403) else " Ask the user for a direct, public link to the file."
+        msg = f"{why}{ask} {_LOCAL_FILE_HINT}"
     elif failure.code == "not_a_file":
         msg = (
             "That link is a web page, not a file: a chat or share page (for example a chatgpt.com "
@@ -4038,11 +4044,12 @@ async def _add_upload_address(
         cap = upload_size_cap_for_mime(mime_type)
         if cap is None:
             return {
-                "error": (
+                "error": "unsupported_mime_type",
+                "message": (
                     f"Unsupported mime_type {mime_type!r}. Allowed: image/png, "
                     "image/jpeg, image/gif, image/webp, image/avif, video/mp4, "
                     "video/quicktime, video/webm, application/pdf."
-                )
+                ),
             }
     # 0 is a model's placeholder for "size unknown", not a size: on 2026-10-18
     # one agent sent it for an image and a video and was refused twice. The
@@ -4211,7 +4218,8 @@ async def _delete_media_via_next(media_id: str, workspace_id: str | None) -> dic
         if payload.get("error") == "media_in_use":
             in_use = payload.get("usedInPosts") or []
             return {
-                "error": (
+                "error": "media_in_use",
+                "message": (
                     f"{payload.get('name') or 'That file'} is attached to "
                     f"{len(in_use)} post(s). Remove it from them first, then delete it."
                 ),
