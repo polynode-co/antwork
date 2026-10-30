@@ -711,7 +711,7 @@
         },
         "cancellation": {
           "title": "Cancelación y Reembolsos",
-          "content": "Puedes cancelar tu suscripción en cualquier momento a través de la configuración de tu cuenta. Los pagos no son reembolsables, tampoco por periodos de facturación parciales. Si quitas una cuenta conectada a mitad de un periodo de facturación, la parte no utilizada de su cuota se añade a tu cuenta de Antwork como crédito. El crédito se aplica automáticamente solo a futuras facturas de Antwork. No tiene valor monetario y no se reembolsa a tu método de pago, tampoco si cancelas tu suscripción o cierras tu cuenta. Cualquier reembolso que decidamos hacer queda a nuestra entera discreción y no genera derecho a recibirlo."
+          "content": "Puedes cancelar tu suscripción en cualquier momento a través de la configuración de tu cuenta. Una cancelación, el paso a un plan menor o a facturación mensual, y quitar una cuenta conectada se aplican al final del periodo de facturación que ya has pagado, sin reembolso ni crédito por lo que queda de ese periodo. Los pagos no son reembolsables, tampoco por periodos de facturación parciales. Pasar a un plan mayor se cobra la diferencia prorrateada el día del cambio. Cualquier reembolso que decidamos hacer queda a nuestra entera discreción y no genera derecho a recibirlo."
         }
       },
       "termination": {
@@ -11669,12 +11669,13 @@
       "eyebrow": "Plan y facturación",
       "titleManage": "Plan y facturación",
       "changePlan": "Cambiar de plan",
-      "footnote": "Cambiar de plan se prorratea: pagas o recibes crédito por la diferencia ese día. Precios en dólares estadounidenses, sin impuestos.",
+      "footnote": "Subir de plan se cobra la diferencia ese día. Bajar de plan o cancelar se aplica al terminar el periodo pagado, sin reembolso ni crédito. Precios en dólares estadounidenses, sin impuestos.",
       "panel": {
         "perYear": "al año",
         "perMonth": "al mes",
         "renews": "Se renueva el {date}",
         "movesToFree": "Pasa a Gratis el {date}",
+        "movesTo": "Pasa a {plan} {period, select, year {anual} other {mensual}} el {date}",
         "daysLeft": "{count, plural, one {día restante} other {días restantes}}",
         "trialEnds": "Termina el {date} · sin tarjeta",
         "cancel": "Cancelar plan",
@@ -11692,15 +11693,18 @@
       "eyebrowYearly": "Pasar a anual",
       "eyebrowMonthly": "Pasar a mensual",
       "chargeToday": "Pagas {amount} hoy, la diferencia por lo que queda de tu {period, select, year {año} other {mes}}.",
-      "creditToday": "Recibes {amount} de crédito por lo que queda de tu {period, select, year {año} other {mes}}, que se descuenta de tus próximas facturas.",
+      "atRenewal": "Hoy no se cobra nada. Sigues en {plan} hasta el {date}, cuando se hace el cambio.",
       "nothingToday": "Hoy no se cobra nada. El nuevo precio empieza con tu próxima factura.",
-      "chargeUnknown": "Pagas o recibes crédito por la diferencia de lo que queda de este periodo, en la tarjeta que ya usas.",
+      "chargeUnknown": "Pagas la diferencia de lo que queda de este periodo, en la tarjeta que ya usas.",
       "then": "Después, ${price} al {period, select, year {año} other {mes}} desde el {date}.",
       "thenNoDate": "Después, ${price} al {period, select, year {año} other {mes}}.",
+      "thenFrom": "Desde entonces, ${price} al {period, select, year {año} other {mes}}.",
       "confirmPay": "Confirmar y pagar {amount}",
       "confirm": "Confirmar el cambio",
+      "confirmAtRenewal": "Cambiar al renovar",
       "cancel": "Cancelar",
       "paused": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}}, sin borrarse, para que sigan activas {limit}.",
+      "pausedAtRenewal": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}} ese día, sin borrarse, para que sigan activas {limit}.",
       "working": "Un momento…",
       "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
     }

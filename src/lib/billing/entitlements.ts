@@ -30,6 +30,21 @@ export function isPaidPlan(value: unknown): value is PaidPlan {
   return (PAID_PLANS as readonly unknown[]).includes(value);
 }
 
+/**
+ * Whether a switch gives anything up: a smaller plan, or yearly to monthly.
+ * Those wait for the end of the paid period, with no credit for the rest of
+ * it (`changePaidPlan`); everything else is charged the difference that day.
+ */
+export function isPlanDowngrade(
+  from: { plan: PaidPlan; interval: 'month' | 'year' },
+  to: { plan: PaidPlan; interval: 'month' | 'year' }
+): boolean {
+  return (
+    PAID_PLANS.indexOf(to.plan) < PAID_PLANS.indexOf(from.plan) ||
+    (from.interval === 'year' && to.interval === 'month')
+  );
+}
+
 /** Each paid plan's name as customers see it, the same in every locale (`builder` is sold as Pro). */
 export const PAID_PLAN_NAMES: Record<PaidPlan, string> = {
   builder: 'Pro',

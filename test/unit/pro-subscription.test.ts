@@ -96,6 +96,10 @@ let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, c
 const previewCalls: Array<Record<string, unknown>> = []
 const checkoutCalls: Array<Record<string, unknown>> = []
 const itemCalls: Array<Record<string, unknown>> = []
+/** The renewal a waiting downgrade takes over at. */
+const PERIOD_END = Math.floor(Date.now() / 1000) + 10 * 86_400
+let scheduleUpdates: Array<Record<string, unknown>> = []
+let scheduleReleases = 0
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
     checkout: {
@@ -140,6 +144,39 @@ jest.mock('stripe', () =>
         return previewInvoice
       },
     },
+    subscriptionSchedules: {
+      create: async () => {
+        stripeCalls.push('schedule.create')
+        liveSubscription = { ...liveSubscription, schedule: 'sub_sched_1' }
+        const items = (liveSubscription.items as { data: Array<{ price: { id: string }; quantity?: number }> }).data
+        return {
+          id: 'sub_sched_1',
+          phases: [
+            {
+              items: items.map((item) => ({ price: item.price.id, quantity: item.quantity ?? 1 })),
+              discounts: [],
+              start_date: PERIOD_END - 30 * 86_400,
+              end_date: PERIOD_END,
+            },
+          ],
+        }
+      },
+      update: async (_id: string, params: Record<string, unknown>) => {
+        scheduleUpdates.push(params)
+      },
+      release: async () => {
+        scheduleReleases += 1
+        const { schedule: _released, ...rest } = liveSubscription
+        liveSubscription = rest
+      },
+      retrieve: async () => {
+        const phases = (scheduleUpdates.at(-1)?.phases ?? []) as Array<Record<string, unknown>>
+        return {
+          status: 'active',
+          phases: phases.map((phase, i) => ({ ...phase, start_date: i === 0 ? PERIOD_END - 30 * 86_400 : PERIOD_END })),
+        }
+      },
+    },
     subscriptionItems: {
       create: async (params: Record<string, unknown>) => { stripeCalls.push('create'); itemCalls.push(params) },
       update: async (_id: string, params: Record<string, unknown>) => { stripeCalls.push('update'); itemCalls.push(params) },
@@ -173,6 +210,7 @@ jest.mock('@/lib/billing/plans-price-ids', () => {
 
 import {
   createProCheckoutSession,
+  syncExtraAccounts,
   subscriptionAmountCents,
   changePaidPlan,
   previewPaidPlanChange,
@@ -212,6 +250,8 @@ beforeEach(() => {
   previewInvoice = { amount_due: 1691, total: 1691, currency: 'usd' }
   checkoutCalls.length = 0
   itemCalls.length = 0
+  scheduleUpdates = []
+  scheduleReleases = 0
   seed(0)
 })
 
@@ -324,6 +364,26 @@ describe('extra accounts', () => {
 
   it('bills none on Pro, which pauses instead', () => {
     expect(extraAccountQuantity('builder', 40)).toBe(0)
+  })
+
+  it('charges an added extra from today and credits nothing for a removed one', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'month' }
+    const extra = (quantity: number) => ({
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_agency_m' } },
+          { id: 'si_extra', price: { id: 'price_agency_extra_m' }, quantity },
+        ],
+      },
+    })
+    liveSubscription = extra(3)
+    seed(102)
+    await syncExtraAccounts('u1')
+    expect(itemCalls.at(-1)).toMatchObject({ quantity: 2, proration_behavior: 'none' })
+    liveSubscription = extra(1)
+    await syncExtraAccounts('u1')
+    expect(itemCalls.at(-1)).toMatchObject({ quantity: 2, proration_behavior: 'create_prorations' })
   })
 })
 
@@ -440,12 +500,45 @@ describe('changePaidPlan', () => {
     seed(12)
     jest.spyOn(console, 'warn').mockImplementationOnce(() => {})
     await changePaidPlan('u1', userDoc, 'builder')
-    expect(subscriptionUpdates[0].items).toEqual([
-      { id: 'si_plan', price: 'price_builder_m' },
-      { id: 'si_extra', deleted: true },
-    ])
-    expect(userDoc.proPlan).toBe('builder')
-    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(7)
+    // Nothing moves today: Business runs to the renewal, then Pro, no credit.
+    expect(subscriptionUpdates).toHaveLength(0)
+    expect(scheduleUpdates[0]).toMatchObject({
+      end_behavior: 'release',
+      phases: [
+        { end_date: PERIOD_END, proration_behavior: 'none' },
+        { items: [{ price: 'price_builder_m', quantity: 1 }], duration: { interval: 'month', interval_count: 1 }, proration_behavior: 'none' },
+      ],
+    })
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+    expect(events).toContain('plan_changed')
+  })
+
+  it('mirrors the waiting downgrade, and an upgrade drops it before charging', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'scale', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      status: 'active',
+      metadata: { flow: 'pro_plan', firebase_uid: 'u1' },
+      items: { data: [{ id: 'si_plan', price: { id: 'price_scale_m' }, current_period_end: PERIOD_END }] },
+    }
+    await changePaidPlan('u1', userDoc, 'business')
+    expect(userDoc).toMatchObject({ proPlan: 'scale', proScheduledPlan: 'business', proScheduledInterval: 'month' })
+
+    await changePaidPlan('u1', userDoc, 'agency')
+    expect(scheduleReleases).toBe(1)
+    expect(subscriptionUpdates[0]).toMatchObject({ proration_behavior: 'always_invoice' })
+    expect(userDoc.proPlan).toBe('agency')
+    expect(userDoc.proScheduledPlan).toBe('__delete__')
+  })
+
+  it('waits for the renewal to move yearly to monthly', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proInterval: 'year' }
+    liveSubscription = { id: 'sub_1', items: { data: [{ id: 'si_plan', price: { id: 'price_business_y' } }] } }
+    await changePaidPlan('u1', userDoc, 'business', 'month')
+    expect(subscriptionUpdates).toHaveLength(0)
+    expect((scheduleUpdates[0].phases as Array<Record<string, unknown>>)[1]).toMatchObject({
+      items: [{ price: 'price_business_m', quantity: 1 }],
+    })
   })
 })
 
@@ -501,11 +594,11 @@ describe('changePaidPlan: Agency', () => {
     }
     seed(101)
     await changePaidPlan('u1', userDoc, 'builder')
-    expect(subscriptionUpdates[0].items).toEqual([
-      { id: 'si_plan', price: 'price_builder_m' },
-      { id: 'si_extra', deleted: true },
+    // The renewal phase has no extras line; the accounts pause when it starts.
+    expect((scheduleUpdates[0].phases as Array<Record<string, unknown>>)[1].items).toEqual([
+      { price: 'price_builder_m', quantity: 1 },
     ])
-    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(96)
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
   })
 })
 
@@ -554,12 +647,13 @@ describe('changePaidPlan: Scale', () => {
     }
     seed(101)
     await changePaidPlan('u1', userDoc, 'scale')
-    expect(subscriptionUpdates[0].items).toEqual([
-      { id: 'si_plan', price: 'price_scale_m' },
-      { id: 'si_extra', deleted: true },
+    const phases = scheduleUpdates[0].phases as Array<Record<string, unknown>>
+    expect(phases[0].items).toEqual([
+      { price: 'price_agency_m', quantity: 1 },
+      { price: 'price_agency_extra_m', quantity: 1 },
     ])
-    expect(userDoc.proPlan).toBe('scale')
-    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(71)
+    expect(phases[1].items).toEqual([{ price: 'price_scale_m', quantity: 1 }])
+    expect(userDoc.proPlan).toBe('agency')
   })
 })
 
@@ -624,10 +718,25 @@ describe('setPaidPlanCancellation', () => {
   })
 
   it('takes it back', async () => {
+    liveSubscription = { ...liveSubscription, cancel_at_period_end: true }
     await setPaidPlanCancellation('u1', { ...userDoc, proCancelAtPeriodEnd: true }, false)
     expect(subscriptionUpdates[0]).toEqual({ cancel_at_period_end: false })
     expect(userDoc.proCancelAtPeriodEnd).toBe(false)
     expect(events).toContain('plan_cancel_undone')
+  })
+
+  it('drops a waiting downgrade before the move to Free', async () => {
+    liveSubscription = { ...liveSubscription, schedule: 'sub_sched_1' }
+    await setPaidPlanCancellation('u1', userDoc, true)
+    expect(scheduleReleases).toBe(1)
+    expect(subscriptionUpdates[0]).toEqual({ cancel_at_period_end: true })
+  })
+
+  it('keeps the plan when a downgrade waits', async () => {
+    liveSubscription = { ...liveSubscription, schedule: 'sub_sched_1' }
+    await setPaidPlanCancellation('u1', { ...userDoc, proScheduledPlan: 'builder' }, false)
+    expect(scheduleReleases).toBe(1)
+    expect(subscriptionUpdates).toHaveLength(0)
   })
 })
 
@@ -681,7 +790,7 @@ describe('previewPaidPlanChange', () => {
       'business',
       'month'
     )
-    expect(result).toEqual({ amountDue: 1691, currency: 'usd' })
+    expect(result).toEqual({ amountDue: 1691, currency: 'usd', startsAt: null })
     expect(previewCalls.at(-1)).toMatchObject({
       customer: 'cus_1',
       subscription: 'sub_1',
@@ -711,9 +820,20 @@ describe('previewPaidPlanChange amounts', () => {
     expect((await previewPaidPlanChange(user, 'builder', 'year')).amountDue).toBe(13915)
   })
 
-  it('quotes a move down as a credit, which amount_due cannot show', async () => {
-    previewInvoice = { amount_due: 0, total: -1694, currency: 'usd' }
-    expect((await previewPaidPlanChange(user, 'builder', 'month')).amountDue).toBe(-1694)
+  it('quotes a move down as nothing today, from the renewal', async () => {
+    liveSubscription = {
+      id: 'sub_1',
+      customer: 'cus_1',
+      currency: 'usd',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_business_y' }, current_period_end: PERIOD_END }] },
+    }
+    const calls = previewCalls.length
+    expect(await previewPaidPlanChange(user, 'business', 'month')).toEqual({
+      amountDue: 0,
+      currency: 'usd',
+      startsAt: new Date(PERIOD_END * 1000).toISOString(),
+    })
+    expect(previewCalls).toHaveLength(calls)
   })
 })
 

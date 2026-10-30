@@ -7,11 +7,12 @@ import type { PaidPlan } from '@/lib/billing/entitlements';
 
 export type SwitchPreview =
   | { state: 'idle' | 'loading' | 'failed' }
-  | { state: 'ready'; amountDue: number; currency: string };
+  | { state: 'ready'; amountDue: number; currency: string; startsAt: string | null };
 
 /**
  * What switching a live plan would charge today, from Stripe's proration
- * preview (`/api/billing/pro/preview`). Asked only while `enabled`, so a
+ * preview (`/api/billing/pro/preview`), or, for a downgrade, the day it takes
+ * over (`startsAt`). Asked only while `enabled`, so a
  * closed confirm step costs nothing.
  */
 export function useSwitchPreview(
@@ -37,7 +38,7 @@ export function useSwitchPreview(
           body: JSON.stringify({ plan, interval }),
         });
         if (!response.ok) throw await apiResponseError(response, 'Could not preview the switch');
-        const body = (await response.json()) as { amountDue: number; currency: string };
+        const body = (await response.json()) as { amountDue: number; currency: string; startsAt: string | null };
         if (!cancelled) setPreview({ state: 'ready', ...body });
       } catch (error) {
         // The confirm step falls back to saying "the prorated difference".

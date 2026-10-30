@@ -66,6 +66,9 @@ export interface PlansSummary {
   amountCents: number | null;
   /** The paid plan moves to Free at `currentPeriodEnd`. */
   cancelAtPeriodEnd: boolean;
+  /** A downgrade waiting for `currentPeriodEnd`: the plan and period it moves to. */
+  scheduledPlan: PaidPlan | null;
+  scheduledInterval: 'month' | 'year' | null;
   /** Stripe still retrying a failed charge: the card needs updating. */
   pastDue: boolean;
   /**
@@ -140,6 +143,9 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       proInterval: interval === 'month' || interval === 'year' ? interval : null,
       currentPeriodEnd: isoOf(data?.proCurrentPeriodEnd),
       cancelAtPeriodEnd: data?.proCancelAtPeriodEnd === true,
+      scheduledPlan: isPaidPlan(data?.proScheduledPlan) ? data.proScheduledPlan : null,
+      scheduledInterval:
+        data?.proScheduledInterval === 'month' || data?.proScheduledInterval === 'year' ? data.proScheduledInterval : null,
       amountCents: typeof data?.proAmountCents === 'number' ? data.proAmountCents : null,
       pastDue: data?.proStatus === 'past_due',
       foundingOfferEndsAt: offerEnd ? new Date(offerEnd).toISOString() : null,
