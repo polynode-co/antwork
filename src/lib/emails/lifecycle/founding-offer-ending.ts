@@ -20,6 +20,7 @@ const either = (cond: string, a: string, b: string) => `{% if ${cond} %}${a}{% e
 
 const PAYING = `${P}.paying`
 const ON_TRIAL = `${P}.on_trial`
+const ON_GRACE = `${P}.on_grace`
 
 /**
  * `FOUNDING_OFFER_NOTICE_DAYS` (7) before `foundingOfferEndsAt`, to everyone
@@ -42,6 +43,7 @@ const COPY = {
     intro: 'Here is your first year at half price:',
     cta: `Claim ${OFF}% off`,
     free: `If you do nothing, that is fine too. On {{ ${P}.trial_ends_on_en }} your account moves to Free: ${F.accounts} accounts and ${F.postsPerMonth} posts a month, at no cost.`,
+    grace: `If you do nothing, that is fine too. After {{ ${P}.offer_ends_on_en }} you stay on Free with your ${F.accounts} accounts, and posts go from unlimited to ${F.postsPerMonth} a month.`,
     paused: `Your {{ ${P}.accounts_over_free }} newest accounts would pause then. They stay connected, but they stop publishing until you upgrade or choose which ${F.accounts} stay active.`,
     reply: 'Questions, or not sure which plan fits? Reply, I read every one.',
     reason: 'You get this because your Antwork account has the founding offer, and it ends soon.',
@@ -58,6 +60,7 @@ const COPY = {
     intro: 'Así queda tu primer año a mitad de precio:',
     cta: `Conseguir el ${OFF}% de descuento`,
     free: `Si no haces nada, también está bien. El {{ ${P}.trial_ends_on_es }} tu cuenta pasa al plan gratuito: ${F.accounts} cuentas y ${F.postsPerMonth} posts al mes, sin coste.`,
+    grace: `Si no haces nada, también está bien. Después del {{ ${P}.offer_ends_on_es }} sigues en el plan gratuito con tus ${F.accounts} cuentas, y las publicaciones pasan de ilimitadas a ${F.postsPerMonth} al mes.`,
     paused: `Tus {{ ${P}.accounts_over_free }} cuentas más recientes se pausarían entonces. Siguen conectadas, pero dejan de publicar hasta que mejores el plan o elijas qué ${F.accounts} siguen activas.`,
     reply: '¿Dudas, o no sabes qué plan te encaja? Responde, leo todos.',
     reason: 'Recibes esto porque tu cuenta de Antwork tiene la oferta fundadora y termina pronto.',
@@ -82,6 +85,7 @@ function render(locale: Locale): LocalizedEmail {
       ...plans.map((line) => emailText(line)),
       emailButton(url, c.cta),
       when(ON_TRIAL, emailText(c.free)),
+      when(ON_GRACE, emailText(c.grace)),
       when(overFree, emailText(c.paused)),
       `{% if ${ON_TRIAL} %}${scheduledOnPausedLine(locale, P, (s) => emailText(s))}{% endif %}`,
       emailText(c.reply, { last: true }),
@@ -90,7 +94,7 @@ function render(locale: Locale): LocalizedEmail {
       c.greeting, '', c.lead, '', c.intro, '',
       ...plans.flatMap((line) => [plainText(line), '']),
       `${c.cta}: ${url}`, '',
-      when(ON_TRIAL, `${c.free}\n\n`) + when(overFree, `${c.paused}\n\n`) +
+      when(ON_TRIAL, `${c.free}\n\n`) + when(ON_GRACE, `${c.grace}\n\n`) + when(overFree, `${c.paused}\n\n`) +
         `{% if ${ON_TRIAL} %}${scheduledOnPausedLine(locale, P, (s) => `${s}\n\n`)}{% endif %}` + c.reply,
     ].join('\n'),
   }

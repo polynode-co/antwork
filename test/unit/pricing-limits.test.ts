@@ -442,3 +442,19 @@ describe('pricing copy ships in both locales', () => {
     expect(landing.description).not.toMatch(/outgrow|free tier/i)
   })
 })
+
+describe('the migration grace (freeGraceEndsAt)', () => {
+  const now = Date.parse('2026-11-10T00:00:00Z')
+  const grace = { billingModel: 'plans', freeGraceEndsAt: new Date('2026-11-30T23:59:59Z'), proTrialEndsAt: new Date('2026-10-30T09:00:00Z') }
+
+  it("keeps the old model until it ends: Free's accounts, unlimited posts, no trial", () => {
+    const e = resolvePlanEntitlements(grace, now)
+    expect(e).toMatchObject({ tier: 'free', accountLimit: PLANS.free.accounts, postsPerMonth: null, trialEndsAt: null })
+    expect(e.analytics).toBe(true)
+  })
+
+  it("is plain Free once it ends", () => {
+    const e = resolvePlanEntitlements(grace, Date.parse('2026-12-01T00:00:00Z'))
+    expect(e).toMatchObject({ tier: 'free', accountLimit: PLANS.free.accounts, postsPerMonth: PLANS.free.postsPerMonth })
+  })
+})

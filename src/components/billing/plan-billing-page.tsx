@@ -451,7 +451,11 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
                 </>
               )}
               {tier === 'free' && (
-                <span className="pt-2 font-sans text-[15px] text-ink-soft">{t('panel.freeFacts', PLAN_COPY_VARS)}</span>
+                <span className="pt-2 font-sans text-[15px] text-ink-soft">
+                  {plans.graceEndsAt
+                    ? t('panel.freeGraceFacts', { ...PLAN_COPY_VARS, date: date(plans.graceEndsAt, false) })
+                    : t('panel.freeFacts', PLAN_COPY_VARS)}
+                </span>
               )}
             </div>
             <div className="flex shrink-0 flex-col items-stretch gap-3.5 md:w-[240px] md:items-center">

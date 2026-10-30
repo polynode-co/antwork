@@ -229,6 +229,20 @@ export function activeFoundingOfferEnd(
   return end !== null && end > nowMs ? end : null;
 }
 
+/**
+ * When the migration's grace ends (`freeGraceEndsAt`), if it has not passed
+ * yet. Users moved onto the plans from the old model keep what they had (Free's
+ * accounts, everything else unlimited) until then, with no trial; only
+ * `scripts/migrate-to-plans.js` sets it.
+ */
+export function activeGraceEnd(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now()
+): number | null {
+  const end = millis(user?.freeGraceEndsAt);
+  return end !== null && end > nowMs ? end : null;
+}
+
 /** The trial's end, if it has not passed yet. */
 export function activeTrialEnd(
   user: Record<string, unknown> | undefined,
@@ -327,6 +341,18 @@ export function resolvePlanEntitlements(
     // account limit.
     const trialPlan = trialPlanOf(user);
     return { tier: 'trial', comped: false, ...planLimits(trialPlan), trialEndsAt, trialPlan };
+  }
+  if (activeGraceEnd(user, nowMs) !== null) {
+    // The old model, kept until the grace ends: Free's accounts, and
+    // everything else as before the plans (unlimited posts, analytics...).
+    return {
+      tier: 'free',
+      comped: false,
+      ...planLimits('builder'),
+      accountLimit: PLANS.free.accounts,
+      trialEndsAt: null,
+      trialPlan: null,
+    };
   }
   return { tier: 'free', comped: false, ...planLimits('free'), trialEndsAt: null, trialPlan: null };
 }

@@ -11674,6 +11674,7 @@
         "trialEnds": "Termina el {date} · sin tarjeta",
         "cancel": "Cancelar plan",
         "freeFacts": "{free} cuentas, {posts} publicaciones al mes",
+        "freeGraceFacts": "{free} cuentas, publicaciones ilimitadas hasta el {date}, después {posts} al mes",
         "onTheHouse": "Por cuenta de la casa · nada que pagar, sin tarjeta"
       },
       "offer": {
