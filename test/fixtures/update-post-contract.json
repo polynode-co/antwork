@@ -2103,7 +2103,7 @@
       }
     },
     {
-      "name": "schedule_draft_by_time_only",
+      "name": "propose_draft_time",
       "args": {
         "post_id": "p_li_draft",
         "scheduled_for": "2026-11-05T10:00:00"
@@ -2111,7 +2111,6 @@
       "request": {
         "actorId": "u1",
         "postId": "p_li_draft",
-        "status": "scheduled",
         "scheduledFor": "2026-11-05T10:00:00+00:00"
       },
       "expected": {
@@ -2134,7 +2133,7 @@
           "createdVia": "mcp",
           "platform": "linkedin",
           "accountId": "acc_li",
-          "status": "scheduled",
+          "status": "draft",
           "content": {
             "text": "Notes from a week of building",
             "hashtags": [],
@@ -2148,8 +2147,7 @@
           },
           "updatedAt": {
             "__ts": "2026-11-01T12:00:00.000Z"
-          },
-          "cloudTaskName": "tasks/new"
+          }
         }
       }
     },

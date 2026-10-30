@@ -2038,6 +2038,7 @@ async def _update_post_via_next(
     post_id: str,
     *,
     reschedule: bool,
+    propose_time: bool = False,
     text: str | None,
     account_id: str | None,
     hashtags: list[str] | None,
@@ -2071,8 +2072,9 @@ async def _update_post_via_next(
             campaignId=campaign_id,
             # Scheduling, rescheduling or re-committing is one `scheduled` with
             # its time; `draft` moves a scheduled post back (its task cancelled).
+            # A draft's proposed time goes as a plain `scheduledFor`.
             status="scheduled" if reschedule else status,
-            scheduledFor=_utc_iso(scheduled_for) if reschedule and scheduled_for else None,
+            scheduledFor=_utc_iso(scheduled_for) if (reschedule or propose_time) and scheduled_for else None,
             pinterestBoardId=pinterest_board_id,
             platformOptions=platform_options,
         )
@@ -2099,7 +2101,7 @@ async def _update_post_via_next(
             k for k, v in {
                 "text": answer.get("text"), "account_id": account_id,
                 "hashtags": answer.get("hashtags"), "goal": goal, "status": status,
-                "scheduled_for": scheduled_for if reschedule else None,
+                "scheduled_for": scheduled_for if reschedule or propose_time else None,
                 "campaign_id": campaign_id,
                 "pinterest_board_id": answer.get("pinterestBoardId"),
                 "platform_options": platform_options or None,
@@ -2151,7 +2153,7 @@ async def update_post_tool(
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: Updated goal.
         status: "draft" or "scheduled".
-        scheduled_for: ISO 8601 datetime for scheduling. Scheduling or moving the time needs the publish scope.
+        scheduled_for: ISO 8601 datetime. On a draft it only proposes the time (it stays a draft); it moves a scheduled post, or schedules with status "scheduled", which needs the publish scope.
         campaign_id: Grouping id shared by related drafts.
         pinterest_board_id: Pinterest only, an id from `boards` in get_post_context.
         platform_options: Settings to change, merged into the post's own (keys as in create_post); null resets one to the platform default. Pinterest also takes newBoardName, which creates that board and sets it. TikTok settings are set by the user at `settingsUrl`.
@@ -2204,6 +2206,14 @@ async def update_post_tool(
                 reschedule_needed = True
         else:
             reschedule_needed = True
+
+    # A new time is a reschedule only for a post that is or becomes scheduled.
+    # On a draft (or a post sent back to draft) it is the proposed time, a plain
+    # field: scheduling it here sent the post out without the user's approval.
+    propose_time = False
+    if reschedule_needed and status != "scheduled" and not (status is None and post.get("status") == "scheduled"):
+        reschedule_needed = False
+        propose_time = True
 
     # A status of `scheduled` is a commitment: it consumes plan quota and needs a
     # Cloud Task. Both live behind the Next.js schedule endpoint, so route there
@@ -2277,6 +2287,7 @@ async def update_post_tool(
         wid,
         post_id,
         reschedule=reschedule_needed,
+        propose_time=propose_time,
         text=text,
         account_id=account_id,
         hashtags=hashtags,

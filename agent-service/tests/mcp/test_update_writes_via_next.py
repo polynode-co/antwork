@@ -352,9 +352,28 @@ async def test_a_naive_time_is_sent_as_utc(switched_on, monkeypatch):
         return {"refused": {"error": "x"}}
 
     monkeypatch.setattr(nextjs_client, "update_post", _update)
-    await server.update_post_tool(post_id="p_x_draft", scheduled_for="2026-11-05T10:00:00")
+    await server.update_post_tool(post_id="p_x_sched", scheduled_for="2026-11-05T10:00:00")
     assert sent["scheduledFor"] == "2026-11-05T10:00:00+00:00"
     assert sent["status"] == "scheduled"
+
+
+async def test_a_drafts_new_time_only_proposes_it(switched_on, monkeypatch):
+    # Prd 2026-10-27: setting a draft's time scheduled it, and ran the daily cap on it.
+    sent: dict = {}
+
+    def _update(_wid, _pid, **kwargs):
+        sent.update(kwargs)
+        return {"refused": {"error": "x"}}
+
+    monkeypatch.setattr(nextjs_client, "update_post", _update)
+    context.set_user_context(ACTOR, ["read", "write"])
+    await server.update_post_tool(post_id="p_x_draft", scheduled_for="2026-11-05T10:00:00Z")
+    assert sent["scheduledFor"] == "2026-11-05T10:00:00+00:00"
+    assert sent.get("status") is None
+    sent.clear()
+    await server.update_post_tool(post_id="p_x_draft", status="draft", scheduled_for="2026-11-06T10:00:00Z")
+    assert sent["status"] == "draft"
+    assert sent["scheduledFor"] == "2026-11-06T10:00:00+00:00"
 
 
 def test_route_codes_are_expected():
