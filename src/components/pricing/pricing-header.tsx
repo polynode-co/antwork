@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-brand';
 import { PLANS } from '@/lib/billing/entitlements';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
@@ -25,8 +25,16 @@ export function PricingHeader({
   as?: 'h1' | 'h2';
 }) {
   const t = useTranslations('aiNative.pricingPage');
-  // A reader who still holds the founding offer sees what yearly saves them.
-  const offer = usePlanReader().plans?.foundingOfferEndsAt != null;
+  const locale = useLocale();
+  // A reader who still holds the founding offer sees what yearly saves them,
+  // and that it ends.
+  const offerEndsAt = usePlanReader().plans?.foundingOfferEndsAt ?? null;
+  const offer = offerEndsAt
+    ? {
+        percent: PLANS.foundingOffer.percentOff,
+        date: new Date(offerEndsAt).toLocaleDateString(locale, { day: 'numeric', month: 'long' }),
+      }
+    : null;
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       <BracketLabel>{t('eyebrow')}</BracketLabel>
@@ -44,12 +52,15 @@ export function PricingHeader({
           monthly={t('plans.monthly')}
           yearly={t('plans.yearly')}
           save={
-            offer
-              ? t('plans.yearlyOffer', { percent: PLANS.foundingOffer.percentOff })
-              : t('plans.yearlySave', PLAN_COPY_VARS)
+            offer ? t('plans.yearlyOffer', offer) : t('plans.yearlySave', PLAN_COPY_VARS)
           }
         />
       </div>
+      {offer && (
+        <p className="max-w-[560px] font-sans text-[14px] font-medium text-flame">
+          {t('plans.offerLine', { ...PLAN_COPY_VARS, ...offer })}
+        </p>
+      )}
       {/* Every network, said with logos instead of a sentence. Decorative: the
           compare table's networks row carries it for screen readers. */}
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-6" aria-hidden>
