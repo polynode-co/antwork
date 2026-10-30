@@ -238,12 +238,6 @@ export const LANDING_V5 = {
     otherLink: { en: 'See the MCP docs', es: 'Ver la documentación MCP' },
   },
   pricing: {
-    label: { en: 'Pricing', es: 'Precios' },
-    title: { en: 'Free to start. Pro is ${builderPrice} a month.', es: 'Empieza gratis. Pro cuesta {builderPrice} $ al mes.' },
-    sub: {
-      en: 'Free covers {free} social accounts and {posts} posts a month. Pro covers {builder} accounts with unlimited posts and analytics, and Business covers {business}. Every new account starts with {trial} days of Pro, no card.',
-      es: 'Gratis incluye {free} cuentas sociales y {posts} publicaciones al mes. Pro incluye {builder} cuentas con publicaciones ilimitadas y analíticas, y Business {business}. Cada cuenta nueva empieza con {trial} días de Pro, sin tarjeta.',
-    },
     fullLink: { en: 'See full pricing & FAQ', es: 'Ver precios y preguntas frecuentes' },
     note: { en: 'You use your own Claude or ChatGPT.', es: 'Usas tu propio Claude o ChatGPT.' },
     noteStrong: { en: 'Antwork never charges for AI.', es: 'Antwork nunca cobra por la IA.' },
