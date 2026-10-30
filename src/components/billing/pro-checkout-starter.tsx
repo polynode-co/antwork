@@ -78,7 +78,7 @@ function Starter() {
         toast.success(
           t('trialOn', {
             plan: PAID_PLAN_NAMES[trial.trialPlan],
-            date: new Date(trial.trialEndsAt).toLocaleDateString(locale, { day: 'numeric', month: 'long' }),
+            date: new Date(trial.trialEndsAt).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
           })
         );
         router.push(billingHref({ plan: trial.trialPlan }) as never);
