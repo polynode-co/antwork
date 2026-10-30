@@ -1,5 +1,6 @@
 'use client';
 
+import { PLANS } from '@/lib/billing/entitlements';
 import { cn } from '@/lib/utils';
 import { PlanBadge, planButtonClass } from './plan-card';
 import {
@@ -52,13 +53,19 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
   const { t } = copy;
   const featured = reader.paidTier;
   const dark = plan === featured;
-  const price = planCardPrice(plan, interval, null);
+  // A reader holding the founding offer sees their first-year price on
+  // yearly, as `/billing` shows it.
+  const offerPercent = reader.plans?.foundingOfferEndsAt ? PLANS.foundingOffer.percentOff : null;
+  const discounted = plan !== 'free' && interval === 'year' && offerPercent !== null;
+  const price = planCardPrice(plan, interval, discounted ? offerPercent : null);
   const note =
     plan === 'free'
       ? t('free.noCard')
-      : interval === 'year'
-        ? t('billedYearly', { total: price.yearTotal })
-        : t('orYearly', { total: price.yearTotal });
+      : discounted
+        ? t('firstYear', { first: price.firstYear ?? '', total: price.yearTotal })
+        : interval === 'year'
+          ? t('billedYearly', { total: price.yearTotal })
+          : t('orYearly', { total: price.yearTotal });
   const badge =
     reader.currentCard === plan ? (
       <PlanBadge tone="flame" hidden={reader.resolving}>
@@ -75,5 +82,13 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
       )}
     />
   );
-  return { dark, price: `$${price.price}`, note, badge, button };
+  return {
+    dark,
+    price: `$${price.price}`,
+    was: price.was ? `$${price.was}` : null,
+    note,
+    noteAccent: discounted,
+    badge,
+    button,
+  };
 }
