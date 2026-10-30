@@ -33,7 +33,7 @@ const NETWORKS_SO_FAR = 8
 
 /**
  * The notice to existing users (pricing v2, step 8), sent once as a PostHog
- * broadcast on the day `migrate-to-plans.js` runs (launch: Monday 2026-11-02).
+ * broadcast on the day `migrate-to-plans.js` runs (launched 2026-10-30).
  * Not to accounts kept on an older price nor to comps.
  *
  * Laid out like pen.dev's: the offer and its button first, then a thank-you,
@@ -122,6 +122,7 @@ function render(locale: Locale): LocalizedEmail {
 export const pricingChangeNotice: LifecycleEmail = {
   key: 'pricing-change-notice',
   name: 'Billing — pricing change notice (existing users)',
-  target: { kind: 'unpublished' },
+  // The broadcast "Pricing v2 · founding offer notice (existing users)".
+  target: { kind: 'hog_flow_action', id: '01a17856-dc8a-0000-d461-2a8e935d3f0f', actionId: 'email_1' },
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }
