@@ -6,7 +6,7 @@ import { StartLink } from '@/components/marketing/start-link'
 import { SectionSeen } from '@/components/landing/section-seen'
 import { fill, type L } from '@/components/socials/socials-content'
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
-import { PlanCards } from '@/components/pricing/plan-cards'
+import { LandingPlans } from '@/components/pricing/landing-plans'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
@@ -113,17 +113,20 @@ function Section({
   label,
   title,
   sub,
+  wide = false,
   children,
 }: {
   id?: string
   label: string
   title: string
   sub?: string
+  /** Wider than the text sections, so four plan cards in a row keep a readable width. */
+  wide?: boolean
   children: React.ReactNode
 }) {
   return (
     <section id={id} className={cn('scroll-mt-24 pt-24 md:pt-[110px]', PAD)}>
-      <div className="mx-auto flex max-w-[1120px] flex-col items-center">
+      <div className={cn('mx-auto flex flex-col items-center', wide ? 'max-w-[1440px]' : 'max-w-[1120px]')}>
         <span className={cn(LABEL, 'text-ink-soft')}>[{label}]</span>
         <h2 className={cn(H2, 'mt-3.5 text-center')}>{title}</h2>
         {sub && <p className="mt-3.5 max-w-[620px] text-center text-[16px] leading-[1.55] text-ink-soft">{sub}</p>}
@@ -342,8 +345,8 @@ export function LandingV5({ locale }: { locale: string }) {
 
         {/* Pricing */}
         <SectionSeen section="pricing" />
-        <Section id="pricing" label={t(C.pricing.label)} title={t(C.pricing.title)} sub={t(C.pricing.sub)}>
-          <PlanCards />
+        <Section id="pricing" label={t(C.pricing.label)} title={t(C.pricing.title)} sub={t(C.pricing.sub)} wide>
+          <LandingPlans />
           <div className="mt-6 flex flex-col items-center gap-3 text-center">
             <p className="text-[13px] text-ink-soft">
               {t(C.pricing.note)} <span className="font-semibold text-ink">{t(C.pricing.noteStrong)}</span>

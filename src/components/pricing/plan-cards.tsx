@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { StartLink } from '@/components/marketing/start-link';
-import { IntervalToggle, PlanBadge, PlanCard, planButtonClass } from './plan-card';
+import { planButtonClass } from './plan-card';
 import { cn } from '@/lib/utils';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { isPaidPlan, type PaidPlan } from '@/lib/billing/entitlements';
@@ -12,8 +12,8 @@ import { useSubscriptionContext } from '@/contexts/subscription-context';
 import { useAuth } from '@/components/auth/auth-context';
 import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
-import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
-import { CARD_PLANS, usePlanCopy } from './plan-copy';
+import type { CardPlan, Interval } from './plan-prices';
+import { usePlanCopy } from './plan-copy';
 
 /** Who is reading `/pricing`: their plans summary, once known. */
 export function usePlanReader() {
@@ -176,106 +176,6 @@ export function useOpenOnPayerInterval(reader: Reader, setBillingInterval: (valu
     if (payerInterval) setBillingInterval(payerInterval);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once the interval is known
   }, [payerInterval]);
-}
-
-/**
- * Free, Pro, Business, Scale and Agency, side by side, with one monthly/yearly
- * switch above, in one row. The landing's pricing section; `/pricing` groups
- * the same plans (`PlanGroups`).
- */
-export function PlanCards({
-  interval: controlled,
-  onIntervalChange,
-}: {
-  interval?: Interval;
-  onIntervalChange?: (value: Interval) => void;
-} = {}) {
-  const copy = usePlanCopy();
-  const { t } = copy;
-  const reader = usePlanReader();
-  const [own, setOwn] = useState<Interval>('month');
-  const interval = controlled ?? own;
-  const setBillingInterval = onIntervalChange ?? setOwn;
-
-  useOpenOnPayerInterval(reader, setBillingInterval);
-
-  const featured = reader.paidTier;
-  const paying = featured !== null;
-
-  const badge = (plan: CardPlan) => {
-    if (reader.currentCard === plan) {
-      return (
-        <PlanBadge tone="flame" hidden={reader.resolving}>
-          {reader.tier === 'trial' ? t('current.trialBadge') : t('current.badge')}
-        </PlanBadge>
-      );
-    }
-    if (plan === 'agency') return <PlanBadge tone="ink">{t('newBadge')}</PlanBadge>;
-    return null;
-  };
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-center pb-8">
-        <IntervalToggle
-          value={interval}
-          onChange={setBillingInterval}
-          label={t('intervalLabel')}
-          monthly={t('monthly')}
-          yearly={t('yearly')}
-          save={t('yearlySave', PLAN_COPY_VARS)}
-        />
-      </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:gap-4">
-        {CARD_PLANS.map((plan) => {
-          const price = planCardPrice(plan, interval, null);
-          const action = planAction(plan, interval, reader, copy);
-          return (
-            <PlanCard
-              key={plan}
-              name={copy.name(plan)}
-              badge={badge(plan)}
-              dark={plan === featured}
-              price={`$${price.price}`}
-              unit={t('perMonth')}
-              note={
-                plan === 'free'
-                  ? t('free.noCard')
-                  : interval === 'year'
-                    ? t('billedYearly', { total: price.yearTotal })
-                    : t('orYearly', { total: price.yearTotal })
-              }
-              noteAccent={plan === featured}
-              tagline={copy.tagline(plan)}
-              features={copy.features(plan, interval)}
-              action={
-                <PlanActionButton
-                  action={action}
-                  interval={interval}
-                  className={planButtonClass(
-                    variantFor(plan, featured),
-                    cn(featuredButtonExtra(plan, featured), reader.resolving && 'invisible')
-                  )}
-                />
-              }
-              sub={
-                // Pro's line is about the trial, which a payer is past; the
-                // trial's own card is kept by paying, so it has no line.
-                (plan === 'builder' && paying) || (reader.tier === 'trial' && plan === reader.trialPlan) ? undefined : (
-                  <span className={cn(reader.resolving && 'invisible')}>
-                    {action.kind === 'link' && action.trial
-                      ? t('builder.reassure', PLAN_COPY_VARS)
-                      : t(`${plan}.reassure`, PLAN_COPY_VARS)}
-                  </span>
-                )
-              }
-            />
-          );
-        })}
-      </div>
-      <p className="pt-4 text-center font-sans text-[12.5px] text-[#8C857D]">{t('taxNote')}</p>
-    </div>
-  );
 }
 
 /** A compare-table header button: the same action as the plan's card, smaller; the arrow only where the column is wide enough. */

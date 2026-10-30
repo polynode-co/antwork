@@ -39,6 +39,14 @@ const CARDS = readFileSync(
   join(process.cwd(), 'src/components/pricing/plan-cards.tsx'),
   'utf8'
 )
+const LANDING_PLANS = readFileSync(
+  join(process.cwd(), 'src/components/pricing/landing-plans.tsx'),
+  'utf8'
+)
+const GRID = readFileSync(
+  join(process.cwd(), 'src/components/pricing/plan-groups-grid.tsx'),
+  'utf8'
+)
 const COPY = readFileSync(
   join(process.cwd(), 'src/components/pricing/plan-copy.ts'),
   'utf8'
@@ -218,15 +226,19 @@ describe('the advertised price is the charged price', () => {
     // drifted: the Free/Pro tier cards outlived the tiers, and the card that
     // replaced them still offered an upgrade "when you outgrow the free tier"
     // months after the tiers were deleted. Rendering the real component is what
-    // stops that recurring, so it is the thing pinned here.
-    expect(LANDING).toContain('PlanCards')
+    // stops that recurring, so it is the thing pinned here: the landing draws
+    // `/pricing`'s own plans (`PlanGroups`).
+    expect(LANDING).toContain('<LandingPlans />')
+    expect(LANDING_PLANS).toContain('<PlanGroups ')
+    expect(PAGE).toContain('<PlanGroups ')
   })
 
   it('sends the paid plans to the checkout starter the page mounts', () => {
     // The cards build `/pricing?start=${plan}&interval=…` for each paid plan,
-    // Agency included, and render every plan in CARD_PLANS.
+    // Agency included: the four brand plans in a row, Agency below.
     expect(CARDS).toContain('/pricing?start=${plan}&interval=${interval}')
-    expect(CARDS).toContain('CARD_PLANS.map')
+    expect(GRID).toContain('BRAND_PLANS.map')
+    expect(GRID).toContain("parts('agency')")
     expect(COPY).toContain("['free', 'builder', 'business', 'scale', 'agency']")
     expect(PAGE).toContain('<ProCheckoutStarter />')
   })

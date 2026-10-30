@@ -8939,7 +8939,6 @@
         "billedYearly": "Billed ${total} a year",
         "orYearly": "Or ${total} a year",
         "firstYear": "${first} your first year, then ${total}",
-        "newBadge": "New",
         "free": {
           "name": "Free",
           "tagline": "For posting a few times a week",
@@ -8953,8 +8952,7 @@
             "caps": "Standard daily posting limits",
             "paused": "Accounts above {free} paused, never deleted"
           },
-          "cta": "Start for free",
-          "reassure": "Takes about a minute"
+          "cta": "Start for free"
         },
         "builder": {
           "name": "Pro",
@@ -8967,8 +8965,7 @@
             "workspaces": "Unlimited workspaces",
             "teammates": "Teammates at no extra cost"
           },
-          "cta": "Start for free",
-          "reassure": "No card for the trial"
+          "cta": "Start for free"
         },
         "business": {
           "name": "Business",
@@ -8980,8 +8977,7 @@
             "caps": "Higher daily posting limits",
             "workspaces": "Unlimited workspaces and teammates"
           },
-          "cta": "Start for free",
-          "reassure": "Cancel any time"
+          "cta": "Start for free"
         },
         "scale": {
           "name": "Scale",
@@ -8993,8 +8989,7 @@
             "caps": "Higher daily posting limits",
             "workspaces": "Unlimited workspaces and teammates"
           },
-          "cta": "Start for free",
-          "reassure": "Cancel any time"
+          "cta": "Start for free"
         },
         "agency": {
           "name": "Agency",
@@ -9008,8 +9003,7 @@
           },
           "includes": "Everything in {plan}, plus",
           "thenEach": "then ${extra} each",
-          "cta": "Start for free",
-          "reassure": "Cancel any time"
+          "cta": "Start for free"
         },
         "current": {
           "badge": "Your plan",
