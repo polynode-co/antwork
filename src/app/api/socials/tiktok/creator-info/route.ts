@@ -3,6 +3,8 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { TikTokCreatorInfoError } from '@/lib/platforms/tiktok/creator-info';
 import { loadTikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info-server';
+import { TIKTOK_LAST_SETTINGS_FIELD } from '@/lib/platforms/tiktok/last-settings';
+import { tiktokLastUsed } from '@/lib/platforms/tiktok/post-settings';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 
@@ -15,6 +17,10 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
  * audit is only offered "Only me". The answer is short-lived and rate-limited
  * (20 calls/min), so it is fetched per compose session and never cached to
  * disk.
+ *
+ * `lastSettings` is the account's last answers that still apply to this
+ * creator (null when none): the panel's "Use my last settings" fills them on
+ * a press, never on its own.
  */
 
 export const dynamic = 'force-dynamic';
@@ -59,7 +65,8 @@ export async function GET(request: NextRequest) {
     }
 
     const info = await loadTikTokCreatorInfo(accountId, accountData);
-    return NextResponse.json(info);
+    const lastSettings = tiktokLastUsed(accountData?.[TIKTOK_LAST_SETTINGS_FIELD], info);
+    return NextResponse.json({ ...info, lastSettings });
   } catch (error) {
     // TikTok's own refusals are answers, not faults: rate limits, a
     // disconnected account, an app that has not passed audit. They carry a

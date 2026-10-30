@@ -4180,6 +4180,7 @@
         "scienceTechnology": "Science & Technology",
         "nonprofitsActivism": "Nonprofits & Activism"
       },
+      "tiktokUseLastSettings": "Use my last settings",
       "tiktokPostingAs": "Posting to TikTok as {nickname}",
       "linkOptional": "Destination link (optional)",
       "pinLinkPlaceholder": "https://yoursite.com/page",

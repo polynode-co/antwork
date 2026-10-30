@@ -1,7 +1,10 @@
 'use client'
 
 import React from 'react'
-import type { TikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
+import type { TikTokCreatorInfo, TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
+
+/** Creator info plus the account's last answers that still apply, for a one-tap fill. */
+export type TikTokComposerCreatorInfo = TikTokCreatorInfo & { lastSettings?: TikTokPostConfig | null }
 
 interface TokenSource {
   getIdToken: () => Promise<string>
@@ -32,7 +35,7 @@ interface Options {
  * from creator-info turned into a request loop.
  */
 export function useTiktokCreatorInfo({ accountIds, user, workspaceId, onMaxDurationChange }: Options) {
-  const [creatorInfo, setCreatorInfo] = React.useState<Record<string, TikTokCreatorInfo>>({})
+  const [creatorInfo, setCreatorInfo] = React.useState<Record<string, TikTokComposerCreatorInfo>>({})
   const [loading, setLoading] = React.useState<Record<string, boolean>>({})
   const [failed, setFailed] = React.useState<Record<string, boolean>>({})
   // Accounts already requested this mount. Never cleared on failure; only
@@ -71,7 +74,7 @@ export function useTiktokCreatorInfo({ accountIds, user, workspaceId, onMaxDurat
           setFailed(prev => ({ ...prev, [accountId]: true }))
           return
         }
-        const info = (await response.json()) as TikTokCreatorInfo
+        const info = (await response.json()) as TikTokComposerCreatorInfo
         setCreatorInfo(prev => ({ ...prev, [accountId]: info }))
         onMaxDurationRef.current?.(accountId, info.maxVideoPostDurationSec)
       } catch {
