@@ -8939,7 +8939,6 @@
         "billedYearly": "Facturado {total} $ al año",
         "orYearly": "O {total} $ al año",
         "firstYear": "{first} $ el primer año, luego {total} $",
-        "newBadge": "Nuevo",
         "free": {
           "name": "Gratis",
           "tagline": "Para publicar unas veces por semana",
@@ -8953,8 +8952,7 @@
             "caps": "Límites diarios de publicación estándar",
             "paused": "Las cuentas por encima de {free}, en pausa, nunca borradas"
           },
-          "cta": "Empieza gratis",
-          "reassure": "Tardas un minuto"
+          "cta": "Empieza gratis"
         },
         "builder": {
           "name": "Pro",
@@ -8967,8 +8965,7 @@
             "workspaces": "Espacios de trabajo ilimitados",
             "teammates": "Compañeros sin coste extra"
           },
-          "cta": "Empieza gratis",
-          "reassure": "Sin tarjeta durante la prueba"
+          "cta": "Empieza gratis"
         },
         "business": {
           "name": "Business",
@@ -8980,8 +8977,7 @@
             "caps": "Límites diarios de publicación más altos",
             "workspaces": "Espacios de trabajo y compañeros ilimitados"
           },
-          "cta": "Empieza gratis",
-          "reassure": "Cancela cuando quieras"
+          "cta": "Empieza gratis"
         },
         "scale": {
           "name": "Scale",
@@ -8993,8 +8989,7 @@
             "caps": "Límites diarios de publicación más altos",
             "workspaces": "Espacios de trabajo y compañeros ilimitados"
           },
-          "cta": "Empieza gratis",
-          "reassure": "Cancela cuando quieras"
+          "cta": "Empieza gratis"
         },
         "agency": {
           "name": "Agency",
@@ -9008,8 +9003,7 @@
           },
           "includes": "Todo lo de {plan}, y además",
           "thenEach": "luego {extra} $ cada una",
-          "cta": "Empieza gratis",
-          "reassure": "Cancela cuando quieras"
+          "cta": "Empieza gratis"
         },
         "current": {
           "badge": "Tu plan",
