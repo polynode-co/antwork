@@ -32,7 +32,7 @@ export function PricingHeader({
   const offer = offerEndsAt
     ? {
         percent: PLANS.foundingOffer.percentOff,
-        date: new Date(offerEndsAt).toLocaleDateString(locale, { day: 'numeric', month: 'long' }),
+        date: new Date(offerEndsAt).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
       }
     : null;
   return (

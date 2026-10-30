@@ -113,7 +113,14 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
 
   const date = (iso: string | null, withYear = true) =>
     iso
-      ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', ...(withYear ? { year: 'numeric' } : {}) })
+      ? new Date(iso).toLocaleDateString(locale, {
+          day: 'numeric',
+          month: 'long',
+          ...(withYear ? { year: 'numeric' } : {}),
+          // Every stored end is UTC, as the emails print it: 23:59 UTC on
+          // November 30 must not read as December 1 in Madrid.
+          timeZone: 'UTC',
+        })
       : '';
 
   const choose = async (plan: PaidPlan) => {
@@ -743,7 +750,7 @@ function SwitchConfirm({
   const price = usd(interval === 'year' ? figures.yearlyUsd : figures.monthlyUsd);
 
   const longDate = (iso: string) =>
-    new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+    new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const startsAt = preview.state === 'ready' ? preview.startsAt : null;
   let charge: string;
   let amount: string | null = null;
