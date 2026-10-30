@@ -1359,7 +1359,8 @@
         "media_id": "m01"
       },
       "expected": {
-        "error": "a.jpg is attached to 2 post(s). Remove it from them first, then delete it.",
+        "error": "media_in_use",
+        "message": "a.jpg is attached to 2 post(s). Remove it from them first, then delete it.",
         "usedInPosts": [
           {
             "id": "p1",
@@ -1431,7 +1432,8 @@
         "media_id": "m06"
       },
       "expected": {
-        "error": "That file is attached to 1 post(s). Remove it from them first, then delete it.",
+        "error": "media_in_use",
+        "message": "That file is attached to 1 post(s). Remove it from them first, then delete it.",
         "usedInPosts": [
           {
             "id": "p3",

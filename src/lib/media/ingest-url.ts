@@ -143,6 +143,22 @@ function hostOf(url: string): string {
   }
 }
 
+/**
+ * Sent on every fetch. Undici's default `User-Agent: node` is refused outright by
+ * some CDN WAFs (Canva's signed export links answered 403s, Oct 2026), so say
+ * who is fetching, honestly, in the form those hosts accept.
+ */
+export const MEDIA_FETCH_HEADERS: Record<string, string> = {
+  'User-Agent': 'Mozilla/5.0 (compatible; AntworkMediaFetch/1.0; +https://antwork.io)',
+  Accept: 'image/*,video/*,application/pdf;q=0.9,*/*;q=0.5',
+};
+
+/** The `<Code>` of an S3/CloudFront XML error body (e.g. AccessDenied vs ExpiredToken), for logs only. */
+export function remoteErrorCode(body: Buffer): string | null {
+  const match = /<Code>([A-Za-z]{1,64})<\/Code>/.exec(body.subarray(0, 2048).toString('latin1'));
+  return match ? match[1] : null;
+}
+
 /** Fetch `sourceUrl` (SSRF-safe), or the failure. Port of the fetch half of `fetch_and_upload_from_url`. */
 async function fetchSource(sourceUrl: string): Promise<Buffer | IngestFailure> {
   const host = hostOf(sourceUrl);
@@ -153,11 +169,14 @@ async function fetchSource(sourceUrl: string): Promise<Buffer | IngestFailure> {
       maxBytes: URL_FETCH_MAX_BYTES,
       timeoutMs: FETCH_TIMEOUT_MS,
       maxRedirects: 5,
+      headers: MEDIA_FETCH_HEADERS,
     });
     if (res.status !== 200) {
       // error-reporting: log-only — a user-supplied URL that answers non-200
-      // is their link, not a line of our code.
-      console.warn(`[ingest-url] ${host} -> ${res.status}`);
+      // is their link, not a line of our code. The body's error code tells an
+      // expired signed link from a blocked one; it is logged, never returned.
+      const remoteCode = remoteErrorCode(res.body);
+      console.warn(`[ingest-url] ${host} -> ${res.status}${remoteCode ? ` (${remoteCode})` : ''}`);
       return { code: 'remote_http_error', status: res.status };
     }
     return res.body;

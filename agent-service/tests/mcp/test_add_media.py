@@ -335,7 +335,9 @@ async def test_upload_large_video_also_uses_the_endpoint(env):
 
 async def test_upload_checks_a_declared_type_or_size(env):
     up = server.UploadRequest
-    assert "Unsupported mime_type" in (await server.add_media(upload=up(mime_type="image/svg+xml")))["error"]
+    refused = await server.add_media(upload=up(mime_type="image/svg+xml"))
+    assert refused["error"] == "unsupported_mime_type"
+    assert "Unsupported mime_type" in refused["message"]
     assert "out of range" in (await server.add_media(upload=up(mime_type="image/png", byte_size=11 * 1024 * 1024)))["error"]
     assert "out of range" in (await server.add_media(upload=up(mime_type="video/mp4", byte_size=2 * 1024**3)))["error"]
     assert "out of range" in (await server.add_media(upload=up(byte_size=-1)))["error"]

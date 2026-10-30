@@ -161,6 +161,20 @@ _EXPECTED_CODES = frozenset(
         "tiktok_settings_need_the_creator",
         # A Pinterest post scheduled with no board to pin to (createPosts).
         "pinterest_board_required",
+        # `add_media` refusals about the caller's own link or file. They carry
+        # the code beside a prose `error` (see `_reported_error`); prd scored
+        # the 403/429 and DNS ones as defects until 2026-10-30.
+        "remote_http_error",
+        "fetch_failed",
+        "fetch_timeout",
+        "blocked_url",
+        "not_a_file",
+        "unsupported_type",
+        "too_large",
+        "empty_file",
+        "unsupported_mime_type",
+        # `delete_media` on a file still attached to a post.
+        "media_in_use",
         # update_post's `newBoardName` refused by Pinterest (a duplicate name,
         # an expired token): relayed with Pinterest's reason.
         "pinterest_board_create_failed",
@@ -413,7 +427,13 @@ def _reported_error(result: dict) -> ToolOutcome | None:
         return None
 
     message = _clip(error)
-    code = message if _MACHINE_CODE.match(message) else "message"
+    if _MACHINE_CODE.match(message):
+        code = message
+    else:
+        # A prose `error` may carry its machine code beside it
+        # (`_url_upload_failure_response`: {"error": "<sentence>", "code": "fetch_failed"}).
+        sibling = structured.get("code")
+        code = sibling if isinstance(sibling, str) and _MACHINE_CODE.match(sibling) else "message"
     return ToolOutcome(ok=False, kind="tool_reported", code=code, message=message)
 
 

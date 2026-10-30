@@ -97,7 +97,7 @@ import { POST } from '@/app/api/internal/workspace/[workspaceId]/media-ingest/ro
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth'
 import { ssrfSafeFetch } from '@/lib/ssrf-safe-fetch'
 import { reportServerError } from '@/lib/server-error-reporting'
-import { classifyMediaBytes, sniffMediaType } from '@/lib/media/ingest-url'
+import { classifyMediaBytes, MEDIA_FETCH_HEADERS, remoteErrorCode, sniffMediaType } from '@/lib/media/ingest-url'
 import { checkMediaStorage } from '@/lib/media/storage-limit'
 
 const call = (workspaceId: string, body: unknown) =>
@@ -164,7 +164,14 @@ describe('POST /api/internal/workspace/[workspaceId]/media-ingest', () => {
       maxBytes: 104857600,
       timeoutMs: 60000,
       maxRedirects: 5,
+      headers: MEDIA_FETCH_HEADERS,
     })
+    expect(MEDIA_FETCH_HEADERS['User-Agent']).toMatch(/AntworkMediaFetch/)
+  })
+
+  it('reads the S3/CloudFront error code from a refusal body, for logs only', () => {
+    expect(remoteErrorCode(Buffer.from('<?xml version="1.0"?><Error><Code>AccessDenied</Code><Message>x</Message></Error>'))).toBe('AccessDenied')
+    expect(remoteErrorCode(Buffer.from('<html>nope</html>'))).toBeNull()
   })
 
   it('stores under the workspace media folder, named from the sniffed type, with a download token', async () => {
