@@ -8928,7 +8928,8 @@
         "monthly": "Monthly",
         "yearly": "Yearly",
         "yearlySave": "−{yearlySave}%",
-        "yearlyOffer": "−{percent}% first year",
+        "yearlyOffer": "−{percent}% until {date}",
+        "offerLine": "Founding offer: {percent}% off your first year on any yearly plan, only until {date}. After that, yearly is {yearlySave}% off.",
         "perMonth": "/mo",
         "accountsUnit": "{count, plural, one {social account} other {social accounts}}",
         "groups": {

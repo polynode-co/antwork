@@ -8928,7 +8928,8 @@
         "monthly": "Mensual",
         "yearly": "Anual",
         "yearlySave": "−{yearlySave}%",
-        "yearlyOffer": "−{percent}% el primer año",
+        "yearlyOffer": "−{percent}% hasta el {date}",
+        "offerLine": "Oferta fundadora: {percent}% de descuento el primer año en cualquier plan anual, solo hasta el {date}. Después, el anual tiene un {yearlySave}% de descuento.",
         "perMonth": "/mes",
         "accountsUnit": "{count, plural, one {cuenta social} other {cuentas sociales}}",
         "groups": {

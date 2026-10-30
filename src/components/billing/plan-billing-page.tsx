@@ -533,7 +533,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
               yearly={tCard('yearly')}
               save={
                 offerPercent !== null
-                  ? tCard('yearlyOffer', { percent: offerPercent })
+                  ? tCard('yearlyOffer', { percent: offerPercent, date: date(plans.foundingOfferEndsAt, false) })
                   : tCard('yearlySave', PLAN_COPY_VARS)
               }
             />
