@@ -151,6 +151,27 @@ def test_the_file_argument_accepts_null():
     assert model.model_validate({"file": None, "url": "https://x/y"}).file is None
 
 
+@pytest.mark.parametrize(
+    "file",
+    ["file_00000000aaaabbbbccccddddeeeeffff", "1000000001.mp4", {"file_id": "file_0000000008820ab"}],
+)
+async def test_a_file_reference_without_a_url_gets_the_refusal_not_a_schema_error(env, monkeypatch, file):
+    # Seen from ChatGPT on 2026-10-29; validation used to fail the whole call.
+    model = _tools()["add_media"].fn_metadata.arg_model
+    parsed = model.model_validate({"file": file}).file
+    assert parsed.download_url == ""
+    monkeypatch.setattr(server, "upload_from_url", lambda *a, **k: pytest.fail("must not fetch"))
+    result = await server.add_media(file=parsed, attach_to_post_ids=["p1"])
+    assert "did not send a fetchable file reference" in result["error"]
+    assert result["recoverable"] is True
+
+
+def test_the_advertised_file_schema_is_still_the_apps_sdk_shape():
+    file_schema = _tools()["add_media"].parameters["properties"]["file"]
+    assert file_schema["type"] == "object"
+    assert set(file_schema["required"]) == {"download_url", "file_id"}
+
+
 async def test_requires_the_media_scope(env):
     token = context._scopes.set(frozenset({"read", "write"}))
     try:

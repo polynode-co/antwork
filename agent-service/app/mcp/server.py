@@ -25,7 +25,7 @@ import httpx
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import Icon, ToolAnnotations
-from pydantic import BaseModel, WithJsonSchema
+from pydantic import BaseModel, BeforeValidator, WithJsonSchema
 
 from app.analytics import errors, mcp_sdk
 from app.config import AGENT_PUBLIC_URL
@@ -3524,8 +3524,26 @@ class UploadRequest(BaseModel):
 # documents (`ChatGptFile`'s own schema), while the argument model still
 # accepts `null`. A model fills unused arguments with null often enough that
 # refusing it would fail calls that use another source.
+def _coerce_partial_chatgpt_file(value: Any) -> Any:
+    """Turn a reference ChatGPT sent without a URL into one the refusal handles.
+
+    ChatGPT sometimes passes `file` as a bare string (a `file_…` id or a file
+    name such as `1000000001.mp4`) or as `{file_id}` with no `download_url`.
+    Schema validation rejected those before the tool ran, so the model got a
+    pydantic dump instead of the way out. With
+    no URL there is nothing to fetch either way; an empty `download_url`
+    reaches `_add_chatgpt_file`'s "no fetchable file reference" answer.
+    """
+    if isinstance(value, str):
+        return {"download_url": "", "file_id": value}
+    if isinstance(value, dict) and "download_url" not in value:
+        return {"download_url": "", "file_id": str(value.get("file_id") or ""), **value}
+    return value
+
+
 _ChatGptFileArg = Annotated[
     ChatGptFile | None,
+    BeforeValidator(_coerce_partial_chatgpt_file),
     WithJsonSchema(
         {
             k: v
