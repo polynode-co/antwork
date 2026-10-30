@@ -193,7 +193,9 @@
       "key": "pricing-change-notice",
       "name": "Billing — pricing change notice (existing users)",
       "target": {
-        "kind": "unpublished"
+        "kind": "hog_flow_action",
+        "id": "01a17856-dc8a-0000-d461-2a8e935d3f0f",
+        "actionId": "email_1"
       },
       "subject": "{% if person.properties.locale == 'es' %}50% de descuento en tu primer año de Antwork Pro{% else %}50% off your first year of Antwork Pro{% endif %}",
       "preheader": "{% if person.properties.locale == 'es' %}Llegan los planes de pago. Tu primer año a mitad de precio hasta el 30 de noviembre.{% else %}Paid plans are here. Your first year is half off until November 30.{% endif %}",
