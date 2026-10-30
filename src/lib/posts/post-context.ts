@@ -104,7 +104,9 @@ async function resolveAccountForPlatform(workspaceId: string, platform: string |
     const acc = await getAccount(accountId);
     const label = platform ? `${platform} account` : 'account';
     if (!acc || acc.workspaceId !== workspaceId || (platform && acc.platform !== platform) || !acc.isActive) {
-      return { error: `No active ${label} '${accountId}' in this workspace.` };
+      // The id is usually stale (disconnected, or from another workspace);
+      // naming the lookup is what gets the model to the right one.
+      return { error: `No active ${label} '${accountId}' in this workspace. Call list_social_accounts to find the right account ID.` };
     }
     return acc;
   }
