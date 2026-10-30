@@ -113,20 +113,17 @@ function Section({
   label,
   title,
   sub,
-  wide = false,
   children,
 }: {
   id?: string
   label: string
   title: string
   sub?: string
-  /** Wider than the text sections, so four plan cards in a row keep a readable width. */
-  wide?: boolean
   children: React.ReactNode
 }) {
   return (
     <section id={id} className={cn('scroll-mt-24 pt-24 md:pt-[110px]', PAD)}>
-      <div className={cn('mx-auto flex flex-col items-center', wide ? 'max-w-[1440px]' : 'max-w-[1120px]')}>
+      <div className="mx-auto flex max-w-[1120px] flex-col items-center">
         <span className={cn(LABEL, 'text-ink-soft')}>[{label}]</span>
         <h2 className={cn(H2, 'mt-3.5 text-center')}>{title}</h2>
         {sub && <p className="mt-3.5 max-w-[620px] text-center text-[16px] leading-[1.55] text-ink-soft">{sub}</p>}
@@ -345,18 +342,21 @@ export function LandingV5({ locale }: { locale: string }) {
 
         {/* Pricing */}
         <SectionSeen section="pricing" />
-        <Section id="pricing" label={t(C.pricing.label)} title={t(C.pricing.title)} sub={t(C.pricing.sub)} wide>
-          <LandingPlans />
-          <div className="mt-6 flex flex-col items-center gap-3 text-center">
-            <p className="text-[13px] text-ink-soft">
-              {t(C.pricing.note)} <span className="font-semibold text-ink">{t(C.pricing.noteStrong)}</span>
-            </p>
-            <Link href={'/pricing' as never} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink hover:text-flame">
-              {t(C.pricing.fullLink)}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
+        {/* `/pricing`'s header and plans, so the two never tell different stories. */}
+        <section id="pricing" className={cn('scroll-mt-24 pt-24 md:pt-[110px]', PAD)}>
+          <div className="mx-auto max-w-[1440px]">
+            <LandingPlans />
+            <div className="mt-6 flex flex-col items-center gap-3 text-center">
+              <p className="text-[13px] text-ink-soft">
+                {t(C.pricing.note)} <span className="font-semibold text-ink">{t(C.pricing.noteStrong)}</span>
+              </p>
+              <Link href={'/pricing' as never} className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink hover:text-flame">
+                {t(C.pricing.fullLink)}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </div>
           </div>
-        </Section>
+        </section>
 
         {/* Who it's for */}
         <Section id="who-its-for" label={t(C.who.label)} title={t(C.who.title)} sub={t(C.who.sub)}>
