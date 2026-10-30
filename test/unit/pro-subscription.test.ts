@@ -1,0 +1,1083 @@
+/**
+ * The paid subscription (Free / Pro / Business / Scale / Agency plans): pausing and
+ * restoring accounts to match the tier, mirroring the Stripe subscription onto
+ * the user, and switching between paid plans in place.
+ */
+
+process.env.STRIPE_SECRET_KEY ||= 'sk_test_dummy'
+
+interface FakeAccount {
+  id: string
+  billingState?: string
+  isActive?: boolean
+  workspaceId: string
+  firstConnectedAt: { toMillis: () => number }
+}
+
+let userDoc: Record<string, unknown>
+let userCreatedAtMs: number
+let accounts: FakeAccount[]
+let userUpdates: Array<Record<string, unknown>>
+let events: string[]
+/** Scheduled posts per account id, and the queries that counted them. */
+let scheduledPosts: Record<string, number> = {}
+const postQueries: Array<Array<[string, string, unknown]>> = []
+
+const at = (ms: number) => ({ toMillis: () => ms })
+
+jest.mock('firebase-admin/firestore', () => ({
+  Timestamp: { now: () => ({ toMillis: () => Date.now() }), fromMillis: (ms: number) => ({ toMillis: () => ms }) },
+  FieldValue: { delete: () => '__delete__' },
+}))
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: (name: string) => {
+      if (name === 'users') {
+        return {
+          doc: () => ({
+            get: async () => ({ data: () => userDoc, createTime: at(userCreatedAtMs) }),
+            update: async (fields: Record<string, unknown>) => {
+              userUpdates.push(fields)
+              userDoc = { ...userDoc, ...fields }
+            },
+          }),
+        }
+      }
+      if (name === 'workspaces') return { doc: () => ({ update: async () => {} }) }
+      if (name === 'posts') {
+        // Immutable, like a Firestore query: each `where` is a new query.
+        const query = (filters: Array<[string, string, unknown]>): unknown => ({
+          where: (field: string, op: string, value: unknown) => query([...filters, [field, op, value]]),
+          orderBy: () => query(filters),
+          count: () => ({
+            get: async () => {
+              postQueries.push(filters)
+              const account = filters.find(([f]) => f === 'accountId')?.[2] as string
+              return { data: () => ({ count: scheduledPosts[account] ?? 0 }) }
+            },
+          }),
+        })
+        return query([])
+      }
+      return {
+        where: () => ({
+          get: async () => ({
+            docs: accounts.map((account) => ({
+              id: account.id,
+              data: () => account,
+              ref: {
+                update: async (fields: Record<string, unknown>) => {
+                  Object.assign(account, fields)
+                },
+              },
+            })),
+          }),
+        }),
+      }
+    },
+  }),
+}))
+jest.mock('@/lib/billing/billing-model', () => ({ getBillingModel: async () => 'plans' }))
+jest.mock('@/lib/server-analytics', () => ({
+  captureServer: async (_id: string, event: string) => {
+    events.push(event)
+  },
+}))
+jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
+const stripeCalls: string[] = []
+let liveSubscription: Record<string, unknown> = { id: 'sub_1', items: { data: [] } }
+let subscriptionUpdates: Array<Record<string, unknown>> = []
+let listedSubscriptions: Array<Record<string, unknown>> = []
+const coupons: Record<string, Record<string, unknown>> = {
+  'grandfathered-pro-500': { id: 'grandfathered-pro-500', amount_off: 1000 },
+  half: { id: 'half', percent_off: 50 },
+}
+let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, currency: 'usd' }
+const previewCalls: Array<Record<string, unknown>> = []
+const checkoutCalls: Array<Record<string, unknown>> = []
+const itemCalls: Array<Record<string, unknown>> = []
+/** The renewal a waiting downgrade takes over at. */
+const PERIOD_END = Math.floor(Date.now() / 1000) + 10 * 86_400
+let scheduleUpdates: Array<Record<string, unknown>> = []
+let scheduleReleases = 0
+jest.mock('stripe', () =>
+  jest.fn().mockImplementation(() => ({
+    checkout: {
+      sessions: {
+        create: async (params: Record<string, unknown>) => {
+          checkoutCalls.push(params)
+          return { id: 'cs_1', url: 'https://checkout.stripe.test/cs_1' }
+        },
+      },
+    },
+    subscriptions: {
+      retrieve: async () => { stripeCalls.push('retrieve'); return liveSubscription },
+      list: async () => ({ data: listedSubscriptions }),
+      update: async (_id: string, params: Record<string, unknown>) => {
+        stripeCalls.push('subscription.update')
+        subscriptionUpdates.push(params)
+        type Item = { id: string; price?: string; deleted?: boolean }
+        const items: Item[] =
+          (params.items as Item[] | undefined) ??
+          (liveSubscription.items as { data: Array<{ id: string; price: { id: string } }> }).data.map(
+            (item) => ({ id: item.id, price: item.price.id })
+          )
+        return {
+          ...liveSubscription,
+          status: 'active',
+          cancel_at_period_end: params.cancel_at_period_end === true,
+          metadata: { flow: 'pro_plan', firebase_uid: 'u1' },
+          items: {
+            data: items
+              .filter((item) => !item.deleted)
+              .map((item) => ({ id: item.id, price: { id: item.price }, current_period_end: 1_900_000_000 })),
+          },
+        }
+      },
+    },
+    coupons: {
+      retrieve: async (id: string) => coupons[id],
+    },
+    invoices: {
+      createPreview: async (params: Record<string, unknown>) => {
+        previewCalls.push(params)
+        return previewInvoice
+      },
+    },
+    subscriptionSchedules: {
+      create: async () => {
+        stripeCalls.push('schedule.create')
+        liveSubscription = { ...liveSubscription, schedule: 'sub_sched_1' }
+        const items = (liveSubscription.items as { data: Array<{ price: { id: string }; quantity?: number }> }).data
+        return {
+          id: 'sub_sched_1',
+          phases: [
+            {
+              items: items.map((item) => ({ price: item.price.id, quantity: item.quantity ?? 1 })),
+              discounts: [],
+              start_date: PERIOD_END - 30 * 86_400,
+              end_date: PERIOD_END,
+            },
+          ],
+        }
+      },
+      update: async (_id: string, params: Record<string, unknown>) => {
+        scheduleUpdates.push(params)
+      },
+      release: async () => {
+        scheduleReleases += 1
+        const { schedule: _released, ...rest } = liveSubscription
+        liveSubscription = rest
+      },
+      retrieve: async () => {
+        const phases = (scheduleUpdates.at(-1)?.phases ?? []) as Array<Record<string, unknown>>
+        return {
+          status: 'active',
+          phases: phases.map((phase, i) => ({ ...phase, start_date: i === 0 ? PERIOD_END - 30 * 86_400 : PERIOD_END })),
+        }
+      },
+    },
+    subscriptionItems: {
+      create: async (params: Record<string, unknown>) => { stripeCalls.push('create'); itemCalls.push(params) },
+      update: async (_id: string, params: Record<string, unknown>) => { stripeCalls.push('update'); itemCalls.push(params) },
+      del: async () => { stripeCalls.push('del') },
+    },
+  }))
+)
+jest.mock('@/lib/stripe-retry', () => ({ retryStripeCall: (fn: () => unknown) => fn() }))
+jest.mock('@/services/stripe-customer-service', () => ({
+  StripeCustomerService: { getOrCreateStripeCustomer: async () => 'cus_1' },
+}))
+jest.mock('@/lib/billing/plans-price-ids', () => {
+  // Only Agency bills extras. Business's old extra price (`price_extra_*`,
+  // removed 2026-10-28) is no plans price: `plansPriceKind` answers null.
+  const extraPrice = (plan: string, interval: string) =>
+    `price_${plan}_extra_${interval === 'year' ? 'y' : 'm'}`
+  const kinds: Record<string, { item: string; interval: string; plan?: string }> = {}
+  for (const interval of ['month', 'year']) {
+    for (const plan of ['builder', 'business', 'scale', 'agency']) {
+      kinds[`price_${plan}_${interval === 'year' ? 'y' : 'm'}`] = { item: plan, interval }
+    }
+    kinds[extraPrice('agency', interval)] = { item: 'extra_account', interval, plan: 'agency' }
+  }
+  return {
+    getPlanPriceId: (plan: string, interval: string) =>
+      `price_${plan}_${interval === 'year' ? 'y' : 'm'}`,
+    getExtraAccountPriceId: extraPrice,
+    plansPriceKind: (id: string) => kinds[id] ?? null,
+  }
+})
+
+import {
+  createProCheckoutSession,
+  syncExtraAccounts,
+  subscriptionAmountCents,
+  changePaidPlan,
+  previewPaidPlanChange,
+  planChangeDiscounts,
+  CompedPlanError,
+  refreshProSubscription,
+  setPaidPlanCancellation,
+  enforcePlanAccountLimit,
+  scheduledPostsOnPausingAccounts,
+  extraAccountQuantity,
+  isProPlanSubscription,
+  syncProSubscription,
+} from '@/lib/billing/pro-subscription'
+import { PLANS } from '@/lib/billing/entitlements'
+
+const DAY = 86_400_000
+
+function seed(n: number, state = 'billable') {
+  accounts = Array.from({ length: n }, (_, i) => ({
+    id: `a${i}`,
+    billingState: state,
+    isActive: state === 'billable',
+    workspaceId: 'ws1',
+    firstConnectedAt: at(1_000 + i),
+  }))
+}
+
+beforeEach(() => {
+  userDoc = {}
+  userCreatedAtMs = Date.now() - 30 * DAY
+  userUpdates = []
+  events = []
+  stripeCalls.length = 0
+  subscriptionUpdates = []
+  liveSubscription = { id: 'sub_1', items: { data: [] } }
+  listedSubscriptions = []
+  previewInvoice = { amount_due: 1691, total: 1691, currency: 'usd' }
+  checkoutCalls.length = 0
+  itemCalls.length = 0
+  scheduleUpdates = []
+  scheduleReleases = 0
+  seed(0)
+})
+
+describe('enforcePlanAccountLimit', () => {
+  it('pauses the newest accounts above Free\'s 2 once the trial is over', async () => {
+    seed(5)
+    const moved = await enforcePlanAccountLimit('u1')
+    expect(moved).toEqual({ paused: 3, restored: 0 })
+    expect(accounts.map((a) => a.billingState)).toEqual([
+      'billable',
+      'billable',
+      'paused',
+      'paused',
+      'paused',
+    ])
+    expect(events).toContain('plan_accounts_paused')
+  })
+
+  it("holds a new sign-up inside the derived trial to Pro's 5", async () => {
+    userCreatedAtMs = Date.now() - 2 * DAY
+    seed(5)
+    expect(await enforcePlanAccountLimit('u1')).toEqual({ paused: 0, restored: 0 })
+    seed(7)
+    expect(await enforcePlanAccountLimit('u1')).toEqual({ paused: 2, restored: 0 })
+  })
+
+  // Business sells no extras since 2026-10-28: above its 10 it pauses, like Pro.
+  it("pauses the newest accounts above Business's 10, billing no extras", async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+    liveSubscription = { id: 'sub_1', items: { data: [{ id: 'si_plan', price: { id: 'price_business_m' } }] } }
+    seed(14)
+    expect((await enforcePlanAccountLimit('u1')).paused).toBe(4)
+    expect(accounts.filter((a) => a.billingState === 'paused').map((a) => a.id)).toEqual([
+      'a10',
+      'a11',
+      'a12',
+      'a13',
+    ])
+    expect(itemCalls).toEqual([])
+    expect(stripeCalls.filter((c) => c !== 'retrieve')).toEqual([])
+  })
+
+  it("drops an extra-account item left on Business's retired price, without crashing", async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_business_m' } },
+          { id: 'si_extra', price: { id: 'price_extra_m' }, quantity: 2 },
+        ],
+      },
+    }
+    seed(12)
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    expect((await enforcePlanAccountLimit('u1')).paused).toBe(2)
+    expect(stripeCalls).toContain('del')
+    expect(itemCalls).toEqual([])
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it("pauses the newest accounts above Scale's 30, billing no extras", async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'scale', proInterval: 'month' }
+    liveSubscription = { id: 'sub_1', items: { data: [{ id: 'si_plan', price: { id: 'price_scale_m' } }] } }
+    seed(33)
+    expect((await enforcePlanAccountLimit('u1')).paused).toBe(3)
+    expect(itemCalls).toEqual([])
+  })
+
+  it('pauses nothing on Agency, and bills above 100 at its own extra price', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'year' }
+    liveSubscription = { id: 'sub_1', items: { data: [{ id: 'si_plan', price: { id: 'price_agency_y' } }] } }
+    seed(103)
+    expect((await enforcePlanAccountLimit('u1')).paused).toBe(0)
+    expect(itemCalls).toEqual([
+      expect.objectContaining({ price: 'price_agency_extra_y', quantity: 3 }),
+    ])
+  })
+
+  it('restores paused accounts, oldest first, when there is room', async () => {
+    seed(1)
+    accounts.push(
+      { id: 'p1', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(5_000) },
+      { id: 'p2', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(6_000) }
+    )
+    expect(await enforcePlanAccountLimit('u1')).toEqual({ paused: 0, restored: 1 })
+    expect(accounts.find((a) => a.id === 'p1')!.billingState).toBe('billable')
+    expect(accounts.find((a) => a.id === 'p2')!.billingState).toBe('paused')
+  })
+})
+
+describe('extra accounts', () => {
+  it('bills none on Business, which pauses above 10 instead', () => {
+    expect(extraAccountQuantity('business', 3)).toBe(0)
+    expect(extraAccountQuantity('business', 10)).toBe(0)
+    expect(extraAccountQuantity('business', 13)).toBe(0)
+  })
+
+  it('bills none on Scale, which pauses above 30 instead', () => {
+    expect(extraAccountQuantity('scale', 30)).toBe(0)
+    expect(extraAccountQuantity('scale', 45)).toBe(0)
+  })
+
+  it("bills only what is above Agency's 100", () => {
+    expect(extraAccountQuantity('agency', 13)).toBe(0)
+    expect(extraAccountQuantity('agency', 100)).toBe(0)
+    expect(extraAccountQuantity('agency', 104)).toBe(4)
+  })
+
+  it('bills none on Pro, which pauses instead', () => {
+    expect(extraAccountQuantity('builder', 40)).toBe(0)
+  })
+
+  it('charges an added extra from today and credits nothing for a removed one', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'month' }
+    const extra = (quantity: number) => ({
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_agency_m' } },
+          { id: 'si_extra', price: { id: 'price_agency_extra_m' }, quantity },
+        ],
+      },
+    })
+    liveSubscription = extra(3)
+    seed(102)
+    await syncExtraAccounts('u1')
+    expect(itemCalls.at(-1)).toMatchObject({ quantity: 2, proration_behavior: 'none' })
+    liveSubscription = extra(1)
+    await syncExtraAccounts('u1')
+    expect(itemCalls.at(-1)).toMatchObject({ quantity: 2, proration_behavior: 'create_prorations' })
+  })
+})
+
+describe('syncProSubscription', () => {
+  const subscription = (status: string, id = 'sub_1', price = 'price_business_m') =>
+    ({
+      id,
+      status,
+      metadata: { flow: 'pro_plan', firebase_uid: 'u1' },
+      items: { data: [{ price: { id: price }, current_period_end: 1_900_000_000 }] },
+    }) as never
+
+  it('recognises its own subscriptions by flow', () => {
+    expect(isProPlanSubscription(subscription('active'))).toBe(true)
+    expect(isProPlanSubscription({ metadata: { flow: 'account_billing' } } as never)).toBe(false)
+  })
+
+  it('mirrors an active subscription and records the conversion', async () => {
+    await syncProSubscription(subscription('active'))
+    expect(userUpdates[0]).toMatchObject({
+      proSubscriptionId: 'sub_1',
+      proStatus: 'active',
+      proPlan: 'business',
+      proInterval: 'month',
+    })
+    expect(events).toContain('pro_subscribed')
+  })
+
+  it('names Pro from its price', async () => {
+    await syncProSubscription(subscription('active', 'sub_1', 'price_builder_m'))
+    expect(userUpdates[0]).toMatchObject({ proPlan: 'builder' })
+  })
+
+  it('names Agency from its price', async () => {
+    await syncProSubscription(subscription('active', 'sub_1', 'price_agency_y'))
+    expect(userUpdates[0]).toMatchObject({ proPlan: 'agency', proInterval: 'year' })
+  })
+
+  it('records the end and pauses accounts down to Free when the plan is cancelled', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+    seed(6)
+    await syncProSubscription(subscription('canceled'))
+    expect(events).toContain('pro_ended')
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(4)
+  })
+
+  it('pauses a Business user above 10 rather than adding an extra-account item', async () => {
+    seed(12)
+    await syncProSubscription(subscription('active'))
+    expect(stripeCalls).toEqual([])
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(2)
+  })
+
+  it('pauses a Scale user above 30 rather than adding an extra-account item', async () => {
+    seed(32)
+    await syncProSubscription(subscription('active', 'sub_1', 'price_scale_m'))
+    expect(userDoc.proPlan).toBe('scale')
+    expect(stripeCalls).toEqual([])
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(2)
+  })
+
+  it('adds the extra-account item for an Agency user above 100, without refetching', async () => {
+    seed(102)
+    await syncProSubscription(subscription('active', 'sub_1', 'price_agency_m'))
+    expect(stripeCalls).toEqual(['create'])
+  })
+
+  it('bills no extras on Pro, which pauses above 5 instead', async () => {
+    seed(7)
+    await syncProSubscription(subscription('active', 'sub_1', 'price_builder_m'))
+    expect(stripeCalls).toEqual([])
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(2)
+  })
+
+  it('ignores a stale event for an older subscription', async () => {
+    userDoc = { proSubscriptionId: 'sub_new', proStatus: 'active' }
+    await syncProSubscription(subscription('canceled', 'sub_old'))
+    expect(userUpdates).toHaveLength(0)
+  })
+})
+
+describe('changePaidPlan', () => {
+  it('moves Pro up to Business on the same interval, restoring paused accounts', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder', proInterval: 'year' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_builder_y' } }] },
+    }
+    seed(3)
+    accounts.push({ id: 'p1', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(9_000) })
+    await changePaidPlan('u1', userDoc, 'business')
+    expect(subscriptionUpdates[0]).toMatchObject({
+      items: [{ id: 'si_plan', price: 'price_business_y' }],
+      proration_behavior: 'always_invoice',
+      // A declined card must leave the plan as it was, not past due on Business.
+      payment_behavior: 'error_if_incomplete',
+    })
+    expect(userDoc.proPlan).toBe('business')
+    expect(accounts.find((a) => a.id === 'p1')!.billingState).toBe('billable')
+    expect(events).toContain('plan_changed')
+  })
+
+  it('moves Business down to Pro, dropping a retired extras item and pausing above 5', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_business_m' } },
+          { id: 'si_extra', price: { id: 'price_extra_m' }, quantity: 2 },
+        ],
+      },
+    }
+    seed(12)
+    jest.spyOn(console, 'warn').mockImplementationOnce(() => {})
+    await changePaidPlan('u1', userDoc, 'builder')
+    // Nothing moves today: Business runs to the renewal, then Pro, no credit.
+    expect(subscriptionUpdates).toHaveLength(0)
+    expect(scheduleUpdates[0]).toMatchObject({
+      end_behavior: 'release',
+      phases: [
+        { end_date: PERIOD_END, proration_behavior: 'none' },
+        { items: [{ price: 'price_builder_m', quantity: 1 }], duration: { interval: 'month', interval_count: 1 }, proration_behavior: 'none' },
+      ],
+    })
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+    expect(events).toContain('plan_changed')
+  })
+
+  it('mirrors the waiting downgrade, and an upgrade drops it before charging', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'scale', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      status: 'active',
+      metadata: { flow: 'pro_plan', firebase_uid: 'u1' },
+      items: { data: [{ id: 'si_plan', price: { id: 'price_scale_m' }, current_period_end: PERIOD_END }] },
+    }
+    await changePaidPlan('u1', userDoc, 'business')
+    expect(userDoc).toMatchObject({ proPlan: 'scale', proScheduledPlan: 'business', proScheduledInterval: 'month' })
+
+    await changePaidPlan('u1', userDoc, 'agency')
+    expect(scheduleReleases).toBe(1)
+    expect(subscriptionUpdates[0]).toMatchObject({ proration_behavior: 'always_invoice' })
+    expect(userDoc.proPlan).toBe('agency')
+    expect(userDoc.proScheduledPlan).toBe('__delete__')
+  })
+
+  it('waits for the renewal to move yearly to monthly', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proInterval: 'year' }
+    liveSubscription = { id: 'sub_1', items: { data: [{ id: 'si_plan', price: { id: 'price_business_y' } }] } }
+    await changePaidPlan('u1', userDoc, 'business', 'month')
+    expect(subscriptionUpdates).toHaveLength(0)
+    expect((scheduleUpdates[0].phases as Array<Record<string, unknown>>)[1]).toMatchObject({
+      items: [{ price: 'price_business_m', quantity: 1 }],
+    })
+  })
+})
+
+describe('changePaidPlan: Agency', () => {
+  it('moves Business up to Agency, restoring the accounts paused above 10', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_business_m' } }] },
+    }
+    seed(10)
+    accounts.push(
+      { id: 'p1', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(9_000) },
+      { id: 'p2', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(9_001) }
+    )
+    await changePaidPlan('u1', userDoc, 'agency')
+    expect(subscriptionUpdates[0].items).toEqual([{ id: 'si_plan', price: 'price_agency_m' }])
+    expect(userDoc.proPlan).toBe('agency')
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+  })
+
+  it("drops an extras item left on Business's retired price when moving to Agency", async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_business_m' } },
+          { id: 'si_extra', price: { id: 'price_extra_m' }, quantity: 2 },
+        ],
+      },
+    }
+    seed(12)
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await changePaidPlan('u1', userDoc, 'agency')
+    expect(subscriptionUpdates[0].items).toEqual([
+      { id: 'si_plan', price: 'price_agency_m' },
+      { id: 'si_extra', deleted: true },
+    ])
+    warn.mockRestore()
+  })
+
+  it('moves Agency down to Pro, dropping the extras', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_agency_m' } },
+          { id: 'si_extra', price: { id: 'price_agency_extra_m' }, quantity: 1 },
+        ],
+      },
+    }
+    seed(101)
+    await changePaidPlan('u1', userDoc, 'builder')
+    // The renewal phase has no extras line; the accounts pause when it starts.
+    expect((scheduleUpdates[0].phases as Array<Record<string, unknown>>)[1].items).toEqual([
+      { price: 'price_builder_m', quantity: 1 },
+    ])
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+  })
+})
+
+describe('changePaidPlan: Scale', () => {
+  it('moves Business up to Scale, restoring the accounts paused above 10', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proInterval: 'year' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_business_y' } }] },
+    }
+    seed(10)
+    accounts.push(
+      { id: 'p1', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(9_000) },
+      { id: 'p2', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(9_001) }
+    )
+    await changePaidPlan('u1', userDoc, 'scale')
+    expect(subscriptionUpdates[0].items).toEqual([{ id: 'si_plan', price: 'price_scale_y' }])
+    expect(userDoc.proPlan).toBe('scale')
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+  })
+
+  it('moves Scale up to Agency on the same interval', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'scale', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_scale_m' } }] },
+    }
+    seed(30)
+    accounts.push({ id: 'p1', billingState: 'paused', workspaceId: 'ws1', firstConnectedAt: at(9_000) })
+    await changePaidPlan('u1', userDoc, 'agency')
+    expect(subscriptionUpdates[0].items).toEqual([{ id: 'si_plan', price: 'price_agency_m' }])
+    expect(userDoc.proPlan).toBe('agency')
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+  })
+
+  it('moves Agency down to Scale, dropping the extras and pausing above 30', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_agency_m' } },
+          { id: 'si_extra', price: { id: 'price_agency_extra_m' }, quantity: 1 },
+        ],
+      },
+    }
+    seed(101)
+    await changePaidPlan('u1', userDoc, 'scale')
+    const phases = scheduleUpdates[0].phases as Array<Record<string, unknown>>
+    expect(phases[0].items).toEqual([
+      { price: 'price_agency_m', quantity: 1 },
+      { price: 'price_agency_extra_m', quantity: 1 },
+    ])
+    expect(phases[1].items).toEqual([{ price: 'price_scale_m', quantity: 1 }])
+    expect(userDoc.proPlan).toBe('agency')
+  })
+})
+
+describe('changePaidPlan: billing period', () => {
+  it('moves monthly to yearly, taking the extra-account item with it', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'agency', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_agency_m' } },
+          { id: 'si_extra', price: { id: 'price_agency_extra_m' }, quantity: 1 },
+        ],
+      },
+    }
+    seed(51)
+    await changePaidPlan('u1', userDoc, 'agency', 'year')
+    expect(subscriptionUpdates[0].items).toEqual([
+      { id: 'si_plan', price: 'price_agency_y' },
+      { id: 'si_extra', price: 'price_agency_extra_y' },
+    ])
+    expect(userDoc.proInterval).toBe('year')
+  })
+
+  // Every item shares the interval: one left on Business's retired monthly
+  // extra price would make Stripe refuse the move, so it is dropped.
+  it('drops a retired Business extras item when Business moves to yearly', async () => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'business', proInterval: 'month' }
+    liveSubscription = {
+      id: 'sub_1',
+      items: {
+        data: [
+          { id: 'si_plan', price: { id: 'price_business_m' } },
+          { id: 'si_extra', price: { id: 'price_extra_m' }, quantity: 1 },
+        ],
+      },
+    }
+    seed(11)
+    jest.spyOn(console, 'warn').mockImplementationOnce(() => {})
+    await changePaidPlan('u1', userDoc, 'business', 'year')
+    expect(subscriptionUpdates[0].items).toEqual([
+      { id: 'si_plan', price: 'price_business_y' },
+      { id: 'si_extra', deleted: true },
+    ])
+    expect(userDoc.proInterval).toBe('year')
+  })
+})
+
+describe('setPaidPlanCancellation', () => {
+  beforeEach(() => {
+    userDoc = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' }
+    liveSubscription = { id: 'sub_1', items: { data: [{ id: 'si_plan', price: { id: 'price_builder_m' } }] } }
+  })
+
+  it('schedules the move to Free at period end, pausing nothing yet', async () => {
+    seed(3)
+    await setPaidPlanCancellation('u1', userDoc, true)
+    expect(subscriptionUpdates[0]).toEqual({ cancel_at_period_end: true })
+    expect(userDoc.proCancelAtPeriodEnd).toBe(true)
+    expect(accounts.filter((a) => a.billingState === 'paused')).toHaveLength(0)
+    expect(events).toContain('plan_cancel_scheduled')
+  })
+
+  it('takes it back', async () => {
+    liveSubscription = { ...liveSubscription, cancel_at_period_end: true }
+    await setPaidPlanCancellation('u1', { ...userDoc, proCancelAtPeriodEnd: true }, false)
+    expect(subscriptionUpdates[0]).toEqual({ cancel_at_period_end: false })
+    expect(userDoc.proCancelAtPeriodEnd).toBe(false)
+    expect(events).toContain('plan_cancel_undone')
+  })
+
+  it('drops a waiting downgrade before the move to Free', async () => {
+    liveSubscription = { ...liveSubscription, schedule: 'sub_sched_1' }
+    await setPaidPlanCancellation('u1', userDoc, true)
+    expect(scheduleReleases).toBe(1)
+    expect(subscriptionUpdates[0]).toEqual({ cancel_at_period_end: true })
+  })
+
+  it('keeps the plan when a downgrade waits', async () => {
+    liveSubscription = { ...liveSubscription, schedule: 'sub_sched_1' }
+    await setPaidPlanCancellation('u1', { ...userDoc, proScheduledPlan: 'builder' }, false)
+    expect(scheduleReleases).toBe(1)
+    expect(subscriptionUpdates).toHaveLength(0)
+  })
+})
+
+describe('refreshProSubscription', () => {
+  const listed = (id: string, status: string, created: number, uid = 'u1', flow = 'pro_plan') => ({
+    id,
+    status,
+    created,
+    cancel_at_period_end: false,
+    metadata: { flow, firebase_uid: uid },
+    items: { data: [{ id: 'si', price: { id: 'price_builder_m' }, current_period_end: 1_900_000_000 }] },
+  })
+
+  it('mirrors a paid plan the webhook never delivered', async () => {
+    userDoc = { stripeCustomerId: 'cus_1' }
+    listedSubscriptions = [listed('sub_live', 'active', 2)]
+    expect(await refreshProSubscription('u1')).toBe(true)
+    expect(userDoc).toMatchObject({ proSubscriptionId: 'sub_live', proStatus: 'active', proPlan: 'builder' })
+  })
+
+  it("prefers the live one, and ignores other flows and other users' subscriptions", async () => {
+    userDoc = { stripeCustomerId: 'cus_1' }
+    listedSubscriptions = [
+      listed('sub_EXAMPLE4', 'incomplete', 9),
+      listed('sub_other_user', 'active', 8, 'u2'),
+      listed('sub_accounts', 'active', 7, 'u1', 'account_billing'),
+      listed('sub_live', 'active', 3),
+    ]
+    await refreshProSubscription('u1')
+    expect(userDoc.proSubscriptionId).toBe('sub_live')
+  })
+
+  it('does nothing without a Stripe customer or a plan subscription', async () => {
+    expect(await refreshProSubscription('u1')).toBe(false)
+    userDoc = { stripeCustomerId: 'cus_1' }
+    listedSubscriptions = [listed('sub_accounts', 'active', 1, 'u1', 'account_billing')]
+    expect(await refreshProSubscription('u1')).toBe(false)
+    expect(userUpdates).toHaveLength(0)
+  })
+})
+
+describe('previewPaidPlanChange', () => {
+  it("asks Stripe for the same item changes the switch would make, and changes nothing", async () => {
+    liveSubscription = {
+      id: 'sub_1',
+      customer: 'cus_1',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_builder_m' } }] },
+    }
+    const result = await previewPaidPlanChange(
+      { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' },
+      'business',
+      'month'
+    )
+    expect(result).toEqual({ amountDue: 1691, currency: 'usd', startsAt: null })
+    expect(previewCalls.at(-1)).toMatchObject({
+      customer: 'cus_1',
+      subscription: 'sub_1',
+      subscription_details: {
+        items: [{ id: 'si_plan', price: 'price_business_m' }],
+        // The invoice raised now, not the next one with queued prorations.
+        proration_behavior: 'always_invoice',
+      },
+    })
+    expect(subscriptionUpdates).toHaveLength(0)
+  })
+})
+
+describe('previewPaidPlanChange amounts', () => {
+  const user = { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' }
+  beforeEach(() => {
+    liveSubscription = {
+      id: 'sub_1',
+      customer: 'cus_1',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_builder_m' } }] },
+    }
+  })
+
+  it('quotes what the card pays after a credit already on the balance', async () => {
+    // Seen on a local run: total 15609, a 1694 credit, so the card paid 13915.
+    previewInvoice = { amount_due: 13915, total: 15609, currency: 'usd' }
+    expect((await previewPaidPlanChange(user, 'builder', 'year')).amountDue).toBe(13915)
+  })
+
+  it('quotes a move down as nothing today, from the renewal', async () => {
+    liveSubscription = {
+      id: 'sub_1',
+      customer: 'cus_1',
+      currency: 'usd',
+      items: { data: [{ id: 'si_plan', price: { id: 'price_business_y' }, current_period_end: PERIOD_END }] },
+    }
+    const calls = previewCalls.length
+    expect(await previewPaidPlanChange(user, 'business', 'month')).toEqual({
+      amountDue: 0,
+      currency: 'usd',
+      startsAt: new Date(PERIOD_END * 1000).toISOString(),
+    })
+    expect(previewCalls).toHaveLength(calls)
+  })
+})
+
+describe('subscriptionAmountCents', () => {
+  const sub = (discounts: unknown[] = [], extras = 0) =>
+    ({
+      id: 'sub_1',
+      discounts,
+      items: {
+        data: [
+          { price: { unit_amount: 1500 }, quantity: 1 },
+          ...(extras ? [{ price: { unit_amount: 300 }, quantity: extras }] : []),
+        ],
+      },
+    }) as never
+
+  it('is the list price with extras when nothing is discounted', async () => {
+    expect(await subscriptionAmountCents(sub([], 2))).toBe(2100)
+  })
+
+  it('takes a kept-price coupon off, whether the discount comes as an object or an id', async () => {
+    expect(await subscriptionAmountCents(sub([{ source: { coupon: 'grandfathered-pro-500' } }]))).toBe(500)
+    liveSubscription = { id: 'sub_1', discounts: [{ coupon: coupons['grandfathered-pro-500'] }] }
+    expect(await subscriptionAmountCents(sub(['di_1']))).toBe(500)
+  })
+
+  it('applies a percentage off', async () => {
+    expect(await subscriptionAmountCents(sub([{ source: { coupon: 'half' } }]))).toBe(750)
+  })
+})
+
+describe('createProCheckoutSession: the founding offer', () => {
+  const start = (interval: 'month' | 'year') =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval })
+
+  it('takes the coupon off a yearly checkout while the offer runs, with no code field', async () => {
+    userDoc = { foundingOfferEndsAt: new Date(Date.now() + 5 * DAY) }
+    await start('year')
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'founding-50-first-year' }])
+    expect(checkoutCalls[0].allow_promotion_codes).toBeUndefined()
+  })
+
+  it("shows every checkout in the buyer's currency, with USD a click away", async () => {
+    await start('month')
+    expect(checkoutCalls[0].adaptive_pricing).toEqual({ enabled: true })
+  })
+
+  it('leaves a monthly checkout at list price, promotion codes allowed', async () => {
+    userDoc = { foundingOfferEndsAt: new Date(Date.now() + 5 * DAY) }
+    await start('month')
+    expect(checkoutCalls[0].discounts).toBeUndefined()
+    expect(checkoutCalls[0].allow_promotion_codes).toBe(true)
+  })
+
+  it('takes the coupon off a yearly Agency checkout too', async () => {
+    userDoc = { foundingOfferEndsAt: new Date(Date.now() + 5 * DAY) }
+    await createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'agency', interval: 'year' })
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'founding-50-first-year' }])
+  })
+
+  it('takes the coupon off a yearly Scale checkout, at the Scale yearly price', async () => {
+    userDoc = { foundingOfferEndsAt: new Date(Date.now() + 5 * DAY) }
+    await createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'scale', interval: 'year' })
+    expect(checkoutCalls[0].line_items).toEqual([{ price: 'price_scale_y', quantity: 1 }])
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'founding-50-first-year' }])
+  })
+
+  it('gives nothing once the offer has ended, or to anyone never offered it', async () => {
+    userDoc = { foundingOfferEndsAt: new Date(Date.now() - DAY) }
+    await start('year')
+    userDoc = {}
+    await start('year')
+    for (const call of checkoutCalls) {
+      expect(call.discounts).toBeUndefined()
+      expect(call.allow_promotion_codes).toBe(true)
+    }
+  })
+})
+
+describe('createProCheckoutSession: extra accounts', () => {
+  const start = (plan: 'builder' | 'business' | 'scale' | 'agency') =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan, interval: 'month' })
+
+  it("bills Agency's extras above 100 at Agency's own price", async () => {
+    seed(102)
+    await start('agency')
+    expect(checkoutCalls[0].line_items).toEqual([
+      { price: 'price_agency_m', quantity: 1 },
+      { price: 'price_agency_extra_m', quantity: 2 },
+    ])
+  })
+
+  // Business sells no extras since 2026-10-28: above 10 the answer is Agency.
+  it('adds no extra-account line for Business above 10', async () => {
+    seed(12)
+    await start('business')
+    expect(checkoutCalls[0].line_items).toEqual([{ price: 'price_business_m', quantity: 1 }])
+  })
+
+  it('checks Scale out at its own price, with no extra-account line above 30', async () => {
+    seed(34)
+    await start('scale')
+    expect(checkoutCalls[0].line_items).toEqual([{ price: 'price_scale_m', quantity: 1 }])
+    expect(checkoutCalls[0].mode).toBe('subscription')
+  })
+
+  it('adds no extras inside the plan, nor on Pro, Business or Scale', async () => {
+    seed(12)
+    await start('agency')
+    await start('builder')
+    await start('business')
+    await start('scale')
+    for (const call of checkoutCalls) expect(call.line_items).toHaveLength(1)
+  })
+})
+
+/**
+ * Pro monthly with a forever `grandfathered-pro-<cents>` amount off, and has
+ * the founding offer like everyone moved. Switching to yearly must take the
+ * offer and drop the grandfathered coupon; any other switch drops it too.
+ */
+describe('changePaidPlan: a kept price and the founding offer', () => {
+  const grandfathered = { id: 'di_gf', source: { coupon: 'grandfathered-pro-1500' } }
+  const keptSubscription = (discounts: unknown[] = [grandfathered]) => ({
+    id: 'sub_1',
+    customer: 'cus_1',
+    discounts,
+    items: { data: [{ id: 'si_plan', price: { id: 'price_builder_m', unit_amount: 1900 }, quantity: 1 }] },
+  })
+  const kept = (offerEndsAt: number | null) => ({
+    proSubscriptionId: 'sub_1',
+    proStatus: 'active',
+    proPlan: 'builder',
+    proInterval: 'month',
+    proAmountCents: 1500,
+    ...(offerEndsAt !== null ? { foundingOfferEndsAt: new Date(offerEndsAt) } : {}),
+  })
+
+  it('moving to yearly inside the offer swaps the grandfathered coupon for the founding one', async () => {
+    userDoc = kept(Date.now() + 10 * DAY)
+    liveSubscription = keptSubscription()
+    seed(5)
+    await changePaidPlan('u1', userDoc, 'builder', 'year')
+    expect(subscriptionUpdates[0].items).toEqual([{ id: 'si_plan', price: 'price_builder_y' }])
+    expect(subscriptionUpdates[0].discounts).toEqual([{ coupon: PLANS.foundingOffer.couponId }])
+    // A live yearly plan spends the offer, so it cannot be taken twice.
+    expect(userUpdates.at(-1)).toMatchObject({ proInterval: 'year', foundingOfferEndsAt: '__delete__' })
+  })
+
+  it('takes the offer on a yearly move to another plan too', async () => {
+    userDoc = kept(Date.now() + 10 * DAY)
+    liveSubscription = keptSubscription()
+    await changePaidPlan('u1', userDoc, 'business', 'year')
+    expect(subscriptionUpdates[0].discounts).toEqual([{ coupon: PLANS.foundingOffer.couponId }])
+  })
+
+  it('drops the grandfathered coupon on a monthly move to another plan', async () => {
+    userDoc = kept(Date.now() + 10 * DAY)
+    liveSubscription = keptSubscription()
+    await changePaidPlan('u1', userDoc, 'business')
+    expect(subscriptionUpdates[0].items).toEqual([{ id: 'si_plan', price: 'price_business_m' }])
+    expect(subscriptionUpdates[0].discounts).toBe('')
+  })
+
+  it('drops it on a move to yearly once the offer has ended, with no founding coupon', async () => {
+    userDoc = kept(Date.now() - DAY)
+    liveSubscription = keptSubscription()
+    await changePaidPlan('u1', userDoc, 'builder', 'year')
+    expect(subscriptionUpdates[0].discounts).toBe('')
+  })
+
+  it('keeps any other discount when it drops the grandfathered one', async () => {
+    userDoc = kept(null)
+    liveSubscription = keptSubscription([grandfathered, { id: 'di_promo', source: { coupon: 'half' } }])
+    await changePaidPlan('u1', userDoc, 'scale')
+    expect(subscriptionUpdates[0].discounts).toEqual([{ discount: 'di_promo' }])
+  })
+
+  it('leaves the discounts alone on a subscription without a grandfathered coupon or the offer', async () => {
+    userDoc = kept(null)
+    liveSubscription = keptSubscription([{ id: 'di_promo', source: { coupon: 'half' } }])
+    await changePaidPlan('u1', userDoc, 'business')
+    expect(subscriptionUpdates[0]).not.toHaveProperty('discounts')
+  })
+
+  it('keeps the grandfathered coupon while the plan and period stay Pro monthly', () => {
+    const sub = keptSubscription() as unknown as Parameters<typeof planChangeDiscounts>[0]
+    expect(planChangeDiscounts(sub, kept(Date.now() + DAY), 'builder', 'month')).toBeUndefined()
+  })
+
+  it('never gives the founding coupon to a yearly payer moving between yearly plans', () => {
+    const sub = {
+      ...keptSubscription([]),
+      items: { data: [{ id: 'si_plan', price: { id: 'price_builder_y' } }] },
+    } as unknown as Parameters<typeof planChangeDiscounts>[0]
+    expect(planChangeDiscounts(sub, kept(Date.now() + DAY), 'business', 'year')).toBeUndefined()
+  })
+
+  it('quotes the switch with the discounts it would leave', async () => {
+    liveSubscription = keptSubscription()
+    await previewPaidPlanChange(kept(Date.now() + 10 * DAY), 'builder', 'year')
+    expect(previewCalls.at(-1)).toMatchObject({ discounts: [{ coupon: PLANS.foundingOffer.couponId }] })
+    await previewPaidPlanChange(kept(null), 'business', 'month')
+    expect(previewCalls.at(-1)).toMatchObject({ discounts: '' })
+  })
+})
+
+describe('createProCheckoutSession: comped', () => {
+  it('sells nothing to a comp at a plan, or the unlimited comp', async () => {
+    for (const comp of [{ compPlan: 'scale' }, { accountAllowance: null }]) {
+      userDoc = comp
+      await expect(
+        createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'agency', interval: 'month' })
+      ).rejects.toBeInstanceOf(CompedPlanError)
+    }
+    expect(checkoutCalls).toHaveLength(0)
+    expect(subscriptionUpdates).toHaveLength(0)
+  })
+})
+
+describe('scheduledPostsOnPausingAccounts', () => {
+  beforeEach(() => {
+    scheduledPosts = {}
+    postQueries.length = 0
+  })
+
+  it('counts posts after the date on the accounts above the oldest Free ones, and only those', async () => {
+    seed(4)
+    // a0 and a1 are the oldest and stay; a2 and a3 would pause.
+    scheduledPosts = { a0: 9, a1: 9, a2: 2, a3: 1 }
+    expect(await scheduledPostsOnPausingAccounts('u1', 5_000)).toBe(3)
+    expect(postQueries.map((q) => q.find(([f]) => f === 'accountId')?.[2])).toEqual(['a2', 'a3'])
+    expect(postQueries[0]).toEqual(
+      expect.arrayContaining([
+        ['status', '==', 'scheduled'],
+        ['workspaceId', '==', 'ws1'],
+        ['scheduledFor', '>', expect.objectContaining({ toMillis: expect.any(Function) })],
+      ])
+    )
+  })
+
+  it('reads no posts when nothing would pause', async () => {
+    seed(PLANS.free.accounts)
+    expect(await scheduledPostsOnPausingAccounts('u1', 5_000)).toBe(0)
+    expect(postQueries).toEqual([])
+  })
+})

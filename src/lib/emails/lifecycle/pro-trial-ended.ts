@@ -1,0 +1,73 @@
+import { emailButton, emailText } from '../../email-layout'
+import { PLANS } from '../../billing/entitlements'
+import type { Locale } from './blocks'
+import { bilingualEmail, homeLink, liquidGreeting, upgradeLink, type LocalizedEmail } from './shell'
+import type { LifecycleEmail } from './types'
+
+const CAMPAIGN = 'pro-trial-ended'
+
+/** `pro_trial_ended` from the trial sweep (`billing/pro-trial-sweep.ts`). */
+const P = 'event.properties'
+
+const F = PLANS.free
+
+/** Had the founding offer, and it ran out with the trial: one line says so, nothing more. */
+const OFFER_ENDED = `${P}.founding_offer_ended`
+
+const COPY = {
+  en: {
+    subject: 'You are on Antwork Free now',
+    preheader: `${F.accounts} accounts and ${F.postsPerMonth} posts a month, still free.`,
+    greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
+    lead: `Your {{ ` + P + `.trial_plan_name }} trial has ended and your account is on Free: ${F.accounts} accounts and ${F.postsPerMonth} posts a month, at no cost. Analytics are on every paid plan.`,
+    paused: '{% if ' + P + '.accounts_paused > 0 %}{{ ' + P + `.accounts_paused }} of your newest accounts are paused. They stay connected; choose which ${F.accounts} stay active on the Connections page, or upgrade to bring them back.{% endif %}`,
+    offer: 'Your founding offer ended with the trial. The plans are there at their usual price whenever you need more.',
+    cta: 'Pick a plan',
+    manage: 'Choose your accounts',
+    reason: 'You get this because your Antwork trial ended.',
+  },
+  es: {
+    subject: 'Ya estás en Antwork gratuito',
+    preheader: `${F.accounts} cuentas y ${F.postsPerMonth} posts al mes, sin coste.`,
+    greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
+    lead: `Tu prueba de {{ ` + P + `.trial_plan_name }} ha terminado y tu cuenta está en el plan gratuito: ${F.accounts} cuentas y ${F.postsPerMonth} posts al mes, sin coste. Las analíticas están en todos los planes de pago.`,
+    paused: '{% if ' + P + '.accounts_paused > 0 %}{{ ' + P + `.accounts_paused }} de tus cuentas más recientes están en pausa. Siguen conectadas; elige qué ${F.accounts} siguen activas en la página de Conexiones, o mejora el plan para recuperarlas.{% endif %}`,
+    offer: 'Tu oferta fundadora terminó con la prueba. Los planes siguen ahí a su precio normal cuando necesites más.',
+    cta: 'Elegir un plan',
+    manage: 'Elegir tus cuentas',
+    reason: 'Recibes esto porque terminó tu prueba de Antwork.',
+  },
+}
+
+function render(locale: Locale): LocalizedEmail {
+  const c = COPY[locale]
+  const upgrade = upgradeLink(locale, { campaign: CAMPAIGN, content: 'upgrade' })
+  const manage = homeLink(locale, 'connections', { campaign: CAMPAIGN, content: 'choose-accounts' })
+  return {
+    subject: c.subject,
+    preheader: c.preheader,
+    reason: c.reason,
+    body: [
+      emailText(c.greeting),
+      emailText(c.lead),
+      emailText(c.paused),
+      `{% if ${OFFER_ENDED} %}${emailText(c.offer)}{% endif %}`,
+      emailButton(upgrade, c.cta),
+      emailText(`<a href="${manage}">${c.manage}</a>`, { last: true }),
+    ].join('\n'),
+    text: [
+      c.greeting, '', c.lead, '', c.paused, '',
+      `{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}${c.cta}: ${upgrade}`,
+      `${c.manage}: ${manage}`,
+    ].join('\n'),
+  }
+}
+
+/** Sent on `pro_trial_ended`, once the trial sweep has moved the user to Free. */
+export const proTrialEnded: LifecycleEmail = {
+  key: 'pro-trial-ended',
+  name: 'Billing — trial ended',
+  // A draft workflow in PostHog (pricing-v2), created 2026-10-29; enabled on launch day.
+  target: { kind: 'hog_flow_action', id: '01a188ae-a350-0000-26b3-20052cdf8a66', actionId: 'email_trial_ended' },
+  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
+}

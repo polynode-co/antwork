@@ -91,6 +91,24 @@ export function ContactForm() {
   /** Honeypot. Rendered off-screen; a human never fills it, a bot does. */
   const [company, setCompany] = useState('');
 
+  /**
+   * A link can open the form pre-filled (`?topic=sales&subject=...`), as the
+   * Agency card on /pricing does; `from` names the link in the sent event.
+   * Read after mount, so the page stays static.
+   */
+  const [from, setFrom] = useState<string | null>(null);
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const topic = params.get('topic');
+    const subject = params.get('subject');
+    setFrom(params.get('from'));
+    setFormData((current) => ({
+      ...current,
+      ...(topic && ['general', 'sales', 'support', 'partnership'].includes(topic) ? { type: topic } : {}),
+      ...(subject ? { subject: subject.slice(0, CONTACT_LIMITS.subject.max) } : {}),
+    }));
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -137,7 +155,7 @@ export function ContactForm() {
       toast.success(t('form.success'));
       // After the send is confirmed, not on submit: an attempt that failed is
       // not a lead.
-      trackEvent(EVENTS.CONTACT_MESSAGE_SENT, { topic: formData.type });
+      trackEvent(EVENTS.CONTACT_MESSAGE_SENT, { topic: formData.type, ...(from ? { from } : {}) });
       setTimeout(() => {
         setFormData({ name: '', email: '', subject: '', message: '', type: 'general' });
         mountedAt.current = Date.now();

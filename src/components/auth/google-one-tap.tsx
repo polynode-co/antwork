@@ -53,6 +53,16 @@ function isConsentRoute(pathname: string): boolean {
   return `/${segments.join('/')}` === '/oauth/consent';
 }
 
+/**
+ * A client's private link (`/client/<token>`, Agency): the reader has no
+ * Antwork account and is not meant to make one there, so no sign-in prompt.
+ */
+function isClientLinkRoute(pathname: string): boolean {
+  const segments = pathname.split('/').filter(Boolean);
+  if (segments.length > 0 && LOCALES.includes(segments[0])) segments.shift();
+  return segments[0] === 'client';
+}
+
 interface CredentialResponse {
   credential?: string;
 }
@@ -93,6 +103,7 @@ export function GoogleOneTap({ disabled = false }: { disabled?: boolean }) {
     // On a phone it is a sheet over the whole consent page, shown before the
     // page has been read, and the page leads with its own Google button anyway.
     if (isConsentRoute(window.location.pathname) && isTouchDevice()) return;
+    if (isClientLinkRoute(window.location.pathname)) return;
 
     const init = () => {
       const id = window.google?.accounts?.id;

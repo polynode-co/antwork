@@ -44,7 +44,7 @@ faqs:
   - question: "¿Necesito una cuenta de desarrollador de X para usar un servidor MCP de X?"
     answer: "Solo con los servidores que usan tu propia app. La documentación MCP de X dice 'X's OAuth requires your own developer app' (el OAuth de X requiere tu propia app de desarrollador), y todos los servidores de GitHub de esta página piden tus claves. Composio también exige tu propia app OAuth para X. Antwork, Blotato, OpenTweet, Postiz Cloud y PostMCP conectan X con su propia app, así que inicias sesión con X y nunca ves una clave."
   - question: "¿Hay algún servidor MCP de X gratis?"
-    answer: "Los servidores de código abierto son gratis, pero la API de X que usan no lo es: la página de precios de X describe pago por uso sin suscripción, y crear una publicación cuesta 0,015 $ por solicitud. Entre los alojados, Antwork es gratis para dos cuentas conectadas con hasta 15 publicaciones al día por cuenta en X, PostMCP tiene un plan gratuito de 20 créditos al mes (una publicación en X cuesta 5), Postiz dice que empieza en 0 $ y Buffer incluye el MCP en su plan Free."
+    answer: "Los servidores de código abierto son gratis, pero la API de X que usan no lo es: la página de precios de X describe pago por uso sin suscripción, y crear una publicación cuesta 0,015 $ por solicitud. Entre los alojados, el plan gratis de Antwork cubre dos cuentas conectadas y 10 publicaciones al mes, con hasta 15 publicaciones al día por cuenta en X; PostMCP tiene un plan gratuito de 20 créditos al mes (una publicación en X cuesta 5), Postiz dice que empieza en 0 $ y Buffer incluye el MCP en su plan Free."
   - question: "¿Puede un servidor MCP de X publicar hilos?"
     answer: "Algunos sí. OpenTweet documenta hilos de hasta 25 publicaciones, Blotato y vidhupv/x-mcp incluyen hilos, y el plan Free de Buffer incluye un hilo. Antwork no publica hilos: cada publicación en X es una sola, de hasta 280 caracteres, con hasta cuatro imágenes, un GIF o un vídeo."
   - question: "¿Funciona un servidor MCP de X con ChatGPT?"
@@ -86,7 +86,7 @@ Dos consecuencias prácticas:
 
 | Servidor | Se conecta a X mediante | ¿Pegas una clave o token? | Publica | Hilos | Programación | Precio, según el proveedor |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/es/docs/mcp) | La app de X de Antwork (OAuth) | No | Texto de hasta 280 caracteres, hasta 4 imágenes, un GIF o un vídeo | No | Sí | 2 cuentas gratis, después 5 $ por cuenta/mes ([precios](/es/pricing)) |
+| [Antwork](/es/docs/mcp) | La app de X de Antwork (OAuth) | No | Texto de hasta 280 caracteres, hasta 4 imágenes, un GIF o un vídeo | No | Sí | Gratis: 2 cuentas, 10 publicaciones al mes; Pro 19 $/mes, Business 29 $/mes ([precios](/es/pricing)) |
 | [X MCP](https://docs.x.com/tools/mcp) | Tu propia app de desarrollador de X, mediante el puente `xurl mcp` | Las credenciales OAuth de tu app | No incluye publicaciones normales; crea y publica Articles | n/a | No indicado | Pago por uso de la API de X ([precios](https://docs.x.com/x-api/getting-started/pricing)) |
 | [xmcp](https://github.com/xdevplatform/xmcp) | Tu propia app de desarrollador de X, en local | Sí, los tokens de tu app | Publicaciones, con subida de media | No indicado | No indicado | Software gratis; API de X de pago por uso |
 | [Blotato](https://www.blotato.com/mcp) | La conexión de X de Blotato (OAuth en Claude) | No en Claude; una clave en cabecera en otros clientes | Publicaciones, hilos, publicaciones con imagen | Sí | Sí | Desde 29 $/mes; el MCP no entra en la prueba ([precios](https://www.blotato.com/pricing)) |

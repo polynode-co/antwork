@@ -2672,12 +2672,14 @@
         "body": {
           "refused": {
             "error": "post_quota_exceeded",
-            "message": "The free plan allows 10 scheduled or published posts per billing cycle. 10 of 10 are used for the cycle ending 2026-11-15T00:00:00.000Z. The draft is saved. Tell the user they can upgrade, delete a scheduled post to free a slot, or schedule this one after the cycle resets.",
+            "message": "A plan limit, not an error: tell the user `userMessage` as written, with its link, and do not retry. The free plan allows 10 scheduled or published posts per billing cycle. 10 of 10 are used for the cycle ending 2026-11-15T00:00:00.000Z. The draft is saved; deleting a scheduled post frees a slot, and the cycle reset is another way.",
+            "userMessage": "You've used the 10 posts a month included in your Free plan, so I can't schedule or publish this one right now. The draft is saved. To keep going, upgrade here: https://antwork.io/billing?ref=mcp_posts. Once you've upgraded, let me know and I'll pick up from here.",
             "plan": "free",
             "used": 10,
             "limit": 10,
             "cycleStart": "2026-10-15T00:00:00.000Z",
             "cycleEnd": "2026-11-15T00:00:00.000Z",
+            "upgradeUrl": "https://antwork.io/billing?ref=mcp_posts",
             "postId": "p_ig_draft"
           }
         },

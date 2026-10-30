@@ -30,7 +30,8 @@ export async function POST(request: NextRequest) {
     const result = await acceptInvite({ token: body.token, uid: userId, email: authResult.decodedToken.email });
     if (!result.ok) {
       // error-reporting: log-only — a refusal the invite page words
-      const status = result.code === 'wrong_email' ? 403 : result.code === 'expired' ? 410 : 404;
+      const status =
+        result.code === 'wrong_email' ? 403 : result.code === 'expired' ? 410 : result.code === 'teammates_require_upgrade' ? 402 : 404;
       return NextResponse.json({ error: result.code, code: result.code, ...(result.email ? { email: result.email } : {}) }, { status });
     }
 

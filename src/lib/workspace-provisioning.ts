@@ -1,6 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { checkNewSignup, SignupHeldError } from '@/lib/signup-gate';
+import { ownerTeamLimits, WorkspaceLimitError } from '@/lib/billing/team-limits';
 
 /**
  * Workspace creation. One implementation, three callers.
@@ -73,9 +74,11 @@ function normalizeWebsite(raw: string): string | undefined {
  * `lib/signup-gate.ts`). Runs after the adopt check, so an account that
  * already owns a workspace is never re-checked on the provision path.
  *
- * No workspace allowance: every plan is uncapped (`PLAN_LIMITS.workspaces`,
- * see `lib/plan-limits.ts` for why). Were one to return, it is checked here,
- * once, for every surface.
+ * Throws `WorkspaceLimitError` when the owner already has as many workspaces
+ * as their plan allows (Free under the plans model: 1). Checked here, once,
+ * for every surface, and after the adopt check, so the provision path that
+ * returns an existing workspace is never refused. Existing workspaces above
+ * the limit are kept; only new ones are refused.
  */
 export async function createWorkspaceForUser(
   input: CreateWorkspaceInput
@@ -93,6 +96,13 @@ export async function createWorkspaceForUser(
       name
     );
     if (adopted) return adopted;
+  }
+
+  const { workspaceLimit } = await ownerTeamLimits(userId);
+  if (workspaceLimit !== null) {
+    const owned = await adminDb.collection('workspaces').where('ownerId', '==', userId).get();
+    const active = owned.docs.filter((d) => d.get('isActive') !== false && !d.get('deletedAt')).length;
+    if (active >= workspaceLimit) throw new WorkspaceLimitError(workspaceLimit);
   }
 
   const gate = await checkNewSignup(userId, input.ip ?? null);

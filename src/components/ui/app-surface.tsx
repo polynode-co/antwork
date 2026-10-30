@@ -190,18 +190,24 @@ export function IconTile({
   )
 }
 
-export type PostStatus = 'published' | 'scheduled' | 'draft' | 'failed'
+export type PostStatus = 'published' | 'scheduled' | 'draft' | 'failed' | 'pending_approval' | 'unknown'
 
 /**
  * Tint, dot, label. The dot is the part that does the work: at 10px a column
  * of chips is read by colour before it is read by word, and an outline chip
  * puts that colour on a 1px border where it barely registers.
+ *
+ * One colour per state, the same everywhere a post's status shows: draft
+ * gray, scheduled blue, published green, failed red. Flame is the one colour
+ * that asks for someone, so it belongs to "To approve" (Agency approvals).
  */
 const statusTone: Record<PostStatus, { bg: string; dot: string; label: string }> = {
-  published: { bg: 'bg-[#EEF6F0]', dot: 'bg-ok', label: 'text-ink' },
-  scheduled: { bg: 'bg-flame-tint', dot: 'bg-flame', label: 'text-ink' },
+  published: { bg: 'bg-[#EEF6F0]', dot: 'bg-ok', label: 'text-ok' },
+  scheduled: { bg: 'bg-[#EAF1FD]', dot: 'bg-info', label: 'text-info' },
+  pending_approval: { bg: 'bg-flame-tint', dot: 'bg-flame', label: 'text-flame' },
   draft: { bg: 'bg-band', dot: 'bg-[#8C857D]', label: 'text-ink-soft' },
-  failed: { bg: 'bg-[#FBEDED]', dot: 'bg-danger', label: 'text-ink' },
+  failed: { bg: 'bg-[#FBEDED]', dot: 'bg-danger', label: 'text-danger' },
+  unknown: { bg: 'bg-band', dot: 'bg-[#C9C2B7]', label: 'text-ink-muted' },
 }
 
 /**

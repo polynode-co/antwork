@@ -99,7 +99,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ accou
       .filter((post) => !post.deletedAt)
       .sort((a, b) => (dateKey(b) ?? 0) - (dateKey(a) ?? 0));
 
-    const byStatus = { success: 0, scheduled: 0, draft: 0, failed: 0 };
+    const byStatus = { success: 0, scheduled: 0, draft: 0, failed: 0, pending_approval: 0, unknown: 0 };
     for (const post of posts) {
       byStatus[getPostOverallStatus(post)] += 1;
     }

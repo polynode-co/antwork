@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { roleIn } from '@/lib/workspace-roles';
 import { buildWorkspacePerformance, parsePerformanceRange } from '@/lib/metrics/performance';
+import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,10 +51,15 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
     }
     const workspaceData = workspaceDoc.data();
-    const isOwner = workspaceData?.ownerId === userId;
-    const isMember = workspaceData?.members?.includes(userId);
-    if (!isOwner && !isMember) {
+    if (!roleIn(workspaceData, userId)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+    }
+    // Free on the plans has no analytics; the page shows the upgrade instead.
+    if (!(await ownerHasAnalytics(workspaceData?.ownerId))) {
+      return NextResponse.json(
+        { error: 'Analytics are part of Pro and Business', code: 'analytics_requires_upgrade' },
+        { status: 402 }
+      );
     }
 
     const searchParams = request.nextUrl.searchParams;

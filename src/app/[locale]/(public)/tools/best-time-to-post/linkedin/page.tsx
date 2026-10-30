@@ -13,6 +13,7 @@ import PlatformView from '@/components/tools/best-time-to-post/platform-view';
 import OtherPlatforms from '@/components/tools/best-time-to-post/other-platforms';
 import PlatformDepth, { depthFaqs } from '@/components/tools/best-time-to-post/platform-depth';
 import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -66,7 +67,7 @@ export default async function BestTimeToPostLinkedinPage({
     <ToolLayout
       cta={{
         title: t('cta.bottom.title'),
-        description: t('cta.bottom.description'),
+        description: t('cta.bottom.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
       }}
     >

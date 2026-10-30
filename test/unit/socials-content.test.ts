@@ -10,11 +10,12 @@ import { existsSync, readFileSync } from 'fs'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { SOCIAL_CONTENT, SOCIAL_COMMON, fill, type L } from '@/components/socials/socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from '@/components/socials/socials-hub-content'
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import { AUTOMATION_URL_SLUGS, hasAutomationLeafPage } from '@/lib/automation-pages'
 
 const VARS = {
   chars: '3,000', caption: '3,000', items: 9, images: 9, imageSize: '10 MB', videoSize: '100 MB', videoCeiling: '3 min max',
-  urlLength: 23, pdfSize: '100 MB', free: 2, price: 5, days: 30, capFree: 15, capPaid: 50, networks: 12, platform: 'LinkedIn',
+  urlLength: 23, pdfSize: '100 MB', ...PLAN_COPY_VARS, days: 30, capFree: 15, capPaid: 50, networks: 12, platform: 'LinkedIn',
 }
 
 function strings(value: unknown, out: L[] = []): L[] {

@@ -1,0 +1,105 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { getBillingModel } from '@/lib/billing/billing-model';
+import { AlreadyOnProError, CompedPlanError, createProCheckoutSession } from '@/lib/billing/pro-subscription';
+import { arePlansPricesConfigured, isPlanPriceConfigured } from '@/lib/billing/plans-price-ids';
+import { isPaidPlan } from '@/lib/billing/entitlements';
+
+/**
+ * A Stripe card error (declined, insufficient funds, expired…). `rawType` is
+ * the API's own `card_error`; the library's `type` is not reliable for it (an
+ * `error_if_incomplete` decline arrives as a `StripeAPIError`).
+ */
+function isCardDeclined(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const e = error as { type?: unknown; rawType?: unknown };
+  return e.rawType === 'card_error' || e.type === 'StripeCardError';
+}
+
+/**
+ * Start a paid plan (Free / Pro / Business / Scale / Agency plans). Body: `{ plan:
+ * 'builder' | 'business' | 'scale' | 'agency', interval: 'month' | 'year', returnPath?
+ * }`. Answers `{ url }` for the browser to follow: Stripe Checkout, or, for someone already paying,
+ * the return page once their plan has been switched in place.
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const authResult = await verifyAuthOrRespond(request);
+    if (authResult instanceof NextResponse) return authResult;
+    const userId = authResult.userId;
+
+    const body = (await request.json().catch(
+      // error-reporting: log-only — a missing body means the monthly default.
+      () => null
+    )) as { plan?: unknown; interval?: unknown; returnPath?: unknown } | null;
+    // Pro is the default: it is the plan the trial gives.
+    const plan = isPaidPlan(body?.plan) ? body.plan : 'builder';
+    const interval = body?.interval === 'year' ? 'year' : 'month';
+    // Same-origin paths only, so the success URL cannot be pointed elsewhere.
+    const returnPath =
+      typeof body?.returnPath === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(body.returnPath)
+        ? body.returnPath
+        : undefined;
+
+    if ((await getBillingModel(userId)) !== 'plans') {
+      return NextResponse.json(
+        { error: 'These plans are not available on this account', code: 'pro_not_available' },
+        { status: 409 }
+      );
+    }
+    if (!arePlansPricesConfigured()) {
+      return NextResponse.json(
+        { error: 'Paid plans are not set up in this environment yet', code: 'pro_unavailable' },
+        { status: 503 }
+      );
+    }
+    // A plan added after the others (Agency) can be on sale before its prices
+    // exist in an environment; refuse it rather than fail inside Stripe.
+    if (!isPlanPriceConfigured(plan)) {
+      return NextResponse.json(
+        { error: 'This plan is not set up in this environment yet', code: 'plan_unavailable' },
+        { status: 503 }
+      );
+    }
+
+    const userEmail = (await getAdminDb().collection('users').doc(userId).get()).data()?.email as
+      | string
+      | undefined;
+    if (!userEmail) {
+      return NextResponse.json(
+        { error: 'Add an email to your account before upgrading', code: 'pro_no_email' },
+        { status: 409 }
+      );
+    }
+
+    const { url } = await createProCheckoutSession({
+      userId,
+      userEmail,
+      plan,
+      interval,
+      returnPath,
+    });
+    return NextResponse.json({ url });
+  } catch (error) {
+    // A switch the card could not pay for: Stripe refused it, nothing changed.
+    // A product outcome (the card), not a defect, so no error report.
+    if (isCardDeclined(error)) {
+      return NextResponse.json(
+        { error: 'Your card was declined, so your plan has not changed', code: 'card_declined' },
+        { status: 402 }
+      );
+    }
+    if (error instanceof AlreadyOnProError) {
+      return NextResponse.json({ error: 'You are already on this plan', code: 'already_pro' }, { status: 409 });
+    }
+    if (error instanceof CompedPlanError || (error as Error | null)?.name === 'CompedPlanError') {
+      return NextResponse.json(
+        { error: 'Your plan is on the house, so there is nothing to buy', code: 'comped' },
+        { status: 409 }
+      );
+    }
+    return serverErrorResponse(error, 'api.billing.pro.checkout');
+  }
+}

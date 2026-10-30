@@ -26,6 +26,7 @@ import {
 } from '@/lib/posts/draft-input';
 import { createEditBoard, prepareEdit, type EditRefusalKind, type EditSpec } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost, type UpdateRefusal } from '@/lib/posts/update-post';
+import { PENDING_APPROVAL_MESSAGE } from '@/lib/posts/send-refusal-payload';
 import { isDocumentId } from '@/lib/firestore-ids';
 
 type Json = Record<string, unknown>;
@@ -67,9 +68,12 @@ function mcpRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
     case 'not_editable':
       return refused({
         error: 'post_not_editable',
-        message: `Only a draft, scheduled or failed post can be edited; this one is ${String(refusal.status)}.`,
+        message: `Only a draft, scheduled, failed or pending_approval post can be edited; this one is ${String(refusal.status)}.`,
         postId,
       });
+    case 'invalid_status':
+      // Unreachable from the tool, which sends only 'draft' or 'scheduled'.
+      return refused({ error: 'invalid_status', message: "status must be 'draft' or 'scheduled'.", postId });
     case 'schedule_in_past': {
       const now = new Date();
       return refused({
@@ -290,6 +294,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (options) response.platformOptions = options;
     const title = derivedTitleNotice(platform, freshText, hasExplicitYoutubeTitle(readiness));
     if (title) response.derivedTitle = title;
+    // The schedule was held for a person to approve: not scheduled yet.
+    if (outcome.pendingApproval) {
+      response.status = 'pending_approval';
+      response.pendingApproval = true;
+      response.message = PENDING_APPROVAL_MESSAGE;
+    }
     const mentions = draftMentionNotice(platform, freshText, freshContent.userTags || []);
     if (mentions) response.mentions = mentions;
     // Only when this edit moved the post onto a Pinterest account: ordinary

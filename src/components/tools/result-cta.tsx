@@ -9,6 +9,7 @@ import { raisedButtonClass } from '@/components/ui/raised-button';
 import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install';
 import { trackCTAClick, type ToolName } from '@/lib/tool-analytics';
 import { cn } from '@/lib/utils';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 /** How many client logos the strip shows before "+ N more". */
 const SHOWN_CLIENTS = 4;
@@ -109,7 +110,7 @@ export function ResultCta({
           onClick={() => trackCTAClick(tool, 'inline')}
           className={raisedButtonClass('primary', 'lg', 'justify-center w-full md:w-auto')}
         />
-        <p className="font-mono text-[10px] text-[#8C857D]">{t('finePrint')}</p>
+        <p className="font-mono text-[10px] text-[#8C857D]">{t('finePrint', PLAN_COPY_VARS)}</p>
       </div>
     </div>
   );

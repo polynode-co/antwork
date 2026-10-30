@@ -55,6 +55,8 @@ import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/ac
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
+import { billingHref, recommendedPlan, type UpgradeReason } from '@/lib/billing/billing-link';
+import { billsExtraAccounts } from '@/lib/billing/entitlements';
 import { CONNECT_PARAM, isConnectComingSoon, parseConnectIntent } from '@/lib/connections/connect-intent';
 import {
   clearPendingConnect,
@@ -111,6 +113,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const tPaywall = useTranslations('socials.paywall');
   const tSwitch = useTranslations('socials.switchAccount');
   const tPlatforms = useTranslations('socials.platforms');
+  const tPlans = useTranslations('plans');
 
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
@@ -143,8 +146,41 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // Under per-account pricing nothing is "limit reached" — the allowance is a
   // price boundary, so the buttons stay enabled and say what the next one costs.
   const isUsageBilled = subscription?.billingModel === 'usage';
+  // Plans: the limit is the tier's, and reaching it sends the user to the plan
+  // page rather than disabling the buttons. Agency has no limit (extras are
+  // billed); Business's sends the user to Scale, and Scale's to Agency.
+  const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
+  const atPlanLimit =
+    plans !== null &&
+    !billsExtraAccounts(plans.tier) &&
+    plans.accountLimit !== null &&
+    connectedCount >= plans.accountLimit;
+  // A trial's limit is its plan's: a Pro trial has its own line, a Business
+  // or Scale trial reads as that plan's limit, and an Agency trial (no card,
+  // so no billed extras) says to keep the plan.
+  const limitPlan = plans?.tier === 'trial' ? (plans.trialPlan ?? 'builder') : plans?.tier;
+  const planLimitReason: UpgradeReason =
+    plans?.tier === 'trial' && limitPlan === 'builder'
+      ? 'trial_account_limit'
+      : plans?.tier === 'trial' && limitPlan === 'agency'
+        ? 'trial'
+        : limitPlan === 'builder'
+          ? 'builder_account_limit'
+          : limitPlan === 'business'
+            ? 'business_account_limit'
+            : limitPlan === 'scale'
+              ? 'scale_account_limit'
+              : 'account_limit';
+  // No dialog: a plan prompt opens /billing on the plan that answers it.
+  const openPlans = (reason: UpgradeReason) =>
+    router.push(
+      billingHref({
+        plan: recommendedPlan(reason, connectedCount + (plans?.accountsPaused ?? 0), plans?.tier),
+        reason,
+      })
+    );
   const isLimitReached =
-    !isUsageBilled && !subscriptionLoading && maxSocialAccounts
+    !isUsageBilled && !plans && !subscriptionLoading && maxSocialAccounts
       ? connectedCount >= maxSocialAccounts
       : false;
   // This user's allowance, not the default: a comped or partner account is
@@ -453,6 +489,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           case 'account_limit_reached':
           case 'social_account_limit_reached':
             toast.error(tErrorToasts('socialAccountLimitReached'), { duration: 6000 });
+            break;
+          // Free, trial, Pro, Business or Scale: over the plan's limit. The answer is the next plan.
+          case 'plan_account_limit':
+            openPlans(planLimitReason);
             break;
           // Past the self-serve ceiling the answer is not "upgrade" — there is
           // nothing above this to upgrade to. See SELF_SERVE_ACCOUNT_CEILING.
@@ -1171,6 +1211,13 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
                 key={platform}
                 platform={platform}
                 onConnect={() => {
+                  // Plans: past the tier's limit, the upgrade first. Said before
+                  // the platform's sign-in, not after it: a refusal once the
+                  // user has authorised reads as a bait and switch.
+                  if (atPlanLimit) {
+                    openPlans(planLimitReason);
+                    return;
+                  }
                   // Past the allowance, the price first (`NextAccountDialog`),
                   // before the platform's sign-in. Inside it, straight on.
                   if (nextAccountPrice !== null) {
@@ -1195,6 +1242,27 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               }}
               onCancel={() => setInstagramCheckOpen(false)}
             />
+          )}
+
+          {plans && plans.accountsPaused > 0 && (
+            <div
+              role="status"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-ink bg-white px-3.5 py-3"
+            >
+              <p className="font-sans text-[13px] leading-[1.45] text-ink">
+                {tPlans('paused.body', {
+                  count: plans.accountsPaused,
+                  limit: plans.accountLimit ?? plans.accountsUsed,
+                })}
+              </p>
+              <button
+                type="button"
+                onClick={() => openPlans('paused')}
+                className="shrink-0 bg-flame px-4 py-2 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
+              >
+                {tPlans('paused.upgrade')}
+              </button>
+            </div>
           )}
 
           {/* The wall, said on the page. The chips' tooltip never opens on

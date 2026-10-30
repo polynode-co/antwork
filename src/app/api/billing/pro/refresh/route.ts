@@ -1,0 +1,22 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { getBillingModel } from '@/lib/billing/billing-model';
+import { refreshProSubscription } from '@/lib/billing/pro-subscription';
+
+/**
+ * Mirror the caller's plan subscription from Stripe now, rather than when the
+ * webhook arrives. Called by the plan page on load. Answers `{ found }`.
+ */
+export async function POST(request: NextRequest) {
+  let userId: string | undefined;
+  try {
+    const authResult = await verifyAuthOrRespond(request);
+    if (authResult instanceof NextResponse) return authResult;
+    userId = authResult.userId;
+    if ((await getBillingModel(userId)) !== 'plans') return NextResponse.json({ found: false });
+    return NextResponse.json({ found: await refreshProSubscription(userId) });
+  } catch (error) {
+    return serverErrorResponse(error, 'api.billing.pro.refresh', { distinctId: userId });
+  }
+}

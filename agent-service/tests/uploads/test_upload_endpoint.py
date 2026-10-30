@@ -84,8 +84,15 @@ def env(monkeypatch, ticket_db, write_ticket):
         registered.append({"wid": wid, **kw})
         return {"mediaId": "media-1", "type": "video" if kw["mime_type"].startswith("video/") else "image"}
 
+    storage_checks: list[int] = []
+
+    def check_storage(wid, *, actor_id, size):
+        assert (wid, actor_id) == (WID, UID)
+        storage_checks.append(size)
+
     monkeypatch.setattr(upload_router, "StreamingMediaUpload", FakeUpload)
     monkeypatch.setattr(upload_router.nextjs_client, "register_media", register)
+    monkeypatch.setattr(upload_router.nextjs_client, "check_media_storage", check_storage)
     monkeypatch.setattr(server, "get_post_by_id", POSTS.get)
     def append(pid, urls, by):
         (url,) = urls  # one upload is one file
@@ -111,7 +118,12 @@ def env(monkeypatch, ticket_db, write_ticket):
     monkeypatch.setattr(server, "_measure_video_duration", no_probe)
     upload_router.upload_limiter._hits.clear()
     _WRITE[0] = write_ticket
-    return {"appended": appended, "registered": registered, "spent": _Spent(ticket_db)}
+    return {
+        "appended": appended,
+        "registered": registered,
+        "spent": _Spent(ticket_db),
+        "storage_checks": storage_checks,
+    }
 
 
 # The `write_ticket` fixture of the running test, for `_url`.
@@ -468,3 +480,82 @@ class TestClassifyMediaBytes:
             result = firebase_storage.store_bytes(WID, b"hello\n")
         assert result.code == "unsupported_type"
         bucket.assert_not_called()
+
+
+# --- The owner's media storage (`checkMediaStorage` in Next.js) ---------------
+
+STORAGE_REFUSAL = {
+    "error": "storage_limit_reached",
+    "message": "A plan limit, not an error. The 1 GB of media storage included in the Free plan is full.",
+    "userMessage": "Your Free plan includes 1 GB of media storage across your workspaces, and this file would go past it.",
+    "upgradeUrl": "https://antwork.io/billing?ref=mcp_storage",
+    "usedBytes": 1073741824,
+    "limitBytes": 1073741824,
+}
+
+
+def _refuse_storage(monkeypatch, *, after: int = 0):
+    """`check_media_storage` refuses from its (after+1)th call on."""
+    calls: list[int] = []
+
+    def check(wid, *, actor_id, size):
+        calls.append(size)
+        if len(calls) > after:
+            raise upload_router.nextjs_client.InternalRefusal(STORAGE_REFUSAL)
+
+    monkeypatch.setattr(upload_router.nextjs_client, "check_media_storage", check)
+    return calls
+
+
+class TestStorageLimit:
+    def test_checks_the_declared_length_before_storing(self, env):
+        res = _put(_url(), PNG)
+        assert res.status_code == 200
+        # The declared length, before the upload opened; the bytes matched it,
+        # so no second ask.
+        assert env["storage_checks"] == [len(PNG)]
+
+    def test_a_full_library_is_refused_before_a_byte_is_stored(self, env, monkeypatch):
+        assert _put(_url(), PNG).status_code == 200
+        calls = _refuse_storage(monkeypatch)
+        res = _put(_url(), PNG)
+        assert res.status_code == 402
+        body = res.json()
+        assert body["error"] == "storage_limit_reached"
+        assert body["userMessage"] == STORAGE_REFUSAL["userMessage"]
+        assert body["upgradeUrl"] == STORAGE_REFUSAL["upgradeUrl"]
+        assert calls == [len(PNG)]
+        # Only the first upload ever opened storage.
+        assert len(FakeUpload.instances) == 1
+        assert len(env["registered"]) == 1
+
+    def test_an_undeclared_length_is_checked_with_the_bytes_before_finalizing(self, env, monkeypatch):
+        calls = _refuse_storage(monkeypatch, after=1)
+        res = _stream(PNG)
+        assert res.status_code == 402
+        # First the "already full?" ask (no length), then the real size.
+        assert calls == [0, len(PNG)]
+        (upload,) = FakeUpload.instances
+        assert upload.aborted and not upload.finished
+        assert env["registered"] == [] and env["appended"] == []
+
+    def test_a_check_that_fails_lets_the_upload_through(self, env, monkeypatch):
+        def broken(wid, *, actor_id, size):
+            raise RuntimeError("next.js down")
+
+        monkeypatch.setattr(upload_router.nextjs_client, "check_media_storage", broken)
+        assert _put(_url(), PNG).status_code == 200
+
+    def test_a_refusal_at_register_removes_the_stored_file(self, env, monkeypatch):
+        deleted: list[str] = []
+
+        def register(wid, **kw):
+            raise upload_router.nextjs_client.InternalRefusal(STORAGE_REFUSAL)
+
+        monkeypatch.setattr(upload_router.nextjs_client, "register_media", register)
+        monkeypatch.setattr(upload_router, "delete_stored_media", deleted.append)
+        res = _put(_url(), PNG)
+        assert res.status_code == 402
+        assert res.json()["error"] == "storage_limit_reached"
+        assert deleted == [STORED_URL]
+        assert env["appended"] == []

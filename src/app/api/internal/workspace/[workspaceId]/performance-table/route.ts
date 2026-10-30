@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
+import { analyticsRefusalFields } from '@/lib/billing/limit-reply';
+import { getAdminDb } from '@/lib/firebase-admin';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { performanceTable } from '@/lib/metrics/performance-table';
 
@@ -39,6 +42,19 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (body.platform != null && typeof body.platform !== 'string') return invalid('platform must be a string.');
     if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
+    }
+    // Free on the plans has no analytics: the workspace owner's plan decides.
+    // A machine code, so the MCP tool re-emits it with the upgrade link.
+    const workspace = await getAdminDb().collection('workspaces').doc(workspaceId).get();
+    if (!(await ownerHasAnalytics(workspace.data()?.ownerId))) {
+      // error-reporting: log-only — a plan outcome, not a defect.
+      return NextResponse.json(
+        {
+          error: 'analytics_requires_upgrade',
+          ...analyticsRefusalFields(),
+        },
+        { status: 402 }
+      );
     }
 
     // The window the `performance` route has always used for the tool.

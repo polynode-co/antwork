@@ -1,0 +1,49 @@
+import { getAdminDb } from '@/lib/firebase-admin';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { resolveBillingModel } from './billing-model';
+import { resolvePlanEntitlements } from './entitlements';
+
+/**
+ * Whether a workspace owner's plan includes analytics: the analytics page and
+ * the MCP analytics tools. Only Free under the plans model goes without; every
+ * other model and tier keeps analytics, as before the plans.
+ *
+ * The owner's plan, not the viewer's: the workspace is billed to its owner.
+ * Metrics keep being collected on Free, so drafting still learns from what
+ * performed and upgrading shows the full history at once.
+ *
+ * Fails open. A read failure costing a Free user a look at their numbers is
+ * cheaper than a paying user locked out of a page they pay for.
+ */
+export async function ownerHasAnalytics(ownerId: string | undefined): Promise<boolean> {
+  if (!ownerId) return true;
+  try {
+    return await ownerPlanIncludes(ownerId, 'analytics');
+  } catch (error) {
+    await reportServerError(error, 'billing.analytics_access', { distinctId: ownerId });
+    return true;
+  }
+}
+
+/**
+ * Whether a workspace owner's plan includes comments (reading and replying on
+ * published posts). Same rules as analytics: only Free under the plans model
+ * goes without, the owner's plan decides, and a read failure fails open.
+ */
+export async function ownerHasComments(ownerId: string | undefined): Promise<boolean> {
+  if (!ownerId) return true;
+  try {
+    return await ownerPlanIncludes(ownerId, 'comments');
+  } catch (error) {
+    await reportServerError(error, 'billing.comments_access', { distinctId: ownerId });
+    return true;
+  }
+}
+
+async function ownerPlanIncludes(ownerId: string, feature: 'analytics' | 'comments'): Promise<boolean> {
+  const snap = await getAdminDb().collection('users').doc(ownerId).get();
+  const data = snap.data();
+  const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;
+  if (resolveBillingModel(data?.billingModel, createdAtMs) !== 'plans') return true;
+  return resolvePlanEntitlements(data, Date.now(), createdAtMs)[feature];
+}

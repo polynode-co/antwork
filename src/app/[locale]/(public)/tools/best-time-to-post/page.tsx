@@ -13,6 +13,7 @@ import RelatedTools from '@/components/tools/related-tools';
 import BestTimeHub from '@/components/tools/best-time-to-post/best-time-hub';
 import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
 import DataSources from '@/components/tools/best-time-to-post/data-sources';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -59,7 +60,7 @@ export default async function BestTimeToPostPage({
     <ToolLayout
       cta={{
         title: t('cta.bottom.title'),
-        description: t('cta.bottom.description'),
+        description: t('cta.bottom.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
       }}
     >

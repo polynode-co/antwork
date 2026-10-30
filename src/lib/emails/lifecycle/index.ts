@@ -1,4 +1,5 @@
 import { adminNotice } from './admin-notice'
+import { postApproved, postChangesRequested } from './approval-decided'
 import { connectAbandoned } from './connect-abandoned'
 import { connectedAiNoAccount } from './connected-ai-no-account'
 import { connectedAiNoDraft } from './connected-ai-no-draft'
@@ -6,6 +7,10 @@ import { draftedNeverPublished } from './drafted-never-published'
 import { exploredNoDraft } from './explored-no-draft'
 import { firstPostPublished } from './first-post-published'
 import { firstPublishFailed } from './first-publish-failed'
+import { foundingOfferEnding } from './founding-offer-ending'
+import { pricingChangeNotice } from './pricing-change-notice'
+import { proTrialEnded } from './pro-trial-ended'
+import { proTrialEnding } from './pro-trial-ending'
 import { signedUpNeverConnected } from './signed-up-never-connected'
 import { socialConnectionExpiring } from './social-connection-expiring'
 import { welcomeEn, welcomeEs } from './welcome'
@@ -33,6 +38,12 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   firstPostPublished,
   firstPublishFailed,
   socialConnectionExpiring,
+  foundingOfferEnding,
+  proTrialEnding,
+  proTrialEnded,
+  pricingChangeNotice,
+  postApproved,
+  postChangesRequested,
   // Not a lifecycle email: the heads-ups to Iker. Here because it is a
   // workflow email, and this registry is what syncs those.
   adminNotice,

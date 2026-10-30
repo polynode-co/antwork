@@ -44,6 +44,7 @@ import { ANTWORK_MCP_URL, CHATGPT_APP_URL, MCP_CLIENTS, type McpClientId } from 
 import { resolveClientAngle } from '@/lib/client-angle-server'
 import { walkthroughVideoSrc, walkthroughVideoStructuredData } from '@/components/video/walkthrough-video'
 import { FaqAccordion } from '@/components/marketing/faq-section'
+import { PLANS } from '@/lib/billing/entitlements'
 
 export const revalidate = 3600
 
@@ -766,8 +767,8 @@ const LABELS = {
       chatApp ? `${c} Social Media Connector: Post to Every Platform From ${c} | Antwork` : `Social Media MCP Server for ${c} | Antwork`,
     metaDescription: (c: string, client: string) =>
       isWorkflowTool(client)
-        ? `Draft social posts from ${c} workflows with Antwork's MCP server: Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky. Workflows save drafts; you publish. Free for 2 accounts.`
-        : `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky once, then draft, schedule and publish from ${c}. No API key; free for 2 accounts.`,
+        ? `Draft social posts from ${c} workflows with Antwork's MCP server: Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky. Workflows save drafts; you publish. Free for ${PLANS.free.accounts} accounts.`
+        : `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky once, then draft, schedule and publish from ${c}. No API key; free for ${PLANS.free.accounts} accounts.`,
     h1: (c: string) => `Post to social media from ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) =>
@@ -782,8 +783,8 @@ const LABELS = {
         : isChatApp(client)
         ? `Connect ${list} once, then ask ${c} to draft, schedule and publish to all of them from one chat. Each post is written for its platform, and nothing goes out until you approve it.`
         : `Add Antwork to ${c}, then draft, schedule and publish to ${list} without leaving it: launch posts from a changelog, the same idea written for each account.`,
-    fine: 'Free for 2 social accounts. No card, no API key.',
-    fineWithKey: 'Free for 2 social accounts. No card.',
+    fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
+    fineWithKey: `Free for ${PLANS.free.accounts} social accounts. No card.`,
     templateLink: (c: string) => `Download the blog-to-social workflow for ${c}, with Slack approval`,
     workflowRun: (c: string) => `${c} · execution`,
     workflowTrigger: 'RSS Feed Trigger · 1 new item: "Our autumn menu is in"',
@@ -940,8 +941,8 @@ const LABELS = {
     ctaTitle: (c: string) => `All your social media, from ${c}.`,
     ctaBody: (client: string) =>
       client === 'claude-desktop'
-        ? 'Free for 2 social accounts. Set up in about two minutes.'
-        : 'Free for 2 social accounts. Set up in a few minutes.',
+        ? `Free for ${PLANS.free.accounts} social accounts. Set up in about two minutes.`
+        : `Free for ${PLANS.free.accounts} social accounts. Set up in a few minutes.`,
     campaignAsk: 'Announce our autumn menu on Instagram, LinkedIn and X, each in its own style, and schedule them for Thursday at 6pm.',
     campaignTool: 'Read recent posts on 3 accounts',
     campaignReply: "Three drafts, one per account, each in that account's voice. They go out Thursday once you confirm.",
@@ -979,8 +980,8 @@ const LABELS = {
       chatApp ? `Conector de redes sociales para ${c}: publica en todas desde ${c} | Antwork` : `Servidor MCP de redes sociales para ${c} | Antwork`,
     metaDescription: (c: string, client: string) =>
       isWorkflowTool(client)
-        ? `Redacta publicaciones desde flujos de ${c} con el servidor MCP de Antwork: Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky. Los flujos guardan borradores; tú publicas. Gratis para 2 cuentas.`
-        : `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para 2 cuentas.`,
+        ? `Redacta publicaciones desde flujos de ${c} con el servidor MCP de Antwork: Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky. Los flujos guardan borradores; tú publicas. Gratis para ${PLANS.free.accounts} cuentas.`
+        : `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para ${PLANS.free.accounts} cuentas.`,
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) =>
@@ -995,8 +996,8 @@ const LABELS = {
         : isChatApp(client)
         ? `Conecta ${list} una vez y pídele a ${c} que redacte, programe y publique en todas desde un solo chat. Cada publicación se escribe para su plataforma, y nada sale hasta que la apruebas.`
         : `Añade Antwork a ${c} y redacta, programa y publica en ${list} sin salir de él: lanzamientos a partir de un changelog, la misma idea escrita para cada cuenta.`,
-    fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
-    fineWithKey: 'Gratis para 2 cuentas sociales. Sin tarjeta.',
+    fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
+    fineWithKey: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta.`,
     templateLink: (c: string) => `Descarga el flujo de blog a redes para ${c}, con aprobación en Slack`,
     workflowRun: (c: string) => `${c} · ejecución`,
     workflowTrigger: 'RSS Feed Trigger · 1 elemento nuevo: "Ya está aquí nuestra carta de otoño"',
@@ -1153,8 +1154,8 @@ const LABELS = {
     ctaTitle: (c: string) => `Todas tus redes sociales, desde ${c}.`,
     ctaBody: (client: string) =>
       client === 'claude-desktop'
-        ? 'Gratis para 2 cuentas sociales. Se configura en unos dos minutos.'
-        : 'Gratis para 2 cuentas sociales. Se configura en unos minutos.',
+        ? `Gratis para ${PLANS.free.accounts} cuentas sociales. Se configura en unos dos minutos.`
+        : `Gratis para ${PLANS.free.accounts} cuentas sociales. Se configura en unos minutos.`,
     campaignAsk: 'Anuncia nuestra carta de otoño en Instagram, LinkedIn y X, cada una con su estilo, y prográmalas para el jueves a las 18:00.',
     campaignTool: 'Leídas las publicaciones recientes de 3 cuentas',
     campaignReply: 'Tres borradores, uno por cuenta, cada uno con la voz de esa cuenta. Salen el jueves cuando lo confirmes.',

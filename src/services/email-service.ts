@@ -5,6 +5,11 @@ import {
   renderDataDeletionVerification,
 } from '@/lib/emails/data-deletion';
 import { renderWorkspaceInvite, type WorkspaceInviteInput } from '@/lib/emails/workspace-invite';
+import {
+  renderClientApprovalRequest,
+  type ClientApprovalRequestInput,
+} from '@/lib/emails/client-approval-request';
+import { renderClientReport, type ClientReportEmailInput } from '@/lib/emails/client-report';
 
 export interface DataDeletionVerificationData {
   email: string;
@@ -120,6 +125,42 @@ export class EmailService {
     });
     if (error) {
       throw new Error(`Resend refused the workspace invite: ${error.message}`);
+    }
+  }
+
+  /**
+   * To a client, from their client link: posts wait for their approval. The
+   * reader has no Antwork account, so no PostHog workflow can reach them.
+   * Throws when Resend refuses it; the caller logs it.
+   */
+  static async sendClientApprovalRequest(to: string, data: ClientApprovalRequestInput): Promise<void> {
+    const email = renderClientApprovalRequest(data);
+    const { error } = await this.getResendClient().emails.send({
+      from: this.fromEmail,
+      replyTo: this.replyToEmail,
+      to,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+    });
+    if (error) {
+      throw new Error(`Resend refused the client approval request: ${error.message}`);
+    }
+  }
+
+  /** Last month's client report is ready (`lib/client-links/report-email.ts`). Throws when Resend refuses. */
+  static async sendClientReport(to: string, data: ClientReportEmailInput): Promise<void> {
+    const email = renderClientReport(data);
+    const { error } = await this.getResendClient().emails.send({
+      from: this.fromEmail,
+      replyTo: this.replyToEmail,
+      to,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+    });
+    if (error) {
+      throw new Error(`Resend refused the client report: ${error.message}`);
     }
   }
 

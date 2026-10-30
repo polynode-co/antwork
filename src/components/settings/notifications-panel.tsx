@@ -16,14 +16,15 @@ import {
 
 const ENDPOINT = '/api/user/notification-preferences'
 
-const ROW_KEY: Record<NotificationSetting, 'marketing' | 'publishFailed' | 'connectionExpiring'> = {
+const ROW_KEY: Record<NotificationSetting, 'marketing' | 'publishFailed' | 'connectionExpiring' | 'approvalDecided'> = {
   marketing: 'marketing',
   publish_failed: 'publishFailed',
   connection_expiring: 'connectionExpiring',
+  approval_decided: 'approvalDecided',
 }
 
 /**
- * Settings → Notifications: three email switches, all default on.
+ * Settings → Notifications: the email switches, all default on.
  *
  * Each switch writes through on change rather than waiting for the dialog's
  * Save. These live in PostHog, not on the profile the footer saves, and an

@@ -65,9 +65,10 @@ from app.mcp.context import (
 from app.mcp.rate_limit import url_fetch_limiter
 from app.storage.firebase_storage import (
     UrlUploadFailure,
+    delete_stored_media,
     ensure_firebase_token,
+    fetch_and_upload_from_url,
     probe_video_duration_seconds,
-    upload_from_url,
     upload_size_cap_for_mime,
 )
 from app.uploads.tickets import MAX_TICKET_POSTS, UPLOAD_TICKET_TTL
@@ -103,6 +104,11 @@ def _char_limit_sentence() -> str:
         for p, limit in ordered
     )
 
+#: The statuses update_post may SET. `pending_approval` is deliberately not
+#: one: only the send path writes it (`commitPost` in Next, when the workspace
+#: requires approval) and only a person approving in the app moves it on.
+#: list_posts filters on any status, `pending_approval` included, and does not
+#: read this set.
 VALID_STATUSES = {"draft", "scheduled"}
 
 def _normalize_hashtags(hashtags: list[str] | str | None) -> list[str] | None:
@@ -499,7 +505,7 @@ def _validate_platforms(platforms: list[str] | None) -> str | None:
     return None
 
 
-def _build_upgrade_url() -> str:
+def _build_upgrade_url(ref: str = "mcp_quota") -> str:
     """Where to send a user whose plan has run out.
 
     Built from NEXTJS_PUBLIC_URL rather than hardcoded, so dev refusals point at
@@ -509,7 +515,23 @@ def _build_upgrade_url() -> str:
     from app.config import NEXTJS_PUBLIC_URL
 
     base = NEXTJS_PUBLIC_URL.rstrip("/")
-    return f"{base}/pricing?ref=mcp_quota"
+    # The plan page, as in Next.js's `billingUrl` (lib/billing/limit-reply.ts).
+    return f"{base}/billing?ref={ref}"
+
+
+def _analytics_refusal_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """A refusal from the analytics routes, with the upgrade link when it is the plan.
+
+    Free on the plans has no analytics. Next.js owns the plans and answers
+    `analytics_requires_upgrade` (`ownerHasAnalytics`, the workspace owner's
+    plan); the link is added here because it is built from this service's
+    public URL. Any other refusal passes through as it is.
+    """
+    if payload.get("error") == "analytics_requires_upgrade":
+        # Next.js sends `upgradeUrl` and `userMessage` itself; this covers an
+        # older deploy that did not.
+        return {"upgradeUrl": _build_upgrade_url("mcp_analytics"), **payload}
+    return payload
 
 
 def _build_reauth_url(
@@ -675,7 +697,9 @@ mcp = MCPServer(
         "on a failed post retries it. After a draft, offer the user its next "
         "step as a choice: publish now, schedule (propose a time, e.g. when "
         "the account's `topPosts` went out), or keep as a draft; their pick is "
-        "the approval for that call.\n"
+        "the approval for that call. Where the workspace requires approval, a "
+        "send answers `status: \"pending_approval\"`: it is not sent until a "
+        "person approves it in Antwork, and no tool approves it.\n"
         "update_post is for a later change the user asks for, batched into "
         "one call.\n\n"
         "Platform rules (refused at publish, flagged at draft):\n"
@@ -721,7 +745,11 @@ mcp = MCPServer(
         "Analytics: get_performance (lifetime per post) and "
         "get_engagement_history (per day) return `{schema, rows, rowCount}` "
         "tables to chart. Metrics refresh every 6 hours; nothing forces a "
-        "refresh."
+        "refresh.\n\n"
+        "Plan limits: a result with `userMessage` (and `upgradeUrl`) is the "
+        "user's plan stopping the call, not a failure. Tell them that message "
+        "as written, link included, and stop; once they say they upgraded, "
+        "try again."
     ),
 )
 
@@ -966,6 +994,10 @@ def _create_workspace_refusal(payload: dict[str, Any]) -> dict[str, Any]:
         return {"error": "Workspace name is required."}
     if code == "workspace_name_too_long":
         return {"error": "Workspace name must be 60 characters or fewer."}
+    if code == "workspace_limit":
+        # The plan's workspace limit: Next.js words it (`userMessage`,
+        # `upgradeUrl`), and the model relays it rather than retrying.
+        return payload
     if code == "account_under_review":
         return {
             "error": "account_under_review",
@@ -1026,13 +1058,14 @@ async def list_posts(
     """List the workspace's posts, optionally filtered, or laid out by day.
 
     Sorted scheduled (soonest first), then draft, published, failed.
-    `get_post(post_id)` returns one in full. `group_by_day=true` is the
+    `get_post(post_id)` returns one in full. A draft whose
+    `approval.state` is `changes_requested` carries the reviewer's `note`. `group_by_day=true` is the
     calendar view: `calendar` maps each date (YYYY-MM-DD) to that day's posts
     by time, `calendarUrl` is the calendar page, and the range defaults to the
     Monday of this week through 30 days ahead.
 
     Args:
-        status: "draft", "scheduled", "published", or "failed".
+        status: "draft", "scheduled", "published", "failed", or "pending_approval" (waiting for a person to approve).
         query: Keyword matched against post text, case-insensitive.
         platform: e.g. "linkedin", "x".
         campaign_id: Only the posts of one campaign (from create_campaign).
@@ -1277,6 +1310,9 @@ async def _post_context_via_next(wid: str, *, single_platform: str | None, **sel
     result = answer.get("result") or {}
     if "error" in result:
         return result
+    # Free on the plans caps posts a month; Next.js sends `postQuota` only then.
+    if isinstance(result.get("postQuota"), dict):
+        result["postQuota"]["upgradeUrl"] = _build_upgrade_url()
     if "accounts" not in result:
         platform = single_platform or (result.get("account") or {}).get("platform") or ""
         notice = platform_rules.media_first_notice(platform)
@@ -1380,8 +1416,10 @@ async def get_performance(
             platform=platform,
         )
     except nextjs_client.InternalRefusal as refusal:
-        # error-reporting: log-only — refusal tier; the payload is the answer.
-        return refusal.payload
+        # error-reporting: log-only — refusal tier. A machine-coded refusal from
+        # the internal route is a product outcome, not a defect; the payload is
+        # the answer. Re-emit it so the model reports the real reason.
+        return _analytics_refusal_payload(refusal.payload)
     if table.pop("empty", False):
         payload = await _stamp_connections(table, wid)
         return await _with_first_draft_hint(payload, wid)
@@ -1430,11 +1468,14 @@ async def get_engagement_history(
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
-
     try:
         payload = await asyncio.to_thread(
             nextjs_client.engagement_history, wid, actor_id=get_user_id(), days=days
         )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier: Free on the plans has no
+        # analytics (`analytics_requires_upgrade`); the payload is the answer.
+        return _analytics_refusal_payload(refusal.payload)
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
         logger.error("[MCP get_engagement_history] route failed: %s", e)
@@ -1461,6 +1502,9 @@ async def get_post(
     even if the user edited it in the web composer (`editUrl`; `mediaUrl`
     and `settingsUrl` open its media picker and platform settings).
     Per-day history is get_engagement_history(post_id=...).
+    `approval` (approval workspaces): state, `decidedBy`, `decidedAt`, and
+    `requestedFor` while pending. A draft with state `changes_requested` was
+    sent back: make the change its `note` asks, then schedule_post it again.
 
     Args:
         post_id: The post ID.
@@ -1566,8 +1610,11 @@ async def _post_engagement_history(
         payload = await asyncio.to_thread(
             nextjs_client.engagement_history, wid, actor_id=get_user_id(), days=days, post_id=post_id
         )
-    except nextjs_client.InternalRefusal:
-        # error-reporting: log-only — deleted between the two reads.
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier: the plan has no analytics,
+        # or the post was deleted between the two reads.
+        if refusal.payload.get("error") == "analytics_requires_upgrade":
+            return _analytics_refusal_payload(refusal.payload)
         return {"error": "Post not found."}
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
@@ -2408,6 +2455,33 @@ RETRY_QUEUED_MESSAGE = (
     "a minute; get_post shows the outcome."
 )
 
+#: A send held for approval (Agency, the workspace's `requireApproval`). The
+#: Next.js route answers it as a success with `pendingApproval: true` and
+#: these words; batch rows reuse them so one post and ten read the same.
+PENDING_APPROVAL_MESSAGE = (
+    "Sent for approval: this workspace requires a person to approve each post "
+    "before it goes out. It is pending approval, not scheduled or published "
+    "yet; it goes out once approved in Antwork. Tell the user it is waiting "
+    "for approval. Do not send it again."
+)
+
+
+def _pending_approval_entry(post_id: str, answer: Any, platform: str | None = None) -> dict[str, Any] | None:
+    """A route's answer as a `pending_approval` row, or None when it was not held."""
+    if not (isinstance(answer, dict) and answer.get("pendingApproval")):
+        return None
+    entry: dict[str, Any] = {
+        "postId": post_id,
+        "status": "pending_approval",
+        "pendingApproval": True,
+        "message": answer.get("message") or PENDING_APPROVAL_MESSAGE,
+    }
+    if platform or answer.get("platform"):
+        entry["platform"] = platform or answer.get("platform")
+    if answer.get("requestedFor"):
+        entry["requestedFor"] = answer["requestedFor"]
+    return entry
+
 
 # The dispatch guards on the post itself (character limit, text, media, video
 # length, TikTok audience) run in the Next.js publish-post / schedule-post /
@@ -2626,6 +2700,9 @@ async def _retry_failed(post: dict, wid: str) -> dict[str, Any]:
     except Exception as e:
         logger.error("[MCP publish_post retry] Error: %s", e, exc_info=True)
         return {"error": f"Failed to retry post {post_id}."}
+    held = _pending_approval_entry(post_id, queued, post.get("platform"))
+    if held:
+        return held
     return {
         **(queued if isinstance(queued, dict) else {}),
         "postId": post_id,
@@ -2659,6 +2736,12 @@ async def _publish_single(
     except Exception as e:
         logger.error("[MCP publish_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to publish post {post_id}."}
+
+    # Held for approval: nothing was queued, so there is nothing to wait for.
+    held = _pending_approval_entry(post_id, queue_result, post.get("platform"))
+    if held:
+        held.update(_post_links(wid, post_id))
+        return await _stamp_connections(held, wid)
 
     target_platform = post.get("platform") or ""
     if not target_platform:
@@ -2749,14 +2832,15 @@ async def publish_post(
 
     async def _queue(post: dict) -> dict[str, Any]:
         try:
-            await _queue_publish(wid, post["id"], tiktok_by_post.get(post["id"]))
+            answer = await _queue_publish(wid, post["id"], tiktok_by_post.get(post["id"]))
         except nextjs_client.InternalRefusal as refusal:
             # error-reporting: log-only — refusal tier, same as a single publish.
             return {"postId": post["id"], "status": "refused", **refusal.payload}
         except Exception as e:
             logger.error("[MCP publish_post batch] Error: %s", e, exc_info=True)
             return {"postId": post["id"], "status": "failed", "error": "Failed to publish."}
-        return {"postId": post["id"], "status": "queued"}
+        held = _pending_approval_entry(post["id"], answer, post.get("platform"))
+        return held or {"postId": post["id"], "status": "queued"}
 
     queued = list(await asyncio.gather(*[_queue(p) for p in dispatchable]))
     queued = _place_guard_refusals(results, early, queued)
@@ -2782,11 +2866,14 @@ async def publish_post(
         results.append({"postId": pid, "platform": platform, **detail})
 
     published = [r for r in results if r.get("status") == "success"]
+    held = [r for r in results if r.get("status") == "pending_approval"]
     payload: dict[str, Any] = {
-        "success": bool(published) or any(r.get("retried") for r in results),
+        "success": bool(published) or bool(held) or any(r.get("retried") for r in results),
         "publishedCount": len(published),
         "posts": results,
     }
+    if held:
+        payload["pendingApprovalCount"] = len(held)
     if campaign_id:
         payload["campaignId"] = campaign_id
     if urls:
@@ -2936,7 +3023,7 @@ async def schedule_post(
 
     async def _one(post: dict) -> dict[str, Any]:
         try:
-            await _queue_schedule(wid, post["id"], scheduled_for, tiktok_by_post.get(post["id"]))
+            answer = await _queue_schedule(wid, post["id"], scheduled_for, tiktok_by_post.get(post["id"]))
         except nextjs_client.InternalRefusal as refusal:
             # error-reporting: log-only — refusal tier. A plan limit declining
             # a request is a product outcome, not a defect.
@@ -2944,6 +3031,9 @@ async def schedule_post(
         except Exception as e:
             logger.error("[MCP schedule_post batch] Error: %s", e, exc_info=True)
             return {"postId": post["id"], "status": "failed", "error": "Failed to schedule."}
+        held = _pending_approval_entry(post["id"], answer, post.get("platform"))
+        if held:
+            return held
         return {
             "postId": post["id"],
             "platform": post.get("platform"),
@@ -2954,11 +3044,14 @@ async def schedule_post(
     scheduled_entries = list(await asyncio.gather(*[_one(p) for p in dispatchable]))
     results.extend(_place_guard_refusals(results, early, scheduled_entries))
     scheduled = [r for r in results if r.get("status") == "scheduled"]
+    held = [r for r in results if r.get("status") == "pending_approval"]
     payload: dict[str, Any] = {
-        "success": bool(scheduled),
+        "success": bool(scheduled) or bool(held),
         "scheduledCount": len(scheduled),
         "posts": results,
     }
+    if held:
+        payload["pendingApprovalCount"] = len(held)
     if campaign_id:
         payload["campaignId"] = campaign_id
     return await _stamp_connections(payload, wid)
@@ -3640,23 +3733,61 @@ async def add_media(
     return await _stamp_connections(result, wid)
 
 
+_STORAGE_LIMIT = "storage_limit_reached"
+
+
+def _is_storage_refusal(refusal: nextjs_client.InternalRefusal) -> bool:
+    """The owner's media storage is full (`checkMediaStorage` in Next.js)."""
+    return refusal.payload.get("error") == _STORAGE_LIMIT
+
+
+def _storage_refusal(wid: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """`storage_limit_reached` as add_media answers it.
+
+    Next.js words it (`userMessage`, `upgradeUrl`: `limitReply('storage')`),
+    and the model relays it rather than retrying. The Media page is where files
+    are deleted to make room, so its link rides along.
+    """
+    return {
+        "upgradeUrl": _build_upgrade_url("mcp_storage"),
+        **payload,
+        "libraryUrl": _workspace_page_url(wid, "media"),
+    }
+
+
 async def _stored_response(
-    wid: str, url: str, post_ids: list[str], mime_type: str, url_hint: str | None, **extra: Any
+    wid: str,
+    url: str,
+    post_ids: list[str],
+    mime_type: str,
+    url_hint: str | None,
+    *,
+    size: int | None = None,
+    **extra: Any,
 ) -> dict[str, Any]:
     """Register a stored file in the library, attach it, and say what happened."""
     duration_seconds = await _measure_video_duration(url, mime_type)
     # The library record is the app's (`registerMedia`), the one every other
     # door writes; this service only moved the bytes.
-    registered = await asyncio.to_thread(
-        lambda: nextjs_client.register_media(
-            wid,
-            actor_id=get_user_id(),
-            url=url,
-            mime_type=mime_type,
-            url_hint=url_hint,
-            duration_seconds=duration_seconds,
+    try:
+        registered = await asyncio.to_thread(
+            lambda: nextjs_client.register_media(
+                wid,
+                actor_id=get_user_id(),
+                url=url,
+                mime_type=mime_type,
+                url_hint=url_hint,
+                duration_seconds=duration_seconds,
+                size=size,
+            )
         )
-    )
+    except nextjs_client.InternalRefusal as refusal:
+        if not _is_storage_refusal(refusal):
+            raise
+        # error-reporting: log-only — the storage limit, met by a concurrent
+        # upload after this file's check. Not in the library, so not kept.
+        await asyncio.to_thread(delete_stored_media, url)
+        return _storage_refusal(wid, refusal.payload)
     media_id, media_type = registered["mediaId"], registered["type"]
     response: dict[str, Any] = {
         "success": True,
@@ -3724,9 +3855,33 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
             "[MCP add_media file] workspace=%s file_id=%s mime=%s",
             wid, file.file_id, file.mime_type,
         )
+        # Asked once the file is downloaded and its size known, before it is
+        # stored: the owner's media storage (`checkMediaStorage`).
+        storage_refusal: dict[str, Any] = {}
+        downloaded: list[int] = []
+        actor_id = get_user_id()
+
+        def admit(size: int) -> bool:
+            downloaded.append(size)
+            try:
+                nextjs_client.check_media_storage(wid, actor_id=actor_id, size=size)
+            except nextjs_client.InternalRefusal as refusal:
+                # error-reporting: log-only — the storage limit is the owner's
+                # plan, kept for the answer; any other refusal fails open.
+                if _is_storage_refusal(refusal):
+                    storage_refusal.update(refusal.payload)
+                    return False
+                logger.warning("[MCP add_media file] storage check refused (%s)", refusal.payload.get("error"))
+            except Exception as exc:
+                # error-reporting: log-only — fails open, as `checkMediaStorage` does.
+                logger.warning("[MCP add_media file] storage check failed (%s)", type(exc).__name__)
+            return True
+
         try:
-            url = await asyncio.wait_for(
-                asyncio.to_thread(upload_from_url, wid, file.download_url, prefix="upload"),
+            stored = await asyncio.wait_for(
+                asyncio.to_thread(
+                    fetch_and_upload_from_url, wid, file.download_url, prefix="upload", admit=admit
+                ),
                 timeout=120,
             )
         except asyncio.TimeoutError:
@@ -3736,9 +3891,12 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
             logger.error("[MCP add_media file] download timed out after 120s")
             return {"error": "Downloading the file from ChatGPT timed out after 120 seconds."}
 
+        if storage_refusal:
+            return _storage_refusal(wid, storage_refusal)
+        url = stored if isinstance(stored, str) else None
         if not url:
-            # `upload_from_url` returns None for both "too big" and "fetch
-            # failed", and the caps are the interesting half of that.
+            # Every other failure, "too big" and "fetch failed" alike, and the
+            # caps are the interesting half of that.
             return {
                 "error": (
                     "Could not store the file. It may exceed the size limit "
@@ -3758,6 +3916,7 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
             post_ids,
             file.mime_type or "application/octet-stream",
             file.file_name or None,
+            size=downloaded[-1] if downloaded else None,
             fileName=file.file_name,
         )
     except Exception as e:
@@ -3817,6 +3976,14 @@ async def _add_from_url_via_next(wid: str, source_url: str, post_ids: list[str])
         if post_ids:
             response.update(await _attach_to_posts(wid, answer["url"], post_ids, updated_by=get_user_id()))
         return response
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a coded refusal from the route: the
+        # storage limit is the owner's plan, worded by Next.js; any other is
+        # the route's decision, already its own to report.
+        if _is_storage_refusal(refusal):
+            return _storage_refusal(wid, refusal.payload)
+        logger.error("[MCP add_media url] Next.js refused: %s", refusal.payload.get("error"))
+        return {"error": "Failed to upload media."}
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own `$exception`.
         logger.error("[MCP add_media url] Next.js failed: %s", e)
@@ -3863,8 +4030,17 @@ async def _add_upload_address(
 
     try:
         ticket = await asyncio.to_thread(
-            lambda: nextjs_client.mint_upload_ticket(wid, actor_id=get_user_id(), post_ids=post_ids)
+            lambda: nextjs_client.mint_upload_ticket(
+                wid, actor_id=get_user_id(), post_ids=post_ids, size=byte_size or None
+            )
         )
+    except nextjs_client.InternalRefusal as refusal:
+        if not _is_storage_refusal(refusal):
+            logger.exception("[MCP add_media upload] upload ticket refused")
+            return {"error": "Antwork could not issue an upload address."}
+        # error-reporting: log-only — the owner's media storage is full (or
+        # `byte_size` would overfill it): no address to hand out.
+        return _storage_refusal(wid, refusal.payload)
     except Exception:
         logger.exception("[MCP add_media upload] cannot mint an upload ticket")
         return {

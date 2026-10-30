@@ -75,6 +75,8 @@ describe('subscription route resilience', () => {
       // DEFAULT allowance rather than unlimited.
       'await getAccountAllowance(',
       'await hasAccountSubscription(',
+      // Free/Pro plans summary: try/catch, reports, returns null.
+      'await getPlansSummary(',
     ]
     for (const call of awaits) {
       expect(

@@ -149,6 +149,12 @@ export interface TargetResult {
   error?: string;
   /** A `docIdFor` draft that already existed: a retried request, nothing was written. */
   existing?: true;
+  /**
+   * `queued` for approval, not for publishing: the workspace requires approval
+   * (Agency), so the post is `pending_approval` with no Cloud Task until a
+   * person approves it.
+   */
+  pendingApproval?: true;
 }
 
 /**
@@ -827,8 +833,16 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         deliverAt: scheduledDate,
         surface,
         fields: postData,
+        publishNow: !!publishNow,
+        actorId: ownerId,
       });
       postId = committed.postId;
+      if (committed.status === 'pending_approval') {
+        // Held for approval: accepted, with no task and no `post_scheduled`
+        // until a person approves it (`approve-post.ts` replays the send).
+        resultFor(target, { postId, status: 'queued', pendingApproval: true });
+        continue;
+      }
     } catch (error) {
       if (error instanceof PostQuotaExceededError) {
         // error-reporting: log-only — a plan limit refusal, answered with a 429 —

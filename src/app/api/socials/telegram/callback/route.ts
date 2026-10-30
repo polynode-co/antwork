@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { connectActorId } from '@/lib/client-links/actor';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
@@ -99,7 +100,9 @@ export async function POST(request: NextRequest) {
 
   const claims = verifyConnectState<StateClaims>(typeof body.state === 'string' ? body.state : null);
   if (!claims?.userId || !claims.workspaceId) return refuse('state_expired', 401);
-  const { userId: actorId, workspaceId } = claims;
+  const { workspaceId } = claims;
+  // A client link's connect is `client:<linkId>`; the state's userId is then the owner.
+  const actorId = connectActorId(claims);
   // Members are free: the workspace owner pays for every account, so billing,
   // the allowance and the duplicate checks run as the owner.
   const userId = await workspaceBillingOwner(workspaceId, actorId);

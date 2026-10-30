@@ -1,0 +1,100 @@
+{
+  "free": {
+    "accounts": 2,
+    "postsPerMonth": 10,
+    "analytics": false,
+    "comments": false,
+    "workspaces": 1,
+    "teammates": false,
+    "mediaStorageGb": 1,
+    "features": {
+      "approvals": false,
+      "clientLinks": false,
+      "roles": false,
+      "reports": false,
+      "allClients": false
+    }
+  },
+  "builder": {
+    "accounts": 5,
+    "postsPerMonth": null,
+    "analytics": true,
+    "comments": true,
+    "workspaces": null,
+    "teammates": true,
+    "mediaStorageGb": 10,
+    "monthlyUsd": 19,
+    "yearlyUsd": 180,
+    "features": {
+      "approvals": false,
+      "clientLinks": false,
+      "roles": false,
+      "reports": false,
+      "allClients": false
+    }
+  },
+  "business": {
+    "accounts": 10,
+    "postsPerMonth": null,
+    "analytics": true,
+    "comments": true,
+    "workspaces": null,
+    "teammates": true,
+    "mediaStorageGb": 25,
+    "monthlyUsd": 29,
+    "yearlyUsd": 276,
+    "features": {
+      "approvals": false,
+      "clientLinks": false,
+      "roles": false,
+      "reports": false,
+      "allClients": false
+    }
+  },
+  "scale": {
+    "accounts": 30,
+    "postsPerMonth": null,
+    "analytics": true,
+    "comments": true,
+    "workspaces": null,
+    "teammates": true,
+    "mediaStorageGb": 50,
+    "monthlyUsd": 39,
+    "yearlyUsd": 372,
+    "features": {
+      "approvals": false,
+      "clientLinks": false,
+      "roles": false,
+      "reports": false,
+      "allClients": false
+    }
+  },
+  "agency": {
+    "accounts": 100,
+    "postsPerMonth": null,
+    "analytics": true,
+    "comments": true,
+    "workspaces": null,
+    "teammates": true,
+    "mediaStorageGb": 100,
+    "monthlyUsd": 89,
+    "yearlyUsd": 852,
+    "extraAccountMonthlyUsd": 1,
+    "extraAccountYearlyUsd": 10,
+    "features": {
+      "approvals": true,
+      "clientLinks": true,
+      "roles": true,
+      "reports": true,
+      "allClients": true
+    }
+  },
+  "yearlyDiscountPercent": 20,
+  "trialDays": 7,
+  "trialPlan": "builder",
+  "migrationTrialDays": 30,
+  "foundingOffer": {
+    "couponId": "founding-50-first-year",
+    "percentOff": 50
+  }
+}

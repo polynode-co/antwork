@@ -1,4 +1,5 @@
 import React from 'react'
+import { usd } from '@/lib/billing/plan-copy-vars';
 import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/routing'
@@ -15,7 +16,8 @@ import {
   Code,
   ToolTable,
 } from '@/components/docs/docs-page-layout'
-import { FREE_ACCOUNT_ALLOWANCE, SELF_SERVE_ACCOUNT_CEILING, PLAN_LIMITS } from '@/lib/plan-limits'
+import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits'
+import { PLANS } from '@/lib/billing/entitlements'
 import {
   MAX_IMAGE_UPLOAD_BYTES,
   MAX_VIDEO_PDF_UPLOAD_BYTES,
@@ -29,23 +31,18 @@ import { PLATFORM_BRAND } from '@/components/socials/platform-brand'
  * Limits, allowances and the post lifecycle.
  *
  * Same rule as `/docs/platforms`: every number is imported from the constant
- * the server enforces, never typed. `FREE_ACCOUNT_ALLOWANCE` is the one that
- * matters most — it is simultaneously the free tier, the price boundary and
- * the number `checkSocialAccountLimit` compares against, so a page quoting a
- * different figure would be describing a product we do not sell.
+ * the server enforces, never typed. The plan figures come from `PLANS`
+ * (`plans.json`), the file the account gate, `commitPost` and the pricing page
+ * all read, so a page quoting a different figure would be describing a product
+ * we do not sell.
  *
  * Deliberately explains what a FAILED post means. A real user scheduled a
  * 4:23 video to YouTube Shorts on 2026-08-30, it failed at midnight against a
  * 3:00 cap, and the only place that said so was the post itself. The limit was
  * published; the consequence of crossing it was not.
  *
- * There is no §Posts section while `postsMetered` is false, which is every plan
- * today. It used to be a section whose entire content was that posts had been
- * metered until 2026-08-31 and were not any more — a heading over an absence,
- * and the page's largest block. The one durable sentence in it moved into
- * §Connected accounts. The section still builds itself the moment any plan sets
- * `postsPerCycle`, so the page cannot go on claiming there is no cap once
- * there is one; that conditional, not the prose, is what keeps it honest.
+ * The page describes the Free/Pro plans. Users still on per-account billing
+ * see their own terms in the app; this page is for someone choosing a plan.
  */
 
 export const revalidate = 3600
@@ -102,12 +99,26 @@ export default async function LimitsDocsPage({
   // '' for English, '/es' for Spanish — the JSON-LD named the English URLs on
   // both locales before this.
   const localePath = locale === 'es' ? '/es' : ''
-  const allowance = String(FREE_ACCOUNT_ALLOWANCE)
-  const ceiling = SELF_SERVE_ACCOUNT_CEILING.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US')
-  // Every plan is null today. Rendered as a fact rather than a number, and
-  // asserted in `docs-limits-quota.test.ts` — if a cap ever comes back, the
-  // page must not keep claiming there is none.
-  const postsMetered = Object.values(PLAN_LIMITS).some((p) => p.postsPerCycle !== null)
+  const num = (n: number) => n.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US')
+  const plan = {
+    free: String(PLANS.free.accounts),
+    posts: String(PLANS.free.postsPerMonth),
+    builder: String(PLANS.builder.accounts),
+    business: String(PLANS.business.accounts),
+    scale: String(PLANS.scale.accounts),
+    agency: String(PLANS.agency.accounts),
+    agencyExtra: usd(PLANS.agency.extraAccountMonthlyUsd),
+    trial: String(PLANS.trialDays),
+  }
+  // Media storage per plan, in GB, across every workspace the owner owns.
+  const storage = {
+    freeStorage: num(PLANS.free.mediaStorageGb),
+    builderStorage: num(PLANS.builder.mediaStorageGb),
+    businessStorage: num(PLANS.business.mediaStorageGb),
+    scaleStorage: num(PLANS.scale.mediaStorageGb),
+    agencyStorage: num(PLANS.agency.mediaStorageGb),
+  }
+  const ceiling = num(SELF_SERVE_ACCOUNT_CEILING)
 
   // Read from the constant the publish path and `commitPost` both enforce, so
   // the table cannot promise a number the server does not give.
@@ -130,23 +141,34 @@ export default async function LimitsDocsPage({
     {
       id: 'accounts',
       title: t('accounts.title'),
-      headMeta: t('accounts.meta', { count: allowance }),
+      headMeta: t('accounts.meta', plan),
       content: (
         <>
-          <P>{t('accounts.intro', { count: allowance })}</P>
-          <Callout>{renderInlineCode(t('accounts.callout', { count: allowance }))}</Callout>
+          <P>{t('accounts.intro', plan)}</P>
+          <Callout>{renderInlineCode(t('accounts.callout', plan))}</Callout>
           <Sub>{t('accounts.crossingTitle')}</Sub>
-          <P>{t('accounts.crossingBody')}</P>
+          <P>{t('accounts.crossingBody', plan)}</P>
           <List
             marker="chevron"
             items={[
-              t('accounts.cardOnFile'),
-              t('accounts.noCard'),
+              t('accounts.trial', plan),
+              t('accounts.paused', plan),
               t('accounts.disconnect'),
             ]}
           />
           <Sub>{t('accounts.ceilingTitle')}</Sub>
           <P>{t('accounts.ceilingBody', { count: ceiling })}</P>
+        </>
+      ),
+    },
+    {
+      id: 'posts',
+      title: t('posts.title'),
+      headMeta: t('posts.meta', plan),
+      content: (
+        <>
+          <P>{t('posts.intro', plan)}</P>
+          <P>{renderInlineCode(t('posts.refused', plan))}</P>
         </>
       ),
     },
@@ -166,8 +188,8 @@ export default async function LimitsDocsPage({
           <P>
             {renderInlineCode(
               t('daily.queueBody', {
-                free: QUEUED_POST_CAPS.free.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US'),
-                paid: QUEUED_POST_CAPS.paid.toLocaleString(locale === 'es' ? 'es-ES' : 'en-US'),
+                free: num(QUEUED_POST_CAPS.free),
+                paid: num(QUEUED_POST_CAPS.paid),
               })
             )}
           </P>
@@ -176,18 +198,6 @@ export default async function LimitsDocsPage({
         </>
       ),
     },
-    // Absent while nothing is metered — see the docblock. `PLAN_LIMITS` is the
-    // trigger, so this returns on its own rather than on someone remembering.
-    ...(postsMetered
-      ? [
-          {
-            id: 'posts',
-            title: t('posts.title'),
-            headMeta: t('posts.metaMetered'),
-            content: <P>{t('posts.introMetered')}</P>,
-          },
-        ]
-      : []),
     {
       id: 'media',
       title: t('media.title'),
@@ -202,6 +212,9 @@ export default async function LimitsDocsPage({
               t('media.link', { size: formatFileSize(MAX_URL_FETCH_UPLOAD_BYTES) }),
             ]}
           />
+          <Sub>{t('media.storageTitle')}</Sub>
+          <P>{t('media.storage', storage)}</P>
+          <P>{renderInlineCode(t('media.storageRefused'))}</P>
           <Callout>
             {renderInlineCode(t('media.platformNote'))}{' '}
             <Link href="/docs/platforms" className="text-flame underline hover:no-underline">
@@ -243,10 +256,8 @@ export default async function LimitsDocsPage({
         title={t('header.title')}
         subtitle={t('header.subtitle')}
         metaChips={[
-          { label: t('header.chips.allowanceLabel'), value: allowance },
-          ...(postsMetered
-            ? []
-            : [{ label: t('header.chips.postsLabel'), value: t('header.chips.postsValue') }]),
+          { label: t('header.chips.allowanceLabel'), value: plan.free },
+          { label: t('header.chips.postsLabel'), value: t('header.chips.postsValue', plan) },
           { label: t('header.chips.sourceLabel'), value: t('header.chips.sourceValue'), dot: true },
         ]}
         tocHeaderLabel={locale === 'es' ? 'En esta página' : 'On this page'}

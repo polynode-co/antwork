@@ -46,7 +46,7 @@ faqs:
   - question: "Can a TikTok MCP server choose who sees my post?"
     answer: "TikTok's guidelines say 'Users must manually select the privacy status from a dropdown and there should be no default value', and the chosen level must be one of the options TikTok offers that account. In Antwork your AI asks you for it before each post, from the options TikTok offers that account, and cannot answer for you; Upload-Post lets the agent check which privacy levels an account allows before posting."
   - question: "Is there a free TikTok MCP server?"
-    answer: "Antwork is free for two connected accounts, with up to 15 TikTok posts a day per account. Upload-Post lets you create an account for free, Composio has a free plan with 100,000 tool calls a month, Postiz can be self-hosted for free, and Buffer and Metricool include their MCP on their Free plans. Open-source servers are free but run on your own TikTok developer app, which posts private-only until audited."
+    answer: "Antwork's Free plan covers two connected accounts and 10 posts a month, with up to 15 TikTok posts a day per account. Upload-Post lets you create an account for free, Composio has a free plan with 100,000 tool calls a month, Postiz can be self-hosted for free, and Buffer and Metricool include their MCP on their Free plans. Open-source servers are free but run on your own TikTok developer app, which posts private-only until audited."
   - question: "Does a TikTok MCP server work with ChatGPT?"
     answer: "ChatGPT connects to remote MCP servers, so you need a hosted one. Antwork is an official app in ChatGPT's directory, and Blotato connects as a custom MCP plugin over OAuth. Local GitHub servers run on your machine and do not work in ChatGPT unless you host them yourself."
 published: true
@@ -88,7 +88,7 @@ Three practical consequences:
 
 | Server | Connects to TikTok via | Paste a key or token? | Publishes | Public posts | Scheduling | Price, as the vendor states it |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/docs/mcp) | Antwork's own TikTok app, Direct Post audit passed (OAuth) | No | Video, one per post | Yes | Yes | 2 accounts free, then $5 per account/month ([pricing](/pricing)) |
+| [Antwork](/docs/mcp) | Antwork's own TikTok app, Direct Post audit passed (OAuth) | No | Video, one per post | Yes | Yes | Free: 2 accounts, 10 posts a month; Pro $19/month, Business $29/month ([pricing](/pricing)) |
 | [Blotato](https://www.blotato.com/mcp/tiktok) | Blotato's TikTok app (OAuth in Claude) | No in Claude; an API key header in other clients | Video, photo slideshows | Yes, Blotato handles the app review | Yes | From $29/mo; MCP not in the trial |
 | [Upload-Post](https://upload-post.com/mcp/tiktok) | "Upload-Post's approved TikTok app" | OAuth or an Upload-Post API key | Video, photo carousels up to 35 images, inbox drafts | Yes, per the levels TikTok allows the account | Yes | Free account; paid from $24/mo; server MIT |
 | [Postiz](https://docs.postiz.com/providers/tiktok) | Postiz's app on Cloud (OAuth); your own app if self-hosted | No | Direct post or upload to inbox | On Cloud: not stated. Self-hosted: SELF_ONLY until your app is audited | Yes | Cloud from a 7-day trial; self-hosted free, AGPL-3.0 ([MCP](https://postiz.com/mcp)) |

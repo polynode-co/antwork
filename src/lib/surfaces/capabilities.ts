@@ -80,6 +80,9 @@ const CALENDAR_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/calendar/p
 const ANALYTICS_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/analytics/page.tsx'
 const CONNECTIONS_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/connections/page.tsx'
 const MEDIA_PAGE = 'src/app/[locale]/(app)/workspace/[workspaceId]/media/page.tsx'
+/** The plan's media storage, enforced at every upload door (src/lib/media/storage-limit.ts). */
+const STORAGE_LIMIT_NOTE =
+  "Refused before storing past the owner's plan media storage (`storage_limit_reached`, `checkMediaStorage`)"
 const COMPOSE_ACTIONS = 'src/components/workspace/compose/compose-actions.tsx'
 const COMPOSE_SIDEBAR = 'src/components/workspace/compose/compose-sidebar.tsx'
 const IDENTITY_MODAL = 'src/components/workspace/workspace-identity-modal.tsx'
@@ -104,6 +107,7 @@ const API_OPTIONS_NOTE = '`options.<platform>` or `posts[].options`, checked aga
 const MEMBERS_SECTION = 'src/components/workspace/workspace-members-section.tsx'
 const TEAM_REASON = 'Membership decides who acts on accounts the owner pays for, so it changes in the web app only, like a disconnect.'
 const TEAM_DECISION = 'Team collaboration plan (members free, owner pays), approved by Iker 2026-10-23; PRs #2092-#2095'
+const ROLES_DECISION = 'Agency plan, PR 4 "Roles": set_member_role is web only (approved by Iker 2026-10-28)'
 const COMMENTING_DECISION =
   'Iker, 2026-10-28: read and reply to comments on published posts come back on every surface; first comments (posted automatically at publish) stay out. CLAUDE.md "Do NOT reintroduce": first comments'
 const COMMENTS_PANEL = 'src/components/posts/dialogs/post-details/comments-panel.tsx'
@@ -111,6 +115,16 @@ const COMMENTS_PANEL = 'src/components/posts/dialogs/post-details/comments-panel
 const COMMENTS_NETWORKS =
   'X, Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads for everyone; replies (`comments.insert` / `commentThreads.insert`) need `youtube.force-ssl`, a sensitive scope, so only `inScopeReview` owners are asked for it and everyone else answers `youtube_reply_scope` until `YOUTUBE_REPLIES_LIVE` (src/lib/socials/youtube-scopes.ts); a token without it answers `reconnect_for_comments` with `scopes`. X reads are billed per reply, so a read is capped at 50, never auto-pages, is cached 10 minutes in `comment_cache` (a reply clears it), and reaches back only 7 days (`olderThanSearchWindow` on an older post). Instagram, Facebook and Threads read and reply (src/lib/platforms/{instagram,facebook,threads}/comments.ts), but their comment scopes are asked only of `inScopeReview` owners, everyone else answers "coming soon" until `META_COMMENTS_LIVE` (src/lib/socials/meta-comments-scopes.ts); an account without the scope answers `reconnect_for_comments` with `scopes`; TikTok, Pinterest, Discord (webhook), Telegram (bot outside the discussion group) and LinkedIn personal profiles answer `comments_unsupported`. Live from the network, never stored (src/lib/comments/service.ts).'
 const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
+const APPROVAL_REASON = 'A human approves, not the agent: the gate exists to hold what the agent (or an API client) sends.'
+const CLIENT_LINKS_SECTION = 'src/components/workspace/client-links-section.tsx'
+const CLIENT_PAGE = 'src/app/[locale]/(public)/client/[token]/page.tsx'
+const CLIENT_LINKS_REASON = 'A client link is shared by a person with their client, and the client acts through it with no Antwork login; neither an agent nor an API client has a part in that.'
+const CLIENT_LINKS_DECISION = 'Agency plan, PR 7 "Client link: review and connect", approved by Iker 2026-10-28; src/lib/client-links/'
+const CLIENT_REPORT_REASON =
+  'The report is a page a client reads through their link. The same numbers for any month are already on these surfaces: get_performance and GET /api/v1/analytics/performance take the month as from/to (posts by publish date, lifetime metrics), so a second tool or route would repeat them.'
+const CLIENT_REPORT_DECISION = 'Agency plan, PR 9 "The client report", approved by Iker 2026-10-28; src/lib/client-links/report.ts'
+const APPROVAL_DECISION ='Agency plan, approvals engine (PR 5), approved by Iker 2026-10-28; src/lib/posts/approve-post.ts'
+const ALL_CLIENTS_DECISION = 'Agency plan, PR 10 "The all-clients view, /agency", approved by Iker 2026-10-28'
 
 export const CAPABILITIES: readonly Capability[] = [
   // ── Drafting ────────────────────────────────────────────────────────────
@@ -262,9 +276,9 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'media_upload',
     group: 'media',
     label: 'Upload media to the library',
-    web: ok('POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
-    mcp: okNote('One source per call: ChatGPT `file`, `url`, `upload` ticket. The agent moves the bytes of a `file` or an upload; the library record is `registerMedia` (internal media-register route) and the ticket `mintUploadTicket` (internal upload-ticket route), as on the web and the API.', 'add_media'),
-    api: okNote('`{url}` (the same `ingestUrl` as MCP `add_media(url=…)` once its switch is on) or `{upload}` (a one-time address on the agent\'s `PUT /uploads/{ticket}`, as `add_media(upload=…)`).', 'POST /api/v1/media'),
+    web: okNote(`${STORAGE_LIMIT_NOTE}: checked at POST /api/media/upload-url before the browser writes the bytes, and again at register; a toast links to /billing?reason=storage_limit.`, 'POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
+    mcp: okNote(`One source per call: ChatGPT \`file\`, \`url\`, \`upload\` ticket. The agent moves the bytes of a \`file\` or an upload; the library record is \`registerMedia\` (internal media-register route) and the ticket \`mintUploadTicket\` (internal upload-ticket route), as on the web and the API. ${STORAGE_LIMIT_NOTE}: the agent asks the internal storage-check route before it stores, and answers with \`userMessage\` / \`upgradeUrl\`.`, 'add_media'),
+    api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on) or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
   },
   {
     id: 'media_attach_on_create',
@@ -345,6 +359,40 @@ export const CAPABILITIES: readonly Capability[] = [
     web: ok('POST /api/posts/disapprove', COMPOSE),
     mcp: okNote('`status="draft"`.', 'update_post'),
     api: okNote('`/unschedule`, or PATCH `status: "draft"`; cancels the queued task as MCP does.', 'POST /api/v1/posts/[postId]/unschedule', 'PATCH /api/v1/posts/[postId]'),
+  },
+  // Approvals (Agency, `settings.requireApproval`): every send is held as
+  // `pending_approval` until a person approves it (src/lib/posts/approval-gate.ts).
+  {
+    id: 'approve_post',
+    group: 'sending',
+    label: 'Approve a post held for approval, or ask for changes',
+    web: okNote('Approve replays the held send (schedule or publish now, or a new time when the asked-for one passed); changes hands it back as a draft with a note. From a posts row, the "Approve as admin" bar and the post details.', 'POST /api/posts/[postId]/approval', 'src/components/posts/shared/approval-panel.tsx', POSTS_PAGE),
+    mcp: absent(APPROVAL_REASON, APPROVAL_DECISION),
+    api: absent(APPROVAL_REASON, APPROVAL_DECISION),
+  },
+  {
+    id: 'list_pending_approval',
+    group: 'sending',
+    label: 'See the posts waiting for approval',
+    web: okNote('The "To approve" tab and status chip; a legend swatch on the calendar.', POSTS_PAGE, CALENDAR_PAGE),
+    mcp: okNote('`status="pending_approval"`; a held send answers `status: "pending_approval"`.', 'list_posts'),
+    api: okNote('`status=pending_approval`; a held send reads `status: "pending_approval"` (and `pendingApproval` on a post_result).', 'GET /api/v1/posts'),
+  },
+  {
+    id: 'read_approval',
+    group: 'sending',
+    label: "See a post's approval: changes requested and the reviewer's note",
+    web: okNote('The note on a handed-back draft in the post details timeline.', 'src/components/posts/dialogs/post-preview-modal.tsx'),
+    mcp: okNote('`approval` {state, note, decidedBy, decidedAt, requestedFor} on each post (src/lib/posts/approval-summary.ts); their descriptions say a `changes_requested` draft is re-sent after the edit.', 'get_post', 'list_posts'),
+    api: okNote('`approval` on every post read, the same `approvalSummary`.', 'GET /api/v1/posts/[postId]', 'GET /api/v1/posts'),
+  },
+  {
+    id: 'require_approval',
+    group: 'workspaces',
+    label: 'Require approval before posts go out (Agency)',
+    web: okNote('`requireApproval`, refused with `approvals_not_on_plan` without Agency. The switch in workspace settings; off Agency, a line pointing to the Agency plan.', 'PATCH /api/workspace/[workspaceId]', 'src/components/workspace/workspace-approvals-section.tsx'),
+    mcp: absent('The gate holds the agent\'s own sends, so the agent cannot switch it off.', APPROVAL_DECISION),
+    api: absent('The gate holds an API client\'s own sends, so the API cannot switch it off.', APPROVAL_DECISION),
   },
   {
     id: 'retry_failed',
@@ -565,6 +613,82 @@ export const CAPABILITIES: readonly Capability[] = [
     web: okNote('The owner removes; a member leaves. The owner can do neither.', 'DELETE /api/workspace/[workspaceId]/members/[memberId]', MEMBERS_SECTION),
     mcp: absent(TEAM_REASON, TEAM_DECISION),
     api: absent(TEAM_REASON, TEAM_DECISION),
+  },
+  // Agency roles (src/lib/workspace-roles.ts): the owner and admins set them.
+  {
+    id: 'set_member_role',
+    group: 'workspaces',
+    label: 'Make a member an admin or an editor (Agency)',
+    web: ok('PATCH /api/workspace/[workspaceId]/members/[memberId]', MEMBERS_SECTION),
+    mcp: absent('Member management happens in the web app.', ROLES_DECISION),
+    api: absent('Member management happens in the web app.', ROLES_DECISION),
+  },
+  // Agency client links (src/lib/client-links/): the owner and admins make them.
+  {
+    id: 'manage_client_links',
+    group: 'workspaces',
+    label: 'Make, copy and revoke client links (Agency)',
+    web: ok(
+      'GET /api/workspace/[workspaceId]/client-links',
+      'POST /api/workspace/[workspaceId]/client-links',
+      'GET /api/workspace/[workspaceId]/client-links/[linkId]',
+      'DELETE /api/workspace/[workspaceId]/client-links/[linkId]',
+      CLIENT_LINKS_SECTION,
+    ),
+    mcp: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+    api: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+  },
+  {
+    id: 'client_link_review',
+    group: 'workspaces',
+    label: 'A client approves posts or asks for changes from their client link',
+    web: okNote('The client page, no login: the link token is the access.', 'POST /api/client/[token]/decision', CLIENT_PAGE),
+    mcp: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+    api: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+  },
+  {
+    id: 'client_link_connect',
+    group: 'workspaces',
+    label: 'A client connects their own accounts from their client link',
+    web: okNote(
+      'Every network; the owner is the principal and pays, `connectedBy` is `client:<linkId>`.',
+      'GET /api/client/[token]/connect/[platform]',
+      'src/app/[locale]/(public)/client/[token]/select/page.tsx',
+    ),
+    mcp: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+    api: absent(CLIENT_LINKS_REASON, CLIENT_LINKS_DECISION),
+  },
+  {
+    id: 'client_report',
+    group: 'workspaces',
+    label: 'A client reads the monthly report from their client link, downloads it as CSV, and gets it by email on the 1st',
+    web: okNote(
+      'Built by src/lib/client-links/report.ts over the Analytics engine; the email is the client-reports cron.',
+      'src/app/[locale]/(public)/client/[token]/report/page.tsx',
+      'GET /api/client/[token]/report/csv',
+      'GET /api/cron/client-reports',
+    ),
+    mcp: absent(CLIENT_REPORT_REASON, CLIENT_REPORT_DECISION),
+    api: absent(CLIENT_REPORT_REASON, CLIENT_REPORT_DECISION),
+  },
+  {
+    id: 'all_clients_view',
+    group: 'workspaces',
+    label: 'See every client workspace at once: accounts, posts to approve, the next post, one queue (Agency)',
+    web: okNote(
+      'Owners and admins of Agency workspaces; tiles per client and the queue by status, with approvals inline.',
+      'GET /api/agency/overview',
+      'GET /api/agency/posts',
+      'src/app/[locale]/(app)/workspace/[workspaceId]/agency/page.tsx',
+    ),
+    mcp: absent(
+      'A dashboard for a person scanning many clients. An agent works one workspace at a time: list_workspaces names them, and list_posts / list_social_accounts with `workspace_id` read each, so a cross-workspace tool would be one more description in every session for a job the existing tools already do.',
+      ALL_CLIENTS_DECISION,
+    ),
+    api: absent(
+      'GET /api/v1/posts and /api/v1/accounts are per workspace and an integration can loop over GET /api/v1/workspaces; the aggregate is a screen, not data the API lacks.',
+      ALL_CLIENTS_DECISION,
+    ),
   },
 
   // ── Per-platform ────────────────────────────────────────────────────────

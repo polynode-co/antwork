@@ -382,9 +382,13 @@ function FirstAccountStep() {
                 <div className="w-full flex flex-col items-center gap-2">
                   <p className={`${EYEBROW} text-ok`}>{t('pick.eyebrow', { client })}</p>
                   <h1 className={title}>{t('pick.title', { client })}</h1>
-                  <p className={sub}>{allowance === null
-                      ? t('pick.bodyIncluded', { client })
-                      : t('pick.body', { client, free: allowance })}</p>
+                  <p className={sub}>{subscription?.plans
+                      ? subscription.plans.accountLimit === null
+                        ? t('pick.bodyIncluded', { client })
+                        : t('pick.bodyPlans', { client, limit: subscription.plans.accountLimit })
+                      : allowance === null
+                        ? t('pick.bodyIncluded', { client })
+                        : t('pick.body', { client, free: allowance })}</p>
                 </div>
               </div>
               {checkoutCancelled && (

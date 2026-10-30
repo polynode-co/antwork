@@ -22,7 +22,10 @@ jest.mock('@/lib/api-error', () => ({
 }))
 jest.mock('@/lib/api-auth', () => ({ verifyAuthAndSubscription: jest.fn() }))
 jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
-jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn(async (uid: string) => uid === 'user-1') }))
+jest.mock('@/lib/workspace-access', () => ({
+  isWorkspaceMember: jest.fn(async (uid: string) => uid === 'user-1'),
+  canInWorkspace: jest.fn(async (uid: string) => uid === 'user-1'),
+}))
 jest.mock('@/lib/api-v1/idempotency', () => ({
   withIdempotency: jest.fn(
     async (_req: unknown, _owner: string, _body: unknown, headers: Record<string, string>, run: () => Promise<{ status: number; body: unknown }>) => {

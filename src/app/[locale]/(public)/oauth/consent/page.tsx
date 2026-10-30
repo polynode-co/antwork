@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { isBillableAccount } from '@/lib/socials/billable-account'
 import { useSubscription } from '@/hooks/use-subscription'
 import { normalizeAccountAllowance } from '@/lib/billing/account-allowance'
+import { PLANS } from '@/lib/billing/entitlements'
 import { NETWORKS_PARAM, SETUP_PARAM, parseNetworks } from '@/lib/connections/first-account-setup'
 import { isTouchDevice } from '@/lib/touch-device'
 import { useAuth } from '@/components/auth/auth-context'
@@ -1038,9 +1039,16 @@ export default function OAuthConsentPage() {
                       {t('nextLabel')}
                     </p>
                     <p className="text-[12.5px] leading-[1.45] text-ink">
-                      {allowance === null
-                        ? t('nextBodyIncluded', { client: clientLabel })
-                        : t('nextBody', { client: clientLabel, free: allowance })}
+                      {/* A Free/Pro/Business user is told their tier's limit; the
+                          per-account wording ("first N free") is for the
+                          users still on that model. */}
+                      {subscription?.plans
+                        ? subscription.plans.accountLimit === null
+                          ? t('nextBodyIncluded', { client: clientLabel })
+                          : t('nextBodyPlans', { client: clientLabel, limit: subscription.plans.accountLimit })
+                        : allowance === null
+                          ? t('nextBodyIncluded', { client: clientLabel })
+                          : t('nextBody', { client: clientLabel, free: allowance })}
                     </p>
                   </div>
                 </div>
@@ -1166,7 +1174,7 @@ export default function OAuthConsentPage() {
 
             <p className="flex items-center justify-center gap-2 pt-1 text-center text-[12.5px] text-ink-muted">
               <Gift className="w-[13px] h-[13px] text-ok shrink-0" aria-hidden />
-              {t('freeNote', { free: allowance ?? 0 })}
+              {t('freeNote', { trial: PLANS.trialDays })}
             </p>
             <p className="text-center text-[11.5px] leading-[1.5] text-ink-muted">
               {t('productEmailsNote')}

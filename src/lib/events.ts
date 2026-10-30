@@ -26,6 +26,9 @@ export const EVENTS = {
   // properties that make it worth counting. Email remains the ground truth for
   // "did a message arrive"; this event only answers "how many, and from where".
   CONTACT_MESSAGE_SENT: 'contact_message_sent',
+  // The Agency card on /pricing: a fake door that measures whether agencies
+  // want a plan before one is built. Its contact link carries `from=agency_card`.
+  AGENCY_PLAN_CLICKED: 'agency_plan_clicked',
 
   // Sign-in funnel. The one gate to the product had no instrumentation at all:
   // both failure handlers in login/page.tsx discarded the Firebase error into a
@@ -88,6 +91,8 @@ export const EVENTS = {
   WORKSPACE_INVITE_ACCEPTED: 'workspace_invite_accepted',
   WORKSPACE_MEMBER_REMOVED: 'workspace_member_removed',
   WORKSPACE_LEFT: 'workspace_left',
+  // An Agency owner or admin making a member an admin or an editor. `role` is the new one.
+  WORKSPACE_MEMBER_ROLE_CHANGED: 'workspace_member_role_changed',
   // "Draft one like this" on Home's recent posts, the imported posts of a
   // connected account. `target` is where it opened (claude, chatgpt or
   // compose); `rank` is the post's position, best first.
@@ -250,6 +255,34 @@ export const EVENTS = {
   // other two, so this is the only record of them.
   ACCOUNT_PAYWALL_CHOICE: 'account_paywall_choice',
 
+  // Free / Pro / Business / Scale / Agency plans (pricing v2). The `pro_` names mean "a paid
+  // plan", and each carries `plan` (builder | business | scale | agency).
+  // `pro_checkout_started` → `pro_subscribed` (`during_trial`) is the
+  // conversion; `pro_ended` the churn; `plan_changed` a move between paid
+  // plans or between monthly and yearly; `plan_cancel_scheduled` /
+  // `plan_cancel_undone` the move to Free at period end, from the plan page. The trial is a date, not a Stripe object, so
+  // `pro_trial_ending` (2 days before the end) and `pro_trial_ended` come from the daily
+  // trial sweep and drive the trial emails. `trial_started` is the one trial
+  // an account gets (`trial_plan`, `trial_days`, `source`: signup | choice);
+  // `trial_plan_switched` a trial moved to another plan, same end date
+  // (`from`, `to`). `plan_accounts_paused` counts accounts paused above a
+  // tier's limit.
+  PRO_CHECKOUT_STARTED: 'pro_checkout_started',
+  PRO_SUBSCRIBED: 'pro_subscribed',
+  PRO_ENDED: 'pro_ended',
+  PLAN_CHANGED: 'plan_changed',
+  PLAN_CANCEL_SCHEDULED: 'plan_cancel_scheduled',
+  PLAN_CANCEL_UNDONE: 'plan_cancel_undone',
+  TRIAL_STARTED: 'trial_started',
+  TRIAL_PLAN_SWITCHED: 'trial_plan_switched',
+  PRO_TRIAL_ENDING: 'pro_trial_ending',
+  PRO_TRIAL_ENDED: 'pro_trial_ended',
+  // From the same daily sweep, 7 days before `foundingOfferEndsAt`, to anyone
+  // who can still take the founding offer (on the trial, or paying monthly).
+  // Drives the "your 50% off ends soon" email.
+  FOUNDING_OFFER_ENDING: 'founding_offer_ending',
+  PLAN_ACCOUNTS_PAUSED: 'plan_accounts_paused',
+
   // The churn signal, and the partner of `social_account_connected`.
   //
   // Emitted by the disconnect route rather than the browser because billing
@@ -319,6 +352,29 @@ export const EVENTS = {
   // accounted for the posts in between. A post that is created, scheduled, and simply waiting was indistinguishable
   // from one that was silently dropped.
   POST_SCHEDULED: 'post_scheduled',
+
+  // Approvals (Agency, `requireApproval` on the workspace). Server-side only.
+  // `post_approval_requested` is a send `commitPost` held for a person to
+  // approve, with `intent` (`now` or `at`); `post_approved` and
+  // `post_changes_requested` are that person's answer (`approve-post.ts`),
+  // with `via` (`app` or `client_link`).
+  POST_APPROVAL_REQUESTED: 'post_approval_requested',
+  POST_APPROVED: 'post_approved',
+  POST_CHANGES_REQUESTED: 'post_changes_requested',
+
+  // Client links (Agency, `lib/client-links/`). Server-side, on the workspace
+  // owner's person. `client_link_opened` is the public page opened (once per
+  // ten minutes per link); `client_approval_email_sent` is the hourly-at-most
+  // "posts waiting for your approval" email to the client. A connect started
+  // from a link is `connect_link_opened` with `connect_surface: 'client_link'`.
+  CLIENT_LINK_CREATED: 'client_link_created',
+  CLIENT_LINK_REVOKED: 'client_link_revoked',
+  CLIENT_LINK_OPENED: 'client_link_opened',
+  CLIENT_APPROVAL_EMAIL_SENT: 'client_approval_email_sent',
+  // The monthly report (`lib/client-links/report*.ts`): the report page viewed
+  // from a link (every view, with its `month`), and the email on the 1st.
+  CLIENT_REPORT_VIEWED: 'client_report_viewed',
+  CLIENT_REPORT_EMAIL_SENT: 'client_report_email_sent',
 
   // The post-signup setup sequence.
   //

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { normalizeAccountAllowance } from '@/lib/billing/account-allowance';
+import { isComped } from '@/lib/billing/entitlements';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
@@ -138,6 +138,8 @@ type PublishFailureReason =
   // `account_unhealthy`, which it was reported as (with "reconnect" advice)
   // until 2026-10-08.
   | 'account_unpaid'
+  // Paused above the Free/Pro plan's account limit (`billingState: paused`).
+  | 'account_paused'
   // Bound to an account the user disconnected (`billingState: released`) or
   // whose document is gone. Split from `account_unhealthy` on 2026-10-13: the
   // fix is to move the post to another account, not to reconnect.
@@ -479,7 +481,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // enough: `cron/refresh-tokens` can set it back to true after a successful
     // token refresh, which would quietly make an unpaid account publishable.
     //
-    // ...unless its owner is comped. An unlimited allowance means nothing is
+    // ...unless its owner is comped (unlimited, or at a plan): nothing is
     // ever billed, so a `pending_payment`/`abandoned` left on the account from
     // before the comp is stale, and it blocked the comped owner's own
     // Instagram and YouTube on 2026-10-08. One owner read, only when the
@@ -487,7 +489,28 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     let unpaid = account?.billingState === 'pending_payment' || account?.billingState === 'abandoned';
     if (unpaid && post.ownerId) {
       const ownerSnap = await adminDb.collection('users').doc(post.ownerId).get();
-      if (normalizeAccountAllowance(ownerSnap.data()?.accountAllowance) === null) unpaid = false;
+      if (isComped(ownerSnap.data())) unpaid = false;
+    }
+
+    // Paused above the Free/Pro plan's account limit: refused like an unpaid
+    // account, with advice that names the plan rather than a payment.
+    if (account?.billingState === 'paused') {
+      const platformError: PlatformError = {
+        status: 'failed',
+        errorMessage: `This ${platform} account is paused because your plan includes fewer accounts than you have connected.`,
+        actionableAdvice: `Upgrade to Pro, or choose which accounts stay active on the Connections page, then publish or reschedule the post.`,
+      };
+      await postRef.update({
+        [`platformStatus.${platform}`]: platformError,
+        status: 'failed',
+        errorMessage: platformError.errorMessage,
+        updatedAt: Timestamp.now(),
+      });
+      await capturePublishFailure(post, platform, postId, 'account_paused', { retryable: false });
+      return NextResponse.json({
+        message: platformError.errorMessage, postId, platform,
+        status: 'failed', error: platformError,
+      }, { status: 402 });
     }
 
     if (account && unpaid) {

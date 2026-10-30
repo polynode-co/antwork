@@ -48,7 +48,11 @@ export const schemas: { [name: string]: JsonSchema } = {
       platform: { type: ['string', 'null'] },
       campaignId: { type: ['string', 'null'] },
       goal: { type: ['string', 'null'], description: 'The goal the post is tagged with (Educate, Promote, …).' },
-      status: { type: 'string', enum: ['draft', 'scheduled', 'published', 'failed'] },
+      status: {
+        type: 'string',
+        enum: ['draft', 'scheduled', 'published', 'failed', 'pending_approval'],
+        description: '`pending_approval`: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app.',
+      },
       text: { type: 'string' },
       mediaUrls: { type: 'array', items: { type: 'string' } },
       scheduledFor: isoDate,
@@ -59,8 +63,27 @@ export const schemas: { [name: string]: JsonSchema } = {
         type: ['object', 'null'],
         properties: { message: { type: 'string' }, advice: { type: ['string', 'null'] } },
       },
+      approval: {
+        oneOf: [{ $ref: 'PostApproval' }, { type: 'null' }],
+        description: 'Null unless the workspace requires approval and the post was sent for it.',
+      },
       createdAt: isoDate,
       updatedAt: isoDate,
+    },
+  },
+  PostApproval: {
+    type: 'object',
+    required: ['state'],
+    properties: {
+      state: {
+        type: 'string',
+        enum: ['pending', 'approved', 'changes_requested'],
+        description: '`changes_requested`: the reviewer sent it back as a draft; change it as `note` asks and send it again.',
+      },
+      note: { type: 'string', description: 'With `changes_requested`: what the reviewer asked to change.' },
+      decidedBy: { type: 'string', description: "The client link's name for a decision made through it, `admin` for one in the Antwork app." },
+      decidedAt: isoDate,
+      requestedFor: { type: 'string', description: '`pending` only: the time the held send asked for (ISO 8601), or `now`.' },
     },
   },
   PostDetail: {
@@ -140,6 +163,10 @@ export const schemas: { [name: string]: JsonSchema } = {
       editUrl: { type: ['string', 'null'], description: 'The post in the Antwork composer.' },
       settingsUrl: { type: ['string', 'null'], description: 'The post in the composer with its settings open.' },
       retried: { type: 'boolean', description: 'Campaign publish only: a failed post was requeued (its retry).' },
+      pendingApproval: {
+        type: 'boolean',
+        description: 'Accepted for approval, not for publishing: the workspace requires approval, so the post is `pending_approval` and goes out once a person approves it in the Antwork app.',
+      },
       tiktokChoices: { $ref: 'TikTokChoices' },
       problems: { type: 'array', items: { type: 'object' }, description: 'With `tiktok_choices_needed` after settings were sent.' },
       tagChecks: {

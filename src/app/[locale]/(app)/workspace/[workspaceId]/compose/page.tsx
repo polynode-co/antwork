@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -72,6 +73,7 @@ import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass } from '@/components/ui/raised-button'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { MobilePreviewButton } from '@/components/workspace/compose/mobile-compose'
+import { billingHref } from '@/lib/billing/billing-link'
 
 /** The per-target result array `/api/posts/create` answers with. */
 interface CreatePostResponse {
@@ -81,6 +83,8 @@ interface CreatePostResponse {
     platform: string | null
     postId?: string
     status: 'queued' | 'rejected' | 'failed'
+    /** Queued for approval (Agency): no task yet, so there is no outcome to watch. */
+    pendingApproval?: true
   }>
 }
 
@@ -134,6 +138,7 @@ export default function ComposePage() {
   const { user } = useAuth()
 
   const tToasts = useTranslations('compose.toasts')
+  const tStorage = useTranslations('media.storage')
   const tOutcome = useTranslations('compose.toasts.outcome')
   const router = useRouter()
   // The failed-publish toast's Retry. Same endpoint the posts list uses.
@@ -545,8 +550,9 @@ export default function ComposePage() {
   // Loading a different post drives chat reset via its own props.
   const chatResetKey = 0
   const [isPublishing, setIsPublishing] = useState(false)
+  // Free/Pro plans: opened when Free's monthly posts are used up.
   // Tracks whether the loaded post is scheduled (read-only until unscheduled)
-  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | 'failed' | null>(null)
+  const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | 'failed' | 'pending_approval' | null>(null)
   // What the platform said about a failed post, shown above the editor until
   // the post is saved or sent again.
   const [loadedFailure, setLoadedFailure] = useState<string | null>(null)
@@ -893,7 +899,13 @@ export default function ComposePage() {
       }
       
       setDraftId(asClone ? null : draftPost.id)
-      const loadedStatus = asClone ? 'draft' : draftPost.status === 'scheduled' || draftPost.status === 'failed' ? draftPost.status : 'draft'
+      // A post held for approval (Agency) says so: saving an edit to it asks
+      // for a new approval, which the reviewer needs to see coming.
+      const loadedStatus = asClone
+        ? 'draft'
+        : draftPost.status === 'scheduled' || draftPost.status === 'failed' || draftPost.status === 'pending_approval'
+          ? draftPost.status
+          : 'draft'
       setLoadedPostStatus(loadedStatus)
       setLoadedFailure(loadedStatus === 'failed' ? failureAdviceOf(draftPost) : null)
       setShowDraftSelection(false)
@@ -943,7 +955,7 @@ export default function ComposePage() {
         mediaFile.durationSeconds
       )
       const token = await user.getIdToken()
-      await fetch(`/api/workspace/${workspaceId}/media`, {
+      const registered = await fetch(`/api/workspace/${workspaceId}/media`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -959,11 +971,28 @@ export default function ComposePage() {
           durationSeconds,
         })
       })
-      
+      if (!registered.ok) {
+        const refusal = await apiResponseError(registered, 'Failed to save media to the library')
+        // Only the storage limit refuses a file here that the caller cannot
+        // still use: it is not in the library, so it leaves the bucket too.
+        if (isStorageLimitError(refusal)) {
+          await StorageService.deleteFile(url)
+          throw refusal
+        }
+      }
+
       return url
     })
 
-    const newUrls = await Promise.all(uploadPromises)
+    let newUrls: string[]
+    try {
+      newUrls = await Promise.all(uploadPromises)
+    } catch (error) {
+      // The plan's media storage is full: say so with the plan link here,
+      // whatever the calling flow then toasts about the save itself.
+      if (isStorageLimitError(error)) showStorageLimitToast(error, tStorage)
+      throw error
+    }
     
     // Combine existing Firebase URLs with newly uploaded ones
     const existingUrls = files
@@ -971,7 +1000,7 @@ export default function ComposePage() {
       .map(file => file.preview!)
     
     return [...existingUrls, ...newUrls]
-  }, [user, workspaceId])
+  }, [user, workspaceId, tStorage])
 
   // Load a specific draft (with unsaved changes check)
   const loadDraft = useCallback(async (draftPost: ScheduledPost) => {
@@ -1797,9 +1826,22 @@ export default function ComposePage() {
     // `watchPublishOutcomes`); a scheduled post's outcome is hours away and
     // lands in the posts list.
     const posts = result?.posts ?? []
-    const queued = posts.filter(p => p.status === 'queued')
+    const accepted = posts.filter(p => p.status === 'queued')
     const rejected = posts.filter(p => p.status !== 'queued')
     const accounts = socialAccountsRef.current
+
+    // A workspace that requires approval holds every send: those posts wait
+    // for a yes, with no task, so there is no publish to follow.
+    const awaitingApproval = accepted.filter(p => p.pendingApproval)
+    const queued = accepted.filter(p => !p.pendingApproval)
+    if (awaitingApproval.length > 0) {
+      toast.success(tOutcome('sentForApproval'), {
+        description: tOutcome('sentForApprovalDescription', { count: awaitingApproval.length }),
+        duration: 8000,
+        action: { label: tOutcome('viewPosts'), onClick: () => router.push(`/workspace/${workspaceId}/posts`) },
+      })
+      if (queued.length === 0 && rejected.length === 0) return
+    }
 
     if (rejected.length > 0) {
       const named = rejected
@@ -1808,7 +1850,7 @@ export default function ComposePage() {
         .join(', ')
       toast.warning(
         tToasts(isScheduled ? 'campaignScheduledPartial' : 'campaignQueuedPartial', {
-          count: queued.length,
+          count: accepted.length,
           total: posts.length,
         }),
         { description: tOutcome('notSentTo', { accounts: named }), duration: 12000 }
@@ -2218,6 +2260,8 @@ export default function ComposePage() {
             throw new ApiResponseError(
               errorData.error || errorData.details || 'Failed to create post',
               response.status,
+              undefined,
+              errorData.code,
             )
           } else {
             await response.text()
@@ -2259,6 +2303,10 @@ export default function ComposePage() {
       // of the create route's ten validation branches, or "Please reconnect"
       // are all outcomes the server already decided about.
       reportClientFailure(error, 'compose.publish_now')
+      // Free's monthly posts are used up: the draft is saved, and Pro is the answer.
+      if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
+        router.push(billingHref({ plan: 'builder', reason: 'post_limit' }))
+      }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
@@ -2413,6 +2461,8 @@ export default function ComposePage() {
             throw new ApiResponseError(
               errorData.error || errorData.details || 'Failed to schedule post',
               response.status,
+              undefined,
+              errorData.code,
             )
           } else {
             await response.text()
@@ -2445,6 +2495,9 @@ export default function ComposePage() {
       await handleSuccess(true, result)
     } catch (error) {
       reportClientFailure(error, 'compose.schedule')
+      if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
+        router.push(billingHref({ plan: 'builder', reason: 'post_limit' }))
+      }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
@@ -2587,13 +2640,15 @@ export default function ComposePage() {
           <span className="flex min-w-0 items-center gap-[7px] px-2.5 py-[5px] rounded-[3px] bg-band border border-[#D8D3C9]">
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                loadedPostStatus === 'scheduled' ? 'bg-flame'
-                  : loadedPostStatus === 'failed' ? 'bg-red-600'
+                loadedPostStatus === 'scheduled' ? 'bg-info'
+                  : loadedPostStatus === 'pending_approval' ? 'bg-white border-2 border-flame'
+                  : loadedPostStatus === 'failed' ? 'bg-danger'
                   : 'bg-[#8C857D]'
               }`}
             />
             <span className="font-sans text-[12.5px] font-semibold text-ink-soft whitespace-nowrap truncate">
               {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled')
+                : loadedPostStatus === 'pending_approval' ? tCompose('statusPendingApproval')
                 : loadedPostStatus === 'failed' ? tCompose('statusFailed')
                 : tCompose('statusDraft')}
               {/* Phones get the state; the "saved 2 min ago" clock needs the width. */}

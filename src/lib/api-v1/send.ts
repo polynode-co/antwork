@@ -52,7 +52,8 @@ export function readTikTokSettings(
   return { ok: true, settings: raw };
 }
 
-export type SentOutcome = { ok: true; retried: boolean } | { ok: false; refusal: SendRefusal };
+/** `pendingApproval`: held for a person to approve (Agency); the post reads `pending_approval`. */
+export type SentOutcome = { ok: true; retried: boolean; pendingApproval?: boolean } | { ok: false; refusal: SendRefusal };
 
 /** A post in one of the caller's workspaces, or null: anyone else's, a deleted one and none all read as missing. */
 export async function loadOwnPost(postId: string, ownerId: string): Promise<DocumentSnapshot | null> {
@@ -87,8 +88,9 @@ export async function sendStoredPost(snap: DocumentSnapshot, mode: SendMode): Pr
     if (!post.platform) return { ok: false, refusal: sendRefusal({ kind: 'not_bound' }) };
     const guard = await dispatchRefusal(postId, post, workspaceId);
     if (guard) return { ok: false, refusal: guardRefusal(guard) };
+    let requeued: Awaited<ReturnType<typeof requeueFailedPost>>;
     try {
-      await requeueFailedPost(snap, workspaceId, 'api_retry');
+      requeued = await requeueFailedPost(snap, workspaceId, 'api_retry');
     } catch (error) {
       // error-reporting: log-only — a commit refusal is answered with its
       // code; anything else is rethrown to the route's `apiServerError`.
@@ -96,14 +98,16 @@ export async function sendStoredPost(snap: DocumentSnapshot, mode: SendMode): Pr
       if (!refused) throw error;
       return { ok: false, refusal: refused };
     }
-    return { ok: true, retried: true };
+    return { ok: true, retried: true, ...(requeued?.pendingApproval ? { pendingApproval: true } : {}) };
   }
 
+  const send = { postId, post, workspaceId, tiktokSettings: mode.tiktokSettings, actorId: mode.actorId };
   const outcome =
     mode.kind === 'publish'
-      ? await publishPostById({ postId, post, workspaceId, surface: 'api_publish', tiktokSettings: mode.tiktokSettings })
-      : await scheduleStoredPost({ postId, post, workspaceId, surface: 'api_schedule', at: mode.at, tiktokSettings: mode.tiktokSettings });
-  return outcome.ok ? { ok: true, retried: false } : { ok: false, refusal: sendRefusal(outcome.refusal) };
+      ? await publishPostById({ ...send, surface: 'api_publish' })
+      : await scheduleStoredPost({ ...send, surface: 'api_schedule', at: mode.at });
+  if (!outcome.ok) return { ok: false, refusal: sendRefusal(outcome.refusal) };
+  return { ok: true, retried: false, ...(outcome.pendingApproval ? { pendingApproval: true } : {}) };
 }
 
 /** `scheduledFor` from a schedule body: a future ISO 8601 time inside the window. */
@@ -201,7 +205,17 @@ export async function sendCampaign(
     const detail = await postDetail(snap.id, fresh);
     rows.push(
       sent.ok
-        ? { ...base, status: 'accepted', reason: null, message: null, readiness: detail.readiness, editUrl: detail.editUrl, settingsUrl: detail.settingsUrl, retried: sent.retried }
+        ? {
+            ...base,
+            status: 'accepted',
+            reason: null,
+            message: null,
+            readiness: detail.readiness,
+            editUrl: detail.editUrl,
+            settingsUrl: detail.settingsUrl,
+            retried: sent.retried,
+            ...(sent.pendingApproval ? { pendingApproval: true } : {}),
+          }
         : {
             ...base,
             status: 'rejected',

@@ -4,6 +4,7 @@ import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { countMedia, deleteMedia, listAllMedia, registerMedia } from '@/lib/media/library';
+import { checkMediaStorage, storageRefusalForWeb, workspaceOwnerStorage } from '@/lib/media/storage-limit';
 
 /**
  * The web media page's library route. Authorization lives here (a member of
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     if (authResult instanceof NextResponse) {
       return authResult;
     }
-    // authenticatedUserId available for ownership verification if needed
+    authenticatedUserId = authResult.userId;
 
     const workspaceId = params.workspaceId;
 
@@ -44,6 +45,13 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     // entries, where fetching the list costs one per file.
     if (request.nextUrl.searchParams.get('count') === '1') {
       return NextResponse.json({ count: await countMedia(workspaceId) });
+    }
+
+    // `?storage=1`: the media page's usage line. The storage of the owner who
+    // pays for this workspace, across all their workspaces (one aggregation).
+    if (request.nextUrl.searchParams.get('storage') === '1') {
+      const { usedBytes, limitBytes, limitGb } = await workspaceOwnerStorage(workspaceId, authResult.userId);
+      return NextResponse.json({ usedBytes, limitBytes, limitGb });
     }
 
     // Get all media for this workspace
@@ -96,6 +104,19 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         { error: 'Missing required fields' },
         { status: 400 }
       );
+    }
+
+    // The browser asked `/api/media/upload-url` before storing, which is where
+    // an upload over the plan's storage is refused. Checked again here with
+    // the same size, because several files uploaded at once each passed that
+    // check against the same usage; the browser removes a file refused here.
+    const storage = await checkMediaStorage({
+      workspaceId,
+      actorId: userId,
+      incomingBytes: typeof size === 'number' ? size : 0,
+    });
+    if (!storage.ok) {
+      return NextResponse.json(storageRefusalForWeb(storage.refusal), { status: 402 });
     }
 
     const mediaId = await registerMedia({

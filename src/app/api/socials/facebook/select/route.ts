@@ -5,7 +5,8 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { checkSocialAccountLimit } from '@/lib/quota-helpers';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
-import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
+import { isClientActor } from '@/lib/client-links/actor';
 import { captureSocialConnected } from '@/lib/social-connect-analytics';
 import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
 import {
@@ -43,13 +44,14 @@ interface FacebookSessionData {
 
 export async function POST(request: NextRequest) {
   try {
-    // Use verifyAuthOrRespond instead of verifyAuthAndSubscription
+    // No subscription check (not verifyAuthAndSubscription)
     // because users connect social accounts during onboarding BEFORE they have a subscription
-    const authResult = await verifyAuthOrRespond(request);
+    // A signed-in member, or a client answering from their client link.
+    const authResult = await pickerActorOrRespond(request);
     if (authResult instanceof NextResponse) {
       return authResult;
     }
-    const authenticatedUserId = authResult.userId;
+    const authenticatedUserId = authResult;
 
     const body = await request.json();
     const { sessionId, selectedAccountIds } = body;
@@ -340,7 +342,8 @@ export async function POST(request: NextRequest) {
     await adminDb.collection('oauth_sessions').doc(sessionId).delete();
 
     await captureSocialConnected({
-      userId: authenticatedUserId,
+      // A client has no person of their own: the owner's, like the callbacks.
+      userId: isClientActor(authenticatedUserId) ? userId : authenticatedUserId,
       workspaceId: sessionData.workspaceId,
       platform: 'facebook',
       // The picker is only reachable from a fresh connect, never from

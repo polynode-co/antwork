@@ -149,7 +149,8 @@
     "apiKeys": "API keys",
     "more": "More",
     "switchOrSettings": "Switch workspace or open its settings",
-    "sharedWorkspace": "Shared"
+    "sharedWorkspace": "Shared",
+    "allClients": "All clients"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -710,7 +711,7 @@
         },
         "cancellation": {
           "title": "Cancellation and Refunds",
-          "content": "You may cancel your subscription at any time through your account settings. Payments are non-refundable, including for partial billing periods. When you remove a connected account partway through a billing period, the unused portion of that account's fee is added to your Antwork account as credit. Credit is applied automatically to future Antwork invoices only. It has no cash value and is not refunded to your payment method, including if you cancel your subscription or close your account. Any refund we choose to issue is at our sole discretion and does not create a right to one."
+          "content": "You may cancel your subscription at any time through your account settings. A cancellation, a move to a smaller plan or to monthly billing, and the removal of a connected account take effect at the end of the billing period you have paid for, and no refund or credit is given for the rest of that period. Payments are non-refundable, including for partial billing periods. Moving to a larger plan is charged the prorated difference on the day you move. Any refund we choose to issue is at our sole discretion and does not create a right to one."
         }
       },
       "termination": {
@@ -1019,12 +1020,12 @@
             {
               "name": "get_performance",
               "kind": "read",
-              "desc": "Engagement per published post, per platform, for a given window. Totals are kept per platform, never summed across them."
+              "desc": "Engagement per published post, per platform, for a given window. Totals are kept per platform, never summed across them. On every paid plan."
             },
             {
               "name": "get_engagement_history",
               "kind": "read",
-              "desc": "Per-day engagement across the workspace, plus a daily `followers` table per account, or for one post with `post_id` (cumulative and daily columns)."
+              "desc": "Per-day engagement across the workspace, plus a daily `followers` table per account, or for one post with `post_id` (cumulative and daily columns). On every paid plan."
             }
           ],
           "tab": "Analytics"
@@ -1150,7 +1151,7 @@
             {
               "id": "linkedin-profile-and-pages",
               "title": "LinkedIn added my profile and my company page",
-              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Your first {allowance} accounts are free, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
+              "body": "One LinkedIn sign-in can bring in your personal profile and the pages you manage, and each one you connect counts as an account. Free includes {allowance} accounts, Pro {builderAccounts}, Business {businessAccounts}, Scale {scaleAccounts} and Agency {agencyAccounts}, and the picker only ticks what fits, so untick anything you don't want before confirming. You can disconnect an account from Connections at any time."
             },
             {
               "id": "platform-did-not-accept-sign-in",
@@ -2676,7 +2677,7 @@
       "tagLinksNeedsWebsite": "Add your website above first — without it there is no way to tell which links are yours.",
       "members": {
         "heading": "Members",
-        "helpOwner": "Invite people to draft, schedule and publish here. Members are free; you pay for the workspace's accounts as you do now.",
+        "helpOwner": "Invite people to draft, schedule and publish here. Members are free on every paid plan; you pay for the workspace's accounts as you do now.",
         "helpMember": "{owner} owns this workspace and pays for its accounts. Being a member is free.",
         "you": "You",
         "owner": "Owner",
@@ -2699,15 +2700,78 @@
         "removed": "{name} was removed.",
         "left": "You left {workspace}.",
         "loadError": "Could not load the members.",
+        "helpEditor": "{owner} owns this workspace. As an editor you write, edit and send posts; the owner and admins invite people and change settings.",
+        "roleAdmin": "Admin",
+        "roleEditor": "Editor",
+        "roleLabel": "Role",
+        "inviteRoleLabel": "Role for the invite",
+        "roleChanged": "Role updated for {name}.",
         "errors": {
           "invalid_email": "That doesn't look like an email address.",
           "already_member": "They are already a member.",
           "seats_full": "This workspace has reached 10 members and invites.",
           "rate_limited": "Too many invites just now. Try again in a few minutes.",
           "email_failed": "The invite email could not be sent. Try again.",
-          "generic": "Something went wrong. Try again."
+          "generic": "Something went wrong. Try again.",
+          "teammates_require_upgrade": "Teammates come with every paid plan. Upgrade to invite people to this workspace.",
+          "forbidden": "Only the owner and admins can do that in this workspace.",
+          "invalid_role": "Pick Admin or Editor.",
+          "roles_require_agency": "Roles come with the Agency plan."
         }
-      }
+      },
+      "clientLinks": {
+        "heading": "Client links",
+        "help": "One private link per client: they review pending posts, connect their own accounts and read a monthly report, no Antwork login.",
+        "agencyOnly": "Client links are part of the Agency plan.",
+        "seePlans": "See Agency",
+        "empty": "No client links yet.",
+        "scopeReview": "Review",
+        "scopeConnect": "connect",
+        "scopeReport": "report",
+        "scopeOnly": "{scope} only",
+        "openedAgo": "opened {ago}",
+        "neverOpened": "never opened",
+        "expires": "expires {date}",
+        "expired": "expired {date}",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "revoke": "Revoke",
+        "revoked": "Link revoked. It no longer works.",
+        "newLink": "New client link",
+        "namePlaceholder": "Client name",
+        "emailPlaceholder": "Email (optional)",
+        "canConnect": "Can connect accounts",
+        "monthlyReport": "Monthly report",
+        "create": "Create link",
+        "creating": "Creating...",
+        "cancel": "Cancel",
+        "created": "Link created and copied. Send it to {name}.",
+        "createdNotCopied": "Link created. Use Copy link to send it to {name}.",
+        "loadError": "We couldn't load the client links.",
+        "errors": {
+          "invalid_name": "Give the link a client name.",
+          "invalid_email": "That email doesn't look right.",
+          "too_many": "This workspace has as many client links as it can hold. Revoke one first.",
+          "forbidden": "Only the owner and admins manage client links.",
+          "client_links_require_agency": "Client links are part of the Agency plan.",
+          "expired": "This link has expired. Make a new one.",
+          "unconfigured": "Client links aren't available in this environment.",
+          "generic": "Something went wrong. Please try again."
+        }
+      },
+      "approvals": {
+        "label": "Approvals",
+        "title": "Posts need approval before they go out",
+        "help": "Scheduling or publishing, from the app or your AI, sends the post to the client link and your admins first.",
+        "upsell": "Client approvals are part of the Agency plan.",
+        "upsellCta": "See Agency",
+        "readOnly": "Only the owner and admins can change this.",
+        "turnedOn": "Approvals are on. New sends wait for a yes.",
+        "turnedOff": "Approvals are off. Sends go out as scheduled.",
+        "saveError": "Could not change approvals. Try again.",
+        "notOnPlan": "Approvals are part of the Agency plan."
+      },
+      "editorReadOnly": "Only the owner and admins can change these settings."
     },
     "account": {
       "title": "Account Settings",
@@ -2783,6 +2847,10 @@
       "connectionExpiring": {
         "label": "Expiring connection alerts",
         "hint": "An email before a connected account needs reconnecting, so scheduled posts keep going out."
+      },
+      "approvalDecided": {
+        "label": "Approval answers",
+        "hint": "An email when a client or an admin approves a post you sent, or asks for changes."
       },
       "loading": "Loading your preferences...",
       "unavailable": "Email preferences can't be changed in this environment.",
@@ -3492,7 +3560,9 @@
       "scheduled": "Scheduled",
       "published": "Published",
       "success": "Published",
-      "failed": "Failed"
+      "failed": "Failed",
+      "pending_approval": "To approve",
+      "unknown": "Unknown"
     },
     "table": {
       "status": "Status",
@@ -3648,6 +3718,9 @@
         "reconnectEyebrow": "Reconnect to see comments",
         "reconnectBody": "{platform} refused this account's permission to read or reply to comments. Reconnect it and try again.",
         "reconnectAction": "Reconnect",
+        "upgradeEyebrow": "On every paid plan",
+        "upgradeBody": "Read and reply to the comments on your {platform} posts from Antwork, on the web or from your AI. Free keeps drafting, scheduling and publishing.",
+        "upgradeAction": "See plans",
         "reasons": {
           "coming_soon": "Comments on {platform} are coming soon.",
           "no_comments_api": "{platform} doesn't share comments with apps.",
@@ -3749,7 +3822,19 @@
       "metricsProfileVisits": "Profile visits",
       "metricsFollows": "Follows",
       "metricsWatchTime": "Watch time",
-      "avgWatch": "{seconds} per view"
+      "avgWatch": "{seconds} per view",
+      "statusPendingApproval": "To approve",
+      "statusUnknown": "Unknown",
+      "whenPendingApproval": "Waiting for approval · asked for {datetime}",
+      "whenPendingApprovalNow": "Waiting for approval · goes out once approved",
+      "timelineSentForApproval": "Sent for approval",
+      "timelineApproved": "Approved by {name}",
+      "timelineApprovedViaLink": "Approved by {name} via client link",
+      "timelineApprovedClient": "Approved via client link",
+      "timelineApprovedSomeone": "Approved",
+      "timelineChangesRequested": "Changes requested: {note}",
+      "timelineChangesRequestedNoNote": "Changes requested",
+      "approvalYou": "you"
     },
     "metrics": {
       "likes": "Likes",
@@ -3776,7 +3861,8 @@
       "later": "Later",
       "drafts": "Drafts",
       "published": "Published",
-      "noDateSet": "No date set"
+      "noDateSet": "No date set",
+      "approval": "To approve"
     },
     "relative": {
       "today": "today",
@@ -3818,6 +3904,45 @@
       "body": "Each one says why and what to do.",
       "cta": "See why",
       "dismiss": "Dismiss"
+    },
+    "approval": {
+      "approve": "Approve",
+      "requestChanges": "Request changes",
+      "approving": "Approving…",
+      "noteLabel": "Note for the author",
+      "notePlaceholder": "What should change? The author sees this note.",
+      "send": "Send",
+      "sending": "Sending…",
+      "cancel": "Cancel",
+      "timePassed": "It asked to go out {when}, and that time has passed.",
+      "publishNow": "Publish now",
+      "orPickTime": "Or pick a new time",
+      "approveForTime": "Approve for this time",
+      "approvedScheduled": "Approved. It goes out {when}.",
+      "approvedPublishing": "Approved. It is going out now.",
+      "changesSent": "Sent back to its author as a draft.",
+      "stale": "Someone already answered this one.",
+      "forbidden": "Only the owner and admins can approve posts here.",
+      "tooFar": "That is too far ahead. Pick a closer time.",
+      "pickFuture": "Pick a time in the future.",
+      "refused": "It could not be sent, so it is still waiting.",
+      "failed": "Could not record the answer. Try again.",
+      "sentForApproval": "Sent for approval",
+      "sentForApprovalDescription": "It goes out once someone approves it.",
+      "bar": {
+        "title": "{count, plural, one {# post is waiting for {client}'s approval} other {# posts are waiting for {client}'s approval}}",
+        "sentTo": "Sent to {name} through the client link {when}.",
+        "sentAt": "Sent for approval {when}.",
+        "on": "Approvals are on for this workspace.",
+        "off": "Approvals are off now; these were held before that.",
+        "copyLink": "Copy client link",
+        "linkCopied": "Client link copied.",
+        "approveAll": "Approve as admin",
+        "approvingAll": "Approving…",
+        "approvedAll": "{count, plural, one {# post approved.} other {# posts approved.}}",
+        "skippedPassed": "{count, plural, one {# post's time has passed. Approve it from its row to publish now or pick a time.} other {# posts' times have passed. Approve each from its row to publish now or pick a time.}}",
+        "someRefused": "{count, plural, one {# could not be sent and is still waiting.} other {# could not be sent and are still waiting.}}"
+      }
     }
   },
   "compose": {
@@ -3901,7 +4026,10 @@
         "scheduledManyDescription": "Goes out {when}.",
         "viewCalendar": "View in calendar",
         "sendFailed": "Couldn't send the post",
-        "scheduleFailed": "Couldn't schedule the post"
+        "scheduleFailed": "Couldn't schedule the post",
+        "sentForApproval": "Sent for approval",
+        "sentForApprovalDescription": "{count, plural, one {It goes out once someone approves it.} other {# posts go out once someone approves them.}}",
+        "viewPosts": "View posts"
       }
     },
     "draftSelection": {
@@ -4280,7 +4408,8 @@
         "linksOn": "@handles link on {platforms}.",
         "plainOn": "Plain text on {platforms}.",
         "linkedinTab": "To tag a company on LinkedIn, open the LinkedIn copy."
-      }
+      },
+      "statusPendingApproval": "To approve"
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",
@@ -4616,6 +4745,14 @@
       "title": "{count, plural, =1 {Attach 1 file to a post} other {Attach # files to a post}}",
       "description": "Pick a draft or scheduled post. Published posts are not listed — the platform already has them.",
       "empty": "Nothing to attach to. Ask your AI to draft a post first."
+    },
+    "storage": {
+      "full": "Your media storage is full",
+      "fullBody": "Delete files you no longer need, or upgrade for more space.",
+      "fullBodyTopPlan": "You are on the largest plan. Delete files you no longer need to make room, or write to iker.gonzalez@antwork.io for more.",
+      "upgrade": "See plans",
+      "usage": "{used} of {limit} GB used across your workspaces",
+      "usageNoLimit": "{used} GB used across your workspaces"
     }
   },
   "socials": {
@@ -5055,7 +5192,9 @@
     "status": {
       "scheduled": "Scheduled",
       "published": "Published",
-      "failed": "Failed"
+      "failed": "Failed",
+      "pending_approval": "To approve",
+      "unknown": "Unknown"
     },
     "title": "Calendar",
     "today": "Today",
@@ -5542,7 +5681,7 @@
       },
       "cta": {
         "title": "The tools tell you when. Antwork does it.",
-        "description": "Draft, schedule and publish to all twelve platforms from inside the AI assistant you already work in. Two accounts free, no card.",
+        "description": "Draft, schedule and publish to all twelve platforms from inside the AI assistant you already work in. Free for {free} accounts, no card.",
         "ctaText": "Start free"
       },
       "moreFreeTools": {
@@ -5685,7 +5824,7 @@
       "cta": {
         "bottom": {
           "title": "Stop recalculating it by hand.",
-          "description": "Antwork measures engagement on every post it publishes to a network that reports it, and reports the rate as a trend wherever the network shares impressions. Two accounts free, no card.",
+          "description": "Antwork measures engagement on every post it publishes to a network that reports it, and reports the rate as a trend wherever the network shares impressions. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -5889,7 +6028,7 @@
       "cta": {
         "bottom": {
           "title": "Write it once. Let your AI fit it everywhere.",
-          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all twelve networks, from the assistant you already work in. Two accounts free, no card.",
+          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all twelve networks, from the assistant you already work in. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -5981,7 +6120,7 @@
       "cta": {
         "bottom": {
           "title": "A styled bio is one line. The posting is the work.",
-          "description": "Antwork drafts in your own voice and publishes to all twelve networks from inside the AI assistant you already use. Two accounts free, no card.",
+          "description": "Antwork drafts in your own voice and publishes to all twelve networks from inside the AI assistant you already use. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6120,7 +6259,7 @@
       "cta": {
         "bottom": {
           "title": "Right size, right platform, without the checklist.",
-          "description": "Antwork publishes to all twelve networks from inside your AI assistant, so the sizing is one less thing to remember. Two accounts free, no card.",
+          "description": "Antwork publishes to all twelve networks from inside your AI assistant, so the sizing is one less thing to remember. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6679,7 +6818,7 @@
       "cta": {
         "bottom": {
           "title": "Found your window? Let your AI hit it.",
-          "description": "Antwork schedules the post and publishes it at the time you picked, from inside the assistant you already work in. Two accounts free, no card.",
+          "description": "Antwork schedules the post and publishes it at the time you picked, from inside the assistant you already work in. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -7470,7 +7609,7 @@
       "copied": "Copied",
       "worksIn": "Works in Claude, ChatGPT and other AI assistants",
       "more": "+ {count} more",
-      "finePrint": "Two accounts free · no card"
+      "finePrint": "Free for {free} accounts · no card"
     },
     "linkedinFormatter": {
       "title": "LinkedIn Text Formatter",
@@ -7569,7 +7708,7 @@
       "cta": {
         "bottom": {
           "title": "Write it here. Post it from your AI.",
-          "description": "Antwork drafts, schedules and publishes LinkedIn posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Two accounts free, no card.",
+          "description": "Antwork drafts, schedules and publishes LinkedIn posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -7693,7 +7832,7 @@
       "cta": {
         "bottom": {
           "title": "Write it once. Post it from your AI.",
-          "description": "Antwork drafts, schedules and publishes X posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Two accounts free, no card.",
+          "description": "Antwork drafts, schedules and publishes X posts from inside Claude, ChatGPT and other AI assistants, in your own voice. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -7804,14 +7943,14 @@
           },
           {
             "question": "Can Antwork post them in this order?",
-            "answer": "Yes. Connect Instagram and your AI assistant, Claude, ChatGPT or another, then ask it to schedule the posts in the order you planned. Two accounts are free, no card."
+            "answer": "Yes. Connect Instagram and your AI assistant, Claude, ChatGPT or another, then ask it to schedule the posts in the order you planned. Free covers {free} accounts, no card."
           }
         ]
       },
       "cta": {
         "bottom": {
           "title": "Plan it here. Post it from your AI.",
-          "description": "Antwork schedules and publishes Instagram posts from inside Claude, ChatGPT and other AI assistants, in the order you planned. Two accounts free, no card.",
+          "description": "Antwork schedules and publishes Instagram posts from inside Claude, ChatGPT and other AI assistants, in the order you planned. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -7992,14 +8131,14 @@
           },
           {
             "question": "Is this free?",
-            "answer": "Yes. The list is free and needs no signup. Antwork itself is free for 2 connected accounts with no monthly post cap; each account after that is $5 a month."
+            "answer": "Yes. The list is free and needs no signup. Antwork itself has a Free plan with {free} connected accounts and {posts} posts a month; Pro is ${builderPrice} a month for {builder} accounts and unlimited posts."
           }
         ]
       },
       "cta": {
         "bottom": {
           "title": "Pick the idea. Your AI drafts it.",
-          "description": "Antwork connects ChatGPT, Claude and other AI apps to your social accounts, so an idea becomes a draft in your voice and then a scheduled post. Two accounts free, no card.",
+          "description": "Antwork connects ChatGPT, Claude and other AI apps to your social accounts, so an idea becomes a draft in your voice and then a scheduled post. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       }
@@ -8317,7 +8456,7 @@
     "sidebarTitle": "Post from your AI, in your own voice.",
     "sidebarDescription": "Connect Claude or ChatGPT once. Drafts start from your recent posts, and nothing goes out until you approve it.",
     "sidebarButton": "Start free",
-    "sidebarFine": "Free for 2 social accounts. No card, no API key.",
+    "sidebarFine": "Free for {free} social accounts. No card, no API key.",
     "inThisGuide": "In this guide",
     "tocSummary": "{label} · {count, plural, one {# section} other {# sections}}",
     "percentRead": "{percent}% read",
@@ -8478,7 +8617,7 @@
       "worksWithAi": "Works with your AI",
       "postsTo": "Posts to",
       "startFree": "Start free",
-      "ctaFine": "Free for 2 social accounts. No card, no API key.",
+      "ctaFine": "Free for {free} social accounts. No card, no API key.",
       "ctaEyebrow": "Ready when you are",
       "ctaTitle": "Your next week of posts is one message away.",
       "ctaBody": "Connect your accounts, tell your AI what is coming up, approve the week.",
@@ -8504,8 +8643,8 @@
       "decoDrafted": "Drafted by your AI"
     },
     "pricing": {
-      "headline": "Two accounts free.\nThen $5 a month each.",
-      "description": "No tiers and no seats. The bill follows how many social accounts you connect — nothing else is metered.",
+      "headline": "Free to start.\nPro is ${builderPrice} a month.",
+      "description": "Free covers {free} social accounts and {posts} posts a month. Pro covers {builder} accounts with unlimited posts and analytics. Business covers {business} and Scale {scale}. Every new account starts with {trial} days of Pro, no card.",
       "fullLink": "See full pricing & FAQ"
     },
     "videoShowcase": {
@@ -8536,7 +8675,7 @@
         "calendar": "Your whole week, at a glance.",
         "analytics": "Then see what worked. Impressions, engagement, your best posts, and the hours your audience shows up. Pick any range, and every chart follows.",
         "setup": "Setup is two connections. Your social account, then the AI you already pay for. Claude, ChatGPT, Cursor, whichever you use.",
-        "end": "Your first two accounts are free. antwork.io"
+        "end": "{free} accounts free. antwork.io"
       },
       "seek": "Seek in the demo"
     },
@@ -8728,55 +8867,11 @@
       }
     },
     "pricingPage": {
-      "eyebrow": "PRICING · PER ACCOUNT",
-      "headline": "Two accounts free.\n$5 a month for each one after.",
-      "description": "No tiers to compare. Drafts, workspaces, platforms and voice matched from your own posts are unlimited from the first day, and there is no monthly post cap.",
-      "trust": "No credit card required. The first {free} accounts stay free forever.",
+      "eyebrow": "Pricing",
+      "headline": "Flexible pricing for every size",
+      "description": "Start free with {free} accounts and grow to {agency} and beyond. Every plan works with Claude, ChatGPT or any AI agent.",
       "cta": "Start free",
-      "calculator": {
-        "label": "How many social accounts?",
-        "free": "free",
-        "priceEyebrow": "Your price",
-        "perMonth": "/month",
-        "formulaPaid": "{count} × ${price}",
-        "formulaTotal": "${total} / month",
-        "cta": "Start free",
-        "decrease": "One account fewer",
-        "increase": "One account more",
-        "more": "+{count, number} more",
-        "features": {
-          "posts": {
-            "title": "No monthly post cap",
-            "sub": "Free: up to 15 posts a day per account on X, 50 on Threads and Instagram"
-          },
-          "ai": {
-            "title": "From your AI",
-            "sub": "Claude, ChatGPT, Cursor…"
-          },
-          "leave": {
-            "title": "Leave anytime",
-            "sub": "the bill drops that day"
-          }
-        },
-        "unit": "{count, plural, one {account} other {accounts}}",
-        "hint": "One account is one profile: a LinkedIn page, an X handle, an Instagram. {free} are free, for good.",
-        "total": "Total",
-        "freeNote": "{count, plural, one {This account is} other {Both accounts are}} on us. No card, no clock.",
-        "reassure": "No card. Takes about a minute."
-      },
-      "priceList": {
-        "eyebrow": "The entire price list",
-        "accounts": "{count, plural, =1 {1 account} other {# accounts}}",
-        "free": "Free",
-        "ceiling": "Above {ceiling, number} accounts",
-        "ceilingValue": "Talk to us",
-        "note": "Add an account and the bill goes up ${price}, prorated that day. Remove it and it goes back down, with the unused days kept as Antwork credit for future bills. There is nothing else to cancel."
-      },
-      "strip": {
-        "drivenFrom": "Driven from",
-        "postedTo": "Posted to"
-      },
-      "faqHeadline": "Things people ask\nbefore they install.",
+      "faqHeadline": "Frequently asked questions",
       "faq": {
         "q1": {
           "q": "Do I need to sign up to install?",
@@ -8784,15 +8879,15 @@
         },
         "q2": {
           "q": "How does the pricing work?",
-          "a": "You pay per connected social account, per month. The first two are free and every account after that is $5/month. There are no plans to choose between and no seats — every feature applies to every account."
+          "a": "Five plans. Free is $0 with {free} social accounts and {posts} posts a month. Pro is ${builderPrice} a month or ${builderYearly} a year for {builder} accounts. Business is ${businessPrice} a month or ${businessYearly} a year for {business} accounts. Scale is ${scalePrice} a month or ${scaleYearly} a year for {scale} accounts. Agency is ${agencyPrice} a month or ${agencyYearly} a year for {agency} accounts, then ${agencyExtra} each, with client approvals, client links, reports and roles. Every paid plan has unlimited posts, analytics and higher daily posting limits. No seats; workspaces and teammates are unlimited on every paid plan."
         },
         "q3": {
           "q": "What counts as a connected account?",
           "a": "One social profile connected to one workspace. A LinkedIn company page and a LinkedIn personal profile are two accounts. The same profile connected to two workspaces is also two."
         },
         "q4": {
-          "q": "Can I stop paying for an account?",
-          "a": "Yes. Disconnect it and it stops billing that day. The unused days become credit on your Antwork account for future bills; they are not refunded to your card. No cancellation fee, no minimum term, and nothing to downgrade: the price simply follows what you have connected."
+          "q": "Can I cancel?",
+          "a": "Yes, at any time. When a paid plan ends you move to Free, with no cancellation fee and no minimum term. Nothing is deleted: accounts above {free} are paused, kept connected but not publishing, until you pay again or disconnect others."
         },
         "q5": {
           "q": "Can I switch AIs without losing my work?",
@@ -8800,21 +8895,227 @@
         },
         "q6": {
           "q": "Is there a limit on posts or workspaces?",
-          "a": "Drafts, workspaces, campaigns and media are unlimited, and there is no monthly post cap. Team members are free too: you invite them from Workspace settings, and the workspace owner pays for its connected accounts. Each connected account can publish up to a daily maximum per platform, such as 15 a day on X and 50 on Threads and Instagram, set by what the platforms themselves tolerate. Accounts on a paid plan get higher limits. Each account can also hold up to 100 scheduled posts at a time, or 1,000 on a paid plan. The full table is on the Limits page."
+          "a": "Free includes {posts} posts a month, counting every post scheduled or published; drafts do not count. Paid plans have no monthly limit. Drafts and campaigns are unlimited on every plan. The media library holds {freeStorage} GB on Free, {builderStorage} GB on Pro, {businessStorage} GB on Business, {scaleStorage} GB on Scale and {agencyStorage} GB on Agency, across all your workspaces. Free has one workspace; every paid plan has unlimited workspaces, and team members at no extra cost: you invite them from Workspace settings, and the workspace owner pays for its connected accounts. Each connected account can also publish up to a daily maximum per platform, set by what the platforms themselves tolerate: on Free that is 15 posts a day on X and 50 on Threads and Instagram, and paid plans get higher limits. Each account can hold up to 100 scheduled posts at a time on Free, or 1,000 on a paid plan. The full table is on the Limits page."
         },
         "q7": {
           "q": "How do I pay?",
-          "a": "By card, through Stripe. Billing is monthly and follows the accounts you had connected during the period."
+          "a": "By card, through Stripe. Every paid plan is billed monthly or yearly. Yearly, Pro is ${builderYearly} (${builderYearlyMonthly} a month), Business is ${businessYearly} (${businessYearlyMonthly} a month), Scale is ${scaleYearly} (${scaleYearlyMonthly} a month) and Agency is ${agencyYearly} (${agencyYearlyMonthly} a month)."
         },
         "q8": {
           "q": "Do I need to be a developer?",
           "a": "No. Antwork works from any MCP-aware AI client — Claude, ChatGPT, Cursor — and from the Antwork web app if you would rather not use an AI at all."
+        },
+        "q9": {
+          "q": "What happens when the trial ends?",
+          "a": "Every new account gets {trial} days of Pro without a card. You can try Business, Scale or Agency instead from the pricing page: one trial per account, and moving it to another plan keeps the same end date. When it ends, the account moves to Free unless you pay. Nothing is deleted: if more than {free} accounts are connected, the extra ones are paused, kept connected but not publishing, until you pay or disconnect others."
+        },
+        "q10": {
+          "q": "What does Free leave out?",
+          "a": "Analytics. Free has no analytics page and no analytics tools in your AI, though your drafts still learn from what performed. Every paid plan includes both. Your AI assistant works on every plan, Free included."
+        },
+        "q11": {
+          "q": "What does the Agency plan add?",
+          "a": "Everything in Scale, with {agency} social accounts and ${agencyExtra} a month for each one after that. On top: client approvals you turn on per workspace, a private link per client to review posts and connect their own accounts, a monthly report per client, every client in one view, and owner, admin and editor roles for your team. It is ${agencyPrice} a month or ${agencyYearly} a year."
         }
       },
       "closing": {
         "headline": "Ready to get started?",
-        "sub": "{free} accounts free. No credit card required.",
+        "sub": "Start with {trial} days of Pro. No credit card required.",
         "docs": "View documentation"
+      },
+      "plans": {
+        "intervalLabel": "Billing period",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "yearlySave": "−{yearlySave}%",
+        "perMonth": "/mo",
+        "accountsUnit": "{count, plural, one {social account} other {social accounts}}",
+        "groups": {
+          "brand": "For your brand",
+          "brandRange": "{min} to {max} accounts",
+          "agencies": "For agencies",
+          "clientBrands": "Client brands"
+        },
+        "billedYearly": "Billed ${total} a year",
+        "orYearly": "Or ${total} a year",
+        "firstYear": "${first} your first year, then ${total}",
+        "free": {
+          "name": "Free",
+          "tagline": "For posting a few times a week",
+          "noCard": "No card, no end date",
+          "landOn": "Where you land on {date}",
+          "features": {
+            "accounts": "{free} social accounts",
+            "posts": "{posts} posts a month",
+            "ai": "Drafts from your own AI agent",
+            "workspaces": "{workspaces, plural, one {# workspace} other {# workspaces}}",
+            "caps": "Standard daily posting limits",
+            "paused": "Accounts above {free} paused, never deleted"
+          },
+          "cta": "Start for free"
+        },
+        "builder": {
+          "name": "Pro",
+          "tagline": "For one brand posting every day",
+          "features": {
+            "accounts": "{builder} social accounts",
+            "posts": "Unlimited posts",
+            "analytics": "Analytics on every post",
+            "caps": "Higher daily posting limits",
+            "workspaces": "Unlimited workspaces",
+            "teammates": "Teammates at no extra cost"
+          },
+          "cta": "Start for free"
+        },
+        "business": {
+          "name": "Business",
+          "tagline": "For several brands and networks",
+          "features": {
+            "accounts": "{business} social accounts",
+            "posts": "Unlimited posts",
+            "analytics": "Analytics on every post",
+            "caps": "Higher daily posting limits",
+            "workspaces": "Unlimited workspaces and teammates"
+          },
+          "cta": "Start for free"
+        },
+        "scale": {
+          "name": "Scale",
+          "tagline": "For many brands at once",
+          "features": {
+            "accounts": "{scale} social accounts",
+            "posts": "Unlimited posts",
+            "analytics": "Analytics on every post",
+            "caps": "Higher daily posting limits",
+            "workspaces": "Unlimited workspaces and teammates"
+          },
+          "cta": "Start for free"
+        },
+        "agency": {
+          "name": "Agency",
+          "tagline": "For agencies running client brands",
+          "features": {
+            "accounts": "{agency} social accounts",
+            "approvals": "Client approvals, opt-in per workspace",
+            "clientLinks": "A private link per client to review and connect",
+            "reports": "Monthly client reports",
+            "allClients": "All clients in one view, with roles"
+          },
+          "includes": "Everything in {plan}, plus",
+          "thenEach": "then ${extra} each",
+          "cta": "Start for free"
+        },
+        "current": {
+          "badge": "Your plan",
+          "trialBadge": "Your trial",
+          "manage": "Manage your plan",
+          "upgrade": "Upgrade to {plan}",
+          "switch": "Switch to {plan}",
+          "switchTrial": "Start for free",
+          "keep": "Keep {plan} after the trial",
+          "moveToFree": "Move to Free",
+          "switchToYearly": "Switch to yearly",
+          "switchToMonthly": "Switch to monthly",
+          "yourCurrent": "Your current plan"
+        },
+        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies."
+      },
+      "faqEyebrow": "FAQ",
+      "compare": {
+        "eyebrow": "Compare",
+        "title": "Every plan, side by side",
+        "plans": "{count, plural, one {# plan} other {# plans}}",
+        "yearlySaves": "Yearly saves {yearlySave}%.",
+        "swipeHint": "Swipe to see every plan →",
+        "forever": "forever",
+        "values": {
+          "unlimited": "Unlimited",
+          "free": "Free",
+          "standard": "Standard",
+          "higher": "Higher",
+          "gb": "{value} GB",
+          "included": "Included",
+          "notIncluded": "Not included",
+          "moreInfo": "About {row}"
+        },
+        "rows": {
+          "accounts": {
+            "label": "Accounts",
+            "hint": "Social profiles connected across all your workspaces. Agency bills each account above the included ones; on the other plans, the next plan up holds more."
+          },
+          "posts": {
+            "label": "Posts a month",
+            "hint": "Posts scheduled or published in a month. Each counts once; drafts never count."
+          },
+          "queue": {
+            "label": "Queue per account",
+            "hint": "How many scheduled posts one account can have waiting to go out at a time."
+          },
+          "daily": {
+            "label": "Daily limits",
+            "hint": "How many posts each account can publish a day, per platform. The full table is on the Limits page."
+          },
+          "drafts": {
+            "label": "Drafts and campaigns",
+            "hint": "Drafts and campaigns are never metered, on any plan."
+          },
+          "storage": {
+            "label": "Media storage",
+            "hint": "Images and videos in your media library, across all your workspaces. Published posts keep their media."
+          },
+          "workspaces": {
+            "label": "Workspaces",
+            "hint": "One per brand or client, each with its own accounts and calendar."
+          },
+          "analytics": {
+            "label": "Analytics",
+            "hint": "What each post earned, which days work and which platforms bring the most, on the web and in your AI."
+          },
+          "agents": {
+            "label": "Works with your AI",
+            "hint": "Claude, ChatGPT, Claude Code or any MCP agent drafts, schedules and reads results through Antwork."
+          },
+          "networks": {
+            "label": "{count} networks",
+            "hint": "Every network Antwork publishes to, on every plan."
+          },
+          "calendar": {
+            "label": "Web app",
+            "hint": "A calendar and composer to plan, write and schedule in the browser when you would rather not use an AI."
+          },
+          "comments": {
+            "label": "Reply to comments",
+            "hint": "Read and answer comments on published posts, from the web or your AI. X, LinkedIn pages, Bluesky and Mastodon today, and reading on YouTube; more as networks approve it."
+          },
+          "api": {
+            "label": "REST API",
+            "hint": "API keys for your own scripts and tools: create, schedule and publish posts, upload media and answer comments."
+          },
+          "teammates": {
+            "label": "Teammates",
+            "hint": "People you invite into your workspaces. There are no seats to pay for."
+          },
+          "roles": {
+            "label": "Roles",
+            "hint": "Each teammate is an admin or an editor. Admins manage settings, client links and approvals; editors write and send posts. The owner holds billing."
+          },
+          "approvals": {
+            "label": "Approvals",
+            "hint": "Posts wait for the client to approve them before they go out. Turned on per workspace."
+          },
+          "clientLink": {
+            "label": "Client link",
+            "hint": "A private link per client to review posts and connect their own accounts, with no login."
+          },
+          "reports": {
+            "label": "Client reports",
+            "hint": "A monthly report per client of what went out and how it did."
+          },
+          "allClients": {
+            "label": "All-clients view",
+            "hint": "Every client workspace in one view."
+          }
+        }
       }
     },
     "firstPrompt": {
@@ -8928,7 +9229,8 @@
     "nextBody": "Connect the account {client} will post to. Your first {free} are free.",
     "nextBodyIncluded": "Connect the account {client} will post to.",
     "allow": "Allow {client}",
-    "freeNote": "Free to start. Your first {free} social accounts are free."
+    "freeNote": "Free to start, with {trial} days of Pro. No card.",
+    "nextBodyPlans": "Connect the account {client} will post to. Your plan includes {limit, plural, one {# account} other {# accounts}}."
   },
   "connections": {
     "title": "Connections",
@@ -9026,14 +9328,16 @@
       "websiteInvalid": "That does not look like a website address.",
       "timezoneLabel": "Timezone",
       "timezoneHint": "Scheduled times are interpreted in this zone.",
-      "billingTitle": "Workspaces are free. Accounts are not.",
-      "billingBody": "Each workspace keeps its own connected accounts, voice and calendar. Your first two accounts are free across all workspaces, then $5 a month each.",
+      "billingTitle": "Workspaces cost nothing extra. Accounts do.",
+      "billingBody": "Each workspace keeps its own connected accounts, voice and calendar. Accounts count once across all your workspaces. Free includes one workspace; every paid plan has unlimited.",
       "footerNote": "You can rename it later.",
       "cancel": "Cancel",
       "submit": "Create workspace",
       "creating": "Creating…",
       "created": "{name} is ready",
-      "failed": "Could not create that workspace"
+      "failed": "Could not create that workspace",
+      "limitReached": "Your plan includes one workspace. Every paid plan has unlimited workspaces.",
+      "seePlans": "See plans"
     }
   },
   "docsPlatforms": {
@@ -9234,7 +9538,7 @@
       "title": "Questions",
       "free": {
         "q": "Is it free?",
-        "a": "The integration costs nothing extra. Antwork's first {count} connected social accounts are free, and each one after that is billed per account. Your Zaps also count against your own Zapier plan's limits, like any other app."
+        "a": "The integration costs nothing extra. Antwork's Free plan covers {count} connected social accounts and {posts} posts a month; Pro is ${builderPrice} a month for {builder} accounts with unlimited posts. Your Zaps also count against your own Zapier plan's limits, like any other app."
       },
       "approval": {
         "q": "Does Zapier publish without my approval?",
@@ -9293,7 +9597,7 @@
       "limits": {
         "name": "Limits",
         "lede": "What is included, what is metered, and what happens when a post cannot go out. Accounts, daily and queue limits, upload sizes and post statuses.",
-        "meta": "2 accounts free · derived from the code"
+        "meta": "Plan limits · derived from the code"
       },
       "index": {
         "name": "Overview",
@@ -9502,21 +9806,21 @@
   "docsLimits": {
     "meta": {
       "title": "Limits and allowances — Antwork docs",
-      "description": "Connected-account allowance, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
+      "description": "What the Free, Pro, Business, Scale and Agency plans include, daily and queue limits per account, upload sizes and what each post status means. Read from the constants the server enforces."
     },
     "header": {
       "eyebrow": "Docs",
       "title": "Limits and allowances",
       "subtitle": "What is included, what is metered, and what happens when a post cannot go out.",
-      "lastUpdated": "15 Oct 2026",
+      "lastUpdated": "20 Oct 2026",
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "Limits",
       "chips": {
         "allowanceLabel": "Free accounts",
-        "postsLabel": "Posts",
+        "postsLabel": "Posts on Free",
         "sourceLabel": "Source",
         "sourceValue": "Derived",
-        "postsValue": "Daily cap per account"
+        "postsValue": "{posts} a month"
       },
       "tocHelp": {
         "title": "Numbers, not estimates",
@@ -9524,22 +9828,23 @@
       }
     },
     "accounts": {
-      "title": "Connected accounts",
-      "meta": "{count} included",
-      "intro": "Every workspace includes {count} connected social accounts at no cost. There is no trial clock on them and no card required to reach that number. Connected accounts are the only thing you pay for. Posts have no monthly quota on any plan, only the daily and queue limits below.",
-      "callout": "The allowance is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
-      "crossingTitle": "Crossing the allowance",
-      "crossingBody": "Connecting one more is a purchase rather than a refusal. What happens next depends on whether we already have a card:",
-      "cardOnFile": "A card on file: the account connects immediately and the subscription quantity adjusts in the background. No checkout, no interruption.",
-      "noCard": "No card yet: the account is parked and you are sent to a checkout. Abandon it and the account is released within 48 hours, along with the access tokens it was holding.",
-      "disconnect": "Disconnecting an account releases the seat and credits the remainder of the period.",
+      "title": "Plans and connected accounts",
+      "meta": "{free} on Free · {builder} on Pro · {business} on Business · {scale} on Scale · {agency} on Agency",
+      "intro": "Free includes {free} connected social accounts, with no card and no end date. Pro includes {builder}. Business includes {business}, and Scale {scale}; above Scale, the next plan is Agency. Agency includes {agency}, and each account above {agency} is ${agencyExtra} a month. Every paid plan also includes analytics. Every new sign-up starts with {trial} days of Pro, no card. Workspaces are unlimited on every paid plan.",
+      "callout": "The account limit is per user, not per workspace. A second workspace grants no extra accounts, so there is nothing to arbitrage by splitting your work across several.",
+      "crossingTitle": "Reaching the limit",
+      "crossingBody": "On Free, Pro, Business or Scale, connecting more accounts than your plan includes asks you to upgrade before the platform sign-in starts, so nothing is left half-connected. On Agency, each account above the plan's own is added to your subscription.",
+      "disconnect": "Disconnecting an account frees its place for another.",
       "ceilingTitle": "The self-serve ceiling",
-      "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price. Nobody has reached it."
+      "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price.",
+      "trial": "During the trial: as many accounts as the plan being tried includes, {builder} on Pro, the plan every sign-up starts on. More than that needs a paid plan.",
+      "paused": "When the trial ends without paying, or a paid plan ends: accounts above {free} are paused. They stay connected but do not publish, and nothing is deleted. Disconnect one to bring the next back, or upgrade."
     },
     "posts": {
       "title": "Posts",
-      "metaMetered": "metered",
-      "introMetered": "A post quota applies on at least one plan. See your billing page for the figure that applies to you."
+      "meta": "{posts} a month on Free",
+      "intro": "Free includes {posts} posts a month. Every post scheduled or published counts, in the calendar month it is due to go out; drafts do not count. The paid plans, including the {trial}-day trial, have no monthly limit.",
+      "refused": "Past the limit, scheduling or publishing is refused with `post_quota_exceeded` and the draft is kept. Delete a scheduled post to free a place, schedule it for next month, or upgrade."
     },
     "media": {
       "title": "Media uploads",
@@ -9547,6 +9852,9 @@
       "image": "Images up to {size}",
       "video": "Video and PDF up to {size}",
       "link": "Files your AI adds from a link or a ChatGPT attachment, up to {size}",
+      "storageTitle": "Media storage",
+      "storage": "Your media library has room for {freeStorage} GB on Free, {builderStorage} GB on Pro, {businessStorage} GB on Business, {scaleStorage} GB on Scale and {agencyStorage} GB on Agency, counted across every workspace you own (teammates' uploads count toward the owner's plan). During a trial, the trial plan's storage applies.",
+      "storageRefused": "An upload that would go past it is refused before anything is stored, with `storage_limit_reached`. Nothing already stored is deleted and every post keeps its media; deleting files you no longer need frees space at once.",
       "platformNote": "These are Antwork's limits. Each platform then applies its own, which are usually tighter and sometimes much larger.",
       "platformLink": "Exact figures per network"
     },
@@ -9579,16 +9887,16 @@
     "daily": {
       "title": "Daily posting limits",
       "meta": "per account",
-      "intro": "Drafts, workspaces and campaigns are unlimited, and there is no monthly post cap. What is limited is how many posts one connected account sends in any rolling 24 hours, per platform. Accounts on a paid plan get the higher figure.",
+      "intro": "Drafts, workspaces and campaigns are unlimited. Besides the monthly posts on Free, what is limited is how many posts one connected account sends in any rolling 24 hours, per platform. The paid plans, including the trial, get the higher figure.",
       "colPlatform": "Platform",
       "colLimit": "Posts per account, rolling 24 hours",
-      "row": "{free} free · {paid} paid",
+      "row": "{free} Free · {paid} paid plans",
       "whyTitle": "Why there is a limit",
       "whyBody": "The platforms restrict accounts that post in bursts, and they can restrict the app that sent them, which would stop posting for every Antwork user. These figures sit at or under what the platforms tolerate, and above anything a person posting by hand reaches.",
       "refusedTitle": "What happens at the limit",
       "refusedBody": "Scheduling a post into a 24 hours that is already full, or where it would push a post already scheduled after it over the maximum, is refused straight away with `daily_cap_reached`, and the draft is kept. The refusal names the earliest time the post fits. A post that still meets a full window when it goes out is marked failed with the same reason, and nothing is published.",
       "queueTitle": "Scheduled posts per account",
-      "queueBody": "One account can hold up to {free} scheduled posts at a time on the free plan, and {paid} on a paid one. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
+      "queueBody": "One account can hold up to {free} scheduled posts at a time on Free, and {paid} on the paid plans. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
       "spacingTitle": "X and Threads",
       "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 30 minutes of another post on that account is refused with `posting_too_close`."
     }
@@ -9787,7 +10095,8 @@
         "draft": "`draft` — saved, not scheduled. It will not go out.",
         "scheduled": "`scheduled` — waiting for its time, or being sent right now.",
         "published": "`published` — live on the platform. `publishedUrl` and `platformPostId` are set.",
-        "failed": "`failed` — did not go out. `error` says why."
+        "failed": "`failed` — did not go out. `error` says why.",
+        "pending_approval": "`pending_approval` — the workspace requires approval and nobody has approved it yet. It is not queued; it goes out once a person approves it in Antwork."
       },
       "notFoundBody": "A post that does not exist, belongs to someone else or has been deleted answers `404` with `post_not_found`. Needs the `read` scope.",
       "linksBody": "`editUrl` opens the post in the Antwork web composer and `settingsUrl` opens it with its platform settings showing. Send a person there to fix what your integration cannot. A signed-out person signs in and lands on the same page.",
@@ -9826,7 +10135,7 @@
       "meta": "{count}/day",
       "intro": "Each key allows {daily} requests a day and {burst} a minute. The ceilings exist to catch a runaway loop, not to ration normal use. If you are near either one, get in touch rather than working around it.",
       "headersBody": "Every response carries the current budget, not just the ones that are refused, so you never have to exhaust the limit to discover it. `X-RateLimit-Reset` is a Unix timestamp; `Retry-After` appears only on a `429` and is in seconds.",
-      "meterCallout": "Requests are counted but never billed. Antwork charges per connected account, not per call, so this is a fair-use ceiling rather than a meter."
+      "meterCallout": "Requests are counted but never billed. Antwork charges for its plans, not per call, so this is a fair-use ceiling rather than a meter."
     },
     "errors": {
       "title": "Errors",
@@ -9856,6 +10165,7 @@
         "api_key_revoked": "`401` — the key was revoked in settings.",
         "insufficient_scope": "`403` — the key lacks the scope this call needs.",
         "subscription_inactive": "`403` — the account behind the key has no active subscription.",
+        "role_forbidden": "`403` — on Agency, the key's person is an editor in this workspace, and only the owner and admins can change its settings.",
         "invalid_body": "`400` — the body is not a JSON object.",
         "accounts_required": "`400` — `accounts` is missing or empty.",
         "too_many_accounts": "`400` — more accounts than one request allows.",
@@ -9874,8 +10184,9 @@
         "invalid_cursor": "`400` — `cursor` did not come from this API.",
         "post_not_found": "`404` — no such post on your account.",
         "post_already_published": "`409` — the post is published; an edit would not reach the live post.",
-        "post_not_editable": "`409` — only a draft, scheduled or failed post can be edited.",
+        "post_not_editable": "`409` — only a draft, scheduled, failed or `pending_approval` post can be edited.",
         "not_published": "`409` — the post is not published yet, so it has no comments to read or answer.",
+        "comments_requires_upgrade": "`402` — reading and replying to comments is part of every paid plan, and the workspace owner is on Free.",
         "comments_unsupported": "`409` — this network, or this kind of account, does not share comments with apps (TikTok, Pinterest, Discord, Telegram, LinkedIn personal profiles), or its comments are not in Antwork yet (Instagram, Facebook, Threads; YouTube replies).",
         "reconnect_for_comments": "`409` — the network refused the account's permission to read or reply to comments. Reconnect the account in Antwork.",
         "campaign_not_found": "`404` — no such campaign on your account.",
@@ -9911,7 +10222,9 @@
         "invalid_timezone": "`400` — `timezone` is not an IANA timezone name such as `Europe/Madrid`.",
         "invalid_preferred_times": "`400` — `preferredTimes` is not a list of `HH:MM` times.",
         "invalid_tag_outbound_links": "`400` — `tagOutboundLinks` is not `true` or `false`.",
-        "account_under_review": "`403` — the account is under review and cannot create a workspace yet."
+        "account_under_review": "`403` — the account is under review and cannot create a workspace yet.",
+        "workspace_limit": "`402` — the plan's workspace limit is reached (Free has one workspace); every paid plan has unlimited workspaces.",
+        "storage_limit_reached": "`402` — the file would take the workspace owner's media storage, summed across all their workspaces, past their plan's limit. Nothing was stored, and nothing already stored is touched. Delete media no longer needed, or upgrade."
       },
       "reasonsTitle": "Why an account was rejected",
       "reasonsBody": "The `reason` on a `rejected` or `failed` entry in a create response.",
@@ -10033,7 +10346,7 @@
         "description": "GET /api/v1/posts: list your Antwork posts, filter by workspace, account, campaign, status or scheduled date, and page with a cursor.",
         "filters": {
           "intro": "Every filter is answered by a database index, so a page is never short because something was filtered out after reading. A combination no index answers is refused with `invalid_filter` rather than served slowly.",
-          "status": "One of `draft`, `scheduled`, `published`, `failed`. Combines with every other filter.",
+          "status": "One of `draft`, `scheduled`, `published`, `failed`, `pending_approval`. Combines with every other filter.",
           "workspaceId": "Only this workspace's posts, ordered by `scheduledFor`, newest first.",
           "accountId": "Only this account's posts. Needs `status` too: an account's posts are listed one status at a time.",
           "campaignId": "Only the posts one create call made together. Combines with every other filter.",
@@ -10353,7 +10666,7 @@
       },
       "connectAccount": {
         "title": "Connect the account you post to most",
-        "detail": "Instagram, LinkedIn, X, TikTok and 4 more. Your first two accounts are free.",
+        "detail": "Instagram, LinkedIn, X, TikTok and 4 more. Connecting one is free.",
         "cta": "Connect account"
       },
       "connectAi": {
@@ -10512,7 +10825,8 @@
       "tip": "Each platform opens its own sign-in, then brings you back here.",
       "abandoned": "{platform} didn't finish connecting, so nothing was added. Pick it again to try once more.",
       "checkoutCancelled": "Checkout cancelled, so that account wasn't added and nothing was charged. Pick another, or come back to it later.",
-      "comingSoon": "Coming soon, waiting on TikTok’s app review"
+      "comingSoon": "Coming soon",
+      "bodyPlans": "Connect one account now, so the first thing you ask {client} works. Your plan includes {limit, plural, one {# account} other {# accounts}}."
     },
     "connected": {
       "meta": "{platform} · connected",
@@ -10766,7 +11080,116 @@
     "invalidBody": "It was revoked or already used. Ask the person who invited you to send a new one.",
     "errorTitle": "Something went wrong",
     "errorBody": "We could not accept the invite. Reload the page to try again.",
-    "goHome": "Go to Antwork"
+    "goHome": "Go to Antwork",
+    "ownerPlanTitle": "This workspace can't add teammates right now",
+    "ownerPlanBody": "Its owner is on the Free plan, which has no teammates. Ask them to upgrade to any paid plan, then open this link again."
+  },
+  "clientLink": {
+    "metaTitle": "Posts for your review",
+    "metaDescription": "A private page to review posts before they go out.",
+    "headerSuffix": "posts for your review",
+    "sharedWith": "Shared with",
+    "tabs": {
+      "toReview": "To review · {count}",
+      "report": "Report",
+      "accounts": "Accounts"
+    },
+    "eyebrow": "Review · shared by {name}",
+    "eyebrowNoName": "Review",
+    "title": "{count, plural, =0 {Nothing to review} one {# post to review} other {# posts to review}}",
+    "intro": "Approve a post and it goes out as scheduled. Request changes and {name} gets your note. Nothing is published without your yes.",
+    "theTeam": "the team",
+    "empty": "When new posts are sent for your approval, they show up here.",
+    "goesOut": "Goes out",
+    "whenApproved": "As soon as you approve it",
+    "approve": "Approve",
+    "approving": "Approving...",
+    "requestChanges": "Request changes",
+    "notePlaceholder": "What should change?",
+    "noteLabel": "Your note",
+    "sendNote": "Send note",
+    "sending": "Sending...",
+    "cancel": "Cancel",
+    "changesRequested": "Changes requested",
+    "changesFollowUp": "{name} will update it and send it back.",
+    "approved": "Approved",
+    "approvedAt": "You approved it on {date}.",
+    "mediaFile": "Attachment",
+    "errors": {
+      "generic": "Your answer did not go through. Please try again.",
+      "rate_limited": "Too many answers in a row. Wait a few minutes and try again."
+    },
+    "connect": {
+      "eyebrow": "Connect your accounts",
+      "intro": "Let {workspace}'s team post for you without sharing a password. You sign in with the network, Antwork never sees it.",
+      "connected": "{platform}, connected",
+      "add": "Connect {platform}"
+    },
+    "footer": "This link is private to you and works until {date}. Questions about a post? Reply to the email you got it in.",
+    "select": {
+      "title": "Which {platform} accounts should the team post to?",
+      "intro": "Pick the accounts to connect. You can come back to your link and add more at any time.",
+      "loading": "Loading your accounts...",
+      "none": "This {platform} login has no accounts the team can post to.",
+      "expired": "This sign-in has expired. Start again from your link.",
+      "connect": "Connect selected",
+      "connecting": "Connecting...",
+      "alreadyConnected": "Already connected",
+      "typePersonal": "Personal profile",
+      "typeOrganization": "Company page",
+      "typePage": "Page",
+      "typeChannel": "Channel",
+      "saveError": "Those accounts did not connect. Please try again.",
+      "back": "Back to your link"
+    },
+    "connected": {
+      "successTitle": "{platform} is connected",
+      "successTitleGeneric": "Your account is connected",
+      "successBody": "The team can now post to it for you. You can close this page, or go back to your posts.",
+      "errorTitle": "That did not connect",
+      "errorBody": "Nothing was connected. Try again from your link, and if it keeps failing, reply to the email you got the link in.",
+      "rateLimited": "Too many tries in a row. Wait a few minutes and try again from your link.",
+      "back": "Back to your link"
+    },
+    "report": {
+      "metaTitle": "Your monthly report",
+      "headerSuffix": "monthly report",
+      "eyebrow": "Report · prepared by {name}",
+      "eyebrowNoName": "Report",
+      "subline": "What went out on your accounts in {month}, and what worked.",
+      "sublinePartial": "What went out on your accounts so far this month, and what worked.",
+      "chooseMonth": "Choose a month",
+      "download": "Download CSV",
+      "posts": "Posts published",
+      "engagements": "Engagements",
+      "bestDay": "Best day",
+      "bestDayDetail": "{posts} posts, {rate} engagement",
+      "bestDayNone": "Needs {min} posts on one weekday",
+      "vsMonth": "{change} vs {month}",
+      "noComparison": "Nothing to compare with {month}",
+      "notCounting": "Not counting {networks}",
+      "notMeasured": "Not measured",
+      "basis": {
+        "impressions": "Impressions",
+        "views": "Views",
+        "reach": "Reach",
+        "reach_30d": "Reach, last 30 days"
+      },
+      "unit": {
+        "impressions": "impressions",
+        "views": "views",
+        "reach": "reached",
+        "reach_30d": "reached in 30 days"
+      },
+      "topPosts": "Top posts",
+      "engagementCount": "{count, plural, one {{value} engagement} other {{value} engagements}}",
+      "byNetwork": "{basis} by network",
+      "byNetworkFallback": "By network",
+      "otherMeasure": "Counts {unit}, so it is not in the bar",
+      "postCount": "{count, plural, one {# post} other {# posts}}",
+      "empty": "Nothing went out on your accounts in {month}.",
+      "footer": "Private to you. This link works until {date}. Numbers come from each network and refresh every 6 hours."
+    }
   },
   "docsTroubleshooting": {
     "common": {
@@ -11129,5 +11552,200 @@
         }
       ]
     }
+  },
+  "plans": {
+    "upgrade": {
+      "reason": {
+        "account_limit": "Free includes {free} social accounts. Pro includes {builder}, Business {business}, Scale {scale} and Agency {agency}.",
+        "trial_account_limit": "Your trial includes {builder} social accounts. Business includes {business}, Scale {scale} and Agency {agency}.",
+        "builder_account_limit": "Pro includes {builder} social accounts. Business includes {business}, Scale {scale} and Agency {agency}.",
+        "business_account_limit": "Business includes {business} social accounts. Scale includes {scale}, and Agency {agency}.",
+        "scale_account_limit": "Scale includes {scale} social accounts. Agency includes {agency}, and each one after that is ${agencyExtra} a month.",
+        "post_limit": "You have used this month's {posts} posts on Free. Paid plans have no monthly limit.",
+        "storage_limit": "Your media library is full. Free includes {freeStorage} GB of storage, Pro {builderStorage} GB, Business {businessStorage} GB, Scale {scaleStorage} GB and Agency {agencyStorage} GB, across all your workspaces. Deleting files you no longer need also frees space.",
+        "paused": "Some of your accounts are paused because they are over your plan's limit. Upgrading brings them back.",
+        "trial": "Keep everything you use in your trial.",
+        "analytics": "Analytics are part of every paid plan. Free keeps drafting, scheduling and publishing.",
+        "comments": "Reading and replying to comments is part of every paid plan. Free keeps drafting, scheduling and publishing.",
+        "all_clients": "Seeing every client in one place, with one approval queue, is part of the Agency plan.",
+        "choose": "Pick the plan that fits. You can switch, or move to Free, at any time."
+      },
+      "starting": "Opening checkout…",
+      "failed": "Could not open checkout. Try again in a moment.",
+      "trialOn": "You are trying {plan} until {date}. No card needed.",
+      "trialFailed": "Could not start the trial. Please try again."
+    },
+    "paused": {
+      "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Disconnect one to bring the next back, or upgrade.",
+      "badge": "Paused",
+      "upgrade": "Upgrade"
+    },
+    "analyticsLocked": {
+      "title": "Analytics are on every paid plan",
+      "body": "See what each post earned, which days work and which platforms bring the most. Your drafts still learn from what performed on Free.",
+      "cta": "See plans"
+    },
+    "page": {
+      "back": "Back to your workspace",
+      "title": "Choose your plan",
+      "tier": {
+        "free": "Free",
+        "trial": "{plan} trial",
+        "builder": "Pro",
+        "business": "Business",
+        "scale": "Scale",
+        "agency": "Agency",
+        "comped": "Complimentary"
+      },
+      "keepPlan": "Keep {plan}",
+      "portal": "Card and invoices",
+      "updateCard": "Update card",
+      "pastDue": "Your last payment did not go through. Stripe will retry; update your card to keep your plan.",
+      "working": "One moment…",
+      "usage": {
+        "title": "Your usage",
+        "resets": "Resets {date}",
+        "accounts": "Accounts",
+        "posts": "Posts this month",
+        "workspaces": "Workspaces",
+        "teammates": "Teammates",
+        "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
+        "storage": "Media storage",
+        "of": "of {limit}",
+        "ofGb": "of {limit} GB",
+        "left": "{count} left",
+        "gbLeft": "{amount} GB left",
+        "noLimit": "No limit",
+        "paidOnly": "On every paid plan"
+      },
+      "cards": {
+        "current": "Your current plan",
+        "badge": "Your plan",
+        "yourTrial": "Your trial",
+        "upgrade": "Upgrade to {plan}",
+        "switchTo": "Switch to {plan}",
+        "switchToYearly": "Switch to yearly",
+        "switchToMonthly": "Switch to monthly",
+        "keep": "Keep {plan}",
+        "keepOffer": "Keep {plan}, {percent}% off",
+        "startTrial": "Start for free",
+        "startTrialSub": "{trial} days free, no card. Then Free, unless you pay",
+        "switchTrial": "Start for free",
+        "switchTrialSub": "Same trial, still ends {date}. No card",
+        "checkoutSub": "Goes to Stripe checkout",
+        "freeFrom": "Your plan from {date}",
+        "nothingToDo": "Nothing to do",
+        "moveToFree": "Move to Free",
+        "movingToFree": "Your plan from {date}",
+        "get": "Get {plan}",
+        "getOffer": "Get {plan}, {percent}% off",
+        "offerOnYearly": "{percent}% off on yearly"
+      },
+      "confirmFree": {
+        "eyebrow": "Move to Free",
+        "body": "{plan} keeps working until {date}. After that you are on Free: {free} accounts, {posts} posts a month and no analytics. You can change your mind until then.",
+        "paused": "Your {count, plural, one {newest account} other {# newest accounts}} will be paused, not deleted, so {free} stay active.",
+        "confirm": "Confirm move to Free",
+        "keep": "Keep {plan}"
+      },
+      "toast": {
+        "cancelled": "Done. You move to Free at the end of this period.",
+        "resumed": "Your plan continues.",
+        "failed": "That did not work. Try again in a moment.",
+        "portalFailed": "Could not open billing. Try again in a moment.",
+        "updated": "Your plan is updated.",
+        "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
+      },
+      "short": {
+        "paidMonthly": "${price} a month",
+        "paidYearly": "${price} a year"
+      },
+      "eyebrow": "Plan and billing",
+      "titleManage": "Plan and billing",
+      "changePlan": "Change plan",
+      "footnote": "Moving up is charged the difference that day. Moving down or cancelling takes effect when your paid period ends, with no refund or credit. Prices in US dollars, before tax.",
+      "panel": {
+        "perYear": "a year",
+        "perMonth": "a month",
+        "renews": "Renews {date}",
+        "movesToFree": "Moves to Free on {date}",
+        "movesTo": "Moves to {plan} {period, select, year {yearly} other {monthly}} on {date}",
+        "daysLeft": "{count, plural, one {day left} other {days left}}",
+        "trialEnds": "Ends {date} · no card",
+        "cancel": "Cancel plan",
+        "freeFacts": "{free} accounts, {posts} posts a month",
+        "onTheHouse": "On the house · nothing to pay, no card needed"
+      },
+      "offer": {
+        "label": "Founding offer",
+        "text": "{percent}% off your first year on yearly plans, until {date}",
+        "applied": "Applied at checkout"
+      }
+    },
+    "switch": {
+      "eyebrow": "Switch to {plan}",
+      "eyebrowYearly": "Switch to yearly",
+      "eyebrowMonthly": "Switch to monthly",
+      "chargeToday": "You pay {amount} today, the difference for the rest of your {period, select, year {year} other {month}}.",
+      "atRenewal": "Nothing is charged today. You keep {plan} until {date}, when the switch happens.",
+      "nothingToday": "Nothing is charged today. The new price starts with your next invoice.",
+      "chargeUnknown": "You pay the difference for the rest of this billing period, on the card you already use.",
+      "then": "Then ${price} a {period, select, year {year} other {month}} from {date}.",
+      "thenNoDate": "Then ${price} a {period, select, year {year} other {month}}.",
+      "thenFrom": "From then, ${price} a {period, select, year {year} other {month}}.",
+      "confirmPay": "Confirm and pay {amount}",
+      "confirm": "Confirm switch",
+      "confirmAtRenewal": "Switch at renewal",
+      "cancel": "Cancel",
+      "paused": "{count, plural, one {Your newest account will be paused} other {Your # newest accounts will be paused}}, not deleted, so {limit} stay active.",
+      "pausedAtRenewal": "{count, plural, one {Your newest account will be paused} other {Your # newest accounts will be paused}} on that day, not deleted, so {limit} stay active.",
+      "working": "One moment…",
+      "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
+    }
+  },
+  "agency": {
+    "kicker": "Agency · {clients, plural, one {# client} other {# clients}} · {accounts, plural, one {# account} other {# accounts}}",
+    "title": "All clients",
+    "description": "Every client workspace in one place: what waits for approval, what goes out next, which accounts need attention.",
+    "newClient": "New client",
+    "loadFailed": "Could not load your clients. Try again in a moment.",
+    "retry": "Try again",
+    "tile": {
+      "accounts": "{count, plural, one {# account} other {# accounts}}",
+      "toReconnect": "{count} to reconnect",
+      "toApprove": "{count} to approve",
+      "next": "next {when}",
+      "nothingNext": "nothing scheduled",
+      "open": "Open {name}"
+    },
+    "tabs": {
+      "pending_approval": "To approve",
+      "scheduled": "Scheduled",
+      "failed": "Failed",
+      "published": "Published"
+    },
+    "filter": {
+      "all": "All clients",
+      "label": "Show posts for"
+    },
+    "columns": {
+      "client": "Client",
+      "account": "Account",
+      "post": "Post",
+      "when": "When",
+      "sentTo": "Sent to client",
+      "error": "Error"
+    },
+    "sentTo": "{when} · {name}",
+    "open": "Open",
+    "noText": "(no text)",
+    "empty": {
+      "pending_approval": "Nothing waits for approval.",
+      "scheduled": "Nothing is scheduled.",
+      "failed": "No failed posts.",
+      "published": "Nothing published yet."
+    },
+    "limited": "Showing the first {count}. Filter by client to see the rest.",
+    "footnote": "Approving here counts as your own approval. Clients approve from their link; Antwork never publishes a pending post."
   }
 }

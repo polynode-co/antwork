@@ -83,8 +83,14 @@ _EXPECTED_CODES = frozenset(
         # day's cap), which the user retries later.
         "tiktok_choices_needed",
         "tiktok_creator_unavailable",
-        # A plan limit, the same as `post_quota_exceeded` above.
+        # Plan limits, the same as `post_quota_exceeded` above. Next.js sends
+        # `workspace_limit`; `workspace_limit_reached` is the older name.
+        "workspace_limit",
         "workspace_limit_reached",
+        "analytics_requires_upgrade",
+        "comments_requires_upgrade",
+        # `add_media` past the owner's media storage (`storage-limit.ts`).
+        "storage_limit_reached",
         # `get_post_context` declining to guess which of several accounts on a
         # platform the user meant. The refusal is the feature — guessing is what
         # would be the bug — and it reached prd as `unexpected` on 2026-09-01

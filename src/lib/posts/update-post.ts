@@ -18,7 +18,14 @@
  *
  * - a post is read-only once it is `published`, or once ANY `platformStatus`
  *   succeeded: an edit would not reach the live post;
- * - only `draft`, `scheduled` and `failed` posts are edited;
+ * - only `draft`, `scheduled`, `failed` and `pending_approval` posts are edited;
+ * - a caller sets `status` to `draft`, `scheduled` or `published` only
+ *   (`STATUS_ALLOWLIST`). `pending_approval` and `failed` are written by the
+ *   engine, so no surface can mark a post approved-looking or held by hand;
+ * - approvals (Agency): moving a held post to `draft` withdraws it; changing
+ *   an approved post's text, media or account deletes its approval, and a
+ *   scheduled one is sent through `commitPost` again, which holds it for a new
+ *   approval when the workspace requires one;
  * - scheduling, and moving a scheduled post to a new time, goes through
  *   `schedulePostById`, so `commitPost` re-checks the plan quota, the daily cap
  *   and the posting guards every time;
@@ -41,6 +48,7 @@ import { PostQuotaExceededError } from './commit-post';
 import { isDailyCapRefusal, type DailyCapRefusal } from './daily-cap';
 import { isPostingGuardRefusal, type PostingGuardRefusal } from './posting-guards';
 import { assessPost } from './post-readiness';
+import { isApproved } from './approval-gate';
 import { schedulePostById } from './schedule-post';
 import { unschedulePostById } from './unschedule-post';
 
@@ -84,6 +92,8 @@ export type UpdateRefusal =
   | { kind: 'forbidden' }
   | { kind: 'published' }
   | { kind: 'not_editable'; status: unknown }
+  /** A `status` no caller may write (anything but draft, scheduled, published). */
+  | { kind: 'invalid_status'; status: unknown }
   | { kind: 'schedule_in_past'; at: Date }
   | { kind: 'schedule_too_far' }
   | { kind: 'scheduled_for_required' }
@@ -97,10 +107,18 @@ export type UpdateRefusal =
   | { kind: 'schedule_failed'; error: unknown };
 
 export type UpdatePostOutcome =
-  | { ok: true; postId: string; cloudTaskName?: string; committed: boolean }
+  /** `pendingApproval`: the schedule was held for a person to approve (`commitPost`); nothing is queued. */
+  | { ok: true; postId: string; cloudTaskName?: string; committed: boolean; pendingApproval?: true }
   | { ok: false; refusal: UpdateRefusal };
 
-const EDITABLE_STATUSES = new Set(['draft', 'scheduled', 'failed']);
+const EDITABLE_STATUSES = new Set(['draft', 'scheduled', 'failed', 'pending_approval']);
+
+/**
+ * The only statuses a caller may ask for. Before 2026-10-28 any string was
+ * written raw, which would have let any surface set `pending_approval` (or
+ * clear it) around the approvals gate.
+ */
+const STATUS_ALLOWLIST = new Set(['draft', 'scheduled', 'published']);
 
 const UPDATE_QUOTA_SURFACE = { web: 'web_update', mcp: 'mcp_update', api: 'api_update' } as const;
 
@@ -129,6 +147,20 @@ export function editRefusal(post: Json): Extract<UpdateRefusal, { kind: 'publish
   if (post.status === 'published' || anyPlatformPublished(post.platformStatus)) return { kind: 'published' };
   if (!EDITABLE_STATUSES.has(String(post.status))) return { kind: 'not_editable', status: post.status };
   return null;
+}
+
+/** Text, hashtags and media as one comparable value. */
+function contentKey(content: unknown): string {
+  const c = isObject(content) ? content : {};
+  return JSON.stringify([c.text ?? '', c.hashtags ?? [], c.mediaUrls ?? []]);
+}
+
+/**
+ * Does this edit change what a reviewer approved: the text, hashtags, media or
+ * the account it goes to? A time change does not.
+ */
+function changesApprovedContent(post: Json, next: Json): boolean {
+  return contentKey(post.content) !== contentKey(next.content) || post.accountId !== next.accountId;
 }
 
 /** The post as it will read after the edit, for the dispatch guards. */
@@ -175,6 +207,11 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
     return { ok: false, refusal: { kind: 'forbidden' } };
   }
 
+  if (input.status !== undefined && !STATUS_ALLOWLIST.has(input.status)) {
+    // error-reporting: log-only — a status no caller may write, refused as a product outcome.
+    return { ok: false, refusal: { kind: 'invalid_status', status: input.status } };
+  }
+
   const notEditable = editRefusal(post);
   if (notEditable) return { ok: false, refusal: notEditable };
 
@@ -207,21 +244,37 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
     }
   }
 
-  // What the edit does to the schedule. A status of `scheduled` or `published`
-  // is a commitment, and so is a new time for a post already scheduled.
+  // Approvals. An edit to what was approved takes the approval away; one to a
+  // scheduled post sends it through `commitPost` again below (at its own time,
+  // keeping its task unless that holds it), so the edited copy cannot go out
+  // on the old yes.
   const { status, scheduledFor } = input;
   const current = post.status;
+  const approvalLost = isApproved(post) && changesApprovedContent(post, candidate(post, input, postId));
+  if (approvalLost) updateData.approval = FieldValue.delete();
+  // Moving a held post back to draft withdraws it from review.
+  const withdraw = status === 'draft' && current === 'pending_approval';
+  if (withdraw) updateData.approval = FieldValue.delete();
+  const storedAt = asDate(post.scheduledFor);
+  const recommit = approvalLost && status === undefined && !scheduledFor && current === 'scheduled' && !!storedAt && storedAt > new Date();
+
+  // What the edit does to the schedule. A status of `scheduled` or `published`
+  // is a commitment, and so is a new time for a post already scheduled.
   const existingTask = typeof post.cloudTaskName === 'string' && post.cloudTaskName ? post.cloudTaskName : null;
   const commitTo: 'scheduled' | 'published' | null =
     status === 'scheduled' || status === 'published'
       ? status
-      : status === undefined && scheduledFor && current === 'scheduled'
+      : status === undefined && (scheduledFor || recommit) && current === 'scheduled'
         ? 'scheduled'
         : null;
   const unschedule = !commitTo && status === 'draft' && current === 'scheduled';
   if (!commitTo && !unschedule && status !== undefined) updateData.status = status;
   // A draft's proposed time is a plain field until it is scheduled.
   if (!commitTo && scheduledFor) updateData.scheduledFor = Timestamp.fromDate(scheduledFor);
+  // A held post's new time is the one its approval will send it at.
+  if (!commitTo && scheduledFor && current === 'pending_approval' && !withdraw) {
+    updateData['approval.intent'] = { kind: 'at', at: scheduledFor.toISOString() };
+  }
 
   let at: Date | null = null;
   let mintTask = false;
@@ -296,7 +349,7 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
   }
 
   try {
-    const { cloudTaskName } = await schedulePostById({
+    const { cloudTaskName, pendingApproval } = await schedulePostById({
       postId,
       workspaceId: workspaceId as string,
       // Every surface commits on the post owner's plan: the workspace owner,
@@ -309,7 +362,10 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
       previous: post,
       toStatus: commitTo,
       mintTask,
+      actorId,
     });
+    // Held for approval: written as `pending_approval`, nothing committed.
+    if (pendingApproval) return { ok: true, postId, committed: false, pendingApproval };
     return { ok: true, postId, committed: true, ...(cloudTaskName ? { cloudTaskName } : {}) };
   } catch (error) {
     // error-reporting: log-only — a refusal is a product outcome, and anything

@@ -5,8 +5,8 @@ import { Link } from '@/i18n/routing'
 import { StartLink } from '@/components/marketing/start-link'
 import { SectionSeen } from '@/components/landing/section-seen'
 import { fill, type L } from '@/components/socials/socials-content'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
-import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
+import { LandingPlans } from '@/components/pricing/landing-plans'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
@@ -26,7 +26,6 @@ import { AsciiColony } from './ascii-colony'
 import { NetworkConstellation } from './network-constellation'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { ORBIT_PLATFORMS as PLATFORMS, ORBIT_PLATFORM_NAMES as PLATFORM_NAMES, networkHref, orbitAgents, orbitNetworks } from './constellation-marks'
-import { LandingPricingCalculator } from './pricing-calculator'
 import { Appear, RevealScope, Typed } from './motion'
 
 // The strip under the prompt names the same agents as the orbit rings.
@@ -114,17 +113,20 @@ function Section({
   label,
   title,
   sub,
+  wide = false,
   children,
 }: {
   id?: string
   label: string
   title: string
   sub?: string
+  /** Wider than the text sections, so four plan cards in a row keep a readable width. */
+  wide?: boolean
   children: React.ReactNode
 }) {
   return (
     <section id={id} className={cn('scroll-mt-24 pt-24 md:pt-[110px]', PAD)}>
-      <div className="mx-auto flex max-w-[1120px] flex-col items-center">
+      <div className={cn('mx-auto flex flex-col items-center', wide ? 'max-w-[1440px]' : 'max-w-[1120px]')}>
         <span className={cn(LABEL, 'text-ink-soft')}>[{label}]</span>
         <h2 className={cn(H2, 'mt-3.5 text-center')}>{title}</h2>
         {sub && <p className="mt-3.5 max-w-[620px] text-center text-[16px] leading-[1.55] text-ink-soft">{sub}</p>}
@@ -139,7 +141,7 @@ function Section({
  * so the page does not end on two of them.
  */
 export function landingFooterCta(locale: string) {
-  const l = (x: L) => fill(locale === 'es' ? x.es : x.en, { free: FREE_ACCOUNT_ALLOWANCE })
+  const l = (x: L) => fill(locale === 'es' ? x.es : x.en, PLAN_COPY_VARS)
   return {
     title: l(LANDING_V5.final.title),
     description: l(LANDING_V5.final.sub),
@@ -183,9 +185,8 @@ function listOf(names: string[], and: string): string {
 export function LandingV5({ locale }: { locale: string }) {
   const es = locale === 'es'
   const vars = {
-    free: FREE_ACCOUNT_ALLOWANCE,
-    next: FREE_ACCOUNT_ALLOWANCE + 1,
-    price: ACCOUNT_PRICE_USD,
+    // The Free/Pro/Business figures (`{free}`, `{builderPrice}`, …).
+    ...PLAN_COPY_VARS,
     days: MAX_SCHEDULE_DAYS,
     // Every network Antwork publishes to, not just the nine the orbit draws.
     count: ALL_NETWORKS.length,
@@ -344,8 +345,8 @@ export function LandingV5({ locale }: { locale: string }) {
 
         {/* Pricing */}
         <SectionSeen section="pricing" />
-        <Section id="pricing" label={t(C.pricing.label)} title={t(C.pricing.title)} sub={t(C.pricing.sub)}>
-          <LandingPricingCalculator />
+        <Section id="pricing" label={t(C.pricing.label)} title={t(C.pricing.title)} sub={t(C.pricing.sub)} wide>
+          <LandingPlans />
           <div className="mt-6 flex flex-col items-center gap-3 text-center">
             <p className="text-[13px] text-ink-soft">
               {t(C.pricing.note)} <span className="font-semibold text-ink">{t(C.pricing.noteStrong)}</span>

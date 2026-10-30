@@ -2,19 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { pickerConnectedIds } from '@/lib/socials/picker-connected-ids';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
 
 const adminDb = getAdminDb();
 
 export async function GET(request: NextRequest) {
   // Verify authentication
-  // Use verifyAuthOrRespond instead of verifyAuthAndSubscription
+  // No subscription check (not verifyAuthAndSubscription)
   // because users connect social accounts during onboarding BEFORE they have a subscription
-  const authResult = await verifyAuthOrRespond(request);
+  // A signed-in member, or a client answering from their client link.
+  const authResult = await pickerActorOrRespond(request);
   if (authResult instanceof NextResponse) {
     return authResult;
   }
-  const authenticatedUserId = authResult.userId;
+  const authenticatedUserId = authResult;
 
   const searchParams = request.nextUrl.searchParams;
   const sessionId = searchParams.get('sessionId');

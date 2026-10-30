@@ -45,6 +45,10 @@ jest.mock('@/lib/workspace-access', () => ({
   isWorkspaceMember: jest.fn(async (actor: string, wid: string) => actor === 'u1' && wid === 'ws1'),
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
+jest.mock('@/lib/media/storage-limit', () => ({
+  ...jest.requireActual('@/lib/media/storage-limit'),
+  checkMediaStorage: jest.fn(async () => ({ ok: true })),
+}))
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async (_e: unknown, _s: string, o: { body?: unknown } = {}) =>
     new Response(JSON.stringify(o.body ?? {}), { status: 500 }),
@@ -94,6 +98,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth'
 import { ssrfSafeFetch } from '@/lib/ssrf-safe-fetch'
 import { reportServerError } from '@/lib/server-error-reporting'
 import { classifyMediaBytes, sniffMediaType } from '@/lib/media/ingest-url'
+import { checkMediaStorage } from '@/lib/media/storage-limit'
 
 const call = (workspaceId: string, body: unknown) =>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -169,6 +174,35 @@ describe('POST /api/internal/workspace/[workspaceId]/media-ingest', () => {
     expect(body.url).toBe(
       'https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fupload-1790000000000-a1b2c3d4.png?alt=media&token=tok-0000',
     )
+  })
+
+  it("checks the owner's media storage with the fetched size, and stores nothing past it", async () => {
+    current = fixture.cases.find((c) => c.name === 'png_from_a_cdn')!
+    ;(checkMediaStorage as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      refusal: {
+        code: 'storage_limit_reached',
+        message: 'The 1 GB of media storage included in the Free plan is full.',
+        userMessage: 'Your Free plan includes 1 GB of media storage across your workspaces.',
+        upgradeUrl: 'https://antwork.io/billing?ref=mcp_storage',
+        upgradeHref: '/billing?plan=builder&reason=storage_limit',
+        nextPlan: 'builder',
+        usedBytes: 1,
+        limitBytes: 1,
+        incomingBytes: 1,
+      },
+    })
+    const res = await call(WID, { actorId: 'u1', url: current.url })
+    expect(res.status).toBe(402)
+    expect(await res.json()).toMatchObject({
+      error: 'storage_limit_reached',
+      userMessage: 'Your Free plan includes 1 GB of media storage across your workspaces.',
+      upgradeUrl: 'https://antwork.io/billing?ref=mcp_storage',
+    })
+    expect(checkMediaStorage).toHaveBeenCalledWith({ workspaceId: WID, actorId: 'u1', incomingBytes: expect.any(Number) })
+    expect((checkMediaStorage as jest.Mock).mock.calls[0][0].incomingBytes).toBeGreaterThan(0)
+    expect(saved).toEqual([])
+    expect(added).toEqual([])
   })
 
   it('reports a storage failure and answers storage_failed', async () => {

@@ -11,6 +11,7 @@ import RelatedTools from '@/components/tools/related-tools';
 import FontGenerator from '@/components/tools/font-generator/generator';
 import { FONT_STYLE_COUNT } from '@/components/tools/font-generator/fonts';
 import FontsOnInstagram from '@/components/tools/font-generator/on-instagram';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -62,7 +63,7 @@ export default async function FontGeneratorPage({
     <ToolLayout
       cta={{
         title: t('cta.bottom.title'),
-        description: t('cta.bottom.description'),
+        description: t('cta.bottom.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
       }}
     >

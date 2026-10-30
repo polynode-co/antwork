@@ -25,7 +25,7 @@ jest.mock('@/lib/firebase-admin', () => ({
     }),
   }),
 }))
-jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: async () => true }))
+jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: async () => true, canInWorkspace: async () => true }))
 const captured: Array<{ event: string; props: Record<string, unknown> }> = []
 jest.mock('@/lib/server-analytics', () => ({
   captureServer: async (_id: string, event: string, props: Record<string, unknown>) => {

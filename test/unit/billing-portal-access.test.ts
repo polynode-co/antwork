@@ -6,7 +6,7 @@
  * check alone shows them a link to a portal with nothing in it.
  */
 
-import { hasBillingToManage } from '@/lib/billing/billing-portal-access'
+import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access'
 
 describe('hasBillingToManage', () => {
   it('hides it from a free user whose record says active', () => {
@@ -33,5 +33,29 @@ describe('hasBillingToManage', () => {
 
   it('hides it with no subscription loaded', () => {
     expect(hasBillingToManage(null)).toBe(false)
+  })
+})
+
+describe('the plans', () => {
+  it('opens the portal for a Pro or Business payer', () => {
+    for (const tier of ['builder', 'business']) {
+      expect(hasBillingToManage({ stripeCustomerId: 'cus_1', plans: { tier } })).toBe(true)
+    }
+  })
+
+  it('has nothing in the portal for a comp at a plan, which bills nothing', () => {
+    expect(hasBillingToManage({ stripeCustomerId: 'cus_1', plans: { tier: 'scale', comped: true } })).toBe(false)
+  })
+
+  it('has nothing in the portal for Free or the trial', () => {
+    for (const tier of ['free', 'trial']) {
+      expect(hasBillingToManage({ stripeCustomerId: 'cus_1', plans: { tier } })).toBe(false)
+    }
+  })
+
+  it('gives every plans user the plan page, paying or not', () => {
+    expect(hasPlanPage({ billingModel: 'plans', plans: { tier: 'free' } })).toBe(true)
+    expect(hasPlanPage({ billingModel: 'plans', plans: null })).toBe(false)
+    expect(hasPlanPage({ billingModel: 'usage' })).toBe(false)
   })
 })

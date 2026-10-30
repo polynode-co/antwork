@@ -3,7 +3,11 @@
  * shares, the character limit, and that a network's refusal is a counted
  * product outcome rather than a throw.
  */
-const docs: Record<string, Record<string, Record<string, unknown>>> = { posts: {}, social_accounts: {} }
+const docs: Record<string, Record<string, Record<string, unknown>>> = {
+  posts: {},
+  social_accounts: {},
+  workspaces: { ws1: { ownerId: 'owner1' } },
+}
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
     collection: (name: string) => ({
@@ -15,14 +19,23 @@ jest.mock('@/lib/firebase-admin', () => ({
   }),
 }))
 const members = new Set<string>()
+/** Members whose role does not hold `send_post`. */
+const nonSenders = new Set<string>()
 jest.mock('@/lib/workspace-access', () => ({
   isWorkspaceMember: async (uid: string, wid: string) => members.has(`${uid}:${wid}`),
+  canInWorkspace: async (uid: string, wid: string, action: string) =>
+    members.has(`${uid}:${wid}`) && !(action === 'send_post' && nonSenders.has(`${uid}:${wid}`)),
 }))
 const captured: Array<{ event: string; props: Record<string, unknown> }> = []
 jest.mock('@/lib/server-analytics', () => ({
   captureServer: async (_id: string, event: string, props: Record<string, unknown>) => {
     captured.push({ event, props })
   },
+}))
+/** Workspace owners on Free under the plans model: no comments. */
+const freeOwners = new Set<string>()
+jest.mock('@/lib/billing/analytics-access', () => ({
+  ownerHasComments: async (ownerId: string | undefined) => !ownerId || !freeOwners.has(ownerId),
 }))
 const mockMastodon = { listComments: jest.fn(), replyToComment: jest.fn() }
 jest.mock('@/lib/platforms/mastodon/comments', () => ({ get mastodonComments() { return mockMastodon } }))
@@ -52,10 +65,30 @@ const comment = (id: string) => ({ id, parentId: '555', author: { name: 'A', han
 beforeEach(() => {
   members.clear()
   members.add('u1:ws1')
+  nonSenders.clear()
+  freeOwners.clear()
   captured.length = 0
   mockMastodon.listComments.mockReset()
   mockMastodon.replyToComment.mockReset()
   seed({})
+})
+
+describe('the plan', () => {
+  it('refuses reading and replying when the workspace owner is on Free, before any network call', async () => {
+    freeOwners.add('owner1')
+    const read = await listPostComments(POST_ID, actor)
+    expect(read).toMatchObject({ ok: false, code: 'comments_requires_upgrade', status: 402 })
+    expect(read.ok === false && read.upgradeUrl).toContain('/billing')
+    const reply = await replyToPostComment(POST_ID, 'c1', 'thanks', actor)
+    expect(reply).toMatchObject({ ok: false, code: 'comments_requires_upgrade', status: 402 })
+    expect(mockMastodon.listComments).not.toHaveBeenCalled()
+    expect(mockMastodon.replyToComment).not.toHaveBeenCalled()
+  })
+
+  it('answers post_not_found, not the plan, to someone outside the workspace', async () => {
+    freeOwners.add('owner1')
+    expect(await listPostComments(POST_ID, { actorId: 'stranger' })).toMatchObject({ code: 'post_not_found' })
+  })
 })
 
 describe('listPostComments', () => {
@@ -147,6 +180,14 @@ describe('replyToPostComment', () => {
     expect(out).toMatchObject({ ok: true, comment: { id: '9', canReply: true } })
     expect(mockMastodon.replyToComment.mock.calls[0].slice(1)).toEqual(['555', '1', 'thanks!'])
     expect(captured).toEqual([{ event: 'comment_replied', props: expect.objectContaining({ platform: 'mastodon', is_top_level: false }) }])
+  })
+
+  it('a member whose role cannot send reads the comments but cannot reply', async () => {
+    nonSenders.add('u1:ws1')
+    mockMastodon.listComments.mockResolvedValue({ comments: [comment('1')], nextCursor: null })
+    expect(await listPostComments(POST_ID, actor)).toMatchObject({ ok: true })
+    expect(await replyToPostComment(POST_ID, '1', 'thanks', actor)).toMatchObject({ ok: false, code: 'post_not_found' })
+    expect(mockMastodon.replyToComment).not.toHaveBeenCalled()
   })
 
   it('refuses an empty reply and one over the network limit before calling it', async () => {

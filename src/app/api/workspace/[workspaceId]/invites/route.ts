@@ -12,19 +12,24 @@ export const dynamic = 'force-dynamic';
 
 const STATUS: Record<string, number> = {
   not_found: 404,
+  forbidden: 403,
   invalid_email: 400,
+  invalid_role: 400,
   already_member: 409,
   seats_full: 409,
   rate_limited: 429,
+  teammates_require_upgrade: 402,
 };
 
 /**
  * POST /api/workspace/[workspaceId]/invites
  *
- * Invite someone by email. Any member may; members are free and the owner pays.
- * Body: { email, locale? }. 201: { invite: { id, email } }.
- * Refusals answer with a `code`: invalid_email, already_member, seats_full,
- * rate_limited, or email_failed when the invite was made but Resend refused it
+ * Invite someone by email. Any member may, except on Agency, where only the
+ * owner and admins may (`forbidden`); members are free and the owner pays.
+ * Body: { email, locale?, role? }: `role` ('admin' | 'editor', default editor)
+ * is kept only on Agency. 201: { invite: { id, email } }.
+ * Refusals answer with a `code`: invalid_email, invalid_role, forbidden, already_member, seats_full,
+ * rate_limited, teammates_require_upgrade (Free has no teammates), or email_failed when the invite was made but Resend refused it
  * (the invite is revoked again, so nobody holds a seat for a mail that never came).
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
@@ -38,9 +43,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const body = (await request.json().catch(() => {
       // error-reporting: log-only — a malformed body reads as empty and is refused below
       return {};
-    })) as { email?: unknown; locale?: unknown };
+    })) as { email?: unknown; locale?: unknown; role?: unknown };
     const locale = body.locale === 'es' ? 'es' : 'en';
-    const result = await createInvite({ workspaceId, inviterId: userId, email: body.email, locale });
+    const result = await createInvite({ workspaceId, inviterId: userId, email: body.email, locale, role: body.role });
     if (!result.ok) {
       // error-reporting: log-only — a refusal with a code the Members section words
       return NextResponse.json({ error: result.code, code: result.code }, { status: STATUS[result.code] ?? 400 });

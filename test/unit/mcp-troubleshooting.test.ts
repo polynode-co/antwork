@@ -9,7 +9,7 @@ import {
   type TroubleshootSection,
 } from '@/lib/mcp-troubleshooting';
 import { ANTWORK_MCP_URL, MCP_CLIENTS } from '@/lib/mcp-install';
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { PLANS } from '@/lib/billing/entitlements';
 
 /**
  * /docs/mcp/troubleshooting states values the product owns: the server URL,
@@ -62,7 +62,9 @@ describe('MCP troubleshooting docs', () => {
         expect(fillTroubleshootCopy(item.body, 'PROMPT')).not.toMatch(/\{[a-zA-Z]+\}/);
       }
     }
-    expect(fillTroubleshootCopy('{allowance}', '')).toBe(String(FREE_ACCOUNT_ALLOWANCE));
+    expect(fillTroubleshootCopy('{allowance}', '')).toBe(String(PLANS.free.accounts));
+    expect(fillTroubleshootCopy('{builderAccounts}', '')).toBe(String(PLANS.builder.accounts));
+    expect(fillTroubleshootCopy('{businessAccounts}', '')).toBe(String(PLANS.business.accounts));
     expect(fillTroubleshootCopy('{url}', '')).toBe(ANTWORK_MCP_URL);
   });
 

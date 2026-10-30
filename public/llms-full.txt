@@ -24,7 +24,7 @@ Available in English and Spanish.
 - **MCP-native.** The integration is the product, not an add-on. Nothing to install, no API key, and the assistant the user already pays for does the writing.
 - **Voice from published posts.** The account's own recent posts are the context, so the voice is the one it has already been publishing in and it drifts as the account drifts.
 - **Works the same in every client.** Tools answer in text, and each post links into the Antwork web app, so Claude, ChatGPT, Cursor and a terminal all get the same thing.
-- **Per-account pricing.** The first two connected accounts are free forever, with no card. Drafts and workspaces are unlimited and there is no monthly post cap; each account has a daily posting limit per platform and holds up to 100 scheduled posts (1,000 on a paid plan).
+- **Five plans.** Free covers 2 connected accounts and 10 posts a month, with no card. Pro is $19 a month or $180 a year for 5 accounts, unlimited posts and analytics. Business is $29 a month or $276 a year for 10 accounts. Scale is $39 a month or $372 a year for 30 accounts. Agency is $89 a month or $852 a year for 100 accounts, then $1 a month per extra account, and adds client approvals, client links, monthly client reports, an all-clients view and team roles. MCP access is on every plan, Free included. Drafts are unlimited on every plan; workspaces and teammates are unlimited on every paid plan (Free has one workspace); each account has a daily posting limit per platform (higher on paid plans) and holds up to 100 scheduled posts (1,000 on paid plans). Media storage, across all of an owner's workspaces: 1 GB on Free, 10 GB on Pro, 25 GB on Business, 50 GB on Scale, 100 GB on Agency.
 
 ---
 
@@ -40,11 +40,11 @@ A draft is scheduled or published only when you ask. A scheduled post is queued 
 
 ### Analytics (https://antwork.io/docs/mcp/tools)
 
-Lifetime metrics per published post and its day-by-day engagement history, refreshed from each platform every six hours.
+Lifetime metrics per published post and its day-by-day engagement history, refreshed from each platform every six hours. Analytics, including the MCP analytics tools (`get_performance`, `get_engagement_history`), are on every paid plan.
 
 ### Workspaces (https://antwork.io/pricing)
 
-Separate brands or clients, each with its own connected accounts, media and calendar. Workspaces and team members are free; the account allowance is per user, not per workspace.
+Separate brands or clients, each with its own connected accounts, media and calendar. Workspaces and team members are free; the account limit is per user, not per workspace.
 
 ---
 
@@ -52,7 +52,7 @@ Separate brands or clients, each with its own connected accounts, media and cale
 
 LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky, Mastodon, Discord channels, Telegram channels.
 
-Bluesky connects with an app password, not the account password, and Antwork keeps only the session Bluesky issues. A post takes 300 characters, counted as graphemes, with clickable links, @mentions, #hashtags and link-preview cards, and up to 4 images or 1 MP4 video (100 MB, 3 minutes; Bluesky only accepts video from accounts with a confirmed email). Posts can be deleted from Bluesky through Antwork. Antwork reads likes, reposts, replies, quotes and followers; Bluesky reports no views or impressions. Daily caps: 50 posts per account per rolling 24 hours for free owners, 150 for owners paying for accounts.
+Bluesky connects with an app password, not the account password, and Antwork keeps only the session Bluesky issues. A post takes 300 characters, counted as graphemes, with clickable links, @mentions, #hashtags and link-preview cards, and up to 4 images or 1 MP4 video (100 MB, 3 minutes; Bluesky only accepts video from accounts with a confirmed email). Posts can be deleted from Bluesky through Antwork. Antwork reads likes, reposts, replies, quotes and followers; Bluesky reports no views or impressions. Daily caps: 50 posts per account per rolling 24 hours on Free, 150 on Pro and Business.
 
 Mastodon connects through the user's own server: any Mastodon server, signed in on that server's own login and consent screen. 500 characters is Mastodon's default; Antwork reads the server's own limit at connect. Links count as 23 characters and a remote mention counts only its @name. Up to 4 images or 1 video (40 MB), posted public. Antwork reads favourites, boosts and replies as the home server counts them; Mastodon reports no views.
 
@@ -66,9 +66,17 @@ What each one accepts — character limits, media formats, file sizes, duration 
 
 ## Pricing (https://antwork.io/pricing)
 
-Per connected account. The first 2 are free forever, with no card and no trial clock. Every account after that is $5 a month, and disconnecting one drops the bill.
+Five plans:
 
-Posts, drafts and workspaces are not metered on any plan. Connected accounts are the only thing counted.
+- **Free**, $0: 2 social accounts and 10 posts a month (scheduled or published), with no card. No analytics: no analytics page and no MCP analytics tools, though drafting still learns from what performed. Standard daily posting limits.
+- **Pro**, $19 a month, or $180 a year ($15 a month): 5 social accounts, unlimited posts, analytics and higher daily posting limits.
+- **Business**, $29 a month, or $276 a year ($23 a month): 10 social accounts, unlimited posts, analytics and higher daily posting limits. Above 10 accounts, the next plan is Scale.
+- **Scale**, $39 a month, or $372 a year ($31 a month): 30 social accounts and everything in Business. Above 30 accounts, the next plan is Agency.
+- **Agency**, $89 a month, or $852 a year ($71 a month): 100 social accounts and everything in Scale. Each account above 100 is $1 a month ($10 a year on the yearly plan). It adds client approvals you turn on per workspace (a post waits for the client's OK before it is scheduled), a private link per client to review posts and connect their own accounts without an Antwork login, a monthly report per client, every client in one view, and owner, admin and editor roles for the team.
+
+Every new sign-up starts with a 7-day Pro trial, no card. Business, Scale or Agency can be tried instead from the pricing page: one trial per account, and moving it to another plan keeps the same end date. When it ends the account moves to Free unless it pays, and accounts above Free's 2 are paused: kept connected, not publishing, never deleted. MCP and AI-assistant access is on every plan, Free included.
+
+Drafts are not metered on any plan; Free has one workspace and no teammates. The media library holds 1 GB on Free, 10 GB on Pro, 25 GB on Business, 50 GB on Scale and 100 GB on Agency, counted across every workspace the owner owns; an upload past it is refused, nothing stored is deleted, and deleting files frees space. Free counts connected accounts and posts a month; the paid plans count connected accounts.
 
 Limits, allowances and what each post status means: https://antwork.io/docs/limits
 

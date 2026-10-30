@@ -14,7 +14,7 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { PLANS } from '@/lib/billing/entitlements'
 import { AUTOMATE_STANDALONE_SOURCES, type AutomationLocale } from '@/lib/automation-pages'
 import { ZAPIER_INVITE_URL } from '@/lib/zapier'
 
@@ -74,7 +74,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const faq = t.faq({
     invite: !!invite,
     networks: joinList(networkNames, t.and),
-    free: FREE_ACCOUNT_ALLOWANCE,
+    free: PLANS.free.accounts,
   })
   const steps = invite ? t.steps : t.steps.slice(1)
   const primary = invite ? { href: invite, label: t.inviteCta } : { href: '/docs/zapier', label: t.docsCta }
@@ -357,7 +357,7 @@ const LABELS = {
       },
       {
         question: 'What does it cost?',
-        answer: `Nothing extra. Antwork’s first ${free} connected social accounts are free, and each one after that is billed per account. Zaps also count against your own Zapier plan.`,
+        answer: `Nothing extra. Antwork’s Free plan covers ${free} connected social accounts and ${PLANS.free.postsPerMonth} posts a month; Pro is $${PLANS.builder.monthlyUsd} a month for ${PLANS.builder.accounts} accounts with unlimited posts. Zaps also count against your own Zapier plan.`,
       },
     ],
     keepGoing: 'Keep going',
@@ -483,7 +483,7 @@ const LABELS = {
       },
       {
         question: '¿Cuánto cuesta?',
-        answer: `Nada extra. Las primeras ${free} cuentas sociales conectadas a Antwork son gratis, y cada una a partir de ahí se cobra por cuenta. Los Zaps cuentan además contra tu propio plan de Zapier.`,
+        answer: `Nada extra. El plan gratis de Antwork cubre ${free} cuentas sociales conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes; Pro cuesta ${PLANS.builder.monthlyUsd} $ al mes por ${PLANS.builder.accounts} cuentas con publicaciones ilimitadas. Los Zaps cuentan además contra tu propio plan de Zapier.`,
       },
     ],
     keepGoing: 'Sigue',

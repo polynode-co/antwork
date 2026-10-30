@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { getAllComparePosts, COMPETITOR_BILLING, type ComparePost } from '@/lib/compare';
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
+import { PLANS } from '@/lib/billing/entitlements';
 import { generatePageMetadata } from '@/lib/seo';
 import { Link } from '@/i18n/routing';
 import { LandingHeader } from '@/components/landing/ai-native/landing-header';
@@ -197,13 +197,13 @@ export default async function ComparePage({
         us: 'Us',
       };
 
-  /* Our own row is sourced too, from `FREE_ACCOUNT_ALLOWANCE` rather than a
-     number typed here: it said "per workspace" for as long as the constant
-     said 2, which is the failure mode of writing your own pricing out by hand
-     on a page whose whole point is that pricing claims are sourced. */
+  /* Our own row is sourced too, from `PLANS` rather than a number typed here:
+     it said "per workspace" for as long as the old constant said 2, which is
+     the failure mode of writing your own pricing out by hand on a page whose
+     whole point is that pricing claims are sourced. */
   const oursBilling = isEs
-    ? `Por cuenta conectada, 5 $/cuenta/mes. Las ${FREE_ACCOUNT_ALLOWANCE} primeras, gratis para siempre`
-    : `Per connected account, $5/account/mo. First ${FREE_ACCOUNT_ALLOWANCE} free forever`;
+    ? `Por plan. Gratis: ${PLANS.free.accounts} cuentas y ${PLANS.free.postsPerMonth} posts al mes. Pro: ${PLANS.builder.monthlyUsd} $/mes, ${PLANS.builder.accounts} cuentas. Business: ${PLANS.business.monthlyUsd} $/mes, ${PLANS.business.accounts} cuentas`
+    : `Per plan. Free: ${PLANS.free.accounts} accounts, ${PLANS.free.postsPerMonth} posts/mo. Pro: $${PLANS.builder.monthlyUsd}/mo, ${PLANS.builder.accounts} accounts. Business: $${PLANS.business.monthlyUsd}/mo, ${PLANS.business.accounts} accounts`;
 
   const billingRows = [
     ...COMPETITOR_BILLING.map((row) => ({

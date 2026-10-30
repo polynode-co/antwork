@@ -1,0 +1,135 @@
+import { PAID_PLANS, PLANS, billsExtraAccounts, isPaidPlan, type PaidPlan, type PlanTier } from './entitlements';
+
+/**
+ * Why someone was sent to `/billing`. Each has a line in
+ * `plans.upgrade.reason.*`, shown above the cards.
+ */
+export type UpgradeReason =
+  | 'account_limit'
+  | 'trial_account_limit'
+  | 'builder_account_limit'
+  | 'business_account_limit'
+  | 'scale_account_limit'
+  | 'post_limit'
+  /** The media library is full (`mediaStorageGb`, across the owner's workspaces). */
+  | 'storage_limit'
+  | 'paused'
+  | 'trial'
+  | 'analytics'
+  | 'comments'
+  /** The all-clients view (`/agency`), an Agency feature. */
+  | 'all_clients'
+  | 'choose';
+
+const REASONS: readonly UpgradeReason[] = [
+  'account_limit',
+  'trial_account_limit',
+  'builder_account_limit',
+  'business_account_limit',
+  'scale_account_limit',
+  'post_limit',
+  'storage_limit',
+  'paused',
+  'trial',
+  'analytics',
+  'comments',
+  'all_clients',
+  'choose',
+];
+
+export function isUpgradeReason(value: unknown): value is UpgradeReason {
+  return (REASONS as readonly unknown[]).includes(value);
+}
+
+/**
+ * The plan whose limit each `<plan>_account_limit` reason is about. Reaching
+ * it is answered by the next plan up.
+ */
+const LIMIT_REASON_PLAN: Partial<Record<UpgradeReason, PaidPlan>> = {
+  trial_account_limit: 'builder',
+  builder_account_limit: 'builder',
+  business_account_limit: 'business',
+  scale_account_limit: 'scale',
+};
+
+/** The paid plan above `plan`, or `plan` itself when it is the largest. */
+function nextPlanUp(plan: PaidPlan): PaidPlan {
+  const index = PAID_PLANS.indexOf(plan);
+  return PAID_PLANS[Math.min(index + 1, PAID_PLANS.length - 1)];
+}
+
+/**
+ * The smallest paid plan whose included accounts hold `accounts`. Agency,
+ * the only plan that sells accounts above its included ones, holds any count.
+ */
+function smallestPlanHolding(accounts: number): PaidPlan {
+  return PAID_PLANS.find((plan) => billsExtraAccounts(plan) || accounts <= PLANS[plan].accounts) ?? 'agency';
+}
+
+/**
+ * The plan whose storage a full media library has reached: the paid plan, or
+ * during a trial the trial's plan. `null` on Free (and when unknown), where
+ * Pro answers it.
+ */
+function storagePlanOf(tier: PlanTier | null | undefined, trialPlan: PaidPlan | null | undefined): PaidPlan | null {
+  if (tier === 'trial') return trialPlan ?? (PLANS.trialPlan as PaidPlan);
+  return isPaidPlan(tier) ? tier : null;
+}
+
+/**
+ * The paid plan that answers a reason. A plan's account limit (the trial's
+ * is Pro's) is answered by the next plan up: Pro by Business, Business by
+ * Scale, Scale by Agency. So is a full media library: the next plan up from
+ * the one the owner is on (the trial's plan during a trial), Pro from Free.
+ * The all-clients view is Agency's. Everything else by Pro, the cheapest,
+ * unless more accounts than a plan holds are already connected or paused,
+ * then the smallest plan that holds them. A payer is never pointed at the
+ * plan they already have.
+ */
+export function recommendedPlan(
+  reason: UpgradeReason,
+  accountsHeld: number,
+  tier?: PlanTier | null,
+  trialPlan?: PaidPlan | null
+): PaidPlan {
+  if (reason === 'all_clients') return 'agency';
+  const storagePlan = reason === 'storage_limit' ? storagePlanOf(tier, trialPlan) : null;
+  const limited = storagePlan ?? LIMIT_REASON_PLAN[reason];
+  const floor = limited ? nextPlanUp(limited) : 'builder';
+  const holding = smallestPlanHolding(accountsHeld);
+  let plan = PAID_PLANS.indexOf(holding) > PAID_PLANS.indexOf(floor) ? holding : floor;
+  if (tier === plan) plan = nextPlanUp(plan);
+  return plan;
+}
+
+/**
+ * The link every plan prompt in the app follows instead of opening a dialog:
+ * `/billing`, with the card to highlight and the reason to say. The plan page
+ * is where plans are picked and switched; nothing else sells one.
+ */
+export function billingHref(opts: { plan?: PaidPlan | null; reason?: UpgradeReason | null } = {}): string {
+  const params = new URLSearchParams();
+  if (opts.plan) params.set('plan', opts.plan);
+  if (opts.reason) params.set('reason', opts.reason);
+  const query = params.toString();
+  return query ? `/billing?${query}` : '/billing';
+}
+
+/** What `/billing` focuses on arrival, read from its query; unknown values are dropped. */
+export interface BillingFocus {
+  plan: PaidPlan | null;
+  reason: UpgradeReason | null;
+  interval: 'month' | 'year' | null;
+}
+
+export function readBillingFocus(params: { get(name: string): string | null }): BillingFocus {
+  const plan = params.get('plan');
+  const reason = params.get('reason');
+  const interval = params.get('interval');
+  return {
+    // `pro` is what the trial emails and the AI's links have always said.
+    plan: plan === 'pro' ? 'builder' : isPaidPlan(plan) ? plan : null,
+    reason: isUpgradeReason(reason) ? reason : null,
+    interval: interval === 'month' || interval === 'year' ? interval : null,
+  };
+}

@@ -249,7 +249,7 @@ describe('commitPost', () => {
       fields: { content: { text: 'hi' } },
     });
 
-    expect(result.quota.used).toBe(0);
+    expect(result.quota?.used).toBe(0);
     expect(writes).toHaveLength(1);
     expect(writes[0].data).toMatchObject({
       status: 'scheduled',
@@ -337,7 +337,7 @@ describe('commitPost', () => {
         surface: 'web_update',
       });
 
-      expect(result.quota.used).toBe(TEST_POST_LIMIT);
+      expect(result.quota?.used).toBe(TEST_POST_LIMIT);
       expect(writes).toHaveLength(1);
     });
   });
@@ -397,7 +397,7 @@ describe('commitPost', () => {
       surface: 'web_create',
     });
 
-    expect(result.quota.indexUnavailable).toBe(true);
+    expect(result.quota?.indexUnavailable).toBe(true);
     expect(writes).toHaveLength(1);
     runTransactionSpy = original;
   });

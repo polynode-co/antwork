@@ -5,8 +5,7 @@ import { developersApiTokens, fillTokens } from '@/lib/developers-api-facts';
 import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations';
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { isPublicApiPlatform } from '@/lib/platforms/common/platform-options';
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
-import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
+import { PLANS } from '@/lib/billing/entitlements';
 import { URL_INGEST_PER_WINDOW } from '@/lib/api-v1/constants';
 import { MAX_CAMPAIGN_POSTS } from '@/lib/api-v1/send';
 import { PLATFORM_READS_PER_WINDOW } from '@/lib/api-v1/platform-read-limit';
@@ -61,14 +60,21 @@ describe('/developers/social-media-api', () => {
 
   it.each(LOCALES)('%s quotes the price the billing code charges', (l) => {
     const tokens = developersApiTokens(l);
-    expect(tokens.freeAccounts).toBe(String(FREE_ACCOUNT_ALLOWANCE));
-    expect(tokens.accountPrice).toBe(l === 'es' ? `${ACCOUNT_PRICE_USD} $` : `$${ACCOUNT_PRICE_USD}`);
+    const money = (n: number) => (l === 'es' ? `${n} $` : `$${n}`);
+    expect(tokens.freeAccounts).toBe(String(PLANS.free.accounts));
+    expect(tokens.freePosts).toBe(String(PLANS.free.postsPerMonth));
+    expect(tokens.proPrice).toBe(money(PLANS.builder.monthlyUsd));
+    expect(tokens.proAccounts).toBe(String(PLANS.builder.accounts));
+    expect(tokens.businessPrice).toBe(money(PLANS.business.monthlyUsd));
+    expect(tokens.businessAccounts).toBe(String(PLANS.business.accounts));
+    expect(tokens.trialDays).toBe(String(PLANS.trialDays));
+    expect(tokens).not.toHaveProperty('accountPrice');
   });
 
   it.each(LOCALES)('%s types no Antwork figure and no em dash', (l) => {
     const raw = fs.readFileSync(path.join(process.cwd(), 'content/developers/social-media-api', `${l}.mdx`), 'utf8');
     expect(raw).not.toContain('—');
-    expect(raw).not.toMatch(/\$5 per account|first 2 accounts|primeras 2 cuentas/i);
+    expect(raw).not.toMatch(/\$5 per account|first 2 accounts|primeras 2 cuentas|accountPrice/i);
   });
 
   it('quotes the API limits the routes enforce', () => {

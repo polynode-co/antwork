@@ -18,7 +18,7 @@ import { NETWORKS_PARAM, SETUP_PARAM, firstAccountPath, parseNetworks, parseSetu
  * This ensures users always have a specific context and improves deep linking, bookmarking, and performance.
  */
 /** Workspace pages `/home?to=` may forward to. */
-const HOME_TARGETS = ['api-keys', 'compose', 'connections', 'posts'] as const;
+const HOME_TARGETS = ['agency', 'api-keys', 'compose', 'connections', 'posts'] as const;
 
 function HomeRedirectContent() {
   const [mounted, setMounted] = useState(false);

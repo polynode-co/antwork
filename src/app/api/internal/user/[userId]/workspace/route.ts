@@ -4,6 +4,10 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { createWorkspaceForUser } from '@/lib/workspace-provisioning';
 import { isSignupHeldError } from '@/lib/signup-gate';
 import { workspaceNameTooLong } from '@/lib/workspace-name-limit';
+import { isWorkspaceLimitError } from '@/lib/billing/team-limits';
+import { limitReply } from '@/lib/billing/limit-reply';
+
+const workspaceReply = (limit: number) => limitReply('workspaces', { limit });
 
 /**
  * POST /api/internal/user/[userId]/workspace
@@ -23,7 +27,7 @@ import { workspaceNameTooLong } from '@/lib/workspace-name-limit';
  *
  * A named create is refused with a machine code the tool words for the model
  * (`InternalRefusal` on the agent side), never a bare error it would retry:
- * 400 `name_required` / `workspace_name_too_long`, 403 `account_under_review`.
+ * 400 `name_required` / `workspace_name_too_long`, 403 `account_under_review`, 402 `workspace_limit` (with `userMessage`).
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ userId: string }> }) {
   const params = await props.params;
@@ -61,6 +65,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
     // expected outcome, so it gets a 200 with no workspace; the agent logs it
     // as provisioned-nothing. A named create (the `create_workspace` tool) is
     // a real refusal.
+    // error-reporting: log-only — the plan's workspace limit, an expected refusal
+    if (isWorkspaceLimitError(error)) {
+      return NextResponse.json(
+        {
+          error: 'workspace_limit',
+          message: `${workspaceReply(error.limit).instruction} The plan includes ${error.limit} workspace${error.limit === 1 ? '' : 's'}; Pro and Business have unlimited workspaces.`,
+          userMessage: workspaceReply(error.limit).userMessage,
+          upgradeUrl: workspaceReply(error.limit).upgradeUrl,
+        },
+        { status: 402 }
+      );
+    }
     if (isSignupHeldError(error)) {
       return provision
         ? NextResponse.json({ held: true, workspaceId: null, adopted: false })

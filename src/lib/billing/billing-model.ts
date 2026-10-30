@@ -22,7 +22,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
  * A document created AFTER the launch is different, and `resolveBillingModel`
  * says why.
  */
-export type BillingModel = 'legacy' | 'usage';
+export type BillingModel = 'legacy' | 'usage' | 'plans';
 
 /**
  * When per-account pricing launched (`2796daa1`, 2026-08-26). Every user document
@@ -31,6 +31,22 @@ export type BillingModel = 'legacy' | 'usage';
  * user and absence after it is not.
  */
 export const USAGE_BILLING_LAUNCHED_AT = Date.parse('2026-08-26T00:00:00Z');
+
+/**
+ * When the Free/Pro plans launch for new sign-ups, from `PLANS_LAUNCHED_AT`
+ * (an ISO date) in the environment. Unset means not launched, so `plans` is
+ * reachable only through a stored `billingModel: 'plans'` (a test user, or the
+ * migration script). Read per call so a test or an env change needs no reload.
+ *
+ * An environment variable rather than a constant so dev can launch while prd
+ * has not: the code ships to both, and only the variable differs.
+ */
+export function plansLaunchedAt(): number | null {
+  const raw = process.env.PLANS_LAUNCHED_AT;
+  if (!raw) return null;
+  const parsed = Date.parse(raw);
+  return Number.isNaN(parsed) ? null : parsed;
+}
 
 /**
  * The model, from what is stored and when the document was born.
@@ -50,8 +66,22 @@ export const USAGE_BILLING_LAUNCHED_AT = Date.parse('2026-08-26T00:00:00Z');
  */
 export function resolveBillingModel(
   stored: unknown,
-  createdAtMs: number | null | undefined
+  createdAtMs: number | null | undefined,
+  plansLaunchedAtMs: number | null = plansLaunchedAt()
 ): BillingModel {
+  if (stored === 'plans') return 'plans';
+  // A document born after the plans launch is on plans whatever it stores.
+  // The browser stamped `billingModel: 'usage'` on create until the plans
+  // work, and a tab still running that bundle would otherwise put a new user
+  // on per-account pricing for good. `createTime` cannot be forged, so this
+  // also makes a client-written value worthless.
+  if (
+    plansLaunchedAtMs !== null &&
+    typeof createdAtMs === 'number' &&
+    createdAtMs >= plansLaunchedAtMs
+  ) {
+    return 'plans';
+  }
   if (stored === 'usage') return 'usage';
   if (stored !== undefined && stored !== null) return 'legacy';
   return typeof createdAtMs === 'number' && createdAtMs >= USAGE_BILLING_LAUNCHED_AT

@@ -94,32 +94,9 @@ const ALLOWED_CONSTANT_IMPORTERS = new Set([
   'src/lib/billing/account-allowance-server.ts',
   'src/lib/billing-analytics.ts',
   'src/lib/social-connect-analytics.ts',
-  // Marketing surfaces, all logged out. They quote the default to a reader who
-  // has no account yet, so there is no user allowance to prefer and no billing
-  // decision being made.
-  'src/app/[locale]/(public)/pricing/page.tsx',
-  // The pricing footer's closing line, rendered by the layout (the page is a client component).
-  'src/app/[locale]/(public)/pricing/layout.tsx',
-  'src/app/[locale]/(public)/docs/limits/page.tsx',
-  // /docs/zapier's "Is it free?" answer, logged out.
-  'src/app/[locale]/(public)/docs/zapier/page.tsx',
-  // /automate/zapier's "What does it cost?" answer, logged out.
-  'src/app/[locale]/(public)/automate/zapier/page.tsx',
-  // Fills /docs/mcp/troubleshooting's "your first {allowance} accounts" line.
-  'src/lib/mcp-troubleshooting.ts',
-  'src/app/[locale]/(public)/compare/page.tsx',
-  // Fills /developers/social-media-api's pricing copy, logged out.
-  'src/lib/developers-api-facts.ts',
-  'src/components/tools/tool-cta.tsx',
-  'src/components/pricing/pricing-calculator.tsx',
-  // The /socials/<platform> landing pages: "free for {free} accounts".
-  'src/components/socials/social-route.tsx',
-  // The landing: the pricing section and the FAQ's cost answer.
-  'src/components/landing/v5/landing-v5.tsx',
-  // The landing's calculator, the same rule as pricing-calculator.tsx redrawn.
-  'src/components/landing/v5/pricing-calculator.tsx',
-  // The /automate leaf FAQs: "free for your first {allowance} accounts".
-  'src/lib/automation-pages.ts',
+  // No marketing surface imports it any more: since pricing v2 they quote the
+  // Free/Pro plans from `PLANS` (`@/lib/billing/entitlements`), and the
+  // per-account allowance is only ever read for a signed-in user's own terms.
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {

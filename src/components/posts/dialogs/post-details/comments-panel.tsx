@@ -11,6 +11,8 @@ import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
 import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
 import { weightedLength } from '@/lib/platforms/common/weighted-count'
 import type { Comment } from '@/lib/comments/types'
+import { Link } from '@/i18n/routing'
+import { billingHref } from '@/lib/billing/billing-link'
 import { primaryButtonClass, secondaryButtonClass } from './failure-banner'
 
 /**
@@ -37,6 +39,7 @@ type State =
   | { kind: 'error' }
   | { kind: 'unsupported'; reason: Reason }
   | { kind: 'reconnect' }
+  | { kind: 'upgrade' }
   | { kind: 'hidden' }
   | { kind: 'ready'; comments: Comment[]; nextCursor: string | null; reply: ReplyAbility; olderThanSearchWindow: boolean }
 
@@ -98,7 +101,9 @@ export function CommentsPanel({
                 reply: (data.reply as ReplyAbility) ?? { allowed: false, topLevel: false },
                 olderThanSearchWindow: data.olderThanSearchWindow === true,
               }
-            : data.error === 'comments_unsupported'
+            : data.error === 'comments_requires_upgrade'
+              ? { kind: 'upgrade' }
+              : data.error === 'comments_unsupported'
               ? { kind: 'unsupported', reason: asReason(data.reason) }
               : data.error === 'reconnect_for_comments' || data.error === 'account_inactive'
                 ? { kind: 'reconnect' }
@@ -262,6 +267,16 @@ export function CommentsPanel({
         <p className="px-3 py-2.5 bg-band border border-rule rounded-[4px] font-sans text-[12.5px] leading-[1.5] text-ink-soft">
           {t(`reasons.${state.reason}`, { platform: platformName })}
         </p>
+      )}
+
+      {state.kind === 'upgrade' && (
+        <div className="flex flex-col gap-2 px-3 py-2.5 bg-band border border-rule rounded-[4px]">
+          <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink-muted">{t('upgradeEyebrow')}</span>
+          <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('upgradeBody', { platform: platformName })}</p>
+          <Link href={billingHref({ plan: 'builder', reason: 'comments' })} className={cn(primaryButtonClass, 'self-start')}>
+            {t('upgradeAction')}
+          </Link>
+        </div>
       )}
 
       {state.kind === 'reconnect' && (

@@ -1,0 +1,113 @@
+import { foundingOfferEnding } from '@/lib/emails/lifecycle/founding-offer-ending'
+import { proTrialEnding } from '@/lib/emails/lifecycle/pro-trial-ending'
+import { proTrialEnded } from '@/lib/emails/lifecycle/pro-trial-ended'
+import { LIFECYCLE_EMAILS } from '@/lib/emails/lifecycle'
+import { PAID_PLANS, PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements'
+import { usd } from '@/lib/billing/plan-copy-vars'
+
+/**
+ * The trial and founding-offer emails: every price from `PLANS`, the offer's
+ * branches, and the warning about scheduled posts on accounts that would pause.
+ */
+const OFF = PLANS.foundingOffer.percentOff
+const firstYear = (yearly: number) => (yearly * (100 - OFF)) / 100
+const bodies = (email: { html: string; text: string }) => [email.html, email.text]
+
+describe('founding-offer-ending email', () => {
+  it('is registered, so it renders into the PostHog artifact', () => {
+    expect(LIFECYCLE_EMAILS).toContain(foundingOfferEnding)
+  })
+
+  it('names the deadline in the subject, in both languages', () => {
+    expect(foundingOfferEnding.subject).toContain(`Your ${OFF}% off ends on {{ event.properties.offer_ends_on_en }}`)
+    expect(foundingOfferEnding.subject).toContain('{{ event.properties.offer_ends_on_es }}')
+  })
+
+  it("prices every paid plan's first year at the offer, monthly and in total", () => {
+    for (const body of bodies(foundingOfferEnding)) {
+      for (const plan of PAID_PLANS) {
+        const year = firstYear(PLANS[plan].yearlyUsd)
+        expect(body).toContain(`${PAID_PLAN_NAMES[plan]}: $${usd(year / 12)}/month`)
+        expect(body).toContain(`$${usd(year)} for the first year (then $${usd(PLANS[plan].yearlyUsd)} a year)`)
+        expect(body).toContain(`${PAID_PLAN_NAMES[plan]}: ${usd(year / 12).replace('.', ',')} $/mes`)
+      }
+    }
+  })
+
+  it('sends one button to /billing, in the reader\'s language', () => {
+    expect(foundingOfferEnding.html).toContain('href="https://antwork.io/billing?utm_source=antwork')
+    expect(foundingOfferEnding.html).toContain('href="https://antwork.io/es/billing?utm_source=antwork')
+    // One per language branch.
+    expect(foundingOfferEnding.html.match(/utm_content=claim-offer/g)).toHaveLength(2)
+  })
+
+  it('writes to a payer about switching to yearly, never about a trial', () => {
+    expect(foundingOfferEnding.html).toContain('{% if event.properties.paying %}')
+    expect(foundingOfferEnding.html).toContain('You are on {{ event.properties.paid_plan_name }} monthly')
+    // The Free fallout and the pause warnings are inside the trial branch.
+    expect(foundingOfferEnding.html).toContain('{% if event.properties.on_trial %}')
+    expect(foundingOfferEnding.html).toContain('{% if event.properties.on_trial and event.properties.accounts_over_free > 0 %}')
+  })
+
+  it('warns about scheduled posts only when some would not go out', () => {
+    for (const body of bodies(foundingOfferEnding)) {
+      expect(body).toContain('{% if event.properties.scheduled_on_paused > 0 %}')
+      expect(body).toContain(
+        "scheduled posts after {{ event.properties.trial_ends_on_en }} are on accounts that will pause, so they won't go out{% endif %}"
+      )
+      expect(body).toContain(` unless you upgrade or choose which ${PLANS.free.accounts} accounts stay active.`)
+      expect(body).toContain('1 scheduled post after')
+    }
+  })
+
+  it('has no em dashes', () => {
+    for (const body of [...bodies(foundingOfferEnding), foundingOfferEnding.subject]) expect(body).not.toContain('—')
+  })
+})
+
+describe('pro-trial-ending email', () => {
+  it('leads with the last call when the founding offer is open, else the plain reminder', () => {
+    expect(proTrialEnding.subject).toContain(
+      `{% if event.properties.founding_offer_active %}Last call: ${OFF}% off your first year ends in {{ event.properties.founding_offer_days_left }} days{% else %}Your Antwork trial ends in`
+    )
+    for (const body of bodies(proTrialEnding)) {
+      expect(body).toContain(`{% if event.properties.founding_offer_active %}`)
+      expect(body).toContain(`Last call: ${OFF}% off your first year ends in`)
+    }
+  })
+
+  it('lists every paid plan at its list price', () => {
+    for (const body of bodies(proTrialEnding)) {
+      for (const plan of PAID_PLANS) {
+        expect(body).toContain(
+          `${PAID_PLAN_NAMES[plan]} ${plan === 'builder' ? 'is ' : ''}$${usd(PLANS[plan].monthlyUsd)} a month ($${usd(PLANS[plan].yearlyUsd)} a year) for ${PLANS[plan].accounts}`
+        )
+      }
+    }
+  })
+
+  it('keeps the plan they tried as the button, and warns about scheduled posts', () => {
+    expect(proTrialEnding.html).toContain('Keep {{ event.properties.trial_plan_name }}')
+    expect(proTrialEnding.html).toContain('{% if event.properties.scheduled_on_paused > 0 %}')
+  })
+})
+
+describe('pro-trial-ended email', () => {
+  it('says the founding offer ended only to those who had it', () => {
+    for (const body of bodies(proTrialEnded)) {
+      expect(body).toContain('{% if event.properties.founding_offer_ended %}')
+      expect(body).toContain('Your founding offer ended with the trial.')
+      expect(body).toContain('Tu oferta fundadora terminó con la prueba.')
+    }
+  })
+})
+
+describe('where the trial emails send from', () => {
+  it.each([
+    [foundingOfferEnding, '01a188ae-44f0-0000-3ad1-1410b8bf7ba5', 'email_founding_offer_ending'],
+    [proTrialEnding, '01a188ae-846d-0000-c921-8d7a3e163c19', 'email_trial_ending'],
+    [proTrialEnded, '01a188ae-a350-0000-26b3-20052cdf8a66', 'email_trial_ended'],
+  ])('%#: writes to its draft workflow step', (email, id, actionId) => {
+    expect(email.target).toEqual({ kind: 'hog_flow_action', id, actionId })
+  })
+})

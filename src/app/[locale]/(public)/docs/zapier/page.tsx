@@ -17,7 +17,8 @@ import {
 } from '@/components/docs/docs-page-layout'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { API_KEY_SCOPES } from '@/lib/api-keys/types'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { PLANS } from '@/lib/billing/entitlements'
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getPlatformSpecs, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs'
@@ -108,7 +109,7 @@ export default async function ZapierDocsPage({ params }: { params: Promise<{ loc
   const stepRow = (name: string, key: string) => ({ name, desc: t(`overview.steps.${key}`) })
 
   const faqItems = [
-    { question: t('faq.free.q'), answer: t('faq.free.a', { count: String(FREE_ACCOUNT_ALLOWANCE) }) },
+    { question: t('faq.free.q'), answer: t('faq.free.a', { ...PLAN_COPY_VARS, count: String(PLANS.free.accounts) }) },
     { question: t('faq.approval.q'), answer: t('faq.approval.a') },
     { question: t('faq.networks.q'), answer: t('faq.networks.a', { list: networkList }) },
     { question: t('faq.several.q'), answer: t('faq.several.a') },

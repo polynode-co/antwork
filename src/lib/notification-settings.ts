@@ -1,5 +1,5 @@
 /**
- * The three email switches on Settings → Notifications, shared by the route
+ * The email switches on Settings → Notifications, shared by the route
  * and the modal. Client-safe: no env, no server imports.
  *
  * Every switch defaults to ON, and none of them is stored by us:
@@ -7,10 +7,12 @@
  * - `marketing` is PostHog's own opt-out list for "all marketing" (no
  *   category), the same list the `{{ unsubscribe_url }}` page writes. Turning
  *   it off here and clicking unsubscribe in an email are one action.
- * - `publish_failed` / `connection_expiring` are PostHog person properties.
- *   The two service workflows exclude `== false`, so an absent property is on.
+ * - `publish_failed` / `connection_expiring` / `approval_decided` are PostHog
+ *   person properties. The service workflows exclude `== false`, so an absent
+ *   property is on. `approval_decided` is the author's "approved" / "changes
+ *   requested" email (`emails/lifecycle/approval-decided.ts`, Agency).
  */
-export const NOTIFICATION_SETTINGS = ['marketing', 'publish_failed', 'connection_expiring'] as const
+export const NOTIFICATION_SETTINGS = ['marketing', 'publish_failed', 'connection_expiring', 'approval_decided'] as const
 
 export type NotificationSetting = (typeof NOTIFICATION_SETTINGS)[number]
 
@@ -20,6 +22,7 @@ export type NotificationPreferences = Record<NotificationSetting, boolean>
 export const NOTIFICATION_PERSON_PROPERTY = {
   publish_failed: 'notify_publish_failed',
   connection_expiring: 'notify_connection_expiring',
+  approval_decided: 'notify_approval_decided',
 } as const satisfies Partial<Record<NotificationSetting, string>>
 
 /** Error codes the route returns. The modal maps them to a note. */
@@ -37,6 +40,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   marketing: true,
   publish_failed: true,
   connection_expiring: true,
+  approval_decided: true,
 }
 
 export function isNotificationSetting(value: unknown): value is NotificationSetting {

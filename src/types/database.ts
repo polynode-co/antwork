@@ -1,6 +1,7 @@
 // Database types for Antwork hierarchy
 import type { CumulativeMetricField } from '@/lib/platforms/common/metrics-fetch';
 import type { ReachBasis } from '@/lib/metrics/metric-model';
+import type { PaidPlan } from '@/lib/billing/entitlements';
 
 export interface PostMetrics {
   likes: number;
@@ -77,13 +78,58 @@ export interface PlatformSuccess {
 
 export interface User {
   /**
-   * Which pricing world this user lives in. Absent means `legacy`.
-   *
-   * Stamped once at signup and never inferred — reading a missing value as
-   * `usage` would silently move a grandfathered user onto a model where
-   * connecting an account costs money.
+   * Which pricing world this user lives in. Read it through
+   * `resolveBillingModel`, never raw: an absent value is resolved from the
+   * document's `createTime`, and a document born after the plans launch is
+   * `plans` whatever it stores.
    */
-  billingModel?: 'legacy' | 'usage';
+  billingModel?: 'legacy' | 'usage' | 'plans';
+  /**
+   * Free / Pro / Business / Scale / Agency plans (`billingModel: 'plans'`), written
+   * server-side only: the no-card trial's end, and the paid subscription the
+   * Stripe webhook mirrors (`proPlan` names which plan). `entitlements.ts`
+   * reads them.
+   */
+  proTrialEndsAt?: Date;
+  /**
+   * When the trial began (the sign-up, a chosen trial, or the migration), so
+   * the trial emails can say how long it was. Server-side only.
+   */
+  proTrialStartedAt?: Date;
+  /**
+   * The paid plan the no-card trial gives (`builder` | `business` | `scale` |
+   * `agency`); absent means Pro (`PLANS.trialPlan`). Changing it never moves
+   * `proTrialEndsAt`, and `proTrialEndsAt` is never deleted, so it records
+   * that the account's one trial has been used. Server-side only.
+   */
+  trialPlan?: 'builder' | 'business' | 'scale' | 'agency';
+  /**
+   * The founding offer for users who were here before the plans: until this
+   * date, a yearly Pro, Business, Scale or Agency checkout takes `PLANS.foundingOffer`'s
+   * coupon (50% off the first year), and so does a monthly payer's switch to
+   * yearly (`changePaidPlan`). Stamped by `scripts/migrate-to-plans.js
+   * --founding-offer`; cleared once a yearly plan is live.
+   */
+  foundingOfferEndsAt?: Date;
+  /** When the founding offer's 7-day reminder went out (`sweepFoundingOffers`); it goes once. */
+  foundingOfferEndingNotifiedAt?: Date;
+  proSubscriptionId?: string;
+  proStatus?: string;
+  proInterval?: 'month' | 'year';
+  proPlan?: PaidPlan;
+  proCancelAtPeriodEnd?: boolean;
+  /** A downgrade waiting for the renewal: the plan and period it moves to (`scheduleDowngrade`). */
+  proScheduledPlan?: PaidPlan;
+  proScheduledInterval?: 'month' | 'year';
+  /** Per billing period, before tax, after discounts (cents). */
+  proAmountCents?: number;
+  proCurrentPeriodEnd?: Date;
+  /**
+   * A paid plan given for free (`compPlan` in `entitlements.ts`): its limits
+   * and features, never billed, no trial and no founding offer. Set by hand or
+   * by `scripts/migrate-to-plans.js --comp=<uid>:<plan>`.
+   */
+  compPlan?: PaidPlan;
   /**
    * Connected accounts included before per-account billing starts.
    *
@@ -122,6 +168,12 @@ export interface Workspace {
   members: string[];
   /** When each invited member joined, keyed by uid. Absent for the owner. */
   memberJoinedAt?: Record<string, Date>;
+  /**
+   * Each invited member's role, keyed by uid (`lib/workspace-access.ts`). The
+   * owner has none: they are always the owner. A missing entry is an editor.
+   * Only enforced when the owner is on Agency.
+   */
+  memberRoles?: Record<string, 'admin' | 'editor'>;
   createdAt: Date;
   updatedAt: Date;
   // Soft-delete fields
@@ -174,7 +226,34 @@ export interface Workspace {
      * ships untagged rather than failing. See `src/lib/social-utm.ts`.
      */
     tagOutboundLinks?: boolean;
+    /**
+     * Hold every send for a person to approve (Agency only; set from the web
+     * app, never MCP or the API, so the agent cannot switch its own gate off).
+     * Inert when the owner's plan has no approvals.
+     */
+    requireApproval?: boolean;
   };
+}
+
+/** What the sender asked for when a send was held: publish now, or at a time (ISO 8601). */
+export type ApprovalIntent = { kind: 'at'; at: string } | { kind: 'now' };
+
+/**
+ * A post's approval (Agency). `approved` lets `commitPost` through, retries
+ * included, until the post's text, media or account change.
+ */
+export interface PostApproval {
+  state: 'pending' | 'approved' | 'changes_requested';
+  requestedAt: Date;
+  /** Who sent it. */
+  requestedBy: string;
+  decidedAt?: Date;
+  /** A member's uid, or `client:<linkId>` from a client link. */
+  decidedBy?: string;
+  decidedVia?: 'app' | 'client_link';
+  /** With `changes_requested`: what to change. */
+  note?: string;
+  intent: ApprovalIntent;
 }
 
 /** Structured mention/tag for platform-specific tagging */
@@ -218,7 +297,14 @@ export interface ScheduledPost {
   platform?: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram';
   /** Optional opaque grouping ID for related drafts (cross-account variants of one idea). */
   campaignId?: string;
-  status: 'draft' | 'scheduled' | 'published' | 'failed';
+  /**
+   * `pending_approval`: a send held until a person approves it (Agency,
+   * `settings.requireApproval`); `approval` says what was asked. Only
+   * `commitPost` writes it, never a caller's `status` (`updatePost` allowlist).
+   */
+  status: 'draft' | 'scheduled' | 'published' | 'failed' | 'pending_approval';
+  /** The approval this post is waiting on or was given (`approval-gate.ts`, `approve-post.ts`). */
+  approval?: PostApproval;
   /**
    * Which surface authored this post. Read by the publish worker, which runs
    * later from a Cloud Task with only the document to go on and otherwise
@@ -365,8 +451,11 @@ export interface SocialAccount {
    *   billable         occupies a paid slot.
    *   released         the user gave it back.
    *   abandoned        the checkout expired; tokens are discarded.
+   *   paused           above the Free/Pro plan's account limit (a trial ended
+   *                    or Pro was cancelled). Keeps its tokens, MUST NOT
+   *                    publish, and comes back when the user upgrades.
    */
-  billingState?: 'pending_payment' | 'billable' | 'released' | 'abandoned';
+  billingState?: 'pending_payment' | 'billable' | 'released' | 'abandoned' | 'paused';
   /** The Checkout session a `pending_payment` account is waiting on. */
   pendingCheckoutSessionId?: string;
   /**

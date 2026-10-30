@@ -5,6 +5,7 @@ import { verifyCloudSchedulerRequest } from '@/lib/cron-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { syncAccountQuantity } from '@/lib/billing/account-subscription';
+import { syncExtraAccounts } from '@/lib/billing/pro-subscription';
 import { abandonedAccountFields } from '@/lib/socials/account-billing';
 import { captureAccountCheckoutAbandoned } from '@/lib/billing-analytics';
 import { log } from '@/lib/log';
@@ -57,6 +58,7 @@ export async function GET(request: NextRequest) {
 
     const repaired = await reconcileQuantities(dryRun);
     const released = await releaseStalePending(dryRun);
+    const plansExtras = await reconcilePlansExtras(dryRun);
 
     // `cron_run_completed` and a `job` label deliberately, NOT a bespoke event
     // name: that is the shape `google_logging_metric.cron_run_count` already
@@ -74,6 +76,7 @@ export async function GET(request: NextRequest) {
       repaired: repaired.repaired.length,
       failed: repaired.failed,
       releasedPending: released,
+      plansExtrasChanged: plansExtras.changed,
     });
 
     return NextResponse.json({
@@ -83,6 +86,7 @@ export async function GET(request: NextRequest) {
       repaired: repaired.repaired,
       failed: repaired.failed,
       releasedPending: released,
+      plansExtrasChanged: plansExtras.changed,
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.billing_reconcile', {
@@ -229,4 +233,27 @@ async function releaseStalePending(dryRun: boolean): Promise<number> {
   }
 
   return released;
+}
+
+/**
+ * Free/Pro plans: set each Pro subscription's extra-account item to the
+ * accounts above 10. A connect past 10 is not billed at connect time (eleven
+ * OAuth callbacks would each need to), so this is where it lands, at most a day
+ * late and prorated from then.
+ */
+async function reconcilePlansExtras(dryRun: boolean): Promise<{ changed: number }> {
+  const snapshot = await adminDb
+    .collection('users')
+    .where('proStatus', 'in', ['active', 'past_due'])
+    .get();
+  if (dryRun) return { changed: 0 };
+  let changed = 0;
+  for (const doc of snapshot.docs) {
+    try {
+      if ((await syncExtraAccounts(doc.id)).changed) changed += 1;
+    } catch (error) {
+      await reportServerError(error, 'billing.reconcile_plans_extras', { distinctId: doc.id });
+    }
+  }
+  return { changed };
 }

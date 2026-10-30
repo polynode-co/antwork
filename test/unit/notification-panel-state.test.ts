@@ -1,6 +1,6 @@
 import { notificationPanelState } from '@/lib/notification-settings'
 
-const ALL_ON = { marketing: true, publish_failed: true, connection_expiring: true }
+const ALL_ON = { marketing: true, publish_failed: true, connection_expiring: true, approval_decided: true }
 
 describe('notificationPanelState', () => {
   it('maps a 200 to ready, with only an explicit false off', () => {
@@ -10,7 +10,7 @@ describe('notificationPanelState', () => {
       })
     ).toEqual({
       status: 'ready',
-      values: { marketing: false, publish_failed: true, connection_expiring: true },
+      values: { marketing: false, publish_failed: true, connection_expiring: true, approval_decided: true },
     })
   })
 

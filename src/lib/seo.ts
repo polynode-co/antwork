@@ -1,6 +1,7 @@
 // SEO configuration and metadata for the application
 
 import { listingProfiles } from "@/lib/distribution/listings"
+import { PLANS } from "@/lib/billing/entitlements"
 import platformRules from "@/lib/platforms/common/platform-rules.json"
 
 /** The networks the home description names after "Instagram, TikTok, YouTube and", from the rules file, so a new platform moves it. */
@@ -391,11 +392,45 @@ export const softwareApplicationStructuredData = (locale: string = 'en') => {
     "applicationCategory": "BusinessApplication",
     "applicationSubCategory": "Social Media Management & Automation",
     "operatingSystem": "Web",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD",
-    },
+    // Both plans, priced from `PLANS` so the markup cannot quote a figure the
+    // pricing page (and Stripe) does not.
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Free",
+        "price": "0",
+        "priceCurrency": "USD",
+        "url": `${siteConfig.url}${localizedPath(locale, '/pricing')}`,
+      },
+      {
+        "@type": "Offer",
+        "name": "Pro",
+        "price": String(PLANS.builder.monthlyUsd),
+        "priceCurrency": "USD",
+        "url": `${siteConfig.url}${localizedPath(locale, '/pricing')}`,
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "price": String(PLANS.builder.monthlyUsd),
+          "priceCurrency": "USD",
+          "billingDuration": "P1M",
+          "unitText": "MONTH",
+        },
+      },
+      {
+        "@type": "Offer",
+        "name": "Business",
+        "price": String(PLANS.business.monthlyUsd),
+        "priceCurrency": "USD",
+        "url": `${siteConfig.url}${localizedPath(locale, '/pricing')}`,
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "price": String(PLANS.business.monthlyUsd),
+          "priceCurrency": "USD",
+          "billingDuration": "P1M",
+          "unitText": "MONTH",
+        },
+      },
+    ],
     "description": localeConfig.description,
     "inLanguage": locale === 'es' ? 'es' : 'en',
   }

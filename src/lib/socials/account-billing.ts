@@ -156,3 +156,25 @@ export function abandonedAccountFields() {
     updatedAt: Timestamp.now(),
   };
 }
+
+/**
+ * Above the Free/Pro plan's account limit: a trial ended or Pro was cancelled.
+ * Keeps the tokens, so upgrading brings the account straight back, and stops
+ * it publishing (the publish route refuses `paused`).
+ */
+export function pausedAccountBillingFields() {
+  return {
+    billingState: 'paused' as const,
+    isActive: false,
+    pausedAt: Timestamp.now(),
+  };
+}
+
+/** A paused account brought back once the plan has room for it. */
+export function unpausedAccountBillingFields() {
+  return {
+    billingState: 'billable' as const,
+    isActive: true,
+    pausedAt: FieldValue.delete(),
+  };
+}

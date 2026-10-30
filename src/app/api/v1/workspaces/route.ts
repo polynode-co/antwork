@@ -9,6 +9,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { createWorkspaceForUser } from '@/lib/workspace-provisioning';
 import { isSignupHeldError } from '@/lib/signup-gate';
 import { validateIdentity } from '@/lib/workspaces/update-workspace';
+import { isWorkspaceLimitError, upgradeUrl } from '@/lib/billing/team-limits';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
@@ -89,6 +90,19 @@ async function handlePost(request: NextRequest) {
         const snap = await getAdminDb().collection('workspaces').doc(created.workspaceId).get();
         return { status: 201, body: serializeWorkspace(created.workspaceId, (snap.data() ?? {}) as Record<string, unknown>) };
       } catch (error) {
+        // error-reporting: log-only — the plan's workspace limit is an expected refusal
+        if (isWorkspaceLimitError(error)) {
+          return {
+            status: 402,
+            body: {
+              error: {
+                type: 'permission_error',
+                code: 'workspace_limit',
+                message: `Your plan includes ${error.limit} workspace${error.limit === 1 ? '' : 's'}. Upgrade to Pro or Business for unlimited workspaces: ${upgradeUrl()}`,
+              },
+            },
+          };
+        }
         // error-reporting: log-only — the signup gate holding an account is
         // an expected outcome, already recorded as `signup_held`.
         if (!isSignupHeldError(error)) throw error;

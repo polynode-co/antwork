@@ -28,7 +28,9 @@ import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
 import { AttentionPanel } from '@/components/posts/tables/attention-panel'
-import { clusterRows } from '@/components/posts/shared/post-groups'
+import { ApprovalBar } from '@/components/posts/tables/approval-bar'
+import { clusterRows, isAwaitingApproval } from '@/components/posts/shared/post-groups'
+import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
 import {
   getPostOverallStatus,
   getPostPlatformAccounts,
@@ -38,9 +40,9 @@ import {
 } from '@/components/posts/shared/table-utils'
 import { META_TEXT } from '@/components/ui/text-styles'
 
-type StatusTab = 'all' | 'draft' | 'scheduled' | 'published' | 'failed'
+type StatusTab = 'all' | 'draft' | 'pending_approval' | 'scheduled' | 'published' | 'failed'
 
-const TABS: StatusTab[] = ['all', 'draft', 'scheduled', 'published', 'failed']
+const TABS: StatusTab[] = ['all', 'draft', 'pending_approval', 'scheduled', 'published', 'failed']
 const ALL_ACCOUNTS = 'all'
 const ANY_AUTHOR = 'any'
 type MadeByFilter = MadeBy | typeof ANY_AUTHOR
@@ -57,6 +59,7 @@ export default function PostsPage() {
   const { socialAccounts } = useSocialAccounts()
   // Before any early return: it is a hook.
   const firstRunStep = useFirstRunStep()
+  const { access } = useWorkspaceAccess()
 
   const [statusTab, setStatusTab] = React.useState<StatusTab>('all')
   const [accountId, setAccountId] = React.useState<string>(ALL_ACCOUNTS)
@@ -132,6 +135,7 @@ export default function PostsPage() {
     () => ({
       all: rows.length,
       draft: rows.filter((r) => r.platformStatus === 'draft').length,
+      pending_approval: rows.filter((r) => r.platformStatus === 'pending_approval').length,
       scheduled: rows.filter((r) => r.platformStatus === 'scheduled').length,
       published: rows.filter((r) => r.platformStatus === 'success').length,
       failed: rows.filter((r) => r.platformStatus === 'failed').length,
@@ -190,6 +194,15 @@ export default function PostsPage() {
   React.useEffect(() => {
     setPage(1)
   }, [statusTab, accountId, madeBy, query, rowsPerPage])
+
+  // The "To approve" tab exists while approvals are on, or while anything is
+  // still held from when they were.
+  const requireApproval = currentWorkspace?.settings?.requireApproval === true
+  const tabs = TABS.filter((tab) => tab !== 'pending_approval' || requireApproval || counts.pending_approval > 0)
+  const pendingPosts = React.useMemo(
+    () => rows.filter((r) => isAwaitingApproval(r.post)).map((r) => r.post),
+    [rows]
+  )
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
@@ -282,7 +295,7 @@ export default function PostsPage() {
               instead. */}
           <div className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex w-max" role="group" aria-label={t('statusTabs')}>
-              {TABS.map((tab, i) => {
+              {tabs.map((tab, i) => {
                 const active = statusTab === tab
                 return (
                   <button
@@ -297,7 +310,7 @@ export default function PostsPage() {
                         'shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold',
                         !active && 'text-ink',
                         i === 0 && 'rounded-l-[4px]',
-                        i === TABS.length - 1 && 'rounded-r-[4px]'
+                        i === tabs.length - 1 && 'rounded-r-[4px]'
                       )
                     )}
                   >
@@ -309,7 +322,9 @@ export default function PostsPage() {
                           ? 'text-paper/70'
                           : tab === 'failed' && counts.failed > 0
                             ? 'text-danger'
-                            : 'text-[#8C857D]'
+                            : tab === 'pending_approval' && counts.pending_approval > 0
+                              ? 'text-flame'
+                              : 'text-[#8C857D]'
                       )}
                     >
                       {counts[tab]}
@@ -367,6 +382,15 @@ export default function PostsPage() {
         ) : (
           <>
           {!isLoading && (
+            <ApprovalBar
+              pending={pendingPosts}
+              workspaceName={currentWorkspace.name}
+              requireApproval={requireApproval}
+              canDecide={!!access?.canDecide}
+              onDecided={refreshPosts}
+            />
+          )}
+          {!isLoading && (
             <AttentionPanel
               rows={failedRows}
               onRowClick={setPreviewPost}
@@ -391,6 +415,7 @@ export default function PostsPage() {
             }
             onDeletePost={setPostToDelete}
             onRefresh={refreshPosts}
+            canDecide={!!access?.canDecide}
             empty={
               failedRows.length > 0 ? null : (
                 <div className="py-14 text-center font-sans text-[13px] text-ink-muted">

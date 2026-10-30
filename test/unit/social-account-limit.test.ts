@@ -330,4 +330,92 @@ describe('checkSocialAccountLimit', () => {
       ).toBeDefined();
     });
   });
+
+  describe('Free / Pro / Business / Scale / Agency plans', () => {
+    it('stops a Free user at 2 accounts, whatever the onboarding state', async () => {
+      userDoc = { billingModel: 'plans' };
+      seed(1);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+      seed(2);
+      const error = await refusal();
+      expect(error).toBeInstanceOf(SocialAccountLimitReachedError);
+      expect(error).not.toBeInstanceOf(AccountPaymentRequiredError);
+      expect(error.limit).toBe(2);
+      expect(error.message).toContain('Upgrade to Pro');
+    });
+
+    it('stops the trial and Pro at 5, pointing at Business', async () => {
+      for (const extra of [
+        { proTrialEndsAt: new Date(Date.now() + 86_400_000) },
+        { proSubscriptionId: 'sub_1', proStatus: 'active', proPlan: 'builder' },
+      ]) {
+        userDoc = { billingModel: 'plans', ...extra };
+        seed(4);
+        await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+        seed(5);
+        const error = await refusal();
+        expect(error.limit).toBe(5);
+        expect(error.message).toContain('Upgrade to Business');
+      }
+    });
+
+    // Business sells no extras since 2026-10-28 (Iker): above 10 it is Scale.
+    it('stops Business at 10, pointing at Scale', async () => {
+      userDoc = {
+        billingModel: 'plans',
+        proSubscriptionId: 'sub_1',
+        proStatus: 'active',
+        proPlan: 'business',
+      };
+      seed(9);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+      seed(10);
+      const error = await refusal();
+      expect(error.limit).toBe(10);
+      expect(error.code).toBe('plan_account_limit');
+      expect(error.message).toContain('Upgrade to Scale');
+    });
+
+    // Scale sells no extras either: above 30 it is Agency.
+    it('stops Scale at 30, pointing at Agency', async () => {
+      userDoc = {
+        billingModel: 'plans',
+        proSubscriptionId: 'sub_1',
+        proStatus: 'active',
+        proPlan: 'scale',
+      };
+      seed(29);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+      seed(30);
+      const error = await refusal();
+      expect(error.limit).toBe(30);
+      expect(error.code).toBe('plan_account_limit');
+      expect(error.message).toContain('Upgrade to Agency');
+      expect(error.message).toContain('up to 100');
+    });
+
+    it('has no wall on Agency: accounts above 100 are billed as extras', async () => {
+      userDoc = {
+        billingModel: 'plans',
+        proSubscriptionId: 'sub_1',
+        proStatus: 'active',
+        proPlan: 'agency',
+      };
+      seed(104);
+      await expect(checkSocialAccountLimit(OWNER)).resolves.toBeUndefined();
+    });
+
+    it('refuses with the upgrade code, so the connections page offers the plans', async () => {
+      userDoc = { billingModel: 'plans' };
+      seed(2);
+      expect((await refusal()).code).toBe('plan_account_limit');
+    });
+
+    it('never opens the per-account checkout', async () => {
+      userDoc = { billingModel: 'plans' };
+      seed(2);
+      await refusal();
+      expect(capturedEvents.map((e) => e.event)).not.toContain('account_paywall_reached');
+    });
+  });
 });

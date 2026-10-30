@@ -5,6 +5,7 @@ import { generatePageMetadata } from '@/lib/seo';
 import { getMessages, createTranslator } from '@/lib/translations';
 import ToolLayout from '@/components/tools/tool-layout';
 import { ToolFooterAction } from '@/components/tools/tool-cta';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import PlatformPages from '@/components/tools/platform-pages';
 import { platformsForTool } from '@/lib/cross-links';
 import ToolBreadcrumb from '@/components/tools/tool-breadcrumb';
@@ -84,7 +85,7 @@ export default async function CharacterCounterPage({
     <ToolLayout
       cta={{
         title: t('cta.bottom.title'),
-        description: t('cta.bottom.description'),
+        description: t('cta.bottom.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
       }}
     >

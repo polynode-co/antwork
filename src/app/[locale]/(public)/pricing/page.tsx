@@ -1,138 +1,93 @@
 'use client';
 
-import React from 'react';
-import Image from 'next/image';
+import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { PriceList, PricingCalculator, usePricingCalculatorLabels } from '@/components/pricing/pricing-calculator';
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
-import { POST_PLATFORMS } from '@/components/landing/ai-native/posts-to-grid';
-import { INSTALL_GRID_CLIENTS } from '@/lib/mcp-install';
-import { Faq as HouseFaq } from '@/components/marketing/page-sections';
+import Image from 'next/image';
+import { PlanGroups } from '@/components/pricing/plan-groups';
+import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-brand';
+import { PlanCompare } from '@/components/pricing/plan-compare';
+import { PricingFaq } from '@/components/pricing/pricing-faq';
+import { BracketLabel, IntervalToggle } from '@/components/pricing/plan-card';
+import type { Interval } from '@/components/pricing/plan-prices';
+import { PLAN_COPY_VARS as PRICING_VARS } from '@/lib/billing/plan-copy-vars';
+import { ProCheckoutStarter } from '@/components/billing/pro-checkout-starter';
 
-const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'] as const;
+/** The Pencil frame's order first (pricing, Agency, accounts, cancel, …), then the rest. */
+const FAQ_KEYS = ['q2', 'q11', 'q3', 'q4', 'q6', 'q7', 'q1', 'q5', 'q9', 'q10', 'q8'] as const;
 
-const GUTTER = 'px-6 md:px-12 lg:px-[120px]';
-const STRIP_EYEBROW =
-  'font-mono text-[10px] font-semibold tracking-[1.3px] uppercase text-[#8C857D]';
+const GUTTER = 'px-4 sm:px-6 md:px-12 lg:px-[80px]';
 
 /**
- * A logo in the strip's muted register.
- *
- * The canvas draws these as flat #8C857D silhouettes, which a CSS mask would
- * reproduce exactly — but only for artwork carrying its own transparency.
- * Several of these assets are app icons whose artwork fills its bounds
- * (claude-logo.svg, threads); those mask to a solid block, the identifying
- * shape being the background rather than the alpha. Desaturating keeps every
- * mark legible and still stops twelve brand palettes competing with the price.
- *
- * `invert` is the existing McpClientMeta flag for white-on-transparent artwork
- * (ChatGPT, Windsurf), honoured here the same way the install panel, the docs
- * grid and how-it-works honour it. Without it Windsurf is white on cream and
- * simply does not appear — grayscale cannot darken something already white.
+ * `/pricing`. The top is the Pencil frame "PRICING — Alt A · Two groups"
+ * (`ikNom`): the hero with one monthly/yearly switch, the four plans "for your
+ * brand", then Agency "for agencies". The compare table is "PRICING — Alt C ·
+ * Table-first" (`qCXBb`); the FAQ is unchanged. The switch drives both the
+ * plans and the table, so it lives here.
  */
-function LogoMark({
-  src,
-  name,
-  size,
-  invert,
-}: {
-  src: string
-  name: string
-  size: number
-  /** White-on-transparent artwork. `brightness-0` flattens it to a dark mark. */
-  invert?: boolean
-}) {
-  return (
-    <Image
-      src={src}
-      alt={name}
-      title={name}
-      width={size}
-      height={size}
-      style={{ width: size, height: size }}
-      className={`shrink-0 object-contain opacity-60 hover:opacity-100 transition-[filter,opacity] ${
-        invert ? 'brightness-0' : 'grayscale hover:grayscale-0'
-      }`}
-    />
-  );
-}
-
 export default function PricingPage() {
   const t = useTranslations('aiNative.pricingPage');
-  const calculatorLabels = usePricingCalculatorLabels();
-  const headlineLines = t('headline').split('\n');
+  const [interval, setBillingInterval] = useState<Interval>('month');
 
   return (
     <div className="bg-paper text-ink min-h-screen">
       {/* The header comes from layout.tsx: it is a server component and this page is not. */}
+      <ProCheckoutStarter />
 
       <main>
-        {/* Header. The headline IS the price — there is no second sentence that
-            has to be read before the number means anything. Left-aligned: it
-            reads as a statement of fact rather than a pitch. */}
-        <section className={`${GUTTER} pt-16 md:pt-[84px] pb-11 flex flex-col items-start gap-5`}>
-          <span className="font-mono text-[11px] font-semibold tracking-[1.4px] uppercase text-[#8C857D]">
-            {t('eyebrow')}
-          </span>
-          <h1 className="font-ibm-plex font-bold text-ink text-[34px] sm:text-[44px] md:text-[54px] leading-[1.075] max-w-[820px]">
-            {headlineLines.map((line, i) => (
-              <React.Fragment key={i}>
-                {line}
-                {i < headlineLines.length - 1 && <br />}
-              </React.Fragment>
-            ))}
+        <section className={`${GUTTER} pt-16 md:pt-[72px] pb-8 flex flex-col items-center text-center gap-4`}>
+          <BracketLabel>{t('eyebrow')}</BracketLabel>
+          <h1 className="font-ibm-plex font-light text-ink text-[34px] sm:text-[44px] md:text-[54px] leading-[1.1] max-w-[1040px] text-balance">
+            {t('headline')}
           </h1>
-          <p className="font-sans text-[15px] md:text-[17px] leading-[26px] text-ink-soft max-w-[620px]">
-            {t('description')}
+          <p className="font-sans text-[15px] md:text-[17px] leading-[26px] text-ink-soft max-w-[560px]">
+            {t('description', PRICING_VARS)}
           </p>
-        </section>
-
-        <section className={`${GUTTER} pb-[22px] flex flex-col gap-10`}>
-          <PricingCalculator labels={calculatorLabels} />
-          <PriceList labels={calculatorLabels} />
-        </section>
-
-        {/* Where an account is driven from and where it posts. On a per-account
-            page this is a pricing question — "is what I need in the price" —
-            which is why it sits under the number and not in the footer. */}
-        <section className={`${GUTTER} pt-1 pb-4 flex flex-col gap-5`}>
-          <div className="w-full h-px bg-rule" />
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-8">
-            <div className="flex flex-col gap-3.5 items-start">
-              <span className={STRIP_EYEBROW}>{t('strip.drivenFrom')}</span>
-              <div className="flex items-center gap-6 flex-wrap">
-                {INSTALL_GRID_CLIENTS.map((client) => (
-                  <LogoMark key={client.id} src={client.logo} name={client.name} size={26} invert={client.invert} />
-                ))}
-              </div>
-            </div>
-            <div className="flex flex-col gap-3.5 items-start md:items-end">
-              <span className={STRIP_EYEBROW}>{t('strip.postedTo')}</span>
-              <div className="flex items-center gap-[22px] flex-wrap">
-                {POST_PLATFORMS.map((platform) => (
-                  <LogoMark key={platform.slug} src={platform.logo} name={platform.name} size={23} />
-                ))}
-              </div>
-            </div>
+          <div className="pt-4">
+            <IntervalToggle
+              value={interval}
+              onChange={setBillingInterval}
+              label={t('plans.intervalLabel')}
+              monthly={t('plans.monthly')}
+              yearly={t('plans.yearly')}
+              save={t('plans.yearlySave', PRICING_VARS)}
+            />
+          </div>
+          {/* Every network, said with logos instead of a sentence. Decorative: the
+              compare table's networks row carries it for screen readers. */}
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-6" aria-hidden>
+            {PLATFORM_ORDER.map((platform) => (
+              <Image
+                key={platform}
+                src={PLATFORM_BRAND[platform].logo}
+                alt=""
+                width={16}
+                height={16}
+                className="h-4 w-4 object-contain opacity-45 grayscale"
+              />
+            ))}
           </div>
         </section>
 
-        <section className={`${GUTTER} pb-20`}>
-          <p className="font-sans text-[13px] text-ink-muted text-center">
-            {t('trust', { free: FREE_ACCOUNT_ALLOWANCE })}
-          </p>
+        {/* Wider than the text sections so each of the four cards keeps a readable width. */}
+        <section className={`${GUTTER} mx-auto max-w-[1600px] pt-8 pb-24`}>
+          <PlanGroups interval={interval} onIntervalChange={setBillingInterval} />
         </section>
 
-        <section className={`${GUTTER} bg-band border-t border-rule py-24 md:py-28`}>
-          <HouseFaq
-            title={t('faqHeadline').split('\n').join(' ')}
+        {/* As wide as the cards above it, so the two read as one block. */}
+        <section className={`${GUTTER} mx-auto max-w-[1600px] pb-24`}>
+          <PlanCompare interval={interval} />
+        </section>
+
+        <section className={`${GUTTER} mx-auto max-w-[1240px] pb-28`}>
+          <PricingFaq
+            eyebrow={t('faqEyebrow')}
+            title={t('faqHeadline')}
             items={FAQ_KEYS.map((key) => ({
               question: t(`faq.${key}.q`),
-              answer: t(`faq.${key}.a`),
+              answer: t(`faq.${key}.a`, PRICING_VARS),
             }))}
           />
         </section>
-
       </main>
 
       {/* The footer, with this page's closing line, comes from layout.tsx:

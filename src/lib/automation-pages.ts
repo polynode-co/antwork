@@ -59,7 +59,7 @@ import {
 import { getPlatformConfig } from '@/components/socials/platform-data'
 import { hasSocialsPage } from '@/components/socials/socials-content'
 import { getPlatformLogo } from '@/lib/platform-utils'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { PLANS } from '@/lib/billing/entitlements'
 import { MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { DAILY_POST_CAPS, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
@@ -3310,7 +3310,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // usual follow-up question.
       title: 'LinkedIn MCP & Connector for Claude, Free to Start | Antwork',
       description:
-        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: Claude drafts, schedules and publishes to your LinkedIn profile or Company Page via LinkedIn's API.`,
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: Claude drafts, schedules and publishes to your LinkedIn profile or Company Page via LinkedIn's API.`,
       h1: ['Post to LinkedIn from', 'Claude', ''],
       subhead:
         'Claude drafts your next LinkedIn post in the chat, shows it to you, and schedules or publishes it to your profile or Company Page once you approve. No copying drafts between tabs.',
@@ -3363,7 +3363,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: 'How do I connect Claude to LinkedIn for free?',
           answer:
             `Both halves have a free tier. The free Claude plan allows one custom connector, which is enough for ` +
-            `Antwork, and Antwork is free for your first ${FREE_ACCOUNT_ALLOWANCE} connected social accounts. Add ` +
+            `Antwork, and Antwork's Free plan covers ${PLANS.free.accounts} connected social accounts. Add ` +
             `Antwork's server URL under Customize, then Connectors, then Add custom connector, sign in, and ask ` +
             `Claude to connect LinkedIn. You approve LinkedIn once on its own consent screen; there is no LinkedIn ` +
             `developer app to register and no API key to pay for.`,
@@ -3425,7 +3425,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'MCP y conector de LinkedIn para Claude, gratis | Antwork',
       description:
-        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: Claude redacta, programa y publica en tu perfil o Página de empresa de LinkedIn con su API oficial.`,
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: Claude redacta, programa y publica en tu perfil o Página de empresa de LinkedIn con su API oficial.`,
       h1: ['Publica en LinkedIn desde', 'Claude', ''],
       subhead:
         'Claude redacta tu próxima publicación de LinkedIn en el chat, te la enseña y la programa o publica en tu perfil o tu Página de empresa cuando la apruebas. Sin copiar borradores entre pestañas.',
@@ -3480,7 +3480,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: '¿Cómo conecto Claude con LinkedIn gratis?',
           answer:
             `Las dos partes tienen un plan gratuito. El plan gratuito de Claude permite un conector personalizado, ` +
-            `que basta para Antwork, y Antwork es gratis para tus primeras ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales ` +
+            `que basta para Antwork, y el plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales ` +
             `conectadas. Añade la URL del servidor de Antwork en Customize, luego Connectors, luego Add custom ` +
             `connector, inicia sesión y pídele a Claude que conecte LinkedIn. Apruebas LinkedIn una vez en su propia ` +
             `pantalla de consentimiento; no hay app de desarrollador de LinkedIn que registrar ni clave de API que pagar.`,
@@ -3699,7 +3699,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // then the public-posting angle and the price.
       title: 'TikTok MCP for Claude: Public Posts, Free to Start | Antwork',
       description:
-        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: Claude writes the caption and posts your video to TikTok, public included, via an audited app.`,
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: Claude writes the caption and posts your video to TikTok, public included, through TikTok\'s Direct Post API.`,
       h1: ['Post to TikTok from', 'Claude', ''],
       subhead:
         'Claude writes the caption and the hook for your video, you choose who can see it, and it goes out now or on schedule from the chat, publicly, through TikTok\'s Direct Post API.',
@@ -3764,7 +3764,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'MCP de TikTok para Claude: en público y gratis | Antwork',
       description:
-        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: Claude escribe el texto y publica tu vídeo en TikTok, también en público, con una app auditada.`,
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: Claude escribe el texto y publica tu vídeo en TikTok, también en público, con la API Direct Post de TikTok.`,
       h1: ['Publica en TikTok desde', 'Claude', ''],
       subhead:
         'Claude escribe el texto y el gancho de tu vídeo, tú eliges quién puede verlo y sale ahora o programado desde el chat, en público, a través de la API Direct Post de TikTok.',
@@ -3840,7 +3840,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // description now opens with the answer.
       title: 'YouTube MCP & Connector for Claude, Upload Free | Antwork',
       description:
-        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: Claude uploads and schedules videos to your YouTube channel. No Google Cloud project, no API key.`,
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: Claude uploads and schedules videos to your YouTube channel. No Google Cloud project, no API key.`,
       h1: ['Post to YouTube from', 'Claude', ''],
       subhead:
         'Claude writes the title and description for your video, you pick public, unlisted or private, and it uploads to your channel now or on schedule once you approve.',
@@ -3907,7 +3907,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'MCP y conector de YouTube para Claude, gratis | Antwork',
       description:
-        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: Claude sube y programa vídeos en tu canal de YouTube. Sin proyecto de Google Cloud ni clave de API.`,
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: Claude sube y programa vídeos en tu canal de YouTube. Sin proyecto de Google Cloud ni clave de API.`,
       h1: ['Publica en YouTube desde', 'Claude', ''],
       subhead:
         'Claude escribe el título y la descripción de tu vídeo, tú eliges si es público, oculto o privado, y se sube a tu canal ahora o programado cuando lo apruebas.',
@@ -4123,7 +4123,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // allowance.
       title: 'Connect ChatGPT to Instagram: Post & Schedule Free | Antwork',
       description:
-        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: ChatGPT drafts, posts and schedules your Instagram photos, carousels and Reels once you approve. No API key.`,
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts, posts and schedules your Instagram photos, carousels and Reels once you approve. No API key.`,
       h1: ['Post to Instagram from', 'ChatGPT', ''],
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
@@ -4167,7 +4167,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Is there a free way to connect ChatGPT to Instagram?',
           answer:
-            `Yes. Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} connected social accounts with no card, and each ` +
+            `Yes. Antwork is free for ${PLANS.free.accounts} connected social accounts with no card, and each ` +
             `Instagram account can publish up to ${DAILY_POST_CAPS.free.instagram} posts a day on the free plan. ` +
             `Connecting it from ChatGPT's app directory costs nothing, and there is no API key or developer account to set up.`,
         },
@@ -4177,7 +4177,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'Conecta ChatGPT con Instagram: publica gratis | Antwork',
       description:
-        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: ChatGPT redacta, publica y programa tus fotos, carruseles y Reels de Instagram cuando lo apruebas.`,
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT redacta, publica y programa tus fotos, carruseles y Reels de Instagram cuando lo apruebas.`,
       h1: ['Publica en Instagram desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
@@ -4221,7 +4221,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Hay una forma gratuita de conectar ChatGPT con Instagram?',
           answer:
-            `Sí. Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales conectadas, sin tarjeta, y cada ` +
+            `Sí. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales conectadas, sin tarjeta, y cada ` +
             `cuenta de Instagram puede publicar hasta ${DAILY_POST_CAPS.free.instagram} publicaciones al día en el ` +
             `plan gratuito. Conectarla desde el directorio de apps de ChatGPT no cuesta nada, y no hay clave de API ` +
             `ni cuenta de desarrollador que configurar.`,
@@ -4238,7 +4238,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // And 2026-10-22: the title is the connect query ("connect chatgpt to x").
       title: 'Connect ChatGPT to X (Twitter): Post & Schedule Free | Antwork',
       description:
-        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: ChatGPT drafts X posts in your voice, fits them to the limit, and posts or schedules them once you approve.`,
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts X posts in your voice, fits them to the limit, and posts or schedules them once you approve.`,
       h1: ['Post to X (Twitter) from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts posts in the voice of your recent ones, fits them to X\'s limit, and schedules or publishes them to your account once you approve, then shows you how they did.',
@@ -4272,7 +4272,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Is there a free way to post to X from ChatGPT?',
           answer:
-            `Yes. Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} connected social accounts with no card, and each X ` +
+            `Yes. Antwork is free for ${PLANS.free.accounts} connected social accounts with no card, and each X ` +
             `account can publish up to ${DAILY_POST_CAPS.free.x} posts a day on the free plan, ` +
             `${DAILY_POST_CAPS.paid.x} on a paid one. Each post can run to ${PLATFORM_TEXT_LIMITS.x} characters ` +
             `as X counts them, and you do not pay for X API access yourself.`,
@@ -4288,7 +4288,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'Conecta ChatGPT con X (Twitter): publica gratis | Antwork',
       description:
-        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: ChatGPT redacta posts de X con tu voz, los ajusta al límite y los publica o programa cuando lo apruebas.`,
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT redacta posts de X con tu voz, los ajusta al límite y los publica o programa cuando lo apruebas.`,
       h1: ['Publica en X (Twitter) desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT redacta posts con la voz de los recientes, los ajusta al límite de X y los programa o publica en tu cuenta cuando los apruebas, y luego te enseña cómo han ido.',
@@ -4322,7 +4322,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Hay una forma gratuita de publicar en X desde ChatGPT?',
           answer:
-            `Sí. Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales conectadas, sin tarjeta, y cada ` +
+            `Sí. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales conectadas, sin tarjeta, y cada ` +
             `cuenta de X puede publicar hasta ${DAILY_POST_CAPS.free.x} posts al día en el plan gratuito, ` +
             `${DAILY_POST_CAPS.paid.x} en uno de pago. Cada post puede llegar a ${PLATFORM_TEXT_LIMITS.x} ` +
             `caracteres tal como los cuenta X, y no pagas tú el acceso a la API de X.`,
@@ -4344,7 +4344,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // pages to chatgpt"), so it gets the Instagram leaf's
       title: 'Connect ChatGPT to Facebook Pages, Post Free | Antwork',
       description:
-        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: ChatGPT drafts, schedules and posts to the Facebook Pages you manage. No Zapier, no API key.`,
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts, schedules and posts to the Facebook Pages you manage. No Zapier, no API key.`,
       h1: ['Post to your Facebook Page from', 'ChatGPT', ''],
       subhead:
         'ChatGPT drafts Page posts in the voice of your recent ones, attaches your images or video, and schedules or publishes them to the Pages you manage once you approve. No workflow to build.',
@@ -4388,7 +4388,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Is it free to post to Facebook from ChatGPT?',
           answer:
-            `Yes, to start. Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} connected social accounts with no card, ` +
+            `Yes, to start. Antwork is free for ${PLANS.free.accounts} connected social accounts with no card, ` +
             `and each Page can publish up to ${DAILY_POST_CAPS.free.facebook} posts a day on the free plan. ` +
             `There is no Zapier or Make subscription to add, because ChatGPT drafts and posts directly.`,
         },
@@ -4398,7 +4398,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'Conecta ChatGPT con tus Páginas de Facebook, gratis | Antwork',
       description:
-        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: ChatGPT redacta, programa y publica en las Páginas de Facebook que gestionas. Sin Zapier ni clave de API.`,
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT redacta, programa y publica en las Páginas de Facebook que gestionas. Sin Zapier ni clave de API.`,
       h1: ['Publica en tu Página de Facebook desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT redacta posts para tu Página con la voz de los recientes, adjunta tus imágenes o tu vídeo y los programa o publica en las Páginas que gestionas cuando los apruebas. Sin flujos que montar.',
@@ -4442,7 +4442,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Es gratis publicar en Facebook desde ChatGPT?',
           answer:
-            `Sí, para empezar. Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales conectadas, sin ` +
+            `Sí, para empezar. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales conectadas, sin ` +
             `tarjeta, y cada Página puede publicar hasta ${DAILY_POST_CAPS.free.facebook} publicaciones al día en ` +
             `el plan gratuito. No hace falta añadir una suscripción de Zapier o Make, porque ChatGPT redacta y publica directamente.`,
         },
@@ -4456,7 +4456,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // tiktok` (30/mo): the title says schedule, the snippet says public and free.
       title: 'Schedule TikTok Posts From ChatGPT, Public & Free | Antwork',
       description:
-        `Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts, no card: ChatGPT writes the caption and posts or schedules your TikTok video, public included, via an audited app.`,
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT writes the caption and posts or schedules your TikTok video, public included, through TikTok\'s Direct Post API.`,
       h1: ['Post to TikTok from', 'ChatGPT', ''],
       subhead:
         'ChatGPT writes the caption and the hook for your video, you choose who can see it, and it goes out now or at the time you name, publicly, through TikTok\'s Direct Post API.',
@@ -4530,7 +4530,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'Programa TikToks desde ChatGPT, en público y gratis | Antwork',
       description:
-        `Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas, sin tarjeta: ChatGPT escribe el texto y publica o programa tu vídeo de TikTok, también en público, con una app auditada.`,
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT escribe el texto y publica o programa tu vídeo de TikTok, también en público, con la API Direct Post de TikTok.`,
       h1: ['Publica en TikTok desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT escribe el texto y el gancho de tu vídeo, tú eliges quién puede verlo, y sale ahora o a la hora que digas, en público, a través de la API Direct Post de TikTok.',
@@ -4617,7 +4617,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     en: {
       title: 'Post to LinkedIn From Claude Code: MCP Setup, No API Key | Antwork',
       description:
-        `Yes, Claude Code can post to LinkedIn. Add Antwork with one command, approve LinkedIn once, and Claude Code drafts, schedules and publishes to your profile or Company Page. Free for ${FREE_ACCOUNT_ALLOWANCE} accounts.`,
+        `Yes, Claude Code can post to LinkedIn. Add Antwork with one command, approve LinkedIn once, and Claude Code drafts, schedules and publishes to your profile or Company Page. Free for ${PLANS.free.accounts} accounts.`,
       h1: ['Post to LinkedIn from', 'Claude Code', ''],
       subhead:
         'Claude Code turns what you shipped (the README, the commits, the release notes) into a LinkedIn post in the voice of your recent ones, shows it to you in the terminal, and schedules or publishes it once you approve.',
@@ -4655,7 +4655,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'What do I need to run Claude Code with Antwork?',
           answer:
-            `Claude Code itself, on a Claude Pro, Max or Team plan or with an Anthropic API key. Antwork is free for ${FREE_ACCOUNT_ALLOWANCE} social accounts with no card, so a LinkedIn profile and one more account cost nothing.`,
+            `Claude Code itself, on a Claude Pro, Max or Team plan or with an Anthropic API key. Antwork is free for ${PLANS.free.accounts} social accounts with no card, so a LinkedIn profile and one more account cost nothing.`,
         },
       ],
       updated: '2026-10-23',
@@ -4663,7 +4663,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'Publica en LinkedIn desde Claude Code: configuración MCP sin clave de API | Antwork',
       description:
-        `Sí, Claude Code puede publicar en LinkedIn. Añade Antwork con un comando, aprueba LinkedIn una vez y Claude Code redacta, programa y publica en tu perfil o tu página de empresa. Gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas.`,
+        `Sí, Claude Code puede publicar en LinkedIn. Añade Antwork con un comando, aprueba LinkedIn una vez y Claude Code redacta, programa y publica en tu perfil o tu página de empresa. Gratis para ${PLANS.free.accounts} cuentas.`,
       h1: ['Publica en LinkedIn desde', 'Claude Code', ''],
       subhead:
         'Claude Code convierte lo que lanzaste (el README, los commits, las notas de versión) en una publicación de LinkedIn con la voz de tus publicaciones recientes, te la muestra en la terminal y la programa o publica cuando la apruebas.',
@@ -4701,7 +4701,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Qué necesito para usar Claude Code con Antwork?',
           answer:
-            `Claude Code, con un plan Claude Pro, Max o Team o con una clave de API de Anthropic. Antwork es gratis para ${FREE_ACCOUNT_ALLOWANCE} cuentas sociales sin tarjeta, así que un perfil de LinkedIn y otra cuenta no cuestan nada.`,
+            `Claude Code, con un plan Claude Pro, Max o Team o con una clave de API de Anthropic. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales sin tarjeta, así que un perfil de LinkedIn y otra cuenta no cuestan nada.`,
         },
       ],
       updated: '2026-10-23',

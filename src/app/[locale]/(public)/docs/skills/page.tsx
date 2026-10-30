@@ -19,6 +19,7 @@ import {
 } from '@/components/docs/docs-page-layout'
 import { ANTWORK_CLAUDE_AI_SKILL_URL } from '@/lib/mcp-setup-prompt'
 import { FaqAccordion } from '@/components/marketing/faq-section'
+import { PLANS } from '@/lib/billing/entitlements'
 
 /**
  * The open-source agent skills, inside the docs section.
@@ -280,7 +281,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           question: 'Do I need a paid Antwork account?',
           answer:
-            'No. Your first two connected accounts are free forever, with unlimited workspaces and no monthly post cap, and there is no plan gate on MCP access. Beyond two accounts it is $5 per account per month — the limits change, not the capability.',
+            `No. MCP access and the skills work on every plan, including Free, which covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month in one workspace. The exception is analytics: antwork-analytics and antwork-audit read metrics through the analytics tools, which come with Pro ($${PLANS.builder.monthlyUsd} a month, ${PLANS.builder.accounts} accounts) and Business ($${PLANS.business.monthlyUsd} a month, ${PLANS.business.accounts} accounts). Both have unlimited posts.`,
         },
         {
           question: 'Which assistants can use this?',
@@ -390,7 +391,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           question: '¿Necesito una cuenta de pago de Antwork?',
           answer:
-            'No. Tus dos primeras cuentas conectadas son gratis para siempre, con espacios ilimitados y sin tope mensual de publicaciones, y el acceso por MCP no está limitado por plan. A partir de dos cuentas son 5 $ por cuenta al mes: cambian los límites, no las capacidades.',
+            `No. El acceso por MCP y las skills funcionan en todos los planes, también en Gratis, que incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes con espacios ilimitados. La excepción son las analíticas: antwork-analytics y antwork-audit leen las métricas con las herramientas de analíticas, que vienen con Pro (${PLANS.builder.monthlyUsd} $ al mes, ${PLANS.builder.accounts} cuentas) y Business (${PLANS.business.monthlyUsd} $ al mes, ${PLANS.business.accounts} cuentas). Los dos tienen publicaciones ilimitadas.`,
         },
         {
           question: '¿Qué asistentes pueden usarlo?',

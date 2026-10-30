@@ -1204,7 +1204,7 @@
       "post": {
         "operationId": "createMedia",
         "summary": "Add a file to the media library: from a public link, or a one-time address to upload one.",
-        "description": "`upload: {filename, mimeType, size}` answers a one-time `uploadUrl` (10 minutes to start, one use) on the endpoint MCP `add_media(upload=…)` uses: one PUT of the bytes stores, registers and attaches the file. Otherwise the server fetches `url` (public http(s) hosts on the default port only; every redirect re-checked), reads the type from the bytes and stores it. PNG, JPEG, GIF, WebP, AVIF up to 10 MB; MP4, MOV, WebM and PDF up to 100 MB. `attachToPostIds` appends it to those posts. Each failure carries the code MCP `add_media(url=…)` gives it. At most 20 links per key per 10 minutes.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/upload-media",
+        "description": "`upload: {filename, mimeType, size}` answers a one-time `uploadUrl` (10 minutes to start, one use) on the endpoint MCP `add_media(upload=…)` uses: one PUT of the bytes stores, registers and attaches the file. Otherwise the server fetches `url` (public http(s) hosts on the default port only; every redirect re-checked), reads the type from the bytes and stores it. PNG, JPEG, GIF, WebP, AVIF up to 10 MB; MP4, MOV, WebM and PDF up to 100 MB. `attachToPostIds` appends it to those posts. Each failure carries the code MCP `add_media(url=…)` gives it. At most 20 links per key per 10 minutes. A file that would take the workspace owner's media storage (across all their workspaces) past their plan's limit is refused before it is stored, `storage_limit_reached`; nothing already stored is touched.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/upload-media",
         "x-antwork-scope": "media",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/upload-media"
@@ -1278,6 +1278,19 @@
               "api_key_malformed",
               "api_key_unknown",
               "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Refused. Codes: `storage_limit_reached`.",
+            "x-error-codes": [
+              "storage_limit_reached"
             ],
             "content": {
               "application/json": {
@@ -1589,7 +1602,8 @@
                 "draft",
                 "scheduled",
                 "published",
-                "failed"
+                "failed",
+                "pending_approval"
               ]
             }
           },
@@ -2462,6 +2476,19 @@
               }
             }
           },
+          "402": {
+            "description": "Refused. Codes: `comments_requires_upgrade`.",
+            "x-error-codes": [
+              "comments_requires_upgrade"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
             "x-error-codes": [
@@ -2617,6 +2644,19 @@
               "api_key_malformed",
               "api_key_unknown",
               "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Refused. Codes: `comments_requires_upgrade`.",
+            "x-error-codes": [
+              "comments_requires_upgrade"
             ],
             "content": {
               "application/json": {
@@ -2874,7 +2914,7 @@
       "post": {
         "operationId": "publishPost",
         "summary": "Send a stored post now; a failed post is retried.",
-        "description": "Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. A failed post is requeued instead (`retried: true`). The checks and refusals are those of POST /posts. A TikTok post takes the user's choices for it in `tiktokSettings`; without them it is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists what to ask.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
+        "description": "Commits the post with a delivery time of now and queues it. Answers 202 at once; poll GET /posts/{postId} for the outcome. In a workspace that requires approval the post is held as `status: \"pending_approval\"` instead, and goes out once a person approves it in the Antwork app. A failed post is requeued instead (`retried: true`). The checks and refusals are those of POST /posts. A TikTok post takes the user's choices for it in `tiktokSettings`; without them it is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists what to ask.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
         "x-antwork-scope": "publish",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/send-post"
@@ -3056,7 +3096,7 @@
       "post": {
         "operationId": "schedulePost",
         "summary": "Schedule a stored post, or move a scheduled one.",
-        "description": "The same checks as a publish, then the post is committed for `scheduledFor`. Answers 202; poll GET /posts/{postId}.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
+        "description": "The same checks as a publish, then the post is committed for `scheduledFor`. Answers 202; poll GET /posts/{postId}. In a workspace that requires approval the post is held as `status: \"pending_approval\"` until a person approves it in the Antwork app.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
         "x-antwork-scope": "publish",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/send-post"
@@ -3600,6 +3640,19 @@
               }
             }
           },
+          "402": {
+            "description": "Refused. Codes: `workspace_limit`.",
+            "x-error-codes": [
+              "workspace_limit"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The key cannot do this. Codes: `account_under_review`, `insufficient_scope`, `subscription_inactive`.",
             "x-error-codes": [
@@ -3787,8 +3840,9 @@
             }
           },
           "403": {
-            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "description": "The key cannot do this. Codes: `role_forbidden`, `insufficient_scope`, `subscription_inactive`.",
             "x-error-codes": [
+              "role_forbidden",
               "insufficient_scope",
               "subscription_inactive"
             ],
@@ -5293,8 +5347,10 @@
               "draft",
               "scheduled",
               "published",
-              "failed"
-            ]
+              "failed",
+              "pending_approval"
+            ],
+            "description": "`pending_approval`: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app."
           },
           "text": {
             "type": "string"
@@ -5348,6 +5404,17 @@
               }
             }
           },
+          "approval": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PostApproval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless the workspace requires approval and the post was sent for it."
+          },
           "createdAt": {
             "type": [
               "string",
@@ -5361,6 +5428,42 @@
               "null"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "PostApproval": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "changes_requested"
+            ],
+            "description": "`changes_requested`: the reviewer sent it back as a draft; change it as `note` asks and send it again."
+          },
+          "note": {
+            "type": "string",
+            "description": "With `changes_requested`: what the reviewer asked to change."
+          },
+          "decidedBy": {
+            "type": "string",
+            "description": "The client link's name for a decision made through it, `admin` for one in the Antwork app."
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "requestedFor": {
+            "type": "string",
+            "description": "`pending` only: the time the held send asked for (ISO 8601), or `now`."
           }
         }
       },
@@ -5673,6 +5776,10 @@
           "retried": {
             "type": "boolean",
             "description": "Campaign publish only: a failed post was requeued (its retry)."
+          },
+          "pendingApproval": {
+            "type": "boolean",
+            "description": "Accepted for approval, not for publishing: the workspace requires approval, so the post is `pending_approval` and goes out once a person approves it in the Antwork app."
           },
           "tiktokChoices": {
             "$ref": "#/components/schemas/TikTokChoices"

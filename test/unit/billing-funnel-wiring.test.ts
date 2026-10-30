@@ -85,14 +85,17 @@ describe('every checkout goes through one instrumented choke point', () => {
 
   it('is the only place a per-account checkout session is created', () => {
     // If a second creation site ever appears, the choke point stops being one
-    // and every assertion above becomes partial.
+    // and every assertion above becomes partial. `pro-subscription.ts` opens
+    // the Free/Pro plans' Pro checkout, a different product with its own
+    // funnel event (`pro_checkout_started`), never a per-account one.
     const files = fs
       .readdirSync(path.join(process.cwd(), 'src/lib/billing'))
       .filter((f) => f.endsWith('.ts'))
     const creators = files.filter((f) =>
       read(`src/lib/billing/${f}`).includes('checkout.sessions.create')
     )
-    expect(creators).toEqual(['account-subscription.ts'])
+    expect(creators).toEqual(['account-subscription.ts', 'pro-subscription.ts'])
+    expect(read('src/lib/billing/pro-subscription.ts')).not.toContain('getAccountPriceId')
   })
 })
 
@@ -267,7 +270,7 @@ describe('churn is captured for the per-account model', () => {
   it('disconnect emits, after the write and the sync', () => {
     // Ordering again: the seat count has to be the one after the release, or
     // the event describes the world as it was a moment before the churn.
-    const sync = DISCONNECT.indexOf('await syncAccountQuantity(userId)')
+    const sync = DISCONNECT.indexOf('await syncAccountQuantity(billingOwnerId)')
     const emit = DISCONNECT.indexOf('captureSocialAccountDisconnected({')
     expect(sync).toBeGreaterThan(-1)
     expect(emit).toBeGreaterThan(sync)
@@ -323,8 +326,12 @@ describe('tier is written outside the billing paths', () => {
     expect(CONNECT).toContain('countBillableForPerson')
     // Against the user's own allowance, not the module default: a comped
     // account is never a payer, and this property is what every paid/free
-    // funnel splits on.
-    expect(CONNECT).toContain('is_paying: isPayingForAccounts(billableAccounts, allowance)')
+    // funnel splits on. `billingPersonProperties` answers it for every model
+    // (per-account against the allowance, Free/Pro plans from Pro).
+    expect(CONNECT).toContain('billingPersonProperties(ctx.userId, billableAccounts, allowance)')
+    expect(read('src/lib/billing/person-billing.ts')).toContain(
+      'is_paying: isPayingForAccounts(billableAccounts, allowance)'
+    )
   })
 
   it('a failed count costs one property, never the event', () => {

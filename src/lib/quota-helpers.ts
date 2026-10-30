@@ -12,9 +12,18 @@ import {
   resolveEntitledPlan,
   SELF_SERVE_ACCOUNT_CEILING,
 } from './plan-limits';
-import { getBillingModel, isUsageBilled } from './billing/billing-model';
+import { getBillingModel, isUsageBilled, resolveBillingModel } from './billing/billing-model';
+import {
+  PLANS,
+  billsExtraAccounts,
+  resolvePlanEntitlements,
+  type PlanEntitlements,
+} from './billing/entitlements';
+import { stampPlansTrial } from './billing/plans-trial';
+import { ownerTeamLimits } from './billing/team-limits';
 import { getAccountAllowance } from './billing/account-allowance-server';
 import { isBillableAccount } from './socials/account-billing';
+import { isPausedAccount } from './socials/billable-account';
 import { resolveBillingCycle, type BillingCycle } from './billing-cycle';
 import { captureServer } from './server-analytics';
 import { captureAccountPaywallReached } from './billing-analytics';
@@ -45,7 +54,11 @@ export type QuotaSurface =
   // twins), and the publish of a failed post, which is its retry.
   | 'api_publish'
   | 'api_schedule'
-  | 'api_retry';
+  | 'api_retry'
+  // An approval replaying a held send (`approve-post.ts`): from the app, or
+  // from a client link.
+  | 'approval_app'
+  | 'approval_client_link';
 
 export interface QuotaSnapshot {
   plan: PlanType;
@@ -96,19 +109,41 @@ export async function getEffectivePlan(userId: string): Promise<PlanType> {
   //
   // Its limits are all null except `socialAccounts`, which is the free
   // allowance. Crossing that opens a checkout instead of refusing.
-  if (isUsageBilled(await getBillingModel(userId))) {
+  const model = await getBillingModel(userId);
+  if (isUsageBilled(model)) {
     return 'usage';
   }
-  return planFromUser(await readUser(userId));
+  const { data: user, createdAtMs } = await readUserDoc(userId);
+  if (model === 'plans') return planTypeOf(resolvePlanEntitlements(user, Date.now(), createdAtMs));
+  return planFromUser(user);
+}
+
+/**
+ * The plans tier as the `PlanType` analytics and messages already speak.
+ * Every paid tier, the trial and the comp read as `pro`: unlimited posts.
+ */
+function planTypeOf(entitlements: PlanEntitlements): PlanType {
+  return entitlements.tier === 'free' ? 'free' : 'pro';
 }
 
 async function readUser(
   userId: string,
   readWithin?: FirebaseFirestore.Transaction
 ): Promise<FirebaseFirestore.DocumentData | undefined> {
+  return (await readUserDoc(userId, readWithin)).data;
+}
+
+/** The user document and its server-set `createTime`, which the billing model needs. */
+async function readUserDoc(
+  userId: string,
+  readWithin?: FirebaseFirestore.Transaction
+): Promise<{ data: FirebaseFirestore.DocumentData | undefined; createdAtMs: number | null }> {
   const ref = getAdminDb().collection('users').doc(userId);
   const doc = readWithin ? await readWithin.get(ref) : await ref.get();
-  return doc.data();
+  return {
+    data: doc.data(),
+    createdAtMs: doc.createTime ? doc.createTime.toMillis() : null,
+  };
 }
 
 function planFromUser(userData: FirebaseFirestore.DocumentData | undefined): PlanType {
@@ -196,10 +231,23 @@ export async function getPostQuotaSnapshot(
   // One read of the user document serves both the plan and the cycle. Inside a
   // transaction it also has to be a transaction read, or the count is checked
   // against an entitlement nobody locked.
-  const userData = await readUser(userId, options.readWithin);
-  const plan = planFromUser(userData);
-  const limit = getPlanLimits(plan).postsPerCycle;
-  const cycle = cycleFromUser(userData, options.now ?? new Date());
+  const now = options.now ?? new Date();
+  const { data: userData, createdAtMs } = await readUserDoc(userId, options.readWithin);
+  // Free/Pro plans meter posts per calendar month; every other model keeps the
+  // plan table, where posts are uncapped.
+  const onPlans = resolveBillingModel(userData?.billingModel, createdAtMs) === 'plans';
+  const plansEntitlements = onPlans
+    ? resolvePlanEntitlements(userData, now.getTime(), createdAtMs)
+    : null;
+  // Not inside a transaction: a write there would join the caller's commit.
+  if (onPlans && !options.readWithin) {
+    await stampPlansTrial(getAdminDb().collection('users').doc(userId), userData, createdAtMs);
+  }
+  const plan = plansEntitlements ? planTypeOf(plansEntitlements) : planFromUser(userData);
+  const limit = plansEntitlements
+    ? plansEntitlements.postsPerMonth
+    : getPlanLimits(plan).postsPerCycle;
+  const cycle = cycleFromUser(userData, now);
 
   if (limit === null) {
     return { plan, used: 0, limit: null, remaining: null, cycle };
@@ -265,16 +313,20 @@ export async function recordQuotaOutcome(input: {
 /**
  * Active workspaces this user owns, and what their plan allows.
  *
- * No plan caps workspaces any more, so `limit` is null for every plan today and
- * this returns without touching Firestore. Kept because the internal quota
- * endpoint reports it alongside the meters that do bind (accounts, posts).
+ * The limit is the one `createWorkspaceForUser` enforces: `ownerTeamLimits`,
+ * which caps Free under the plans model at one. Reading the legacy
+ * `PLAN_LIMITS` instead told MCP `list_workspaces` and `/api/v1/usage` that
+ * Free had unlimited workspaces, then the create refused the second one.
+ * Every other model and tier is uncapped, so `limit` is null for them and
+ * this returns without counting.
  */
 export async function getWorkspaceQuota(
   userId: string
 ): Promise<{ plan: PlanType; used: number; limit: number | null; remaining: number | null }> {
   const adminDb = getAdminDb();
-  const plan = planFromUser(await readUser(userId));
-  const limit = getPlanLimits(plan).workspaces;
+  const [user, team] = await Promise.all([readUser(userId), ownerTeamLimits(userId)]);
+  const plan = planFromUser(user);
+  const limit = team.workspaceLimit ?? getPlanLimits(plan).workspaces;
 
   if (limit === null) {
     return { plan, used: 0, limit: null, remaining: null };
@@ -291,6 +343,28 @@ export async function getWorkspaceQuota(
 
   const used = snapshot.size;
   return { plan, used, limit, remaining: Math.max(0, limit - used) };
+}
+
+/**
+ * The workspaces a user owns and the teammates in them, for the usage table
+ * on `/billing`. A teammate is anyone other than the owner in a workspace's
+ * `members`, counted once across workspaces. One read per owned workspace.
+ */
+export async function countOwnedTeam(
+  userId: string
+): Promise<{ workspaces: number; teammates: number; workspaceIds: string[] }> {
+  const snapshot = await getAdminDb()
+    .collection('workspaces')
+    .where('ownerId', '==', userId)
+    .where('isActive', '==', true)
+    .get();
+  const teammates = new Set<string>();
+  for (const doc of snapshot.docs) {
+    const members = doc.get('members');
+    if (!Array.isArray(members)) continue;
+    for (const uid of members) if (typeof uid === 'string' && uid !== userId) teammates.add(uid);
+  }
+  return { workspaces: snapshot.size, teammates: teammates.size, workspaceIds: snapshot.docs.map((doc) => doc.id) };
 }
 
 /**
@@ -364,6 +438,15 @@ export class SocialAccountLimitReachedError extends Error {
  * Once the backfill has been applied everywhere, leg B is dead weight and
  * should be deleted along with this paragraph.
  */
+/** Accounts paused above a Free/Pro plan's limit. */
+export async function countPausedAccounts(userId: string): Promise<number> {
+  const snapshot = await getAdminDb()
+    .collection('social_accounts')
+    .where('ownerId', '==', userId)
+    .get();
+  return snapshot.docs.filter((doc) => isPausedAccount(doc.data())).length;
+}
+
 export async function countBillableAccounts(userId: string): Promise<number> {
   const adminDb = getAdminDb();
 
@@ -482,6 +565,20 @@ export class AccountPaymentRequiredError extends Error {
  * as a connection failure, which this is not. The distinct `code` is what makes
  * the user's message "talk to us" instead of "upgrade".
  */
+/**
+ * Over a plan's account limit: Free's 2, or the trial's or Pro's 3. A
+ * refusal whose answer is "upgrade", so it gets its own `?error=` code and the
+ * connections page opens the upgrade dialog instead of a dead end.
+ */
+export class PlanAccountLimitError extends SocialAccountLimitReachedError {
+  readonly code = 'plan_account_limit';
+
+  constructor(used: number, limit: number, message: string) {
+    super(used, limit, message);
+    this.name = 'PlanAccountLimitError';
+  }
+}
+
 export class AccountCeilingReachedError extends SocialAccountLimitReachedError {
   readonly code = 'social_account_ceiling_reached';
 
@@ -611,6 +708,42 @@ export async function checkSocialAccountLimit(
       limit: SELF_SERVE_ACCOUNT_CEILING,
     });
     throw new AccountCeilingReachedError(currentCount, SELF_SERVE_ACCOUNT_CEILING);
+  }
+
+  // Plans: Free, the trial, Pro, Business and Scale stop at their limit, with an
+  // upgrade refusal; Agency has no wall.
+  if ((await getBillingModel(userId)) === 'plans') {
+    const { data: planUser, createdAtMs } = await readUserDoc(userId);
+    const entitlements = resolvePlanEntitlements(planUser, Date.now(), createdAtMs);
+    await stampPlansTrial(getAdminDb().collection('users').doc(userId), planUser, createdAtMs);
+    const planLimit = entitlements.accountLimit;
+    // Agency has no wall: accounts above its included ones are billed as
+    // extras (`syncExtraAccounts`, on disconnect and in the
+    // nightly reconcile).
+    if (billsExtraAccounts(entitlements.tier)) return;
+    if (planLimit === null || currentCount + adding <= planLimit) return;
+    const tierPlan = planTypeOf(entitlements);
+    await recordQuotaOutcome({
+      userId,
+      quota: 'social_accounts',
+      plan: tierPlan,
+      used: currentCount,
+      limit: planLimit,
+    });
+    // A trial reads as the plan it gives ("Your Business trial includes 10").
+    const limitedPlan = entitlements.tier === 'trial' ? entitlements.trialPlan : entitlements.tier;
+    const what = entitlements.tier === 'trial' ? 'trial' : 'plan';
+    const message =
+      limitedPlan === 'free'
+        ? `Your Free plan includes ${planLimit} social accounts. Upgrade to Pro for ${PLANS.builder.accounts}, or Business for ${PLANS.business.accounts}.`
+        : limitedPlan === 'business'
+          ? `Your Business ${what} includes ${planLimit} social accounts. Upgrade to Scale to connect up to ${PLANS.scale.accounts}.`
+          : limitedPlan === 'scale'
+            ? `Your Scale ${what} includes ${planLimit} social accounts. Upgrade to Agency to connect up to ${PLANS.agency.accounts}.`
+            : limitedPlan === 'agency'
+              ? `Your Agency ${what} includes ${planLimit} social accounts. Adding more needs a paid Agency plan, which bills each extra account.`
+              : `Your Pro ${what} includes ${planLimit} social accounts. Upgrade to Business to connect up to ${PLANS.business.accounts}.`;
+    throw new PlanAccountLimitError(currentCount, planLimit, message);
   }
 
   // `getEffectivePlan` routes through `resolveEntitledPlan`, which fails CLOSED

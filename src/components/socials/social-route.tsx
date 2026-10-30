@@ -4,8 +4,7 @@ import { generatePageMetadata, faqStructuredData, breadcrumbStructuredData, site
 import { StructuredData } from '@/components/seo/structured-data'
 import { getPlatformFacts, standaloneSourcesForPlatform, type AutomationClientLink } from '@/lib/automation-pages'
 import type { ToolLink } from '@/lib/cross-links'
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
-import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data'
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { DAILY_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 import { CAPTION_LIMITS, PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
@@ -23,7 +22,7 @@ import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
  * The numbers come from where they are enforced, never from the copy:
  * character and media limits from platform-rules.json (via getPlatformFacts),
  * including the per-type ones the LinkedIn formats band quotes,
- * the free allowance and price from billing, the window from the scheduler,
+ * the Free/Pro figures from `PLAN_COPY_VARS`, the window from the scheduler,
  * the per-account daily caps ({capFree}, {capPaid}) from the publish guard.
  * {caption} is Telegram's caption limit (the text limit elsewhere) and
  * {urlLength} what one link costs where a link has a flat cost (X, Mastodon).
@@ -47,8 +46,7 @@ function socialVars(slug: SocialSlug, locale: string) {
       videoCeiling: media('video')?.ceiling ?? '',
       urlLength: urlLength ?? '',
       pdfSize: media('document')?.maxSize ?? '',
-      free: FREE_ACCOUNT_ALLOWANCE,
-      price: ACCOUNT_PRICE_USD,
+      ...PLAN_COPY_VARS,
       days: MAX_SCHEDULE_DAYS,
       capFree: DAILY_POST_CAPS.free[slug],
       capPaid: DAILY_POST_CAPS.paid[slug],
@@ -143,8 +141,7 @@ export function SocialRoutePage({
  */
 function hubVars() {
   return {
-    free: FREE_ACCOUNT_ALLOWANCE,
-    price: ACCOUNT_PRICE_USD,
+    ...PLAN_COPY_VARS,
     days: MAX_SCHEDULE_DAYS,
     networks: Object.keys(PLATFORM_TEXT_LIMITS).length,
   }

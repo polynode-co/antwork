@@ -1,5 +1,5 @@
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
-import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
+import { PLANS } from '@/lib/billing/entitlements';
+import { usd } from '@/lib/billing/plan-copy-vars';
 import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations';
 import { getPlatformSpecs, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs';
 import { isPublicApiPlatform } from '@/lib/platforms/common/platform-options';
@@ -86,6 +86,10 @@ function platformTable(locale: Locale): string {
   return [line(c.headers), line(c.headers.map(() => ':---')), ...rows.map(line)].join('\n');
 }
 
+function money(amount: number, locale: Locale): string {
+  return locale === 'es' ? `${usd(amount)} $` : `$${usd(amount)}`;
+}
+
 export function developersApiTokens(locale: Locale): Record<string, string> {
   const nf = locale === 'es' ? 'es-ES' : 'en-US';
   const rest = PLATFORMS.filter((p) => isPublicApiPlatform(p)).map(nameOf);
@@ -93,9 +97,24 @@ export function developersApiTokens(locale: Locale): Record<string, string> {
     platformCount: String(PLATFORMS.length),
     platformList: list(PLATFORMS.map(nameOf), locale),
     restPlatforms: list(rest, locale),
-    freeAccounts: String(FREE_ACCOUNT_ALLOWANCE),
-    // Spanish copy across the site writes the symbol after the number: "5 $".
-    accountPrice: locale === 'es' ? `${ACCOUNT_PRICE_USD} $` : `$${ACCOUNT_PRICE_USD}`,
+    // The plans, from `PLANS` (the pricing page and billing read the same).
+    freeAccounts: String(PLANS.free.accounts),
+    freePosts: String(PLANS.free.postsPerMonth),
+    // Spanish copy across the site writes the symbol after the number: "19 $".
+    proPrice: money(PLANS.builder.monthlyUsd, locale),
+    proAccounts: String(PLANS.builder.accounts),
+    businessPrice: money(PLANS.business.monthlyUsd, locale),
+    businessAccounts: String(PLANS.business.accounts),
+    proYearlyPrice: money(PLANS.builder.yearlyUsd, locale),
+    businessYearlyPrice: money(PLANS.business.yearlyUsd, locale),
+    scalePrice: money(PLANS.scale.monthlyUsd, locale),
+    scaleYearlyPrice: money(PLANS.scale.yearlyUsd, locale),
+    scaleAccounts: String(PLANS.scale.accounts),
+    agencyPrice: money(PLANS.agency.monthlyUsd, locale),
+    agencyYearlyPrice: money(PLANS.agency.yearlyUsd, locale),
+    agencyAccounts: String(PLANS.agency.accounts),
+    agencyExtra: money(PLANS.agency.extraAccountMonthlyUsd, locale),
+    trialDays: String(PLANS.trialDays),
     maxTargets: String(MAX_TARGETS_PER_REQUEST),
     maxPageSize: String(MAX_PAGE_SIZE),
     dailyCalls: DAILY_CALL_LIMIT.toLocaleString(nf),

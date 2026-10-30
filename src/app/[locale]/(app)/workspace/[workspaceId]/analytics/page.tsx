@@ -8,6 +8,8 @@ import { AppEmptyState } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
 import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { billingHref, recommendedPlan } from '@/lib/billing/billing-link'
+import { useSubscription } from '@/hooks/use-subscription'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
@@ -111,6 +113,11 @@ export default function AnalyticsPage() {
   const [range, setRange] = React.useState<DateRange>(() => rangeForDays(30))
   const [performanceLoad, setPerformance] = React.useState<Load<WorkspacePerformance> | null>(null)
   const [seriesLoad, setSeries] = React.useState<Load<WorkspaceSeries> | null>(null)
+  // The owner's plan has no analytics (Free on the plans); both routes say so
+  // with a 402, and the page shows the upgrade instead of a load failure.
+  const [locked, setLocked] = React.useState(false)
+  const { subscription } = useSubscription()
+  const tPlans = useTranslations('plans')
 
   const workspaceId = currentWorkspace?.id
 
@@ -149,7 +156,9 @@ export default function AnalyticsPage() {
       const res = await fetch(`/api/workspace/${workspaceId}/analytics/${path}?${new URLSearchParams(params)}`, {
         headers: { Authorization: `Bearer ${token}` },
       })
+      if (res.status === 402) setLocked(true)
       if (!res.ok) throw new Error(`${path} ${res.status}`)
+      setLocked(false)
       return (await res.json()) as T
     },
     [user, workspaceId],
@@ -380,7 +389,31 @@ export default function AnalyticsPage() {
 
       {firstLoad && !noAccounts && <BrandedLoading variant="inline" />}
 
-      {perfFailed && seriesFailed && (
+      {locked && (
+        <AppEmptyState
+          icon={Share2}
+          art={<Anty pose="carrying" height={120} />}
+          title={tPlans('analyticsLocked.title')}
+          description={tPlans('analyticsLocked.body')}
+          action={
+            <Link
+              href={billingHref({
+                plan: recommendedPlan(
+                  'analytics',
+                  (subscription?.plans?.accountsUsed ?? 0) + (subscription?.plans?.accountsPaused ?? 0),
+                  subscription?.plans?.tier
+                ),
+                reason: 'analytics',
+              })}
+              className="bg-flame px-4 py-2.5 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
+            >
+              {tPlans('analyticsLocked.cta')}
+            </Link>
+          }
+        />
+      )}
+
+      {perfFailed && seriesFailed && !locked && (
         <AppEmptyState icon={Share2} title={tv('loadFailed.title')} description={tv('loadFailed.body')} />
       )}
 
@@ -389,7 +422,7 @@ export default function AnalyticsPage() {
         <AppEmptyState icon={Share2} title={t('empty.noAccounts')} description={t('empty.noAccountsBody')} />
       )}
 
-      {!noAccounts && !firstLoad && !(perfFailed && seriesFailed) && (
+      {!noAccounts && !firstLoad && !locked && !(perfFailed && seriesFailed) && (
         <>
           {(perfFailed || seriesFailed) && (
             <p className="border border-rule bg-band px-4 py-3 font-sans text-[12.5px] text-ink-soft">

@@ -28,13 +28,14 @@ import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useTranslations, useLocale } from 'next-intl'
 import { getPostOverallStatus } from '@/components/posts/shared/table-utils'
+import { heldForApproval } from '@/components/posts/shared/approval'
 import { groupPostsByCampaign } from '@/components/posts/shared/post-groups'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import { COLUMN_HEAD, FIELD_LABEL, GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
-type PostStatus = 'scheduled' | 'published' | 'failed'
+type PostStatus = 'scheduled' | 'published' | 'failed' | 'pending_approval' | 'unknown'
 type CalendarView = 'month' | 'week' | 'list'
 
 const CALENDAR_VIEWS: readonly CalendarView[] = ['month', 'week', 'list'] as const
@@ -56,16 +57,23 @@ const MONTH_CELL_POSTS = 3
  * product-shot table: a month holds dozens of these.
  */
 const CARD_TONE: Record<PostStatus, { bg: string; time: string; title: string }> = {
-  scheduled: { bg: 'bg-band border-band', time: 'text-ink', title: 'text-ink' },
-  published: { bg: 'bg-white border-rule', time: 'text-ink-muted', title: 'text-ink-soft' },
+  scheduled: { bg: 'bg-[#EAF1FD] border-[#EAF1FD]', time: 'text-info', title: 'text-ink' },
+  published: { bg: 'bg-[#EEF6F0] border-[#EEF6F0]', time: 'text-ok', title: 'text-ink-soft' },
   failed: { bg: 'bg-[#FBEDED] border-[#FBEDED]', time: 'text-ink', title: 'text-ink' },
+  // Held for approval (Agency): drawn where it would go, in the colour that
+  // asks for someone, because nothing goes out until they answer.
+  pending_approval: { bg: 'bg-flame-tint border-flame/40', time: 'text-flame', title: 'text-ink' },
+  // A status the app cannot place: quiet and dashed, never passed off as scheduled.
+  unknown: { bg: 'bg-white border-dashed border-[#C9C2B7]', time: 'text-ink-muted', title: 'text-ink-muted' },
 }
 
 /** The same three states at mobile width, where only a dot fits. */
 const DOT_TONE: Record<PostStatus, string> = {
-  scheduled: 'bg-flame',
-  published: 'bg-[#8C857D]',
+  scheduled: 'bg-info',
+  published: 'bg-ok',
   failed: 'bg-danger',
+  pending_approval: 'bg-white border-2 border-flame',
+  unknown: 'bg-[#C9C2B7]',
 }
 
 /** Local wall-clock "HH:mm". Every time on this page is the reader's own. */
@@ -266,17 +274,19 @@ function EventCard({
 }
 
 /** Most urgent first — see `campaignStatus`. The calendar never shows drafts. */
-const CAMPAIGN_STATUS_ORDER: PostStatus[] = ['failed', 'scheduled', 'published']
+const CAMPAIGN_STATUS_ORDER: PostStatus[] = ['failed', 'unknown', 'pending_approval', 'scheduled', 'published']
 
 export default function WorkspaceCalendar() {
   const {
     scheduledPosts,
-    refreshPosts
+    refreshPosts,
+    currentWorkspace,
   } = useWorkspace()
   const params = useParams()
   const router = useRouter()
   const workspaceId = params.workspaceId as string
   const t = useTranslations('calendarPage')
+  const tApproval = useTranslations('posts.approval')
   const locale = useLocale()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
@@ -322,7 +332,12 @@ export default function WorkspaceCalendar() {
     const map = new Map<string, PostStatus>()
     for (const post of allWorkspacePosts) {
       const overall = getPostOverallStatus(post)
-      map.set(post.id, overall === 'success' ? 'published' : overall === 'failed' ? 'failed' : 'scheduled')
+      map.set(
+        post.id,
+        overall === 'success' ? 'published'
+        : overall === 'failed' || overall === 'pending_approval' || overall === 'unknown' ? overall
+        : 'scheduled'
+      )
     }
     return map
   }, [allWorkspacePosts])
@@ -374,6 +389,13 @@ export default function WorkspaceCalendar() {
 
 
 
+
+  const hasPendingApproval = useMemo(
+    () =>
+      currentWorkspace?.settings?.requireApproval === true ||
+      allWorkspacePosts.some((post) => post.status === 'pending_approval'),
+    [allWorkspacePosts, currentWorkspace?.settings?.requireApproval]
+  )
 
   // Get status for a post
   const getPostStatus = useCallback(
@@ -596,7 +618,14 @@ export default function WorkspaceCalendar() {
         const data = await res.json().catch(() => ({}))
         throw new Error((data as { error?: string })?.error || 'Failed to update')
       }
-      toast.success(t('toasts.postRescheduled'))
+      // A workspace with approvals on holds the moved post for a yes again.
+      // error-reporting: log-only — an unreadable success body only loses which toast to show
+      const saved = await res.json().catch(() => null)
+      if (heldForApproval(saved)) {
+        toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
+      } else {
+        toast.success(t('toasts.postRescheduled'))
+      }
       await refreshPosts()
     } catch (err) {
       // The user dragged a post to a new slot, it bounced back, and the toast
@@ -1174,17 +1203,25 @@ export default function WorkspaceCalendar() {
             className="hidden md:flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 font-sans text-[12px] text-ink-soft"
           >
             <li className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-[2px] bg-band border border-band" aria-hidden />
+              <span className="w-3 h-3 rounded-[2px] bg-[#EAF1FD] border border-info/40" aria-hidden />
               {t('status.scheduled')}
             </li>
             <li className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-[2px] bg-white border border-rule" aria-hidden />
+              <span className="w-3 h-3 rounded-[2px] bg-[#EEF6F0] border border-ok/40" aria-hidden />
               {t('status.published')}
             </li>
             <li className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-[2px] bg-[#FBEDED]" aria-hidden />
               {t('status.failed')}
             </li>
+            {/* Only where approvals are in play: a workspace that never held a
+                post has no use for the swatch. */}
+            {hasPendingApproval && (
+              <li className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-[2px] bg-flame-tint border border-flame/40" aria-hidden />
+                {t('status.pending_approval')}
+              </li>
+            )}
             {gapDays.length > 0 && (
               <li className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-[2px] border border-dashed border-flame" aria-hidden />

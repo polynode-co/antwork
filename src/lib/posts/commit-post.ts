@@ -7,6 +7,8 @@ import {
 } from '@/lib/quota-helpers';
 import { assertDailyCapRoom } from '@/lib/posts/daily-cap';
 import { assertPostingAllowed } from '@/lib/posts/posting-guards';
+import { limitReply } from '@/lib/billing/limit-reply';
+import { approvalHold, holdForApproval } from '@/lib/posts/approval-gate';
 
 /**
  * Committing a post.
@@ -21,6 +23,11 @@ import { assertPostingAllowed } from '@/lib/posts/posting-guards';
  * counting rule the slot was taken at schedule time, so metering the publish would
  * double-charge, and a refusal raised inside a Cloud Task would kill a post the
  * user legitimately scheduled. The publish executor writes that transition directly.
+ *
+ * In a workspace that requires approval (Agency), a send that is not approved
+ * yet is not committed at all: it is held as `pending_approval`
+ * (`approval-gate.ts`) and the result says so. Callers must read `status`
+ * before minting a Cloud Task.
  */
 
 export class PostQuotaExceededError extends Error {
@@ -45,18 +52,23 @@ export class PostQuotaExceededError extends Error {
  * keeps `error` a human sentence, since compose renders it straight into a toast.
  */
 export function quotaRefusalPayload(error: PostQuotaExceededError) {
+  const reply = limitReply('posts', {
+    limit: error.quota.limit ?? undefined,
+    plan: error.quota.plan === 'free' ? 'Free' : 'current',
+  });
   return {
     error: 'post_quota_exceeded',
     message:
-      `The ${error.quota.plan} plan allows ${error.quota.limit} scheduled or published posts per billing cycle. ` +
+      `${reply.instruction} The ${error.quota.plan} plan allows ${error.quota.limit} scheduled or published posts per billing cycle. ` +
       `${error.quota.used} of ${error.quota.limit} are used for the cycle ending ${error.quota.cycle.end.toISOString()}. ` +
-      `The draft is saved. Tell the user they can upgrade, delete a scheduled post to free a slot, ` +
-      `or schedule this one after the cycle resets.`,
+      `The draft is saved; deleting a scheduled post frees a slot, and the cycle reset is another way.`,
+    userMessage: reply.userMessage,
     plan: error.quota.plan,
     used: error.quota.used,
     limit: error.quota.limit,
     cycleStart: error.quota.cycle.start.toISOString(),
     cycleEnd: error.quota.cycle.end.toISOString(),
+    upgradeUrl: reply.upgradeUrl,
   };
 }
 
@@ -71,12 +83,19 @@ export interface CommitPostInput {
   surface: QuotaSurface;
   /** Everything else the caller wants written alongside the status. */
   fields?: Record<string, unknown>;
+  /** The sender asked to publish now, not at `deliverAt`: the intent a held send keeps. */
+  publishNow?: boolean;
+  /** Who is sending, for `approval.requestedBy`. Defaults to the post's last editor, then the owner. */
+  actorId?: string;
 }
 
-export interface CommitPostResult {
-  postId: string;
-  quota: QuotaSnapshot;
-}
+/**
+ * `scheduled` / `published`: committed, the quota charged. `pending_approval`:
+ * held for a person to approve, nothing charged and no task to mint.
+ */
+export type CommitPostResult =
+  | { postId: string; status: 'scheduled' | 'published'; quota: QuotaSnapshot }
+  | { postId: string; status: 'pending_approval'; quota?: undefined };
 
 /**
  * What the posting guards check: the values being written, falling back to the
@@ -123,6 +142,31 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     enforceXLinkRule: surface !== 'internal_retry',
   });
 
+  // Approvals before the cap and the quota: a held send takes neither, and
+  // both are checked again when the approval replays it. A post marked
+  // published by hand (`toStatus: 'published'`) sends nothing, so it is not held.
+  if (toStatus === 'scheduled') {
+    const hold = await approvalHold({ postId, workspaceId, ownerId, fields });
+    if (hold) {
+      const requestedBy =
+        input.actorId ??
+        (typeof fields.updatedBy === 'string' ? fields.updatedBy : undefined) ??
+        (typeof hold.stored.updatedBy === 'string' ? hold.stored.updatedBy : undefined) ??
+        ownerId;
+      const held = await holdForApproval({
+        postId,
+        workspaceId,
+        ownerId,
+        requestedBy,
+        deliverAt,
+        publishNow: input.publishNow === true,
+        fields,
+        stored: hold.stored,
+      });
+      return { postId: held.postId, status: 'pending_approval' };
+    }
+  }
+
   const writeFields = {
     ...fields,
     status: toStatus,
@@ -149,10 +193,10 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
   if (plan.limit === null) {
     const ref = postId ? adminDb.collection('posts').doc(postId) : adminDb.collection('posts').doc();
     await ref.set(writeFields, { merge: true });
-    return { postId: ref.id, quota: plan };
+    return { postId: ref.id, status: toStatus, quota: plan };
   }
 
-  return adminDb.runTransaction(async (tx) => {
+  return adminDb.runTransaction<CommitPostResult>(async (tx) => {
     // Reads first: Firestore requires every read in a transaction to precede every
     // write. The query's range is the transaction's read set, so a concurrent
     // commit into the same cycle forces a retry instead of an overshoot — which is
@@ -200,6 +244,6 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
 
     tx.set(ref, writeFields, { merge: true });
 
-    return { postId: ref.id, quota };
+    return { postId: ref.id, status: toStatus, quota };
   });
 }

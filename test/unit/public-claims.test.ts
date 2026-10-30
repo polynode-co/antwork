@@ -2,9 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import retired from '../../content/blog/retired.json';
 import { AUTOMATION_LEAF_PAGES, LEAF_ANGLE, automationSlug } from '@/lib/automation-pages';
+import { PLANS } from '@/lib/billing/entitlements';
 import { CHATGPT_APP_URL } from '@/lib/mcp-install';
 import { getComparePostBySlug } from '@/lib/compare';
-import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits';
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
 
 /**
@@ -43,12 +43,46 @@ describe('compare pages describe current pricing and voice', () => {
     }
   });
 
-  it('quotes the free allowance the code enforces', () => {
+  it('quotes the Free plan the code enforces', () => {
+    // Antwork's own claims only: "Free: 3 accounts", "Gratis: 3 cuentas",
+    // "first 3 accounts". Competitor rows never phrase their tiers this way.
+    const claims =
+      /first (\d+) accounts|(\d+) primeras cuentas|Free: (\d+) (?:social )?accounts|Gratis: (\d+) cuentas/gi;
     for (const file of compareFiles) {
-      for (const m of read(file).matchAll(/first (\d+) accounts|(\d+) primeras cuentas/gi)) {
-        expect(Number(m[1] ?? m[2])).toBe(FREE_ACCOUNT_ALLOWANCE);
+      for (const m of read(file).matchAll(claims)) {
+        expect(`${file}: ${Number(m[1] ?? m[2] ?? m[3] ?? m[4])}`).toBe(`${file}: ${PLANS.free.accounts}`);
       }
     }
+  });
+});
+
+describe('Business sells no extra accounts', () => {
+  // Iker, 2026-10-28: above Business's 10 the next plan is Agency, the only
+  // plan that bills accounts above its included ones. Copy that quoted a
+  // Business extra-account price would sell something checkout refuses.
+  const files = [
+    ...compareFiles,
+    'content/developers/en.mdx',
+    'content/developers/es.mdx',
+    'content/blog/en/decoding-social-media-management-pricing.mdx',
+    'public/llms.txt',
+    'public/llms-full.txt',
+    'src/messages/en.json',
+    'src/messages/es.json',
+  ];
+  const BUSINESS_EXTRA =
+    /\{\{businessExtra\}\}|Business(?:(?!Agency)[^.\n]){0,160}(per extra account|each account above|each one after|cuenta extra|cada una adicional|por encima de \{?\w+\}? cuesta)/i;
+
+  it.each(files)('%s quotes no Business extra-account price', (file) => {
+    expect(read(file)).not.toMatch(BUSINESS_EXTRA);
+  });
+
+  // Scale (2026-10-28) never sold extras either: above its 30 it is Agency.
+  const SCALE_EXTRA =
+    /\{\{scaleExtra\}\}|\{scaleExtra\}|Scale(?:(?!Agency)[^.\n]){0,160}(per extra account|each account above|each one after|cuenta extra|cada una adicional|por encima de \{?\w+\}? cuesta)/i;
+
+  it.each(files)('%s quotes no Scale extra-account price', (file) => {
+    expect(read(file)).not.toMatch(SCALE_EXTRA);
   });
 });
 
@@ -81,6 +115,34 @@ describe('llms files', () => {
     expect(llms).not.toMatch(/Developer-mode custom app/);
   });
 
+  // The files are static text, so the prices are typed; this keeps each
+  // paid plan's quote equal to `PLANS`. Agency and Scale joined on 2026-10-28.
+  it('quote every paid plan at the price billing charges', () => {
+    const { builder, business, scale, agency } = PLANS;
+    for (const [name, text] of [['llms.txt', llms], ['llms-full.txt', full]] as const) {
+      for (const p of [builder, business, scale, agency]) {
+        expect(`${name}: ${text}`).toContain(`$${p.monthlyUsd} a month or $${p.yearlyUsd} a year`);
+      }
+      expect(`${name}: ${text}`).toContain(`${scale.accounts} accounts`);
+      expect(`${name}: ${text}`).toContain(`${agency.accounts} accounts`);
+      expect(`${name}: ${text}`).toContain(`$${agency.extraAccountMonthlyUsd} a month`);
+      expect(text).not.toMatch(/Three plans|Four plans/);
+    }
+  });
+
+  // Media storage has a per-plan limit since 2026-10-29; the files must not
+  // call it unlimited, and the GB they quote are `PLANS`'.
+  it('quote each plan’s media storage, and never call media unlimited', () => {
+    const plans = ['free', 'builder', 'business', 'scale', 'agency'] as const;
+    const names = { free: 'Free', builder: 'Pro', business: 'Business', scale: 'Scale', agency: 'Agency' };
+    for (const [name, text] of [['llms.txt', llms], ['llms-full.txt', full]] as const) {
+      for (const plan of plans) {
+        expect(`${name}: ${text}`).toMatch(new RegExp(`${PLANS[plan].mediaStorageGb} GB on ${names[plan]}`));
+      }
+      expect(`${name}: ${text}`).not.toMatch(/media (?:is|are) unlimited|unlimited media|media[^.]{0,40}never metered/i);
+    }
+  });
+
   it('do not deny that API keys exist', () => {
     expect(full).not.toMatch(/There are no API keys and no way to obtain one/);
     expect(full).toContain('https://antwork.io/docs/api');
@@ -96,7 +158,7 @@ describe('automate leaf snippets', () => {
       for (const l of ['en', 'es'] as const) {
         for (const m of entry[l].description.matchAll(/free for (\d+)|gratis para (\d+)/gi)) {
           quoted++;
-          expect(Number(m[1] ?? m[2])).toBe(FREE_ACCOUNT_ALLOWANCE);
+          expect(Number(m[1] ?? m[2])).toBe(PLANS.free.accounts);
         }
       }
     }

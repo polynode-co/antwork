@@ -221,6 +221,20 @@ export function homeLink(
 }
 
 /**
+ * The pricing page with a plan's checkout ready (`?start=pro` unless `plan`
+ * says otherwise; it may be Liquid, filled per send), in the reader's
+ * language. A signed-in reader lands on that plan's card on `/billing`; a
+ * signed-out one signs in first and keeps the query.
+ */
+export function upgradeLink(
+  locale: Locale,
+  utm: { campaign: string; content: string },
+  plan: string = 'pro'
+): string {
+  return withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/pricing?start=${plan}`, utm)
+}
+
+/**
  * `/home?connect=<platform>`, in the reader's language: Connections starts
  * that platform's OAuth as soon as the app has the user's token. `platform` may
  * be Liquid (`{{ event.properties.platform }}`), filled per send.

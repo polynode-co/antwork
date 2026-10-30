@@ -1,0 +1,338 @@
+import plans from './plans.json';
+import { normalizeAccountAllowance, type AccountAllowance } from './account-allowance';
+
+/**
+ * What a user on the Free / Pro / Business / Scale / Agency plans may do, in one place.
+ *
+ * The figures live in `plans.json` so the pricing page, the server and the
+ * MCP service read one set of numbers. This module is pure so the browser can
+ * share it; the billing model itself is resolved server-side
+ * (`billing-model.ts`) and passed in.
+ *
+ * Only the `plans` billing model is answered here. `legacy` and `usage` users
+ * keep the rules they have always had (`plan-limits.ts`, the per-account
+ * allowance), so nothing about them changes when this ships.
+ *
+ * The stored field names still say `pro` (`proSubscriptionId`, `proStatus`,
+ * `proTrialEndsAt`): they mean "the paid plan", whichever one `proPlan` names.
+ * The no-card trial is a date (`proTrialEndsAt`) and a plan (`trialPlan`,
+ * Pro when absent): every new sign-up starts on Pro, and choosing another
+ * paid plan's trial changes the plan, never the date (`choose-trial.ts`).
+ */
+export const PLANS = plans;
+
+/** The four paid plans, smallest first. */
+export type PaidPlan = 'builder' | 'business' | 'scale' | 'agency';
+
+export const PAID_PLANS: readonly PaidPlan[] = ['builder', 'business', 'scale', 'agency'];
+
+export function isPaidPlan(value: unknown): value is PaidPlan {
+  return (PAID_PLANS as readonly unknown[]).includes(value);
+}
+
+/**
+ * Whether a switch gives anything up: a smaller plan, or yearly to monthly.
+ * Those wait for the end of the paid period, with no credit for the rest of
+ * it (`changePaidPlan`); everything else is charged the difference that day.
+ */
+export function isPlanDowngrade(
+  from: { plan: PaidPlan; interval: 'month' | 'year' },
+  to: { plan: PaidPlan; interval: 'month' | 'year' }
+): boolean {
+  return (
+    PAID_PLANS.indexOf(to.plan) < PAID_PLANS.indexOf(from.plan) ||
+    (from.interval === 'year' && to.interval === 'month')
+  );
+}
+
+/** Each paid plan's name as customers see it, the same in every locale (`builder` is sold as Pro). */
+export const PAID_PLAN_NAMES: Record<PaidPlan, string> = {
+  builder: 'Pro',
+  business: 'Business',
+  scale: 'Scale',
+  agency: 'Agency',
+};
+
+/**
+ * The paid plans that bill accounts above their included ones
+ * (`extraAccountMonthlyUsd`). Only Agency: Business stopped selling extras on
+ * 2026-10-28 (Iker), and Scale never sold them, so above each plan's accounts
+ * the next plan up holds more (Pro 5 → Business 10 → Scale 30 → Agency 100).
+ */
+export type ExtraAccountPlan = 'agency';
+
+/**
+ * Whether `plan` bills extra accounts rather than pausing them: any plan
+ * with an extra-account price in `plans.json`.
+ */
+export function billsExtraAccounts(plan: unknown): plan is ExtraAccountPlan {
+  return isPaidPlan(plan) && 'extraAccountMonthlyUsd' in PLANS[plan];
+}
+
+/** The Agency features, one flag each in every plan's `features` in `plans.json`. */
+export type PlanFeature = keyof typeof plans.free.features;
+
+export const PLAN_FEATURES: readonly PlanFeature[] = [
+  'approvals',
+  'clientLinks',
+  'roles',
+  'reports',
+  'allClients',
+];
+
+/**
+ * A paid plan is live while the subscription is active, trialing or past due.
+ * Past due is Stripe still retrying the card; cutting the plan off on the
+ * first failed charge would pause someone's accounts over a card that may
+ * succeed tomorrow. Stripe cancels the subscription when its retries run out,
+ * and that is the downgrade.
+ */
+const PRO_STATUSES = new Set(['active', 'trialing', 'past_due']);
+
+export type PlanTier = 'free' | 'trial' | PaidPlan | 'comped';
+
+export interface PlanEntitlements {
+  /**
+   * The plan whose limits apply. A comp at a plan (`compPlan`) reads as that
+   * plan, with `comped` set; the unlimited comp (`accountAllowance: null`) is
+   * its own tier, `comped`.
+   */
+  tier: PlanTier;
+  /**
+   * Given, never billed: the unlimited comp, or a comp at a plan
+   * (`compPlan`). No trial, no founding offer, nothing to buy, switch or
+   * cancel.
+   */
+  comped: boolean;
+  /** The connected-account limit. `null` = unlimited (a comp). */
+  accountLimit: AccountAllowance;
+  /** Posts scheduled or published per calendar month. `null` = unlimited. */
+  postsPerMonth: number | null;
+  /** The analytics page and the MCP analytics tools. */
+  analytics: boolean;
+  /** Reading and replying to comments on published posts (web, MCP, API). */
+  comments: boolean;
+  /** Workspaces the user may own. `null` = unlimited. */
+  workspaceLimit: number | null;
+  /** Whether the user's workspaces may have teammates (invites). */
+  teammates: boolean;
+  /**
+   * Media library storage, in GB, summed across every workspace the user
+   * owns (`src/lib/media/storage-limit.ts`). `null` = no limit (a comp).
+   */
+  mediaStorageGb: number | null;
+  /** The Agency features (approvals, client links, roles, reports, all clients). */
+  features: Record<PlanFeature, boolean>;
+  /** When the no-card trial ends (ms), or `null` outside it. */
+  trialEndsAt: number | null;
+  /** The paid plan the trial gives, or `null` outside it. */
+  trialPlan: PaidPlan | null;
+}
+
+function millis(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.getTime();
+  if (typeof value === 'object' && value !== null && 'toMillis' in value) {
+    const ms = (value as { toMillis: () => number }).toMillis();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  return null;
+}
+
+/** A paid subscription (any paid plan) that Stripe still considers live. */
+export function hasPaidPro(user: Record<string, unknown> | undefined): boolean {
+  if (!user) return false;
+  return (
+    typeof user.proSubscriptionId === 'string' &&
+    user.proSubscriptionId !== '' &&
+    typeof user.proStatus === 'string' &&
+    PRO_STATUSES.has(user.proStatus)
+  );
+}
+
+/**
+ * When the trial ends: the stored `proTrialEndsAt`, or, before it has been
+ * stamped, `PLANS.trialDays` after the document was born. Only a caller that knows the
+ * user is on `plans` may pass `createdAtMs`; the fallback would hand a trial to
+ * anyone else born in the last fortnight.
+ */
+export function trialEnd(
+  user: Record<string, unknown> | undefined,
+  createdAtMs?: number | null
+): number | null {
+  const stored = millis(user?.proTrialEndsAt);
+  if (stored !== null) return stored;
+  return typeof createdAtMs === 'number' ? createdAtMs + PLANS.trialDays * 86_400_000 : null;
+}
+
+/**
+ * The paid plan a trial gives: the stored `trialPlan`, or `PLANS.trialPlan`
+ * (Pro) for a trial that never chose one, which is every trial started
+ * before plans other than Pro could be tried.
+ */
+export function trialPlanOf(user: Record<string, unknown> | undefined): PaidPlan {
+  return isPaidPlan(user?.trialPlan) ? user.trialPlan : (PLANS.trialPlan as PaidPlan);
+}
+
+/**
+ * The paid plan a user is given for free (`compPlan`), or null. Set by hand or
+ * by `scripts/migrate-to-plans.js --comp=<uid>:<plan>`: that plan's limits and
+ * features, never billed, no trial and no founding offer.
+ */
+export function compPlanOf(user: Record<string, unknown> | undefined): PaidPlan | null {
+  return isPaidPlan(user?.compPlan) ? user.compPlan : null;
+}
+
+/** Whether the user is comped: at a plan (`compPlan`), or unlimited (`accountAllowance: null`). */
+export function isComped(user: Record<string, unknown> | undefined): boolean {
+  if (compPlanOf(user) !== null) return true;
+  return Boolean(user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null);
+}
+
+/**
+ * Where a `plans` user stands with the one trial an account gets:
+ *   - `active`: inside it; choosing another plan's trial switches its plan and
+ *     keeps its end;
+ *   - `available`: never had one (no `proTrialEndsAt`, nothing to derive), so
+ *     choosing a plan's trial starts a fresh `PLANS.trialDays`;
+ *   - `used`: it has ended, or paying ended it (`proTrialEndsAt` is never
+ *     deleted, so it is the record), and a plan is bought at checkout;
+ *   - `none`: paying or comped, where a trial means nothing.
+ * Pass `createdAtMs` only for a user known to be on `plans`, as for `trialEnd`.
+ */
+export type TrialStatus = 'active' | 'available' | 'used' | 'none';
+
+export function trialStatus(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now(),
+  createdAtMs?: number | null
+): TrialStatus {
+  if (hasPaidPro(user) || isComped(user)) return 'none';
+  const end = trialEnd(user, createdAtMs);
+  if (end === null) return 'available';
+  return end > nowMs ? 'active' : 'used';
+}
+
+/**
+ * When the founding offer (`foundingOfferEndsAt`) ends, if it has not passed
+ * yet. Only users moved by `scripts/migrate-to-plans.js --founding-offer` have one.
+ */
+export function activeFoundingOfferEnd(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now()
+): number | null {
+  const end = millis(user?.foundingOfferEndsAt);
+  return end !== null && end > nowMs ? end : null;
+}
+
+/** The trial's end, if it has not passed yet. */
+export function activeTrialEnd(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now(),
+  createdAtMs?: number | null
+): number | null {
+  const end = trialEnd(user, createdAtMs);
+  return end !== null && end > nowMs ? end : null;
+}
+
+/**
+ * Paid limits right now (the higher daily caps): a paid plan, a comp at a
+ * plan, or inside the trial. Legacy and usage users never carry these fields, so this is safe to
+ * ask about anyone.
+ */
+export function hasProAccess(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now()
+): boolean {
+  return hasPaidPro(user) || compPlanOf(user) !== null || activeTrialEnd(user, nowMs) !== null;
+}
+
+/**
+ * Which paid plan a live subscription is on. `proPlan` is written with the
+ * subscription by the webhook; a live subscription without it (written before
+ * Pro existed) reads as Business, the only paid plan there was, so a payer
+ * is never cut to Pro's 5 accounts by a missing field.
+ */
+export function paidPlanOf(user: Record<string, unknown> | undefined): PaidPlan | null {
+  if (!hasPaidPro(user)) return null;
+  return isPaidPlan(user?.proPlan) ? user.proPlan : 'business';
+}
+
+function planLimits(plan: 'free' | PaidPlan) {
+  const p = PLANS[plan];
+  return {
+    accountLimit: p.accounts,
+    postsPerMonth: p.postsPerMonth,
+    analytics: p.analytics,
+    comments: p.comments,
+    workspaceLimit: p.workspaces,
+    teammates: p.teammates,
+    mediaStorageGb: p.mediaStorageGb,
+    features: { ...p.features },
+  };
+}
+
+const ALL_FEATURES = Object.fromEntries(PLAN_FEATURES.map((f) => [f, true])) as Record<
+  PlanFeature,
+  boolean
+>;
+
+/**
+ * The limits for a `plans` user.
+ *
+ * A comp at a plan (`compPlan`) comes first: that plan's limits and features,
+ * `comped: true`, no trial. It wins over a live subscription too, so a comp
+ * given to a payer can never also be billed for as another plan.
+ *
+ * An explicit `accountAllowance: null` is still the comp, exactly as under
+ * per-account pricing, so a partner or reviewer account keeps working without
+ * a subscription. A numeric allowance is ignored here: under plans the account
+ * limit belongs to the tier, and an old per-account override must not cut a
+ * paying user below their plan.
+ */
+export function resolvePlanEntitlements(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now(),
+  createdAtMs?: number | null
+): PlanEntitlements {
+  const comp = compPlanOf(user);
+  if (comp) return { tier: comp, comped: true, ...planLimits(comp), trialEndsAt: null, trialPlan: null };
+  if (user && 'accountAllowance' in user && normalizeAccountAllowance(user.accountAllowance) === null) {
+    return {
+      tier: 'comped',
+      comped: true,
+      accountLimit: null,
+      postsPerMonth: null,
+      analytics: true,
+      comments: true,
+      workspaceLimit: null,
+      teammates: true,
+      mediaStorageGb: null,
+      features: { ...ALL_FEATURES },
+      trialEndsAt: null,
+      trialPlan: null,
+    };
+  }
+  const paid = paidPlanOf(user);
+  if (paid) return { tier: paid, comped: false, ...planLimits(paid), trialEndsAt: null, trialPlan: null };
+  const trialEndsAt = activeTrialEnd(user, nowMs, createdAtMs);
+  if (trialEndsAt !== null) {
+    // The trial is the trial plan's limits and features (Pro unless another
+    // plan was chosen; an Agency trial has the Agency features). It never
+    // bills extra accounts, which need a card, so it stops at that plan's
+    // account limit.
+    const trialPlan = trialPlanOf(user);
+    return { tier: 'trial', comped: false, ...planLimits(trialPlan), trialEndsAt, trialPlan };
+  }
+  return { tier: 'free', comped: false, ...planLimits('free'), trialEndsAt: null, trialPlan: null };
+}
+
+/** Whether these entitlements include an Agency feature. */
+export function planHasFeature(entitlements: PlanEntitlements, feature: PlanFeature): boolean {
+  return entitlements.features[feature] === true;
+}
+

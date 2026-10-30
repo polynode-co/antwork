@@ -119,6 +119,10 @@ jest.mock('@/lib/signup-gate', () => ({
   checkNewSignup: async () => ({ held: false }),
   SignupHeldError: class extends Error {},
 }))
+jest.mock('@/lib/billing/team-limits', () => ({
+  ownerTeamLimits: async () => ({ workspaceLimit: null }),
+  WorkspaceLimitError: class extends Error {},
+}))
 
 import { createWorkspaceForUser, PROVISION_LOCKS } from '@/lib/workspace-provisioning'
 

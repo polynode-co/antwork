@@ -63,6 +63,7 @@ module.exports = {
         lift: surfaceColors.lift,
         danger: surfaceColors.danger,
         ok: surfaceColors.ok,
+        info: surfaceColors.info,
         palette: {
           // Colors imported from src/lib/colors.ts - single source of truth
           cream: paletteColors.cream,

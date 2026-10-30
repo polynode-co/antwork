@@ -2,6 +2,7 @@ import createMiddleware from 'next-intl/middleware'
 import { NextRequest, NextResponse } from 'next/server'
 import { routing } from './i18n/routing'
 import { reportServerError } from '@/lib/server-error-reporting'
+import { CLIENT_CONNECT_COOKIE, clientConnectReturnPath } from '@/lib/client-links/connect-return'
 
 // Create the next-intl middleware
 const intlMiddleware = createMiddleware(routing)
@@ -48,6 +49,23 @@ async function handleRequest(request: NextRequest) {
   // below, so `/templates/n8n/….json` was rewritten to `/en/templates/…` and
   // 404'd, and a template that changes must not be pinned for a year.
   if (pathname.startsWith('/templates/') && pathname.endsWith('.json')) return NextResponse.next()
+
+  // A client connecting an account from their client link lands back here
+  // from the OAuth callback; send them to their own pages, not the app's.
+  const clientReturn = clientConnectReturnPath(
+    pathname,
+    request.nextUrl.searchParams,
+    request.cookies.get(CLIENT_CONNECT_COOKIE)?.value
+  )
+  if (clientReturn) {
+    const url = request.nextUrl.clone()
+    const [returnPath, returnQuery] = clientReturn.split('?')
+    url.pathname = returnPath
+    url.search = returnQuery ? `?${returnQuery}` : ''
+    const response = NextResponse.redirect(url)
+    response.cookies.delete(CLIENT_CONNECT_COOKIE)
+    return response
+  }
 
   // Quick path check for static assets - return early to avoid processing
   // Check first character for common static file patterns

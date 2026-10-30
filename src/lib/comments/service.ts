@@ -1,10 +1,12 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { isDocumentId } from '@/lib/firestore-ids';
-import { isWorkspaceMember } from '@/lib/workspace-access';
+import { canInWorkspace, isWorkspaceMember } from '@/lib/workspace-access';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import type { SocialAccount } from '@/types/database';
+import { ownerHasComments } from '@/lib/billing/analytics-access';
+import { limitReply } from '@/lib/billing/limit-reply';
 import { commentSupportFor } from './registry';
 import { invalidateCachedComments, readCachedComments, writeCachedComments } from './cache';
 import {
@@ -25,6 +27,8 @@ import {
  *
  * - `post_not_found` (404): missing, deleted, or in a workspace the actor is
  *   not a member of (one answer for both, as every post read);
+ * - `comments_requires_upgrade` (402): the workspace owner is on Free, which
+ *   has no comments (`userMessage` and `upgradeUrl` say where to upgrade);
  * - `not_published` (409): there is nothing on the network to comment on yet;
  * - `comments_unsupported` (409): the network, or this kind of account, does
  *   not share comments with apps (`reason` says which);
@@ -42,6 +46,7 @@ import {
 
 export type CommentsRefusalCode =
   | 'post_not_found'
+  | 'comments_requires_upgrade'
   | 'not_published'
   | 'comments_unsupported'
   | 'reconnect_for_comments'
@@ -56,6 +61,9 @@ export interface CommentsRefusal {
   status: number;
   reason?: CommentsUnsupportedReason;
   scopes?: string[];
+  /** `comments_requires_upgrade` only: the sentence an AI relays, and the plan page. */
+  userMessage?: string;
+  upgradeUrl?: string;
 }
 
 export interface CommentsActor {
@@ -113,7 +121,12 @@ interface Target {
 }
 
 function refuse(code: CommentsRefusalCode, message: string, extra: Partial<CommentsRefusal> = {}): CommentsRefusal {
-  const status = code === 'post_not_found' ? 404 : code === 'invalid_text' ? 400 : code === 'platform_error' ? 502 : 409;
+  const status =
+    code === 'post_not_found' ? 404
+      : code === 'invalid_text' ? 400
+        : code === 'platform_error' ? 502
+          : code === 'comments_requires_upgrade' ? 402
+            : 409;
   return { ok: false, code, message, status, ...extra };
 }
 
@@ -135,7 +148,11 @@ function platformPostIdOf(post: Record<string, unknown>, platform: string): stri
   return s.status === 'success' && typeof s.postId === 'string' && s.postId ? s.postId : null;
 }
 
-async function loadTarget(postId: string, actor: CommentsActor): Promise<Target | CommentsRefusal> {
+async function loadTarget(
+  postId: string,
+  actor: CommentsActor,
+  action: 'read' | 'reply',
+): Promise<Target | CommentsRefusal> {
   const notFound = refuse('post_not_found', 'Post not found.');
   if (!isDocumentId(postId)) return notFound;
   const db = getAdminDb();
@@ -144,11 +161,24 @@ async function loadTarget(postId: string, actor: CommentsActor): Promise<Target 
   const workspaceId = typeof post?.workspaceId === 'string' ? post.workspaceId : '';
   if (!post || post.deletedAt || !workspaceId) return notFound;
   if (actor.workspaceId && actor.workspaceId !== workspaceId) return notFound;
-  // On dev, membership is the gate, as for every other post route. When the
-  // Agency roles merge (billing/plans), this becomes
-  // canInWorkspace(actorId, workspaceId, 'send_post'): a viewer reads, an
-  // editor replies.
-  if (!(await isWorkspaceMember(actor.actorId, workspaceId))) return notFound;
+  // Any member reads. A reply goes out as the account, so it is a send:
+  // `send_post` under roles (`lib/workspace-roles.ts`), which owner, admin and
+  // editor all hold today; a role without it would read but not reply.
+  const allowed = action === 'reply'
+    ? await canInWorkspace(actor.actorId, workspaceId, 'send_post')
+    : await isWorkspaceMember(actor.actorId, workspaceId);
+  if (!allowed) return notFound;
+  // Comments are a paid-plan feature (Free has none, `plans.json`): the
+  // workspace owner's plan decides, as for analytics.
+  const workspace = await db.collection('workspaces').doc(workspaceId).get();
+  if (!(await ownerHasComments(workspace.data()?.ownerId))) {
+    const reply = limitReply('comments');
+    return refuse(
+      'comments_requires_upgrade',
+      `${reply.instruction} Comments are part of every paid plan; this workspace's owner is on Free. Drafting, scheduling and publishing keep working.`,
+      { userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl },
+    );
+  }
 
   const platform = typeof post.platform === 'string' ? post.platform : '';
   const platformPostId = platform ? platformPostIdOf(post, platform) : null;
@@ -240,7 +270,7 @@ export async function listPostComments(
   actor: CommentsActor,
   opts: { cursor?: string | null; limit?: number } = {},
 ): Promise<PostComments | CommentsRefusal> {
-  const target = await loadTarget(postId, actor);
+  const target = await loadTarget(postId, actor, 'read');
   if (!target.ok) return target;
   if (!target.support.read.ok) return unsupportedRefusal(target.support.read);
 
@@ -311,7 +341,7 @@ export async function replyToPostComment(
   const body = typeof text === 'string' ? text.trim() : '';
   if (!body) return refuse('invalid_text', 'The reply is empty.');
 
-  const target = await loadTarget(postId, actor);
+  const target = await loadTarget(postId, actor, 'reply');
   if (!target.ok) return target;
   if (!target.support.reply.ok) return unsupportedRefusal(target.support.reply);
   if (!commentId && !target.support.topLevelReply) {

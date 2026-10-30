@@ -49,7 +49,7 @@ faqs:
   - question: "Is there a Pinterest MCP for Claude?"
     answer: "Not one from Anthropic or Pinterest yet. You add a third-party server to Claude as a custom connector (claude.ai and Claude Desktop) or with `claude mcp add` (Claude Code). Hosted servers with sign-in, such as Antwork, Markifact and PostOnce, work in claude.ai. Local GitHub servers only run in Claude Desktop or Claude Code."
   - question: "Is there a free Pinterest MCP server?"
-    answer: "Yes. The three GitHub servers here are free and open source (clugtu/pinterest-mcp and terryso/mcp-pinterest are MIT). Composio's free Hobby plan includes tool calls through its managed Pinterest app, Activepieces is free to start and can be self-hosted, Upload-Post's server works on its free tier, and Antwork makes the first two connected accounts free."
+    answer: "Yes. The three GitHub servers here are free and open source (clugtu/pinterest-mcp and terryso/mcp-pinterest are MIT). Composio's free Hobby plan includes tool calls through its managed Pinterest app, Activepieces is free to start and can be self-hosted, Upload-Post's server works on its free tier, and Antwork's Free plan covers 2 connected accounts and 10 posts a month."
 published: true
 ---
 
@@ -96,7 +96,7 @@ Three practical consequences:
 
 | Server | Connects to Pinterest via | Paste a key or token? | Pin types | Boards | Scheduling | Analytics | Price, as the vendor states it |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/docs/mcp) | Official API v5, Antwork's app (OAuth) | No | One image or one video (with cover) | Posts to the board you choose, or a new one it creates | Yes | Impressions and saves | 2 accounts free, then $5 per account/month ([pricing](/pricing)) |
+| [Antwork](/docs/mcp) | Official API v5, Antwork's app (OAuth) | No | One image or one video (with cover) | Posts to the board you choose, or a new one it creates | Yes | Impressions and saves | Free: 2 accounts, 10 posts a month; Pro $19/month, Business $29/month ([pricing](/pricing)) |
 | [Markifact](https://www.markifact.com/pinterest-mcp) | Official API (OAuth) | No | Image, carousel of 2 to 5, video with cover | List, create, update and delete boards and sections | Not stated | Impressions, saves, Pin and outbound clicks, video | "Get started free"; tiers not stated |
 | [PostOnce](https://github.com/postoncehq/pinterest-mcp) | Official API, sign-in with PostOnce | No in Claude and ChatGPT; an API key in Codex and Cursor | Image, carousel up to 5, video of 4 s to 5 min | Pick a board; cannot list or create boards | Yes | No | 7 days free, no card; then paid |
 | [PostEverywhere](https://posteverywhere.ai/mcp/pinterest) | Not stated | Not stated | Pins with media; agents cannot set a video cover | Name the board in your prompt | Yes, or save a draft | Post performance skill | From $9/month; 7-day trial, card required |

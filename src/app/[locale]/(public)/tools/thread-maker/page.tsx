@@ -12,6 +12,7 @@ import PlatformPages from '@/components/tools/platform-pages';
 import { FaqAccordion } from '@/components/marketing/faq-section';
 import ThreadMaker from '@/components/tools/thread-maker/thread-maker';
 import { X_LIMIT } from '@/components/tools/thread-maker/split';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -67,7 +68,7 @@ export default async function ThreadMakerPage({
     <ToolLayout
       cta={{
         title: t('cta.bottom.title'),
-        description: t('cta.bottom.description'),
+        description: t('cta.bottom.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
       }}
     >

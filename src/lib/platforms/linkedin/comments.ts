@@ -48,6 +48,21 @@ export function organizationActor(account: SocialAccount): string {
   return id.startsWith('urn:li:') ? id : `urn:li:organization:${id}`;
 }
 
+/** The object a comment hangs on: `urn:li:comment:(<object>,<id>)` → `<object>`. */
+export function commentThreadUrn(commentUrn: string): string | null {
+  const m = /^urn:li:comment:\((urn:li:[^,]+),[^)]+\)$/.exec(commentUrn);
+  return m ? m[1] : null;
+}
+
+/**
+ * A URN as a Rest.li path key: `encodeURIComponent` leaves `(` and `)`
+ * alone, and LinkedIn answers a comment URN with them raw with a 400
+ * ("Syntax exception in path variables").
+ */
+function pathKey(urn: string): string {
+  return encodeURIComponent(urn).replace(/\(/g, '%28').replace(/\)/g, '%29');
+}
+
 function postUrn(platformPostId: string): string {
   return platformPostId.startsWith('urn:li:') ? platformPostId : `urn:li:share:${platformPostId}`;
 }
@@ -115,7 +130,7 @@ async function listComments(
   const urn = postUrn(platformPostId);
   const start = Math.max(0, Number.parseInt(opts.cursor ?? '0', 10) || 0);
   const page = (await (
-    await call(account, `${API}/${encodeURIComponent(urn)}/comments?start=${start}&count=${opts.limit}`)
+    await call(account, `${API}/${pathKey(urn)}/comments?start=${start}&count=${opts.limit}`)
   ).json()) as CommentsResponse;
 
   const elements = page.elements ?? [];
@@ -129,7 +144,7 @@ async function listComments(
     if (replyCount > 0 && expanded < MAX_THREADS_EXPANDED) {
       expanded++;
       const nested = (await (
-        await call(account, `${API}/${encodeURIComponent(comment.id)}/comments?start=0&count=50`)
+        await call(account, `${API}/${pathKey(comment.id)}/comments?start=0&count=50`)
       ).json()) as CommentsResponse;
       comment.replies = (nested.elements ?? [])
         .map((r) => toComment(r, account, actor, r.parentComment ?? comment.id))
@@ -152,12 +167,15 @@ async function replyToComment(
 ): Promise<Comment> {
   const actor = organizationActor(account);
   const urn = postUrn(platformPostId);
-  // A nested reply is created under its parent comment, with `parentComment` set.
+  // A nested reply is created under its parent comment, with `parentComment`
+  // set and `object` the thread the parent belongs to: the URN inside the
+  // comment URN (`urn:li:comment:(urn:li:activity:…,…)`). LinkedIn answers a
+  // share URN there with a 400, because a share's comments live on its activity.
   const target = commentId ?? urn;
-  const body: Record<string, unknown> = { actor, object: urn, message: { text } };
+  const body: Record<string, unknown> = { actor, object: commentId ? commentThreadUrn(commentId) ?? urn : urn, message: { text } };
   if (commentId) body.parentComment = commentId;
 
-  const res = await call(account, `${API}/${encodeURIComponent(target)}/comments`, { method: 'POST', body });
+  const res = await call(account, `${API}/${pathKey(target)}/comments`, { method: 'POST', body });
   // error-reporting: log-only — LinkedIn may answer 201 with no body; the x-restli-id header names the comment
   const created = (await res.json().catch(() => ({}))) as LinkedInComment;
   const id = created.commentUrn || created.$URN || res.headers.get('x-restli-id') || '';

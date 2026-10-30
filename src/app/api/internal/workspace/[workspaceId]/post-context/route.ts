@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
-import { isWorkspaceMember } from '@/lib/workspace-access';
+import { isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access';
 import { postContext } from '@/lib/posts/post-context';
+import { getPostQuotaSnapshot } from '@/lib/quota-helpers';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was read.
@@ -19,7 +20,35 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  * 200:  { result } — the bundle, or the error the tool returns as it is
  *       (`account_ambiguous`, no active account, …). The agent adds
  *       `mediaFirst`, its stamps and the first-draft hint to a bundle.
+ *       A bundle carries `postQuota` only when the workspace owner's plan caps
+ *       posts a month (Free on the plans); the agent adds its `upgradeUrl`.
  */
+
+/**
+ * `postQuota` for the bundle: the billing owner's monthly position, from the
+ * same snapshot schedule and publish enforce. Nothing for an uncapped plan or
+ * an unreliable count, so the model is not told about a limit that is not
+ * there. Advisory: enforcement happens at schedule and publish time.
+ */
+async function postQuotaContext(workspaceId: string, actorId: string): Promise<Record<string, unknown>> {
+  try {
+    const quota = await getPostQuotaSnapshot(await workspaceBillingOwner(workspaceId, actorId));
+    if (quota.limit === null || quota.indexUnavailable) return {};
+    return {
+      postQuota: {
+        used: quota.used,
+        limit: quota.limit,
+        remaining: quota.remaining,
+        cycleEnd: quota.cycle.end.toISOString(),
+      },
+    };
+  } catch (error) {
+    // error-reporting: log-only — advisory context; the refusal at schedule
+    // time is the enforcement.
+    console.warn('[post-context] quota lookup failed:', error instanceof Error ? error.message : error);
+    return {};
+  }
+}
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
   if (!(await verifyGoogleOidcRequest())) {
@@ -42,7 +71,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       accountId: (body.accountId as string | null | undefined) ?? null,
       accountIds: (body.accountIds as unknown[] | null | undefined) ?? null,
     });
-    return NextResponse.json({ result });
+    if ('error' in result) return NextResponse.json({ result });
+    const quota = await postQuotaContext(workspaceId, body.actorId);
+    return NextResponse.json({ result: { ...quota, ...result } });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.post_context', {
       body: { error: 'Failed to build the drafting context.' },

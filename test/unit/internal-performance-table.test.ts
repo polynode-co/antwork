@@ -28,6 +28,14 @@ jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async () => new Response('{}', { status: 500 })),
 }))
 jest.mock('@/lib/metrics/performance', () => ({ buildWorkspacePerformance: jest.fn() }))
+// The analytics gate reads the workspace owner and their plan; this contract
+// is about the table, so the owner has analytics and no Firestore is touched.
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ ownerId: 'owner-1' }) }) }) }),
+  }),
+}))
+jest.mock('@/lib/billing/analytics-access', () => ({ ownerHasAnalytics: jest.fn(async () => true) }))
 
 import { POST } from '@/app/api/internal/workspace/[workspaceId]/performance-table/route'
 import { buildWorkspacePerformance } from '@/lib/metrics/performance'

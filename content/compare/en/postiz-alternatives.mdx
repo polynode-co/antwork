@@ -11,13 +11,13 @@ itemCount: 4
 itemNoun: "alternatives"
 tldr:
   - "Postiz is an open-source (AGPL-3.0) scheduler with a hosted MCP server on every plan. Hosted plans start at $29 a month for 5 channels after a 7-day trial; there is no free hosted tier. You can self-host it, though Postiz says agent features ship to the hosted platform first."
-  - "Antwork is the hosted option built only for posting from Claude or ChatGPT: no server to run, OAuth sign-in, free for 2 accounts with no monthly post cap, then $5 a month each."
+  - "Antwork is the hosted option built only for posting from Claude or ChatGPT: no server to run, OAuth sign-in, free for 2 accounts and 10 posts a month, or $19 a month on Pro for 5 accounts and unlimited posts."
   - "Buffer and Metricool both run official MCP servers included on their Free plans. Buffer is the simple scheduler with 12 networks; Metricool is the analytics suite with competitors and ads reporting."
   - "Ayrshare is a social media API for developers with an MCP server that takes a Bearer API key, so it suits Claude Code and Cursor rather than claude.ai. Plans start at $149 a month."
   - "Stay on Postiz if you want to self-host, need 30+ networks, or want image and video generation in the same tool."
 faqs:
   - question: "What is a good alternative to Postiz?"
-    answer: "It depends on why you are leaving. For a free tier with no server to run, Antwork (2 accounts free, no monthly post cap), Buffer (3 channels, 10 scheduled posts each) or Metricool (1 brand, 20 posts a month). For analytics and competitor research, Metricool. For a developer API to build on, Ayrshare. All four have MCP servers."
+    answer: "It depends on why you are leaving. For a free tier with no server to run, Antwork (2 accounts and 10 posts a month), Buffer (3 channels, 10 scheduled posts each) or Metricool (1 brand, 20 posts a month). For analytics and competitor research, Metricool. For a developer API to build on, Ayrshare. All four have MCP servers."
   - question: "Is Postiz free?"
     answer: "The code is free: Postiz is open source under AGPL-3.0 and you can self-host it. The hosted platform has no free tier, only a 7-day trial on every plan, with paid plans from $29 a month for 5 channels ($23 billed yearly)."
   - question: "Does Postiz have an MCP server?"
@@ -60,7 +60,7 @@ The [Postiz MCP page](https://postiz.com/mcp) gives one OAuth link for every cli
 | Tool | MCP sign-in | Works in claude.ai | Free tier | Entry paid price | Networks |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | [Postiz](https://postiz.com/pricing) | OAuth (hosted); API key (self-hosted) | Yes, directory or custom connector | No (7-day trial; self-host is free) | $29/mo for 5 channels | 30+ |
-| [Antwork](/pricing) | OAuth | Yes, custom connector | 2 accounts, no monthly post cap | $5/account/mo after 2 free | {{platformCount}} |
+| [Antwork](/pricing) | OAuth | Yes, custom connector | 2 accounts, 10 posts a month | $19/mo (Pro) for 5 accounts, $29/mo (Business) for 10 | {{platformCount}} |
 | [Buffer](https://buffer.com/pricing) | OAuth; API key for other clients | Yes, from Buffer's Integrations page | 3 channels, 10 scheduled posts each | $5/channel/mo (Essentials) | 12 |
 | [Metricool](https://metricool.com/pricing/) | OAuth | Yes, directory | 1 brand, 20 posts/mo, no LinkedIn or X | €16 / $20 a month for 5 brands, billed yearly | 10 + ads accounts |
 | [Ayrshare](https://www.ayrshare.com/pricing/) | Bearer API key only | No, per Ayrshare | No | $149/mo (Premium, 1 profile) | Not stated on its pricing page |
@@ -73,7 +73,7 @@ Prices are monthly unless noted. Vendors change pricing without notice, so open 
 
 **Best for:** people who want to post from Claude or ChatGPT without running anything. Antwork is a hosted MCP server at `https://api.antwork.io/mcp`: you add the URL as a connector (in ChatGPT, connect it from [its directory listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80)), sign in with OAuth, and connect your social accounts. There is no API key, no server and no Docker. Before drafting, your AI reads up to 15 of the account's recent posts with their engagement, so drafts start from how that account already writes. A campaign sends a separate post to each account, each with its own text, and every draft comes back in the chat with a link into Antwork's composer.
 
-**Pricing:** [2 accounts free with no monthly post cap, then $5 a month for each account after](/pricing). It publishes to LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube and Pinterest, and connects to Claude, ChatGPT, Claude Code, Codex, Cursor, VS Code, Windsurf and Gemini CLI.
+**Pricing:** [free for {{freeAccounts}} accounts and {{freePosts}} posts a month; Pro is {{proPrice}} a month or {{proYearlyPrice}} a year for {{proAccounts}} accounts and unlimited posts; Business is {{businessPrice}} a month or {{businessYearlyPrice}} a year for {{businessAccounts}} accounts; Scale is {{scalePrice}} a month or {{scaleYearlyPrice}} a year for {{scaleAccounts}} accounts; Agency is {{agencyPrice}} a month or {{agencyYearlyPrice}} a year for {{agencyAccounts}} accounts, with client approvals and a private review link per client](/pricing). It publishes to LinkedIn, X, Instagram, Facebook Pages, Threads, TikTok, YouTube and Pinterest, and connects to Claude, ChatGPT, Claude Code, Codex, Cursor, VS Code, Windsurf and Gemini CLI.
 
 **Limitations against Postiz:** not open source and not self-hostable; {{platformCount}} networks against Postiz's 30+; no image or video generation; no inbox.
 

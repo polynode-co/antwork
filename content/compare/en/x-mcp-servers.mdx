@@ -44,7 +44,7 @@ faqs:
   - question: "Do I need an X developer account to use an X MCP server?"
     answer: "Only for servers that run on your own app. X's MCP documentation says 'X's OAuth requires your own developer app', and every GitHub server here asks for your keys. Composio also requires your own OAuth app for X. Antwork, Blotato, OpenTweet, Postiz Cloud and PostMCP connect X through their own app, so you sign in with X and never see a key."
   - question: "Is there a free X MCP server?"
-    answer: "The open-source servers are free to run, but the X API behind them is not: X's pricing page describes pay-per-use with no subscription, and creating a post is listed at $0.015 per request. Among hosted servers, Antwork is free for two connected accounts with up to 15 posts a day per account on X, PostMCP has a free tier of 20 credits a month (an X post costs 5), Postiz says it starts at $0, and Buffer includes MCP on its Free plan."
+    answer: "The open-source servers are free to run, but the X API behind them is not: X's pricing page describes pay-per-use with no subscription, and creating a post is listed at $0.015 per request. Among hosted servers, Antwork's Free plan covers two connected accounts and 10 posts a month, with up to 15 posts a day per account on X; PostMCP has a free tier of 20 credits a month (an X post costs 5), Postiz says it starts at $0, and Buffer includes MCP on its Free plan."
   - question: "Can an X MCP server post threads?"
     answer: "Some can. OpenTweet documents threads of up to 25 posts, Blotato and vidhupv/x-mcp list threads, and Buffer's Free plan includes one thread. Antwork does not post threads: each X post is a single post of up to 280 characters, with up to four images, one GIF or one video."
   - question: "Does an X MCP server work with ChatGPT?"
@@ -86,7 +86,7 @@ Two practical consequences:
 
 | Server | Connects to X via | Paste a key or token? | Posts | Threads | Scheduling | Price, as the vendor states it |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [Antwork](/docs/mcp) | Antwork's own X app (OAuth) | No | Text up to 280 characters, up to 4 images, a GIF or a video | No | Yes | 2 accounts free, then $5 per account/month ([pricing](/pricing)) |
+| [Antwork](/docs/mcp) | Antwork's own X app (OAuth) | No | Text up to 280 characters, up to 4 images, a GIF or a video | No | Yes | Free: 2 accounts, 10 posts a month; Pro $19/month, Business $29/month ([pricing](/pricing)) |
 | [X MCP](https://docs.x.com/tools/mcp) | Your own X developer app, through the `xurl mcp` bridge | Your app's OAuth credentials | No ordinary posts listed; drafts and publishes Articles | n/a | Not stated | X API pay-per-use ([pricing](https://docs.x.com/x-api/getting-started/pricing)) |
 | [xmcp](https://github.com/xdevplatform/xmcp) | Your own X developer app, run locally | Yes, your app's tokens | Posts, with media upload | Not stated | Not stated | Free software; X API pay-per-use |
 | [Blotato](https://www.blotato.com/mcp) | Blotato's X connection (OAuth in Claude) | No in Claude; an API key header in other clients | Posts, threads, image posts | Yes | Yes | From $29/mo; MCP not in the trial ([pricing](https://www.blotato.com/pricing)) |

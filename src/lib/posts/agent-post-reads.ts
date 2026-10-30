@@ -2,6 +2,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { postMetricCells, type PostMetricCells } from '@/lib/metrics/post-metric-cells';
 import { isDocumentId } from '@/lib/firestore-ids';
+import { approvalSummary, clientLinkNames } from '@/lib/posts/approval-summary';
 
 /**
  * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
@@ -151,12 +152,22 @@ const truthy = (value: unknown): boolean =>
 const orEmptyList = (value: unknown): unknown => (truthy(value) ? value : []);
 const orEmptyDict = (value: unknown): unknown => (truthy(value) ? value : {});
 
+/**
+ * `approval` on a post that went through approval (`approval-summary.ts`),
+ * absent on every other: a client's note on a handed-back draft is what the
+ * AI acts on. Not part of the Python port.
+ */
+function withApproval(post: Doc, data: Doc, names: Map<string, string>): Doc {
+  const approval = approvalSummary(data.approval, names, pythonIsoformat);
+  return approval ? { ...post, approval } : post;
+}
+
 /** One post as `get_post_by_id` returns it, media unsigned. Null for a missing or deleted post. */
-export function agentPost(id: string, data: Doc | null | undefined): Doc | null {
+export function agentPost(id: string, data: Doc | null | undefined, names: Map<string, string> = new Map()): Doc | null {
   if (!data || truthy(data.deletedAt)) return null;
   const content = contentOf(data);
   const [metrics, perPlatform] = summarizePlatformMetrics(orEmptyDict(data.platformMetrics), data.platform);
-  return {
+  return withApproval({
     id,
     workspaceId: pyGet(data, 'workspaceId', ''),
     text: pyGet(content, 'text', ''),
@@ -177,11 +188,11 @@ export function agentPost(id: string, data: Doc | null | undefined): Doc | null 
     platformMetadata: orEmptyDict(data.platformMetadata),
     createdAt: pythonIsoformat(data.createdAt),
     updatedAt: pythonIsoformat(data.updatedAt),
-  };
+  }, data, names);
 }
 
 /** One row of `get_workspace_posts`, media unsigned. */
-function agentListedPost(id: string, data: Doc): Doc {
+function agentListedPost(id: string, data: Doc, names: Map<string, string>): Doc {
   const content = contentOf(data);
   const [metrics] = summarizePlatformMetrics(orEmptyDict(data.platformMetrics), data.platform);
   const platform = pyGet(data, 'platform', '');
@@ -190,7 +201,7 @@ function agentListedPost(id: string, data: Doc): Doc {
   if (isDict(status) && status.status === 'success' && typeof status.publishedUrl === 'string' && status.publishedUrl) {
     publishedUrl = status.publishedUrl;
   }
-  return {
+  return withApproval({
     id,
     workspaceId: pyGet(data, 'workspaceId', ''),
     text: pyGet(content, 'text', ''),
@@ -204,7 +215,7 @@ function agentListedPost(id: string, data: Doc): Doc {
     hashtags: pyGet(content, 'hashtags', []),
     mediaUrls: orEmptyList(content.mediaUrls),
     metrics,
-  };
+  }, data, names);
 }
 
 /** `scheduledFor` as epoch seconds, else 0: Python `_sort_key`. */
@@ -247,7 +258,9 @@ export async function listWorkspacePostsForAgent(input: {
     docs = snap.docs.map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }));
   }
 
-  const posts = docs.filter((d) => !truthy(d.data.deletedAt)).map((d) => agentListedPost(d.id, d.data));
+  const live = docs.filter((d) => !truthy(d.data.deletedAt));
+  const names = await clientLinkNames(live.map((d) => d.data));
+  const posts = live.map((d) => agentListedPost(d.id, d.data, names));
 
   const groups: Record<string, Doc[]> = { scheduled: [], draft: [], published: [], failed: [] };
   const other: Doc[] = [];
@@ -426,8 +439,9 @@ export async function agentReadPost(
   if (!isDocumentId(postId)) return null;
   const snap = await getAdminDb().collection('posts').doc(postId).get();
   const data = snap.exists ? ((snap.data() ?? {}) as Doc) : null;
-  const post = agentPost(snap.id ?? postId, data);
-  if (!post || !data || data.workspaceId !== workspaceId) return null;
+  if (!data || data.workspaceId !== workspaceId) return null;
+  const post = agentPost(snap.id ?? postId, data, await clientLinkNames([data]));
+  if (!post) return null;
   let metricCells: PostMetricCells | null = null;
   if (post.status === 'published') {
     try {

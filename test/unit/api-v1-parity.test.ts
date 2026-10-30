@@ -130,6 +130,8 @@ const db = {
     }),
 }
 
+// The actor check (`internalActorRefusal`) has its own suite, internal-actor.test.ts.
+jest.mock('@/lib/mcp/internal-actor', () => ({ internalActorRefusal: jest.fn(async () => null) }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
     collection: (name: string) => db.collection(name),
