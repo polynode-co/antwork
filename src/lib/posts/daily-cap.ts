@@ -141,7 +141,11 @@ export function dailyCapMessage(refusal: DailyCapRefusal): string {
 export function dailyCapRefusalPayload(refusal: DailyCapRefusal) {
   return {
     error: dailyCapCode(refusal),
-    message: dailyCapMessage(refusal),
+    // Agents retried the same time, nightly, until told: name the field to use.
+    message:
+      refusal.kind === 'day' && refusal.nextFreeAt
+        ? `${dailyCapMessage(refusal)} The same time again gets this same answer; schedule it at \`nextFreeAt\`.`
+        : dailyCapMessage(refusal),
     platform: refusal.platform,
     dailyCap: refusal.cap,
     capTier: refusal.tier,

@@ -114,6 +114,8 @@ _EXPECTED_CODES = frozenset(
         # prose until 2026-10-12 and filed three `$exception`s for one ChatGPT
         # session re-publishing an edited post.
         "post_already_published",
+        # The post exists in another of the caller's workspaces; the answer names it.
+        "post_in_other_workspace",
         # The transport's body limit (`main.py`) refusing a request bigger
         # than any file we accept. Its code is the HTTP status:
         # `read_tool_outcome` below.

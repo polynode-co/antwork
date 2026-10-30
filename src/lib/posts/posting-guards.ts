@@ -101,6 +101,8 @@ export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
     platform: refusal.platform,
     ...(refusal.nextAvailableAt ? { nextAvailableAt: refusal.nextAvailableAt.toISOString() } : {}),
     ...(refusal.duplicateOf ? { duplicateOf: refusal.duplicateOf } : {}),
+    // The same call again gets the same answer: the post (or its time) has to change.
+    retryable: false,
   };
 }
 
