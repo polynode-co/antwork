@@ -3609,8 +3609,7 @@
       "metricViews": "Views",
       "metricLikes": "Likes",
       "metricComments": "Comments",
-      "account": "Account",
-      "madeBy": "Made by"
+      "account": "Account"
     },
     "schedule": {
       "title": "Schedule Post",

@@ -3609,8 +3609,7 @@
       "metricViews": "Visualizaciones",
       "metricLikes": "Me gusta",
       "metricComments": "Comentarios",
-      "account": "Cuenta",
-      "madeBy": "Creado por"
+      "account": "Cuenta"
     },
     "schedule": {
       "title": "Programar Publicación",
