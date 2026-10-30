@@ -4,6 +4,9 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiServerError } from '@/lib/api-v1/errors';
 import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { resolveBillingModel } from '@/lib/billing/billing-model';
+import { billingContext } from '@/lib/billing/billing-context';
 
 /**
  * `GET /api/v1/usage` — the key owner's plan and quota position.
@@ -14,6 +17,8 @@ import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
  * drift from the enforced one is worse than none. `unlimited: true` means the
  * plan has no cap, and then `used` is not counted (0) and `limit` and
  * `remaining` are null. Daily per-account caps are on `GET /accounts/{id}`.
+ * `billing` is MCP's `account.billing` (`billingContext`): the plan page, the
+ * founding offer, the end of unlimited posts, the renewal and what is scheduled.
  */
 async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
@@ -24,7 +29,18 @@ async function handleGet(request: NextRequest) {
     ownerId = auth.principal.ownerId;
     const headers = rateLimitHeaders(auth.rateLimit);
 
-    const [quota, workspaces] = await Promise.all([getPostQuotaSnapshot(ownerId), getWorkspaceQuota(ownerId)]);
+    const [quota, workspaces, userSnap] = await Promise.all([
+      getPostQuotaSnapshot(ownerId),
+      getWorkspaceQuota(ownerId),
+      getAdminDb().collection('users').doc(ownerId).get(),
+    ]);
+    const user = userSnap.data();
+    const createdAtMs = userSnap.createTime ? userSnap.createTime.toMillis() : null;
+    // What MCP `list_workspaces` returns as `account.billing`, plans users only.
+    const billing =
+      user && resolveBillingModel(user.billingModel, createdAtMs) === 'plans'
+        ? billingContext(user, Date.now(), createdAtMs)
+        : null;
 
     return NextResponse.json(
       {
@@ -46,6 +62,7 @@ async function handleGet(request: NextRequest) {
           remaining: workspaces.remaining,
           unlimited: workspaces.limit === null,
         },
+        ...(billing ? { billing } : {}),
       },
       { headers },
     );

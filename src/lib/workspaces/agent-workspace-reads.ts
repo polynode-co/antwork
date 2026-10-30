@@ -3,6 +3,7 @@ import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { resolvePlanEntitlements } from '@/lib/billing/entitlements';
+import { billingContext } from '@/lib/billing/billing-context';
 
 /**
  * MCP's workspace reads: `list_workspaces` and `list_social_accounts`, behind
@@ -65,6 +66,8 @@ async function accountSummary(userId: string, user: Doc, createdAtMs: number | n
       account.trialPlan = publicName(entitlements.trialPlan);
       account.trialEndsAt = new Date(entitlements.trialEndsAt as number).toISOString();
     }
+    // The plan page, the founding offer, what ends when, what is scheduled.
+    account.billing = billingContext(user, Date.now(), createdAtMs);
   }
   let quota: Awaited<ReturnType<typeof getPostQuotaSnapshot>>;
   let workspaces: Awaited<ReturnType<typeof getWorkspaceQuota>>;

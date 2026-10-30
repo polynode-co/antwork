@@ -330,6 +330,21 @@ describe('GET /api/v1/usage', () => {
     })
   })
 
+  it('says where to change the plan, the founding offer and when unlimited posts end', async () => {
+    quota.mockResolvedValue({ plan: 'free', used: 0, limit: null, remaining: null, cycle })
+    wsQuota.mockResolvedValue({ plan: 'free', used: 1, limit: 1, remaining: 0 })
+    const end = new Date('2099-11-30T23:59:59Z')
+    docs.users = { 'user-1': { billingModel: 'plans', freeGraceEndsAt: end, foundingOfferEndsAt: end } }
+    const { body } = await json(await usage())
+    expect(body.billing).toEqual({
+      billingUrl: expect.stringMatching(/\/billing\?ref=mcp_account$/),
+      foundingOffer: { percentOff: 50, endsAt: end.toISOString() },
+      unlimitedPostsUntil: end.toISOString(),
+      postsPerMonthAfter: 10,
+    })
+    delete docs.users
+  })
+
   it('says when the count could not be taken', async () => {
     quota.mockResolvedValue({ plan: 'free', used: 0, limit: 50, remaining: 50, cycle, indexUnavailable: true })
     wsQuota.mockResolvedValue({ plan: 'free', used: 0, limit: null, remaining: null })

@@ -1,0 +1,93 @@
+import {
+  PLANS,
+  activeFoundingOfferEnd,
+  activeGraceEnd,
+  isPaidPlan,
+  paidPlanOf,
+  resolvePlanEntitlements,
+  type PaidPlan,
+} from './entitlements';
+import { billingUrl } from './limit-reply';
+
+/**
+ * What an AI or an API caller needs to talk about the user's plan without
+ * guessing: where to change it, what is time-limited, and what is already
+ * scheduled. MCP `list_workspaces` returns it as `account.billing`, REST
+ * `GET /api/v1/usage` as `billing`, from this one function.
+ *
+ * Only for users on the plans model; the caller decides that.
+ */
+export interface BillingContext {
+  /** The plan page: upgrade, switch, cancel, claim the founding offer. */
+  billingUrl: string;
+  /** A paid plan's billing period. */
+  interval?: 'month' | 'year';
+  /** When a paid plan renews (or ends, if `cancelsAtPeriodEnd`). */
+  renewsAt?: string;
+  /** The paid plan moves to Free at `renewsAt`. */
+  cancelsAtPeriodEnd?: true;
+  /** A downgrade waiting for `renewsAt`: the plan and period it moves to. */
+  scheduledChange?: { plan: string; interval: 'month' | 'year'; at: string | null };
+  /**
+   * The founding offer: `percentOff` off the first year of any yearly plan,
+   * bought before `endsAt`. Only while the user can still take it (Free, a
+   * trial, or a monthly plan; never comped or already yearly).
+   */
+  foundingOffer?: { percentOff: number; endsAt: string };
+  /**
+   * Users moved from the old model keep unlimited posts until then, when
+   * Free's monthly limit (`postsPerMonthAfter`) starts.
+   */
+  unlimitedPostsUntil?: string;
+  postsPerMonthAfter?: number;
+}
+
+/** Pro is `builder` in code. */
+const publicName = (plan: PaidPlan) => (plan === 'builder' ? 'pro' : plan);
+
+const iso = (value: unknown): string | null => {
+  if (value instanceof Date) return value.toISOString();
+  const ms = (value as { toMillis?: () => number } | null)?.toMillis?.();
+  return typeof ms === 'number' ? new Date(ms).toISOString() : null;
+};
+
+export function billingContext(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now(),
+  createdAtMs?: number | null
+): BillingContext {
+  const entitlements = resolvePlanEntitlements(user, nowMs, createdAtMs);
+  const context: BillingContext = { billingUrl: billingUrl('mcp_account') };
+  const paid = paidPlanOf(user);
+  const interval = user?.proInterval === 'month' || user?.proInterval === 'year' ? user.proInterval : null;
+
+  if (paid && !entitlements.comped) {
+    if (interval) context.interval = interval;
+    const renews = iso(user?.proCurrentPeriodEnd);
+    if (renews) context.renewsAt = renews;
+    if (user?.proCancelAtPeriodEnd === true) context.cancelsAtPeriodEnd = true;
+    const scheduled = user?.proScheduledPlan;
+    const scheduledInterval = user?.proScheduledInterval;
+    if (isPaidPlan(scheduled) && (scheduledInterval === 'month' || scheduledInterval === 'year')) {
+      context.scheduledChange = { plan: publicName(scheduled), interval: scheduledInterval, at: renews };
+    }
+  }
+
+  // Same rule as the plan page: the offer is shown to whoever can still take it.
+  const offerOpen =
+    !entitlements.comped &&
+    (entitlements.tier === 'trial' ||
+      entitlements.tier === 'free' ||
+      (isPaidPlan(entitlements.tier) && interval === 'month'));
+  const offerEnd = offerOpen ? activeFoundingOfferEnd(user, nowMs) : null;
+  if (offerEnd !== null) {
+    context.foundingOffer = { percentOff: PLANS.foundingOffer.percentOff, endsAt: new Date(offerEnd).toISOString() };
+  }
+
+  const graceEnd = entitlements.tier === 'free' ? activeGraceEnd(user, nowMs) : null;
+  if (graceEnd !== null) {
+    context.unlimitedPostsUntil = new Date(graceEnd).toISOString();
+    context.postsPerMonthAfter = PLANS.free.postsPerMonth as number;
+  }
+  return context;
+}

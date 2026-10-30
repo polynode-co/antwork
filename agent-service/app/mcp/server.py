@@ -839,6 +839,14 @@ async def list_workspaces() -> dict[str, Any]:
     omitted. `isOwner: false` is a workspace the user was invited to; its
     owner pays for its accounts. `account.quota.posts.remaining` is what the
     plan still allows this cycle.
+
+    `account.billing.billingUrl` is where the user upgrades, switches or
+    cancels: give it when they ask. `foundingOffer` (`percentOff` off the
+    first year of a yearly plan, until `endsAt`) and `unlimitedPostsUntil`
+    (then Free allows `postsPerMonthAfter` a month) end on a date: mention
+    them, with the date and the link, when the user asks about plans or price
+    or nears a limit, once per conversation, never unprompted. Never suggest
+    upgrading to a `comped` account.
     """
     user_id = get_user_id()
     try:
