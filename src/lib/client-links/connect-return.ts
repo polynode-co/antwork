@@ -4,7 +4,7 @@
  * Every OAuth callback ends on the app's Connections page
  * (`/workspace/<id>/connections?success=…`, `?error=…`, or `?select=<p>&sessionId=…`
  * for a picker), which needs a login the client does not have. Rather than
- * teach twelve callbacks and their shared helpers a second destination, the
+ * teach thirteen callbacks and their shared helpers a second destination, the
  * connect started from a link (`/api/client/[token]/connect/[platform]`)
  * leaves this cookie, and the proxy turns that one landing into the client's
  * own pages: `/client/<token>/select` for a picker, `/client/<token>/connected`
@@ -24,7 +24,7 @@ const WORKSPACE_ID = /^[A-Za-z0-9]{1,40}$/
 const TOKEN = /^[A-Za-z0-9_-]{20,100}$/
 const SESSION_ID = /^[A-Za-z0-9_-]{1,100}$/
 const CODE = /^[a-z0-9_]{1,80}$/
-const PICKERS = new Set(['linkedin', 'facebook', 'youtube'])
+const PICKERS = new Set(['linkedin', 'facebook', 'youtube', 'google_business'])
 const LANDING = /^\/(?:(?:en|es)\/)?(?:workspace\/([A-Za-z0-9]{1,40})\/(?:connections|analytics)|home)\/?$/
 
 export interface ClientConnectCookie {

@@ -1,10 +1,9 @@
-"""Google Business Profile is a gated platform: valid, but never named.
+"""Google Business Profile is a public platform.
 
-It works end to end for the allowlisted testers (src/lib/platforms/gated.ts),
-so the MCP server accepts it for an account that has it; but until it
-launches no agent is told it exists: not in the instructions' limits, not in
-the list of valid platforms an error hands back. The connect link and its
-requirement are filtered per user by `buildConnectLinks` on the Next side.
+It was gated (src/lib/platforms/gated.ts) while Google's consent screen was in
+testers but never named to an agent. This one is not gated, so it is named
+everywhere a public platform is: the
+instructions' character limits and the "Valid:" list an error hands back.
 """
 
 from __future__ import annotations
@@ -13,17 +12,17 @@ from app.mcp import platform_rules, server
 from app.mcp.server import mcp
 
 
-def test_google_business_is_valid_but_gated():
+def test_google_business_is_valid_and_public():
     assert "google_business" in server.VALID_PLATFORMS
-    assert "google_business" in platform_rules.GATED_PLATFORMS
-    assert "google_business" not in platform_rules.PUBLIC_PLATFORMS
+    assert platform_rules.GATED_PLATFORMS == frozenset()
+    assert "google_business" in platform_rules.PUBLIC_PLATFORMS
 
 
-def test_instructions_do_not_name_a_gated_platform():
+def test_instructions_name_google_business_with_its_limit():
     sentence = server._char_limit_sentence()
-    assert "Google Business Profile" not in sentence
+    assert "Google Business Profile 1500" in sentence
     assert "Telegram 4096" in sentence
-    assert "Google Business Profile" not in mcp.instructions
+    assert "Google Business Profile 1500" in mcp.instructions
 
 
 def test_google_business_rules_reach_python():

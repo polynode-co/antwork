@@ -359,7 +359,7 @@ const LABELS = {
       `The bot you chat with is your own. You make it with @BotFather, and an AI agent you run, OpenClaw or Hermes Agent, answers through it. Connect that agent to Antwork's MCP server once, and from then on a Telegram message is enough to draft, schedule or publish to any of the ${n} networks Antwork supports, with each post written for its own account.`,
     facts: [
       { title: 'You chat, the agent posts', body: 'Your agent reads your recent posts, writes the draft and sends it through Antwork.' },
-      { title: 'Every network, one connector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon and Telegram channels.' },
+      { title: 'Every network, one connector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, Telegram channels and Google Business Profile locations.' },
       { title: 'Nothing goes out unasked', body: 'Drafts stay drafts. Scheduling or publishing is a separate step you ask for.' },
     ],
     botEyebrow: 'First, the bot',
@@ -422,7 +422,7 @@ const LABELS = {
       },
       {
         question: 'Which networks can I post to from Telegram?',
-        answer: `All ${n} that Antwork supports: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon and Telegram channels.`,
+        answer: `All ${n} that Antwork supports: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, Telegram channels and Google Business Profile locations.`,
       },
       {
         question: 'Can Antwork post to my Telegram channel?',
@@ -496,7 +496,7 @@ const LABELS = {
       `El bot con el que chateas es tuyo. Lo creas con @BotFather y un agente de IA que ejecutas tú, OpenClaw o Hermes Agent, responde a través de él. Conecta ese agente al servidor MCP de Antwork una vez y, a partir de ahí, basta un mensaje de Telegram para redactar, programar o publicar en cualquiera de las ${n} redes que admite Antwork, con cada publicación escrita para su propia cuenta.`,
     facts: [
       { title: 'Tú escribes, el agente publica', body: 'Tu agente lee tus publicaciones recientes, escribe el borrador y lo envía a través de Antwork.' },
-      { title: 'Todas las redes, un conector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon y canales de Telegram.' },
+      { title: 'Todas las redes, un conector', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, canales de Telegram y ubicaciones de Google Business Profile.' },
       { title: 'Nada sale sin que lo pidas', body: 'Los borradores se quedan como borradores. Programar o publicar es un paso aparte que tú pides.' },
     ],
     botEyebrow: 'Primero, el bot',
@@ -559,7 +559,7 @@ const LABELS = {
       },
       {
         question: '¿En qué redes puedo publicar desde Telegram?',
-        answer: `En las ${n} que admite Antwork: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon y canales de Telegram.`,
+        answer: `En las ${n} que admite Antwork: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, canales de Telegram y ubicaciones de Google Business Profile.`,
       },
       {
         question: '¿Puede Antwork publicar en mi canal de Telegram?',

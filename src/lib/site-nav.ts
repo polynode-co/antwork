@@ -22,6 +22,7 @@ import { MCP_CLIENTS } from '@/lib/mcp-install'
 import { type Platform } from '@/lib/platforms/common/text-validations'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
+import { socialsPath } from '@/components/socials/socials-content'
 
 export interface SiteNavLink {
   name: string
@@ -96,7 +97,7 @@ export function siteNav(): SiteNav {
     agents: links((k) => !AI_APP_KINDS.includes(k)),
     networks: (PUBLIC_PLATFORMS as Platform[]).map((slug) => {
       const logo = getPlatformLogo(slug)
-      return { name: getPlatformFacts(slug).displayName, href: `/socials/${slug}`, ...(logo ? { logo } : {}) }
+      return { name: getPlatformFacts(slug).displayName, href: socialsPath(slug), ...(logo ? { logo } : {}) }
     }),
     sourceGroups: SOURCE_GROUPS.map((g) => ({
       id: g.id,

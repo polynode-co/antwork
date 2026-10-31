@@ -31,10 +31,14 @@ import { counterLeafFor, counterLeafPath } from '@/components/tools/character-co
 
 // ------------------------------------------------------------ socials <-> tools
 
-/** The `/socials/<slug>` pages, in the order the socials hub lists them. */
+/**
+ * The `/socials` pages, by platform key, in the order the socials hub lists
+ * them. A key is the URL segment except where `socialsPath` says otherwise
+ * (`google_business` is `/socials/google-business-profile`).
+ */
 export const SOCIAL_SLUGS = [
   'linkedin', 'x', 'instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'pinterest',
-  'bluesky', 'mastodon', 'discord', 'telegram',
+  'bluesky', 'mastodon', 'discord', 'telegram', 'google_business',
 ] as const;
 export type SocialSlug = (typeof SOCIAL_SLUGS)[number];
 

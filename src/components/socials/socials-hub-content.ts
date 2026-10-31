@@ -29,6 +29,7 @@ export const HUB_PLATFORMS: { slug: SocialSlug; name: string; brand: string; lin
   { slug: 'mastodon', name: 'Mastodon', brand: '#6364FF', line: { en: 'Your account, on any server', es: 'Tu cuenta, en cualquier servidor' } },
   { slug: 'discord', name: 'Discord', brand: '#5865F2', line: { en: 'Announcements to a channel', es: 'Anuncios en un canal' } },
   { slug: 'telegram', name: 'Telegram', brand: '#26A5E4', line: { en: 'Posts to a channel you run', es: 'Posts en un canal que administras' } },
+  { slug: 'google_business', name: 'Google Business Profile', brand: '#4285F4', line: { en: 'Updates to the locations you pick', es: 'Novedades en las ubicaciones que elijas' } },
 ]
 
 /** The posts in the hero's week board. Examples, not data. */
@@ -70,8 +71,8 @@ export const HUB = {
   pill: { en: 'Social media scheduler', es: 'Programador de redes sociales' },
   h1: { en: 'The free social media scheduler that works inside ChatGPT and Claude.', es: 'El programador de redes sociales gratis que funciona dentro de ChatGPT y Claude.' },
   lede: {
-    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord and Telegram go out on schedule.',
-    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord y Telegram salen a su hora.',
+    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord, Telegram and Google Business Profile go out on schedule.',
+    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord, Telegram y Google Business Profile salen a su hora.',
   },
   chatFrom: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
   chat: {
@@ -219,8 +220,8 @@ export const HUB = {
     {
       q: { en: 'Which networks can I schedule to?', es: '¿En qué redes puedo programar?' },
       a: {
-        en: 'LinkedIn (profiles and company Pages), Instagram, X, Facebook Pages, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord channels and Telegram channels. Each has its own page above with what you can schedule there.',
-        es: 'LinkedIn (perfiles y páginas de empresa), Instagram, X, páginas de Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, canales de Discord y canales de Telegram. Cada una tiene su página arriba con lo que puedes programar.',
+        en: 'LinkedIn (profiles and company Pages), Instagram, X, Facebook Pages, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord channels, Telegram channels and Google Business Profile locations. Each has its own page above with what you can schedule there.',
+        es: 'LinkedIn (perfiles y páginas de empresa), Instagram, X, páginas de Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, canales de Discord, canales de Telegram y ubicaciones de Google Business Profile. Cada una tiene su página arriba con lo que puedes programar.',
       },
     },
     {

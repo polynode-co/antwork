@@ -16,6 +16,7 @@ import {
   type AutomationLocale,
 } from '@/lib/automation-pages'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
+import { socialsPath } from '@/components/socials/socials-content';
 
 export const revalidate = 3600
 
@@ -74,7 +75,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
 
   const platforms = (PUBLIC_PLATFORMS as Platform[]).map((slug) => ({
     name: getPlatformFacts(slug, l).displayName,
-    href: `/socials/${slug}`,
+    href: socialsPath(slug),
     mark: getPlatformMark(slug),
   }))
 

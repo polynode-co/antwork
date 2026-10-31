@@ -6,6 +6,7 @@ import {
   platformsForTool,
   toolsForPlatform,
 } from '@/lib/cross-links'
+import { socialsPath } from '@/components/socials/socials-content'
 import { ENGAGEMENT_LEAVES, leafBenchmark, leafPath } from '@/components/tools/engagement-calculator/leaves'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
@@ -36,12 +37,13 @@ const toolHrefs = SOCIAL_SLUGS.flatMap((slug) => toolsForPlatform(slug).map((l) 
 
 describe('socials <-> tools', () => {
   it('every socials slug has a page', () => {
-    for (const slug of SOCIAL_SLUGS) assertLinkable(`/socials/${slug}`)
+    for (const slug of SOCIAL_SLUGS) assertLinkable(socialsPath(slug))
   })
 
   // The counter reads every limit from the rules file, so it covers every
   // platform. The best-time tool has studies for the first eight only; Bluesky,
-  // Mastodon, Discord and Telegram get no leaf until a published study does.
+  // Mastodon, Discord, Telegram and Google Business Profile get no leaf until a
+  // published study does.
   it('every platform gets the counter, and the eight with best-time data the leaf', () => {
     for (const slug of SOCIAL_SLUGS) {
       const tools = toolsForPlatform(slug).map((l) => l.tool)
@@ -72,7 +74,7 @@ describe('socials <-> tools', () => {
 
   it('every socials route feeds the tools block from the derivation', () => {
     for (const slug of SOCIAL_SLUGS) {
-      expect(read(join(PUBLIC, 'socials', slug, 'page.tsx'))).toContain(
+      expect(read(join(PUBLIC, socialsPath(slug), 'page.tsx'))).toContain(
         `tools={toolsForPlatform('${slug}')}`
       )
     }

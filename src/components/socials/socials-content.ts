@@ -1,5 +1,5 @@
 /**
- * Copy for the twelve `/socials/<platform>` landing pages.
+ * Copy for the thirteen `/socials/<platform>` landing pages.
  *
  * Every page has the same arc (hero → problem → how it works → two spotlights
  * → offer → FAQ → action), designed in antwork.pen as "Page - Socials
@@ -12,6 +12,13 @@
  * against their publishers in src/lib/platforms/<platform>. Discord and
  * Telegram have no post fetcher and no metrics, so their pages never say the
  * AI reads your recent posts there: the example comes from the user.
+ * Google Business Profile joined later on the same terms (no fetcher, no metrics), and so did
+ * Slack: one
+ * on the same terms (no fetcher, no metrics).
+ *
+ * Keys are platform keys. The URL segment is the key, except where
+ * `SOCIAL_URL_SLUGS` says otherwise: build every `/socials/...` link with
+ * `socialsPath()`.
  *
  * Rules this file keeps:
  * - Every claim about Antwork is something the product does today. Numbers
@@ -154,6 +161,7 @@ export type SocialSlug =
   | 'discord'
   | 'mastodon'
   | 'telegram'
+  | 'google_business'
 
 const STEP3_DEFAULT: { title: L; body: L } = {
   title: { en: 'It posts on schedule', es: 'Se publica a su hora' },
@@ -1784,6 +1792,143 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       FREE_FAQ({ en: 'Is there a free Telegram channel scheduler?', es: '¿Hay algún programador gratis para canales de Telegram?' }),
     ],
   },
+
+  // Read against src/lib/platforms/google-business (publisher, deleter, the
+  // location picker in its callback) and the `google_business` rules,
+  // 2026-10-31. No post fetcher and no metrics, so like Discord and Telegram
+  // the page never says the AI reads your past updates: the example is yours.
+  google_business: {
+    brand: '#4285F4',
+    meta: {
+      title: { en: 'Schedule Google Business Profile Posts from ChatGPT or Claude | Antwork', es: 'Programa publicaciones en Google Business Profile desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'Schedule Google Business Profile updates from ChatGPT or Claude. Pick your locations, approve each post, and it goes out on time with up to {images} photo. Free for {free} accounts.',
+        es: 'Programa novedades en Google Business Profile desde ChatGPT o Claude. Elige tus ubicaciones, aprueba cada post y sale a su hora con hasta {images} foto. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'Google Business Profile scheduler', es: 'Programador de Google Business Profile' },
+    h1: { en: 'Schedule Google Business Profile posts from ChatGPT or Claude.', es: 'Programa publicaciones en Google Business Profile desde ChatGPT o Claude.' },
+    lede: {
+      en: 'Connect the Google account that manages your business, pick the locations, and tell your AI what is new. You approve each update, and it goes out on schedule with up to {images} photo.',
+      es: 'Conecta la cuenta de Google que gestiona tu negocio, elige las ubicaciones y cuéntale a tu IA qué hay de nuevo. Apruebas cada novedad y sale a su hora con hasta {images} foto.',
+    },
+    chat: {
+      from: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
+      msg: { en: 'Post our new weekend hours to both shop locations on Friday morning, with this photo of the front door.', es: 'Publica el nuevo horario de fin de semana en las dos tiendas el viernes por la mañana, con esta foto de la entrada.' },
+    },
+    scene: {
+      kind: 'week',
+      title: { en: 'Your locations', es: 'Tus ubicaciones' },
+      meta: { en: '3 scheduled', es: '3 programadas' },
+      items: [
+        { en: 'New weekend hours', es: 'Nuevo horario de fin de semana' },
+        { en: 'This month\'s seasonal menu', es: 'El menú de temporada de este mes' },
+        { en: 'Closed on Monday for the holiday', es: 'Cerrado el lunes por festivo' },
+      ],
+      toast: { en: 'You approved 3 updates', es: 'Has aprobado 3 novedades' },
+    },
+    problem: {
+      statement: { en: 'Your profile is what people see when they search for you. It still shows last spring\'s update.', es: 'Tu perfil es lo que la gente ve cuando te busca. Sigue mostrando la novedad de la primavera pasada.' },
+      lines: [
+        { en: 'The same update typed into each location, one at a time.', es: 'La misma novedad escrita en cada ubicación, una por una.' },
+        { en: 'New hours on your website and social accounts, but not on Google.', es: 'El horario nuevo en tu web y tus redes, pero no en Google.' },
+        { en: 'An update you meant to post before the weekend, remembered on Monday.', es: 'Una novedad que querías publicar antes del fin de semana y que recordaste el lunes.' },
+      ],
+      turn: { en: 'Antwork turns one conversation with your AI into updates on every location you choose.', es: 'Antwork convierte una conversación con tu IA en novedades en cada ubicación que elijas.' },
+    },
+    how: {
+      msg: { en: 'Write this week\'s update for the shop from my notes.', es: 'Escribe la novedad de esta semana para la tienda con mis notas.' },
+      draft: { en: 'New this week: we now open at 9 on Saturdays, and the winter menu is in. See you soon.', es: 'Novedad de esta semana: ahora abrimos a las 9 los sábados y ya está la carta de invierno. Hasta pronto.' },
+      steps: [
+        { title: { en: 'Connect, pick the locations', es: 'Conecta y elige las ubicaciones' }, body: { en: 'Sign in with the Google account that owns or manages the profile, then tick the locations this workspace posts to. Each one is its own account. Then ask Claude or ChatGPT for the update.', es: 'Inicia sesión con la cuenta de Google que es propietaria o gestiona el perfil y marca las ubicaciones en las que publica este espacio. Cada una es su propia cuenta. Luego pide la novedad a Claude o ChatGPT.' } },
+        { title: APPROVE_TITLE, body: { en: 'Antwork does not read your past updates, so share one you liked and your AI follows it. Nothing goes out until you say so.', es: 'Antwork no lee tus novedades anteriores, así que comparte una que te gustara y tu IA la sigue. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Your tone, from your example', es: 'Tu tono, a partir de tu ejemplo' },
+      title: { en: 'Updates in your voice, from one example.', es: 'Novedades con tu voz, a partir de un ejemplo.' },
+      body: {
+        en: 'Antwork does not read your profile\'s past updates, so there is nothing to learn from on Google\'s side. Paste an update you were happy with and your AI follows its length and the way you talk to customers. You keep the edits and the final word.',
+        es: 'Antwork no lee las novedades anteriores de tu perfil, así que no hay nada de lo que aprender en Google. Pega una que te convenciera y tu IA sigue su longitud y tu forma de hablar a los clientes. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every location you connect', es: 'Funciona con cada ubicación que conectes' },
+      pastLabel: { en: 'The example you shared', es: 'El ejemplo que compartiste' },
+      past: { en: 'Good news: the terrace is open again from today. Come by for a coffee in the sun.', es: 'Buenas noticias: desde hoy vuelve a abrir la terraza. Pásate a tomar un café al sol.' },
+      nextLabel: { en: 'New draft', es: 'Nuevo borrador' },
+      next: { en: 'Good news: we now open at 9 on Saturdays. Come by for breakfast before the market.', es: 'Buenas noticias: ahora abrimos a las 9 los sábados. Pásate a desayunar antes del mercado.' },
+    },
+    spotlight: {
+      kind: 'facts',
+      kicker: { en: 'What a post can carry', es: 'Qué lleva un post' },
+      title: { en: '{chars} characters and up to {images} photo, per location.', es: '{chars} caracteres y hasta {images} foto, por ubicación.' },
+      body: {
+        en: 'Antwork publishes standard updates: text up to {chars} characters and up to {images} JPEG or PNG photo of up to {imageSize}. A photo Google would refuse for its format or size is converted to a JPEG first where it can be. Video, events, offers and buttons are not supported yet.',
+        es: 'Antwork publica novedades estándar: texto de hasta {chars} caracteres y hasta {images} foto JPEG o PNG de hasta {imageSize}. Si Google rechazaría una foto por su formato o tamaño, primero se convierte a JPEG cuando es posible. Todavía no admite vídeo, eventos, ofertas ni botones.',
+      },
+      bullets: [
+        { en: 'One account per location, each picked by you', es: 'Una cuenta por ubicación, cada una elegida por ti' },
+        { en: 'Delete it in Antwork and it leaves your profile too', es: 'Bórrala en Antwork y desaparece también de tu perfil' },
+      ],
+      card: { en: 'Your Google update', es: 'Tu novedad en Google' },
+      rows: [
+        { label: { en: 'Connects with', es: 'Se conecta con' }, value: { en: 'The Google account that manages it', es: 'La cuenta de Google que lo gestiona' } },
+        { label: { en: 'Account', es: 'Cuenta' }, value: { en: 'One per location', es: 'Una por ubicación' } },
+        { label: { en: 'Text', es: 'Texto' }, value: { en: '{chars} characters', es: '{chars} caracteres' } },
+        { label: { en: 'Photo', es: 'Foto' }, value: { en: 'Up to {images}, JPEG or PNG, {imageSize}', es: 'Hasta {images}, JPEG o PNG, {imageSize}' } },
+        { label: { en: 'Not yet', es: 'Todavía no' }, value: { en: 'Video, events, offers, buttons', es: 'Vídeo, eventos, ofertas, botones' } },
+      ],
+    },
+    offer: { en: 'Start with your first locations free. Move to Pro when you add more.', es: 'Empieza gratis con tus primeras ubicaciones. Pásate a Pro cuando añadas más.' },
+    final: {
+      headline: { en: 'Your next Google update is one message away.', es: 'Tu próxima novedad en Google está a un mensaje.' },
+      sub: { en: 'Connect your profile, tell your AI what is new, approve the update.', es: 'Conecta tu perfil, cuéntale a tu IA qué hay de nuevo y aprueba la novedad.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule posts on Google Business Profile?', es: '¿Se pueden programar publicaciones en Google Business Profile?' },
+        a: { en: 'With Antwork, yes: updates up to {days} days ahead, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Con Antwork, sí: novedades con hasta {days} días de antelación, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+      },
+      {
+        q: { en: 'How do I connect my business?', es: '¿Cómo conecto mi negocio?' },
+        a: {
+          en: 'Sign in with the Google account that owns or manages the Business Profile and allow Antwork to manage it on Google\'s screen. Antwork then lists every location that account can reach, and you tick the ones this workspace posts to. Each location is its own account.',
+          es: 'Inicia sesión con la cuenta de Google que es propietaria o gestiona el Perfil de Empresa y permite que Antwork lo gestione en la pantalla de Google. Antwork muestra entonces todas las ubicaciones a las que llega esa cuenta y tú marcas las que publica este espacio. Cada ubicación es su propia cuenta.',
+        },
+      },
+      {
+        q: { en: 'What can a Google Business Profile post include?', es: '¿Qué puede incluir una publicación en Google Business Profile?' },
+        a: {
+          en: 'Through Antwork, a standard update: text up to {chars} characters and up to {images} JPEG or PNG photo of up to {imageSize}. Video, events, offers and call-to-action buttons are not supported yet.',
+          es: 'Con Antwork, una novedad estándar: texto de hasta {chars} caracteres y hasta {images} foto JPEG o PNG de hasta {imageSize}. Todavía no admite vídeo, eventos, ofertas ni botones de llamada a la acción.',
+        },
+      },
+      {
+        q: { en: 'Can I post to several locations at once?', es: '¿Puedo publicar en varias ubicaciones a la vez?' },
+        a: {
+          en: 'Yes. Each location is its own account, so your AI drafts a version for each one you pick and they go out together, one post per location.',
+          es: 'Sí. Cada ubicación es su propia cuenta, así que tu IA prepara una versión para cada una que elijas y salen juntas, un post por ubicación.',
+        },
+      },
+      {
+        q: { en: 'Why can\'t my location publish?', es: '¿Por qué no puede publicar mi ubicación?' },
+        a: {
+          en: 'Google lets only a verified location publish updates. Verify it in your Business Profile first, then publish again from Antwork.',
+          es: 'Google solo deja publicar novedades a una ubicación verificada. Verifícala primero en tu Perfil de Empresa y vuelve a publicar desde Antwork.',
+        },
+        source: { label: 'Google Business Profile Help', href: 'https://support.google.com/business/answer/7107242' },
+      },
+      {
+        q: { en: 'Can I delete an update from Antwork?', es: '¿Puedo borrar una novedad desde Antwork?' },
+        a: { en: 'Yes. Delete it in Antwork and choose to remove it from Google Business Profile too, and it leaves your profile.', es: 'Sí. Bórrala en Antwork, elige quitarla también de Google Business Profile y desaparece de tu perfil.' },
+      },
+      {
+        q: { en: 'Does Antwork show views for Google Business Profile posts?', es: '¿Antwork muestra las visualizaciones de las publicaciones de Google Business Profile?' },
+        a: { en: 'No. Antwork publishes and deletes updates, but reads no views, clicks or reviews from your profile.', es: 'No. Antwork publica y borra novedades, pero no lee visualizaciones, clics ni reseñas de tu perfil.' },
+      },
+      FREE_FAQ({ en: 'Is there a free Google Business Profile post scheduler?', es: '¿Hay algún programador gratis para Google Business Profile?' }),
+    ],
+  },
 }
 
 /** Shared copy that is the same on every page. */
@@ -1830,6 +1975,22 @@ export const SOCIAL_COMMON = {
   postTo: { en: 'Post to', es: 'Publicar en' },
   copy: { en: 'Copy', es: 'Copiar' },
   copied: { en: 'Copied', es: 'Copiado' },
+}
+
+/**
+ * The `/socials/<segment>` URL segment for a platform key, where it differs
+ * from the key. `google_business` is a snake-case key (a Firestore field and
+ * the `/api/socials/google_business/...` routes), but the public page is
+ * `/socials/google-business-profile`, the product's name as people search it.
+ * The route directory carries the segment; the page passes the key.
+ */
+export const SOCIAL_URL_SLUGS: Readonly<Record<string, string>> = {
+  google_business: 'google-business-profile',
+}
+
+/** The path of a platform's `/socials` page (no locale prefix). */
+export function socialsPath(platform: string): string {
+  return `/socials/${SOCIAL_URL_SLUGS[platform] ?? platform}`
 }
 
 /** Whether a platform has a `/socials/<platform>` page. */

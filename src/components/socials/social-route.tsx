@@ -13,7 +13,7 @@ import { comparePostExistsInLocale, getComparePostBySlug } from '@/lib/compare'
 import { SocialPageTemplate, type McpCompareLink } from './social-page-template'
 import { SocialsHubPage, type HubAgent } from './socials-hub-page'
 import { HUB, HUB_PLATFORMS } from './socials-hub-content'
-import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
+import { SOCIAL_CONTENT, fill, socialsPath, type SocialSlug } from './socials-content'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 /**
@@ -81,7 +81,7 @@ export function socialMetadata(slug: SocialSlug, locale: string): Metadata {
     locale,
     title: fill(es ? c.meta.title.es : c.meta.title.en, vars),
     description: fill(es ? c.meta.description.es : c.meta.description.en, vars),
-    path: `/socials/${slug}`,
+    path: socialsPath(slug),
     noIndex: isDev,
   })
 }
@@ -122,7 +122,7 @@ export function SocialRoutePage({
           breadcrumbStructuredData([
             { name: es ? 'Inicio' : 'Home', url: `${siteConfig.url}${localePath}` },
             { name: es ? 'Redes sociales' : 'Socials', url: `${siteConfig.url}${localePath}/socials` },
-            { name, url: `${siteConfig.url}${localePath}/socials/${slug}` },
+            { name, url: `${siteConfig.url}${localePath}${socialsPath(slug)}` },
           ]),
           faqStructuredData(
             c.faq.map((f) => ({
