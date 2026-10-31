@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { assertVerifiedEmail, getAdminAuth, getAdminDb } from './firebase-admin';
+import { resolveBillingModel } from '@/lib/billing/billing-model';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 export interface AuthResult {
@@ -115,6 +116,20 @@ export async function verifySubscriptionAccess(
 
     const userData = userDoc.data();
     const subscriptionStatus = userData?.subscriptionStatus as string | undefined;
+
+    // Only the legacy Free/Pro world needs a live subscription to use these
+    // routes. On per-account (`usage`) and the plans (`plans`) a lapsed or
+    // absent subscription just means the free tier, whose limits are enforced
+    // where they apply (account allowance, post quota, storage). After the
+    // plans migration every user is on `plans`, and this gate was
+    // refusing media uploads to the users whose old subscription was canceled.
+    const model = resolveBillingModel(
+      userData?.billingModel,
+      userDoc.createTime ? userDoc.createTime.toMillis() : null
+    );
+    if (model !== 'legacy') {
+      return { hasAccess: true, subscriptionStatus };
+    }
 
     // Allow active and trialing subscriptions
     if (subscriptionStatus === 'active' || subscriptionStatus === 'trialing') {
