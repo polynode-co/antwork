@@ -110,6 +110,20 @@ export const LISTINGS: readonly Listing[] = [
     profileUrl: 'https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80',
     status: 'live',
   },
+  {
+    id: 'github-mcp-registry',
+    name: 'GitHub MCP Registry',
+    landingPath: '/',
+    profileUrl: null,
+    status: 'live',
+  },
+  {
+    id: 'cursor-directory',
+    name: 'Cursor Directory',
+    landingPath: '/',
+    profileUrl: 'https://cursor.directory/plugins/antwork',
+    status: 'live',
+  },
 ]
 
 /**
