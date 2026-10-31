@@ -16,9 +16,8 @@ import { canUsePlatformById } from '@/lib/platforms/gated-server';
  * `/api/socials/google-business/callback`, the redirect URI registered on the
  * OAuth clients.
  *
- * Only the test users listed on the consent screen can
- * get through; anyone else is refused on Google's screen, and comes back (if at
- * all) with `access_denied`, which the callback records as a cancelled connect.
+ * A user who declines on Google's screen comes back with `access_denied`,
+ * which the callback records as a cancelled connect.
  */
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -32,9 +31,9 @@ export async function GET(request: NextRequest) {
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
   const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
 
-  // Gated (`platforms/gated.ts`):
-  // only the allowlisted testers get this far, never a client link.
-  if (clientLinkId || !(await canUsePlatformById('google_business', userId))) {
+  // Refused while the platform is gated (`platforms/gated.ts`): a gated
+  // platform lets only its allowlisted testers through, never a client link.
+  if (!(await canUsePlatformById('google_business', clientLinkId ? `client:${clientLinkId}` : userId))) {
     return NextResponse.redirect(
       `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=platform_unavailable&platform=google_business`
     );

@@ -417,7 +417,7 @@ const LABELS = {
       `Antwork has no WhatsApp number of its own. Instead, AI assistants that answer you in WhatsApp use it for you. Meta Muse, OpenClaw and Hermes Agent connect to Antwork's MCP server; Instinct signs in to Antwork's web app in its own browser. Set one up once, and from then on a WhatsApp message is enough to draft, schedule or publish to any of the ${n} networks Antwork supports, with each post written for its own account.`,
     facts: [
       { title: 'You chat, the assistant posts', body: 'Your assistant reads your recent posts, writes the draft and sends it through Antwork.' },
-      { title: 'Every network, one Antwork account', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest and Bluesky.' },
+      { title: 'Every network, one Antwork account', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, Telegram channels and Google Business Profile locations.' },
       { title: 'Nothing goes out unasked', body: 'Drafts stay drafts. Scheduling or publishing is a separate step you ask for.' },
     ],
     routesEyebrow: 'The assistants',
@@ -505,7 +505,7 @@ const LABELS = {
       },
       {
         question: 'Which networks can I post to from WhatsApp?',
-        answer: `All ${n} that Antwork supports: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest and Bluesky.`,
+        answer: `All ${n} that Antwork supports: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, Telegram channels and Google Business Profile locations.`,
       },
       {
         question: 'How do photos and videos get onto the post?',
@@ -564,7 +564,7 @@ const LABELS = {
       `Antwork no tiene un número de WhatsApp propio. Son los asistentes de IA que te responden en WhatsApp los que lo usan por ti. Meta Muse, OpenClaw y Hermes Agent se conectan al servidor MCP de Antwork; Instinct inicia sesión en la app web de Antwork desde su propio navegador. Configura uno una vez y, a partir de ahí, basta un mensaje de WhatsApp para redactar, programar o publicar en cualquiera de las ${n} redes que admite Antwork, con cada publicación escrita para su propia cuenta.`,
     facts: [
       { title: 'Tú escribes, el asistente publica', body: 'Tu asistente lee tus publicaciones recientes, escribe el borrador y lo envía a través de Antwork.' },
-      { title: 'Todas las redes, una cuenta de Antwork', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest y Bluesky.' },
+      { title: 'Todas las redes, una cuenta de Antwork', body: 'Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, canales de Telegram y ubicaciones de Google Business Profile.' },
       { title: 'Nada sale sin que lo pidas', body: 'Los borradores se quedan como borradores. Programar o publicar es un paso aparte que tú pides.' },
     ],
     routesEyebrow: 'Los asistentes',
@@ -652,7 +652,7 @@ const LABELS = {
       },
       {
         question: '¿En qué redes puedo publicar desde WhatsApp?',
-        answer: `En las ${n} que admite Antwork: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest y Bluesky.`,
+        answer: `En las ${n} que admite Antwork: Instagram, TikTok, LinkedIn, YouTube, X, Facebook, Threads, Pinterest, Bluesky, Discord, Mastodon, canales de Telegram y ubicaciones de Google Business Profile.`,
       },
       {
         question: '¿Cómo llegan las fotos y los vídeos a la publicación?',

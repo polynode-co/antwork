@@ -240,7 +240,7 @@ describe('GET /api/v1/workspaces/{id}/connect-urls', () => {
     const { status, body } = await json(await connect('ws-1'))
     expect(status).toBe(200)
     expect(Object.keys(body.urls).sort()).toEqual(
-      ['bluesky', 'discord', 'facebook', 'instagram', 'linkedin', 'mastodon', 'pinterest', 'telegram', 'threads', 'tiktok', 'x', 'youtube'],
+      ['bluesky', 'discord', 'facebook', 'google_business', 'instagram', 'linkedin', 'mastodon', 'pinterest', 'telegram', 'threads', 'tiktok', 'x', 'youtube'],
     )
     const url = new URL(body.urls.instagram)
     expect(url.pathname).toBe('/connect/instagram')

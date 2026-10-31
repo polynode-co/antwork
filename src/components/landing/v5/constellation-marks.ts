@@ -1,7 +1,7 @@
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { MCP_CLIENTS, type McpClientId } from '@/lib/mcp-install'
 import { automationSlug, hasAutomationLeafPage } from '@/lib/automation-pages'
-import { SOCIAL_CONTENT, fill, type L } from '@/components/socials/socials-content'
+import { SOCIAL_CONTENT, fill, socialsPath, type L } from '@/components/socials/socials-content'
 import { LANDING_V5 } from './landing-v5-content'
 import type { OrbitMarkData } from './network-constellation'
 
@@ -26,6 +26,7 @@ export const ORBIT_PLATFORM_NAMES: Record<string, string> = {
   discord: 'Discord',
   mastodon: 'Mastodon',
   telegram: 'Telegram',
+  google_business: 'Google Business Profile',
 }
 
 /**
@@ -33,7 +34,7 @@ export const ORBIT_PLATFORM_NAMES: Record<string, string> = {
  * none, its section of the platform reference.
  */
 export function networkHref(platform: string): string {
-  return platform in SOCIAL_CONTENT ? `/socials/${platform}` : `/docs/platforms#${platform}`
+  return platform in SOCIAL_CONTENT ? socialsPath(platform) : `/docs/platforms#${platform}`
 }
 
 /**

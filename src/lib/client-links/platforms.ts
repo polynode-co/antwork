@@ -7,9 +7,9 @@ import { isGatedPlatform } from '@/lib/platforms/gated'
  * Every connect route takes the link as its principal (`resolveConnectPrincipal`),
  * every callback records the client from the signed state (`connectActorId`),
  * and every landing comes back to the client's pages (`connect-return.ts`).
- * The three with an account picker (LinkedIn, Facebook, YouTube) answer it on
- * `(public)/client/[token]/select`; Bluesky, Mastodon, Telegram and Discord
- * use their public sign-in forms (`(public)/connect/[platform]/sign-in`), which
+ * The four with an account picker (LinkedIn, Facebook, YouTube, Google
+ * Business Profile) answer it on `(public)/client/[token]/select`; Bluesky,
+ * Mastodon, Telegram and Discord use their public sign-in forms (`(public)/connect/[platform]/sign-in`), which
  * never needed a login. Order is the app's own (`PLATFORM_ORDER`). A gated
  * platform (`platforms/gated.ts`) is never offered: a client is no tester.
  */

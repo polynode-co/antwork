@@ -8,9 +8,6 @@ import { inScopeReview } from '@/lib/socials/scope-review';
  *
  * `gatedPlatforms` in `platform-rules.json`, so the MCP server (which reads
  * the generated copy) hides the same set from its instructions and platform
- * lists. Google Business Profile is here because its OAuth consent screen
- * lets only the test users listed on it through, so offering
- * the button to anyone else is a connect that fails on Google's screen.
  *
  * Gated means, for anyone not allowed:
  *  - no connect button (Connections, the first-account step, client links);

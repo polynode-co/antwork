@@ -801,7 +801,7 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'publish_google_business',
     group: 'platforms',
-    label: 'Publish to a Google Business Profile location (gated to allowlisted testers, src/lib/platforms/gated.ts)',
+    label: 'Publish to a Google Business Profile location',
     web: ok('POST /api/posts/create'),
     mcp: ok('create_post'),
     api: ok('POST /api/v1/posts'),

@@ -117,12 +117,12 @@ describe('/integrations', () => {
   it('derives sources and destinations from data', () => {
     expect(src).toContain('automateSourcesByKind()')
     expect(src).toContain('PUBLIC_PLATFORMS')
-    expect(src).toContain('`/socials/${slug}`')
+    expect(src).toContain('socialsPath(slug)')
   })
 
-  it('covers all twelve destinations', () => {
+  it('covers all thirteen destinations', () => {
     expect(PUBLIC_PLATFORMS.sort()).toEqual(
-      ['bluesky', 'discord', 'facebook', 'instagram', 'linkedin', 'mastodon', 'pinterest', 'telegram', 'threads', 'tiktok', 'x', 'youtube']
+      ['bluesky', 'discord', 'facebook', 'google_business', 'instagram', 'linkedin', 'mastodon', 'pinterest', 'telegram', 'threads', 'tiktok', 'x', 'youtube']
     )
   })
 

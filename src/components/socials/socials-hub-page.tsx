@@ -7,7 +7,7 @@ import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { CARD, PEACH, Spotlight, StartButton } from './social-page-template'
-import { SOCIAL_COMMON, fill, type L } from './socials-content'
+import { SOCIAL_COMMON, fill, socialsPath, type L } from './socials-content'
 import { HUB, HUB_PLATFORMS, HUB_WEEK } from './socials-hub-content'
 import { PostTo } from './post-to'
 import { FaqAccordion } from '@/components/marketing/faq-section'
@@ -84,7 +84,7 @@ export function SocialsHubPage({ locale, vars, agents }: SocialsHubPageProps) {
           <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-12">
             {HUB_PLATFORMS.map((p) => (
               <li key={p.slug}>
-                <Link href={`/socials/${p.slug}` as never} className="group flex items-center gap-[18px] border-t border-rule-strong py-6">
+                <Link href={socialsPath(p.slug) as never} className="group flex items-center gap-[18px] border-t border-rule-strong py-6">
                   {/* The platform's own mark, in colour, not a letter badge. */}
                   <Image
                     src={getPlatformLogo(p.slug) ?? ''}

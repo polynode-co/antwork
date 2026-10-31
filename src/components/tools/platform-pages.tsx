@@ -3,7 +3,9 @@ import { ArrowUpRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { getMessages, createTranslator } from '@/lib/translations';
 import { getPlatformConfig } from '@/components/socials/platform-data';
+import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import type { SocialSlug } from '@/lib/cross-links';
+import { socialsPath } from '@/components/socials/socials-content';
 
 /**
  * The tool -> `/socials/<platform>` half of the socials <-> tools cross-links
@@ -23,7 +25,7 @@ export default function PlatformPages({
   if (platforms.length === 0) return null;
   const messages = getMessages(locale);
   const t = createTranslator(messages, 'tools.platformPages');
-  const name = (slug: SocialSlug) => getPlatformConfig(slug)?.name ?? slug;
+  const name = (slug: SocialSlug) => getPlatformConfig(slug)?.name ?? PLATFORM_BRAND[slug]?.name ?? slug;
 
   return (
     <section className="py-14 px-4 bg-[#FDFCF9]">
@@ -41,7 +43,7 @@ export default function PlatformPages({
           {platforms.map((slug) => (
             <Link
               key={slug}
-              href={`/socials/${slug}`}
+              href={socialsPath(slug) as never}
               className="group flex items-center justify-between gap-3 bg-[#FDFCF9] border border-[#D8D3C9] rounded px-4 py-3 hover:border-[#FF6D1F] transition-colors"
             >
               <span className="font-ibm-plex text-[14.5px] font-semibold tracking-[-0.15px] text-[#1A1A1A]">

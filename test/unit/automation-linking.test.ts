@@ -22,6 +22,7 @@ import {
 import { AI_APP_KINDS, POPULAR_GUIDES, SOURCE_GROUPS, siteNav } from '@/lib/site-nav'
 // Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
+import { socialsPath } from '@/components/socials/socials-content'
 
 /**
  * Guards that the `/automate` cluster is reachable by a crawler.
@@ -120,10 +121,10 @@ describe('/automate link graph', () => {
 
     it('the footer lists every network hub', () => {
       expect(siteNav().networks.map((l) => l.href)).toEqual(
-        PUBLIC_PLATFORMS.map((p) => `/socials/${p}`)
+        PUBLIC_PLATFORMS.map((p) => socialsPath(p))
       )
       for (const p of PUBLIC_PLATFORMS) {
-        expect(existsSync(join(root, `src/app/[locale]/(public)/socials/${p}/page.tsx`))).toBe(true)
+        expect(existsSync(join(root, `src/app/[locale]/(public)${socialsPath(p)}/page.tsx`))).toBe(true)
       }
       expect(read(FOOTER)).toContain("href: '/socials'")
     })
@@ -226,7 +227,7 @@ describe('/automate link graph', () => {
       // page is still the edge out of the cluster, so the link stayed and only
       // its depth changed.
       expect(src).toContain("'/docs/mcp'")
-      expect(src).toContain('/socials/${platform}`')
+      expect(src).toContain('socialsPath(platform)')
     })
   })
 
@@ -239,7 +240,7 @@ describe('/automate link graph', () => {
 
     it('every socials route feeds the block from the matrix', () => {
       for (const slug of SOCIAL_SLUGS) {
-        const src = read(join(root, `src/app/[locale]/(public)/socials/${slug}/page.tsx`))
+        const src = read(join(root, `src/app/[locale]/(public)${socialsPath(slug)}/page.tsx`))
         expect(src).toContain(`automationClientsForPlatform('${slug}')`)
       }
     })
@@ -574,7 +575,7 @@ describe('/automate link graph', () => {
       const pairsIn = (from: string, to: string) => [
         ...lib
           .slice(lib.indexOf(from), lib.indexOf(to))
-          .matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9-]+)'\s*\}/g),
+          .matchAll(/\{\s*client:\s*'([a-z0-9-]+)',\s*platform:\s*'([a-z0-9_-]+)'\s*\}/g),
       ]
       expect(pairsIn('AUTOMATION_MATRIX', 'export function isAutomationPair')).toHaveLength(
         AUTOMATION_MATRIX.length

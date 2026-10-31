@@ -68,6 +68,7 @@ import {
 import type { Platform } from '@/lib/platforms/common/text-validations'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { PLANS } from '@/lib/billing/entitlements'
+import { socialsPath } from '@/components/socials/socials-content'
 
 export const revalidate = 3600
 
@@ -632,7 +633,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
             { href: '/automate', label: t.linkIndex, Icon: Bot },
             { href: `/automate/${slug}`, label: t.linkHub(c.name), Icon: LayoutGrid },
             { href: '/docs/mcp', label: t.linkClientDocs, Icon: BookOpen },
-            { href: `/socials/${platform}`, label: t.linkPlatform(p.displayName), Icon: Ruler },
+            { href: socialsPath(platform), label: t.linkPlatform(p.displayName), Icon: Ruler },
           ].map(({ href, label, Icon }) => (
             <li key={href}>
               <Link
