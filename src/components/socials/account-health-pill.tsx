@@ -13,11 +13,12 @@ import { cn } from '@/lib/utils';
  * telling the same fact in two colour languages is how a reader learns to
  * distrust both.
  *
- * The design only draws HEALTHY; everything else degrades to the same shape in
- * a warning tone, so a broken connection can never read as a fine one.
+ * HEALTHY is green, as antwork.pen "Connections v2" draws it; everything else
+ * degrades to the same shape in a warning tone, so a broken connection can
+ * never read as a fine one.
  */
 const HEALTH_TONE: Record<string, { pill: string; dot: string }> = {
-  healthy: { pill: 'bg-flame-tint text-ink', dot: 'bg-flame' },
+  healthy: { pill: 'bg-[#EAF5EC] text-[#1F7A3D]', dot: 'bg-[#1F7A3D]' },
   expiring_soon: { pill: 'bg-band text-ink', dot: 'bg-flame' },
   expired: { pill: 'bg-band text-danger', dot: 'bg-danger' },
   needs_reconnection: { pill: 'bg-band text-danger', dot: 'bg-danger' },
@@ -50,7 +51,7 @@ export function AccountHealthPill({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 px-[9px] py-[5px] rounded-[3px] shrink-0',
+        'inline-flex items-center gap-[5px] px-[7px] py-[3px] rounded-[3px] shrink-0',
         tone.pill,
         className
       )}
