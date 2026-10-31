@@ -24,6 +24,14 @@ import { getPlatformLogo } from '@/lib/platform-utils'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 import { socialsPath } from '@/components/socials/socials-content'
 
+/**
+ * Shorter labels for the Networks menu, where each name gets one row of a
+ * three-column grid. Everywhere else keeps the full display name.
+ */
+const NAV_SHORT_NAMES: Partial<Record<Platform, string>> = {
+  google_business: 'Google Business',
+}
+
 export interface SiteNavLink {
   name: string
   href: string
@@ -97,7 +105,8 @@ export function siteNav(): SiteNav {
     agents: links((k) => !AI_APP_KINDS.includes(k)),
     networks: (PUBLIC_PLATFORMS as Platform[]).map((slug) => {
       const logo = getPlatformLogo(slug)
-      return { name: getPlatformFacts(slug).displayName, href: socialsPath(slug), ...(logo ? { logo } : {}) }
+      const name = NAV_SHORT_NAMES[slug] ?? getPlatformFacts(slug).displayName
+      return { name, href: socialsPath(slug), ...(logo ? { logo } : {}) }
     }),
     sourceGroups: SOURCE_GROUPS.map((g) => ({
       id: g.id,
