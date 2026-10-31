@@ -22,6 +22,7 @@ export type FooterNavLink = { name: string; href: string }
 export type FooterNav = {
   aiApps: FooterNavLink[]
   popularGuides: FooterNavLink[]
+  codingAgents: FooterNavLink[]
   integrations: FooterNavLink[]
   networks: FooterNavLink[]
 }
@@ -67,12 +68,21 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
   const named = (links: FooterNavLink[]): FooterLink[] => links.map((l) => ({ label: l.name, href: l.href }))
 
   // Seven columns, on the site's one model: where you post FROM (AI agents,
-  // the chat apps and the agents and bots; Integrations, the coding tools,
-  // automation and messaging: the `/automate` hubs, split by the kind each
-  // source declares), where Antwork posts TO (Networks: the `/socials` hubs),
-  // and the reference and company pages. The derived columns come from
-  // `siteNav()`, so a new source or platform lands here on its own. Split this
-  // way on 2026-10-31 so no column runs far past the others.
+  // the chat apps and the agents and bots; Coding agents; Integrations, the
+  // automation and messaging tools: the `/automate` hubs, split by the kind
+  // each source declares), where Antwork posts TO (Networks: the `/socials`
+  // hubs), and the reference pages. The derived columns come from `siteNav()`,
+  // so a new source or platform lands here on its own. Split this way on
+  // 2026-10-31 so no column runs far past the others; the company pages went
+  // to the closing row to keep it at seven.
+  const companyLinks: FooterLink[] = [
+    { label: t('links.about'), href: '/about' },
+    { label: t('links.blog'), href: '/blog' },
+    { label: t('links.contact'), href: '/contact' },
+    { label: t('links.privacy'), href: '/privacy' },
+    { label: t('links.terms'), href: '/terms' },
+  ]
+
   const navCols: { title: string; links: FooterLink[] }[] = [
     {
       title: t('sections.product'),
@@ -92,6 +102,7 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
       // The index of every source, chat or not.
       links: [...named(nav.aiApps), { label: t('links.allApps'), href: '/automate', more: true }],
     },
+    { title: t('sections.codingAgents'), links: named(nav.codingAgents) },
     {
       title: t('sections.integrations'),
       links: [
@@ -147,16 +158,6 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
         { label: t('links.compare'), href: '/compare', more: true },
       ],
     },
-    {
-      title: t('sections.company'),
-      links: [
-        { label: t('links.about'), href: '/about' },
-        { label: t('links.blog'), href: '/blog' },
-        { label: t('links.contact'), href: '/contact' },
-        { label: t('links.privacy'), href: '/privacy' },
-        { label: t('links.terms'), href: '/terms' },
-      ],
-    },
   ]
 
   // Every public page ends on the same dark grid footer. A page that passes
@@ -196,6 +197,7 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
         ]
       }
       navCols={navCols}
+      company={{ title: t('sections.company'), links: companyLinks }}
       copyright={t('copyright')}
       builtBy={t('builtBy')}
       signIn={{ href: isAuthed ? '/home' : loginHref, label: isAuthed ? tHeader('goToApp') : t('signIn') }}
@@ -292,6 +294,7 @@ function GridFooter({
   cta,
   cells,
   navCols,
+  company,
   copyright,
   builtBy,
   signIn,
@@ -300,6 +303,7 @@ function GridFooter({
   cta?: { title: string; description?: string; action?: React.ReactNode; visual?: React.ReactNode }
   cells: FooterCell[]
   navCols: { title: string; links: FooterLink[] }[]
+  company: { title: string; links: FooterLink[] }
   copyright: string
   builtBy: string
   signIn: { href: string; label: string }
@@ -352,7 +356,7 @@ function GridFooter({
         {/* Seven columns in one row from xl (1280px), where each is about
             170px; four from md; two on a phone, wrapping into rows. Labels
             truncate from sm up and wrap below it, so nothing scrolls sideways. */}
-        <nav ref={table} className="grid grid-cols-2 bg-[#292824] border-l border-t border-white/10 md:grid-cols-4 xl:grid-cols-[0.95fr_1.1fr_1.05fr_0.95fr_1fr_1.1fr_0.85fr]">
+        <nav ref={table} className="grid grid-cols-2 bg-[#292824] border-l border-t border-white/10 md:grid-cols-4 xl:grid-cols-[1.39fr_1fr_1fr_1.07fr_1.1fr_1.17fr_1.28fr]">
           {navCols.map((col) => (
             // Seven columns: the last sits alone on a phone (two across) and
             // one short on a tablet (four across), so below xl it spans two.
@@ -378,9 +382,10 @@ function GridFooter({
         </nav>
 
         {/* The closing row of the table: bordered like its cells and one row
-            tall from sm up, so the background grid runs around it instead of
-            through the copyright and the avatar. */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-x border-b border-white/10 bg-[#292824] px-4 py-3 sm:h-[44px] sm:flex-nowrap sm:py-0">
+            tall from lg up, so the background grid runs around it instead of
+            through the copyright and the avatar. It carries the company pages,
+            which no longer have a column. */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-x border-b border-white/10 bg-[#292824] px-4 py-3 lg:h-[44px] lg:flex-nowrap lg:py-0">
           <span className="w-full text-[12px] text-[#8C857D] sm:w-auto">{copyright}</span>
           <Link
             href={'/about' as never}
@@ -389,6 +394,17 @@ function GridFooter({
             <Image src="/profile-croped.jpg" alt="" width={20} height={20} className="h-5 w-5 rounded-full object-cover object-top" />
             {builtBy}
           </Link>
+          <nav aria-label={company.title} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {company.links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href as never}
+                className="text-[12.5px] text-[#B8B2AA] transition-colors hover:text-white"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
           <div className="ml-auto flex items-center gap-3">
             <LanguageSwitcher tone="dark" />
             <Link
