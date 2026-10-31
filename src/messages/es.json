@@ -8773,7 +8773,7 @@
         "developers": "Desarrolladores",
         "compare": "Comparar",
         "aiApps": "Agentes de IA",
-        "agentsAutomation": "Herramientas y automatización",
+        "integrations": "Integraciones",
         "networks": "Redes",
         "popularGuides": "Guías populares"
       },
@@ -8784,7 +8784,7 @@
         "docs": "Documentación",
         "mcpServer": "Servidor MCP",
         "skills": "Skills para agentes",
-        "integrations": "Integraciones",
+        "allIntegrations": "Todas las integraciones",
         "github": "GitHub",
         "blog": "Blog",
         "changelog": "Novedades",
