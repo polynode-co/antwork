@@ -41,8 +41,8 @@ export interface SiteNavLink {
 
 /**
  * The header's AI agents menu, one column per group, in this order. The footer
- * folds every non-chat kind into one column; the header has the room to split
- * them, so a reader looking for their coding tool does not scan past the bots.
+ * folds them into two columns, AI agents and Integrations; the header has the
+ * room to split them, so a reader looking for their coding tool does not scan past the bots.
  * Every `SourceKind` belongs to exactly one group (`automation-linking.test.ts`).
  */
 export const SOURCE_GROUPS = [
@@ -60,20 +60,20 @@ export interface SiteNavSourceGroup {
 }
 
 export interface SiteNav {
-  /** The chat apps. */
+  /** The chat apps and the agents and bots: everything a reader would call an AI agent. */
   aiApps: SiteNavLink[]
   /** The leaf guides, under the AI apps. */
   popularGuides: SiteNavLink[]
-  /** Everything else you post from, in `SOURCE_KINDS` order. */
-  agents: SiteNavLink[]
+  /** Everything else you post from (coding tools, automation, messaging), in `SOURCE_KINDS` order. */
+  integrations: SiteNavLink[]
   /** Every place Antwork posts to. */
   networks: SiteNavLink[]
   /** Every source hub again, split into the header menu's `SOURCE_GROUPS`. */
   sourceGroups: SiteNavSourceGroup[]
 }
 
-/** Kinds that go in the AI apps column; every other kind goes in Agents & automation. */
-export const AI_APP_KINDS: readonly SourceKind[] = ['chat']
+/** Kinds that go in the footer's AI agents column; every other kind goes in Integrations. */
+export const AI_APP_KINDS: readonly SourceKind[] = ['chat', 'agent']
 
 /**
  * Four `/automate/<client>/<platform>` leaves (2026-10-26).
@@ -102,7 +102,7 @@ export function siteNav(): SiteNav {
         href: `/automate/${automationSlug(client)}/${platform}`,
       })
     ),
-    agents: links((k) => !AI_APP_KINDS.includes(k)),
+    integrations: links((k) => !AI_APP_KINDS.includes(k)),
     networks: (PUBLIC_PLATFORMS as Platform[]).map((slug) => {
       const logo = getPlatformLogo(slug)
       const name = NAV_SHORT_NAMES[slug] ?? getPlatformFacts(slug).displayName

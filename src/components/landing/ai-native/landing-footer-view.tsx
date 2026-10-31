@@ -22,7 +22,7 @@ export type FooterNavLink = { name: string; href: string }
 export type FooterNav = {
   aiApps: FooterNavLink[]
   popularGuides: FooterNavLink[]
-  agents: FooterNavLink[]
+  integrations: FooterNavLink[]
   networks: FooterNavLink[]
 }
 
@@ -66,37 +66,41 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
 
   const named = (links: FooterNavLink[]): FooterLink[] => links.map((l) => ({ label: l.name, href: l.href }))
 
-  // Seven columns, 2026-10-26, on the site's one model: where you post FROM
-  // (AI apps, Agents & automation: the `/automate` hubs, grouped by the kind
-  // each source declares), where Antwork posts TO (Networks: the `/socials`
-  // hubs), and the reference and company pages. The three derived columns
-  // come from `siteNav()`, so a new source or platform lands here on its own.
+  // Seven columns, on the site's one model: where you post FROM (AI agents,
+  // the chat apps and the agents and bots; Integrations, the coding tools,
+  // automation and messaging: the `/automate` hubs, split by the kind each
+  // source declares), where Antwork posts TO (Networks: the `/socials` hubs),
+  // and the reference and company pages. The derived columns come from
+  // `siteNav()`, so a new source or platform lands here on its own. Split this
+  // way on 2026-10-31 so no column runs far past the others.
   const navCols: { title: string; links: FooterLink[] }[] = [
     {
       title: t('sections.product'),
       links: [
         { label: t('links.howItWorks'), href: '/#how-it-works' },
         { label: t('links.pricing'), href: '/pricing' },
-        // Every source, destination and developer surface on one page: the URL
-        // directory reviewers and the Zapier and n8n listings link to.
-        { label: t('links.integrations'), href: '/integrations' },
         { label: t('links.freeTools'), href: '/tools' },
         { label: t('links.changelog'), href: '/changelog' },
-      ],
-    },
-    {
-      title: t('sections.aiApps'),
-      links: [
-        ...named(nav.aiApps),
-        // The index of every source, chat or not.
-        { label: t('links.allApps'), href: '/automate', more: true },
         // The leaves ChatGPT cites, kept sitewide when the Guides column went.
         ...(nav.popularGuides.length > 0
           ? [{ label: t('sections.popularGuides'), href: '#popular-guides', heading: true }, ...named(nav.popularGuides)]
           : []),
       ],
     },
-    { title: t('sections.agentsAutomation'), links: named(nav.agents) },
+    {
+      title: t('sections.aiApps'),
+      // The index of every source, chat or not.
+      links: [...named(nav.aiApps), { label: t('links.allApps'), href: '/automate', more: true }],
+    },
+    {
+      title: t('sections.integrations'),
+      links: [
+        ...named(nav.integrations),
+        // Every source, destination and developer surface on one page: the URL
+        // directory reviewers and the Zapier and n8n listings link to.
+        { label: t('links.allIntegrations'), href: '/integrations', more: true },
+      ],
+    },
     {
       title: t('sections.networks'),
       links: [...named(nav.networks), { label: t('links.allNetworks'), href: '/socials', more: true }],

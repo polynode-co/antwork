@@ -98,9 +98,9 @@ describe('/automate link graph', () => {
 
     // The footer's source and network columns are derived on the server
     // (`siteNav()`), so every hub is linked from every page and a new source
-    // or platform needs no footer edit. The contract: AI apps plus Agents &
-    // automation is exactly the set of /automate hubs, chat kinds in the first,
-    // every other kind in the second; Networks is every /socials hub.
+    // or platform needs no footer edit. The contract: AI agents plus
+    // Integrations is exactly the set of /automate hubs, AI_APP_KINDS in the
+    // first, every other kind in the second; Networks is every /socials hub.
     it('the footer lists every source hub, split by kind', () => {
       const nav = siteNav()
       // Grouped by kind, in SOURCE_KINDS order: coding, then agents, automation, messaging.
@@ -108,10 +108,10 @@ describe('/automate link graph', () => {
       expect(nav.aiApps.map((l) => l.href)).toEqual(
         sources.filter((s) => AI_APP_KINDS.includes(s.kind)).map((s) => s.href)
       )
-      expect(nav.agents.map((l) => l.href)).toEqual(
+      expect(nav.integrations.map((l) => l.href)).toEqual(
         sources.filter((s) => !AI_APP_KINDS.includes(s.kind)).map((s) => s.href)
       )
-      expect([...nav.aiApps, ...nav.agents].map((l) => l.href).sort()).toEqual(
+      expect([...nav.aiApps, ...nav.integrations].map((l) => l.href).sort()).toEqual(
         [
           ...automationClients().map((c) => `/automate/${automationSlug(c)}`),
           ...AUTOMATE_STANDALONE_SOURCES.map((s) => `/automate/${s.slug}`),
@@ -134,7 +134,7 @@ describe('/automate link graph', () => {
     it('the footer renders the derived lists, not a hand-kept copy', () => {
       expect(read(FOOTER_SERVER)).toContain('nav={siteNav()}')
       const view = read(FOOTER)
-      for (const list of ['nav.aiApps', 'nav.agents', 'nav.networks', 'nav.popularGuides']) {
+      for (const list of ['nav.aiApps', 'nav.integrations', 'nav.networks', 'nav.popularGuides']) {
         expect(view).toContain(list)
       }
       expect(view).not.toMatch(/href: '\/automate\/[a-z0-9-]+'/)
@@ -167,7 +167,7 @@ describe('/automate link graph', () => {
       expect(grouped).toEqual([...SOURCE_KINDS].sort())
       const nav = siteNav()
       expect(nav.sourceGroups.flatMap((g) => g.links.map((l) => l.href)).sort()).toEqual(
-        [...nav.aiApps, ...nav.agents].map((l) => l.href).sort()
+        [...nav.aiApps, ...nav.integrations].map((l) => l.href).sort()
       )
       for (const link of [...nav.sourceGroups.flatMap((g) => g.links), ...nav.networks]) {
         expect(link.logo).toBeTruthy()
