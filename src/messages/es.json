@@ -8202,7 +8202,7 @@
       "cta": {
         "bottom": {
           "title": "Los hashtags son lo fácil. Deja que tu IA escriba la publicación.",
-          "description": "Conecta Antwork a ChatGPT, Claude o cualquier cliente MCP y redactará el texto y los hashtags con tu voz a partir de tus publicaciones recientes, y luego los programará en las doce redes. Dos cuentas gratis, sin tarjeta.",
+          "description": "Conecta Antwork a ChatGPT, Claude o cualquier cliente MCP y redactará el texto y los hashtags con tu voz a partir de tus publicaciones recientes, y luego los programará en las doce redes. Gratis para {free} cuentas, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -9366,7 +9366,7 @@
       "websiteInvalid": "Eso no parece una dirección web.",
       "timezoneLabel": "Zona horaria",
       "timezoneHint": "Las horas programadas se interpretan en esta zona.",
-      "billingTitle": "Los espacios no cuestan extra. Las cuentas sí.",
+      "billingTitle": "Los espacios no cuestan extra. Tu plan fija las cuentas.",
       "billingBody": "Cada espacio tiene sus propias cuentas conectadas, voz y calendario. Las cuentas se cuentan una vez entre todos tus espacios. Free incluye un espacio; los planes de pago, ilimitados.",
       "footerNote": "Puedes cambiarle el nombre más adelante.",
       "cancel": "Cancelar",
@@ -10832,7 +10832,7 @@
       },
       "billing": {
         "title": "Planes y facturación",
-        "detail": "Qué es gratis y cuánto cuesta cada cuenta extra."
+        "detail": "Qué incluye cada plan y cuánto cuesta."
       }
     },
     "message": {
