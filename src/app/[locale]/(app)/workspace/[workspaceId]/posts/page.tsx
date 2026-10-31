@@ -397,6 +397,7 @@ export default function PostsPage() {
               onEditPost={(post) =>
                 router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
               }
+              onDeletePost={setPostToDelete}
               onReconnect={() => router.push(`/workspace/${workspaceId}/connections`)}
               onRefresh={refreshPosts}
             />

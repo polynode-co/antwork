@@ -3874,6 +3874,7 @@
       "reconnect": "{count, plural, one {Reconectar cuenta} other {Reconectar cuentas}}",
       "retry": "Reintentar",
       "edit": "Editar",
+      "delete": "Eliminar",
       "reconnectFirst": "Reconecta esta cuenta antes de reintentar",
       "wasDue": "prevista el {date}",
       "reasonDisconnected": "Cuenta de {platform} desconectada",

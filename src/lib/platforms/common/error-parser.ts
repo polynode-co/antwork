@@ -315,6 +315,13 @@ export function parsePlatformError(
   else if (platform === 'google_business' && statusCode === 400 && (lowerError.includes('media') || lowerError.includes('photo') || lowerError.includes('image'))) {
     actionableAdvice = 'Google could not use this photo. Use a JPEG or PNG between 10 KB and 5 MB, at least 250 x 250 pixels.';
   }
+  // Google answers a photo it cannot use (under 10 KB, for one) with a bare
+  // `500 INTERNAL`. Still a 5xx, so it is retried (some are transient), but
+  // the advice names the photo. The publisher words the operation
+  // "post with photo" when one is attached.
+  else if (platform === 'google_business' && statusCode !== undefined && statusCode >= 500 && lowerError.includes('post with photo')) {
+    actionableAdvice = 'Google hit an internal error on this post, which usually means it could not use the photo. Use a JPEG or PNG between 10 KB and 5 MB, at least 250 x 250 pixels, then publish again.';
+  }
   // Rate limiting (429) - check before authentication errors
   else if (statusCode === 429 || lowerError.includes('rate limit')) {
     actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;
