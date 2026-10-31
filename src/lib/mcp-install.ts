@@ -31,6 +31,7 @@ export type McpClientId =
   | 'grok'
   | 'muse'
   | 'grok-bot'
+  | 'openai-dots'
   | 'claude-duet'
   | 'n8n'
   | 'make'
@@ -395,6 +396,39 @@ export const MCP_CLIENTS: McpClientMeta[] = [
     install: { kind: 'paste-url', url: ANTWORK_MCP_URL, descriptionKey: 'aiNative.mcpInstall.grokBot.description' },
     attachInstallAfterStep: 1,
     // Kept out of the install grid, like Grok and Muse: its page carries it.
+    hideFromInstallGrid: true,
+  },
+  {
+    // OpenAI dots, ChatGPT's always-on agents (launched 2026-09-29). A dot uses
+    // the plugins installed and enabled in ChatGPT, so it reaches Antwork
+    // through the official ChatGPT plugin: the same listing as `chatgpt`. Not
+    // yet run in a live dot (no Pro or Business Premium account on hand,
+    // 2026-10-31); the hub's copy stays inside OpenAI's documentation.
+    id: 'openai-dots',
+    sourceKind: 'agent',
+    name: 'OpenAI dots',
+    // ChatGPT's mark: dots live inside ChatGPT and have no logo of their own.
+    logo: '/mcp-clients/chatgpt-logo.png',
+    invert: true,
+    stepKeys: [
+      'aiNative.mcpInstall.openaiDots.step1',
+      'aiNative.mcpInstall.openaiDots.step2',
+      'aiNative.mcpInstall.openaiDots.step3',
+    ],
+    install: {
+      kind: 'deeplink',
+      url: CHATGPT_APP_URL,
+      labelKey: 'aiNative.mcpInstall.openaiDots.buttonLabel',
+    },
+    attachInstallAfterStep: 1,
+    prerequisite: {
+      labelKey: 'aiNative.mcpInstall.openaiDots.prereqLabel',
+      detailKey: 'aiNative.mcpInstall.openaiDots.prereqDetail',
+      learnMoreUrl: 'https://openai.com/index/introducing-dots/',
+    },
+    // It connects as ChatGPT (same plugin, same OAuth client), so it is never
+    // matched by registration name and never offered as its own install card.
+    exactOnly: true,
     hideFromInstallGrid: true,
   },
   {

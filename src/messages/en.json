@@ -9022,6 +9022,17 @@
         "step3": "Then ask it for a post. If Grok Bot doesn't find Antwork, send it \"Connect Antwork: \" followed by the MCP server URL below.",
         "description": "The MCP server URL, if Grok Bot doesn't find Antwork in its catalog"
       },
+      "openaiDots": {
+        "step1Title": "Install Antwork's plugin",
+        "step1": "Open Antwork in ChatGPT's plugin directory, connect it and sign in to Antwork. It's the same official plugin ChatGPT uses in a chat, so there is no server URL or API key.",
+        "step2Title": "Check it is enabled",
+        "step2": "In ChatGPT, check that Antwork is enabled under Plugins. A dot only uses plugins that are installed and enabled for your account.",
+        "step3Title": "Give your dot a job",
+        "step3": "Give your dot a job, like a weekly batch of drafts or a Friday recap. Drafts stay drafts until you approve them.",
+        "buttonLabel": "Open Antwork in ChatGPT",
+        "prereqLabel": "ChatGPT Pro or Business Premium",
+        "prereqDetail": "Dots are rolling out to ChatGPT Pro and Business Premium, and to Enterprise, Edu and Healthcare workspaces where an admin turns them on."
+      },
       "n8n": {
         "step1": "Copy the MCP server URL below.",
         "step2": "In n8n, add an MCP Client Tool to your AI Agent node. Paste the URL into Endpoint and set Server Transport to HTTP Streamable.",

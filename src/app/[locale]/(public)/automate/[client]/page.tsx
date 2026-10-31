@@ -296,7 +296,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
                 for "schedule Instagram posts with ChatGPT" the top AI citation
                 was a competitor's own ChatGPT directory page, and a crawler
                 only finds ours by following a link to it. */}
-            {client === 'chatgpt' ? (
+            {usesChatgptPlugin(client) ? (
               <a
                 href={CHATGPT_APP_URL}
                 target="_blank"
@@ -683,8 +683,13 @@ function promptVariant(client: string): 'chat' | 'terminal' {
   return MCP_CLIENTS.find((m) => m.id === client)?.sourceKind === 'chat' ? 'chat' : 'terminal'
 }
 
+/** ChatGPT and OpenAI dots: both reach Antwork through its official ChatGPT plugin. */
+function usesChatgptPlugin(client: string): boolean {
+  return client === 'chatgpt' || client === 'openai-dots'
+}
+
 function isChatApp(client: string): boolean {
-  return client === 'chatgpt' || isConnectorChatApp(client)
+  return usesChatgptPlugin(client) || isConnectorChatApp(client)
 }
 
 type SetupStep = { title: string; body: string; copyUrl?: boolean }
@@ -796,11 +801,11 @@ const LABELS = {
     shortAnswer: 'The short answer',
     shortQuestion: (c: string) => `Can ${c} manage your social media?`,
     yesLine: (client: string) =>
-      client === 'chatgpt' ? 'Yes, through an app.' : isConnectorChatApp(client) ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
+      usesChatgptPlugin(client) ? 'Yes, through an app.' : isConnectorChatApp(client) ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
     chatgptListing: 'Antwork in the ChatGPT plugin directory',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} does not post to social media on its own. Antwork is a Model Context Protocol (MCP) ${
-        client === 'chatgpt' ? 'app' : isConnectorChatApp(client) ? 'connector' : 'server'
+        usesChatgptPlugin(client) ? 'app' : isConnectorChatApp(client) ? 'connector' : 'server'
       } you add ${
         client === 'n8n'
           ? 'as an MCP Client Tool on an AI Agent node'
@@ -824,6 +829,8 @@ const LABELS = {
               ? "as a custom app in Gemini's Connected Apps settings"
             : client === 'chatgpt'
             ? "from ChatGPT's app directory"
+            : client === 'openai-dots'
+              ? "once in ChatGPT, from its plugin directory, and your dot uses it"
             : kind === 'command'
               ? 'with one command'
               : kind === 'deeplink'
@@ -848,8 +855,8 @@ const LABELS = {
       [
         client === 'claude-desktop'
           ? 'About two minutes, on a computer or in the Claude app on your phone.'
-          : client === 'chatgpt'
-            ? `A few minutes, in ${c} on the web or the desktop app.`
+          : usesChatgptPlugin(client)
+            ? `A few minutes, in ChatGPT on the web or the desktop app.`
             : `A couple of minutes, in ${c}.`,
         prerequisite,
       ]
@@ -925,7 +932,7 @@ const LABELS = {
           ? 'An MCP Client Tool node'
           : id === 'make'
             ? 'An MCP Client connection'
-        : id === 'chatgpt'
+        : usesChatgptPlugin(id)
           ? 'The official ChatGPT app'
           : kind === 'command'
             ? 'One command'
@@ -1009,11 +1016,11 @@ const LABELS = {
     shortAnswer: 'La respuesta corta',
     shortQuestion: (c: string) => `¿Puede ${c} gestionar tus redes sociales?`,
     yesLine: (client: string) =>
-      client === 'chatgpt' ? 'Sí, mediante una app.' : isConnectorChatApp(client) ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
+      usesChatgptPlugin(client) ? 'Sí, mediante una app.' : isConnectorChatApp(client) ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
     chatgptListing: 'Antwork en el directorio de plugins de ChatGPT',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} no publica en redes sociales por sí solo. Antwork es ${
-        client === 'chatgpt' ? 'una app' : isConnectorChatApp(client) ? 'un conector' : 'un servidor'
+        usesChatgptPlugin(client) ? 'una app' : isConnectorChatApp(client) ? 'un conector' : 'un servidor'
       } sobre Model Context Protocol (MCP) que añades ${
         client === 'n8n'
           ? 'como MCP Client Tool en un nodo AI Agent'
@@ -1037,6 +1044,8 @@ const LABELS = {
               ? 'como app personalizada en los ajustes de Connected Apps de Gemini'
             : client === 'chatgpt'
             ? 'desde el directorio de apps de ChatGPT'
+            : client === 'openai-dots'
+              ? 'una vez en ChatGPT, desde su directorio de plugins, y tu dot la usa'
             : kind === 'command'
               ? 'con un comando'
               : kind === 'deeplink'
@@ -1061,8 +1070,8 @@ const LABELS = {
       [
         client === 'claude-desktop'
           ? 'Unos dos minutos, en el ordenador o en la app de Claude del móvil.'
-          : client === 'chatgpt'
-            ? `Unos minutos, en ${c} en la web o en la app de escritorio.`
+          : usesChatgptPlugin(client)
+            ? `Unos minutos, en ChatGPT en la web o en la app de escritorio.`
             : `Un par de minutos, en ${c}.`,
         prerequisite,
       ]
@@ -1138,7 +1147,7 @@ const LABELS = {
           ? 'Un nodo MCP Client Tool'
           : id === 'make'
             ? 'Una conexión de MCP Client'
-        : id === 'chatgpt'
+        : usesChatgptPlugin(id)
           ? 'La app oficial de ChatGPT'
           : kind === 'command'
             ? 'Un comando'
