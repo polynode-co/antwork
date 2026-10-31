@@ -328,7 +328,7 @@ describe('/automate link graph', () => {
       }
       expect(standaloneSourcesForPlatform('telegram').map((l) => l.client)).not.toContain('telegram')
       expect(standaloneSourcesForPlatform('tiktok').map((l) => l.client)).not.toContain('zapier')
-      expect(standaloneSourcesForPlatform('linkedin').map((l) => l.client)).toEqual(['zapier', 'telegram', 'whatsapp'])
+      expect(standaloneSourcesForPlatform('linkedin').map((l) => l.client)).toEqual(['zapier', 'telegram', 'whatsapp', 'openai-dots'])
       expect(standaloneSourcesForPlatform('myspace')).toEqual([])
     })
 
