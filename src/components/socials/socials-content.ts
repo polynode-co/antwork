@@ -409,8 +409,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       {
         q: { en: 'Can I schedule posts for more than one LinkedIn account?', es: '¿Puedo programar posts en más de una cuenta de LinkedIn?' },
         a: {
-          en: 'Yes. Each profile or Company Page you connect is its own account on the same calendar, and one request can send an idea to several of them with a different text for each. The first {free} connected accounts are free.',
-          es: 'Sí. Cada perfil o página de empresa que conectas es una cuenta propia en el mismo calendario, y una sola petición puede llevar una idea a varias con un texto distinto para cada una. Las {free} primeras cuentas conectadas son gratis.',
+          en: 'Yes. Each profile or Company Page you connect is its own account on the same calendar, and one request can send an idea to several of them with a different text for each. The Free plan covers {free} connected accounts.',
+          es: 'Sí. Cada perfil o página de empresa que conectas es una cuenta propia en el mismo calendario, y una sola petición puede llevar una idea a varias con un texto distinto para cada una. El plan Gratis incluye {free} cuentas conectadas.',
         },
       },
       {
@@ -594,8 +594,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       {
         q: { en: 'Can I automate posts for more than one Instagram account?', es: '¿Puedo automatizar publicaciones en más de una cuenta de Instagram?' },
         a: {
-          en: 'Yes. Each Instagram account you connect is its own account on the same calendar, and one request can send an idea to several of them with a different caption for each, drafted from that account\'s own recent posts. The first {free} connected accounts are free.',
-          es: 'Sí. Cada cuenta de Instagram que conectas es una cuenta propia en el mismo calendario, y una sola petición puede llevar una idea a varias con un texto distinto para cada una, a partir de los posts recientes de esa cuenta. Las {free} primeras cuentas conectadas son gratis.',
+          en: 'Yes. Each Instagram account you connect is its own account on the same calendar, and one request can send an idea to several of them with a different caption for each, drafted from that account\'s own recent posts. The Free plan covers {free} connected accounts.',
+          es: 'Sí. Cada cuenta de Instagram que conectas es una cuenta propia en el mismo calendario, y una sola petición puede llevar una idea a varias con un texto distinto para cada una, a partir de los posts recientes de esa cuenta. El plan Gratis incluye {free} cuentas conectadas.',
         },
       },
       {

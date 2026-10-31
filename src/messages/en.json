@@ -8202,7 +8202,7 @@
       "cta": {
         "bottom": {
           "title": "Hashtags are the easy part. Let your AI write the post.",
-          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all twelve networks. Two accounts free, no card.",
+          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all twelve networks. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -9366,7 +9366,7 @@
       "websiteInvalid": "That does not look like a website address.",
       "timezoneLabel": "Timezone",
       "timezoneHint": "Scheduled times are interpreted in this zone.",
-      "billingTitle": "Workspaces cost nothing extra. Accounts do.",
+      "billingTitle": "Workspaces cost nothing extra. Your plan sets the accounts.",
       "billingBody": "Each workspace keeps its own connected accounts, voice and calendar. Accounts count once across all your workspaces. Free includes one workspace; every paid plan has unlimited.",
       "footerNote": "You can rename it later.",
       "cancel": "Cancel",
@@ -9854,7 +9854,7 @@
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "Limits",
       "chips": {
-        "allowanceLabel": "Free accounts",
+        "allowanceLabel": "Accounts on Free",
         "postsLabel": "Posts on Free",
         "sourceLabel": "Source",
         "sourceValue": "Derived",
@@ -10832,7 +10832,7 @@
       },
       "billing": {
         "title": "Plans and billing",
-        "detail": "What's free, and what each extra account costs."
+        "detail": "What each plan includes, and what it costs."
       }
     },
     "message": {
