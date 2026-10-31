@@ -77,7 +77,7 @@ describe('Facebook no-Pages recovery', () => {
         r.business.body,
         r.retry,
         r.dismiss,
-        messages.socials.platforms.facebook.chipNote,
+        messages.socials.networkGuide.facebook.need,
       ]) {
         expect(typeof value).toBe('string')
         expect(value.length).toBeGreaterThan(0)

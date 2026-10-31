@@ -10,9 +10,10 @@ import { Label } from '@/components/ui/label';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { reportClientFailure } from '@/lib/client-failure';
 import { TelegramChannelForm } from '@/components/socials/telegram-channel-form';
-
-/** Bluesky's own settings page for app passwords. */
-const APP_PASSWORDS_URL = 'https://bsky.app/settings/app-passwords';
+import {
+  BLUESKY_APP_PASSWORDS_URL as APP_PASSWORDS_URL,
+  DISCORD_WEBHOOK_HELP_URL,
+} from '@/lib/socials/connect-help-urls';
 
 const KNOWN_ERRORS = new Set([
   'invalid_request',
@@ -24,9 +25,6 @@ const KNOWN_ERRORS = new Set([
   'rate_limited',
   'connection_failed',
 ]);
-
-/** Discord's guide to making a channel webhook. */
-const DISCORD_WEBHOOK_HELP_URL = 'https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks';
 
 const DISCORD_KNOWN_ERRORS = new Set([
   'invalid_request',
