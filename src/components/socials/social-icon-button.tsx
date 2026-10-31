@@ -85,7 +85,7 @@ export function SocialIconButton({
               unoptimized
             />
             <span className="flex-1 min-w-0 font-sans text-[12.5px] font-semibold text-ink truncate">
-              {brand.name}
+              {brand.short ?? brand.name}
             </span>
             <Plus
               className={cn('w-3.5 h-3.5 shrink-0', unconnected ? 'text-flame' : 'text-[#8C857D] group-hover:text-ink')}

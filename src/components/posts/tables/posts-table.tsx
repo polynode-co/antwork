@@ -823,13 +823,16 @@ function AccountMark({
   account: SocialAccount | null
 }) {
   const name = getPlatformDisplayName(platform)
-  const handle = account?.accountHandle || account?.accountName || name
+  const raw = account?.accountHandle || account?.accountName || name
+  // A Business Profile location has no handle: its name, never "@" anything.
+  const handle =
+    account?.platform === 'google_business' ? account.accountName || name : raw.startsWith('@') ? raw : `@${raw}`
 
   return (
     <span className="inline-flex items-center gap-2 min-w-0">
       <PlatformAvatar platform={platform} size={20} />
       <span className="font-sans text-[13px] text-ink truncate max-w-[220px]">
-        {handle.startsWith('@') ? handle : `@${handle}`}
+        {handle}
       </span>
     </span>
   )

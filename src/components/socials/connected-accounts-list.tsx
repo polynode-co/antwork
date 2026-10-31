@@ -20,6 +20,7 @@ import { AccountHealthPill } from '@/components/socials/account-health-pill';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { FIELD_LABEL } from '@/components/ui/text-styles';
 import { dailyCapView, type WorkspaceLimits } from '@/lib/limits/limits-view';
+import { accountSubtitle } from '@/lib/platforms/display-handle';
 
 /**
  * The connected accounts, as a list.
@@ -114,7 +115,7 @@ export function ConnectedAccountsList({
     <div className="w-full flex flex-col">
       {sorted.map((account, index) => {
         const brand = PLATFORM_BRAND[account.platform as keyof typeof PLATFORM_BRAND];
-        const handle = account.accountHandle?.replace(/^@/, '');
+        const subtitle = accountSubtitle(account);
         const canRefresh =
           Boolean(onRefresh) &&
           Boolean(account.hasRefreshToken) &&
@@ -166,8 +167,8 @@ export function ConnectedAccountsList({
                 <span className="font-sans text-[14px] font-semibold text-ink truncate">
                   {account.accountName}
                 </span>
-                {handle && handle.toLowerCase() !== account.accountName.toLowerCase() && (
-                  <span className="font-mono text-[11px] text-ink-muted truncate">@{handle}</span>
+                {subtitle && (
+                  <span className="font-mono text-[11px] text-ink-muted truncate">{subtitle}</span>
                 )}
               </span>
             </div>

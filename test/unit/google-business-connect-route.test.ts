@@ -17,6 +17,7 @@ jest.mock('@/lib/firebase-admin', () => ({
         return {
           doc: (id: string) => ({
             set: async (d: Record<string, unknown>) => void (sessions[id] = d),
+            get: async () => ({ exists: id in sessions, data: () => sessions[id] }),
             delete: async () => void delete sessions[id],
           }),
         }
@@ -68,7 +69,15 @@ jest.mock('@/lib/platforms/gated-server', () => ({
   canUsePlatformById: async (_platform: string, uid: string) => allowed.has(uid),
 }))
 
-jest.mock('@/lib/client-links/picker-auth', () => ({ pickerActorOrRespond: async () => 'u2' }))
+const stored: Array<[string, string]> = []
+jest.mock('@/lib/storage-admin', () => ({
+  storeSocialProfileImage: jest.fn(async (url: string, _ws: string, _p: string, id: string) => {
+    stored.push([id, url])
+    return `https://firebasestorage.googleapis.com/v0/b/b/o/profile-${id}.jpg?alt=media`
+  }),
+}))
+let pickerActor = 'u2'
+jest.mock('@/lib/client-links/picker-auth', () => ({ pickerActorOrRespond: async () => pickerActor }))
 
 import { NextRequest } from 'next/server'
 import { GET as connect } from '@/app/api/socials/google_business/connect/route'
@@ -83,6 +92,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 beforeEach(() => {
   for (const key of Object.keys(sessions)) delete sessions[key]
   added.length = 0
+  stored.length = 0
   captureFailed.mockReset()
   captureConnected.mockReset()
   captureStarted.mockReset()
@@ -101,6 +111,17 @@ beforeEach(() => {
       return json({ access_token: 'at', refresh_token: 'rt', expires_in: 3599 })
     }
     expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer at')
+    if (url.hostname === 'mybusiness.googleapis.com' && url.pathname.endsWith('/media')) {
+      // Location 10 has a profile photo among its other photos; 20 has none.
+      return url.pathname === '/v4/accounts/1/locations/10/media'
+        ? json({
+            mediaItems: [
+              { googleUrl: 'https://lh3.googleusercontent.com/cover', locationAssociation: { category: 'COVER' } },
+              { googleUrl: 'https://lh3.googleusercontent.com/profile', locationAssociation: { category: 'PROFILE' } },
+            ],
+          })
+        : json({ mediaItems: [{ googleUrl: 'https://lh3.googleusercontent.com/food', locationAssociation: { category: 'FOOD_AND_DRINK' } }] })
+    }
     if (url.origin + url.pathname === 'https://mybusinessaccountmanagement.googleapis.com/v1/accounts') {
       return json({ accounts: [{ name: 'accounts/1', type: 'PERSONAL' }, { name: 'accounts/2', type: 'LOCATION_GROUP' }] })
     }
@@ -187,9 +208,26 @@ describe('GET /api/socials/google-business/callback', () => {
     const session = sessions[location.searchParams.get('sessionId')!]
     expect(session).toMatchObject({ platform: 'google_business', userId: 'u1', accessToken: 'at', refreshToken: 'rt' })
     expect(session.accounts).toEqual([
-      { id: '10', name: 'Cafe One', handle: '1 Main St, Madrid', type: 'page', profileImageUrl: null, googleBusinessAccountName: 'accounts/1' },
-      { id: '20', name: 'Cafe Two', type: 'page', profileImageUrl: null, googleBusinessAccountName: 'accounts/1', languageCode: 'es' },
+      {
+        id: '10',
+        name: 'Cafe One',
+        handle: '1 Main St, Madrid',
+        type: 'page',
+        // The PROFILE photo, not the cover, copied into storage.
+        profileImageUrl: 'https://firebasestorage.googleapis.com/v0/b/b/o/profile-10.jpg?alt=media',
+        googleBusinessAccountName: 'accounts/1',
+      },
+      {
+        id: '20',
+        name: 'Cafe Two',
+        type: 'page',
+        // No profile photo on Google: the platform mark, never initials.
+        profileImageUrl: 'https://antwork.io/google-business-logo.png',
+        googleBusinessAccountName: 'accounts/1',
+        languageCode: 'es',
+      },
     ])
+    expect(stored).toEqual([['10', 'https://lh3.googleusercontent.com/profile']])
     expect(added).toEqual([])
   })
 
@@ -218,7 +256,11 @@ describe('GET /api/socials/google-business/callback', () => {
       const url = new URL(String(input))
       if (url.href === 'https://oauth2.googleapis.com/token') return json({ access_token: 'at', refresh_token: 'rt' })
       if (url.pathname === '/v1/accounts') return json({ accounts: [{ name: 'accounts/1' }] })
-      return json({ locations: [{ name: 'locations/10', title: 'Cafe One', languageCode: 'en-GB' }] })
+      // The media list failing costs the photo, not the connect.
+      if (url.pathname.endsWith('/media')) return json({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'no' } }, 403)
+      return json({
+        locations: [{ name: 'locations/10', title: 'Cafe One', languageCode: 'en-GB', storefrontAddress: { addressLines: ['1 Example Square'], locality: 'Bilbao' } }],
+      })
     })
     const res = await callback(
       req(`/api/socials/google-business/callback?code=good-code&state=${encodeURIComponent(state({ onboarding: true }))}`)
@@ -231,6 +273,10 @@ describe('GET /api/socials/google-business/callback', () => {
       accountName: 'Cafe One',
       googleBusinessAccountName: 'accounts/1',
       googleBusinessLanguageCode: 'en-GB',
+      // A location has no handle: the address is its own field, shown without "@".
+      accountHandle: '',
+      googleBusinessAddress: '1 Example Square, Bilbao',
+      profileImageUrl: 'https://antwork.io/google-business-logo.png',
       refreshToken: 'rt',
       ownerId: 'u1',
     })
@@ -251,5 +297,51 @@ describe('the location picker routes', () => {
     )
     expect(pick.status).toBe(403)
     expect(added).toEqual([])
+  })
+})
+
+describe('POST /api/socials/google_business/select', () => {
+  it('stores a picked location with no handle, its address apart, and its picture', async () => {
+    pickerActor = 'u1'
+    sessions.s1 = {
+      platform: 'google_business',
+      userId: 'u1',
+      actorId: 'u1',
+      workspaceId: 'ws1',
+      accessToken: 'at',
+      refreshToken: 'rt',
+      accounts: [
+        {
+          id: '10',
+          name: 'Example Advisors',
+          handle: '1 Example Square, Bilbao',
+          type: 'page',
+          profileImageUrl: 'https://firebasestorage.googleapis.com/v0/b/b/o/profile-10.jpg?alt=media',
+          googleBusinessAccountName: 'accounts/1',
+          languageCode: 'es',
+        },
+      ],
+    }
+    try {
+      const res = await select(
+        new NextRequest('https://antwork.io/api/socials/google_business/select', {
+          method: 'POST',
+          body: JSON.stringify({ sessionId: 's1', selectedAccountIds: ['10'] }),
+        })
+      )
+      expect(res.status).toBe(200)
+      expect(added).toHaveLength(1)
+      expect(added[0]).toMatchObject({
+        platform: 'google_business',
+        accountId: '10',
+        accountName: 'Example Advisors',
+        accountHandle: '',
+        googleBusinessAddress: '1 Example Square, Bilbao',
+        profileImageUrl: 'https://firebasestorage.googleapis.com/v0/b/b/o/profile-10.jpg?alt=media',
+        googleBusinessAccountName: 'accounts/1',
+      })
+    } finally {
+      pickerActor = 'u2'
+    }
   })
 })

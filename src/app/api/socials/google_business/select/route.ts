@@ -264,9 +264,11 @@ export async function POST(request: NextRequest) {
         workspaceId,
         accountId, // re-normalize stored id to current value (matters on reauth)
         accountName: account.name,
-        accountHandle: account.handle || account.id,
+        // A location has no handle; its address is its own field, shown without "@".
+        accountHandle: '',
+        googleBusinessAddress: account.handle || null,
         accountType: 'page',
-        profileImageUrl: null,
+        profileImageUrl: account.profileImageUrl || null,
         // The v4 posts path needs the account the location sits under.
         googleBusinessAccountName: account.googleBusinessAccountName,
         googleBusinessLanguageCode: account.languageCode || null,

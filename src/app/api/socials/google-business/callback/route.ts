@@ -13,11 +13,28 @@ import { AccountCheckoutNeeded, gateReconnect, provisionPaidAccount } from '@/li
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
-import { listPickerLocations, type PickerLocation } from '@/lib/platforms/google-business/api';
+import { fetchLocationProfilePhotoUrl, listPickerLocations, type PickerLocation } from '@/lib/platforms/google-business/api';
+import { storeSocialProfileImage } from '@/lib/storage-admin';
 import { googleBusinessExpiresAt, googleBusinessRedirectUri } from '@/lib/platforms/google-business/token';
 import { canUsePlatformById } from '@/lib/platforms/gated-server';
 
 const adminDb = getAdminDb();
+
+/**
+ * Each location's picture: its Google profile photo, copied into storage
+ * like YouTube's channel art, or the Google Business Profile mark when it has
+ * none (Google exposes no other logo for a location), never initials.
+ */
+async function withProfilePhotos(accessToken: string, workspaceId: string, locations: PickerLocation[]): Promise<PickerLocation[]> {
+  const mark = `${(process.env.APP_URL || '').replace(/\/+$/, '')}/google-business-logo.png`;
+  return Promise.all(
+    locations.map(async (location) => {
+      const photo = await fetchLocationProfilePhotoUrl(accessToken, location.googleBusinessAccountName, location.id);
+      const stored = photo ? await storeSocialProfileImage(photo, workspaceId, 'google_business', location.id) : null;
+      return { ...location, profileImageUrl: stored || mark };
+    })
+  );
+}
 
 /**
  * Google's redirect after the Business Profile consent. Lives at
@@ -116,6 +133,7 @@ export async function GET(request: NextRequest) {
     if (accounts.length === 0) {
       return respondToConnectFailure({ platform: 'google_business', workspaceId, userId, code: 'no_locations_found' });
     }
+    accounts = await withProfilePhotos(access_token, workspaceId, accounts);
 
     const expiresAt = googleBusinessExpiresAt(Boolean(refresh_token), expires_in);
     const sessionId = `google_business_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
@@ -154,9 +172,11 @@ export async function GET(request: NextRequest) {
         const accountData: Record<string, unknown> = {
           workspaceId,
           accountName: location.name,
-          accountHandle: location.handle || location.id,
+          // A location has no handle; its address is its own field, shown without "@".
+          accountHandle: '',
+          googleBusinessAddress: location.handle || null,
           accountType: 'page',
-          profileImageUrl: null,
+          profileImageUrl: location.profileImageUrl || null,
           googleBusinessAccountName: location.googleBusinessAccountName,
           googleBusinessLanguageCode: location.languageCode || null,
           isActive: true,

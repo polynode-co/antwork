@@ -22,7 +22,11 @@ export type SocialPlatform =
   | 'telegram'
   | 'google_business'
 
-export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string }> = {
+/**
+ * `short` is for a narrow tile (the Connections "connect a network" chips),
+ * where the full name would truncate; everything else says `name`.
+ */
+export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string; short?: string }> = {
   linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
   x: { name: 'X', logo: '/x-logo.svg' },
   instagram: { name: 'Instagram', logo: '/instagram-logo.png' },
@@ -35,7 +39,7 @@ export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string
   discord: { name: 'Discord', logo: '/discord-logo.svg' },
   mastodon: { name: 'Mastodon', logo: '/mastodon-logo.svg' },
   telegram: { name: 'Telegram', logo: '/telegram-logo.svg' },
-  google_business: { name: 'Google Business Profile', logo: '/google-business-logo.png' },
+  google_business: { name: 'Google Business Profile', short: 'Google Business', logo: '/google-business-logo.png' },
 }
 
 /** The order the picker draws them in — the design's row, left to right. */

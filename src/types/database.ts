@@ -556,6 +556,12 @@ export interface SocialAccount {
   googleBusinessAccountName?: string;
   /** Google Business Profile only: the location's language, sent as each post's `languageCode`. */
   googleBusinessLanguageCode?: string;
+  /**
+   * Google Business Profile only: the location's address line, shown under
+   * its name (without "@") so two branches can be told apart. A location has
+   * no handle, so `accountHandle` is empty.
+   */
+  googleBusinessAddress?: string;
   // The voice-profile fields (voiceAnalysis, voiceProfileStatus,
   // voicePostCount, lastVoiceSyncAt, voiceGenerationStartedAt) were dropped
   // from this type when the extraction pipeline was removed. The data is left

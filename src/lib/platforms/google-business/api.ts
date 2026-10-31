@@ -186,9 +186,11 @@ export function formatLocationAddress(location: GoogleBusinessLocation): string 
 export interface PickerLocation {
   id: string;
   name: string;
+  /** The address line, shown in the picker to tell branches apart. Never stored as the account's handle. */
   handle?: string;
   type: 'page';
-  profileImageUrl: null;
+  /** Filled by the callback: the stored profile photo, or the platform mark. */
+  profileImageUrl: string | null;
   googleBusinessAccountName: string;
   languageCode?: string;
 }
@@ -227,4 +229,40 @@ export interface LocalPost {
   name: string;
   searchUrl?: string;
   state?: string;
+}
+
+interface MediaItem {
+  googleUrl?: string;
+  thumbnailUrl?: string;
+  locationAssociation?: { category?: string };
+}
+
+/**
+ * The location's profile photo (the square picture beside its name on
+ * Google), or null. The Business Information API has no logo field: photos
+ * are v4 `accounts.locations.media`, where the profile picture is the item
+ * whose category is `PROFILE` (`LOGO` is its deprecated alias). Best effort:
+ * any failure is "no photo".
+ */
+export async function fetchLocationProfilePhotoUrl(
+  accessToken: string,
+  accountName: string,
+  locationId: string,
+): Promise<string | null> {
+  try {
+    const body = await googleBusinessRequest<{ mediaItems?: MediaItem[] }>(
+      `${MY_BUSINESS_V4_BASE}/${accountName}/locations/${encodeURIComponent(locationId)}/media?pageSize=2500`,
+      accessToken,
+      'media list',
+    );
+    const items = body.mediaItems ?? [];
+    const profile =
+      items.find((m) => m.locationAssociation?.category === 'PROFILE') ??
+      items.find((m) => m.locationAssociation?.category === 'LOGO');
+    return profile?.googleUrl || profile?.thumbnailUrl || null;
+  } catch (error) {
+    // error-reporting: log-only — the account still connects, with the platform mark
+    console.warn('Google Business Profile profile photo unavailable:', error instanceof Error ? error.message : error);
+    return null;
+  }
 }
