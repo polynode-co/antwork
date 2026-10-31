@@ -13,7 +13,7 @@ import { AntworkLinks, ChatWindow, DraftQuote, ReplyText, ToolChip, UserTurn } f
 import { CopyButton } from '@/components/docs/copy-button'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { raisedButtonClass } from '@/components/ui/raised-button'
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 import { type AutomationLocale } from '@/lib/automation-pages'
 import { CHATGPT_APP_URL } from '@/lib/mcp-install'
 
@@ -77,7 +77,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const t = LABELS[l]
 
   // Counted from the rules file rather than typed, like every number here.
-  const platformCount = Object.keys(PLATFORM_TEXT_LIMITS).length
+  const platformCount = PUBLIC_PLATFORMS.length
   const faq = t.faq(platformCount)
 
   return (

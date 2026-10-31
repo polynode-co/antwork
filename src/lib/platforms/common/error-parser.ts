@@ -304,6 +304,17 @@ export function parsePlatformError(
   else if (platform === 'telegram' && lowerError.includes('too big')) {
     actionableAdvice = 'Telegram refused this file as too large. Bots can send photos up to 10 MB and videos up to 50 MB.';
   }
+  // Before the 400 and auth branches, which would call these bad content or
+  // a dead token and name the platform by its key.
+  else if (platform === 'google_business' && statusCode === 400 && lowerError.includes('failed_precondition')) {
+    actionableAdvice = 'Google refused this post for the business location: it is usually not verified yet, or suspended. Check the location in Google Business Profile, then publish again.';
+  }
+  else if (platform === 'google_business' && (statusCode === 401 || statusCode === 403)) {
+    actionableAdvice = 'Your Google Business Profile connection no longer works: the access was revoked, or this Google account no longer manages the location. Reconnect Google Business Profile in Settings > Social Connections.';
+  }
+  else if (platform === 'google_business' && statusCode === 400 && (lowerError.includes('media') || lowerError.includes('photo') || lowerError.includes('image'))) {
+    actionableAdvice = 'Google could not use this photo. Use a JPEG or PNG between 10 KB and 5 MB, at least 250 x 250 pixels.';
+  }
   // Rate limiting (429) - check before authentication errors
   else if (statusCode === 429 || lowerError.includes('rate limit')) {
     actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;

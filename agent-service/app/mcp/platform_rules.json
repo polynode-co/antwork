@@ -687,6 +687,36 @@
       "canMixImageAndVideo": true,
       "canMixDocumentWithMedia": false,
       "maxTotalItems": 10
+    },
+    "google_business": {
+      "platform": "google_business",
+      "displayName": "Google Business Profile",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png"
+          ],
+          "maxSizeBytes": 5242880,
+          "maxSizeHuman": "5 MB",
+          "minResolution": {
+            "width": 250,
+            "height": 250
+          },
+          "maxItemsPerPost": 1,
+          "canMixWith": [],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": false,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 1
     }
   },
   "textLimits": {
@@ -701,7 +731,8 @@
     "bluesky": 300,
     "discord": 2000,
     "mastodon": 500,
-    "telegram": 4096
+    "telegram": 4096,
+    "google_business": 1500
   },
   "captionLimits": {
     "telegram": 1024
@@ -769,7 +800,8 @@
       "bluesky": 50,
       "discord": 50,
       "mastodon": 50,
-      "telegram": 50
+      "telegram": 50,
+      "google_business": 15
     },
     "paid": {
       "x": 50,
@@ -783,7 +815,8 @@
       "bluesky": 150,
       "discord": 150,
       "mastodon": 150,
-      "telegram": 150
+      "telegram": 150,
+      "google_business": 25
     }
   },
   "connectRequirements": {
@@ -791,7 +824,8 @@
     "bluesky": "Bluesky connects with an app password, not the account password: in Bluesky, Settings > Privacy and security > App passwords > Add App Password. The connect link opens an Antwork page where the user enters their handle and that app password; Antwork keeps only the session, never the password. Self-hosted PDS accounts work.",
     "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles.",
     "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
-    "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's."
+    "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's.",
+    "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers)."
   },
   "mentions": {
     "x": {
@@ -830,6 +864,9 @@
     },
     "telegram": {
       "links": "handle"
+    },
+    "google_business": {
+      "links": "none"
     }
   },
   "postSettings": {
@@ -1009,5 +1046,8 @@
         }
       ]
     }
-  }
+  },
+  "gatedPlatforms": [
+    "google_business"
+  ]
 }

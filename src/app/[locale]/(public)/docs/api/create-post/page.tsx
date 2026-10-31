@@ -19,6 +19,7 @@ import { MAX_TARGETS_PER_REQUEST } from '@/lib/api-v1/constants'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts'
 import { apiOptionKeys, isPublicApiPlatform } from '@/lib/platforms/common/platform-options'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 /**
  * `POST /api/v1/posts`.
@@ -70,7 +71,7 @@ export default async function CreatePostPage({ params }: { params: Promise<{ loc
     ),
   }))
 
-  const optionRows = (Object.keys(PLATFORM_TEXT_LIMITS) as Array<keyof typeof PLATFORM_TEXT_LIMITS>)
+  const optionRows = (PUBLIC_PLATFORMS as Array<keyof typeof PLATFORM_TEXT_LIMITS>)
     .filter(isPublicApiPlatform)
     .map((platform) => {
       const names = apiOptionKeys(platform)

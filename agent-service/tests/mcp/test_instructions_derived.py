@@ -27,7 +27,10 @@ INSTRUCTIONS = mcp.instructions
 
 
 def test_every_platform_limit_appears_exactly_as_the_rules_state_it():
+    # Every public platform; a gated one (`gatedPlatforms`) is never named.
     for platform, limit in platform_rules.PLATFORM_CHAR_LIMITS.items():
+        if platform in platform_rules.GATED_PLATFORMS:
+            continue
         name = platform_rules.PLATFORM_MEDIA_RULES[platform]["displayName"]
         assert f"{name} {limit}" in INSTRUCTIONS, (
             f"{platform} is missing from the character-limit sentence, or is "

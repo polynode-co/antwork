@@ -10,6 +10,7 @@ export function getTokenExpirationBuffer(platform: string): number {
     case 'x':
       return 90; // 90 minutes buffer (tokens expire in 2 hours, checked via lastSyncAt)
     case 'youtube':
+    case 'google_business':
       return 45; // 45 minutes buffer (tokens expire in 1 hour, checked via lastSyncAt)
     case 'instagram':
       return 7 * 24 * 60; // 7 days buffer (tokens expire in 60 days)

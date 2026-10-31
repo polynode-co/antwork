@@ -1,5 +1,6 @@
 import { CONNECT_PLATFORMS, parseConnectIntent } from '@/lib/connections/connect-intent'
 import { welcomeEn, welcomeEs } from '@/lib/emails/lifecycle/welcome'
+import { isGatedPlatform } from '@/lib/platforms/gated'
 
 describe('connect intent', () => {
   it('accepts only platforms that have a connect route', () => {
@@ -10,12 +11,13 @@ describe('connect intent', () => {
     expect(parseConnectIntent(null)).toBeNull()
   })
 
-  it('the welcome email links every platform through login to /home?connect=', () => {
+  // Every public platform: a gated one (src/lib/platforms/gated.ts) goes out to no one.
+  it('the welcome email links every public platform through login to /home?connect=', () => {
     for (const [email, login] of [
       [welcomeEn, 'https://antwork.io/login'],
       [welcomeEs, 'https://antwork.io/es/login'],
     ] as const) {
-      for (const p of CONNECT_PLATFORMS) {
+      for (const p of CONNECT_PLATFORMS.filter((p) => !isGatedPlatform(p))) {
         expect(email.html).toContain(
           `${login}?returnUrl=${encodeURIComponent(`/home?connect=${p}`)}`
         )

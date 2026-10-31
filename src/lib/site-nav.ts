@@ -19,8 +19,9 @@ import {
 } from '@/lib/automation-pages'
 import type { McpClientId, SourceKind } from '@/lib/mcp-install'
 import { MCP_CLIENTS } from '@/lib/mcp-install'
-import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
+import { type Platform } from '@/lib/platforms/common/text-validations'
 import { getPlatformLogo } from '@/lib/platform-utils'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 export interface SiteNavLink {
   name: string
@@ -93,7 +94,7 @@ export function siteNav(): SiteNav {
       })
     ),
     agents: links((k) => !AI_APP_KINDS.includes(k)),
-    networks: (Object.keys(PLATFORM_TEXT_LIMITS) as Platform[]).map((slug) => {
+    networks: (PUBLIC_PLATFORMS as Platform[]).map((slug) => {
       const logo = getPlatformLogo(slug)
       return { name: getPlatformFacts(slug).displayName, href: `/socials/${slug}`, ...(logo ? { logo } : {}) }
     }),

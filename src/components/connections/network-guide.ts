@@ -33,6 +33,9 @@ import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socia
  *   mastodon  — asks for the server first (`/connect/mastodon/server`).
  *   telegram  — a channel (not a group) with Antwork's bot as an admin with
  *               Post messages; the connect form checks both.
+ *   google_business — a location the Google account owns or manages
+ *               (`no_locations_found` otherwise); the picker lists them, and
+ *               Google refuses a post to an unverified one.
  *
  * A network added to `PLATFORM_ORDER` needs an entry here (the Record type
  * says so) and its `socials.networkGuide.<platform>` strings in en and es.
@@ -56,4 +59,5 @@ export const NETWORK_GUIDE: Record<SocialPlatform, NetworkGuide> = {
   discord: { steps: 3, guideHref: DISCORD_WEBHOOK_HELP_URL },
   mastodon: { steps: 3 },
   telegram: { steps: 3 },
+  google_business: { steps: 3 },
 }

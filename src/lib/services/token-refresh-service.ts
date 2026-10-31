@@ -11,6 +11,7 @@ import { refreshTikTokToken } from '@/lib/platforms/tiktok/token';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { refreshThreadsToken } from '@/lib/platforms/threads/token';
 import { refreshBlueskyToken } from '@/lib/platforms/bluesky/token';
+import { isGoogleBusinessTokenExpired, refreshGoogleBusinessToken } from '@/lib/platforms/google-business/token';
 import { isTokenExpired } from '@/lib/platforms/common/token-utils';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { isYouTubeTokenExpired } from '@/lib/platforms/youtube/token';
@@ -31,6 +32,7 @@ const REFRESH_FUNCTIONS: Record<string, (account: SocialAccount) => Promise<stri
   pinterest: refreshPinterestToken,
   threads: refreshThreadsToken,
   bluesky: refreshBlueskyToken,
+  google_business: refreshGoogleBusinessToken,
   // Note: Facebook uses long-lived tokens that are refreshed automatically by Meta
 };
 
@@ -42,7 +44,7 @@ const REFRESH_FUNCTIONS: Record<string, (account: SocialAccount) => Promise<stri
  * requiring a `refreshToken` on them is requiring a field the platform never
  * issues.
  */
-export const PLATFORMS_NEEDING_REFRESH_TOKEN = new Set(['linkedin', 'x', 'youtube', 'tiktok', 'pinterest', 'bluesky']);
+export const PLATFORMS_NEEDING_REFRESH_TOKEN = new Set(['linkedin', 'x', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'google_business']);
 
 /**
  * Platform-specific expiration check functions
@@ -51,6 +53,7 @@ const EXPIRATION_CHECK_FUNCTIONS: Record<string, (account: SocialAccount) => boo
   linkedin: (account) => isTokenExpired(account, 7 * 24 * 60),
   x: isXTokenExpired,
   youtube: isYouTubeTokenExpired,
+  google_business: isGoogleBusinessTokenExpired,
   instagram: isInstagramTokenExpired,
   threads: isThreadsTokenExpired,
   tiktok: (account) => isTokenExpired(account, 30 * 24 * 60), // 30 days buffer (refresh token expires in 1 year)
@@ -165,7 +168,7 @@ export function needsTokenRefresh(account: SocialAccount): boolean {
   }
   
   // Platforms that use lastSyncAt don't require expiresAt
-  const usesLastSyncAt = ['x', 'youtube'].includes(account.platform);
+  const usesLastSyncAt = ['x', 'youtube', 'google_business'].includes(account.platform);
   
   if (!usesLastSyncAt && !account.expiresAt) {
     throw new Error(`Token expiration date (expiresAt) is required for ${account.platform} account ${account.accountName}`);
@@ -408,7 +411,7 @@ export async function refreshExpiringTokens(daysAhead: number = 7): Promise<{
   
   // Platforms that use lastSyncAt for expiration (access tokens expire in hours, not days)
   // These platforms set expiresAt to 1 year for tracking, so the daysAhead check would always skip them
-  const usesLastSyncAt = new Set(['x', 'youtube']);
+  const usesLastSyncAt = new Set(['x', 'youtube', 'google_business']);
 
   for (const account of accounts) {
     // Guarded. `needsTokenRefresh` THROWS for any non-X/YouTube platform with a

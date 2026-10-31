@@ -3,6 +3,7 @@ import type { SocialAccount } from '@/types/database';
 import { needsTokenRefresh, refreshAccountToken } from './token-refresh-service';
 import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { isYouTubeTokenExpired } from '@/lib/platforms/youtube/token';
+import { isGoogleBusinessTokenExpired } from '@/lib/platforms/google-business/token';
 
 const adminDb = getAdminDb();
 
@@ -94,6 +95,8 @@ export async function validateAccountToken(account: SocialAccount): Promise<Toke
     if (account.platform === 'x' && isXTokenExpired(account)) {
       result.needsRefresh = true;
     } else if (account.platform === 'youtube' && isYouTubeTokenExpired(account)) {
+      result.needsRefresh = true;
+    } else if (account.platform === 'google_business' && isGoogleBusinessTokenExpired(account)) {
       result.needsRefresh = true;
     }
   }

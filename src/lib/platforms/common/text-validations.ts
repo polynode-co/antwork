@@ -22,7 +22,8 @@ export type Platform =
   | 'bluesky'
   | 'discord'
   | 'mastodon'
-  | 'telegram';
+  | 'telegram'
+  | 'google_business';
 
 /**
  * Maximum character limits for text content per platform.
@@ -139,7 +140,7 @@ export function validateTextForPlatform(
 
   let error: string | undefined;
   if (!valid) {
-    const name = platform.charAt(0).toUpperCase() + platform.slice(1);
+    const name = platform === 'google_business' ? 'Google Business Profile' : platform.charAt(0).toUpperCase() + platform.slice(1);
     error = isCaptionLimit
       ? `${name} captions on a post with media must be at most ${maxLength} characters long. Your post is ${characterCount} characters.`
       : `${name} posts must be at most ${maxLength} characters long. Your post is ${characterCount} characters.`;

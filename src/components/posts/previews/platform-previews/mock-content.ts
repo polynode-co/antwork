@@ -51,6 +51,9 @@ export const MOCK_CONTENT = {
   telegram: {
     text: "New this week: scheduled posts now land in the channel at the minute you pick. Full notes below.",
   },
+  google_business: {
+    text: "Open late every Friday this month. Drop by after work, the kitchen runs until 11pm.",
+  },
   tiktok: {
     text: "the finale of this trend=me 😊 #foryou #foryoupage",
     videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
@@ -127,6 +130,8 @@ export function getMockContent(platform: string) {
       return MOCK_CONTENT.mastodon
     case 'telegram':
       return MOCK_CONTENT.telegram
+    case 'google_business':
+      return MOCK_CONTENT.google_business
     case 'tiktok':
       return MOCK_CONTENT.tiktok
     default:

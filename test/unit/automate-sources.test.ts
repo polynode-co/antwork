@@ -9,8 +9,9 @@ import {
   automationClients,
   automationSlug,
 } from '@/lib/automation-pages'
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { ZAPIER_INVITE_URL } from '@/lib/zapier'
+// Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 
 /**
  * The `/automate` sources model: every place you post FROM has a hub under
@@ -115,12 +116,12 @@ describe('/integrations', () => {
 
   it('derives sources and destinations from data', () => {
     expect(src).toContain('automateSourcesByKind()')
-    expect(src).toContain('Object.keys(PLATFORM_TEXT_LIMITS)')
+    expect(src).toContain('PUBLIC_PLATFORMS')
     expect(src).toContain('`/socials/${slug}`')
   })
 
   it('covers all twelve destinations', () => {
-    expect(Object.keys(PLATFORM_TEXT_LIMITS).sort()).toEqual(
+    expect(PUBLIC_PLATFORMS.sort()).toEqual(
       ['bluesky', 'discord', 'facebook', 'instagram', 'linkedin', 'mastodon', 'pinterest', 'telegram', 'threads', 'tiktok', 'x', 'youtube']
     )
   })

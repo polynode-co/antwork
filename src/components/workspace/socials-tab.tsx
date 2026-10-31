@@ -14,6 +14,7 @@ import { useWorkspace } from '@/contexts/workspace-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
+import { canUsePlatform } from '@/lib/platforms/gated';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, getCountFromServer } from 'firebase/firestore';
 import type { SocialAccount } from '@/types/database';
@@ -441,6 +442,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         case 'telegram_connected':
           toast.success(tConnectedToasts('telegram'), readyToPostOptions);
           break;
+        case 'google_business_connected':
+          toast.success(tConnectedToasts('google_business'), readyToPostOptions);
+          break;
         // A card was already on file, so the connection went through without a
         // checkout. Says so explicitly: a silent charge the user was never told
         // about is how a pay-per-use model earns a chargeback.
@@ -583,6 +587,28 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             break;
           case 'no_channel_found':
             toast.error(tErrorToasts('noChannelFound'));
+            break;
+          case 'google_business_auth_failed':
+            toast.error(tFailedToasts('google_business'), tryAgainOptions('google_business'));
+            break;
+          case 'google_business_config_missing':
+            toast.error(tConfigToasts('google_business'));
+            break;
+          case 'google_business_connection_failed':
+            toast.error(tFailedToasts('google_business'));
+            break;
+          // A gated platform (`platforms/gated.ts`) reached by someone not on
+          // its allowlist, e.g. through an old link.
+          case 'platform_unavailable':
+            toast.error(tErrorToasts('platformUnavailable'));
+            break;
+          case 'locations_fetch_failed':
+            toast.error(tErrorToasts('locationsFetchFailed'));
+            break;
+          // Google answered with an account that manages no location: a
+          // personal Google account, or the wrong one of several.
+          case 'no_locations_found':
+            toast.error(tErrorToasts('noLocationsFound'), { duration: 10000 });
             break;
           case 'tiktok_auth_failed':
             toast.error(tFailedToasts('tiktok'), tryAgainOptions('tiktok'));
@@ -868,7 +894,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   }, []);
 
   const handleConnect = async (
-    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram',
+    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram' | 'google_business',
     // Facebook only. The default connect asks for the page scopes alone,
     // because adding `business_management` flips Meta into Business Login and
     // puts a portfolio wizard in front of every user. This is the escalation
@@ -1099,12 +1125,14 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
   // The first network this workspace has not connected yet (and can), or the
   // first in the list once every one is.
+  // A gated network (`platforms/gated.ts`) only for the people allowed to use it.
+  const offeredPlatforms = PLATFORM_ORDER.filter((platform) => canUsePlatform(platform, user));
   const selectedPlatform: SocialPlatform =
-    pickedPlatform ??
-    PLATFORM_ORDER.find(
+    (pickedPlatform && offeredPlatforms.includes(pickedPlatform) ? pickedPlatform : null) ??
+    offeredPlatforms.find(
       (platform) => !accounts.some((a) => a.platform === platform) && !isConnectComingSoon(platform, user?.uid)
     ) ??
-    PLATFORM_ORDER[0];
+    offeredPlatforms[0];
 
   return (
     <>
@@ -1302,6 +1330,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               onSelect={setPickedPlatform}
               limitReached={isLimitReached}
               isComingSoon={(platform) => isConnectComingSoon(platform, user?.uid)}
+              platforms={offeredPlatforms}
               onConnect={(platform) => {
                 // Plans: past the tier's limit, the upgrade first. Said before
                 // the platform's sign-in, not after it: a refusal once the

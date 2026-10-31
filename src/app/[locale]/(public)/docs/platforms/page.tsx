@@ -16,7 +16,8 @@ import {
 } from '@/components/docs/docs-page-layout'
 import { getPlatformFacts, type AutomationLocale } from '@/lib/automation-pages'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
-import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
+import { type Platform } from '@/lib/platforms/common/text-validations'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 /**
  * The per-platform reference.
@@ -39,7 +40,7 @@ import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text
 
 export const revalidate = 3600
 
-const PLATFORM_ORDER = Object.keys(PLATFORM_TEXT_LIMITS) as Platform[]
+const PLATFORM_ORDER = PUBLIC_PLATFORMS as Platform[]
 
 export async function generateMetadata({
   params,

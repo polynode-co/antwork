@@ -20,6 +20,7 @@ export type SocialPlatform =
   | 'discord'
   | 'mastodon'
   | 'telegram'
+  | 'google_business'
 
 export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string }> = {
   linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
@@ -34,6 +35,7 @@ export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string
   discord: { name: 'Discord', logo: '/discord-logo.svg' },
   mastodon: { name: 'Mastodon', logo: '/mastodon-logo.svg' },
   telegram: { name: 'Telegram', logo: '/telegram-logo.svg' },
+  google_business: { name: 'Google Business Profile', logo: '/google-business-logo.png' },
 }
 
 /** The order the Connections network list draws them in, top to bottom. */
@@ -50,4 +52,5 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
   'discord',
   'mastodon',
   'telegram',
+  'google_business',
 ]

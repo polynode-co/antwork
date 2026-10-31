@@ -25,6 +25,7 @@ import { fetchYouTubeFollowers } from './youtube/followers';
  *   bluesky    `app.bsky.actor.getProfile` `followersCount` (public AppView)
  *   mastodon   `verify_credentials` `followers_count` (the account's server)
  *   telegram   `getChatMemberCount` on the channel, by Antwork's bot
+ *   google_business  none: a location has no followers in the API
  *   linkedin   pages: `networkSizes`; profiles: not read (scope we lack)
  *   tiktok     `/v2/user/info/` `follower_count` (`user.info.stats`:
  *              only accounts whose owner is asked for it)
@@ -48,6 +49,9 @@ export const FOLLOWER_FETCHERS: Record<SocialAccount['platform'], FollowerFetche
   discord: null,
   mastodon: fetchMastodonFollowers,
   telegram: fetchTelegramFollowers,
+  // A Business Profile location has no followers in the API; people find it
+  // in Search and Maps rather than subscribing to it.
+  google_business: null,
 };
 
 /**

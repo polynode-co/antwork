@@ -7,6 +7,7 @@ import { ArrowUpRight, Plus, Search } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import { PLATFORM_BRAND, PLATFORM_ORDER, type SocialPlatform } from '@/components/socials/platform-brand'
+import { displayHandle } from '@/lib/platforms/display-handle'
 import { NETWORK_GUIDE } from '@/components/connections/network-guide'
 import type { SocialAccount } from '@/types/database'
 
@@ -35,6 +36,7 @@ export function AddNetworkPanel({
   onConnect,
   limitReached,
   isComingSoon,
+  platforms = PLATFORM_ORDER,
   notice,
 }: {
   /** This workspace's active accounts: the counts and handles per network. */
@@ -45,6 +47,12 @@ export function AddNetworkPanel({
   /** The legacy plan's account limit: every connect button is disabled. */
   limitReached: boolean
   isComingSoon: (platform: SocialPlatform) => boolean
+  /**
+   * The networks this user is offered, in `PLATFORM_ORDER`. A gated one
+   * (`platforms/gated.ts`) is left out for anyone not allowed to use it:
+   * absent from the list and the search count, not shown as coming soon.
+   */
+  platforms?: readonly SocialPlatform[]
   /** Shown in the detail pane under its head (the Instagram account check). */
   notice?: ReactNode
 }) {
@@ -64,15 +72,16 @@ export function AddNetworkPanel({
 
   const q = query.trim().toLowerCase()
   const visible = q
-    ? PLATFORM_ORDER.filter((p) => PLATFORM_BRAND[p].name.toLowerCase().includes(q))
-    : PLATFORM_ORDER
+    ? platforms.filter((p) => PLATFORM_BRAND[p].name.toLowerCase().includes(q))
+    : platforms
 
   const brand = PLATFORM_BRAND[selected]
   const guide = NETWORK_GUIDE[selected]
   const connected = byPlatform.get(selected) ?? []
   const comingSoon = isComingSoon(selected)
+  // `displayHandle`: a Business Profile location has none, so its name.
   const handles = connected.map((a) => {
-    const handle = a.accountHandle?.replace(/^@/, '')
+    const handle = displayHandle(a)?.replace(/^@/, '')
     return handle ? `@${handle}` : a.accountName
   })
   const guideIsInternal = guide.guideHref?.startsWith('/')
@@ -91,8 +100,8 @@ export function AddNetworkPanel({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('search', { count: PLATFORM_ORDER.length })}
-              aria-label={t('search', { count: PLATFORM_ORDER.length })}
+              placeholder={t('search', { count: platforms.length })}
+              aria-label={t('search', { count: platforms.length })}
               className="w-full min-w-0 bg-transparent font-sans text-[12.5px] text-ink placeholder:text-[#9A958A] outline-none"
             />
           </label>

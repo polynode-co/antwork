@@ -2,6 +2,7 @@ import { SOCIAL_CONNECT_TTL_SECONDS, mintConnectToken } from '@/lib/mcp-connect-
 import { COMING_SOON_PLATFORMS, isConnectComingSoon } from '@/lib/connections/connect-intent';
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import rules from '@/lib/platforms/common/platform-rules.json';
+import { canUsePlatformById } from '@/lib/platforms/gated-server';
 
 /**
  * The links that connect (or reconnect) a social account to a workspace from
@@ -19,7 +20,7 @@ import rules from '@/lib/platforms/common/platform-rules.json';
  */
 
 /** In the order the links are listed. */
-const LINK_PLATFORMS = ['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram'] as const;
+const LINK_PLATFORMS = ['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business'] as const;
 const CONNECT_REQUIREMENTS = rules.connectRequirements as Record<string, string>;
 const COMING_SOON_NOTE = 'In platform app review; new connections open once it clears. Accounts already connected keep working.';
 
@@ -59,7 +60,11 @@ export async function buildConnectLinks(
   for (const p of COMING_SOON_PLATFORMS) {
     if (isConnectComingSoon(p, userId)) comingSoon[p] = COMING_SOON_NOTE;
   }
-  const linked = LINK_PLATFORMS.filter((p) => !(p in comingSoon));
+  // A gated platform (`platforms/gated.ts`) is not named at all to a user who
+  // may not use it: no link, no requirement, not "coming soon".
+  const allowed = new Set<string>();
+  for (const p of LINK_PLATFORMS) if (await canUsePlatformById(p, userId)) allowed.add(p);
+  const linked = LINK_PLATFORMS.filter((p) => allowed.has(p) && !(p in comingSoon));
   const urls = Object.fromEntries(linked.map((p) => [p, `${base}/connect/${p}?${query}`]));
 
   const accounts = await workspaceSocialAccountsForAgent(workspaceId);

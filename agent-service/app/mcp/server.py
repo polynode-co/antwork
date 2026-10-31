@@ -98,7 +98,10 @@ def _char_limit_sentence() -> str:
     orders the same way on every boot and the string is stable in diffs.
     """
     names = {p: r["displayName"] for p, r in platform_rules.PLATFORM_MEDIA_RULES.items()}
-    ordered = sorted(PLATFORM_CHAR_LIMITS.items(), key=lambda kv: (kv[1], kv[0]))
+    ordered = sorted(
+        ((p, limit) for p, limit in PLATFORM_CHAR_LIMITS.items() if p in platform_rules.PUBLIC_PLATFORMS),
+        key=lambda kv: (kv[1], kv[0]),
+    )
     captions = platform_rules.PLATFORM_CAPTION_LIMITS
     return ", ".join(
         f"{names.get(p, p)} {limit}" + (f" ({captions[p]} with media)" if p in captions else "")
@@ -507,7 +510,7 @@ def _validate_platforms(platforms: list[str] | None) -> str | None:
         return None
     invalid = set(platforms) - VALID_PLATFORMS
     if invalid:
-        return f"Invalid platforms: {invalid}. Valid: {sorted(VALID_PLATFORMS)}"
+        return f"Invalid platforms: {invalid}. Valid: {sorted(platform_rules.PUBLIC_PLATFORMS)}"
     return None
 
 

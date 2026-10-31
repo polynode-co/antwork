@@ -284,6 +284,7 @@
           "items": [
             "Google Sign-In (scopes openid, email, profile): your name, email address and profile picture, used to create and sign in to your Antwork account.",
             "YouTube, only if you connect a channel (youtube.upload): permission to upload the videos you schedule or publish through Antwork to that channel.",
+            "Google Business Profile, only if you connect a business location (business.manage): the names and addresses of the Business Profile accounts and locations your Google account manages, so you can pick which to connect, and permission to publish and delete on those locations the updates you schedule or publish through Antwork. Antwork does not read or change your reviews, business information or other posts.",
             "YouTube (youtube.readonly): your channel name, handle and picture, and the list of your channel's videos, so the channel and its recent posts appear in Antwork.",
             "YouTube Analytics (yt-analytics.readonly): views, watch time and engagement of your videos, shown in Antwork's analytics."
           ]
@@ -302,7 +303,7 @@
         },
         "retention": {
           "title": "4.5 Retention and deletion",
-          "content": "When you disconnect a YouTube channel, its tokens are deleted immediately. When you delete your Antwork account, your Google profile data, tokens and stored video statistics are deleted within 30 days. You can also revoke Antwork's access at any time from your Google Account at https://myaccount.google.com/permissions, or request deletion at iker.gonzalez@antwork.io."
+          "content": "When you disconnect a YouTube channel or a Business Profile location, its tokens are deleted immediately. When you delete your Antwork account, your Google profile data, tokens and stored video statistics are deleted within 30 days. You can also revoke Antwork's access at any time from your Google Account at https://myaccount.google.com/permissions, or request deletion at iker.gonzalez@antwork.io."
         },
         "limitedUse": {
           "title": "4.6 Limited Use",
@@ -1782,7 +1783,8 @@
         "bluesky": "Bluesky",
         "discord": "Discord",
         "mastodon": "Mastodon",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "google_business": "Google Business Profile"
       },
       "statuses": {
         "published": "Published",
@@ -4814,7 +4816,11 @@
       "accountLimitReached": "Account limit reached. Upgrade your plan to connect more accounts.",
       "accountLimitAction": "See billing",
       "comingSoon": "Coming soon",
-      "comingSoonDescription": "Opens once TikTok approves Antwork's app review. Accounts already connected keep working."
+      "comingSoonDescription": "Not open for new connections yet. Accounts already connected keep working.",
+      "google_business": {
+        "description": "Connect a business location on Google",
+        "requirement": "Requires a Google Business Profile location that your Google account owns or manages."
+      }
     },
     "connectedAccounts": {
       "title": "Connected Accounts",
@@ -4919,7 +4925,8 @@
         "telegram": "Telegram channel connected",
         "default": "Account connected",
         "addedToSubscription": "Account connected. It has been added to your subscription — no checkout needed.",
-        "billingStarted": "Payment complete. Your accounts are being activated and will be ready in a moment."
+        "billingStarted": "Payment complete. Your accounts are being activated and will be ready in a moment.",
+        "google_business": "Google Business Profile connected"
       },
       "connectionFailed": {
         "x": "X wasn't connected",
@@ -4934,12 +4941,14 @@
         "discord": "Discord wasn't connected",
         "mastodon": "Mastodon wasn't connected",
         "telegram": "Telegram channel wasn't connected",
-        "default": "The account wasn't connected"
+        "default": "The account wasn't connected",
+        "google_business": "Google Business Profile wasn't connected"
       },
       "configMissing": {
         "youtube": "YouTube configuration is missing. Please contact support.",
         "tiktok": "TikTok configuration is missing. Please contact support.",
-        "pinterest": "Pinterest configuration is missing. Please contact support."
+        "pinterest": "Pinterest configuration is missing. Please contact support.",
+        "google_business": "Google Business Profile is not configured on this server."
       },
       "errors": {
         "facebookInvalidScope": "Facebook refused the permissions Antwork asks for. That's a problem on our side, not yours. Try again later, or connect another platform in the meantime.",
@@ -4966,7 +4975,10 @@
         "connectExpiredGeneric": "The sign-in took longer than 30 minutes, so the connection timed out and nothing was connected. Connect again and it will go through.",
         "connectAbandoned": "{platform} didn't finish connecting, so nothing was added. Click {platform} to try again, and approve the permission screen to finish.",
         "connectRestart": "The connection came back incomplete. Please start it again from here.",
-        "tiktokComingSoon": "TikTok is coming soon. We're waiting on TikTok's app review, and connecting opens as soon as it passes."
+        "tiktokComingSoon": "TikTok is coming soon. Connecting opens as soon as it is ready.",
+        "noLocationsFound": "That Google account doesn't own or manage any Business Profile locations. Sign in with the account that manages your business on Google.",
+        "locationsFetchFailed": "Couldn't read your business locations from Google. Try again in a moment.",
+        "platformUnavailable": "That network isn't available on your account yet."
       }
     },
     "accountDetail": {
@@ -5068,7 +5080,8 @@
       "tips": {
         "linkedin": "LinkedIn keeps personal profiles and organization pages separate. Connect as many of each as you manage.",
         "youtube": "Channels come through your Google account. Pick the ones you want to publish to.",
-        "facebook": "Pick the pages you want to manage from this workspace."
+        "facebook": "Pick the pages you want to manage from this workspace.",
+        "google_business": "Locations come through your Google account. Each one you pick is its own account here."
       },
       "errors": {
         "sessionMissing": "That connection link has expired. Please connect again.",
@@ -5078,7 +5091,8 @@
       },
       "priceOnSubscription": "{billed, plural, =1 {1 account} other {# accounts}} beyond the {allowance} included, added to your subscription at ${each} a month each. Prorated from today, no checkout.",
       "allowanceRemaining": "Your first {free} accounts are free and you have {remaining} left. We ticked what fits. Each extra account is ${price} a month.",
-      "allowanceSpent": "Your {free} free accounts are in use, so each account you tick here is ${price} a month."
+      "allowanceSpent": "Your {free} free accounts are in use, so each account you tick here is ${price} a month.",
+      "typeLocation": "Location"
     },
     "switchAccount": {
       "menuItem": "Use a different account",
@@ -5296,6 +5310,16 @@
         "step2Body": "In Telegram, open your channel's info page, then Administrators, tap Add Admin, find the bot and leave Post messages on.",
         "step3Title": "Name the channel",
         "step3Body": "Enter the channel's @username or its t.me link, and Antwork checks that the bot can post there."
+      },
+      "google_business": {
+        "need": "Requires a Google Business Profile location that your Google account owns or manages.",
+        "needBody": "Google lists only the locations that account owns or manages, and only a verified location can publish.",
+        "step1Title": "Connect",
+        "step1Body": "Press Connect Google Business Profile and sign in with the Google account that manages the profile.",
+        "step2Title": "Approve",
+        "step2Body": "On Google's screen, allow Antwork to manage your business profile.",
+        "step3Title": "Choose the locations",
+        "step3Body": "Back in Antwork, tick the locations this workspace posts to. Each one is its own account."
       }
     }
   },
@@ -5345,7 +5369,8 @@
       "bluesky": "Bluesky",
       "discord": "Discord",
       "mastodon": "Mastodon",
-      "telegram": "Telegram"
+      "telegram": "Telegram",
+      "google_business": "Google Business Profile"
     },
     "toasts": {
       "cannotReschedulePast": "Cannot reschedule to a past time.",
@@ -5492,6 +5517,13 @@
         "noAccountsTitle": "No Accounts Found",
         "noAccountsMessage": "We couldn't find any LinkedIn accounts associated with your email.",
         "selectAtLeastOne": "Please select at least one account to connect"
+      },
+      "google_business": {
+        "accountLabel": "Location",
+        "accountLabelPlural": "Locations",
+        "noAccountsTitle": "No Locations Found",
+        "noAccountsMessage": "We couldn't find any Google Business Profile locations on your account.",
+        "selectAtLeastOne": "Please select at least one location to connect"
       }
     },
     "sections": {
@@ -11066,6 +11098,10 @@
       "telegram": {
         "name": "Telegram",
         "hint": "Your channel"
+      },
+      "google_business": {
+        "name": "Google Business Profile",
+        "hint": "Your business"
       }
     },
     "handoff": {

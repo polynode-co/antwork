@@ -12,6 +12,9 @@ export function displayHandle(
 ): string | null {
   const handle = account.accountHandle?.trim()
   if (!handle) return null
+  // A Business Profile location has no handle. Accounts connected before
+  // 2026-10-31 stored the address there; it is never shown with "@".
+  if (account.platform === 'google_business') return null
   if (
     account.platform === 'youtube' &&
     (handle === account.accountId || /^UC[\w-]{22}$/.test(handle))
@@ -20,3 +23,18 @@ export function displayHandle(
   }
   return handle
 }
+
+/**
+ * The second line under an account's name: `@handle`, or for a Google
+ * Business Profile location its address, which is not a handle and carries
+ * no "@". Null when there is nothing to add to the name.
+ */
+export function accountSubtitle(
+  account: Pick<SocialAccount, 'platform' | 'accountHandle' | 'accountId' | 'accountName' | 'googleBusinessAddress'>
+): string | null {
+  if (account.platform === 'google_business') return account.googleBusinessAddress?.trim() || null
+  const handle = displayHandle(account)?.replace(/^@/, '')
+  if (!handle || handle.toLowerCase() === (account.accountName || '').toLowerCase()) return null
+  return `@${handle}`
+}
+

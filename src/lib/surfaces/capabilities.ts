@@ -113,7 +113,7 @@ const COMMENTING_DECISION =
 const COMMENTS_PANEL = 'src/components/posts/dialogs/post-details/comments-panel.tsx'
 /** Which networks do what: `src/lib/comments/registry.ts`, one table for every surface. */
 const COMMENTS_NETWORKS =
-  'X, Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads for everyone; replies (`comments.insert` / `commentThreads.insert`) need `youtube.force-ssl`, a sensitive scope, so only `inScopeReview` owners are asked for it and everyone else answers `youtube_reply_scope` until `YOUTUBE_REPLIES_LIVE` (src/lib/socials/youtube-scopes.ts); a token without it answers `reconnect_for_comments` with `scopes`. X reads are billed per reply, so a read is capped at 50, never auto-pages, is cached 10 minutes in `comment_cache` (a reply clears it), and reaches back only 7 days (`olderThanSearchWindow` on an older post). Instagram, Facebook and Threads read and reply (src/lib/platforms/{instagram,facebook,threads}/comments.ts), but their comment scopes are asked only of `inScopeReview` owners, everyone else answers "coming soon" until `META_COMMENTS_LIVE` (src/lib/socials/meta-comments-scopes.ts); an account without the scope answers `reconnect_for_comments` with `scopes`; TikTok, Pinterest, Discord (webhook), Telegram (bot outside the discussion group) and LinkedIn personal profiles answer `comments_unsupported`. Live from the network, never stored (src/lib/comments/service.ts).'
+  'X, Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads for everyone; replies (`comments.insert` / `commentThreads.insert`) need `youtube.force-ssl`, a sensitive scope, so only `inScopeReview` owners are asked for it and everyone else answers `youtube_reply_scope` until `YOUTUBE_REPLIES_LIVE` (src/lib/socials/youtube-scopes.ts); a token without it answers `reconnect_for_comments` with `scopes`. X reads are billed per reply, so a read is capped at 50, never auto-pages, is cached 10 minutes in `comment_cache` (a reply clears it), and reaches back only 7 days (`olderThanSearchWindow` on an older post). Instagram, Facebook and Threads read and reply (src/lib/platforms/{instagram,facebook,threads}/comments.ts), but their comment scopes are asked only of `inScopeReview` owners, everyone else answers "coming soon" until `META_COMMENTS_LIVE` (src/lib/socials/meta-comments-scopes.ts); an account without the scope answers `reconnect_for_comments` with `scopes`; TikTok, Pinterest, Google Business Profile (updates have no comments), Discord (webhook), Telegram (bot outside the discussion group) and LinkedIn personal profiles answer `comments_unsupported`. Live from the network, never stored (src/lib/comments/service.ts).'
 const MCP_APPS_DECISION = 'CLAUDE.md "Do NOT reintroduce": MCP Apps / iframes (removed #1843)'
 const APPROVAL_REASON = 'A human approves, not the agent: the gate exists to hold what the agent (or an API client) sends.'
 const CLIENT_LINKS_SECTION = 'src/components/workspace/client-links-section.tsx'
@@ -797,6 +797,22 @@ export const CAPABILITIES: readonly Capability[] = [
     web: ok('POST /api/posts/create'),
     mcp: ok('create_post'),
     api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'publish_google_business',
+    group: 'platforms',
+    label: 'Publish to a Google Business Profile location (gated to allowlisted testers, src/lib/platforms/gated.ts)',
+    web: ok('POST /api/posts/create'),
+    mcp: ok('create_post'),
+    api: ok('POST /api/v1/posts'),
+  },
+  {
+    id: 'google_business_post_types',
+    group: 'platforms',
+    label: 'Google Business Profile events, offers and buttons',
+    web: missing('Standard updates only (text and one photo). EVENT and OFFER posts and call-to-action buttons are not built yet.'),
+    mcp: missing('Standard updates only, as on the web.'),
+    api: missing('Standard updates only, as on the web.'),
   },
   {
     id: 'pinterest_board_pick',

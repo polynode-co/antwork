@@ -26,6 +26,7 @@ import {
   getPostOverallStatus,
 } from '@/components/posts/shared/table-utils'
 import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
+import { accountSubtitle } from '@/lib/platforms/display-handle'
 
 interface AccountStats {
   total: number
@@ -100,7 +101,7 @@ export function SocialAccountDetail({
   const profileImageUrl = account.profileImageUrl ? getImageUrl(account.profileImageUrl) : null
   // Platforms whose CDNs reject the Next.js image optimizer's fetch.
   const unoptimized = ['tiktok', 'instagram', 'facebook'].includes(account.platform)
-  const handle = account.accountHandle?.replace(/^@/, '')
+  const handle = accountSubtitle(account)
 
   // The route already sorts newest first; this is only the cut.
   const recent = posts.slice(0, RECENT_POSTS)
@@ -189,7 +190,7 @@ export function SocialAccountDetail({
             <AccountHealthPill status={account.tokenHealthStatus} />
           </div>
           <div className="flex items-center gap-2 font-mono text-[11px] text-ink-muted min-w-0">
-            {handle && <span className="truncate">@{handle}</span>}
+            {handle && <span className="truncate">{handle}</span>}
             {handle && account.accountType && <span aria-hidden>·</span>}
             {account.accountType && <span>{t(`accountType.${account.accountType}`)}</span>}
           </div>

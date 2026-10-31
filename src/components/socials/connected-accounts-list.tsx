@@ -19,6 +19,7 @@ import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { AccountHealthPill } from '@/components/socials/account-health-pill';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { dailyCapView, type WorkspaceLimits } from '@/lib/limits/limits-view';
+import { accountSubtitle } from '@/lib/platforms/display-handle';
 
 /**
  * The connected accounts, as a table: antwork.pen "Connections v2 · C
@@ -152,15 +153,14 @@ export function ConnectedAccountsList({
       </div>
       {sorted.map((account, index) => {
         const brand = PLATFORM_BRAND[account.platform as keyof typeof PLATFORM_BRAND];
-        const handle = account.accountHandle?.replace(/^@/, '');
         // "Instagram · Business" in the design. Only where the kind of account
         // varies on the network and we store it (`accountType`); elsewhere the
-        // handle tells two same-named accounts apart instead.
+        // handle tells two same-named accounts apart instead, and for a Google
+        // Business Profile location its address, without "@" (`accountSubtitle`).
         const kind = accountKind(account);
-        const showHandle = handle && handle.toLowerCase() !== account.accountName.toLowerCase();
         const secondary = [
           brand?.name ?? account.platform,
-          kind ? tTypes(kind) : showHandle ? `@${handle}` : null,
+          kind ? tTypes(kind) : accountSubtitle(account),
         ]
           .filter(Boolean)
           .join(' · ');

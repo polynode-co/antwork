@@ -284,6 +284,7 @@
           "items": [
             "Inicio de sesión con Google (ámbitos openid, email, profile): tu nombre, tu email y tu foto de perfil, para crear tu cuenta de Antwork e iniciar sesión.",
             "YouTube, solo si conectas un canal (youtube.upload): permiso para subir a ese canal los vídeos que programas o publicas con Antwork.",
+            "Perfil de Empresa de Google, solo si conectas una ubicación de tu negocio (business.manage): los nombres y direcciones de las cuentas y ubicaciones del Perfil de Empresa que gestiona tu cuenta de Google, para que elijas cuáles conectar, y permiso para publicar y eliminar en esas ubicaciones las novedades que programas o publicas con Antwork. Antwork no lee ni cambia tus reseñas, la información de tu negocio ni otras publicaciones.",
             "YouTube (youtube.readonly): el nombre, el identificador y la imagen de tu canal, y la lista de sus vídeos, para mostrar el canal y sus publicaciones recientes en Antwork.",
             "YouTube Analytics (yt-analytics.readonly): visualizaciones, tiempo de visualización e interacción de tus vídeos, que se muestran en las analíticas de Antwork."
           ]
@@ -302,7 +303,7 @@
         },
         "retention": {
           "title": "4.5 Conservación y eliminación",
-          "content": "Cuando desconectas un canal de YouTube, sus tokens se eliminan de inmediato. Cuando eliminas tu cuenta de Antwork, tus datos de perfil de Google, los tokens y las estadísticas de vídeos guardadas se eliminan en un plazo de 30 días. También puedes revocar el acceso de Antwork en cualquier momento desde tu cuenta de Google en https://myaccount.google.com/permissions, o solicitar la eliminación en iker.gonzalez@antwork.io."
+          "content": "Cuando desconectas un canal de YouTube o una ubicación del Perfil de Empresa, sus tokens se eliminan de inmediato. Cuando eliminas tu cuenta de Antwork, tus datos de perfil de Google, los tokens y las estadísticas de vídeos guardadas se eliminan en un plazo de 30 días. También puedes revocar el acceso de Antwork en cualquier momento desde tu cuenta de Google en https://myaccount.google.com/permissions, o solicitar la eliminación en iker.gonzalez@antwork.io."
         },
         "limitedUse": {
           "title": "4.6 Uso limitado",
@@ -1782,7 +1783,8 @@
         "bluesky": "Bluesky",
         "discord": "Discord",
         "mastodon": "Mastodon",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "google_business": "Perfil de Empresa de Google"
       },
       "statuses": {
         "published": "Publicados",
@@ -4814,7 +4816,11 @@
       "accountLimitReached": "Límite de cuentas alcanzado. Actualiza tu plan para conectar más cuentas.",
       "accountLimitAction": "Ver facturación",
       "comingSoon": "Próximamente",
-      "comingSoonDescription": "Se abrirá cuando TikTok apruebe la revisión de la app de Antwork. Las cuentas ya conectadas siguen funcionando."
+      "comingSoonDescription": "Aún no admite nuevas conexiones. Las cuentas ya conectadas siguen funcionando.",
+      "google_business": {
+        "description": "Conecta la ubicación de tu negocio en Google",
+        "requirement": "Necesita una ubicación del Perfil de Empresa de Google que tu cuenta de Google posea o gestione."
+      }
     },
     "connectedAccounts": {
       "title": "Cuentas Conectadas",
@@ -4919,7 +4925,8 @@
         "telegram": "Canal de Telegram conectado",
         "default": "Cuenta conectada",
         "addedToSubscription": "Cuenta conectada. Se ha añadido a tu suscripción, sin pasar por el pago.",
-        "billingStarted": "Pago completado. Tus cuentas se están activando y estarán listas en un momento."
+        "billingStarted": "Pago completado. Tus cuentas se están activando y estarán listas en un momento.",
+        "google_business": "Perfil de Empresa de Google conectado"
       },
       "connectionFailed": {
         "x": "X no se conectó",
@@ -4934,12 +4941,14 @@
         "discord": "Discord no se conectó",
         "mastodon": "Mastodon no se conectó",
         "telegram": "El canal de Telegram no se conectó",
-        "default": "La cuenta no se conectó"
+        "default": "La cuenta no se conectó",
+        "google_business": "No se ha conectado el Perfil de Empresa de Google"
       },
       "configMissing": {
         "youtube": "Falta la configuración de YouTube. Por favor, contacta con soporte.",
         "tiktok": "Falta la configuración de TikTok. Por favor, contacta con soporte.",
-        "pinterest": "Falta la configuración de Pinterest. Por favor, contacta con soporte."
+        "pinterest": "Falta la configuración de Pinterest. Por favor, contacta con soporte.",
+        "google_business": "El Perfil de Empresa de Google no está configurado en este servidor."
       },
       "errors": {
         "facebookInvalidScope": "Facebook rechazó los permisos que pide Antwork. Es un problema nuestro, no tuyo. Inténtalo más tarde o conecta otra plataforma mientras tanto.",
@@ -4966,7 +4975,10 @@
         "connectExpiredGeneric": "El inicio de sesión tardó más de 30 minutos, así que la conexión caducó y no se conectó nada. Vuelve a conectar y funcionará.",
         "connectAbandoned": "La conexión con {platform} no se completó, así que no se añadió nada. Pulsa {platform} para intentarlo de nuevo y aprueba la pantalla de permisos para terminar.",
         "connectRestart": "La conexión volvió incompleta. Vuelve a empezarla desde aquí.",
-        "tiktokComingSoon": "TikTok llegará pronto. Estamos esperando la revisión de la app por parte de TikTok y podrás conectarlo en cuanto la apruebe."
+        "tiktokComingSoon": "TikTok llegará pronto. Podrás conectarlo en cuanto esté listo.",
+        "noLocationsFound": "Esa cuenta de Google no posee ni gestiona ninguna ubicación del Perfil de Empresa. Inicia sesión con la cuenta que gestiona tu negocio en Google.",
+        "locationsFetchFailed": "No hemos podido leer las ubicaciones de tu negocio en Google. Vuelve a intentarlo en un momento.",
+        "platformUnavailable": "Esa red aún no está disponible en tu cuenta."
       }
     },
     "accountDetail": {
@@ -5068,7 +5080,8 @@
       "tips": {
         "linkedin": "LinkedIn separa los perfiles personales de las páginas de empresa. Conecta todas las que gestiones.",
         "youtube": "Los canales llegan a través de tu cuenta de Google. Elige aquellos en los que quieras publicar.",
-        "facebook": "Elige las páginas que quieres gestionar desde este espacio de trabajo."
+        "facebook": "Elige las páginas que quieres gestionar desde este espacio de trabajo.",
+        "google_business": "Las ubicaciones llegan desde tu cuenta de Google. Cada una que elijas es una cuenta aparte aquí."
       },
       "errors": {
         "sessionMissing": "Ese enlace de conexión ha caducado. Vuelve a conectar.",
@@ -5078,7 +5091,8 @@
       },
       "priceOnSubscription": "{billed, plural, =1 {1 cuenta} other {# cuentas}} más de las {allowance} incluidas, añadidas a tu suscripción a ${each} al mes cada una. Prorrateado desde hoy, sin pasar por el pago.",
       "allowanceRemaining": "Tus primeras {free} cuentas son gratis y te {remaining, plural, one {queda #} other {quedan #}}. Hemos marcado las que caben. Cada cuenta extra cuesta {price} $ al mes.",
-      "allowanceSpent": "Tus {free} cuentas gratuitas están en uso, así que cada cuenta que marques aquí cuesta {price} $ al mes."
+      "allowanceSpent": "Tus {free} cuentas gratuitas están en uso, así que cada cuenta que marques aquí cuesta {price} $ al mes.",
+      "typeLocation": "Ubicación"
     },
     "switchAccount": {
       "menuItem": "Usar otra cuenta",
@@ -5296,6 +5310,16 @@
         "step2Body": "En Telegram, abre la información del canal, luego Administradores, toca Añadir administrador, busca el bot y deja activado Publicar mensajes.",
         "step3Title": "Indica el canal",
         "step3Body": "Escribe el @usuario del canal o su enlace t.me, y Antwork comprueba que el bot puede publicar allí."
+      },
+      "google_business": {
+        "need": "Necesitas una ubicación del Perfil de Empresa de Google que tu cuenta de Google posea o gestione.",
+        "needBody": "Google solo muestra las ubicaciones que esa cuenta posee o gestiona, y solo una ubicación verificada puede publicar.",
+        "step1Title": "Conecta",
+        "step1Body": "Pulsa Conectar Google Business Profile e inicia sesión con la cuenta de Google que gestiona el perfil.",
+        "step2Title": "Autoriza",
+        "step2Body": "En la pantalla de Google, permite que Antwork gestione tu perfil de empresa.",
+        "step3Title": "Elige las ubicaciones",
+        "step3Body": "De vuelta en Antwork, marca las ubicaciones en las que publica este espacio de trabajo. Cada una es una cuenta aparte."
       }
     }
   },
@@ -5345,7 +5369,8 @@
       "bluesky": "Bluesky",
       "discord": "Discord",
       "mastodon": "Mastodon",
-      "telegram": "Telegram"
+      "telegram": "Telegram",
+      "google_business": "Perfil de Empresa de Google"
     },
     "status": {
       "scheduled": "Programado",
@@ -5492,6 +5517,13 @@
         "noAccountsTitle": "No se Encontraron Cuentas",
         "noAccountsMessage": "No pudimos encontrar ninguna cuenta de LinkedIn asociada con tu correo electrónico.",
         "selectAtLeastOne": "Por favor selecciona al menos una cuenta para conectar"
+      },
+      "google_business": {
+        "accountLabel": "Ubicación",
+        "accountLabelPlural": "Ubicaciones",
+        "noAccountsTitle": "No se encontraron ubicaciones",
+        "noAccountsMessage": "No hemos encontrado ninguna ubicación del Perfil de Empresa de Google en tu cuenta.",
+        "selectAtLeastOne": "Selecciona al menos una ubicación para conectar"
       }
     },
     "sections": {
@@ -11066,6 +11098,10 @@
       "telegram": {
         "name": "Telegram",
         "hint": "Tu canal"
+      },
+      "google_business": {
+        "name": "Perfil de Empresa de Google",
+        "hint": "Tu negocio"
       }
     },
     "handoff": {

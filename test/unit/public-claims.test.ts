@@ -5,7 +5,8 @@ import { AUTOMATION_LEAF_PAGES, LEAF_ANGLE, automationSlug } from '@/lib/automat
 import { PLANS } from '@/lib/billing/entitlements';
 import { CHATGPT_APP_URL } from '@/lib/mcp-install';
 import { getComparePostBySlug } from '@/lib/compare';
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
+// Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 
 /**
  * Public copy that drifted from the product, pinned so it cannot drift back.
@@ -171,7 +172,7 @@ describe('the platform count', () => {
   // eight. The count is the rules file's; the copy below states it in words.
   // The best-time-to-post tool is left out on purpose: its eight networks are
   // the ones its studies cover, not the ones Antwork publishes to.
-  const count = Object.keys(PLATFORM_TEXT_LIMITS).length;
+  const count = PUBLIC_PLATFORMS.length;
   const WORDS: Record<string, number> = {
     seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
     siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
@@ -211,7 +212,7 @@ describe('compare pages quote the platform count from the rules file', () => {
   // On 2026-10-26 eleven comparisons still said Antwork had nine networks, and
   // four said "so no Mastodon" after Mastodon shipped. Antwork's count is a
   // `{{platformCount}}` hole now, filled by the loader.
-  const count = String(Object.keys(PLATFORM_TEXT_LIMITS).length);
+  const count = String(PUBLIC_PLATFORMS.length);
 
   it('fills every hole', () => {
     for (const file of compareFiles) {

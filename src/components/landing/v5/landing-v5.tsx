@@ -24,9 +24,9 @@ import { ProductShot } from './product-shot'
 import { PostFromYourAi, type PostFromAiClient } from './post-from-your-ai'
 import { AsciiColony } from './ascii-colony'
 import { NetworkConstellation } from './network-constellation'
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { ORBIT_PLATFORMS as PLATFORMS, ORBIT_PLATFORM_NAMES as PLATFORM_NAMES, networkHref, orbitAgents, orbitNetworks } from './constellation-marks'
 import { Appear, RevealScope, Typed } from './motion'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 // The strip under the prompt names the same agents as the orbit rings.
 const AGENTS = orbitAgents()
@@ -172,7 +172,7 @@ export function landingFooterCta(locale: string) {
 /** The orbit's nine first, then the networks it leaves out, in rules-file order. */
 const ALL_NETWORKS: string[] = [
   ...PLATFORMS,
-  ...Object.keys(PLATFORM_TEXT_LIMITS).filter((p) => !(PLATFORMS as readonly string[]).includes(p)),
+  ...PUBLIC_PLATFORMS.filter((p) => !(PLATFORMS as readonly string[]).includes(p)),
 ]
 
 function listOf(names: string[], and: string): string {

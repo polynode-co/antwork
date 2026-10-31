@@ -8,6 +8,7 @@ import { isBlueskyAccessExpired, pdsUrlFor } from '@/lib/platforms/bluesky/token
 import { isWebhookAlive } from '@/lib/platforms/discord/api';
 import { instanceUrlFor, tokenFor, verifyCredentials } from '@/lib/platforms/mastodon/api';
 import { checkChannelAccess } from '@/lib/platforms/telegram/api';
+import { BUSINESS_INFORMATION_BASE, GoogleBusinessApiError, googleBusinessAccountRequest } from '@/lib/platforms/google-business/api';
 
 const adminDb = getAdminDb();
 
@@ -174,6 +175,25 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
         return true;
       }
 
+      case 'google_business': {
+        // Reads the location itself, so a Google user who no longer manages
+        // it (403/404) reads as dead, not only a revoked token (401). Refreshes
+        // the hour-long access token first when it is due. A 5xx or a blip
+        // reads as alive.
+        try {
+          await googleBusinessAccountRequest(
+            account,
+            `${BUSINESS_INFORMATION_BASE}/locations/${encodeURIComponent(account.accountId)}?readMask=name`,
+            'health check',
+          );
+          return true;
+        } catch (error) {
+          // error-reporting: log-only — the probe's answer, judged below
+          if (error instanceof GoogleBusinessApiError) return ![401, 403, 404].includes(error.status);
+          throw error;
+        }
+      }
+
       default:
         console.warn(`No health check endpoint defined for platform: ${account.platform} [accountId: ${account.id}]`);
         return true; // Assume healthy if we don't know how to check
@@ -264,7 +284,7 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
     // For platforms that use lastSyncAt (X, YouTube), the fake expiresAt (1 year)
     // doesn't reflect actual token validity. If API validation failed after a
     // proactive refresh attempt, the token is genuinely expired.
-    if (account.platform === 'x' || account.platform === 'youtube') {
+    if (account.platform === 'x' || account.platform === 'youtube' || account.platform === 'google_business') {
       result.tokenHealthStatus = account.refreshToken ? 'expired' : 'needs_reconnection';
       return result;
     }

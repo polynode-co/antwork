@@ -14,6 +14,7 @@ import { SocialPageTemplate, type McpCompareLink } from './social-page-template'
 import { SocialsHubPage, type HubAgent } from './socials-hub-page'
 import { HUB, HUB_PLATFORMS } from './socials-hub-content'
 import { SOCIAL_CONTENT, fill, type SocialSlug } from './socials-content'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 /**
  * What every `/socials/<slug>` route shares: the numbers the copy refers to,
@@ -143,7 +144,7 @@ function hubVars() {
   return {
     ...PLAN_COPY_VARS,
     days: MAX_SCHEDULE_DAYS,
-    networks: Object.keys(PLATFORM_TEXT_LIMITS).length,
+    networks: PUBLIC_PLATFORMS.length,
   }
 }
 

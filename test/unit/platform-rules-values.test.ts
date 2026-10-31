@@ -210,6 +210,7 @@ describe('text limits', () => {
       discord: 2000, // message `content`; discord.com/developers/docs/resources/webhook#execute-webhook
       mastodon: 500, // the default; each server sets its own (mastodon-count.test.ts)
       telegram: 4096, // a text message; a caption on media is 1024 (captionLimits)
+      google_business: 1500, // a local post's `summary`; support.google.com/business/answer/7342169
     })
   })
 })

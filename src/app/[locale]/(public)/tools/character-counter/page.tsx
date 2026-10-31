@@ -20,6 +20,7 @@ import { COUNTER_LEAVES, counterLeafPath } from '@/components/tools/character-co
 import { HASHTAG_RULES } from '@/components/tools/hashtag-generator/hashtag-rules';
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
 import { countingRules } from '@/lib/platforms/common/weighted-count';
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 /** Every number the hub's copy interpolates, read from the rules file. */
 function hubParams(locale: string): Record<string, string | number> {
@@ -121,7 +122,7 @@ export default async function CharacterCounterPage({
 
             <dl className="flex flex-row flex-wrap lg:flex-col gap-x-8 gap-y-2.5 lg:items-end shrink-0">
               {[
-                { k: tHero('stats.platformsKey'), v: String(Object.keys(PLATFORM_TEXT_LIMITS).length) },
+                { k: tHero('stats.platformsKey'), v: String(PUBLIC_PLATFORMS.length) },
                 { k: tHero('stats.signupKey'), v: tHero('stats.signupValue') },
                 { k: tHero('stats.runsKey'), v: tHero('stats.runsValue') },
               ].map((stat) => (

@@ -11,12 +11,12 @@ import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { AutomateHero, ContextBar, GUTTER, HeroMark, OnwardLinks } from '@/components/automate/automate-chrome'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { raisedButtonClass } from '@/components/ui/raised-button'
-import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { PLANS } from '@/lib/billing/entitlements'
 import { AUTOMATE_STANDALONE_SOURCES, type AutomationLocale } from '@/lib/automation-pages'
 import { ZAPIER_INVITE_URL } from '@/lib/zapier'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 export const revalidate = 3600
 
@@ -69,7 +69,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
   const invite = ZAPIER_INVITE_URL
 
   // Counted and named from the rules file, like every number on these pages.
-  const platforms = Object.keys(PLATFORM_TEXT_LIMITS)
+  const platforms = PUBLIC_PLATFORMS
   const networkNames = platforms.map((p) => getPlatformSpecs(p)?.displayName ?? p)
   const faq = t.faq({
     invite: !!invite,
