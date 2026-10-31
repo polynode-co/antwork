@@ -3,11 +3,12 @@
 import React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { CircleX, Link2, RotateCw, TriangleAlert } from 'lucide-react'
+import { CircleX, Link2, RotateCw, Trash2, TriangleAlert } from 'lucide-react'
 import type { PlatformError, ScheduledPost } from '@/types/database'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportHandledError } from '@/lib/error-reporting'
+import { accountLabel, displayHandle } from '@/lib/platforms/display-handle'
 import { getPlatformDisplayName } from '../shared/table-utils'
 import { PlatformAvatar } from './platform-avatar'
 import type { PostRow } from './posts-table'
@@ -29,12 +30,15 @@ const COLLAPSED_LIMIT = 4
 export function AttentionPanel({
   rows,
   onEditPost,
+  onDeletePost,
   onRowClick,
   onReconnect,
   onRefresh,
 }: {
   rows: PostRow[]
   onEditPost: (post: ScheduledPost) => void
+  /** Opens the page's delete confirmation. A failed post lives only here, so this is its one delete. */
+  onDeletePost: (post: ScheduledPost) => void
   onRowClick?: (post: ScheduledPost) => void
   onReconnect: () => void
   onRefresh: () => void | Promise<void>
@@ -52,7 +56,7 @@ export function AttentionPanel({
     for (const row of rows) {
       if (isRetryable(row)) continue
       const account = row.platformAccounts[0]?.account
-      names.add(account?.accountHandle || account?.accountName || getPlatformDisplayName(row.platform))
+      names.add((account && (displayHandle(account) || account.accountName)) || getPlatformDisplayName(row.platform))
     }
     return [...names]
   }, [rows])
@@ -144,6 +148,7 @@ export function AttentionPanel({
             busy={busy.has(row.post.id)}
             onOpen={onRowClick}
             onEdit={onEditPost}
+            onDelete={onDeletePost}
             onRetry={() => retry([row])}
           />
         ))}
@@ -167,12 +172,14 @@ function FailedRow({
   busy,
   onOpen,
   onEdit,
+  onDelete,
   onRetry,
 }: {
   row: PostRow
   busy: boolean
   onOpen?: (post: ScheduledPost) => void
   onEdit: (post: ScheduledPost) => void
+  onDelete: (post: ScheduledPost) => void
   onRetry: () => void
 }) {
   const t = useTranslations('posts.attention')
@@ -180,7 +187,8 @@ function FailedRow({
   const locale = useLocale()
   const { post, platformAccounts } = row
   const first = platformAccounts[0] ?? null
-  const handle = first?.account?.accountHandle || first?.account?.accountName
+  // "@handle", or the name for an account without one (a Business Profile location).
+  const label = first?.account ? accountLabel(first.account) : null
   const reason = failureReason(row)
   const canRetry = isRetryable(row)
 
@@ -200,7 +208,7 @@ function FailedRow({
           </p>
           <p className="font-mono text-[11px] text-ink-muted truncate">
             {[
-              handle && (handle.startsWith('@') ? handle : `@${handle}`),
+              label,
               t('wasDue', {
                 date: post.scheduledFor.toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
               }),
@@ -231,6 +239,9 @@ function FailedRow({
         >
           <RotateCw className={cn('w-3 h-3', busy && 'animate-spin')} />
           {t('retry')}
+        </PanelButton>
+        <PanelButton small onClick={() => onDelete(post)} aria-label={t('delete')} title={t('delete')}>
+          <Trash2 className="w-3 h-3" aria-hidden />
         </PanelButton>
       </div>
     </li>

@@ -35,6 +35,7 @@ import { hasUnmeasuredField } from '@/lib/metrics/unmeasured'
 import { capabilityVariantFor } from '@/lib/metrics/capabilities'
 import type { ReachDay } from '@/lib/metrics/post-reach-series'
 import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
+import { accountLabel, accountSubtitle } from '@/lib/platforms/display-handle'
 import { weightedLength } from '@/lib/platforms/common/weighted-count'
 import { FailureBanner, primaryButtonClass, secondaryButtonClass } from './post-details/failure-banner'
 import { PerformanceBand } from './post-details/performance-band'
@@ -336,7 +337,10 @@ export function PostPreviewModal({
   const platformName = platform ? getPlatformDisplayName(platform) : ''
   const platformLogo = platform ? getPlatformLogo(platform) : null
   const publishedLink = platform ? getPublishedLink(post, platform, account) : null
-  const handle = account ? `@${(account.accountHandle || account.accountName).replace(/^@/, '')}` : null
+  // The header names the account as "@handle", or by name when it has none (a
+  // Business Profile location); the line under its name is the subtitle.
+  const handle = account ? accountLabel(account) : null
+  const subtitle = account ? accountSubtitle(account) : null
 
   const boundStatus = platform
     ? post.platformStatus?.[platform as keyof typeof post.platformStatus]
@@ -665,7 +669,7 @@ export function PostPreviewModal({
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
                     <span className="font-sans text-[13.5px] font-semibold text-ink truncate">{account?.accountName || platformName}</span>
-                    {handle && <span className="font-sans text-[12.5px] text-ink-muted truncate">{handle}</span>}
+                    {subtitle && <span className="font-sans text-[12.5px] text-ink-muted truncate">{subtitle}</span>}
                   </span>
                   {platformLogo && (
                     <Image

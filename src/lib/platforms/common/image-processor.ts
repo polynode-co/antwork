@@ -6,7 +6,22 @@ interface AdaptResult {
   buffer: Buffer;
   contentType: string;
   wasProcessed: boolean;
+  /** Set when `minSizeBytes` was asked for and no re-encode reached it. */
+  belowMinSize?: boolean;
 }
+
+interface AdaptOptions {
+  /**
+   * A file-size floor (Google Business Profile refuses photos under 10 KB).
+   * The rules file has no field for it, so the publisher that knows passes
+   * it. Below it the image is re-encoded as a high-quality JPEG, upscaled if
+   * small, and flagged `belowMinSize` when even that stays under.
+   */
+  minSizeBytes?: number;
+}
+
+/** Longest side a too-small photo is upscaled to while chasing a size floor. */
+const FLOOR_UPSCALE_PX = 1200;
 
 /**
  * Adapt an image buffer to meet a platform's requirements.
@@ -20,7 +35,8 @@ interface AdaptResult {
 export async function adaptImageForPlatform(
   buffer: Buffer,
   platform: string,
-  contentType: string
+  contentType: string,
+  options: AdaptOptions = {}
 ): Promise<AdaptResult> {
   // Skip GIFs entirely — they are a separate media type
   if (contentType === 'image/gif') {
@@ -45,6 +61,13 @@ export async function adaptImageForPlatform(
 
     // 1. Format conversion — if original format not in platform's supported mimeTypes
     if (!imageSpec.mimeTypes.includes(contentType)) {
+      outputFormat = 'jpeg';
+      needsProcessing = true;
+    }
+
+    // 1b. Under a size floor: only a re-encode (below) can lift it.
+    const minBytes = options.minSizeBytes;
+    if (minBytes !== undefined && buffer.length < minBytes) {
       outputFormat = 'jpeg';
       needsProcessing = true;
     }
@@ -117,6 +140,15 @@ export async function adaptImageForPlatform(
       }
     }
 
+    // 6. Still under a size floor: re-encode at full quality, then upscale.
+    if (minBytes !== undefined && outputBuffer.length < minBytes) {
+      outputBuffer = await reencodeToFloor(outputBuffer, minBytes);
+      outputContentType = 'image/jpeg';
+      if (outputBuffer.length < minBytes) {
+        return { buffer: outputBuffer, contentType: outputContentType, wasProcessed: true, belowMinSize: true };
+      }
+    }
+
     return { buffer: outputBuffer, contentType: outputContentType, wasProcessed: true };
   } catch (error) {
     // error-reporting: log-only — the original buffer is returned and uploaded
@@ -130,9 +162,31 @@ export async function adaptImageForPlatform(
   }
 }
 
+/**
+ * Lift an image over a byte floor: JPEG at quality 100 without chroma
+ * subsampling, then, if that is not enough, upscaled to FLOOR_UPSCALE_PX on its
+ * longest side. Returns the largest attempt, which may still be under.
+ */
+async function reencodeToFloor(input: Buffer, minBytes: number): Promise<Buffer> {
+  const full = { quality: 100, chromaSubsampling: '4:4:4' } as const;
+  let output = await sharp(input).jpeg(full).toBuffer();
+  if (output.length >= minBytes) return output;
+  const { width = 0, height = 0 } = await sharp(input).metadata();
+  if (Math.max(width, height) < FLOOR_UPSCALE_PX) {
+    const upscaled = await sharp(input)
+      .resize({ width: FLOOR_UPSCALE_PX, height: FLOOR_UPSCALE_PX, fit: 'inside', withoutEnlargement: false })
+      .jpeg(full)
+      .toBuffer();
+    if (upscaled.length > output.length) output = upscaled;
+  }
+  return output;
+}
+
 interface AdaptAndUploadResult {
   url: string;
   wasProcessed: boolean;
+  /** No re-encode reached `options.minSizeBytes`; nothing was uploaded. */
+  belowMinSize?: boolean;
 }
 
 /**
@@ -144,10 +198,14 @@ export async function adaptAndUploadForPlatform(
   originalPath: string,
   platform: string,
   contentType: string,
-  buffer: Buffer
+  buffer: Buffer,
+  options: AdaptOptions = {}
 ): Promise<AdaptAndUploadResult> {
-  const result = await adaptImageForPlatform(buffer, platform, contentType);
+  const result = await adaptImageForPlatform(buffer, platform, contentType, options);
 
+  if (result.belowMinSize) {
+    return { url: '', wasProcessed: false, belowMinSize: true };
+  }
   if (!result.wasProcessed) {
     return { url: '', wasProcessed: false };
   }

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { canDeletePost, cn } from '@/lib/utils'
+import { accountLabel } from '@/lib/platforms/display-handle'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
 import { reportHandledError } from '@/lib/error-reporting'
@@ -758,10 +759,9 @@ function AccountMark({
   account: SocialAccount | null
 }) {
   const name = getPlatformDisplayName(platform)
-  const raw = account?.accountHandle || account?.accountName || name
-  // A Business Profile location has no handle: its name, never "@" anything.
-  const handle =
-    account?.platform === 'google_business' ? account.accountName || name : raw.startsWith('@') ? raw : `@${raw}`
+  // "@handle", or the name for an account without one: a Business Profile
+  // location is never "@" anything.
+  const handle = (account && accountLabel(account)) || name
 
   return (
     <span className="inline-flex items-center gap-2 min-w-0">

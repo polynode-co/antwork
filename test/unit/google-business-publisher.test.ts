@@ -15,12 +15,12 @@ jest.mock('@/lib/firebase-admin', () => ({
       file: (path: string) => ({
         exists: async () => [path in files],
         download: async () => [files[path].buffer],
-        getMetadata: async () => [{ contentType: files[path].contentType }],
+        getMetadata: async () => [{ contentType: files[path].contentType, size: String(files[path].buffer.length) }],
       }),
     }),
   }),
 }))
-const adapt = jest.fn(async () => ({ url: '', wasProcessed: false }))
+const adapt = jest.fn(async (): Promise<{ url: string; wasProcessed: boolean; belowMinSize?: boolean }> => ({ url: '', wasProcessed: false }))
 jest.mock('@/lib/platforms/common/image-processor', () => ({
   adaptAndUploadForPlatform: (...a: unknown[]) => adapt(...(a as [])),
 }))
@@ -90,17 +90,61 @@ describe('publishToGoogleBusiness', () => {
   })
 
   it('sends one photo as a URL Google can fetch', async () => {
-    files['ws/media/terrace.jpg'] = { buffer: Buffer.from('jpg'), contentType: 'image/jpeg' }
+    files['ws/media/terrace.jpg'] = { buffer: Buffer.alloc(40_000), contentType: 'image/jpeg' }
     await publishToGoogleBusiness(baseAccount(), post('The terrace is open.', [storageUrl('ws/media/terrace.jpg')]))
     expect(sent().media).toEqual([{ mediaFormat: 'PHOTO', sourceUrl: storageUrl('ws/media/terrace.jpg') }])
-    expect(adapt).toHaveBeenCalledWith('ws/media/terrace.jpg', 'google_business', 'image/jpeg', expect.any(Buffer))
+    expect(adapt).toHaveBeenCalledWith('ws/media/terrace.jpg', 'google_business', 'image/jpeg', expect.any(Buffer), { minSizeBytes: 10 * 1024 })
   })
 
   it('sends the re-encoded copy when the photo needed one', async () => {
-    files['ws/media/big.webp'] = { buffer: Buffer.from('webp'), contentType: 'image/webp' }
+    files['ws/media/big.webp'] = { buffer: Buffer.alloc(40_000), contentType: 'image/webp' }
     adapt.mockResolvedValueOnce({ url: 'https://storage.googleapis.com/b/temp/processed/google_business/1.jpg', wasProcessed: true } as never)
     await publishToGoogleBusiness(baseAccount(), post('New menu.', [storageUrl('ws/media/big.webp')]))
     expect(sent().media[0].sourceUrl).toBe('https://storage.googleapis.com/b/temp/processed/google_business/1.jpg')
+  })
+
+  it('sends a photo under 10 KB once the re-encode lifts it over the floor', async () => {
+    files['ws/media/logo.png'] = { buffer: Buffer.alloc(4_500), contentType: 'image/png' }
+    adapt.mockResolvedValueOnce({ url: 'https://storage.googleapis.com/b/temp/processed/google_business/2.jpg', wasProcessed: true })
+    await publishToGoogleBusiness(baseAccount(), post('New logo.', [storageUrl('ws/media/logo.png')]))
+    expect(sent().media[0].sourceUrl).toBe('https://storage.googleapis.com/b/temp/processed/google_business/2.jpg')
+  })
+
+  it('refuses a photo under 10 KB that no re-encode can lift, before calling Google', async () => {
+    files['ws/media/logo.png'] = { buffer: Buffer.alloc(4_500), contentType: 'image/png' }
+    adapt.mockResolvedValueOnce({ url: '', wasProcessed: false, belowMinSize: true })
+    const error = await publishToGoogleBusiness(baseAccount(), post('New logo.', [storageUrl('ws/media/logo.png')])).catch((e) => e)
+    expect(isPreflightRejection(error)).toBe(true)
+    expect(error.message).toBe('Google Business Profile needs a photo between 10 KB and 5 MB. This one is 4.39 KB. Use a larger photo.')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('refuses a photo under 10 KB when the re-encode itself failed', async () => {
+    files['ws/media/logo.png'] = { buffer: Buffer.alloc(4_500), contentType: 'image/png' }
+    adapt.mockRejectedValueOnce(new Error('sharp exploded'))
+    const error = await publishToGoogleBusiness(baseAccount(), post('New logo.', [storageUrl('ws/media/logo.png')])).catch((e) => e)
+    expect(isPreflightRejection(error)).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('points a Google 500 on a photo post at the photo, and keeps it retryable', async () => {
+    files['ws/media/terrace.jpg'] = { buffer: Buffer.alloc(40_000), contentType: 'image/jpeg' }
+    fetchMock.mockImplementation(async () =>
+      json({ error: { code: 500, status: 'INTERNAL', message: 'Internal error encountered.' } }, 500)
+    )
+    const error = await publishToGoogleBusiness(baseAccount(), post('Hi', [storageUrl('ws/media/terrace.jpg')])).catch((e) => e)
+    expect(isPreflightRejection(error)).toBe(false)
+    const parsed = parsePlatformError(error, 'google_business')
+    expect(parsed.statusCode).toBe(500)
+    expect(parsed.actionableAdvice).toContain('photo')
+  })
+
+  it('leaves a Google 500 on a text-only post unexplained', async () => {
+    fetchMock.mockImplementation(async () =>
+      json({ error: { code: 500, status: 'INTERNAL', message: 'Internal error encountered.' } }, 500)
+    )
+    const error = await publishToGoogleBusiness(baseAccount(), post('Hi')).catch((e) => e)
+    expect(parsePlatformError(error, 'google_business').actionableAdvice).not.toContain('photo')
   })
 
   it('falls back to English when the location has no language stored', async () => {

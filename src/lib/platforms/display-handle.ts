@@ -38,3 +38,16 @@ export function accountSubtitle(
   return `@${handle}`
 }
 
+
+/**
+ * One line naming an account: `@handle`, or its name when it has no handle
+ * worth showing (a Business Profile location, an old YouTube channel id).
+ * Null when it has neither.
+ */
+export function accountLabel(
+  account: Pick<SocialAccount, 'platform' | 'accountHandle' | 'accountId' | 'accountName'>
+): string | null {
+  const handle = displayHandle(account)?.replace(/^@/, '')
+  if (handle) return `@${handle}`
+  return account.accountName?.trim() || null
+}
