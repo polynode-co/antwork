@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     // a pre-flight check cannot see the write it is guarding.
     if (!userId || !workspaceId || !scheduledFor) {
       return NextResponse.json(
-        { error: 'Missing required fields' },
+        { error: 'Missing required fields', code: 'invalid_body' },
         { status: 400 }
       );
     }
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
     // For non-draft posts, at least one target is required
     if (!isDraft && targets.length === 0) {
       return NextResponse.json(
-        { error: 'Platforms are required for scheduled posts' },
+        { error: 'Platforms are required for scheduled posts', code: 'accounts_required' },
         { status: 400 }
       );
     }
@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
     // For non-draft posts, content is required
     if (!isDraft && !content) {
       return NextResponse.json(
-        { error: 'Content is required for scheduled posts' },
+        { error: 'Content is required for scheduled posts', code: 'text_empty' },
         { status: 400 }
       );
     }
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
     const scheduledDate = new Date(scheduledFor);
     if (isNaN(scheduledDate.getTime())) {
       return NextResponse.json(
-        { error: 'Invalid scheduledFor date' },
+        { error: 'Invalid scheduledFor date', code: 'invalid_scheduled_for' },
         { status: 400 }
       );
     }
@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
     // When publishNow is true, we skip this check as the task will execute immediately
     if (!isDraft && !publishNow && scheduledDate <= new Date()) {
       return NextResponse.json(
-        { error: 'Scheduled time must be in the future' },
+        { error: 'Scheduled time must be in the future', code: 'scheduled_for_in_past' },
         { status: 400 }
       );
     }
@@ -130,6 +130,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error: `Posts cannot be scheduled more than ${MAX_SCHEDULE_DAYS} days in the future`,
+          code: 'scheduled_for_too_far',
           details: `Cloud Tasks limitation: Maximum scheduling window is ${MAX_SCHEDULE_DAYS} days`
         },
         { status: 400 }
@@ -173,10 +174,16 @@ export async function POST(request: NextRequest) {
     const refusals = result.queued.length === 0
       ? Array.from(new Set(result.posts.map((p) => p.error).filter((e): e is string => Boolean(e))))
       : [];
+    // The machine reason too, so the composer's `client_flow_failed` can say
+    // which refusal it was: one shared reason, else `no_targets_accepted`.
+    const reasons = result.queued.length === 0
+      ? Array.from(new Set(result.posts.map((p) => p.reason).filter((r): r is NonNullable<typeof r> => Boolean(r))))
+      : [];
 
     return NextResponse.json({
       success: result.queued.length > 0,
       ...(refusals.length > 0 ? { error: refusals.join(' ') } : {}),
+      ...(result.queued.length === 0 ? { code: reasons.length === 1 ? reasons[0] : 'no_targets_accepted' } : {}),
       // Kept for the single-account callers that read it directly.
       postId: result.queued[0]?.postId,
       scheduledFor: scheduledDate.toISOString(),
@@ -214,6 +221,7 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
         return NextResponse.json(
           {
             error: `${platformList} requires an image or video to be attached`,
+            code: 'media_required',
             details: `The following platform(s) require media: ${platformList}. Please add media to your post before publishing.`,
           },
           { status: 400 }
@@ -224,6 +232,7 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
         return NextResponse.json(
           {
             error: d.unsupportedMediaErrors.length === 1 ? d.unsupportedMediaErrors[0] : d.unsupportedMediaErrors.join('; '),
+            code: 'unsupported_media',
             details: 'Remove the attachment or unselect the platform(s) that do not support this file type.',
           },
           { status: 400 }
@@ -235,13 +244,14 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
         const messages = Array.from(new Set(d.overLengthVideoErrors));
         console.error('❌ Validation failed: video too long for target platform(s):', messages);
         return NextResponse.json(
-          { error: messages[0], details: messages.join(' ') },
+          { error: messages[0], code: 'video_too_long', details: messages.join(' ') },
           { status: 400 }
         );
       }
       return NextResponse.json(
         {
           error: 'None of the selected accounts are connected to this workspace',
+          code: 'account_unresolved',
           details: 'Reconnect the account, or pick a different one.',
         },
         { status: 400 }
@@ -254,6 +264,7 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
         return NextResponse.json(
           {
             error: 'Post text is required for all social platforms',
+            code: 'text_empty',
             details: 'Please enter some text content before publishing.',
           },
           { status: 400 }
@@ -265,6 +276,7 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
           error: d.textValidationErrors.length === 1
             ? d.textValidationErrors[0]
             : `Text validation failed for ${d.textValidationErrors.length} platform(s): ${d.textValidationErrors.join('; ')}`,
+          code: textRefusalCode(result),
           details: d.textValidationErrors.join('; '),
         },
         { status: 400 }
@@ -276,6 +288,7 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
       return NextResponse.json(
         {
           error: 'One or more social accounts need to be reconnected',
+          code: 'token_invalid',
           details: d.tokenErrors.join('; '),
           tokenErrors: d.tokenErrors,
           failedAccounts: d.failedAccounts, // Include structured account information
@@ -288,6 +301,7 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
       return NextResponse.json(
         {
           error: 'Failed to refresh tokens for some accounts',
+          code: 'token_refresh_failed',
           details: `Unable to refresh tokens for ${d.refreshFailedAccounts.length} account(s). Please reconnect these accounts.`,
           failedAccounts: d.refreshFailedAccounts,
         },
@@ -309,6 +323,12 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
     default:
       return null;
   }
+}
+
+/** The text stage's reason when every target shares one (`text_too_long`, `too_many_mentions`…), else `invalid_text`. */
+function textRefusalCode(result: CreatePostsResult): string {
+  const reasons = new Set(result.posts.map((p) => p.reason).filter(Boolean));
+  return reasons.size === 1 ? String([...reasons][0]) : 'invalid_text';
 }
 
 /** The three ways a single-target request dies after validation passed. */
@@ -338,7 +358,7 @@ function refusalForWriteFailure(result: CreatePostsResult): NextResponse | null 
 
   if (notBound) {
     return NextResponse.json(
-      { error: 'Cannot schedule: post is not bound to a connected social account.' },
+      { error: 'Cannot schedule: post is not bound to a connected social account.', code: 'account_unresolved' },
       { status: 400 },
     );
   }

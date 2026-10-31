@@ -2292,7 +2292,7 @@ export default function ComposePage() {
       const result = await response.json()
       if (!result.success) {
         // Every target was refused: the server's verdict, not a defect here.
-        throw new ApiResponseError(result.error || 'Failed to create post', response.status)
+        throw new ApiResponseError(result.error || 'Failed to create post', response.status, undefined, result.code)
       }
 
       // Only `post_created` here. "Post now" queues a Cloud Task exactly like a
@@ -2458,6 +2458,8 @@ export default function ComposePage() {
               const errorWithPlatforms = new ApiResponseError(
                 `Please reconnect: ${platformNames}`,
                 response.status,
+                undefined,
+                errorData.code,
               )
               // Store the structured data for potential future use
               ;(errorWithPlatforms as Error & { failedAccounts?: unknown }).failedAccounts = errorData.failedAccounts
@@ -2493,7 +2495,7 @@ export default function ComposePage() {
       const result = await response.json()
       if (!result.success) {
         // Every target was refused: the server's verdict, not a defect here.
-        throw new ApiResponseError(result.error || 'Failed to schedule post', response.status)
+        throw new ApiResponseError(result.error || 'Failed to schedule post', response.status, undefined, result.code)
       }
 
       emitPostCreated(result, 'scheduled', finalMediaUrls.length)
