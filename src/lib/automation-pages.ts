@@ -277,6 +277,19 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok-bot', platform: 'discord' },
   { client: 'grok-bot', platform: 'mastodon' },
   { client: 'grok-bot', platform: 'telegram' },
+  // OpenAI dots go through the ChatGPT plugin, so they reach what ChatGPT does.
+  { client: 'openai-dots', platform: 'linkedin' },
+  { client: 'openai-dots', platform: 'x' },
+  { client: 'openai-dots', platform: 'instagram' },
+  { client: 'openai-dots', platform: 'threads' },
+  { client: 'openai-dots', platform: 'tiktok' },
+  { client: 'openai-dots', platform: 'youtube' },
+  { client: 'openai-dots', platform: 'facebook' },
+  { client: 'openai-dots', platform: 'pinterest' },
+  { client: 'openai-dots', platform: 'bluesky' },
+  { client: 'openai-dots', platform: 'discord' },
+  { client: 'openai-dots', platform: 'mastodon' },
+  { client: 'openai-dots', platform: 'telegram' },
   { client: 'claude-duet', platform: 'linkedin' },
   { client: 'claude-duet', platform: 'x' },
   { client: 'claude-duet', platform: 'instagram' },
@@ -1539,6 +1552,72 @@ export const CLIENT_ANGLE: Record<string, Record<AutomationLocale, ClientAngle>>
           answer: 'Redactar nunca publica. Las herramientas de Antwork guardan los borradores como borradores, programar o publicar es un paso aparte que tú pides, y Grok Bot pregunta antes de hacer cambios.',
         },
       ],
+    },
+  },
+  // OpenAI dots, ChatGPT's always-on agents (openai.com/index/introducing-dots/,
+  // 2026-09-29). Not run in a live dot yet (no Pro or Business Premium account,
+  // 2026-10-31), so nothing here goes past OpenAI's documentation as quoted in
+  // its dots help pages: a dot uses "supported plugins installed and enabled
+  // for your account"; scheduled work lives in its Scheduled tab; Custom Rules
+  // set act / act when told / ask first / hand off; asking for drafts "doesn't
+  // give it permission to send them". Nothing documents a developer-mode
+  // connector reaching a dot, so the official plugin is the only route named.
+  'openai-dots': {
+    en: {
+      lede: 'Dots are ChatGPT\'s always-on agents, and a dot uses the plugins installed in your ChatGPT account. Install Antwork\'s official ChatGPT plugin once and your dot can draft posts in each account\'s voice, queue them in your posting slots and tell you how they did, on a schedule you set.',
+      setupMessages: 'aiNative.mcpInstall.openaiDots',
+      steps: [],
+      faq: [
+        {
+          question: 'What is an OpenAI dot?',
+          answer: 'Dots are proactive assistants inside ChatGPT that OpenAI launched on 29 September 2026. A dot keeps working on a job between conversations and can run on a schedule, using the plugins installed in your ChatGPT account.',
+        },
+        {
+          question: 'Do I need to set up Antwork again for my dot?',
+          answer: 'No. A dot uses the plugins already installed and enabled for your ChatGPT account. If Antwork works in your ChatGPT chats, check it is enabled under Plugins and your dot can use it.',
+        },
+        {
+          question: 'Can I connect Antwork to a dot with a server URL instead?',
+          answer: 'Use the plugin. OpenAI documents that dots use installed plugins and does not say a connector added by URL in developer mode reaches a dot. Antwork is an official ChatGPT plugin, so there is nothing to paste.',
+        },
+        {
+          question: 'What can my dot do with Antwork on a schedule?',
+          answer: 'Recurring jobs like a Monday batch of drafts that goes into your next free posting slots once you approve it, a morning check for posts that failed, or a Friday recap comparing the week with the last one.',
+        },
+        {
+          question: 'Will my dot publish without asking me?',
+          answer: 'Drafting never publishes in Antwork: scheduling or publishing is a separate step. How much your dot asks first is set by its Custom Rules in ChatGPT; start with ask first. TikTok\'s audience settings are always confirmed by you, with one "post with your usual settings?" question.',
+        },
+      ],
+      seeAlso: { before: 'Just chatting in ChatGPT, without a dot? ', label: 'ChatGPT', client: 'chatgpt', after: ' uses the same plugin.' },
+    },
+    es: {
+      lede: 'Los dots son los agentes siempre activos de ChatGPT, y un dot usa los plugins instalados en tu cuenta de ChatGPT. Instala una vez el plugin oficial de Antwork en ChatGPT y tu dot podrá redactar publicaciones con la voz de cada cuenta, colocarlas en tus franjas de publicación y contarte cómo han ido, con la frecuencia que tú elijas.',
+      setupMessages: 'aiNative.mcpInstall.openaiDots',
+      steps: [],
+      faq: [
+        {
+          question: '¿Qué es un dot de OpenAI?',
+          answer: 'Los dots son asistentes proactivos dentro de ChatGPT que OpenAI lanzó el 29 de septiembre de 2026. Un dot sigue trabajando en una tarea entre conversaciones y puede ejecutarse con horario, usando los plugins instalados en tu cuenta de ChatGPT.',
+        },
+        {
+          question: '¿Tengo que configurar Antwork otra vez para mi dot?',
+          answer: 'No. Un dot usa los plugins ya instalados y activados en tu cuenta de ChatGPT. Si Antwork funciona en tus chats de ChatGPT, comprueba que está activado en Plugins y tu dot podrá usarlo.',
+        },
+        {
+          question: '¿Puedo conectar Antwork a un dot con una URL de servidor?',
+          answer: 'Usa el plugin. OpenAI documenta que los dots usan los plugins instalados y no dice que un conector añadido por URL en modo desarrollador llegue a un dot. Antwork es un plugin oficial de ChatGPT, así que no hay nada que pegar.',
+        },
+        {
+          question: '¿Qué puede hacer mi dot con Antwork de forma programada?',
+          answer: 'Trabajos recurrentes como un lote de borradores cada lunes que va a tus próximas franjas libres cuando lo apruebas, una revisión cada mañana de las publicaciones que fallaron o un resumen cada viernes que compara la semana con la anterior.',
+        },
+        {
+          question: '¿Publicará mi dot sin preguntarme?',
+          answer: 'Redactar nunca publica en Antwork: programar o publicar es un paso aparte. Cuánto pregunta tu dot antes depende de sus reglas personalizadas en ChatGPT; empieza con preguntar antes. Los ajustes de audiencia de TikTok siempre los confirmas tú, con una sola pregunta: "¿publico con tus ajustes de siempre?".',
+        },
+      ],
+      seeAlso: { before: '¿Solo chateas en ChatGPT, sin un dot? ', label: 'ChatGPT', client: 'chatgpt', after: ' usa el mismo plugin.' },
     },
   },
   // n8n: the OAuth path was run end to end by us on 2026-10-26 (self-hosted
@@ -4979,8 +5058,6 @@ export interface StandaloneSource {
   slug: string
   name: string
   logo: string
-  /** As `MCP_CLIENTS`' `invert`: a dark mark flipped on dark tiles. */
-  invert?: boolean
   kind: SourceKind
   /**
    * Platforms this source cannot post to, though Antwork can. Everything else
@@ -5000,10 +5077,6 @@ export const AUTOMATE_STANDALONE_SOURCES: readonly StandaloneSource[] = [
   // the MCP server, so they reach every platform the MCP clients do.
   { slug: 'telegram', name: 'Telegram', logo: '/telegram-logo.svg', kind: 'messaging' },
   { slug: 'whatsapp', name: 'WhatsApp', logo: '/whatsapp-logo.svg', kind: 'messaging' },
-  // OpenAI dots, ChatGPT's always-on agents, use the plugins installed in
-  // ChatGPT, so they reach Antwork through its official ChatGPT plugin and every
-  // platform the MCP clients do. ChatGPT's own mark: OpenAI publishes no dots logo.
-  { slug: 'openai-dots', name: 'OpenAI dots', logo: '/mcp-clients/chatgpt-logo.png', invert: true, kind: 'agent' },
 ]
 
 /**
@@ -5035,7 +5108,7 @@ export function automateSources(): AutomateSource[] {
     return { id, name: meta.name, kind: meta.sourceKind, href: `/automate/${automationSlug(id)}`, mark: getClientMark(id) }
   })
   const standalone = AUTOMATE_STANDALONE_SOURCES.map(
-    (s): AutomateSource => ({ id: s.slug, name: s.name, kind: s.kind, href: `/automate/${s.slug}`, mark: { src: s.logo, invert: s.invert ?? false } })
+    (s): AutomateSource => ({ id: s.slug, name: s.name, kind: s.kind, href: `/automate/${s.slug}`, mark: { src: s.logo, invert: false } })
   )
   return [...clients, ...standalone]
 }

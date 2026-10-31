@@ -14,7 +14,7 @@ import {
 } from '@/lib/automation-pages'
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
-import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, CURSOR_CLOUD_CLIENT_NAME, INSTALL_GRID_CLIENTS, MCP_CLIENTS, matchMcpClient } from '@/lib/mcp-install'
+import { ANTWORK_MCP_NAME, ANTWORK_MCP_URL, CHATGPT_APP_URL, CURSOR_CLOUD_CLIENT_NAME, INSTALL_GRID_CLIENTS, MCP_CLIENTS, matchMcpClient } from '@/lib/mcp-install'
 
 const LOCALES = ['en', 'es'] as const
 
@@ -326,6 +326,30 @@ describe('Grok Bot', () => {
 
   it('has no em dashes in its copy', () => {
     expect(JSON.stringify(CLIENT_ANGLE['grok-bot'])).not.toContain('—')
+  })
+})
+
+describe('OpenAI dots', () => {
+  // A dot uses the plugins installed in ChatGPT, so it takes Antwork's
+  // official ChatGPT plugin: the hub is the agent template, not a page of its own.
+  it('has a hub at /automate/openai-dots, set up through the ChatGPT plugin', () => {
+    expect(automationClients()).toContain('openai-dots')
+    expect(automationSlug('openai-dots')).toBe('openai-dots')
+    expect(MCP_CLIENTS.find((c) => c.id === 'openai-dots')?.install).toMatchObject({ kind: 'deeplink', url: CHATGPT_APP_URL })
+    for (const locale of LOCALES) {
+      const angle = CLIENT_ANGLE['openai-dots'][locale]
+      expect(angle.setupMessages).toBe('aiNative.mcpInstall.openaiDots')
+      expect(angle.faq?.length).toBeGreaterThan(0)
+      expect(JSON.stringify(angle)).not.toContain('—')
+    }
+  })
+
+  it('has no leaf pages, no install card, and is never matched as a registering app', () => {
+    expect(AUTOMATION_LEAF_PAGES.filter((p) => p.client === 'openai-dots')).toEqual([])
+    expect(INSTALL_GRID_CLIENTS.map((c) => c.id)).not.toContain('openai-dots')
+    expect(matchMcpClient('OpenAI dots')?.id).toBe('openai-dots')
+    expect(matchMcpClient('ChatGPT')?.id).toBe('chatgpt')
+    expect(matchMcpClient('openai-mcp')?.id).not.toBe('openai-dots')
   })
 })
 
