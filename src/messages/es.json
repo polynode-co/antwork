@@ -4963,7 +4963,6 @@
         "connectExpired": "El inicio de sesión en {platform} tardó más de 30 minutos, así que la conexión caducó y no se conectó nada. Vuelve a conectar y funcionará.",
         "connectExpiredGeneric": "El inicio de sesión tardó más de 30 minutos, así que la conexión caducó y no se conectó nada. Vuelve a conectar y funcionará.",
         "connectAbandoned": "La conexión con {platform} no se completó, así que no se añadió nada. Pulsa {platform} para intentarlo de nuevo y aprueba la pantalla de permisos para terminar.",
-        "connectAbandonedInstagram": "Instagram solo conecta cuentas profesionales. Si la tuya es personal, cámbiala gratis en la app de Instagram (Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador) y vuelve a conectar.",
         "connectRestart": "La conexión volvió incompleta. Vuelve a empezarla desde aquí.",
         "tiktokComingSoon": "TikTok llegará pronto. Estamos esperando la revisión de la app por parte de TikTok y podrás conectarlo en cuanto la apruebe."
       }
@@ -5108,9 +5107,15 @@
     },
     "instagramCheck": {
       "title": "¿Tu Instagram es una cuenta profesional?",
+      "howToCheck": "Para comprobarlo, abre tu perfil en la app de Instagram. Una cuenta profesional muestra \"Panel profesional\" bajo tu biografía.",
+      "howToSwitch": "¿No lo ves? Cámbiala gratis en unos 30 segundos: Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador. Conservas tus publicaciones y seguidores.",
       "continue": "Sí, continuar a Instagram",
       "notYet": "Todavía no",
-      "guide": "Guía paso a paso"
+      "guide": "Guía paso a paso",
+      "returnedTitle": "Instagram te ha devuelto sin conectar",
+      "returnedBody": "Casi siempre significa que la cuenta es personal, e Instagram solo deja conectar cuentas profesionales a las apps.",
+      "retry": "Ya la he cambiado, conectar de nuevo",
+      "notNow": "Ahora no"
     },
     "nextAccount": {
       "eyebrow": "Cuenta {count}",

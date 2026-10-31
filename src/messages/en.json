@@ -4963,7 +4963,6 @@
         "connectExpired": "Signing in to {platform} took longer than 30 minutes, so the connection timed out and nothing was connected. Connect again and it will go through.",
         "connectExpiredGeneric": "The sign-in took longer than 30 minutes, so the connection timed out and nothing was connected. Connect again and it will go through.",
         "connectAbandoned": "{platform} didn't finish connecting, so nothing was added. Click {platform} to try again, and approve the permission screen to finish.",
-        "connectAbandonedInstagram": "Instagram only connects Professional accounts. If yours is personal, switch it for free in the Instagram app (Settings > Account type and tools > Switch to professional account > Creator), then connect again.",
         "connectRestart": "The connection came back incomplete. Please start it again from here.",
         "tiktokComingSoon": "TikTok is coming soon. We're waiting on TikTok's app review, and connecting opens as soon as it passes."
       }
@@ -5108,9 +5107,15 @@
     },
     "instagramCheck": {
       "title": "Is your Instagram a Professional account?",
+      "howToCheck": "To check, open your profile in the Instagram app. A Professional account shows \"Professional dashboard\" under your bio.",
+      "howToSwitch": "Don't see it? Switch for free in about 30 seconds: Settings > Account type and tools > Switch to professional account > Creator. Your posts and followers stay.",
       "continue": "Yes, continue to Instagram",
       "notYet": "Not yet",
-      "guide": "Step-by-step guide"
+      "guide": "Step-by-step guide",
+      "returnedTitle": "Instagram sent you back without connecting",
+      "returnedBody": "That almost always means the account is personal, and Instagram only lets apps connect Professional accounts.",
+      "retry": "I've switched, connect again",
+      "notNow": "Not now"
     },
     "nextAccount": {
       "eyebrow": "Account {count}",
