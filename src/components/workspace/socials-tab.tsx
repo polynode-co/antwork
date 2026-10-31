@@ -34,7 +34,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
-import { InstagramAccountCheck, instagramCheckNeeded } from '@/components/socials/instagram-account-check';
+import {
+  InstagramAccountCheck,
+  forgetInstagramConfirmed,
+  instagramCheckNeeded,
+} from '@/components/socials/instagram-account-check';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { AccountAttentionBanner } from '@/components/socials/account-attention-banner';
 import {
@@ -218,6 +222,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const [facebookNoPages, setFacebookNoPages] = useState<FacebookNoPagesReason | null>(null);
   // The Professional-account question shown before an Instagram connect.
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false);
+  // Opened by a return from Instagram with no account, not by a click.
+  const [instagramReturned, setInstagramReturned] = useState(false);
   const [releasingPendingId, setReleasingPendingId] = useState<string | null>(null);
   const [resumingCheckout, setResumingCheckout] = useState(false);
   // Set from `?paywall=` when an OAuth connect came back past the allowance;
@@ -327,17 +333,22 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           platform: abandoned.platform,
           seconds_away: abandoned.secondsAway,
         });
-        toast.info(
-          tErrorToasts('connectAbandoned', {
-            platform: signInName(abandoned.platform) ?? abandoned.platform,
-          }),
-          // A personal Instagram account is a known dead end here, and
-          // the 2026-10-01 signup started Instagram three times without being
-          // told the fix. Say it where they land, not only in the list above.
-          abandoned.platform === 'instagram'
-            ? { duration: 15000, description: tErrorToasts('connectAbandonedInstagram') }
-            : { duration: 8000 }
-        );
+        if (abandoned.platform === 'instagram') {
+          // A personal Instagram account is a dead end here, and a toast with the
+          // fix is easy to miss before pressing Instagram again into the same
+          // result. Reopen the question with the switch first, and ask it again
+          // next time too.
+          forgetInstagramConfirmed();
+          setInstagramReturned(true);
+          setInstagramCheckOpen(true);
+        } else {
+          toast.info(
+            tErrorToasts('connectAbandoned', {
+              platform: signInName(abandoned.platform) ?? abandoned.platform,
+            }),
+            { duration: 8000 }
+          );
+        }
       }
     }
 
@@ -1236,11 +1247,16 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           {instagramCheckOpen && (
             <InstagramAccountCheck
               surface="connections"
+              returned={instagramReturned}
               onContinue={() => {
                 setInstagramCheckOpen(false);
+                setInstagramReturned(false);
                 void handleConnect('instagram');
               }}
-              onCancel={() => setInstagramCheckOpen(false)}
+              onCancel={() => {
+                setInstagramCheckOpen(false);
+                setInstagramReturned(false);
+              }}
             />
           )}
 

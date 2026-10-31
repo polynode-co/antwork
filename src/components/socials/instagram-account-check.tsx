@@ -20,6 +20,10 @@ import { EVENTS } from '@/lib/events';
  * Asked once per browser: a "continue" is remembered, and a workspace that
  * already has an Instagram account skips it, so a returning user is not asked
  * again on every connect.
+ *
+ * "Yes" was not enough: a user could answer
+ * "continue" and still come back from Instagram without an account.
+ * (`returned`) reopens it as "Instagram sent you back" with the switch first.
  */
 
 const STORAGE_KEY = 'antwork:instagram-professional-confirmed';
@@ -38,6 +42,18 @@ export function instagramCheckNeeded(hasInstagramAccount: boolean): boolean {
   }
 }
 
+/**
+ * Forget a "continue": someone who came back from Instagram without an account
+ * answered it wrong, so the next connect asks again.
+ */
+export function forgetInstagramConfirmed() {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // error-reporting: log-only — see `instagramCheckNeeded`.
+  }
+}
+
 function rememberConfirmed() {
   try {
     window.localStorage.setItem(STORAGE_KEY, '1');
@@ -48,16 +64,18 @@ function rememberConfirmed() {
 
 export function InstagramAccountCheck({
   surface,
+  returned = false,
   onContinue,
   onCancel,
 }: {
   /** Where the question was asked, for `social_connect_prereq_answered`. */
   surface: 'connections' | 'first_account' | 'connect_link';
+  /** Opened because the user came back from Instagram without an account. */
+  returned?: boolean;
   onContinue: () => void;
   onCancel: () => void;
 }) {
   const t = useTranslations('socials.instagramCheck');
-  const tPlatforms = useTranslations('socials.platforms');
   const ref = useRef<HTMLDivElement | null>(null);
 
   // Opens below the whole picker, which on a phone is a screen away from the
@@ -88,9 +106,11 @@ export function InstagramAccountCheck({
   }, []);
 
   const answer = (value: 'continue' | 'not_yet') => {
-    trackEvent(EVENTS.SOCIAL_CONNECT_PREREQ_ANSWERED, { platform: 'instagram', answer: value, surface });
+    trackEvent(EVENTS.SOCIAL_CONNECT_PREREQ_ANSWERED, { platform: 'instagram', answer: value, surface, returned });
     if (value === 'continue') {
-      rememberConfirmed();
+      // Not after a return: a second "yes" there is a retry, not an answer
+      // that should stop the question for good.
+      if (!returned) rememberConfirmed();
       onContinue();
     } else {
       onCancel();
@@ -116,10 +136,16 @@ export function InstagramAccountCheck({
         />
         <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
           <p id="instagram-check-title" className="font-sans text-[13.5px] font-semibold text-ink">
-            {t('title')}
+            {t(returned ? 'returnedTitle' : 'title')}
           </p>
+          {returned && (
+            <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('returnedBody')}</p>
+          )}
+          {!returned && (
+            <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('howToCheck')}</p>
+          )}
           <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">
-            {tPlatforms('instagram.requirement')}{' '}
+            {t('howToSwitch')}{' '}
             <Link
               href={INSTAGRAM_PROFESSIONAL_GUIDE}
               target="_blank"
@@ -137,14 +163,14 @@ export function InstagramAccountCheck({
           onClick={() => answer('continue')}
           className="px-4 py-2 rounded-[4px] font-sans text-[13px] font-semibold"
         >
-          {t('continue')}
+          {t(returned ? 'retry' : 'continue')}
         </RaisedButton>
         <button
           type="button"
           onClick={() => answer('not_yet')}
           className="font-sans text-[13px] font-semibold text-ink-soft underline underline-offset-2 hover:text-ink"
         >
-          {t('notYet')}
+          {t(returned ? 'notNow' : 'notYet')}
         </button>
       </div>
     </div>

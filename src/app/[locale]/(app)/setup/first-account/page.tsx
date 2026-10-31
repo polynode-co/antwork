@@ -12,7 +12,11 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useSubscription } from '@/hooks/use-subscription'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AccountPickerModal, isPickerPlatform } from '@/components/connections/account-picker-modal'
-import { InstagramAccountCheck, instagramCheckNeeded } from '@/components/socials/instagram-account-check'
+import {
+  InstagramAccountCheck,
+  forgetInstagramConfirmed,
+  instagramCheckNeeded,
+} from '@/components/socials/instagram-account-check'
 import { useRouter } from '@/i18n/routing'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
@@ -106,7 +110,6 @@ function Stepper({ done }: { done: boolean }) {
 function FirstAccountStep() {
   const t = useTranslations('firstAccount')
   const tPlatforms = useTranslations('firstAccount.platforms')
-  const tErrorToasts = useTranslations('socials.toasts.errors')
   const searchParams = useSearchParams()
   const router = useRouter()
   const { user, userProfile } = useAuth()
@@ -169,7 +172,10 @@ function FirstAccountStep() {
     const platform = parseConnectIntent(pending.platform)
     if (!platform) return
     setAbandoned(platform)
-    if (platform === 'instagram') setInstagramCheckOpen(true)
+    if (platform === 'instagram') {
+      forgetInstagramConfirmed()
+      setInstagramCheckOpen(true)
+    }
   }, [connected, selectParam, searchParams])
 
   // Straight from the consent page with an account already connected (the
@@ -401,15 +407,14 @@ function FirstAccountStep() {
                   </p>
                 </div>
               )}
-              {abandoned && (
+              {/* Instagram says it in its own panel below, with the switch first. */}
+              {abandoned && abandoned !== 'instagram' && (
                 <div className="px-5 sm:px-9 pb-4">
                   <p
                     role="status"
                     className="px-3.5 py-2.5 bg-band border border-rule-strong rounded-[4px] text-[12.5px] leading-[1.5] text-ink-soft"
                   >
-                    {abandoned === 'instagram'
-                      ? tErrorToasts('connectAbandonedInstagram')
-                      : t('pick.abandoned', { platform: tPlatforms(`${abandoned}.name`) })}
+                    {t('pick.abandoned', { platform: tPlatforms(`${abandoned}.name`) })}
                   </p>
                 </div>
               )}
@@ -456,11 +461,16 @@ function FirstAccountStep() {
                 <div className="px-5 sm:px-9 pb-6 -mt-2">
                   <InstagramAccountCheck
                     surface="first_account"
+                    returned={abandoned === 'instagram'}
                     onContinue={() => {
                       setInstagramCheckOpen(false)
+                      setAbandoned(null)
                       void startConnect('instagram')
                     }}
-                    onCancel={() => setInstagramCheckOpen(false)}
+                    onCancel={() => {
+                      setInstagramCheckOpen(false)
+                      setAbandoned(null)
+                    }}
                   />
                 </div>
               )}

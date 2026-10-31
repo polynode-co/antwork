@@ -156,9 +156,21 @@ describe('first-account setup', () => {
     expect(effect).toMatch(
       /trackEvent\(EVENTS\.SOCIAL_CONNECT_ABANDONED, \{\s*platform: pending\.platform,\s*seconds_away: pending\.secondsAway,\s*surface: 'first_account',\s*\}\)/
     )
-    expect(effect).toContain("if (platform === 'instagram') setInstagramCheckOpen(true)")
-    expect(step).toContain("tErrorToasts('connectAbandonedInstagram')")
+    // Instagram reopens its own question as "sent you back", and asks it again
+    // next time, instead of a status line nobody acted on.
+    expect(effect).toMatch(/if \(platform === 'instagram'\) \{\s*forgetInstagramConfirmed\(\)\s*setInstagramCheckOpen\(true\)/)
+    expect(step).toContain("returned={abandoned === 'instagram'}")
+    expect(step).toContain("abandoned && abandoned !== 'instagram'")
     expect(step).toContain("t('pick.abandoned'")
+  })
+
+  it('reopens the Instagram question on Connections when Instagram sent the user back', () => {
+    const tab = readFileSync(join(process.cwd(), 'src/components/workspace/socials-tab.tsx'), 'utf8')
+    const branch = tab.slice(tab.indexOf("if (abandoned.platform === 'instagram') {"), tab.indexOf('} else {', tab.indexOf("if (abandoned.platform === 'instagram') {")))
+    expect(branch).toContain('forgetInstagramConfirmed();')
+    expect(branch).toContain('setInstagramReturned(true);')
+    expect(branch).toContain('setInstagramCheckOpen(true);')
+    expect(tab).toContain('returned={instagramReturned}')
   })
 
   it('counts the hand-off back to the AI from the step, link or copy', () => {
