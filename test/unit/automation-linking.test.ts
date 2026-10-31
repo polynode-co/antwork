@@ -19,7 +19,7 @@ import {
   hasAutomationLeafPage,
   SOURCE_KINDS,
 } from '@/lib/automation-pages'
-import { AI_APP_KINDS, POPULAR_GUIDES, SOURCE_GROUPS, siteNav } from '@/lib/site-nav'
+import { AI_APP_KINDS, CODING_KINDS, POPULAR_GUIDES, SOURCE_GROUPS, siteNav } from '@/lib/site-nav'
 // Public platforms only: a gated one (src/lib/platforms/gated.ts) has no page, count or list entry yet.
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 import { socialsPath } from '@/components/socials/socials-content'
@@ -98,9 +98,9 @@ describe('/automate link graph', () => {
 
     // The footer's source and network columns are derived on the server
     // (`siteNav()`), so every hub is linked from every page and a new source
-    // or platform needs no footer edit. The contract: AI agents plus
-    // Integrations is exactly the set of /automate hubs, AI_APP_KINDS in the
-    // first, every other kind in the second; Networks is every /socials hub.
+    // or platform needs no footer edit. The contract: AI agents, Coding agents
+    // and Integrations are exactly the set of /automate hubs, AI_APP_KINDS in
+    // the first, CODING_KINDS in the second, every other kind in the third; Networks is every /socials hub.
     it('the footer lists every source hub, split by kind', () => {
       const nav = siteNav()
       // Grouped by kind, in SOURCE_KINDS order: coding, then agents, automation, messaging.
@@ -108,10 +108,13 @@ describe('/automate link graph', () => {
       expect(nav.aiApps.map((l) => l.href)).toEqual(
         sources.filter((s) => AI_APP_KINDS.includes(s.kind)).map((s) => s.href)
       )
-      expect(nav.integrations.map((l) => l.href)).toEqual(
-        sources.filter((s) => !AI_APP_KINDS.includes(s.kind)).map((s) => s.href)
+      expect(nav.codingAgents.map((l) => l.href)).toEqual(
+        sources.filter((s) => CODING_KINDS.includes(s.kind)).map((s) => s.href)
       )
-      expect([...nav.aiApps, ...nav.integrations].map((l) => l.href).sort()).toEqual(
+      expect(nav.integrations.map((l) => l.href)).toEqual(
+        sources.filter((s) => !AI_APP_KINDS.includes(s.kind) && !CODING_KINDS.includes(s.kind)).map((s) => s.href)
+      )
+      expect([...nav.aiApps, ...nav.codingAgents, ...nav.integrations].map((l) => l.href).sort()).toEqual(
         [
           ...automationClients().map((c) => `/automate/${automationSlug(c)}`),
           ...AUTOMATE_STANDALONE_SOURCES.map((s) => `/automate/${s.slug}`),
@@ -134,7 +137,7 @@ describe('/automate link graph', () => {
     it('the footer renders the derived lists, not a hand-kept copy', () => {
       expect(read(FOOTER_SERVER)).toContain('nav={siteNav()}')
       const view = read(FOOTER)
-      for (const list of ['nav.aiApps', 'nav.integrations', 'nav.networks', 'nav.popularGuides']) {
+      for (const list of ['nav.aiApps', 'nav.codingAgents', 'nav.integrations', 'nav.networks', 'nav.popularGuides']) {
         expect(view).toContain(list)
       }
       expect(view).not.toMatch(/href: '\/automate\/[a-z0-9-]+'/)
@@ -167,7 +170,7 @@ describe('/automate link graph', () => {
       expect(grouped).toEqual([...SOURCE_KINDS].sort())
       const nav = siteNav()
       expect(nav.sourceGroups.flatMap((g) => g.links.map((l) => l.href)).sort()).toEqual(
-        [...nav.aiApps, ...nav.integrations].map((l) => l.href).sort()
+        [...nav.aiApps, ...nav.codingAgents, ...nav.integrations].map((l) => l.href).sort()
       )
       for (const link of [...nav.sourceGroups.flatMap((g) => g.links), ...nav.networks]) {
         expect(link.logo).toBeTruthy()

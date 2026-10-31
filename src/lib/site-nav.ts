@@ -41,8 +41,8 @@ export interface SiteNavLink {
 
 /**
  * The header's AI agents menu, one column per group, in this order. The footer
- * folds them into two columns, AI agents and Integrations; the header has the
- * room to split them, so a reader looking for their coding tool does not scan past the bots.
+ * folds them into three columns, AI agents, Coding agents and Integrations;
+ * the header has the room to split them, so a reader looking for their coding tool does not scan past the bots.
  * Every `SourceKind` belongs to exactly one group (`automation-linking.test.ts`).
  */
 export const SOURCE_GROUPS = [
@@ -64,7 +64,9 @@ export interface SiteNav {
   aiApps: SiteNavLink[]
   /** The leaf guides, under the AI apps. */
   popularGuides: SiteNavLink[]
-  /** Everything else you post from (coding tools, automation, messaging), in `SOURCE_KINDS` order. */
+  /** The coding agents and the editors that run them. */
+  codingAgents: SiteNavLink[]
+  /** Everything else you post from (automation, messaging), in `SOURCE_KINDS` order. */
   integrations: SiteNavLink[]
   /** Every place Antwork posts to. */
   networks: SiteNavLink[]
@@ -72,8 +74,10 @@ export interface SiteNav {
   sourceGroups: SiteNavSourceGroup[]
 }
 
-/** Kinds that go in the footer's AI agents column; every other kind goes in Integrations. */
+/** Kinds that go in the footer's AI agents column. */
 export const AI_APP_KINDS: readonly SourceKind[] = ['chat', 'agent']
+/** Kinds that go in its Coding agents column; every other kind goes in Integrations. */
+export const CODING_KINDS: readonly SourceKind[] = ['coding']
 
 /**
  * Four `/automate/<client>/<platform>` leaves (2026-10-26).
@@ -102,7 +106,8 @@ export function siteNav(): SiteNav {
         href: `/automate/${automationSlug(client)}/${platform}`,
       })
     ),
-    integrations: links((k) => !AI_APP_KINDS.includes(k)),
+    codingAgents: links((k) => CODING_KINDS.includes(k)),
+    integrations: links((k) => !AI_APP_KINDS.includes(k) && !CODING_KINDS.includes(k)),
     networks: (PUBLIC_PLATFORMS as Platform[]).map((slug) => {
       const logo = getPlatformLogo(slug)
       const name = NAV_SHORT_NAMES[slug] ?? getPlatformFacts(slug).displayName
