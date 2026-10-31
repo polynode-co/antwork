@@ -79,3 +79,46 @@ describe('connect links (MCP get_connection_urls, REST connect-urls)', () => {
     expect(JSON.stringify({ ...links, accounts: [] })).not.toContain('google_business')
   })
 })
+
+describe('Connections "Add a network"', () => {
+  // Source checks, as account-count-scope.test.ts does for the same panel.
+  const { readFileSync } = jest.requireActual('fs') as typeof import('fs')
+  const TAB = readFileSync('src/components/workspace/socials-tab.tsx', 'utf8')
+  const PANEL = readFileSync('src/components/connections/add-network-panel.tsx', 'utf8')
+
+  it('offers the panel only the networks this user may use, and selects among them', () => {
+    expect(TAB).toContain('PLATFORM_ORDER.filter((platform) => canUsePlatform(platform, user))')
+    expect(TAB).toContain('platforms={offeredPlatforms}')
+    expect(TAB).toContain('offeredPlatforms.includes(pickedPlatform)')
+  })
+
+  it('lists and counts those networks, so a gated one is absent, not "coming soon"', () => {
+    expect(PANEL).toContain("placeholder={t('search', { count: platforms.length })}")
+    expect(PANEL).toMatch(/\? platforms\.filter\(/)
+    expect(PANEL).not.toMatch(/PLATFORM_ORDER\.(filter|length)/)
+  })
+
+  it('has its before-you-connect guide in both locales', () => {
+    for (const locale of ['en', 'es']) {
+      const messages = JSON.parse(readFileSync(`src/messages/${locale}.json`, 'utf8'))
+      const guide = messages.socials.networkGuide.google_business
+      for (const key of ['need', 'needBody', 'step1Title', 'step1Body', 'step2Title', 'step2Body', 'step3Title', 'step3Body']) {
+        expect(guide[key]).toBeTruthy()
+        expect(guide[key]).not.toContain('—')
+      }
+    }
+  })
+})
+
+describe('public pages', () => {
+  // Every public count and list goes through PUBLIC_PLATFORMS; reading the
+  // rules file's keys directly would announce a gated platform.
+  it('never count the rules file directly', () => {
+    const { execSync } = jest.requireActual('child_process') as typeof import('child_process')
+    const hits = execSync(
+      "grep -rlE 'Object\\.(keys|entries)\\(PLATFORM_TEXT_LIMITS\\)' 'src/app/[locale]/(public)' src/components || true",
+      { encoding: 'utf8' }
+    ).trim()
+    expect(hits).toBe('')
+  })
+})

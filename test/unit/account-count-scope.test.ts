@@ -40,8 +40,12 @@ describe('the next-account price counts what it bills', () => {
     expect(TAB).toContain('const connectedCount = ownerAccountCount ?? 0')
   })
 
-  it('marks networks as unconnected by THIS workspace, which is the list under them', () => {
-    expect(TAB).toContain('unconnected={!accounts.some((a) => a.platform === platform)}')
+  it('counts connected networks by THIS workspace, which is the table above them', () => {
+    // "Add a network" shows each network's connected count and picks the
+    // first unconnected one from the workspace-scoped list, never the
+    // owner-wide count.
+    expect(TAB).toMatch(/<AddNetworkPanel\s+accounts=\{accounts\}/)
+    expect(TAB).toContain('!accounts.some((a) => a.platform === platform)')
   })
 })
 

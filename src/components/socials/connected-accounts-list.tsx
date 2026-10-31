@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { CalendarClock, MoreVertical, RefreshCw, KeyRound, Unlink, UserRoundPlus } from 'lucide-react';
+import { CalendarClock, MoreHorizontal, RefreshCw, KeyRound, Unlink, UserRoundPlus } from 'lucide-react';
 import { PostingScheduleDialog } from '@/components/socials/posting-schedule-dialog';
 import { offersAccountSwitch } from '@/lib/socials/switch-account';
 import type { SocialAccount } from '@/types/database';
@@ -18,27 +18,24 @@ import { cn } from '@/lib/utils';
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand';
 import { AccountHealthPill } from '@/components/socials/account-health-pill';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { FIELD_LABEL } from '@/components/ui/text-styles';
 import { dailyCapView, type WorkspaceLimits } from '@/lib/limits/limits-view';
 import { accountSubtitle } from '@/lib/platforms/display-handle';
 
 /**
- * The connected accounts, as a list.
+ * The connected accounts, as a table: antwork.pen "Connections v2 · C
+ * (two-pane)", which puts them first on Connections, above the networks to add.
  *
- * This was a sortable five-column table — account, health, connected date, last
- * sync, actions — with a header row carrying four sort controls. Sorting a list
- * of a few rows gains nothing from it, and the
- * header made the second half of Connections read as a data grid dropped into a
- * setup page.
+ * One header row and five columns, each answering "can this still post, and
+ * when next": status, the next scheduled post, what is left of the account's
+ * rolling 24 hours, and when we last heard from the platform. Columns drop from
+ * the right as the screen narrows; the account and its menu always stay.
  *
- * Now: one row per account, no header, and only the two facts that answer "can
- * this still post" — connection health and when we last heard from the platform.
- * The connected date moved to the account's own page, which is one click away on
- * the row.
+ * No sorting. The list is short, newest first, and a
+ * click on a row opens the account's own page (connected date, profile
+ * picture, everything else).
  *
- * The avatar is the platform mark rather than the profile picture. In a list of
- * connections the thing you scan for is which network a row is, and the name and
- * handle below already say who. The profile picture is still on the detail page.
+ * The avatar is the platform mark rather than the profile picture: in a list of
+ * connections the thing you scan for is which network a row is.
  */
 
 interface ConnectedAccountsListProps {
@@ -57,16 +54,47 @@ interface ConnectedAccountsListProps {
   limits?: WorkspaceLimits | null;
 }
 
-const formatDateTime = (date: Date | undefined, locale: string): string => {
-  if (!date) return '—';
-  return date.toLocaleString(locale, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
+/** "2 min ago", "1 hr ago", "3 days ago": how long since the platform last answered. */
+function syncAgoFormatter(locale: string, now: number) {
+  return (date: Date | undefined): string => {
+    if (!date || Number.isNaN(date.getTime())) return '—';
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
+    const mins = Math.round((now - date.getTime()) / 60_000);
+    if (mins < 60) return rtf.format(-Math.max(mins, 0), 'minute');
+    const hours = Math.round(mins / 60);
+    if (hours < 24) return rtf.format(-hours, 'hour');
+    return rtf.format(-Math.round(hours / 24), 'day');
+  };
+}
+
+/**
+ * The kind of account worth naming in the row: a LinkedIn profile or company
+ * page, a Facebook Page, an Instagram Business or Creator account. The other
+ * callbacks stamp `personal` on everything, which says nothing.
+ * Instagram's callback stores the API's `account_type` lowercased
+ * (`business`, `media_creator`).
+ */
+function accountKind(account: SocialAccount): 'personal' | 'organization' | 'page' | 'business' | 'creator' | null {
+  const type = account.accountType as string | undefined;
+  if (account.platform === 'linkedin' && (type === 'personal' || type === 'organization')) return type;
+  if (account.platform === 'facebook' && type === 'page') return 'page';
+  if (account.platform === 'instagram') {
+    if (type === 'business') return 'business';
+    if (type === 'media_creator' || type === 'creator') return 'creator';
+  }
+  return null;
+}
+
+/** Header and cell widths, shared so the columns line up at every breakpoint. */
+const COL = {
+  status: 'hidden sm:flex w-[150px] shrink-0',
+  next: 'hidden lg:flex w-[130px] shrink-0',
+  cap: 'hidden md:flex w-[150px] shrink-0',
+  sync: 'hidden xl:flex w-[130px] shrink-0',
+  menu: 'w-7 shrink-0',
+} as const;
+
+const HEAD_CELL = 'font-mono text-[10px] tracking-[0.1em] uppercase text-ink-soft';
 
 export function ConnectedAccountsList({
   accounts,
@@ -81,6 +109,7 @@ export function ConnectedAccountsList({
   const t = useTranslations('socials.table');
   const tActions = useTranslations('socials.actions');
   const tSwitch = useTranslations('socials.switchAccount');
+  const tTypes = useTranslations('socials.accountTypes');
   // The next post each account has queued, from the posts the workspace
   // context already holds — no request of its own.
   const { scheduledPosts, currentWorkspace } = useWorkspace();
@@ -89,6 +118,7 @@ export function ConnectedAccountsList({
   // Read once: "next" is relative to when the page opened, and a clock read
   // in render would be impure.
   const [now] = useState(() => Date.now());
+  const syncAgo = syncAgoFormatter(locale, now);
   const nextPostAt = useMemo(() => {
     const next = new Map<string, Date>();
     for (const p of scheduledPosts) {
@@ -113,9 +143,27 @@ export function ConnectedAccountsList({
 
   return (
     <div className="w-full flex flex-col">
+      <div className="hidden sm:flex h-9 items-center gap-[14px] px-5 bg-band border-b border-rule">
+        <span className={cn(HEAD_CELL, 'flex-1 min-w-0')}>{t('account')}</span>
+        <span className={cn(HEAD_CELL, COL.status)}>{t('status')}</span>
+        <span className={cn(HEAD_CELL, COL.next)}>{t('nextPost')}</span>
+        <span className={cn(HEAD_CELL, COL.cap)}>{t('next24h')}</span>
+        <span className={cn(HEAD_CELL, COL.sync)}>{t('lastSync')}</span>
+        <span className={COL.menu} />
+      </div>
       {sorted.map((account, index) => {
         const brand = PLATFORM_BRAND[account.platform as keyof typeof PLATFORM_BRAND];
-        const subtitle = accountSubtitle(account);
+        // "Instagram · Business" in the design. Only where the kind of account
+        // varies on the network and we store it (`accountType`); elsewhere the
+        // handle tells two same-named accounts apart instead, and for a Google
+        // Business Profile location its address, without "@" (`accountSubtitle`).
+        const kind = accountKind(account);
+        const secondary = [
+          brand?.name ?? account.platform,
+          kind ? tTypes(kind) : accountSubtitle(account),
+        ]
+          .filter(Boolean)
+          .join(' · ');
         const canRefresh =
           Boolean(onRefresh) &&
           Boolean(account.hasRefreshToken) &&
@@ -143,107 +191,93 @@ export function ConnectedAccountsList({
               }
             }}
             className={cn(
-              'flex items-center gap-4 sm:gap-5 px-4 sm:px-5 py-3 text-left transition-colors',
+              'flex items-center gap-[14px] px-4 sm:px-5 min-h-[62px] py-3 text-left transition-colors',
               index < sorted.length - 1 && 'border-b border-rule',
               stopped ? 'bg-[#FCEDE9]' : 'bg-white',
               onRowClick && (stopped ? 'cursor-pointer' : 'cursor-pointer hover:bg-band')
             )}
           >
-            {/* Identity */}
+            {/* Account */}
             <div className="flex-1 min-w-0 flex items-center gap-[11px]">
               <span className="w-[30px] h-[30px] shrink-0 flex items-center justify-center bg-white border border-rule">
                 {brand ? (
                   <Image
                     src={brand.logo}
                     alt=""
-                    width={15}
-                    height={15}
-                    className="object-contain w-[15px] h-[15px]"
+                    width={16}
+                    height={16}
+                    className="object-contain w-4 h-4"
                     unoptimized
                   />
                 ) : null}
               </span>
-              <span className="flex flex-col gap-px min-w-0">
-                <span className="font-sans text-[14px] font-semibold text-ink truncate">
+              <span className="flex flex-col gap-[3px] min-w-0">
+                <span className="font-sans text-[13.5px] font-semibold text-ink truncate">
                   {account.accountName}
                 </span>
-                {subtitle && (
-                  <span className="font-mono text-[11px] text-ink-muted truncate">{subtitle}</span>
-                )}
+                <span className="font-mono text-[11px] text-ink-soft truncate">{secondary}</span>
               </span>
+              {/* A stopped account says the fix on its row, not only in a menu.
+                  Inside the account cell, so the columns stay aligned. */}
+              {stopped && onReauthenticate && (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onReauthenticate(account.id, account.accountName, account.platform);
+                  }}
+                  className="ml-auto shrink-0 bg-danger px-3 py-1.5 font-sans text-[12.5px] font-semibold text-white hover:brightness-110"
+                >
+                  {t('reconnect')} →
+                </button>
+              )}
             </div>
 
-            {/* Connection health */}
-            <AccountHealthPill
-              status={account.tokenHealthStatus}
-              className="hidden sm:inline-flex"
-            />
-
-            {/* Next post: what this account is about to publish. */}
-            <span className="hidden lg:flex w-[150px] shrink-0 flex-col gap-0.5">
-              <span className={FIELD_LABEL}>
-                {t('nextPost')}
-              </span>
-              <span className="font-mono text-[11.5px] text-ink-soft tabular-nums">
-                {next
-                  ? next.toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
-                  : '—'}
-              </span>
+            {/* Status */}
+            <span className={COL.status}>
+              <AccountHealthPill status={account.tokenHealthStatus} />
             </span>
 
-            {/* Daily cap: what is left of the account's rolling 24 hours,
+            {/* Next post: what this account is about to publish. */}
+            <span className={cn(COL.next, 'font-mono text-[11.5px] text-ink tabular-nums')}>
+              {next
+                ? next.toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+                : '—'}
+            </span>
+
+            {/* Next 24h: what is left of the account's rolling 24 hours,
                 counting posts already scheduled, as the server counts them. */}
-            <span className="hidden md:flex w-[120px] shrink-0 flex-col gap-0.5">
-              <span className={FIELD_LABEL}>
-                {t('next24h')}
-              </span>
-              <span
-                className={cn(
-                  'font-mono text-[11.5px] tabular-nums',
-                  cap?.level === 'full' ? 'text-danger' : cap?.level === 'low' ? 'text-ink-warm' : 'text-ink-soft'
-                )}
-                title={cap ? t('postsLeftTitle', { left: cap.left, limit: cap.limit }) : undefined}
-              >
-                {cap ? t('postsLeft', { left: cap.left, limit: cap.limit }) : '—'}
-              </span>
+            <span
+              className={cn(
+                COL.cap,
+                'font-mono text-[11.5px] tabular-nums',
+                cap?.level === 'full' ? 'text-danger' : cap?.level === 'low' ? 'text-ink-warm' : 'text-ink-soft'
+              )}
+              title={cap ? t('postsLeftTitle', { left: cap.left, limit: cap.limit }) : undefined}
+            >
+              {cap ? t('postsLeft', { left: cap.left, limit: cap.limit }) : '—'}
             </span>
 
             {/* Last sync */}
-            <span className="hidden xl:flex w-[170px] shrink-0 flex-col gap-0.5">
-              <span className={FIELD_LABEL}>
-                {t('lastSync')}
-              </span>
-              <span className="font-sans text-[12px] text-ink-soft tabular-nums">
-                {formatDateTime(account.lastSyncAt, locale)}
-              </span>
+            <span
+              className={cn(COL.sync, 'font-mono text-[11.5px] text-ink-soft tabular-nums')}
+              title={account.lastSyncAt?.toLocaleString(locale)}
+            >
+              {syncAgo(account.lastSyncAt)}
             </span>
 
-            {/* A stopped account says the fix on its row, not only in a menu. */}
-            {stopped && onReauthenticate && (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onReauthenticate(account.id, account.accountName, account.platform);
-                }}
-                className="shrink-0 bg-danger px-3 py-1.5 font-sans text-[12.5px] font-semibold text-white hover:brightness-110"
-              >
-                {t('reconnect')} →
-              </button>
-            )}
-
             {/* Actions */}
-            <span className="shrink-0" onClick={(event) => event.stopPropagation()}>
+            <span className={COL.menu} onClick={(event) => event.stopPropagation()}>
               {hasActions ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      aria-label={tActions('disconnect')}
+                      aria-label={t('actions')}
                       className="flex items-center justify-center w-7 h-7 rounded-[3px] hover:bg-[#F0EBE0] transition-colors"
                       onClick={(event) => event.stopPropagation()}
                     >
-                      <MoreVertical className="w-4 h-4 text-[#8C857D]" />
+                      <MoreHorizontal className="w-4 h-4 text-ink-soft" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-52">

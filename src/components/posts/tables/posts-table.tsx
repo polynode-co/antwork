@@ -4,12 +4,10 @@ import React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
-  Bot,
   CalendarPlus,
   Check,
   ChevronDown,
   Clock,
-  Code2,
   Copy,
   ExternalLink,
   Eye,
@@ -19,7 +17,6 @@ import {
   Layers,
   MessageCircle,
   MessageSquareText,
-  Monitor,
   MoreVertical,
   Paperclip,
   Pencil,
@@ -51,7 +48,6 @@ import {
   getPostOverallStatus,
   getPublishedLink,
   isVideoUrl,
-  madeByOf,
   type PostPlatformRow,
 } from '../shared/table-utils'
 import {
@@ -63,7 +59,6 @@ import {
 } from '../shared/post-groups'
 import { PlatformAvatar } from './platform-avatar'
 import { COLUMN_HEAD, GROUP_LABEL } from '@/components/ui/text-styles'
-import { useWorkspaceMemberNames } from '@/hooks/use-workspace-member-names'
 
 export type PostRow = PostPlatformRow & {
   platformAccounts: Array<{ platform: string; account: SocialAccount | null }>
@@ -202,15 +197,14 @@ export function PostsTable({
 
 const HEAD_LABEL = COLUMN_HEAD
 // Shared by the head, the rows and the skeletons, so the columns line up.
-// Account gets a column of its own from `xl`, Made by and Performance from
-// `2xl`; narrower, they ride under the post text. The breakpoints are the
-// viewport's, and the app sidebar takes ~220px of it: with all six fixed
-// columns (814px) on from `lg`/`xl`, a 1280px window left the post text about
-// 40px wide (prd, 2026-10-24). These thresholds keep it near 300px.
+// Account gets a column of its own from `xl`, Performance from `2xl`;
+// narrower, they ride under the post text. The breakpoints are the viewport's,
+// and the app sidebar takes ~220px of it: with every fixed column on from
+// `lg`/`xl`, a 1280px window left the post text about 40px wide (prd,
+// 2026-10-24). These thresholds keep it near 300px.
 const COL = {
   when: 'sm:w-[200px] shrink-0',
   account: 'hidden xl:flex xl:w-[180px] shrink-0 min-w-0',
-  madeBy: 'hidden 2xl:flex 2xl:w-[104px] shrink-0',
   state: 'sm:w-[116px] shrink-0',
   perf: 'hidden 2xl:flex 2xl:w-[150px] shrink-0',
   actions: 'w-[64px] shrink-0',
@@ -223,7 +217,6 @@ function ColumnHead() {
       <span className={cn(HEAD_LABEL, COL.when)}>{t('when')}</span>
       <span className={cn(HEAD_LABEL, COL.account)}>{t('account')}</span>
       <span className={cn(HEAD_LABEL, 'flex-1')}>{t('post')}</span>
-      <span className={cn(HEAD_LABEL, COL.madeBy)}>{t('madeBy')}</span>
       <span className={cn(HEAD_LABEL, COL.state)}>{t('state')}</span>
       <span className={cn(HEAD_LABEL, COL.perf)}>{t('performance')}</span>
       <span className={COL.actions} aria-hidden />
@@ -259,9 +252,6 @@ function RowSkeletons() {
           <div className="flex-1 flex items-center gap-3">
             <Skeleton className="w-10 h-10 shrink-0" />
             <Skeleton className="h-4 w-full max-w-[420px]" />
-          </div>
-          <div className={COL.madeBy}>
-            <Skeleton className="h-3.5 w-16" />
           </div>
           <Skeleton className="hidden sm:block h-6 w-[92px] shrink-0 sm:mr-[84px]" />
         </div>
@@ -341,9 +331,6 @@ function Row({
                   <AccountMark platform={first.platform} account={first.account} />
                 </span>
               )}
-              <span className="2xl:hidden inline-flex">
-                <MadeBy post={post} compact />
-              </span>
               <MediaCount post={post} onOpen={onOpenMedia} />
               <PublishedLink post={post} first={first} />
             </div>
@@ -364,10 +351,6 @@ function Row({
 
           <div className={cn(COL.account, 'sm:order-2')}>
             {first && <AccountMark platform={first.platform} account={first.account} />}
-          </div>
-
-          <div className={cn(COL.madeBy, 'sm:order-4')}>
-            <MadeBy post={post} />
           </div>
 
           <div className={cn(COL.state, 'sm:order-5')}>
@@ -509,10 +492,6 @@ function CampaignRow({ cluster, ...handlers }: RowHandlers & { cluster: PostClus
             <MediaCount post={lead.post} onOpen={onOpenMedia} />
           </div>
 
-          <div className={cn(COL.madeBy, 'sm:order-4')}>
-            {new Set(rows.map((r) => r.post.createdVia)).size === 1 && <MadeBy post={lead.post} />}
-          </div>
-
           <div className={cn(COL.state, 'sm:order-5 flex flex-col items-start gap-1')}>
             <StatusChip status={CHIP_STATUS[headline] ?? 'draft'} label={tStatus(headline)} />
             {!uniform && (
@@ -538,50 +517,6 @@ function CampaignRow({ cluster, ...handlers }: RowHandlers & { cluster: PostClus
           <Row key={row.post.id} row={row} group={group} nested {...handlers} />
         ))}
     </>
-  )
-}
-
-/**
- * Who wrote the post: the user's agent over MCP, the web composer, or the
- * REST API. Read from `createdVia`, which names the surface and not the
- * client, so "Agent" is as specific as this can honestly get. Posts from
- * before the field existed show a dash.
- */
-function MadeBy({ post, compact }: { post: ScheduledPost; compact?: boolean }) {
-  const t = useTranslations('posts.madeBy')
-  const via = madeByOf(post)
-  // In a shared workspace, also who: the member who wrote it.
-  const names = useWorkspaceMemberNames()
-  const author = names && post.createdBy ? names[post.createdBy] : undefined
-  if (!via) {
-    return compact ? null : (
-      <span className="font-mono text-[11px] text-[#C9C2B7]" aria-hidden>—</span>
-    )
-  }
-  const Icon = via === 'agent' ? Bot : via === 'api' ? Code2 : Monitor
-  const line = (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 whitespace-nowrap',
-        compact ? 'font-mono text-[11px] text-ink-muted' : 'font-sans text-[13px] text-ink'
-      )}
-    >
-      <Icon
-        className={cn('shrink-0', compact ? 'w-3 h-3' : 'w-3.5 h-3.5', via === 'agent' ? 'text-flame' : 'text-[#8C857D]')}
-        aria-hidden
-      />
-      {t(via)}
-      {author && compact && <span className="truncate"> · {author}</span>}
-    </span>
-  )
-  // The column is narrow, so the member's name goes on its own line.
-  return author && !compact ? (
-    <span className="flex flex-col min-w-0">
-      {line}
-      <span className="font-sans text-[12px] text-ink-muted truncate">{author}</span>
-    </span>
-  ) : (
-    line
   )
 }
 

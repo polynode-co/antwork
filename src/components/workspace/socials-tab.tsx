@@ -11,7 +11,6 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { Share2 } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
@@ -34,8 +33,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { SocialIconButton } from '@/components/socials/social-icon-button';
-import { InstagramAccountCheck, instagramCheckNeeded } from '@/components/socials/instagram-account-check';
+import {
+  InstagramAccountCheck,
+  forgetInstagramConfirmed,
+  instagramCheckNeeded,
+} from '@/components/socials/instagram-account-check';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { AccountAttentionBanner } from '@/components/socials/account-attention-banner';
 import {
@@ -46,8 +48,9 @@ import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import {
   PLATFORM_BRAND,
   PLATFORM_ORDER,
-  PLATFORMS_WITH_REQUIREMENT,
+  type SocialPlatform,
 } from '@/components/socials/platform-brand';
+import { AddNetworkPanel } from '@/components/connections/add-network-panel';
 import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { PaywallDialog } from '@/components/connections/paywall-dialog';
@@ -69,7 +72,6 @@ import {
   recentlyDisconnected,
   rememberDisconnect,
 } from '@/lib/socials/switch-account';
-import { GROUP_LABEL } from '@/components/ui/text-styles';
 import { fetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client';
 
 /**
@@ -101,8 +103,6 @@ interface SocialsTabProps {
 }
 
 export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
-  const tEmpty = useTranslations('socials.connectedAccounts.empty');
-  const tSection = useTranslations('socials.sections');
   const tActions = useTranslations('socials.actions');
   const tDialog = useTranslations('socials.dialog');
   const tToasts = useTranslations('socials.toasts');
@@ -199,7 +199,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // account is parked and paid for through `PaywallDialog`'s Checkout.
   const payingForAccounts = subscription?.hasAccountSubscription === true;
   // The network whose connect is waiting on `NextAccountDialog`.
-  const [nextAccountPlatform, setNextAccountPlatform] = useState<(typeof PLATFORM_ORDER)[number] | null>(null);
+  const [nextAccountPlatform, setNextAccountPlatform] = useState<SocialPlatform | null>(null);
 
   useEffect(() => {
     onAccountsChange?.({
@@ -214,11 +214,16 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const abandonCheckedRef = useRef(false);
 
   const [pendingAccounts, setPendingAccounts] = useState<SocialAccount[]>([]);
+  // The network open in "Add a network". Until the user picks one, the first
+  // the workspace has not connected yet (see `selectedPlatform` below).
+  const [pickedPlatform, setPickedPlatform] = useState<SocialPlatform | null>(null);
   // Facebook returned no Pages. A panel rather than a toast: see
   // `FacebookPageRecovery` for why this one outcome needs room to explain.
   const [facebookNoPages, setFacebookNoPages] = useState<FacebookNoPagesReason | null>(null);
   // The Professional-account question shown before an Instagram connect.
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false);
+  // Opened by a return from Instagram with no account, not by a click.
+  const [instagramReturned, setInstagramReturned] = useState(false);
   const [releasingPendingId, setReleasingPendingId] = useState<string | null>(null);
   const [resumingCheckout, setResumingCheckout] = useState(false);
   // Set from `?paywall=` when an OAuth connect came back past the allowance;
@@ -328,17 +333,23 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           platform: abandoned.platform,
           seconds_away: abandoned.secondsAway,
         });
-        toast.info(
-          tErrorToasts('connectAbandoned', {
-            platform: signInName(abandoned.platform) ?? abandoned.platform,
-          }),
-          // A personal Instagram account is a known dead end here, and
-          // the 2026-10-01 signup started Instagram three times without being
-          // told the fix. Say it where they land, not only in the list above.
-          abandoned.platform === 'instagram'
-            ? { duration: 15000, description: tErrorToasts('connectAbandonedInstagram') }
-            : { duration: 8000 }
-        );
+        if (abandoned.platform === 'instagram') {
+          // A personal Instagram account is a dead end here, and a toast with the
+          // fix is easy to miss before pressing Instagram again into the same
+          // result. Reopen the question with the switch first, and ask it again
+          // next time too.
+          forgetInstagramConfirmed();
+          setInstagramReturned(true);
+          setInstagramCheckOpen(true);
+          setPickedPlatform('instagram');
+        } else {
+          toast.info(
+            tErrorToasts('connectAbandoned', {
+              platform: signInName(abandoned.platform) ?? abandoned.platform,
+            }),
+            { duration: 8000 }
+          );
+        }
       }
     }
 
@@ -983,6 +994,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       instagramCheckNeeded(accounts.some((a) => a.platform === 'instagram'))
     ) {
       setInstagramCheckOpen(true);
+      setPickedPlatform('instagram');
       return;
     }
     void handleConnect(platform);
@@ -1102,13 +1114,25 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
   // Instagram first asks whether the account is a professional one; every
   // other network goes straight to its sign-in.
-  const startConnect = (platform: (typeof PLATFORM_ORDER)[number]) => {
+  const startConnect = (platform: SocialPlatform) => {
     if (platform === 'instagram' && instagramCheckNeeded(accounts.some((a) => a.platform === 'instagram'))) {
       setInstagramCheckOpen(true);
+      setPickedPlatform('instagram');
       return;
     }
     void handleConnect(platform);
   };
+
+  // The first network this workspace has not connected yet (and can), or the
+  // first in the list once every one is.
+  // A gated network (`platforms/gated.ts`) only for the people allowed to use it.
+  const offeredPlatforms = PLATFORM_ORDER.filter((platform) => canUsePlatform(platform, user));
+  const selectedPlatform: SocialPlatform =
+    (pickedPlatform && offeredPlatforms.includes(pickedPlatform) ? pickedPlatform : null) ??
+    offeredPlatforms.find(
+      (platform) => !accounts.some((a) => a.platform === platform) && !isConnectComingSoon(platform, user?.uid)
+    ) ??
+    offeredPlatforms[0];
 
   return (
     <>
@@ -1212,64 +1236,49 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         />
       )}
 
-      {/* One component, as antwork.pen "CONNECTIONS page": the networks to
-          connect across the top, the accounts already connected under them. */}
-      <div className="border border-rule bg-white">
-        <div className="flex flex-col gap-3 border-b border-rule bg-band px-4 py-4 sm:px-5">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <p className={GROUP_LABEL}>
-              {tSection('add')}
-            </p>
-            <p className="font-sans text-[12.5px] text-ink-soft">{tSection('addHint')}</p>
+      {/* antwork.pen "Connections v2 · C (two-pane)": the accounts already
+          connected first, as a table, then "Add a network". */}
+      <div className="flex flex-col gap-9">
+        {accountsLoading ? (
+          <div className="flex items-center justify-center py-12 border border-rule bg-white">
+            <BrandedLoading />
           </div>
-          {/* `id` is the scroll target for the page's Connect a network
-              button. `tabIndex={-1}`: the grid is not interactive itself —
-              every chip is its own button — but it has to be focusable for the
-              control that scrolls here to land focus on it. `outline-none`
-              because the ring flash that control adds is the visible cue. */}
-          <div
-            id="add-account"
-            tabIndex={-1}
-            className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2 scroll-mt-24 outline-none"
-          >
-            {PLATFORM_ORDER.filter((platform) => canUsePlatform(platform, user)).map((platform) => (
-              <SocialIconButton
-                key={platform}
-                platform={platform}
-                onConnect={() => {
-                  // Plans: past the tier's limit, the upgrade first. Said before
-                  // the platform's sign-in, not after it: a refusal once the
-                  // user has authorised reads as a bait and switch.
-                  if (atPlanLimit) {
-                    openPlans(planLimitReason);
-                    return;
-                  }
-                  // Past the allowance, the price first (`NextAccountDialog`),
-                  // before the platform's sign-in. Inside it, straight on.
-                  if (nextAccountPrice !== null) {
-                    setNextAccountPlatform(platform);
-                    return;
-                  }
-                  startConnect(platform);
-                }}
-                disabled={isLimitReached}
-                unconnected={!accounts.some((a) => a.platform === platform)}
-                comingSoon={isConnectComingSoon(platform, user?.uid)}
+        ) : accounts.length > 0 ? (
+          <div className="flex flex-col gap-2.5">
+            {/* Above the table, not inside it: "your posts are about to stop
+                going out" is the one state worth interrupting someone for. */}
+            <div className="empty:hidden">
+              <AccountAttentionBanner
+                accounts={accounts}
+                onReauthenticate={handleReauthenticateAccount}
               />
-            ))}
+            </div>
+            <div className="border border-rule bg-white">
+              <ConnectedAccountsList
+                accounts={accounts}
+                onDisconnect={handleDisconnectAccount}
+                onRefresh={handleRefreshAccount}
+                onReauthenticate={handleReauthenticateAccount}
+                onUseDifferentAccount={handleUseDifferentAccount}
+                onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
+                limits={limits}
+              />
+            </div>
+            {quota && (
+              <p className="font-sans text-[12.5px] text-ink-soft">
+                {quota.kind === 'none'
+                  ? tLimits('noMonthlyLimit')
+                  : tLimits('monthlyUsed', { used: quota.used, limit: quota.limit })}{' '}
+                {tLimits('dailyHint')}{' '}
+                <Link href="/docs/limits" className="text-[#C2410C] hover:underline underline-offset-2">
+                  {tLimits('docsLink')}
+                </Link>
+              </p>
+            )}
           </div>
+        ) : null}
 
-          {instagramCheckOpen && (
-            <InstagramAccountCheck
-              surface="connections"
-              onContinue={() => {
-                setInstagramCheckOpen(false);
-                void handleConnect('instagram');
-              }}
-              onCancel={() => setInstagramCheckOpen(false)}
-            />
-          )}
-
+        <div className="flex flex-col gap-3">
           {plans && plans.accountsPaused > 0 && (
             <div
               role="status"
@@ -1291,8 +1300,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             </div>
           )}
 
-          {/* The wall, said on the page. The chips' tooltip never opens on
-              touch, so on a phone greyed buttons did nothing and nothing said why. */}
+          {/* The wall, said on the page: a disabled button alone does not
+              say why, and its tooltip never opens on touch. */}
           {isLimitReached && (
             <div
               role="status"
@@ -1311,66 +1320,53 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             </div>
           )}
 
-          {/* What each platform needs you to have ALREADY, before the button
-              works. Every one of those gates is enforced on the platform's
-              side — the user is redirected away, refused there, and never sees
-              a toast of ours — so it is said here, in standing copy. */}
-          <ul className="flex flex-col gap-0.5">
-            {PLATFORMS_WITH_REQUIREMENT.filter((platform) => !isConnectComingSoon(platform, user?.uid) && canUsePlatform(platform, user)).map((platform) => (
-              <li key={platform} className="font-sans text-[11px] leading-[1.45] text-[#6B6560]">
-                <span className="font-semibold text-ink">{PLATFORM_BRAND[platform].name}</span>{' '}
-                {tPlatforms(`${platform}.requirement`)}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {accountsLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <BrandedLoading />
-          </div>
-        ) : accounts.length > 0 ? (
-          <>
-            {/* Above the list, not inside it: "your posts are about to stop
-                going out" is the one state worth interrupting someone for. */}
-            <div className="px-4 pt-4 empty:hidden sm:px-5">
-              <AccountAttentionBanner
-                accounts={accounts}
-                onReauthenticate={handleReauthenticateAccount}
-              />
-            </div>
-            <ConnectedAccountsList
+          {/* `id` is the scroll target for the page's Connect a network
+              button, and `tabIndex={-1}` lets that control land focus here.
+              `outline-none` because the ring flash it adds is the visible cue. */}
+          <div id="add-account" tabIndex={-1} className="scroll-mt-24 outline-none">
+            <AddNetworkPanel
               accounts={accounts}
-              onDisconnect={handleDisconnectAccount}
-              onRefresh={handleRefreshAccount}
-              onReauthenticate={handleReauthenticateAccount}
-              onUseDifferentAccount={handleUseDifferentAccount}
-              onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
-              limits={limits}
+              selected={selectedPlatform}
+              onSelect={setPickedPlatform}
+              limitReached={isLimitReached}
+              isComingSoon={(platform) => isConnectComingSoon(platform, user?.uid)}
+              platforms={offeredPlatforms}
+              onConnect={(platform) => {
+                // Plans: past the tier's limit, the upgrade first. Said before
+                // the platform's sign-in, not after it: a refusal once the
+                // user has authorised reads as a bait and switch.
+                if (atPlanLimit) {
+                  openPlans(planLimitReason);
+                  return;
+                }
+                // Past the allowance, the price first (`NextAccountDialog`),
+                // before the platform's sign-in. Inside it, straight on.
+                if (nextAccountPrice !== null) {
+                  setNextAccountPlatform(platform);
+                  return;
+                }
+                startConnect(platform);
+              }}
+              notice={
+                instagramCheckOpen && selectedPlatform === 'instagram' ? (
+                  <InstagramAccountCheck
+                    surface="connections"
+                    returned={instagramReturned}
+                    onContinue={() => {
+                      setInstagramCheckOpen(false);
+                      setInstagramReturned(false);
+                      void handleConnect('instagram');
+                    }}
+                    onCancel={() => {
+                      setInstagramCheckOpen(false);
+                      setInstagramReturned(false);
+                    }}
+                  />
+                ) : null
+              }
             />
-            {quota && (
-              <p className="border-t border-rule bg-band px-4 py-2.5 font-sans text-[12px] text-ink-soft sm:px-5">
-                {quota.kind === 'none'
-                  ? tLimits('noMonthlyLimit')
-                  : tLimits('monthlyUsed', { used: quota.used, limit: quota.limit })}{' '}
-                {tLimits('dailyHint')}{' '}
-                <Link href="/docs/limits" className="underline underline-offset-2 hover:text-ink">
-                  {tLimits('docsLink')}
-                </Link>
-              </p>
-            )}
-          </>
-        ) : (
-          <div className="py-14 text-center">
-            <Share2 className="w-7 h-7 text-[#B8B2AA] mx-auto mb-3" />
-            <h3 className="font-ibm-plex text-[18px] font-light text-ink mb-1.5">
-              {tEmpty('title')}
-            </h3>
-            <p className="font-sans text-[13px] text-ink-soft max-w-md mx-auto leading-[1.55]">
-              {tEmpty('description')}
-            </p>
           </div>
-        )}
+        </div>
       </div>
 
       <NextAccountDialog

@@ -8,7 +8,7 @@ import Image from 'next/image'
  * reasons. Nothing equivalent is coming back, so there is no version to wait for.
  *
  * They render the same `/public/*-logo.svg` files the rest of the product
- * already uses (see `platform-data.ts` and `social-icon-button.tsx`) — lucide
+ * already uses (see `platform-data.ts` and `platform-brand.ts`) — lucide
  * was only ever a second, less accurate source of brand marks in three
  * marketing surfaces. Consolidating on the real logos is the correct end state
  * regardless of the upgrade that forced it.

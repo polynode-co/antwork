@@ -4979,6 +4979,8 @@ export interface StandaloneSource {
   slug: string
   name: string
   logo: string
+  /** As `MCP_CLIENTS`' `invert`: a dark mark flipped on dark tiles. */
+  invert?: boolean
   kind: SourceKind
   /**
    * Platforms this source cannot post to, though Antwork can. Everything else
@@ -4998,6 +5000,10 @@ export const AUTOMATE_STANDALONE_SOURCES: readonly StandaloneSource[] = [
   // the MCP server, so they reach every platform the MCP clients do.
   { slug: 'telegram', name: 'Telegram', logo: '/telegram-logo.svg', kind: 'messaging' },
   { slug: 'whatsapp', name: 'WhatsApp', logo: '/whatsapp-logo.svg', kind: 'messaging' },
+  // OpenAI dots, ChatGPT's always-on agents, use the plugins installed in
+  // ChatGPT, so they reach Antwork through its official ChatGPT plugin and every
+  // platform the MCP clients do. ChatGPT's own mark: OpenAI publishes no dots logo.
+  { slug: 'openai-dots', name: 'OpenAI dots', logo: '/mcp-clients/chatgpt-logo.png', invert: true, kind: 'agent' },
 ]
 
 /**
@@ -5029,7 +5035,7 @@ export function automateSources(): AutomateSource[] {
     return { id, name: meta.name, kind: meta.sourceKind, href: `/automate/${automationSlug(id)}`, mark: getClientMark(id) }
   })
   const standalone = AUTOMATE_STANDALONE_SOURCES.map(
-    (s): AutomateSource => ({ id: s.slug, name: s.name, kind: s.kind, href: `/automate/${s.slug}`, mark: { src: s.logo, invert: false } })
+    (s): AutomateSource => ({ id: s.slug, name: s.name, kind: s.kind, href: `/automate/${s.slug}`, mark: { src: s.logo, invert: s.invert ?? false } })
   )
   return [...clients, ...standalone]
 }

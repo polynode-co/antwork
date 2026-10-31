@@ -11,7 +11,8 @@ import { PLANS } from '@/lib/billing/entitlements'
 // so its metadata lives here. It has been wrong twice: once hardcoding one
 // English title for both locales, so /es/pricing shipped an English <title>;
 // and again promising "upgrade to Pro for unlimited accounts" after pricing
-// moved to $5 per account.
+// moved to $5 per account (2026-08). Since 2026-10-30 prd users are on the
+// plans below (Free, Pro, Business, Scale, Agency), not per-account pricing.
 //
 // This is the copy Google renders, so it drifts silently — nothing on the page
 // looks wrong when the description is stale. Every number is read from `PLANS`

@@ -187,6 +187,9 @@ describe('single account — the contract that already existed', () => {
 
     expect(res.status).toBe(400)
     expect(json.error).toContain('@antwork')
+    // A machine code beside the prose, so the composer's client_flow_failed
+    // says which refusal it was (2026-10-31: none named).
+    expect(json.code).toBe('text_too_long')
     expect(committed).toHaveLength(0)
     expect(schedulePost).not.toHaveBeenCalled()
   })
@@ -404,6 +407,8 @@ describe('fan-out where every target is refused after validation', () => {
     expect(json.error).toBe(
       "You've used all 30 posts on the free plan for this cycle. Upgrade, or delete a scheduled post to free a slot.",
     )
+    // One shared reason is the code; mixed reasons would be no_targets_accepted.
+    expect(json.code).toBe('quota_exceeded')
   })
 })
 
@@ -455,6 +460,7 @@ describe('single-target failure shapes', () => {
 
     expect(res.status).toBe(400)
     expect(json.error).toBe('Posts cannot be scheduled more than 30 days in the future')
+    expect(json.code).toBe('scheduled_for_too_far')
     expect(committed).toHaveLength(0)
   })
 

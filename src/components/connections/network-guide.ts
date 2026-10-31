@@ -1,0 +1,63 @@
+import type { SocialPlatform } from '@/components/socials/platform-brand'
+import { FACEBOOK_CREATE_PAGE_URL } from '@/lib/socials/facebook-page-recovery'
+import { INSTAGRAM_PROFESSIONAL_GUIDE } from '@/components/socials/instagram-account-check'
+import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socials/connect-help-urls'
+
+/**
+ * What the Connections network detail says about each network before its
+ * connect: the requirement, how many "before you connect" steps it has
+ * (`socials.networkGuide.<platform>.step<n>Title` / `step<n>Body`), and the
+ * guide it links to, where one exists.
+ *
+ * The requirement is said BEFORE the click on purpose. Every one of these
+ * gates is enforced on the platform's side, so a user who misses it is refused
+ * there and never comes back to see a toast of ours. In practice that read as a
+ * silent nothing: `facebook/callback` was never hit across several
+ * attempts, and one user tried Instagram again and again within minutes.
+ *
+ * Sourced from what our own code demands, not from guesswork:
+ *   facebook  — every scope is `pages_*` and the callback reads `/me/accounts`,
+ *               erroring `no_facebook_pages`. Meta has not allowed API posting
+ *               to personal profiles for years.
+ *   instagram — Instagram Business Login (`instagram_business_*`), which Meta
+ *               only grants to a professional (Business or Creator) account.
+ *   threads   — `threads_basic` needs a Threads profile, created from Instagram.
+ *   youtube   — the callback errors `no_channel_found` when `channels.list`
+ *               comes back empty; the picker then lists the channels.
+ *   linkedin  — `rw_organization_admin` lists the pages the user administers
+ *               (`organizationAcls`), and the picker ticks profile and pages.
+ *   tiktok    — the scopes are `video.publish` / `video.upload` only.
+ *   pinterest — the publisher requires a numeric `board_id`, chosen in compose.
+ *   bluesky   — signs in with an app password; the form refuses the main one.
+ *   discord   — a channel webhook, which needs Manage Webhooks on the server.
+ *   mastodon  — asks for the server first (`/connect/mastodon/server`).
+ *   telegram  — a channel (not a group) with Antwork's bot as an admin with
+ *               Post messages; the connect form checks both.
+ *   google_business — a location the Google account owns or manages
+ *               (`no_locations_found` otherwise); the picker lists them, and
+ *               Google refuses a post to an unverified one.
+ *
+ * A network added to `PLATFORM_ORDER` needs an entry here (the Record type
+ * says so) and its `socials.networkGuide.<platform>` strings in en and es.
+ */
+export interface NetworkGuide {
+  steps: number
+  /** Where the guide link goes. Its label is `socials.networkGuide.<platform>.guide`. */
+  guideHref?: string
+}
+
+export const NETWORK_GUIDE: Record<SocialPlatform, NetworkGuide> = {
+  linkedin: { steps: 2 },
+  x: { steps: 2 },
+  instagram: { steps: 3, guideHref: INSTAGRAM_PROFESSIONAL_GUIDE },
+  threads: { steps: 2 },
+  facebook: { steps: 3, guideHref: FACEBOOK_CREATE_PAGE_URL },
+  tiktok: { steps: 2 },
+  youtube: { steps: 3 },
+  pinterest: { steps: 2 },
+  bluesky: { steps: 3, guideHref: BLUESKY_APP_PASSWORDS_URL },
+  discord: { steps: 3, guideHref: DISCORD_WEBHOOK_HELP_URL },
+  mastodon: { steps: 3 },
+  telegram: { steps: 3 },
+  google_business: { steps: 3 },
+}

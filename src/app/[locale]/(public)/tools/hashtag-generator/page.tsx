@@ -17,6 +17,7 @@ import {
   HASHTAG_PLATFORMS, HASHTAG_RULES, hashtagParams, type HashtagPlatform,
 } from '@/components/tools/hashtag-generator/hashtag-rules';
 import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations';
+import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 
 export const revalidate = 3600;
 
@@ -102,7 +103,7 @@ export default async function HashtagGeneratorPage({
     <ToolLayout
       cta={{
         title: t('cta.bottom.title'),
-        description: t('cta.bottom.description'),
+        description: t('cta.bottom.description', PLAN_COPY_VARS),
         action: <ToolFooterAction label={t('cta.bottom.ctaText')} />,
       }}
     >

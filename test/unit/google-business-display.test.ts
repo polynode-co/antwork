@@ -5,7 +5,6 @@
  */
 import type { SocialAccount } from '@/types/database'
 import { accountSubtitle, displayHandle } from '@/lib/platforms/display-handle'
-import { PLATFORM_BRAND } from '@/components/socials/platform-brand'
 
 const location = (extra: Partial<SocialAccount> = {}) =>
   ({
@@ -33,9 +32,5 @@ describe('a Business Profile location under its name', () => {
     expect(accountSubtitle(x)).toBe('@example_founder')
     expect(accountSubtitle({ ...x, accountHandle: '@example_f' })).toBe('@example_f')
     expect(accountSubtitle({ ...x, accountHandle: 'Iker' })).toBeNull()
-  })
-
-  it('has a short name for the narrow connect tile', () => {
-    expect(PLATFORM_BRAND.google_business.short).toBe('Google Business')
   })
 })

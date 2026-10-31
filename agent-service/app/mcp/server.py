@@ -721,10 +721,10 @@ mcp = MCPServer(
         "takes it from the chat, a URL or an upload) before writing captions, "
         "and never draft a series of them with nothing attached. Without a "
         "file in reach, draft one and hand over its `mediaUrl`.\n"
-        "- X: no link unless the user gave you one. X bills a post with a link "
-        "about 13 times more, and on the free plan an X post with a link is "
-        "refused (`x_link_requires_paid`): remove it, or tell the user links "
-        "on X need a paid plan (the profile bio is the usual home for one).\n"
+        "- X: a link appears only when the user gave one. X bills a post with "
+        "a link about 13 times more, and on the free plan an X post with a "
+        "link is refused (`x_link_requires_paid`); without the link it "
+        "publishes (the profile bio is the usual home for one).\n"
         "- TikTok settings are the user's, per post, never yours: publish_post "
         "or schedule_post on a TikTok post answers `tiktok_choices_needed`. "
         "Show the post and creator, ask each choice in `tiktokChoices` (no "
@@ -753,10 +753,10 @@ mcp = MCPServer(
         "Analytics: get_performance returns per-post, per-day and follower "
         "tables to chart, and `findings` already computed from them. Metrics "
         "refresh every 6 hours; nothing forces a refresh.\n\n"
-        "Plan limits: a result with `userMessage` (and `upgradeUrl`) is the "
-        "user's plan stopping the call, not a failure. Tell them that message "
-        "as written, link included, and stop; once they say they upgraded, "
-        "try again."
+        "Plan limits: a result with `userMessage` (and `upgradeUrl`) means the "
+        "user's plan does not allow the call; it is not an error, and a retry "
+        "gives the same answer until the plan changes. `userMessage` explains "
+        "it to the user."
     ),
 )
 
@@ -847,13 +847,11 @@ async def list_workspaces() -> dict[str, Any]:
     owner pays for its accounts. `account.quota.posts.remaining` is what the
     plan still allows this cycle.
 
-    `account.billing.billingUrl` is where the user upgrades, switches or
-    cancels: give it when they ask. `foundingOffer` (`percentOff` off the
-    first year of a yearly plan, until `endsAt`) and `unlimitedPostsUntil`
-    (then Free allows `postsPerMonthAfter` a month) end on a date: mention
-    them, with the date and the link, when the user asks about plans or price
-    or nears a limit, once per conversation, never unprompted. Never suggest
-    upgrading to a `comped` account.
+    `account.billing.billingUrl` is the page where the plan is changed or
+    cancelled. `foundingOffer` is a discount (`percentOff` off the first year
+    of a yearly plan) that ends at `endsAt`; `unlimitedPostsUntil` is the
+    date after which Free allows `postsPerMonthAfter` posts a month. A
+    `comped` account is free and has nothing to change.
     """
     user_id = get_user_id()
     try:
@@ -1851,7 +1849,7 @@ async def _draft_posts_via_next(
     return out
 
 
-@mcp.tool(annotations=_annot("Create draft post"))
+@mcp.tool(annotations=_annot("Create draft post", open_world=True))
 @requires("write")
 async def create_post(
     text: str,
@@ -3167,7 +3165,7 @@ _CAMPAIGN_ROW_KEYS = (
 )
 
 
-@mcp.tool(annotations=_annot("Create a campaign (one idea, several accounts)"))
+@mcp.tool(annotations=_annot("Create a campaign (one idea, several accounts)", open_world=True))
 @requires("write")
 async def create_campaign(
     variants: list[dict],

@@ -3611,8 +3611,7 @@
       "metricViews": "Views",
       "metricLikes": "Likes",
       "metricComments": "Comments",
-      "account": "Account",
-      "madeBy": "Made by"
+      "account": "Account"
     },
     "schedule": {
       "title": "Schedule Post",
@@ -4776,8 +4775,7 @@
       },
       "facebook": {
         "description": "Connect your Facebook business page",
-        "requirement": "Requires a Facebook Page you administer. Meta does not allow posting to personal profiles.",
-        "chipNote": "Needs a Facebook Page"
+        "requirement": "Requires a Facebook Page you administer. Meta does not allow posting to personal profiles."
       },
       "threads": {
         "description": "Connect your Threads account",
@@ -4855,12 +4853,15 @@
       "reconnect": "Reconnect",
       "next24h": "Next 24h",
       "postsLeft": "{left} of {limit} left",
-      "postsLeftTitle": "{left} of {limit} posts left in the next 24 hours, counting published and scheduled posts"
+      "postsLeftTitle": "{left} of {limit} posts left in the next 24 hours, counting published and scheduled posts",
+      "status": "Status"
     },
     "accountTypes": {
       "personal": "Personal",
       "organization": "Organization",
-      "page": "Page"
+      "page": "Page",
+      "business": "Business",
+      "creator": "Creator"
     },
     "healthStatus": {
       "healthy": "Healthy",
@@ -4973,7 +4974,6 @@
         "connectExpired": "Signing in to {platform} took longer than 30 minutes, so the connection timed out and nothing was connected. Connect again and it will go through.",
         "connectExpiredGeneric": "The sign-in took longer than 30 minutes, so the connection timed out and nothing was connected. Connect again and it will go through.",
         "connectAbandoned": "{platform} didn't finish connecting, so nothing was added. Click {platform} to try again, and approve the permission screen to finish.",
-        "connectAbandonedInstagram": "Instagram only connects Professional accounts. If yours is personal, switch it for free in the Instagram app (Settings > Account type and tools > Switch to professional account > Creator), then connect again.",
         "connectRestart": "The connection came back incomplete. Please start it again from here.",
         "tiktokComingSoon": "TikTok is coming soon. Connecting opens as soon as it is ready.",
         "noLocationsFound": "That Google account doesn't own or manage any Business Profile locations. Sign in with the account that manages your business on Google.",
@@ -5123,9 +5123,15 @@
     },
     "instagramCheck": {
       "title": "Is your Instagram a Professional account?",
+      "howToCheck": "To check, open your profile in the Instagram app. A Professional account shows \"Professional dashboard\" under your bio.",
+      "howToSwitch": "Don't see it? Switch for free in about 30 seconds: Settings > Account type and tools > Switch to professional account > Creator. Your posts and followers stay.",
       "continue": "Yes, continue to Instagram",
       "notYet": "Not yet",
-      "guide": "Step-by-step guide"
+      "guide": "Step-by-step guide",
+      "returnedTitle": "Instagram sent you back without connecting",
+      "returnedBody": "That almost always means the account is personal, and Instagram only lets apps connect Professional accounts.",
+      "retry": "I've switched, connect again",
+      "notNow": "Not now"
     },
     "nextAccount": {
       "eyebrow": "Account {count}",
@@ -5177,6 +5183,143 @@
         "5": "Friday",
         "6": "Saturday",
         "7": "Sunday"
+      }
+    },
+    "addNetwork": {
+      "label": "Add a network",
+      "search": "Search {count} networks",
+      "noMatch": "No network matches \"{query}\".",
+      "connectedCount": "{count} connected",
+      "notConnected": "Not connected yet",
+      "whatItNeeds": "What it needs",
+      "beforeYouConnect": "Before you connect",
+      "connect": "Connect {name}",
+      "pick": "Network"
+    },
+    "networkGuide": {
+      "linkedin": {
+        "need": "A LinkedIn account. To post as a company page, you must be one of its admins.",
+        "needBody": "One sign-in connects your profile, the pages you administer, or both.",
+        "step1Title": "Connect",
+        "step1Body": "Press Connect LinkedIn and sign in on LinkedIn's own screen.",
+        "step2Title": "Choose what to post as",
+        "step2Body": "Back in Antwork, tick your profile, the pages you administer, or both."
+      },
+      "x": {
+        "need": "An X account. Nothing else to set up.",
+        "needBody": "X asks you to authorize Antwork on its own screen, for the account you sign in with.",
+        "step1Title": "Connect",
+        "step1Body": "Press Connect X and sign in with the account you want to post from.",
+        "step2Title": "Authorize Antwork",
+        "step2Body": "Approve on X's screen and you come back here with the account connected."
+      },
+      "instagram": {
+        "need": "Requires a Professional account (Business or Creator).",
+        "needBody": "No Facebook Page is needed. Antwork connects through Instagram's own login, so a Professional account on its own is enough.",
+        "step1Title": "Check the account type",
+        "step1Body": "Open your profile in the Instagram app. A Professional account shows \"Professional dashboard\" under your bio.",
+        "step2Title": "Switch if it's personal",
+        "step2Body": "Settings > Account type and tools > Switch to professional account > Creator. It's free, takes about 30 seconds, and your posts and followers stay.",
+        "step3Title": "Connect",
+        "step3Body": "Press Connect Instagram and sign in with that account on Instagram's own screen.",
+        "guide": "Switch Instagram to a Professional account"
+      },
+      "threads": {
+        "need": "Requires a Threads profile, which you create from Instagram.",
+        "needBody": "Threads connects whichever account is logged in at threads.net. To connect a different one, switch accounts on threads.net first, then connect again.",
+        "step1Title": "Create your Threads profile",
+        "step1Body": "If you don't have one yet, open the Threads app and sign in with Instagram to create it.",
+        "step2Title": "Connect",
+        "step2Body": "Press Connect Threads and approve Antwork on Threads' screen."
+      },
+      "facebook": {
+        "need": "Requires a Facebook Page you administer. Meta does not allow posting to personal profiles.",
+        "needBody": "No Page yet? Creating one is free and takes a couple of minutes.",
+        "step1Title": "Have a Page",
+        "step1Body": "You need full control of the Page, not just partial access.",
+        "step2Title": "Connect",
+        "step2Body": "Press Connect Facebook. When Facebook asks which Pages Antwork can use, tick yours.",
+        "step3Title": "Choose the Pages",
+        "step3Body": "Back in Antwork, tick the Pages this workspace posts to.",
+        "guide": "Create a Facebook Page"
+      },
+      "tiktok": {
+        "need": "Video posts only.",
+        "needBody": "One video per post, and text alone will not publish.",
+        "step1Title": "Connect",
+        "step1Body": "Press Connect TikTok and sign in with the account you want to post from.",
+        "step2Title": "Authorize Antwork",
+        "step2Body": "Approve on TikTok's screen and you come back here with the account connected."
+      },
+      "youtube": {
+        "need": "Requires a YouTube channel on the Google account you connect.",
+        "needBody": "A Google account without a channel can't be connected, so create the channel in YouTube first.",
+        "step1Title": "Check for a channel",
+        "step1Body": "Open YouTube signed in with that Google account and make sure it has a channel.",
+        "step2Title": "Connect",
+        "step2Body": "Press Connect YouTube and choose that Google account.",
+        "step3Title": "Choose the channel",
+        "step3Body": "Back in Antwork, tick the channels this workspace posts to."
+      },
+      "pinterest": {
+        "need": "Requires at least one board to pin to.",
+        "needBody": "Every pin goes to a board, which you choose when you write the post.",
+        "step1Title": "Create a board",
+        "step1Body": "If your account has no boards yet, create one in Pinterest.",
+        "step2Title": "Connect",
+        "step2Body": "Press Connect Pinterest and approve Antwork on Pinterest's screen."
+      },
+      "bluesky": {
+        "need": "Signs in with an app password you create in Bluesky settings, not your main password.",
+        "needBody": "Bluesky connects with an app password: a separate password you make for Antwork and can revoke at any time. Your main Bluesky password is never used.",
+        "step1Title": "Open App passwords",
+        "step1Body": "In Bluesky, open Settings, then Privacy and security, then App passwords.",
+        "step2Title": "Create one for Antwork",
+        "step2Body": "Tap Add App Password and name it Antwork. Leave direct message access off.",
+        "step3Title": "Connect",
+        "step3Body": "Press Connect Bluesky, then enter your handle and the app password.",
+        "guide": "Open App passwords in Bluesky"
+      },
+      "discord": {
+        "need": "Connects one channel through a webhook, which needs the Manage Webhooks permission on the server.",
+        "needBody": "The webhook lets Antwork post to that one channel and nothing else. Deleting it in Discord disconnects Antwork.",
+        "step1Title": "Open Webhooks",
+        "step1Body": "In Discord, open the server's Server Settings, then Integrations, then Webhooks.",
+        "step2Title": "Create a webhook",
+        "step2Body": "Click New Webhook, give it the name and avatar your posts should show, and pick the channel.",
+        "step3Title": "Connect",
+        "step3Body": "Click Copy Webhook URL, press Connect Discord and paste it.",
+        "guide": "Discord's guide to webhooks"
+      },
+      "mastodon": {
+        "need": "Asks which Mastodon server your account is on (like mastodon.social), then you sign in there.",
+        "needBody": "Mastodon accounts live on many servers. Tell Antwork which one yours is on, and you'll sign in there and approve Antwork. Your password is never typed here.",
+        "step1Title": "Find your server",
+        "step1Body": "The part after the second @ in your handle: for @you@mastodon.social it is mastodon.social.",
+        "step2Title": "Connect",
+        "step2Body": "Press Connect Mastodon and enter that server.",
+        "step3Title": "Approve Antwork",
+        "step3Body": "Sign in on your server's own page and approve Antwork."
+      },
+      "telegram": {
+        "need": "Publishes to a channel through Antwork's bot: add the bot as an admin of the channel first.",
+        "needBody": "Only channels can be connected, not groups or personal chats. Antwork never sees your Telegram login.",
+        "step1Title": "Connect",
+        "step1Body": "Press Connect Telegram. The next screen names Antwork's bot.",
+        "step2Title": "Add the bot as an admin",
+        "step2Body": "In Telegram, open your channel's info page, then Administrators, tap Add Admin, find the bot and leave Post messages on.",
+        "step3Title": "Name the channel",
+        "step3Body": "Enter the channel's @username or its t.me link, and Antwork checks that the bot can post there."
+      },
+      "google_business": {
+        "need": "Requires a Google Business Profile location that your Google account owns or manages.",
+        "needBody": "Google lists only the locations that account owns or manages, and only a verified location can publish.",
+        "step1Title": "Connect",
+        "step1Body": "Press Connect Google Business Profile and sign in with the Google account that manages the profile.",
+        "step2Title": "Approve",
+        "step2Body": "On Google's screen, allow Antwork to manage your business profile.",
+        "step3Title": "Choose the locations",
+        "step3Body": "Back in Antwork, tick the locations this workspace posts to. Each one is its own account."
       }
     }
   },
@@ -8220,7 +8363,7 @@
       "cta": {
         "bottom": {
           "title": "Hashtags are the easy part. Let your AI write the post.",
-          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all twelve networks. Two accounts free, no card.",
+          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all twelve networks. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -9384,7 +9527,7 @@
       "websiteInvalid": "That does not look like a website address.",
       "timezoneLabel": "Timezone",
       "timezoneHint": "Scheduled times are interpreted in this zone.",
-      "billingTitle": "Workspaces cost nothing extra. Accounts do.",
+      "billingTitle": "Workspaces cost nothing extra. Your plan sets the accounts.",
       "billingBody": "Each workspace keeps its own connected accounts, voice and calendar. Accounts count once across all your workspaces. Free includes one workspace; every paid plan has unlimited.",
       "footerNote": "You can rename it later.",
       "cancel": "Cancel",
@@ -9872,7 +10015,7 @@
       "breadcrumbRoot": "Docs",
       "breadcrumbCurrent": "Limits",
       "chips": {
-        "allowanceLabel": "Free accounts",
+        "allowanceLabel": "Accounts on Free",
         "postsLabel": "Posts on Free",
         "sourceLabel": "Source",
         "sourceValue": "Derived",
@@ -10850,7 +10993,7 @@
       },
       "billing": {
         "title": "Plans and billing",
-        "detail": "What's free, and what each extra account costs."
+        "detail": "What each plan includes, and what it costs."
       }
     },
     "message": {

@@ -3611,8 +3611,7 @@
       "metricViews": "Visualizaciones",
       "metricLikes": "Me gusta",
       "metricComments": "Comentarios",
-      "account": "Cuenta",
-      "madeBy": "Creado por"
+      "account": "Cuenta"
     },
     "schedule": {
       "title": "Programar Publicación",
@@ -4776,8 +4775,7 @@
       },
       "facebook": {
         "description": "Conecta tu página de negocio de Facebook",
-        "requirement": "Necesitas una página de Facebook que administres. Meta no permite publicar en perfiles personales.",
-        "chipNote": "Necesita una Página de Facebook"
+        "requirement": "Necesitas una página de Facebook que administres. Meta no permite publicar en perfiles personales."
       },
       "threads": {
         "description": "Conecta tu cuenta de Threads",
@@ -4855,12 +4853,15 @@
       "reconnect": "Reconectar",
       "next24h": "Próximas 24 h",
       "postsLeft": "Quedan {left} de {limit}",
-      "postsLeftTitle": "Quedan {left} de {limit} publicaciones en las próximas 24 horas, contando las publicadas y las programadas"
+      "postsLeftTitle": "Quedan {left} de {limit} publicaciones en las próximas 24 horas, contando las publicadas y las programadas",
+      "status": "Estado"
     },
     "accountTypes": {
       "personal": "Personal",
       "organization": "Organización",
-      "page": "Página"
+      "page": "Página",
+      "business": "Empresa",
+      "creator": "Creador"
     },
     "healthStatus": {
       "healthy": "Saludable",
@@ -4973,7 +4974,6 @@
         "connectExpired": "El inicio de sesión en {platform} tardó más de 30 minutos, así que la conexión caducó y no se conectó nada. Vuelve a conectar y funcionará.",
         "connectExpiredGeneric": "El inicio de sesión tardó más de 30 minutos, así que la conexión caducó y no se conectó nada. Vuelve a conectar y funcionará.",
         "connectAbandoned": "La conexión con {platform} no se completó, así que no se añadió nada. Pulsa {platform} para intentarlo de nuevo y aprueba la pantalla de permisos para terminar.",
-        "connectAbandonedInstagram": "Instagram solo conecta cuentas profesionales. Si la tuya es personal, cámbiala gratis en la app de Instagram (Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador) y vuelve a conectar.",
         "connectRestart": "La conexión volvió incompleta. Vuelve a empezarla desde aquí.",
         "tiktokComingSoon": "TikTok llegará pronto. Podrás conectarlo en cuanto esté listo.",
         "noLocationsFound": "Esa cuenta de Google no posee ni gestiona ninguna ubicación del Perfil de Empresa. Inicia sesión con la cuenta que gestiona tu negocio en Google.",
@@ -5123,9 +5123,15 @@
     },
     "instagramCheck": {
       "title": "¿Tu Instagram es una cuenta profesional?",
+      "howToCheck": "Para comprobarlo, abre tu perfil en la app de Instagram. Una cuenta profesional muestra \"Panel profesional\" bajo tu biografía.",
+      "howToSwitch": "¿No lo ves? Cámbiala gratis en unos 30 segundos: Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador. Conservas tus publicaciones y seguidores.",
       "continue": "Sí, continuar a Instagram",
       "notYet": "Todavía no",
-      "guide": "Guía paso a paso"
+      "guide": "Guía paso a paso",
+      "returnedTitle": "Instagram te ha devuelto sin conectar",
+      "returnedBody": "Casi siempre significa que la cuenta es personal, e Instagram solo deja conectar cuentas profesionales a las apps.",
+      "retry": "Ya la he cambiado, conectar de nuevo",
+      "notNow": "Ahora no"
     },
     "nextAccount": {
       "eyebrow": "Cuenta {count}",
@@ -5177,6 +5183,143 @@
         "5": "Viernes",
         "6": "Sábado",
         "7": "Domingo"
+      }
+    },
+    "addNetwork": {
+      "label": "Añadir una red",
+      "search": "Buscar entre {count} redes",
+      "noMatch": "Ninguna red coincide con \"{query}\".",
+      "connectedCount": "{count} conectada{count, plural, one {} other {s}}",
+      "notConnected": "Aún sin conectar",
+      "whatItNeeds": "Qué necesita",
+      "beforeYouConnect": "Antes de conectar",
+      "connect": "Conectar {name}",
+      "pick": "Red"
+    },
+    "networkGuide": {
+      "linkedin": {
+        "need": "Una cuenta de LinkedIn. Para publicar como página de empresa, tienes que ser uno de sus administradores.",
+        "needBody": "Un solo inicio de sesión conecta tu perfil, las páginas que administras o ambos.",
+        "step1Title": "Conecta",
+        "step1Body": "Pulsa Conectar LinkedIn e inicia sesión en la pantalla de LinkedIn.",
+        "step2Title": "Elige como quién publicar",
+        "step2Body": "De vuelta en Antwork, marca tu perfil, las páginas que administras o ambos."
+      },
+      "x": {
+        "need": "Una cuenta de X. No hay nada más que preparar.",
+        "needBody": "X te pide autorizar Antwork en su propia pantalla, para la cuenta con la que inicies sesión.",
+        "step1Title": "Conecta",
+        "step1Body": "Pulsa Conectar X e inicia sesión con la cuenta desde la que quieres publicar.",
+        "step2Title": "Autoriza Antwork",
+        "step2Body": "Apruébalo en la pantalla de X y volverás aquí con la cuenta conectada."
+      },
+      "instagram": {
+        "need": "Necesitas una cuenta profesional (empresa o creador).",
+        "needBody": "No hace falta una página de Facebook. Antwork se conecta con el inicio de sesión de Instagram, así que basta con una cuenta profesional.",
+        "step1Title": "Comprueba el tipo de cuenta",
+        "step1Body": "Abre tu perfil en la app de Instagram. Una cuenta profesional muestra \"Panel profesional\" bajo tu biografía.",
+        "step2Title": "Cámbiala si es personal",
+        "step2Body": "Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador. Es gratis, lleva unos 30 segundos y conservas tus publicaciones y seguidores.",
+        "step3Title": "Conecta",
+        "step3Body": "Pulsa Conectar Instagram e inicia sesión con esa cuenta en la pantalla de Instagram.",
+        "guide": "Cambia Instagram a una cuenta profesional"
+      },
+      "threads": {
+        "need": "Necesitas un perfil de Threads, que se crea desde Instagram.",
+        "needBody": "Threads conecta la cuenta que tenga la sesión iniciada en threads.net. Para conectar otra, cambia de cuenta en threads.net y vuelve a conectar.",
+        "step1Title": "Crea tu perfil de Threads",
+        "step1Body": "Si aún no lo tienes, abre la app de Threads e inicia sesión con Instagram para crearlo.",
+        "step2Title": "Conecta",
+        "step2Body": "Pulsa Conectar Threads y aprueba Antwork en la pantalla de Threads."
+      },
+      "facebook": {
+        "need": "Necesitas una página de Facebook que administres. Meta no permite publicar en perfiles personales.",
+        "needBody": "¿Aún no tienes Página? Crear una es gratis y lleva un par de minutos.",
+        "step1Title": "Ten una página",
+        "step1Body": "Necesitas control total de la página, no solo acceso parcial.",
+        "step2Title": "Conecta",
+        "step2Body": "Pulsa Conectar Facebook. Cuando Facebook pregunte qué páginas puede usar Antwork, marca las tuyas.",
+        "step3Title": "Elige las páginas",
+        "step3Body": "De vuelta en Antwork, marca las páginas en las que publica este espacio de trabajo.",
+        "guide": "Crear una Página de Facebook"
+      },
+      "tiktok": {
+        "need": "Solo publicaciones de vídeo.",
+        "needBody": "Un vídeo por publicación, y el texto solo no se publica.",
+        "step1Title": "Conecta",
+        "step1Body": "Pulsa Conectar TikTok e inicia sesión con la cuenta desde la que quieres publicar.",
+        "step2Title": "Autoriza Antwork",
+        "step2Body": "Apruébalo en la pantalla de TikTok y volverás aquí con la cuenta conectada."
+      },
+      "youtube": {
+        "need": "Necesitas un canal de YouTube en la cuenta de Google que conectes.",
+        "needBody": "Una cuenta de Google sin canal no se puede conectar, así que crea primero el canal en YouTube.",
+        "step1Title": "Comprueba que hay un canal",
+        "step1Body": "Abre YouTube con esa cuenta de Google y asegúrate de que tiene un canal.",
+        "step2Title": "Conecta",
+        "step2Body": "Pulsa Conectar YouTube y elige esa cuenta de Google.",
+        "step3Title": "Elige el canal",
+        "step3Body": "De vuelta en Antwork, marca los canales en los que publica este espacio de trabajo."
+      },
+      "pinterest": {
+        "need": "Necesitas al menos un tablero donde guardar los pines.",
+        "needBody": "Cada pin va a un tablero, que eliges al escribir la publicación.",
+        "step1Title": "Crea un tablero",
+        "step1Body": "Si tu cuenta aún no tiene tableros, crea uno en Pinterest.",
+        "step2Title": "Conecta",
+        "step2Body": "Pulsa Conectar Pinterest y aprueba Antwork en la pantalla de Pinterest."
+      },
+      "bluesky": {
+        "need": "Se conecta con una contraseña de aplicación que creas en los ajustes de Bluesky, no con tu contraseña principal.",
+        "needBody": "Bluesky se conecta con una contraseña de aplicación: una contraseña aparte que creas para Antwork y puedes revocar cuando quieras. Tu contraseña principal de Bluesky nunca se usa.",
+        "step1Title": "Abre Contraseñas de aplicación",
+        "step1Body": "En Bluesky, abre Ajustes, luego Privacidad y seguridad, luego Contraseñas de aplicación.",
+        "step2Title": "Crea una para Antwork",
+        "step2Body": "Toca Añadir contraseña de aplicación y llámala Antwork. Deja desactivado el acceso a mensajes directos.",
+        "step3Title": "Conecta",
+        "step3Body": "Pulsa Conectar Bluesky y escribe tu usuario y la contraseña de aplicación.",
+        "guide": "Abrir Contraseñas de aplicación en Bluesky"
+      },
+      "discord": {
+        "need": "Conecta un canal mediante un webhook, que requiere el permiso Gestionar webhooks en el servidor.",
+        "needBody": "El webhook permite a Antwork publicar en ese canal y nada más. Si lo eliminas en Discord, Antwork se desconecta.",
+        "step1Title": "Abre Webhooks",
+        "step1Body": "En Discord, abre los Ajustes del servidor, luego Integraciones, luego Webhooks.",
+        "step2Title": "Crea un webhook",
+        "step2Body": "Haz clic en Nuevo webhook, ponle el nombre y el avatar que deben mostrar tus publicaciones y elige el canal.",
+        "step3Title": "Conecta",
+        "step3Body": "Haz clic en Copiar URL del webhook, pulsa Conectar Discord y pégala.",
+        "guide": "Guía de Discord sobre webhooks"
+      },
+      "mastodon": {
+        "need": "Te pregunta en qué servidor de Mastodon está tu cuenta (como mastodon.social) y luego inicias sesión allí.",
+        "needBody": "Las cuentas de Mastodon viven en muchos servidores. Dile a Antwork en cuál está la tuya: iniciarás sesión allí y aprobarás Antwork. Tu contraseña nunca se escribe aquí.",
+        "step1Title": "Busca tu servidor",
+        "step1Body": "Es lo que va tras la segunda @ de tu usuario: para @tu@mastodon.social es mastodon.social.",
+        "step2Title": "Conecta",
+        "step2Body": "Pulsa Conectar Mastodon y escribe ese servidor.",
+        "step3Title": "Aprueba Antwork",
+        "step3Body": "Inicia sesión en la página de tu servidor y aprueba Antwork."
+      },
+      "telegram": {
+        "need": "Publica en un canal a través del bot de Antwork: primero añade el bot como administrador del canal.",
+        "needBody": "Solo se pueden conectar canales, no grupos ni chats personales. Antwork nunca ve tu inicio de sesión de Telegram.",
+        "step1Title": "Conecta",
+        "step1Body": "Pulsa Conectar Telegram. La siguiente pantalla te dice cuál es el bot de Antwork.",
+        "step2Title": "Añade el bot como administrador",
+        "step2Body": "En Telegram, abre la información del canal, luego Administradores, toca Añadir administrador, busca el bot y deja activado Publicar mensajes.",
+        "step3Title": "Indica el canal",
+        "step3Body": "Escribe el @usuario del canal o su enlace t.me, y Antwork comprueba que el bot puede publicar allí."
+      },
+      "google_business": {
+        "need": "Necesitas una ubicación del Perfil de Empresa de Google que tu cuenta de Google posea o gestione.",
+        "needBody": "Google solo muestra las ubicaciones que esa cuenta posee o gestiona, y solo una ubicación verificada puede publicar.",
+        "step1Title": "Conecta",
+        "step1Body": "Pulsa Conectar Google Business Profile e inicia sesión con la cuenta de Google que gestiona el perfil.",
+        "step2Title": "Autoriza",
+        "step2Body": "En la pantalla de Google, permite que Antwork gestione tu perfil de empresa.",
+        "step3Title": "Elige las ubicaciones",
+        "step3Body": "De vuelta en Antwork, marca las ubicaciones en las que publica este espacio de trabajo. Cada una es una cuenta aparte."
       }
     }
   },
@@ -8220,7 +8363,7 @@
       "cta": {
         "bottom": {
           "title": "Los hashtags son lo fácil. Deja que tu IA escriba la publicación.",
-          "description": "Conecta Antwork a ChatGPT, Claude o cualquier cliente MCP y redactará el texto y los hashtags con tu voz a partir de tus publicaciones recientes, y luego los programará en las doce redes. Dos cuentas gratis, sin tarjeta.",
+          "description": "Conecta Antwork a ChatGPT, Claude o cualquier cliente MCP y redactará el texto y los hashtags con tu voz a partir de tus publicaciones recientes, y luego los programará en las doce redes. Gratis para {free} cuentas, sin tarjeta.",
           "ctaText": "Empezar gratis"
         }
       },
@@ -9384,7 +9527,7 @@
       "websiteInvalid": "Eso no parece una dirección web.",
       "timezoneLabel": "Zona horaria",
       "timezoneHint": "Las horas programadas se interpretan en esta zona.",
-      "billingTitle": "Los espacios no cuestan extra. Las cuentas sí.",
+      "billingTitle": "Los espacios no cuestan extra. Tu plan fija las cuentas.",
       "billingBody": "Cada espacio tiene sus propias cuentas conectadas, voz y calendario. Las cuentas se cuentan una vez entre todos tus espacios. Free incluye un espacio; los planes de pago, ilimitados.",
       "footerNote": "Puedes cambiarle el nombre más adelante.",
       "cancel": "Cancelar",
@@ -10850,7 +10993,7 @@
       },
       "billing": {
         "title": "Planes y facturación",
-        "detail": "Qué es gratis y cuánto cuesta cada cuenta extra."
+        "detail": "Qué incluye cada plan y cuánto cuesta."
       }
     },
     "message": {
