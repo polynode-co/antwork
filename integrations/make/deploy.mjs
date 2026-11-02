@@ -85,15 +85,18 @@ async function main() {
   writeFileSync(ORIGIN_FILE, `${JSON.stringify({ zone: ZONE, appName, connectionName: connName }, null, 2)}\n`);
   for (const [kind, section] of [['communication', 'api'], ['params', 'parameters'], ['common', 'common']]) {
     if (conn.codeFiles[kind]) {
-      await call('PUT', `/sdk/apps/connections/${encodeURIComponent(connName)}/${section}`, read(conn.codeFiles[kind]), 'application/jsonc');
+      // `common` only accepts plain JSON; the code sections take JSONC.
+      const contentType = section === 'common' ? 'application/json' : 'application/jsonc';
+      await call('PUT', `/sdk/apps/connections/${encodeURIComponent(connName)}/${section}`, read(conn.codeFiles[kind]), contentType);
     }
   }
   // The manifest names the connection by its local key; Make knows it by the assigned name.
   const connectionFor = (local) => (local === connKey ? connName : local);
 
-  // Base, groups
-  await call('POST', `/sdk/apps/${v}/base`, read(manifest.generalCodeFiles.base), 'application/jsonc');
-  await call('PUT', `/sdk/apps/${v}/groups`, read(manifest.generalCodeFiles.groups), 'application/jsonc');
+  // Base
+  // The docs list POST /base, but the live API answers 404 to it; base is set like any other
+  // app section (base, groups, install, installSpec) with PUT.
+  await call('PUT', `/sdk/apps/${v}/base`, read(manifest.generalCodeFiles.base), 'application/jsonc');
 
   // RPCs
   const { appRpcs = [] } = await call('GET', `/sdk/apps/${v}/rpcs`);
@@ -130,6 +133,9 @@ async function main() {
       if (body !== null) await call('PUT', `/sdk/apps/${v}/modules/${name}/${section}`, body, 'application/jsonc');
     }
   }
+
+  // Groups name modules, so they go after the modules exist.
+  await call('PUT', `/sdk/apps/${v}/groups`, read(manifest.generalCodeFiles.groups), 'application/jsonc');
 
   // Icon. README.md is for us, not Make's user-facing app docs, so it is not uploaded.
   const icon = join(DIR, '../../public/icon-512.png');
