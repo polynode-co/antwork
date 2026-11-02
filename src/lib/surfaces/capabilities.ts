@@ -58,6 +58,7 @@ export type CapabilityGroup =
   | 'workspaces'
   | 'platforms'
   | 'limits'
+  | 'support'
 
 export interface Capability {
   id: string
@@ -269,6 +270,21 @@ export const CAPABILITIES: readonly Capability[] = [
     web: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
     mcp: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
     api: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
+  },
+
+  {
+    id: 'issue_report',
+    group: 'support',
+    label: 'Report a defect to the Antwork team',
+    web: absent(
+      'A person in the web app sees the problem and writes through the contact page; the tool exists for an AI noticing a result that contradicts the call.',
+      'MCP report_issue, approved by Iker 2026-11-02 (src/lib/issue-reports.ts)',
+    ),
+    mcp: okNote('Emails Iker through the Admin notices workflow with the session call trail; throttled per fingerprint and per user.', 'report_issue'),
+    api: absent(
+      'An API caller reads the error code in the response; there is no AI in the loop to notice a contradiction.',
+      'MCP report_issue, approved by Iker 2026-11-02 (src/lib/issue-reports.ts)',
+    ),
   },
 
   // ── Media ───────────────────────────────────────────────────────────────

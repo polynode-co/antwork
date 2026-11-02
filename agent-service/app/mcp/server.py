@@ -27,7 +27,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import Icon, ToolAnnotations
 from pydantic import BaseModel, BeforeValidator, WithJsonSchema
 
-from app.analytics import errors, mcp_sdk
+from app.analytics import errors, mcp_results, mcp_sdk
 from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL
 from app.firestore.posts import (
@@ -48,6 +48,7 @@ from app.firestore.workspace import (
 from app.mcp import (
     nextjs_client,
     platform_rules,
+    recent_calls,
     text_repair,
 )
 from app.mcp import platform_options as platform_settings
@@ -747,8 +748,7 @@ mcp = MCPServer(
         "`settingsUrl` (platform settings open); a new draft also carries "
         "`publishUrl` and `scheduleUrl` (the composer with that choice made, "
         "waiting for the user's click). The copy shown in chat plus "
-        "the link that fits the next step is the whole answer; a signed-out "
-        "user signs in and lands on the same page.\n\n"
+        "the link that fits the next step is the whole answer.\n\n"
         "Media: add_media stores one file and attaches it to every post in "
         "`attach_to_post_ids`; its parameters say which source fits where the "
         "file is. attach_media sets a post's exact media list. Without any "
@@ -764,7 +764,9 @@ mcp = MCPServer(
         "Plan limits: a result with `userMessage` (and `upgradeUrl`) means the "
         "user's plan does not allow the call; it is not an error, and a retry "
         "gives the same answer until the plan changes. `userMessage` explains "
-        "it to the user."
+        "it to the user.\n\n"
+        "Problems: report_issue tells the Antwork team when Antwork seems "
+        "broken."
     ),
 )
 
@@ -4650,6 +4652,67 @@ async def update_workspace_tool(
 # ---------------------------------------------------------------------------
 
 
+@mcp.tool(annotations=_annot("Report a problem to the Antwork team"))
+@requires("read")
+async def report_issue(
+    what_happened: str,
+    expected: str | None = None,
+    tool_name: str | None = None,
+    post_id: str | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Report what looks like an Antwork defect to the Antwork team, who read every report.
+
+    For a result that contradicts what the call said it did, a user saying
+    something did not happen, or a failure with no reason given. Not for a
+    refusal that explains itself (limits, `media_required`, plan, reconnect).
+    The calls made before it are attached by Antwork; describe what you saw.
+
+    Args:
+        what_happened: What went wrong, in plain words, with any error text seen.
+        expected: What should have happened instead.
+        tool_name: The Antwork tool that misbehaved, if one did.
+        post_id: The post involved, if any.
+        workspace_id: Workspace ID or name, if one was involved.
+    """
+    user_id = get_user_id()
+    wid = None
+    if workspace_id or post_id:
+        try:
+            wid = await resolve_workspace_id(workspace_id)
+        except Exception:
+            # error-reporting: log-only — the workspace is context in the report, not a requirement.
+            wid = None
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.report_issue,
+            user_id,
+            what_happened=what_happened,
+            expected=expected,
+            tool_name=tool_name,
+            post_id=post_id,
+            workspace_id=wid,
+            client_name=get_client_name(),
+            client_surface=client_surface(get_client_name()),
+            trail=recent_calls.trail_for(user_id),
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — `invalid_arguments`: no description; the payload says so.
+        return refusal.payload
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP report_issue] route failed: %s", e)
+        return {"error": "The report could not be sent. The user can write to iker.gonzalez@antwork.io."}
+    except Exception:
+        logger.exception("[MCP report_issue] failed")
+        return {"error": "The report could not be sent. The user can write to iker.gonzalez@antwork.io."}
+    return {
+        "reported": True,
+        "reference": answer.get("reference"),
+        "message": "Reported to the Antwork team, who read every report. Let the user know.",
+    }
+
+
 def _instrument_registered_tools(server) -> int:
     """Wrap every registered tool so an escaping exception is reported.
 
@@ -4694,6 +4757,7 @@ def _reporting_wrapper(registered_tool_name: str, fn):
             result = await fn(*args, **kwargs)
         except Exception as exc:
             mcp_sdk.record_tool_raised(registered_tool_name)
+            _note_call(registered_tool_name, kwargs, raised=exc)
             # Grouped per (tool, exception type). Not per user, not per message
             # — one broken tool is one issue however many people hit it.
             errors.report_error(
@@ -4710,9 +4774,41 @@ def _reporting_wrapper(registered_tool_name: str, fn):
         # A stored post written before the repair can still carry one.
         result = text_repair.repair(result)
         mcp_sdk.record_tool_result(result)
+        _note_call(registered_tool_name, kwargs, result=result)
         return result
 
     return wrapped
+
+
+def _note_call(registered_tool_name: str, kwargs: dict, *, result: Any = None,
+               raised: BaseException | None = None) -> None:
+    """Add one call to the user's trail for `report_issue` (`recent_calls.py`).
+
+    Never raises: a trail is context for a later report, never a reason for
+    the call itself to fail.
+    """
+    if registered_tool_name == "report_issue":
+        return
+    try:
+        user_id = get_user_id()
+        if raised is not None:
+            recent_calls.record(user_id, registered_tool_name, kwargs, ok=False,
+                                code="is_error", message=type(raised).__name__)
+            return
+        outcome = (
+            mcp_results._reported_error({"structuredContent": result})
+            if isinstance(result, dict) else None
+        )
+        recent_calls.record(
+            user_id, registered_tool_name, kwargs,
+            ok=outcome is None,
+            code=outcome.code if outcome else None,
+            message=outcome.message if outcome else None,
+        )
+    except Exception:
+        # error-reporting: log-only — no authenticated user (a test harness) or a
+        # bad argument to summarize; the call itself is unaffected.
+        logger.debug("[MCP] call trail not recorded for %s", registered_tool_name)
 
 
 _INSTRUMENTED_TOOL_COUNT = _instrument_registered_tools(mcp)

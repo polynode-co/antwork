@@ -509,6 +509,39 @@ def reply_comment(
     return _call(url, payload, timeout=40)
 
 
+def report_issue(
+    user_id: str,
+    *,
+    what_happened: str,
+    expected: str | None,
+    tool_name: str | None,
+    post_id: str | None,
+    workspace_id: str | None,
+    client_name: str | None,
+    client_surface: str | None,
+    trail: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """MCP `report_issue`: record an AI client's defect report and email Iker.
+
+    `reportIssue` in `src/lib/issue-reports.ts`: `{ok, reference, emailed,
+    groupKey}`. A report with no description raises `InternalRefusal`
+    (`invalid_arguments`).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/user/{user_id}/issue-report"
+    payload: dict[str, Any] = {"whatHappened": what_happened, "trail": trail}
+    for key, value in (
+        ("expected", expected),
+        ("toolName", tool_name),
+        ("postId", post_id),
+        ("workspaceId", workspace_id),
+        ("clientName", client_name),
+        ("clientSurface", client_surface),
+    ):
+        if value:
+            payload[key] = value
+    return _call(url, payload, timeout=20)
+
+
 def list_workspaces(user_id: str) -> dict[str, Any]:
     """MCP `list_workspaces`' reads, by Next.js, in one call.
 

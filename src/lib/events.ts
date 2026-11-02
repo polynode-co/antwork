@@ -130,6 +130,11 @@ export const EVENTS = {
   // testimonial). The PostHog workflow "Admin notices" emails it; see
   // `src/lib/admin-notice.ts`. Captured person-less, on one fixed id.
   ADMIN_NOTICE: 'admin_notice',
+  // An AI client reported what looks like an Antwork defect through MCP
+  // `report_issue` (`src/lib/issue-reports.ts`). `group_key` is
+  // `<tool>:<error code>`; `emailed` false means a throttle held the admin
+  // notice, so count reports here, not in the inbox.
+  MCP_ISSUE_REPORTED: 'mcp_issue_reported',
   // The intent half of the pair below, emitted by the connect route just before
   // it hands the user to the provider's consent screen.
   //

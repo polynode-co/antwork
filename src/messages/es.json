@@ -922,6 +922,11 @@
               "name": "update_workspace",
               "kind": "destructive",
               "desc": "Cambia el nombre, la web o el logo del workspace, su zona horaria y horas preferidas, o el etiquetado de enlaces salientes. Solo cambian los campos que se pasan; el resultado devuelve el workspace tal como quedó guardado."
+            },
+            {
+              "name": "report_issue",
+              "kind": "write",
+              "desc": "Envía al equipo de Antwork un aviso cuando Antwork parece fallar: un resultado que contradice la llamada, o algo que el usuario dice que no pasó. Antwork adjunta las últimas llamadas de la sesión; el equipo recibe un email."
             }
           ],
           "tab": "Identidad"
