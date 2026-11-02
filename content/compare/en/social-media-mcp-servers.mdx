@@ -3,7 +3,7 @@ title: "Best Social Media MCP Servers in 2026: 9 Compared for Claude and ChatGPT
 seoTitle: "Best Social Media MCP Servers in 2026 (9 Compared)"
 description: "Buffer, Metricool, Postiz, Ayrshare, Zernio, AdaptlyPost, Hootsuite, FeedHive and Antwork all run a social media MCP server. We checked each against its own docs: how it signs in, where it posts, what it costs."
 date: "2026-10-10"
-updated: "2026-10-31"
+updated: "2026-11-02"
 author: "Iker G."
 tags: ["Social media MCP", "MCP", "Claude", "ChatGPT", "Buffer MCP", "Metricool MCP"]
 shortTitle: "Social media MCP servers"
@@ -66,7 +66,7 @@ This page compares the nine hosted servers that come up when people ask an AI as
 - **You want to self-host, or want open source.** Postiz. It is AGPL-3.0 on GitHub, the MCP server ships inside the backend, and its pricing page lists 30 channels, far more than anyone else here.
 - **You are a developer building a product on top.** Ayrshare. Its MCP mirrors its REST API, including comments, direct messages and per-client profiles, but it needs an API key and paid API plans start at $149 a month.
 - **You need the most networks, or ads.** Zernio lists 15 social networks for its MCP, including Reddit, WhatsApp, Telegram, Snapchat and Discord, plus tools to boost posts and run ads.
-- **You want approvals and automations around your agent.** FeedHive. Its MCP exposes the automation triggers you have configured as tools next to drafting and scheduling, and FeedHive has an approval workflow for teams. There is no free plan; Creator starts at €15 a month billed yearly.
+- **You want approvals and automations around your agent.** FeedHive. Its MCP exposes the automation triggers you have configured as tools next to drafting and scheduling, and every post the agent drafts can go through FeedHive's approval step before it publishes. There is no free plan; Creator starts at €15 a month billed yearly.
 - **Your team already runs on Hootsuite or Buffer.** Use their server. Hootsuite splits it by product (publishing, inbox, listening, advocacy); Buffer's connects to the queue you already have.
 - **You want drafts that sound like you, with nothing to install.** Antwork. Before drafting, your AI reads that account's recent posts and their engagement, so drafts start from how you already write, and nothing goes out until you say so.
 
@@ -140,7 +140,7 @@ Four servers, one per product: Perch for publishing, analytics and the planner, 
 
 <Vendor name="FeedHive" docs="https://docs.feedhive.com/mcp">
 
-A hosted server at `https://mcp.feedhive.com`. Its docs recommend signing in with OAuth, "No API key needed", and keep an API key for clients that cannot sign in. In Claude it is an official connector you find under Customize → Connectors, and in ChatGPT an official plugin in the directory. The tools mirror FeedHive's public REST API: find accounts and posts, create drafts, manage the content plan and read analytics, and the automation triggers you have configured appear as tools too. Creating a draft does not publish it. Around the agent, FeedHive has an approval workflow for teams and post conditions. There is no free plan: Creator is €15 a month billed yearly for 4 accounts, 30 scheduled posts and 14 days of future scheduling, after a 7-day trial.
+A hosted server at `https://mcp.feedhive.com`. Its docs recommend signing in with OAuth, "No API key needed", and keep an API key for clients that cannot sign in. In Claude it is an [official connector](https://www.feedhive.com/features/claude) you find under Customize → Connectors, and in ChatGPT an official plugin in the directory. FeedHive's [MCP server page](https://www.feedhive.com/features/mcp-server) covers the rest. The tools mirror FeedHive's public REST API: find accounts and posts, create drafts, manage the content plan and read analytics, and the automation triggers you have configured appear as tools too. Creating a draft does not publish it. Around the agent, every post it drafts can go through the same review and approval step as your team's before it publishes, and FeedHive adds post conditions. There is no free plan: Creator is €15 a month billed yearly for 4 accounts, 30 scheduled posts and 14 days of future scheduling, after a 7-day trial.
 
 </Vendor>
 
