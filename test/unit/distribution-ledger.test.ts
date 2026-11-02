@@ -6,6 +6,7 @@ import {
   LISTING_SITE_ORIGIN,
   listingProfiles,
   listingUrl,
+  listingsDue,
 } from '@/lib/distribution/listings'
 import { organizationStructuredData, siteConfig } from '@/lib/seo'
 
@@ -48,6 +49,31 @@ describe('distribution ledger', () => {
       expect(entry.profileUrl).toBeNull()
       expect(entry.submittedAt).toBeNull()
     }
+  })
+
+  it('gives every open row an owner and a date or a place in the backlog', () => {
+    // The ledger is also the follow-up tracker: a pending row with no date, or
+    // a backlog row with no rank, is one nobody will come back to.
+    for (const entry of LISTINGS.filter((l) => l.status === 'pending')) {
+      expect(`${entry.id}: ${entry.nextStep ?? 'MISSING nextStep'}`).toMatch(/^[a-z0-9-]+: (Iker|Claude): /)
+      expect(`${entry.id}: ${entry.followUpAt ?? 'MISSING followUpAt'}`).toMatch(/^[a-z0-9-]+: \d{4}-\d{2}-\d{2}$/)
+    }
+    const ranked = LISTINGS.filter((l) => l.status === 'not-submitted')
+    for (const entry of ranked) {
+      expect(`${entry.id}: ${entry.nextStep ?? 'MISSING nextStep'}`).toMatch(/^[a-z0-9-]+: (Iker|Claude): /)
+      expect(`${entry.id}: ${typeof entry.priority}`).toBe(`${entry.id}: number`)
+    }
+    const priorities = ranked.map((l) => l.priority)
+    expect(new Set(priorities).size).toBe(priorities.length)
+  })
+
+  it('lists overdue follow-ups oldest first and the top of the backlog', () => {
+    const { due, next } = listingsDue('2099-01-01', 2)
+    const dates = due.map((l) => l.followUpAt ?? '')
+    expect(dates).toEqual([...dates].sort())
+    expect(due.length).toBe(LISTINGS.filter((l) => l.followUpAt).length)
+    expect(next.map((l) => l.priority)).toEqual([1, 2])
+    expect(listingsDue('2000-01-01').due).toEqual([])
   })
 
   it('explains itself on every entry', () => {

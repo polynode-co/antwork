@@ -46,6 +46,19 @@ export type Listing = {
   /** Does the URL we got in there carry UTM? */
   tagged: boolean
   notes: string
+  /**
+   * The next concrete action and who owns it, as "Iker: ..." or "Claude: ...".
+   * Required on every pending or not-submitted row (the test enforces it), so
+   * nothing sits in a queue without someone knowing what unblocks it.
+   */
+  nextStep?: string
+  /**
+   * ISO date to check again, set from the platform's own stated turnaround.
+   * `npm run listings:due` lists every row whose date has passed.
+   */
+  followUpAt?: string
+  /** Backlog order for not-submitted rows; 1 is next. */
+  priority?: number
 }
 
 /**
@@ -118,10 +131,24 @@ export const LISTINGS: readonly Listing[] = [
     status: 'live',
   },
   {
+    id: 'awesome-remote-mcp-punkpeye',
+    name: 'punkpeye/awesome-remote-mcp-servers',
+    landingPath: '/',
+    profileUrl: null,
+    status: 'live',
+  },
+  {
     id: 'cursor-directory',
     name: 'Cursor Directory',
     landingPath: '/',
     profileUrl: 'https://cursor.directory/plugins/antwork',
+    status: 'live',
+  },
+  {
+    id: 'postman',
+    name: 'Postman API Network',
+    landingPath: '/',
+    profileUrl: 'https://www.postman.com/iker-5392817/antwork',
     status: 'live',
   },
 ]
@@ -152,3 +179,17 @@ export function listingProfiles(): string[] {
 }
 
 export { SITE_ORIGIN as LISTING_SITE_ORIGIN }
+
+/**
+ * Rows to look at on `today` (ISO date): pending rows whose follow-up date has
+ * passed, then the top of the not-submitted backlog. Backs `npm run listings:due`.
+ */
+export function listingsDue(today: string, backlogSize = 3): { due: Listing[]; next: Listing[] } {
+  const due = LISTINGS.filter((l) => l.followUpAt !== undefined && l.followUpAt <= today).sort((a, b) =>
+    (a.followUpAt ?? '').localeCompare(b.followUpAt ?? '')
+  )
+  const next = LISTINGS.filter((l) => l.status === 'not-submitted' && l.priority !== undefined)
+    .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0))
+    .slice(0, backlogSize)
+  return { due, next }
+}
