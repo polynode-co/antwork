@@ -969,6 +969,16 @@ export const schemas: { [name: string]: JsonSchema } = {
         items: { type: 'object' },
         description: 'Per account: posts in the last 24 hours, scheduled in the next 24, the usual count on posting days, and the daily cap.',
       },
+      growth: {
+        type: 'object',
+        description:
+          'Which posts brought followers: `measuredPosts`, `follows` (summed), up to three `topPosts` with `follows` and `profileVisits`, `sharedTraits` they have and the rest lack, and `notMeasuredOn` (platforms that report no per-post follows).',
+      },
+      digest: {
+        type: 'object',
+        description:
+          'The window as a report: `published` (total, per platform), `engagement` against the previous window, `topPost`, net `followers`, `failed`, `scheduledNext7Days`, and `lines`, the same in sentences.',
+      },
     },
   },
   ConnectUrls: {
