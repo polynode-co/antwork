@@ -6,6 +6,7 @@ import type { IngestFailure, IngestFailureCode } from '@/lib/media/ingest-url';
  * The codes are the agent's (`UrlUploadFailure`, the `code` MCP
  * `add_media(url=…)` returns), so a caller on either surface branches on the
  * same names. All but two are about the link: a 400 with `param: 'url'`.
+ * `private_link` and `folder_link` are a drive share link (`share-links.ts`).
  * `storage_failed` is ours: a 500, already reported. `storage_limit_reached`
  * is the owner's plan: a 402, its message from the refusal.
  */
@@ -53,6 +54,19 @@ const ANSWERS: Record<IngestFailureCode, { status: 400 | 402 | 500; code: string
     status: 400,
     code: 'fetch_failed',
     message: () => 'Could not connect to that host (DNS, TLS or connection error).',
+  },
+  private_link: {
+    status: 400,
+    code: 'private_link',
+    message: (f) =>
+      f.provider === 'google_docs'
+        ? "Google did not hand over the document: it is private, deleted, or the link is wrong. In Share, set General access to 'Anyone with the link' and send the link again."
+        : "Google Drive did not hand over the file: it is private, deleted, or the link is wrong. In Share, set General access to 'Anyone with the link' and send the link again.",
+  },
+  folder_link: {
+    status: 400,
+    code: 'folder_link',
+    message: () => "That link is a folder, not a file. Open the file in the folder, copy its own share link and send that.",
   },
   storage_failed: {
     status: 500,

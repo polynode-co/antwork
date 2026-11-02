@@ -50,6 +50,8 @@ export const createMedia: EndpointSpec = {
     'blocked_url',
     'fetch_timeout',
     'fetch_failed',
+    'private_link',
+    'folder_link',
     'storage_failed',
     'storage_limit_reached',
     'idempotency_in_flight',

@@ -135,3 +135,25 @@ async def _upload_with(failure: UrlUploadFailure) -> dict:
         return await server.add_media(url="https://chatgpt.com/c/abc")
 
 
+
+
+# --- drive share links (resolved in Next.js, `src/lib/media/share-links.ts`) ---
+
+
+def test_private_drive_link_asks_for_anyone_with_the_link():
+    out = server._url_upload_failure_response(UrlUploadFailure("private_link", status=404, provider="google_drive"))
+    assert out["code"] == "private_link"
+    assert out["httpStatus"] == 404
+    assert "Anyone with the link" in out["error"]
+    assert "the file" in out["error"]
+
+
+def test_private_doc_is_called_a_document():
+    out = server._url_upload_failure_response(UrlUploadFailure("private_link", provider="google_docs"))
+    assert "the document" in out["error"]
+
+
+def test_folder_link_asks_for_the_file_link():
+    out = server._url_upload_failure_response(UrlUploadFailure("folder_link", provider="dropbox"))
+    assert out == {"error": out["error"], "code": "folder_link"}
+    assert "folder" in out["error"]

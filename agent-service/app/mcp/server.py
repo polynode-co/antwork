@@ -3801,6 +3801,20 @@ def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
             "or claude.ai conversation link) or a gallery page. Pass a direct link to the image, "
             f"video or PDF itself. {_LOCAL_FILE_HINT}"
         )
+    elif failure.code == "private_link":
+        # Drive and Docs share links are fetched from the file behind them
+        # (`src/lib/media/share-links.ts`); this is Google refusing that file.
+        what = "document" if failure.provider == "google_docs" else "file"
+        msg = (
+            f"Google did not hand over the {what}: it is private, deleted, or the link is wrong. "
+            "Ask the user to open Share, set General access to 'Anyone with the link', and send "
+            "the link again. Retrying the same link before that fails the same way."
+        )
+    elif failure.code == "folder_link":
+        msg = (
+            "That link is a folder, not a file. Ask the user for the share link of the file "
+            "itself (open the file in the folder, then copy its link)."
+        )
     elif failure.code == "unsupported_type":
         msg = (
             "The link downloaded, but the file is not a supported type. Supported: PNG, JPEG, GIF, "
@@ -3917,7 +3931,8 @@ async def add_media(
             fills it in and Antwork downloads it; it is never synthesized.
             ChatGPT's mobile apps send no usable file, which the result says.
         url: Public HTTPS URL of the file (e.g. an AI-generated image already
-            hosted). Antwork downloads it.
+            hosted), or a Google Drive, Docs, Slides or Dropbox share link as
+            the user copied it. Antwork downloads it.
         upload: A file in a shell or code-execution sandbox: `{}` returns a
             one-time `uploadUrl` (10 minutes), and
             `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'` stores and
@@ -4237,6 +4252,7 @@ async def _add_from_url_via_next(
                     status=failure.get("status"),
                     size=failure.get("size"),
                     max_size=failure.get("maxSize"),
+                    provider=failure.get("provider"),
                 )
             )
         response: dict[str, Any] = {
