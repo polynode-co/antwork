@@ -9,14 +9,14 @@ so it lives in Git and deploys with the Make Apps SDK.
 | Kind | Key | Endpoint | Scope |
 |---|---|---|---|
 | Connection | `antwork` (API key, Bearer) | `GET /workspaces` to validate | `read` |
-| Trigger | `watchPublishedPosts` | `GET /posts?status=published` (cursor pagination, date trigger on `publishedAt`, epoch) | `read` |
+| Trigger | `watchPublishedPosts` | `GET /posts?status=published&workspaceId=` (cursor pagination, date trigger on `scheduledFor`, `desc`, epoch). Workspace is required: only a workspace or account filter sorts by `scheduledFor`, the time a post went out; without one the API sorts by `createdAt`, and a `desc` trigger would stop early | `read` |
 | Action | `createDraftPost` | `POST /posts` with `draft: true`; a refused target fails the module | `write` |
-| Action | `uploadMediaFromUrl` | `POST /media` with a public URL; returns the media id for Create a Draft Post | `media` |
+| Action | `uploadMediaFromUrl` | `POST /media` with a public URL; returns the media id for Create a draft post | `media` |
 | Action | `schedulePost` | `POST /posts/{id}/schedule` | `publish` |
 | Action | `publishPost` | `POST /posts/{id}/publish` (labelled as going public) | `publish` |
-| Action | `getPost` | `GET /posts/{id}` | `read` |
-| Search | `searchPosts` | `GET /posts` by status, workspace, account; `limit` + cursor pagination | `read` |
-| Universal | `makeAnApiCall` | any path under `https://antwork.io/api/v1` | key's scopes |
+| Action | `getPost` | `GET /posts/{id}`; the picker (`listPosts`) lists posts of any status | `read` |
+| Search | `searchPosts` | `GET /posts` by optional status, workspace, account; optional `limit` (default 10) + cursor pagination | `read` |
+| Universal | `makeAnApiCall` | any path under `https://antwork.io/api/` (e.g. `v1/posts`) | key's scopes |
 | RPCs | `listWorkspaces`, `listAccounts`, `listDraftPosts` | dropdowns | `read` |
 
 Antwork's rules hold in the scenario UX, as in the Zapier app: one account per post, creating is

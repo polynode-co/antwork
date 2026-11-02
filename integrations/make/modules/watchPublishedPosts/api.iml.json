@@ -3,21 +3,26 @@
     "method": "GET",
     "qs": {
         "status": "published",
+        "workspaceId": "{{parameters.workspaceId}}",
+        "accountId": "{{parameters.accountId}}",
         "limit": 100
     },
     "response": {
         "limit": "{{parameters.limit}}",
-        "iterate": {
-            "container": "{{body.posts}}",
-            "condition": "{{(!parameters.workspaceId || item.workspaceId == parameters.workspaceId) && (!parameters.accountId || item.accountId == parameters.accountId)}}"
-        },
+        "iterate": "{{body.posts}}",
         "trigger": {
             "id": "{{item.id}}",
-            "date": "{{ifempty(item.publishedAt, item.createdAt)}}",
+            "date": "{{parseDate(item.scheduledFor, 'YYYY-MM-DDTHH:mm:ss.SSSZ')}}",
             "type": "date",
-            "order": "unordered"
+            "order": "desc"
         },
-        "output": "{{item}}"
+        "output": {
+            "{{...}}": "{{item}}",
+            "scheduledFor": "{{if(item.scheduledFor, parseDate(item.scheduledFor, 'YYYY-MM-DDTHH:mm:ss.SSSZ'), undefined)}}",
+            "publishedAt": "{{if(item.publishedAt, parseDate(item.publishedAt, 'YYYY-MM-DDTHH:mm:ss.SSSZ'), undefined)}}",
+            "createdAt": "{{if(item.createdAt, parseDate(item.createdAt, 'YYYY-MM-DDTHH:mm:ss.SSSZ'), undefined)}}",
+            "updatedAt": "{{if(item.updatedAt, parseDate(item.updatedAt, 'YYYY-MM-DDTHH:mm:ss.SSSZ'), undefined)}}"
+        }
     },
     "pagination": {
         "qs": {

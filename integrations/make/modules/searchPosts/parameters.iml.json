@@ -3,8 +3,6 @@
         "name": "status",
         "type": "select",
         "label": "Status",
-        "required": true,
-        "default": "published",
         "options": [
             {
                 "label": "Draft",
@@ -26,7 +24,8 @@
                 "label": "Pending approval",
                 "value": "pending_approval"
             }
-        ]
+        ],
+        "help": "Leave empty for posts of every status."
     },
     {
         "name": "workspaceId",
@@ -38,7 +37,7 @@
                 {
                     "name": "accountId",
                     "type": "select",
-                    "label": "Social Account",
+                    "label": "Social account",
                     "options": "rpc://listAccounts"
                 }
             ]
@@ -49,7 +48,6 @@
         "type": "uinteger",
         "label": "Limit",
         "default": 10,
-        "required": true,
         "help": "Maximum number of posts to return."
     }
 ]
