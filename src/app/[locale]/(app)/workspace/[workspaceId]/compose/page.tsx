@@ -76,6 +76,12 @@ import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { MobilePreviewButton } from '@/components/workspace/compose/mobile-compose'
 import { billingHref } from '@/lib/billing/billing-link'
 
+/**
+ * How long a post opened by link waits for the workspace list, which holds its
+ * other versions, before it opens on its own.
+ */
+const VERSIONS_LIST_GRACE_MS = 3000
+
 /** The per-target result array `/api/posts/create` answers with. */
 interface CreatePostResponse {
   campaignId?: string
@@ -524,6 +530,15 @@ export default function ComposePage() {
           const post = data.post as ScheduledPost
           
           if (post && post.workspaceId === workspaceId) {
+            // A post with other versions opens with all of them, and those
+            // come from the workspace list. On a cold open this answer can beat
+            // the list, and loading it alone selected one account: the other
+            // versions were then deleted by the send (2026-11-02). Wait for
+            // the list a moment; when it lands first it loads the post (the
+            // ref above), and this is a no-op.
+            if (post.campaignId) {
+              await new Promise(resolve => setTimeout(resolve, VERSIONS_LIST_GRACE_MS))
+            }
             loadPost(post)
           } else {
             toast.error(tToasts('postNotFound'))
