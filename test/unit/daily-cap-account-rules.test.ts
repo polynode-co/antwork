@@ -59,6 +59,7 @@ jest.mock('@/lib/firebase-admin', () => ({
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
 
+import { DAILY_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 import {
   assertDailyCapRoom,
   dailyCapMessage,
@@ -114,7 +115,7 @@ describe('maxPostsPerDay', () => {
   it('reports the platform cap, not the owner limit, when the platform is what is full', async () => {
     committed = Array.from({ length: 15 }, (_, i) => ({ id: `p${i}`, at: new Date(AT.getTime() - (i + 1) * 30 * MIN) }))
     const r = await refusal({ posting: { maxPostsPerDay: 20 } })
-    expect(dailyCapRefusalPayload(r!)).toMatchObject({ error: 'daily_cap_reached', dailyCap: 15 })
+    expect(dailyCapRefusalPayload(r!)).toMatchObject({ error: 'daily_cap_reached', dailyCap: DAILY_POST_CAPS.free.x })
   })
 
   it('without settings behaves exactly as before', async () => {

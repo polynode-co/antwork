@@ -65,10 +65,12 @@ export const UNMEASURED_RETRY_PLATFORMS: readonly string[] = ['instagram', 'thre
  * X bills every post a read returns ($0.005 each, deduplicated within a UTC
  * day), so the age ladder above cost about 15 billable reads per X post, the
  * same for a free account as a paid one. On a free account posting its daily
- * cap, that adds up. Three reads still
- * show a first-day number, the early curve and a settled total.
+ * cap, that adds up. One read at three
+ * days, when an X post has had nearly all the engagement it will get: three
+ * reads (days 1, 3, 7) cost three times as much
+ * (2026-11-02).
  */
-export const FREE_X_CHECKPOINT_DAYS: readonly number[] = [1, 3, 7]
+export const FREE_X_CHECKPOINT_DAYS: readonly number[] = [3]
 
 /** Whether a post's metrics follow the free-X checkpoints instead of the ladder. */
 export function usesCheckpoints(platform: string | undefined, tier: 'free' | 'paid'): boolean {

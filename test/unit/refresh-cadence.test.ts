@@ -79,20 +79,16 @@ describe('free X posts follow checkpoints, not the ladder', () => {
     expect(usesCheckpoints('linkedin', 'free')).toBe(false);
   });
 
-  it('reads each checkpoint once and nothing in between', () => {
-    expect(FREE_X_CHECKPOINT_DAYS).toEqual([1, 3, 7]);
+  it('reads a free X post once, at three days, and never again', () => {
+    // X bills every read, and the day 1/3/7 checkpoints are where free accounts spend it.
+    expect(FREE_X_CHECKPOINT_DAYS).toEqual([3]);
     const published = new Date('2026-10-01T00:00:00Z');
-    // Nothing before day 1, even never read.
-    expect(isCheckpointDue(published, undefined, at(0.5, published))).toBe(false);
-    // Day 1 due, then not again until day 3.
-    expect(isCheckpointDue(published, undefined, at(1.01, published))).toBe(true);
-    expect(isCheckpointDue(published, at(1.01, published), at(2, published))).toBe(false);
-    expect(isCheckpointDue(published, at(1.01, published), at(3.01, published))).toBe(true);
-    // Day 7, then never again.
-    expect(isCheckpointDue(published, at(3.01, published), at(7.01, published))).toBe(true);
-    expect(isCheckpointDue(published, at(7.01, published), at(20, published))).toBe(false);
-    // A missed tick still catches the latest checkpoint once.
-    expect(isCheckpointDue(published, at(1.01, published), at(10, published))).toBe(true);
+    expect(isCheckpointDue(published, undefined, at(1.01, published))).toBe(false);
+    expect(isCheckpointDue(published, undefined, at(2.9, published))).toBe(false);
+    expect(isCheckpointDue(published, undefined, at(3.01, published))).toBe(true);
+    expect(isCheckpointDue(published, at(3.01, published), at(20, published))).toBe(false);
+    // A missed tick still catches it once.
+    expect(isCheckpointDue(published, undefined, at(10, published))).toBe(true);
   });
 
   it('captions the schedule the cron keeps', () => {

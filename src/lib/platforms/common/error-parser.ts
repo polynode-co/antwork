@@ -196,7 +196,17 @@ export function isInstagramAspectRatio(message: string): boolean {
  */
 export function isXSpendCap(message: string): boolean {
   const lower = message.toLowerCase()
-  return lower.includes('spend-cap-reached') || lower.includes('spend cap has been reached')
+  return (
+    lower.includes('spend-cap-reached') ||
+    lower.includes('spend cap has been reached') ||
+    // The prepaid balance at zero (auto-recharge off): reported as HTTP 402
+    // with "credits" wording, which X does not document. Antwork's the same
+    // way: no X post can publish until credits are bought.
+    /x api (auth )?error \(402\)/.test(lower) ||
+    lower.includes('creditsdepleted') ||
+    lower.includes('credits depleted') ||
+    lower.includes('credits-depleted')
+  )
 }
 
 export function isTikTokUnauditedClient(message: string): boolean {

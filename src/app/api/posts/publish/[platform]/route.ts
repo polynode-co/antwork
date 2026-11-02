@@ -857,7 +857,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // Logged for the `x_spend_cap_reached` alert, which mails the admin at
       // the first one, so the failures are never unseen.
       if (isXCapped) {
-        log.error('X monthly spend cap reached', {
+        log.error('X spend cap or credits exhausted', {
           event: 'x_spend_cap_reached',
           scope: 'publish.x',
           postId,
