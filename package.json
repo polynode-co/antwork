@@ -39,6 +39,7 @@
     "openapi": "node scripts/generate-openapi.mjs",
     "openapi:check": "node scripts/generate-openapi.mjs --check",
     "changelog:candidates": "node scripts/changelog-candidates.mjs",
+    "listings:due": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/listings-due.mjs",
     "changelog:email": "CHANGELOG_EMAIL_OUT=1 jest test/unit/changelog.test.ts",
     "newsletter:audience": "node scripts/newsletter-audience.mjs",
     "chatgpt-plugin": "node scripts/build-chatgpt-plugin.mjs",
