@@ -163,7 +163,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Edit an existing post: text, hashtags, account',
     web: okNote('Draft saves and auto-saves go through PUT /api/posts/draft; campaigns and schedules through PUT /api/posts/update.', 'PUT /api/posts/draft', 'PUT /api/posts/update', COMPOSE),
-    mcp: ok('update_post'),
+    mcp: okNote('One post, or with `post_ids` the same status, hashtags, goal, campaign, board or options on up to 50; text, time and account stay per post.', 'update_post'),
     api: okNote('Text and hashtags set, `options` merged, `accountId` rebinds; the same checks as MCP (`edit-input.ts`) and the same writer (`updatePost`).', 'PATCH /api/v1/posts/[postId]'),
   },
   {
@@ -285,8 +285,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: 'Attach media while creating a post',
     web: ok(COMPOSE),
-    mcp: okNote('`media_urls` on create_campaign; add_media `attach_to_post_ids` right after create_post.', 'create_campaign', 'add_media'),
-    api: okNote('`media`, or per post `posts[].media`: library media ids or Antwork-hosted URLs (`posts[]` also requires them in this workspace library).', 'POST /api/v1/posts'),
+    mcp: okNote('`media_urls` on create_post and create_campaign: library URLs, or public links fetched into the library first (`_library_media_urls`, the same fetch, limit and 24-hour reuse as add_media(url=…)), so moving a queue in from another tool is one call per post (2026-11-02).', 'create_post', 'create_campaign'),
+    api: okNote('`media`, or per post `posts[].media`: library media ids or Antwork-hosted URLs (`posts[]` also requires them in this workspace library). An outside link is POST /api/v1/media `{url}` first: an API client scripts the two calls, where an agent pays a host round trip per call.', 'POST /api/v1/posts'),
   },
   {
     id: 'media_replace',
@@ -357,7 +357,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: 'Move a scheduled post back to draft (cancels its task)',
     web: ok('POST /api/posts/disapprove', COMPOSE),
-    mcp: okNote('`status="draft"`.', 'update_post'),
+    mcp: okNote('`status="draft"`; with `post_ids`, up to 50 posts in one call (a session unscheduled 54 one call each, 2026-11-01).', 'update_post'),
     api: okNote('`/unschedule`, or PATCH `status: "draft"`; cancels the queued task as MCP does.', 'POST /api/v1/posts/[postId]/unschedule', 'PATCH /api/v1/posts/[postId]'),
   },
   // Approvals (Agency, `settings.requireApproval`): every send is held as

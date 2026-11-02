@@ -210,6 +210,11 @@ describe('links in X posts are a paid feature', () => {
     const r = await refusal({ text: 'New post https://example.com', ownerId: 'uid-1' });
     expect(r?.code).toBe('x_link_requires_paid');
     expect(postingGuardRefusalPayload(r!).message).toMatch(/paid plan|upgrade/i);
+    // Worded and linked like every plan limit, both ways forward named.
+    const body = postingGuardRefusalPayload(r!) as Record<string, unknown>;
+    expect(String(body.upgradeUrl)).toContain('/billing?ref=mcp_x_links');
+    expect(String(body.userMessage)).toMatch(/without the link/);
+    expect(body.retryable).toBe(false);
   });
 
   it('lets a paid owner post the link', async () => {
