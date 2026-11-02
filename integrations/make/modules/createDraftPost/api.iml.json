@@ -12,10 +12,10 @@
         "scheduledFor": "{{parameters.proposedTime}}"
     },
     "response": {
-        "valid": "{{first(body.posts).status == 'accepted'}}",
-        "error": {
-            "type": "DataError",
-            "message": "{{ifempty(first(body.posts).message, 'Antwork refused the post.')}}{{if(first(body.posts).reason, ' (' + first(body.posts).reason + ')', '')}}"
+        "valid": {
+            "condition": "{{first(body.posts).status == 'accepted'}}",
+            "message": "{{ifempty(first(body.posts).message, 'Antwork refused the post.')}}{{if(first(body.posts).reason, ' (' + first(body.posts).reason + ')', '')}}",
+            "type": "DataError"
         },
         "output": "{{first(body.posts)}}"
     }

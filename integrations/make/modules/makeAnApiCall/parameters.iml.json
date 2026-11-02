@@ -4,7 +4,7 @@
         "type": "text",
         "label": "URL",
         "required": true,
-        "help": "Enter a path relative to `https://antwork.io/api/v1`, for example `/posts`. See the [API reference](https://antwork.io/docs/api)."
+        "help": "Enter a path relative to `https://antwork.io/api/`, for example `v1/posts`. See the [API reference](https://antwork.io/docs/api)."
     },
     {
         "name": "method",
@@ -62,7 +62,7 @@
     {
         "name": "qs",
         "type": "array",
-        "label": "Query String",
+        "label": "Query string",
         "spec": [
             {
                 "name": "key",

@@ -2,6 +2,12 @@
     "url": "/posts/{{encodeURL(parameters.postId)}}",
     "method": "GET",
     "response": {
-        "output": "{{body}}"
+        "output": {
+            "{{...}}": "{{body}}",
+            "scheduledFor": "{{if(body.scheduledFor, parseDate(body.scheduledFor, 'YYYY-MM-DDTHH:mm:ss.SSSZ'), undefined)}}",
+            "publishedAt": "{{if(body.publishedAt, parseDate(body.publishedAt, 'YYYY-MM-DDTHH:mm:ss.SSSZ'), undefined)}}",
+            "createdAt": "{{if(body.createdAt, parseDate(body.createdAt, 'YYYY-MM-DDTHH:mm:ss.SSSZ'), undefined)}}",
+            "updatedAt": "{{if(body.updatedAt, parseDate(body.updatedAt, 'YYYY-MM-DDTHH:mm:ss.SSSZ'), undefined)}}"
+        }
     }
 }

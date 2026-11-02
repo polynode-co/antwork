@@ -5,7 +5,7 @@
         "label": "Post",
         "required": true,
         "mode": "edit",
-        "help": "This post goes public on the social account right away. Pick a draft, or map the Post ID from Create a Draft Post. Needs the `publish` scope.",
+        "help": "This post goes public on the social account right away. Pick a draft, or map the Post ID from Create a draft post. Needs the `publish` scope.",
         "options": "rpc://listDraftPosts"
     }
 ]

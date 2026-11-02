@@ -5,7 +5,7 @@
         "label": "Post",
         "required": true,
         "mode": "edit",
-        "help": "Pick one of your recent drafts, or map the Post ID from Create a Draft Post.",
+        "help": "Pick one of your recent drafts, or map the Post ID from Create a draft post.",
         "options": "rpc://listDraftPosts"
     },
     {

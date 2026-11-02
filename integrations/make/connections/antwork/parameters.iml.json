@@ -2,7 +2,7 @@
     {
         "name": "apiKey",
         "type": "password",
-        "label": "API Key",
+        "label": "API key",
         "required": true,
         "editable": true,
         "help": "In Antwork open your workspace, then **Settings > Developer > Manage API keys** ([docs](https://antwork.io/docs/api/keys)). Give the key `read`, plus `write` to create drafts, `publish` to schedule or publish, and `media` to upload media. It starts with `ak_`."

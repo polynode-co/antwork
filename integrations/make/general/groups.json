@@ -3,11 +3,11 @@
         "label": "Posts",
         "modules": [
             "watchPublishedPosts",
+            "searchPosts",
+            "getPost",
             "createDraftPost",
             "schedulePost",
-            "publishPost",
-            "getPost",
-            "searchPosts"
+            "publishPost"
         ]
     },
     {

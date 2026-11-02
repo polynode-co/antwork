@@ -3,19 +3,20 @@
         "name": "workspaceId",
         "type": "select",
         "label": "Workspace",
-        "help": "Leave empty for every workspace.",
+        "help": "Posts from this workspace, newest first by the time they went out.",
         "options": {
             "store": "rpc://listWorkspaces",
             "nested": [
                 {
                     "name": "accountId",
                     "type": "select",
-                    "label": "Social Account",
+                    "label": "Social account",
                     "help": "Leave empty for every account.",
                     "options": "rpc://listAccounts"
                 }
             ]
-        }
+        },
+        "required": true
     },
     {
         "name": "limit",

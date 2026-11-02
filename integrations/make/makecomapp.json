@@ -20,7 +20,7 @@
         },
         "rpc": {
             "listWorkspaces": {
-                "label": "List Workspaces",
+                "label": "List workspaces",
                 "connection": "antwork",
                 "codeFiles": {
                     "communication": "rpcs/listWorkspaces/api.iml.json",
@@ -28,7 +28,7 @@
                 }
             },
             "listAccounts": {
-                "label": "List Social Accounts",
+                "label": "List social accounts",
                 "connection": "antwork",
                 "codeFiles": {
                     "communication": "rpcs/listAccounts/api.iml.json",
@@ -36,18 +36,26 @@
                 }
             },
             "listDraftPosts": {
-                "label": "List Draft Posts",
+                "label": "List draft posts",
                 "connection": "antwork",
                 "codeFiles": {
                     "communication": "rpcs/listDraftPosts/api.iml.json",
                     "params": "rpcs/listDraftPosts/parameters.iml.json"
                 }
+            },
+            "listPosts": {
+                "label": "List posts",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "rpcs/listPosts/api.iml.json",
+                    "params": "rpcs/listPosts/parameters.iml.json"
+                }
             }
         },
         "module": {
             "watchPublishedPosts": {
-                "label": "Watch Published Posts",
-                "description": "Triggers when a post goes live on a social account through Antwork.",
+                "label": "Watch published posts",
+                "description": "Triggers when a post goes live on a social account in a workspace through Antwork.",
                 "moduleType": "trigger",
                 "connection": "antwork",
                 "codeFiles": {
@@ -59,7 +67,7 @@
                 }
             },
             "createDraftPost": {
-                "label": "Create a Draft Post",
+                "label": "Create a draft post",
                 "description": "Creates a draft for one social account. Nothing is published until you schedule or publish it.",
                 "moduleType": "action",
                 "connection": "antwork",
@@ -72,7 +80,7 @@
                 "actionCrud": "create"
             },
             "uploadMediaFromUrl": {
-                "label": "Upload Media from a URL",
+                "label": "Upload media from a URL",
                 "description": "Imports an image, video or PDF from a public URL into the Antwork media library.",
                 "moduleType": "action",
                 "connection": "antwork",
@@ -85,7 +93,7 @@
                 "actionCrud": "create"
             },
             "schedulePost": {
-                "label": "Schedule a Post",
+                "label": "Schedule a post",
                 "description": "Schedules an existing post. It goes public on the social account at that time.",
                 "moduleType": "action",
                 "connection": "antwork",
@@ -98,7 +106,7 @@
                 "actionCrud": "update"
             },
             "publishPost": {
-                "label": "Publish a Post",
+                "label": "Publish a post",
                 "description": "Publishes an existing post to its social account right away. This is public.",
                 "moduleType": "action",
                 "connection": "antwork",
@@ -111,7 +119,7 @@
                 "actionCrud": "update"
             },
             "getPost": {
-                "label": "Get a Post",
+                "label": "Get a post",
                 "description": "Retrieves a post with its status and published URL.",
                 "moduleType": "action",
                 "connection": "antwork",
@@ -124,7 +132,7 @@
                 "actionCrud": "read"
             },
             "searchPosts": {
-                "label": "Search Posts",
+                "label": "Search posts",
                 "description": "Searches for posts by status, workspace or account.",
                 "moduleType": "search",
                 "connection": "antwork",
@@ -136,7 +144,7 @@
                 }
             },
             "makeAnApiCall": {
-                "label": "Make an API Call",
+                "label": "Make an API call",
                 "description": "Performs an arbitrary authorized API call.",
                 "moduleType": "universal",
                 "connection": "antwork",

@@ -10,7 +10,7 @@
                 {
                     "name": "accountId",
                     "type": "select",
-                    "label": "Social Account",
+                    "label": "Social account",
                     "required": true,
                     "help": "One account per post. For several accounts, add one module per account, each with copy written for that platform.",
                     "options": "rpc://listAccounts"
@@ -34,12 +34,12 @@
             "type": "text",
             "label": "Media ID"
         },
-        "help": "IDs from Upload Media from a URL. Instagram and Pinterest need an image or video; TikTok and YouTube need a video."
+        "help": "IDs from Upload media from a URL. Instagram and Pinterest need an image or video; TikTok and YouTube need a video."
     },
     {
         "name": "proposedTime",
         "type": "date",
         "label": "Proposed time",
-        "help": "Only proposes a time on the draft. It does not schedule anything; use Schedule a Post for that."
+        "help": "Only proposes a time on the draft. It does not schedule anything; use Schedule a post for that."
     }
 ]
