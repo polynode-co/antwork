@@ -931,8 +931,13 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/lib/posts/publish-verdict.ts',
       'src/components/workspace/compose/validation-bar.tsx',
     ),
-    mcp: okNote('`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API.', 'get_post_context'),
-    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports.', 'GET /api/v1/accounts/[accountId]'),
+    mcp: okNote(
+      '`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API. A draft created or edited with a proposed time also answers `proposedTimeConflict` (`proposedTimeConflict` in `daily-cap.ts`, the commit check run without committing) when schedule_post would be refused there, with `nextFreeAt`: agents proposing a month of times learnt about a full day one refusal at a time (2026-11-01).',
+      'get_post_context',
+      'create_post',
+      'update_post',
+    ),
+    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports. A draft\'s time is checked when it is scheduled, not when it is saved.', 'GET /api/v1/accounts/[accountId]'),
   },
   {
     id: 'account_posting_rules',

@@ -165,9 +165,12 @@ export function dailyCapRefusalPayload(refusal: DailyCapRefusal) {
   return {
     error: dailyCapCode(refusal),
     // Agents retried the same time, nightly, until told: name the field to use.
+    // And name the post: one prd agent (2026-11-01) answered every refusal by
+    // creating the post again, leaving a duplicate draft each time.
     message:
       refusal.kind !== 'queue' && refusal.nextFreeAt
-        ? `${dailyCapMessage(refusal)} The same time again gets this same answer; schedule it at \`nextFreeAt\`.`
+        ? `${dailyCapMessage(refusal)} The same time again gets this same answer; schedule this same post at \`nextFreeAt\`. ` +
+          'Do not create the post again: that leaves a duplicate draft.'
         : dailyCapMessage(refusal),
     platform: refusal.platform,
     dailyCap: refusal.cap,
@@ -177,6 +180,38 @@ export function dailyCapRefusalPayload(refusal: DailyCapRefusal) {
     // A machine-readable stop: nothing about this account changes until a
     // queued post publishes (queue) or the 24-hour window moves on (day).
     retryable: false,
+  }
+}
+
+/**
+ * For a draft that only proposes `at`: the refusal `schedule_post` would give
+ * at that time, or null when it fits. Never throws (`assertDailyCapRoom`
+ * fails open on a read error).
+ *
+ * Drafts do not count against the cap, so without this a model proposing a
+ * month of times learnt about a full day one post at a time, at schedule_post,
+ * and in prd (2026-11-01) answered each refusal by creating the post again,
+ * leaving a duplicate draft behind every time.
+ */
+export async function proposedTimeConflict(input: {
+  ownerId: string
+  workspaceId: string
+  accountId: string
+  platform: string
+  at: Date
+}): Promise<Record<string, unknown> | null> {
+  try {
+    await assertDailyCapRoom({ ...input, deliverAt: input.at })
+    return null
+  } catch (error) {
+    // error-reporting: log-only — a refusal is the answer; anything else was reported by assertDailyCapRoom.
+    if (!isDailyCapRefusal(error)) return null
+    const payload = dailyCapRefusalPayload(error)
+    return {
+      code: payload.error,
+      message: `schedule_post at this proposed time would be refused: ${payload.message}`,
+      ...('nextFreeAt' in payload ? { nextFreeAt: payload.nextFreeAt } : {}),
+    }
   }
 }
 
@@ -536,9 +571,42 @@ export async function dailyCapOutlook(
     : position
 }
 
+/**
+ * The earliest time from a minute from now, up to two days out, that this
+ * account's cap and minimum gap allow, or null when none does (or the read
+ * failed: this only adds a hint).
+ */
+async function soonestFreeTime(input: {
+  accountId: string
+  workspaceId: string
+  platform: string
+  ownerId: string
+  posting: PostingSettings | null | undefined
+  excludeId?: string
+  now: number
+}): Promise<Date | null> {
+  try {
+    const from = input.now + MINUTE_MS
+    const until = from + 2 * WINDOW_MS
+    const owner = (await adminDb.collection('users').doc(input.ownerId).get()).data()
+    const platformCap = (DAILY_POST_CAPS[capTierFromUser(owner)] as Record<string, number>)[input.platform] ?? Infinity
+    const { cap } = effectiveCap(platformCap, input.posting ?? null)
+    const gapMs = (input.posting?.minGapMinutes ?? 0) * MINUTE_MS
+    const times = await committedTimes(input.accountId, input.workspaceId, from - SPAN_MS, until + SPAN_MS, input.excludeId)
+    const fits = (t: number) => !(Number.isFinite(cap) && dailyCapConflict(times, t, cap)) && !gapConflict(times, t, gapMs)
+    const start = Math.ceil(from / MINUTE_MS) * MINUTE_MS
+    if (fits(start)) return new Date(start)
+    return nextFreeSlot(times, from, until, Number.isFinite(cap) ? cap : Number.MAX_SAFE_INTEGER, gapMs)
+  } catch (error) {
+    // error-reporting: log-only — a hint on a refusal; the refusal stands without it.
+    console.warn('[daily-cap] soonest free time unreadable', error)
+    return null
+  }
+}
+
 export type NextSlotOutcome =
   | { ok: true; at: Date; slot: PostingSlot; timezone: string }
-  | { ok: false; code: 'no_posting_slots' | 'no_free_slot'; message: string }
+  | { ok: false; code: 'no_posting_slots' | 'no_free_slot'; message: string; soonestAt?: string }
 
 /**
  * The next weekly posting slot on this account that passes every rule: not
@@ -563,6 +631,10 @@ export async function findNextPostingSlot(input: {
   const now = input.now ?? Date.now()
   const posting = input.posting !== undefined ? input.posting : await readPostingSettings(input.accountId)
   if (!posting?.slots?.length) {
+    // "Next available slot" usually means "as soon as the cap allows" (prd,
+    // 2026-10-31: three tries in ten seconds after a full day). Name that time,
+    // so an explicit schedule is one call.
+    const soonest = await soonestFreeTime({ ...input, posting, now })
     return {
       ok: false,
       code: 'no_posting_slots',
@@ -570,7 +642,10 @@ export async function findNextPostingSlot(input: {
         'This account has no posting slots, so there is no next slot to schedule into. The draft is saved. ' +
         'Slots are set per account: on the web under Connections (the account\'s posting schedule), through ' +
         'update_workspace(account_posting={...}) or PATCH /api/v1/accounts/{id} with `posting.slots`. ' +
-        'Or schedule it at an explicit time.',
+        (soonest
+          ? `Or schedule it at an explicit time: the soonest this account's daily limits allow is ${utcLabel(soonest)} (\`soonestAt\`).`
+          : 'Or schedule it at an explicit time.'),
+      ...(soonest ? { soonestAt: soonest.toISOString() } : {}),
     }
   }
   const timezone = posting.timezone ?? input.workspaceTimeZone ?? 'UTC'

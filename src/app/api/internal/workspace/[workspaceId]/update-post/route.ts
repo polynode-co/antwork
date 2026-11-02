@@ -9,7 +9,7 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { chosenPinterestBoardId } from '@/lib/platforms/pinterest/boards';
 import { quotaRefusalPayload } from '@/lib/posts/commit-post';
-import { dailyCapRefusalPayload } from '@/lib/posts/daily-cap';
+import { dailyCapRefusalPayload, proposedTimeConflict } from '@/lib/posts/daily-cap';
 import { postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import {
@@ -300,6 +300,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       response.status = 'pending_approval';
       response.pendingApproval = true;
       response.message = PENDING_APPROVAL_MESSAGE;
+    }
+    // A draft's proposed time moved: would schedule_post be refused there?
+    if (scheduledFor && fresh.status === 'draft' && readiness.accountId && platform) {
+      const conflict = await proposedTimeConflict({
+        ownerId: (fresh.ownerId as string | undefined) ?? actorId,
+        workspaceId,
+        accountId: readiness.accountId,
+        platform,
+        at: scheduledFor,
+      });
+      if (conflict) response.proposedTimeConflict = conflict;
     }
     const mentions = draftMentionNotice(platform, freshText, freshContent.userTags || []);
     if (mentions) response.mentions = mentions;

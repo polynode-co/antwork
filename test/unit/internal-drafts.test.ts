@@ -131,6 +131,10 @@ jest.mock('@/lib/platforms/pinterest/boards', () => {
   const actual = jest.requireActual('@/lib/platforms/pinterest/boards')
   return { ...actual, listPinterestBoards: jest.fn() }
 })
+jest.mock('@/lib/posts/daily-cap', () => ({
+  ...jest.requireActual('@/lib/posts/daily-cap'),
+  proposedTimeConflict: jest.fn(async () => null),
+}))
 jest.mock('@/lib/platforms/linkedin/companies', () => ({ findLinkedInCompany: jest.fn() }))
 
 // The soft warning beside each new draft answers from the store's `health`;
@@ -152,6 +156,7 @@ import { serverErrorResponse } from '@/lib/api-error'
 import { EVENTS } from '@/lib/events'
 import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards'
 import { findLinkedInCompany } from '@/lib/platforms/linkedin/companies'
+import { proposedTimeConflict } from '@/lib/posts/daily-cap'
 
 const capture = captureServer as jest.Mock
 const WID = fixture.workspaceId
@@ -339,6 +344,26 @@ describe('POST /api/internal/workspace/[workspaceId]/drafts', () => {
       has_campaign: true,
     })
     expect(calls[0][4]).toEqual({ surface: 'mcp' })
+  })
+
+  // prd 2026-11-01: drafts do not count against the cap, so an agent learnt
+  // about a full day only at schedule_post, and re-created the post each time.
+  it('names a proposed time the daily cap would refuse beside the saved draft, and checks only proposed times', async () => {
+    const conflict = { code: 'daily_cap_reached', message: 'full', nextFreeAt: '2026-11-02T10:00:00.000Z' }
+    const spy = (proposedTimeConflict as jest.Mock).mockResolvedValueOnce(conflict)
+    {
+      const res = await (await call(WID, request('post_scheduled'))).json()
+      expect(res.posts[0].status).toBe('created')
+      expect(res.posts[0].proposedTimeConflict).toEqual(conflict)
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ ownerId: 'u1', workspaceId: WID, platform: 'x' }))
+
+      spy.mockClear()
+      const { scheduledFor: _drop, ...untimed } = request('post_scheduled')
+      void _drop
+      const plain = await (await call(WID, { ...untimed, requestId: 'untimed' })).json()
+      expect(plain.posts[0].proposedTimeConflict).toBeUndefined()
+      expect(spy).not.toHaveBeenCalled()
+    }
   })
 
   it('an unexpected failure is a 500 through serverErrorResponse, with no ids in its scope', async () => {
