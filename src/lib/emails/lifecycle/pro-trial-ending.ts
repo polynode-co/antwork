@@ -36,7 +36,10 @@ const offerBranch = (offer: string, plain: string) => `{% if ${OFFER} %}${offer}
  * `ENDING_NOTICE_DAYS` before the trial ends (day 5 of a sign-up's
  * `PLANS.trialDays`). Names the plan tried and what the reader actually
  * used, against what Free keeps, so the choice is about their own account
- * rather than a feature list. Accounts above Free's 2 get a line
+ * rather than a feature list. Posts are counted over the trial (`posts_in_trial`),
+ * not the calendar month, and more than Free's monthly cap gets a line saying
+ * new posts would wait, and until when if this month is already used up.
+ * Accounts above Free's 2 get a line
  * saying exactly what happens to them, and the posts scheduled past the end
  * on those accounts another; without them, the lines are left out. With the
  * founding offer still open, the subject and the first line are its last
@@ -55,7 +58,8 @@ const COPY = {
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     offer: `Last call: ${OFF}% off your first year ends in {{ ${P}.founding_offer_days_left }} days. Pick any yearly plan before then and the discount is applied at checkout, no code needed.`,
     lead: `Your ${TRIAL.en} ends in {{ ` + P + '.days_left }} days.',
-    used: 'This month you have scheduled or published {{ ' + P + '.posts_this_month }} posts, and you have {{ ' + P + '.accounts }} accounts connected.',
+    used: 'During your trial you have scheduled or published {{ ' + P + '.posts_in_trial }} posts, and you have {{ ' + P + '.accounts }} accounts connected.',
+    postsOver: `That is more than Free's ${F.postsPerMonth} posts a month. On Free, once ${F.postsPerMonth} posts are scheduled or published in a month, new ones have to wait for the next month{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: you have already used {{ ${P}.posts_this_month }} this month, so your next post would wait until {{ ${P}.posts_reset_on_en }}{% endif %}.`,
     free: `Free keeps ${F.accounts} accounts and {{ ` + P + `.free_posts_per_month }} posts a month, without analytics. ${planPricesLine('en')}`,
     paused: '{% if ' + P + `.accounts_over_free > 0 %}On Free, your {{ ` + P + `.accounts_over_free }} newest accounts are paused: they stay connected but stop publishing until you upgrade or choose which ${F.accounts} stay active.{% endif %}`,
     cta: 'Keep {{ ' + P + '.trial_plan_name }}',
@@ -74,7 +78,8 @@ const COPY = {
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     offer: `Última oportunidad: tu ${OFF}% de descuento en el primer año termina en {{ ${P}.founding_offer_days_left }} días. Elige cualquier plan anual antes y el descuento se aplica al pagar, sin código.`,
     lead: `Tu ${TRIAL.es} termina en {{ ` + P + '.days_left }} días.',
-    used: 'Este mes has programado o publicado {{ ' + P + '.posts_this_month }} posts, y tienes {{ ' + P + '.accounts }} cuentas conectadas.',
+    used: 'Durante tu prueba has programado o publicado {{ ' + P + '.posts_in_trial }} posts, y tienes {{ ' + P + '.accounts }} cuentas conectadas.',
+    postsOver: `Son más de los ${F.postsPerMonth} posts al mes del plan gratuito. En el plan gratuito, cuando llegas a ${F.postsPerMonth} posts programados o publicados en un mes, los nuevos esperan al mes siguiente{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: este mes ya llevas {{ ${P}.posts_this_month }}, así que tu próximo post esperaría hasta el {{ ${P}.posts_reset_on_es }}{% endif %}.`,
     free: `El plan gratuito mantiene ${F.accounts} cuentas y {{ ` + P + `.free_posts_per_month }} posts al mes, sin analíticas. ${planPricesLine('es')}`,
     paused: '{% if ' + P + `.accounts_over_free > 0 %}En el plan gratuito, tus {{ ` + P + `.accounts_over_free }} cuentas más recientes se pausan: siguen conectadas pero dejan de publicar hasta que mejores el plan o elijas qué ${F.accounts} siguen activas.{% endif %}`,
     cta: 'Mantener {{ ' + P + '.trial_plan_name }}',
@@ -96,6 +101,7 @@ function render(locale: Locale): LocalizedEmail {
       `{% if ${OFFER} %}${emailText(c.offer)}{% endif %}`,
       emailText(c.lead),
       emailText(c.used),
+      `{% if ${P}.posts_over_free > 0 %}${emailText(c.postsOver)}{% endif %}`,
       emailText(c.free),
       emailText(c.paused),
       scheduledOnPausedLine(locale, P, (s) => emailText(s)),
@@ -105,7 +111,7 @@ function render(locale: Locale): LocalizedEmail {
     text: [
       c.greeting, '',
       `{% if ${OFFER} %}${c.offer}\n\n{% endif %}${c.lead}`, '',
-      c.used, '', c.free, '', c.paused, '',
+      c.used, '', `{% if ${P}.posts_over_free > 0 %}${c.postsOver}\n\n{% endif %}${c.free}`, '', c.paused, '',
       `${scheduledOnPausedLine(locale, P, (s) => `${s}\n\n`)}${c.cta}: ${url}`, '',
       c.alt,
     ].join('\n'),

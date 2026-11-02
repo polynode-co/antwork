@@ -3,7 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { captureServer } from '@/lib/server-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
-import { countBillableAccounts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
+import { countBillableAccounts, countCommittedPosts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
 import {
   PAID_PLAN_NAMES,
   PLANS,
@@ -50,6 +50,42 @@ async function scheduledOnPaused(userId: string, accountsOverFree: number, trial
   return accountsOverFree > 0 ? scheduledPostsOnPausingAccounts(userId, trialEndMs) : 0;
 }
 
+/** When the trial began: `proTrialStartedAt`, else the document's birth (a sign-up trial). */
+function trialStartMs(user: FirebaseFirestore.DocumentData, createdAtMs: number | null): number | null {
+  const started = user.proTrialStartedAt as Timestamp | undefined;
+  return typeof started?.toMillis === 'function' ? started.toMillis() : createdAtMs;
+}
+
+/**
+ * What the emails say about posts against Free's monthly cap.
+ *
+ * `posts_in_trial` counts the trial, not the calendar month: a trial that
+ * started on Oct 30 and is reminded on Nov 4 had its first two days in
+ * October, and "you published 3 posts this month" from someone who published
+ * 14 in the trial argues for Free. `posts_reset_on_*` is when the month's
+ * count starts over, which is when a Free user past the cap can post again.
+ */
+async function postFacts(
+  userId: string,
+  trialWindow: { startMs: number | null; endMs: number }
+): Promise<Record<string, number | string>> {
+  const [snapshot, inTrial] = await Promise.all([
+    getPostQuotaSnapshot(userId),
+    trialWindow.startMs !== null && trialWindow.startMs < trialWindow.endMs
+      ? countCommittedPosts(userId, { start: new Date(trialWindow.startMs), end: new Date(trialWindow.endMs) })
+      : Promise.resolve(null),
+  ]);
+  const postsInTrial = inTrial ?? snapshot.used;
+  const free = PLANS.free.postsPerMonth;
+  return {
+    posts_this_month: snapshot.used,
+    posts_in_trial: postsInTrial,
+    posts_over_free: Math.max(0, postsInTrial - free),
+    free_posts_per_month: free,
+    ...(snapshot.cycle ? emailDates('posts_reset_on', snapshot.cycle.end.getTime()) : {}),
+  };
+}
+
 /**
  * What the trial emails say about the trial itself: which plan it gave, and
  * how long it was. The length is from `proTrialStartedAt` when it is stored
@@ -63,8 +99,7 @@ function trialFacts(
   createdAtMs: number | null
 ): { trial_plan: string; trial_plan_name: string; trial_days: number | null } {
   const plan = trialPlanOf(user);
-  const started = user.proTrialStartedAt as Timestamp | undefined;
-  const startMs = typeof started?.toMillis === 'function' ? started.toMillis() : createdAtMs;
+  const startMs = trialStartMs(user, createdAtMs);
   const days = startMs !== null && startMs < endMs ? Math.round((endMs - startMs) / DAY) : null;
   return { trial_plan: plan, trial_plan_name: PAID_PLAN_NAMES[plan], trial_days: days };
 }
@@ -108,13 +143,14 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
     // `none` is paying or comped: no trial to end.
     if (trialStatus(user, nowMs) === 'none') continue;
     const endMs = (user.proTrialEndsAt as Timestamp).toMillis();
-    const facts = trialFacts(user, endMs, doc.createTime ? doc.createTime.toMillis() : null);
+    const createdAtMs = doc.createTime ? doc.createTime.toMillis() : null;
+    const facts = trialFacts(user, endMs, createdAtMs);
     try {
       if (endMs > nowMs) {
         if (user.proTrialEndingNotifiedAt) continue;
         const [accounts, posts] = await Promise.all([
           countBillableAccounts(doc.id),
-          getPostQuotaSnapshot(doc.id),
+          postFacts(doc.id, { startMs: trialStartMs(user, createdAtMs), endMs }),
         ]);
         const overFree = Math.max(0, accounts - PLANS.free.accounts);
         const offerEnd = activeFoundingOfferEnd(user, nowMs);
@@ -126,8 +162,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
           accounts,
           accounts_over_free: overFree,
           scheduled_on_paused: await scheduledOnPaused(doc.id, overFree, endMs),
-          posts_this_month: posts.used,
-          free_posts_per_month: PLANS.free.postsPerMonth,
+          ...posts,
           // The email leads with the offer's last call when it is still open.
           founding_offer_active: offerEnd !== null,
           founding_offer_days_left: offerEnd !== null ? Math.ceil((offerEnd - nowMs) / DAY) : null,
@@ -137,11 +172,17 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
       } else {
         if (user.proTrialEndedAt) continue;
         const moved = await enforcePlanAccountLimit(doc.id);
+        // Read after the move, so the count is against Free's cap: the email
+        // says when posting resumes for someone already past it this month.
+        const posts = await getPostQuotaSnapshot(doc.id);
         await captureServer(
           doc.id,
           EVENTS.PRO_TRIAL_ENDED,
           {
             ...facts,
+            posts_this_month: posts.used,
+            free_posts_per_month: PLANS.free.postsPerMonth,
+            ...(posts.cycle ? emailDates('posts_reset_on', posts.cycle.end.getTime()) : {}),
             accounts_paused: moved.paused,
             // Had the founding offer, and it has run out (it ends with the
             // migration's trial): the email says so in one line.

@@ -41,9 +41,18 @@ jest.mock('@/lib/server-analytics', () => ({
   },
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: async () => {} }))
+let postsInTrial = 14
+const trialWindows: Array<{ start: number; end: number }> = []
 jest.mock('@/lib/quota-helpers', () => ({
   countBillableAccounts: async () => accounts,
-  getPostQuotaSnapshot: async () => ({ used: 23 }),
+  getPostQuotaSnapshot: async () => ({
+    used: 23,
+    cycle: { start: new Date('2026-11-01T00:00:00Z'), end: new Date('2026-12-01T00:00:00Z') },
+  }),
+  countCommittedPosts: async (_id: string, cycle: { start: Date; end: Date }) => {
+    trialWindows.push({ start: cycle.start.getTime(), end: cycle.end.getTime() })
+    return postsInTrial
+  },
 }))
 jest.mock('@/lib/billing/pro-subscription', () => ({
   enforcePlanAccountLimit: async (id: string) => {
@@ -70,6 +79,8 @@ beforeEach(() => {
   accounts = 5
   scheduledOnPausing = 0
   scheduledCalls.length = 0
+  postsInTrial = 14
+  trialWindows.length = 0
 })
 
 it('sends the ending notice once, with what the user used and the trial it was', async () => {
@@ -89,13 +100,27 @@ it('sends the ending notice once, with what the user used and the trial it was',
       accounts: 5,
       accounts_over_free: 3,
       posts_this_month: 23,
+      posts_in_trial: 14,
+      posts_over_free: 4,
       free_posts_per_month: 10,
+      posts_reset_on_en: 'December 1',
+      posts_reset_on_es: '1 de diciembre',
       trial_plan: 'business',
       trial_plan_name: 'Business',
       trial_days: PLANS.trialDays,
     },
   })
+  // Counted over the trial itself, not the calendar month it ends in.
+  expect(trialWindows).toEqual([{ start: end - PLANS.trialDays * DAY, end }])
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
+})
+
+it('says nothing is over Free when the trial stayed under 10 posts', async () => {
+  postsInTrial = 6
+  const end = NOW + ENDING_NOTICE_DAYS * DAY - 60_000
+  users = [{ id: 'light', data: { proTrialEndsAt: ts(end), proTrialStartedAt: ts(end - PLANS.trialDays * DAY) } }]
+  await sweepProTrials(NOW)
+  expect(events[0].props).toMatchObject({ posts_in_trial: 6, posts_over_free: 0 })
 })
 
 it('moves an ended trial to Free once and reports what was paused', async () => {
@@ -105,7 +130,15 @@ it('moves an ended trial to Free once and reports what was paused', async () => 
   // A trial from before the plan was stored is Pro; with no start known, no length.
   expect(events[0]).toMatchObject({
     event: 'pro_trial_ended',
-    props: { accounts_paused: 2, trial_plan: 'builder', trial_plan_name: 'Pro', trial_days: null },
+    props: {
+      accounts_paused: 2,
+      trial_plan: 'builder',
+      trial_plan_name: 'Pro',
+      trial_days: null,
+      posts_this_month: 23,
+      free_posts_per_month: 10,
+      posts_reset_on_en: 'December 1',
+    },
   })
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
 })

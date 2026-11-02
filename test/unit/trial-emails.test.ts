@@ -90,6 +90,18 @@ describe('pro-trial-ending email', () => {
     expect(proTrialEnding.html).toContain('Keep {{ event.properties.trial_plan_name }}')
     expect(proTrialEnding.html).toContain('{% if event.properties.scheduled_on_paused > 0 %}')
   })
+
+  it('counts the trial, not the month, and spells out the post cap only to those past it', () => {
+    for (const body of bodies(proTrialEnding)) {
+      expect(body).toContain('{{ event.properties.posts_in_trial }} posts')
+      expect(body).toContain('{% if event.properties.posts_over_free > 0 %}')
+      expect(body).toContain('{% if event.properties.posts_this_month >= event.properties.free_posts_per_month %}')
+      expect(body).toContain("That is more than Free's 10 posts a month.")
+      expect(body).toContain('{{ event.properties.posts_reset_on_en }}')
+      expect(body).toContain('{{ event.properties.posts_reset_on_es }}')
+      expect(body).not.toContain('—')
+    }
+  })
 })
 
 describe('pro-trial-ended email', () => {
@@ -98,6 +110,15 @@ describe('pro-trial-ended email', () => {
       expect(body).toContain('{% if event.properties.founding_offer_ended %}')
       expect(body).toContain('Your founding offer ended with the trial.')
       expect(body).toContain('Tu oferta fundadora terminó con la prueba.')
+    }
+  })
+
+  it('says when posting resumes, only to those already at the cap this month', () => {
+    for (const body of bodies(proTrialEnded)) {
+      expect(body).toContain('{% if event.properties.posts_this_month >= event.properties.free_posts_per_month %}')
+      expect(body).toContain('so new posts wait until {{ event.properties.posts_reset_on_en }}')
+      expect(body).toContain('los nuevos esperan hasta el {{ event.properties.posts_reset_on_es }}')
+      expect(body).not.toContain('—')
     }
   })
 })
