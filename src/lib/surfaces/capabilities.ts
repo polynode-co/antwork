@@ -962,7 +962,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/workspace/compose/compose-actions.tsx',
       'src/lib/posts/next-slot.ts',
     ),
-    mcp: okNote('`schedule_post(scheduled_for="next_slot")`: the schedule route resolves it with `resolveNextSlot`; a batch takes consecutive free slots one post at a time. The answer names the slot.', 'schedule_post'),
+    mcp: okNote('`schedule_post(scheduled_for="next_slot")`: the schedule route resolves it with `resolveNextSlot`; a batch takes consecutive free slots one post at a time. The answer names the slot. `get_post_context` answers the account\'s `queue` (`queueStatus`: slots, taken, how many more fit over 7 days), so one batch fills it (2026-11-02).', 'schedule_post', 'get_post_context'),
     api: okNote('`scheduledFor: "next_slot"` on one post; the answer carries `slot`. A campaign schedule takes an explicit time.', 'POST /api/v1/posts/[postId]/schedule'),
   },
   {

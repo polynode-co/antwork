@@ -1367,8 +1367,10 @@ async def get_post_context(
     - `workspace`: name, website, logoUrl (the brand logo, for visuals), brandVersion, timezone,
       preferredTimes, tagOutboundLinks.
     - `account`: id, name, handle, token health, `dailyPostCap` (posts per
-      rolling 24h on the owner's plan, scheduled ones included), for
-      Pinterest its `boards`, for Instagram `recentTags` (handles it tagged).
+      rolling 24h on the owner's plan, scheduled ones included), with
+      posting slots its `queue` (slots, taken, how many more posts fit in
+      the next 7 days, `nextFree`), for Pinterest its `boards`, for
+      Instagram `recentTags` (handles it tagged).
     - `recentPosts`: up to 15 of the account's published posts with their
       metrics. They are the account's voice. Empty means no history.
     - `performance`: what performed, from Antwork's measured metrics over 90

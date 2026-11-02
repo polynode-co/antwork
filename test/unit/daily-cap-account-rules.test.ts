@@ -69,6 +69,7 @@ import {
   isDailyCapRefusal,
   nextFreeSlot,
   proposedTimeConflict,
+  queueStatus,
 } from '@/lib/posts/daily-cap'
 
 const MIN = 60 * 1000
@@ -232,5 +233,35 @@ describe('proposedTimeConflict', () => {
   it('fails open on a read error', async () => {
     readFails = true
     expect(await proposedTimeConflict(input)).toBeNull()
+  })
+})
+
+describe('queueStatus', () => {
+  // Thursday 2026-10-15 12:00 UTC. Slots every day at 09:00 and 18:00 UTC.
+  const every = [1, 2, 3, 4, 5, 6, 7].flatMap((day) => [{ day, time: '09:00' }, { day, time: '18:00' }]) as never
+  const input = { accountId: 'acc-x', workspaceId: 'ws1', platform: 'linkedin', tier: 'free' as const, now: AT.getTime() }
+
+  it('is null without slots', async () => {
+    expect(await queueStatus({ ...input, posting: null })).toBeNull()
+    expect(await queueStatus({ ...input, posting: { maxPostsPerDay: 3 } })).toBeNull()
+  })
+
+  // Without this an autonomous client tops up a queue with one schedule call
+  // per post, finding each free slot by trying it.
+  it('counts the slots, the taken ones, and how many more posts fit, filled in turn', async () => {
+    committed = [{ id: 'taken', at: new Date('2026-10-15T18:00:00Z') }]
+    const q = await queueStatus({ ...input, posting: { slots: every, timezone: 'UTC' } })
+    // From 12:01 Thursday to 12:00 the next Thursday: 14 slots.
+    expect(q).toMatchObject({ days: 7, timezone: 'UTC', slots: 14, taken: 1, free: 13 })
+    expect(q!.nextFree[0]).toBe('2026-10-16T09:00:00.000Z')
+  })
+
+  it("stops counting where the owner's own daily limit is full", async () => {
+    const q = await queueStatus({ ...input, posting: { slots: every, timezone: 'UTC', maxPostsPerDay: 1 } })
+    // One post per rolling 24h, and a slot exactly 24h after a filled one is
+    // inside its publish window (PUBLISH_SLACK_MS), so the fill steps
+    // 18:00 today → 09:00 two days on (18:00 tomorrow is exactly 24h) → ...: 5 in the week.
+    expect(q!.free).toBe(5)
+    expect(q!.nextFree.slice(0, 2)).toEqual(['2026-10-15T18:00:00.000Z', '2026-10-17T09:00:00.000Z'])
   })
 })
