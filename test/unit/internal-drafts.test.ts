@@ -1,6 +1,6 @@
 /**
- * The internal `drafts` route: MCP `create_post` (with `variants`) and
- * `create_campaign`, written by `createPosts`.
+ * The internal `drafts` route: MCP `create_post` (with `variants` or `posts`),
+ * written by `createPosts`.
  *
  * The cases in `test/fixtures/drafts-contract.json` carry the request the
  * agent sends for each tool call (recorded by its pytest). They run through

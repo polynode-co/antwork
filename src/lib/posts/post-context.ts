@@ -435,8 +435,8 @@ function boardInstruction(boards: Doc[] | null): string {
   return (
     'Pinterest publishes every pin to a board and this account has several. ' +
     'Ask the user which one (or infer it from the topic and say so), then pass ' +
-    'its id as `pinterest_board_id` to create_post / update_post, or on the ' +
-    'variant in create_campaign. Without one, the first board is used.'
+    'its id as `pinterest_board_id` to create_post / update_post, or on its ' +
+    'entry in create_post(posts=...). Without one, the first board is used.'
   );
 }
 

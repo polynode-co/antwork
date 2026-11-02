@@ -164,8 +164,10 @@ class TestAdvertisedSchemas:
             assert not set(required) & set(mcp_sdk.ANALYTICS_ARGUMENTS), tool["name"]
             # The tool's own required arguments are untouched, in order.
             assert required == (own[tool["name"]].get("required") or []), tool["name"]
-        create_post = next(t for t in tools if t["name"] == "create_post")
-        assert create_post["inputSchema"]["required"]
+        # A tool that does require something keeps it (create_post's
+        # `text`/`account_id` became optional with `posts` on 2026-11-02).
+        get_post = next(t for t in tools if t["name"] == "get_post")
+        assert get_post["inputSchema"]["required"] == ["post_id"]
 
     async def test_the_sdk_still_marks_them_required(self, sent):
         """Canary: when a PostHog upgrade stops forcing `required`, drop

@@ -2,7 +2,7 @@
 
 Until 2026-10-24 `publish_post`, `schedule_post`, a retry and `update_post`'s
 schedule ran `_account_health_refusal` here before calling the route, and
-`create_post` / `create_campaign` ran `_check_account_health` for the warning
+`create_post` (one draft or `posts`) ran `_check_account_health` for the warning
 beside a new draft. Both are `accountDispatchRefusal` / `draftAccountWarnings`
 in `src/lib/posts/account-guard.ts` now, first in the publish-post,
 schedule-post, retry-post and update-post routes and in the drafts route's

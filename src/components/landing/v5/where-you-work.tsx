@@ -245,7 +245,7 @@ function TerminalPanel({ copy }: { copy: WhereCopy }) {
         </div>
         {t >= T.reqSent && <p className="shrink-0">&gt; {copy.request}</p>}
         {t >= T.c1 && <Call name="get_post_context" args="(account_ids: 6)" result={copy.callContext} />}
-        {t >= T.c2 && <Call name="create_campaign" args="(variants: 6)" result={copy.callCampaign} />}
+        {t >= T.c2 && <Call name="create_post" args="(posts: 6)" result={copy.callCampaign} />}
         {t >= T.c3 && <Call name="schedule_post" args={'(campaign_id: "bites-launch")'} result={copy.callSchedule} />}
         {rowsShown > 0 && (
           <div className="ml-3 flex min-w-[520px] shrink-0 flex-col gap-1">

@@ -1,4 +1,4 @@
-"""create_post / create_campaign `media_urls` take public links (prd 2026-10-31 migration)."""
+"""create_post `media_urls` (one draft or `posts`) take public links (a library moved in from another tool)."""
 
 from __future__ import annotations
 

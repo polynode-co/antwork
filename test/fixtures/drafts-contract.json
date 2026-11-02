@@ -1790,7 +1790,7 @@
                     "name": "Travel"
                   }
                 ],
-                "message": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on the variant in create_campaign. Without one, the first board is used."
+                "message": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on its entry in create_post(posts=...). Without one, the first board is used."
               },
               "platformMediaRules": {
                 "platform": "pinterest",
@@ -4583,9 +4583,9 @@
     },
     {
       "name": "campaign_mixed",
-      "tool": "create_campaign",
+      "tool": "create_post",
       "args": {
-        "variants": [
+        "posts": [
           {
             "account_id": "acc_x",
             "text": "Short for X",
@@ -5158,9 +5158,9 @@
     },
     {
       "name": "campaign_media_not_in_library",
-      "tool": "create_campaign",
+      "tool": "create_post",
       "args": {
-        "variants": [
+        "posts": [
           {
             "account_id": "acc_x",
             "text": "x"
@@ -5201,9 +5201,9 @@
     },
     {
       "name": "campaign_library_video",
-      "tool": "create_campaign",
+      "tool": "create_post",
       "args": {
-        "variants": [
+        "posts": [
           {
             "account_id": "acc_tt",
             "text": "Clip"
@@ -5548,9 +5548,9 @@
     },
     {
       "name": "campaign_ten",
-      "tool": "create_campaign",
+      "tool": "create_post",
       "args": {
-        "variants": [
+        "posts": [
           {
             "account_id": "acc_x",
             "text": "Variant 0 for acc_x"
@@ -6047,7 +6047,7 @@
                     "name": "Travel"
                   }
                 ],
-                "message": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on the variant in create_campaign. Without one, the first board is used."
+                "message": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on its entry in create_post(posts=...). Without one, the first board is used."
               },
               "platformMediaRules": {
                 "platform": "pinterest",
@@ -6470,9 +6470,9 @@
     },
     {
       "name": "campaign_pin_boards",
-      "tool": "create_campaign",
+      "tool": "create_post",
       "args": {
-        "variants": [
+        "posts": [
           {
             "account_id": "acc_pin",
             "text": "a",
@@ -6657,7 +6657,7 @@
                     "name": "Travel"
                   }
                 ],
-                "message": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on the variant in create_campaign. Without one, the first board is used."
+                "message": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on its entry in create_post(posts=...). Without one, the first board is used."
               },
               "platformMediaRules": {
                 "platform": "pinterest",
@@ -6912,9 +6912,9 @@
     },
     {
       "name": "campaign_all_rejected",
-      "tool": "create_campaign",
+      "tool": "create_post",
       "args": {
-        "variants": [
+        "posts": [
           {
             "account_id": "acc_nope",
             "text": "a"

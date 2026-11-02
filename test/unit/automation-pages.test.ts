@@ -456,7 +456,7 @@ describe('n8n and Make', () => {
       const mcp = byType('@n8n/n8n-nodes-langchain.mcpClientTool')!
       expect(mcp.parameters.include).toBe('selected')
       const tools = mcp.parameters.includeTools as string[]
-      expect(tools).toContain('create_campaign')
+      expect(tools).toContain('create_post')
       expect(tools).not.toContain('schedule_post')
       expect(tools).not.toContain('publish_post')
       const agent = byType('@n8n/n8n-nodes-langchain.agent')!

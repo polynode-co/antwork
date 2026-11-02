@@ -4,8 +4,9 @@ A campaign is N independent post documents sharing a `campaignId`. These tests
 pin the three things that make the batch worth having, and the one thing it
 must never become.
 
-**It must never become one body on many accounts.** `create_campaign` takes a
-variant per account, each with its own copy. The shape is the guard, so the
+**It must never become one body on many accounts.** `create_post(posts=...)`
+(the `create_campaign` tool until 2026-11-02) takes an entry per account, each
+with its own copy. The shape is the guard, so the
 test that matters most is that the copy reaching Firestore differs per account.
 
 **A target fails alone.** One over-limit variant, one disconnected account, one
@@ -95,10 +96,10 @@ def drafts():
 
 
 async def _create(variants, **kwargs):
-    return await server.create_campaign(variants=variants, **kwargs)
+    return await server.create_post(posts=variants, **kwargs)
 
 
-# A file in this workspace's storage: create_campaign refuses outside URLs.
+# A file in this workspace's storage.
 STORED_IMG = (
     f"https://firebasestorage.googleapis.com/v0/b/b/o/workspaces%2F{WID}%2Fmedia%2Fimg.png?alt=media"
 )
@@ -416,12 +417,59 @@ class TestScheduleBatch:
 class TestFoldedTools:
     def test_the_campaign_and_retry_twins_are_gone(self):
         names = {t.name for t in server.mcp._tool_manager.list_tools()}
-        for gone in ("schedule_campaign", "publish_campaign", "retry_failed_post"):
+        for gone in ("schedule_campaign", "publish_campaign", "retry_failed_post", "create_campaign"):
             assert gone not in names
-        assert {"schedule_post", "publish_post", "create_campaign"} <= names
+        assert {"schedule_post", "publish_post", "create_post"} <= names
+        assert "posts" in _tool("create_post").parameters["properties"]
 
     def test_dispatch_tools_take_post_ids_campaign_id_and_the_alias(self):
         for name in ("schedule_post", "publish_post"):
             props = set(_tool(name).parameters["properties"])
             assert {"post_ids", "campaign_id", "post_id"} <= props
             assert _tool(name).meta is None
+
+
+class TestPostsGrouping:
+    """`posts` on different accounts is one post's versions; a repeated account is not."""
+
+    def test_one_entry_per_account_is_one_post(self):
+        group = server._posts_group_id(["acc-li", "acc-x"], None)
+        assert group and group.startswith("camp-")
+
+    def test_a_repeated_account_is_a_batch_of_separate_posts(self):
+        # Ten different posts for one account are separate posts; grouped,
+        # the composer would collapse them into one draft.
+        assert server._posts_group_id(["acc-li", "acc-li", "acc-x"], None) is None
+
+    def test_a_single_entry_is_not_grouped(self):
+        assert server._posts_group_id(["acc-li"], None) is None
+
+    def test_an_explicit_campaign_id_always_groups(self):
+        assert server._posts_group_id(["acc-li", "acc-li"], "camp-1") == "camp-1"
+
+    def test_posts_and_text_together_are_refused(self):
+        with patch.object(server, "_resolve_wid", side_effect=lambda _w: WID):
+            result = asyncio.run(
+                server.create_post(text="hi", account_id="acc-x", posts=[{"account_id": "acc-li", "text": "a"}])
+            )
+        assert "not both" in result["error"]
+
+    def test_no_text_and_no_posts_is_refused(self):
+        with patch.object(server, "_resolve_wid", side_effect=lambda _w: WID):
+            result = asyncio.run(server.create_post(account_id="acc-x"))
+        assert "text is required" in result["error"]
+
+
+class TestCreateCampaignAlias:
+    """A client with a stale tool list still reaches create_post."""
+
+    def test_the_old_call_is_translated(self):
+        name, args = server._legacy_create_campaign(
+            {"variants": [{"account_id": "acc-li", "text": "a"}], "media_urls": ["u"], "workspace_id": "w"}
+        )
+        assert name == "create_post"
+        assert args == {"posts": [{"account_id": "acc-li", "text": "a"}], "media_urls": ["u"], "workspace_id": "w"}
+
+    def test_it_is_served_not_listed(self):
+        assert "create_campaign" in server.LEGACY_TOOL_ALIASES
+        assert "create_campaign" not in server.REGISTERED_TOOL_NAMES

@@ -1,7 +1,7 @@
 """Draft writes through the Next.js `drafts` route give the same tool results.
 
-`DRAFT_WRITES_VIA_NEXT` moves `create_post` (with its `variants`) and
-`create_campaign` from `_draft_one_post`'s Firestore write to `createPosts` in
+`DRAFT_WRITES_VIA_NEXT` moves `create_post` (with its `variants`, and its
+`posts`, which was `create_campaign` until 2026-11-02) from `_draft_one_post`'s Firestore write to `createPosts` in
 Next.js. It ships OFF; this file proves flipping it changes nothing the model
 sees except the bugs PR 0 found, fixed in the TS on purpose.
 
@@ -210,9 +210,8 @@ def route(monkeypatch):
 
 async def _run(case):
     args = copy.deepcopy(case["args"])
-    if case["tool"] == "create_post":
-        return await server.create_post(**args)
-    return await server.create_campaign(**args)
+    assert case["tool"] == "create_post"
+    return await server.create_post(**args)
 
 
 def _post_ids(value, out):
@@ -306,7 +305,7 @@ async def test_a_5xx_from_the_route_is_logged_without_exc_info(switched_on, monk
     caplog.set_level(logging.ERROR)
 
     assert await server.create_post(account_id="acc_x", text="hi") == {"error": "Failed to create post."}
-    campaign = await server.create_campaign(variants=[{"account_id": "acc_x", "text": "a"}, {"account_id": "acc_li", "text": "b"}])
+    campaign = await server.create_post(posts=[{"account_id": "acc_x", "text": "a"}, {"account_id": "acc_li", "text": "b"}])
     assert campaign["error"] == "No posts were created."
     assert [r["error"] for r in campaign["posts"]] == ["Failed to create post.", "Failed to create post."]
 

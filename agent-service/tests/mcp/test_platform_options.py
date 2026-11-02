@@ -145,9 +145,10 @@ class TestPinterestNewBoard:
         assert "newBoardName" not in [f["key"] for f in platform_options.fields_for("pinterest")]
 
     def test_tools_that_reach_a_platform_say_so(self):
-        # create_post and create_campaign reach a platform, so they say so
+        # create_post (and its `posts`, once create_campaign) reaches an external
+        # system, so it must not declare openWorldHint false.
         by_name = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
-        for name in ("update_post", "create_post", "create_campaign"):
+        for name in ("update_post", "create_post"):
             assert by_name[name].annotations.open_world_hint is True, name
 
 

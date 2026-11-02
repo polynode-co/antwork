@@ -703,14 +703,14 @@ mcp = MCPServer(
         "name; with several accounts on a platform the user picks.\n"
         "2. create_post saves one draft for one account (`variants` for "
         "alternatives on the same account, only when the user asks for "
-        "options). create_campaign saves one idea on several accounts, each "
-        "variant with its own copy. Both save drafts only: a draft result "
+        "options); `posts` saves one idea on several accounts, each entry "
+        "with that account's own copy. Drafts only: a draft result "
         "says `scheduled: false`, and only a successful schedule_post "
         "schedules it (`scheduled_for` on a draft only proposes a time). If the user wants several posts, a plan of the angles comes "
         "first, agreed before any draft is created.\n"
         "3. schedule_post or publish_post sends it, only once the user has "
-        "approved that post. Both take one `post_id`, `post_ids`, or a "
-        "`campaign_id`; a set goes in one call, which waits once. publish_post "
+        "approved that post. Both take one `post_id` or `post_ids` (every "
+        "version of a post goes in one call, which waits once). publish_post "
         "on a failed post retries it. After a draft, offer the user its next "
         "step as a choice: publish now, schedule (propose a time, e.g. when "
         "the account's `topPosts` went out), or keep as a draft; their pick is "
@@ -1082,8 +1082,8 @@ async def list_posts(
 ) -> dict[str, Any]:
     """List the workspace's posts, optionally filtered, or laid out by day.
 
-    Not needed to find duplicates before drafting: create_post and
-    create_campaign answer `similarRecent` for that. Sorted scheduled (soonest first), then draft, published, failed.
+    Not needed to find duplicates before drafting: create_post answers
+    `similarRecent` for that. Sorted scheduled (soonest first), then draft, published, failed.
     `get_post(post_id)` returns one in full. A draft whose
     `approval.state` is `changes_requested` carries the reviewer's `note`. `group_by_day=true` is the
     calendar view: `calendar` maps each date (YYYY-MM-DD) to that day's posts
@@ -1094,7 +1094,7 @@ async def list_posts(
         status: "draft", "scheduled", "published", "failed", or "pending_approval" (waiting for a person to approve).
         query: Keyword matched against post text, case-insensitive.
         platform: e.g. "linkedin", "x".
-        campaign_id: Only the posts of one campaign (from create_campaign).
+        campaign_id: Only the versions of one post (its `campaignId` from create_post with `posts`).
         date_from: Scheduled on or after this date (ISO 8601, e.g. "2026-03-01").
         date_to: Scheduled on or before this date (ISO 8601).
         limit: Max posts to return (default 50, max 50). Ignored by group_by_day.
@@ -1390,7 +1390,7 @@ async def get_post_context(
             "tiktok", "youtube", "pinterest", "bluesky", "discord", "mastodon",
             "telegram" or "google_business". Implied by `account_id`.
             With neither, the error lists the connected platforms and accounts.
-        account_ids: Several accounts at once (a campaign): an `accounts`
+        account_ids: Several accounts at once (one post per account): an `accounts`
             list, each with its own recent posts (fewer per account).
             Overrides `platform` / `account_id`.
         account_id: One account. Needed when the platform has several:
@@ -1569,8 +1569,8 @@ async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, An
 _NOT_FOUND: dict[str, Any] = {
     "error": "Post not found.",
     "hint": (
-        "A post id comes from create_post, create_campaign or list_posts; a "
-        "campaign_id or the platform's own post id is not one. list_posts finds the post."
+        "A post id comes from create_post or list_posts; a campaignId "
+        "or the platform's own post id is not one. list_posts finds the post."
     ),
 }
 
@@ -1911,8 +1911,8 @@ async def _draft_posts_via_next(
 @mcp.tool(annotations=_annot("Create draft post", open_world=True))
 @requires("write")
 async def create_post(
-    text: str,
-    account_id: str,
+    text: str | None = None,
+    account_id: str | None = None,
     hashtags: list[str] | str | None = None,
     goal: str | None = None,
     scheduled_for: str | None = None,
@@ -1923,12 +1923,15 @@ async def create_post(
     variants: list[str] | None = None,
     workspace_id: str | None = None,
     media_urls: list[str] | None = None,
+    posts: list[dict] | None = None,
 ) -> dict[str, Any]:
-    """Save ONE draft for ONE social account. Nothing is sent: schedule_post or publish_post does that.
+    """Save drafts. Nothing is sent: schedule_post or publish_post does that.
 
-    Several versions for the same account are one call: `text` is version A,
-    `variants` up to 3 more, each its own draft. One idea on several accounts
-    is create_campaign. The result carries `characterCount` /
+    One account: `text` + `account_id`; `variants` adds up to 3 alternative
+    versions for that account, each its own draft. Several accounts: `posts`,
+    one entry per draft, each with its own copy. Entries on different
+    accounts are one post with a version per account (sent together with
+    `post_ids`); entries repeating an account are separate posts. The result carries `characterCount` /
     `characterLimit` (`overLimit` when the text cannot publish), and, when
     they apply: `mediaRequired` (TikTok and YouTube need a video, Instagram
     and Pinterest an image or video), `derivedTitle` (YouTube takes the first
@@ -1944,18 +1947,34 @@ async def create_post(
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
         scheduled_for: ISO 8601. Proposes a time on the draft; only schedule_post schedules. `proposedTimeConflict` in the result means the account's daily cap refuses that time; propose its `nextFreeAt`.
-        campaign_id: Add this draft to an existing campaign.
+        campaign_id: The `campaignId` of a post made with `posts`: this draft becomes one more account's version of it.
         user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram people on the media: [{username, platform: "instagram", type: "photo_tag", x, y (0-1 from left/top), mediaIndex (carousel photo, 0-based)}]; a photo needs x/y (centre if omitted), a reel takes the username only, a story either. Tagged accounts must be public; `recentTags` in get_post_context lists handles tagged before. The result's `tagChecks` shows each handle as found on Instagram or `unchecked` (personal accounts can't be looked up; still taggable).
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
         platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video), postToGrid, coverUrl (a Reel's cover image, https). Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel). TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        media_urls: Media for the draft: library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
+        media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
+        posts: Several drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
 
+    if posts is not None:
+        if text or account_id or variants:
+            return {
+                "error": "Pass either `posts` (several drafts) or `text` + `account_id` (one draft), not both."
+            }
+        return await _create_posts(
+            wid,
+            posts,
+            campaign_id=campaign_id,
+            media_urls=media_urls,
+            scheduled_for=scheduled_for,
+        )
+
+    if not text or not isinstance(text, str):
+        return {"error": "text is required (or `posts` for several drafts)."}
     if not account_id or not isinstance(account_id, str):
         return {"error": "account_id is required. Call list_social_accounts to find the right one."}
 
@@ -2972,7 +2991,7 @@ async def publish_post(
     workspace_id: str | None = None,
     tiktok_settings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Publish one post, several, or a whole campaign now, and wait for the platforms to answer (about half a minute).
+    """Publish one post, several, or every version of one now, and wait for the platforms to answer (about half a minute).
 
     A post whose earlier publish failed is retried (requeued about a minute
     out, `retried: true`). Every post first passes the same checks: character
@@ -2985,7 +3004,7 @@ async def publish_post(
 
     Args:
         post_ids: The posts to publish.
-        campaign_id: Every post of a campaign (from create_campaign) instead.
+        campaign_id: Every version of one post (its `campaignId` from create_post) instead.
         post_id: One post; the same as `post_ids=[post_id]`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         tiktok_settings: A TikTok post's settings, as the user answered the
@@ -3192,7 +3211,7 @@ async def schedule_post(
     workspace_id: str | None = None,
     tiktok_settings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Schedule one post, several, or a whole campaign to publish automatically at `scheduled_for`.
+    """Schedule one post, several, or every version of one to publish automatically at `scheduled_for`.
 
     Every post first passes the same checks as publish_post. Several posts
     come back per post in `posts` with `scheduledCount`; one that cannot be
@@ -3203,7 +3222,7 @@ async def schedule_post(
     Args:
         scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future and at most 30 days ahead; or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot`.
         post_ids: The posts to schedule.
-        campaign_id: Every post of a campaign (from create_campaign) instead.
+        campaign_id: Every version of one post (its `campaignId` from create_post) instead.
         post_id: One post; the same as `post_ids=[post_id]`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         tiktok_settings: As publish_post's.
@@ -3283,17 +3302,25 @@ async def schedule_post(
     return await _stamp_connections(payload, wid)
 
 
-# What create_campaign deliberately does NOT do is take one body and a list of
-# accounts. `variants` carries the copy per account, because the voice is per
-# account — a LinkedIn company page and a personal profile do not sound alike,
+# What `create_post(posts=...)` deliberately does NOT do is take one body and a
+# list of accounts. Each entry carries its own copy, because the voice is per
+# account: a LinkedIn company page and a personal profile do not sound alike,
 # and a shape that made the shared body the easy path would quietly undo that.
 # Shared media, on the other hand, goes on once: `media_urls` reaches every
 # draft in the same call.
+#
+# Until 2026-11-02 this was its own tool, `create_campaign`, and "campaign" was
+# a word users met nowhere else (to a user a campaign is a series of
+# posts). It also grouped whatever it was given: a batch of ten different posts
+# for one account came back as one "post" with ten versions, which the composer
+# then collapsed to a single draft per account. Now the grouping follows the
+# shape: different accounts are one post's versions, a repeated account is a
+# separate post.
 
-#: Per-draft fields a campaign row keeps. The rest of `_draft_one_post`'s
+#: Per-draft fields a `posts` row keeps. The rest of `_draft_one_post`'s
 #: result (account-wide rules, the full text the model just wrote) would repeat
-#: once per variant.
-_CAMPAIGN_ROW_KEYS = (
+#: once per entry.
+_POSTS_ROW_KEYS = (
     "postId", "accountId", "platform", "accountName", "status",
     "mediaRequired", "settingsRequired", "derivedTitle", "pinterestBoard",
     "prefilledSettings", "accountHealthWarnings", "similarRecent", "proposedTimeConflict",
@@ -3302,44 +3329,37 @@ _CAMPAIGN_ROW_KEYS = (
 )
 
 
-@mcp.tool(annotations=_annot("Create a campaign (one idea, several accounts)", open_world=True))
-@requires("write")
-async def create_campaign(
-    variants: list[dict],
-    campaign_id: str | None = None,
-    media_urls: list[str] | None = None,
-    scheduled_for: str | None = None,
-    workspace_id: str | None = None,
-) -> dict[str, Any]:
-    """Draft one idea across several accounts in one call: one independent draft per account, grouped as a campaign. Nothing is sent.
+def _posts_group_id(account_ids: list[str], campaign_id: str | None) -> str | None:
+    """The id that makes these drafts one post's versions, or None for separate posts.
 
-    Each variant carries its own copy for its account; there is no shared-body
-    parameter. `media_urls` goes on every draft. The result's `posts` has one
-    row per variant with its `postId` and links, or the reason it was not
-    created (the others are still created). schedule_post / publish_post with
-    the `campaignId` sends the set.
-
-    Args:
-        variants: One per account: `{"account_id": str, "text": str}` plus
-            optional `hashtags`, `goal`, `user_tags`, `pinterest_board_id`,
-            `platform_options`, as in create_post.
-        campaign_id: An existing campaign to add these to. Omitted = a new one.
-        media_urls: Media on every post in the campaign: library URLs, or public https links, fetched into the library first as add_media(url=...) does.
-        scheduled_for: ISO 8601. Proposes a time on every draft; nothing is scheduled.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    An explicit `campaign_id` always wins (it adds to an existing post). Two
+    or more entries, each on its own account, are one idea written per
+    account. A repeated account means a batch of different posts.
     """
-    wid = await _resolve_wid(workspace_id)
-    if isinstance(wid, dict):
-        return wid
+    if campaign_id:
+        return campaign_id
+    if len(account_ids) > 1 and len(set(account_ids)) == len(account_ids):
+        return f"camp-{uuid.uuid4().hex[:12]}"
+    return None
 
-    if not isinstance(variants, list) or not variants:
+
+async def _create_posts(
+    wid: str,
+    posts: Any,
+    *,
+    campaign_id: str | None,
+    media_urls: list[str] | None,
+    scheduled_for: str | None,
+) -> dict[str, Any]:
+    """`create_post(posts=[...])`: several drafts in one call, one row each."""
+    if not isinstance(posts, list) or not posts:
         return {
-            "error": "variants is required: one entry per account, each with its own account_id and text."
+            "error": "posts must be a list: one entry per draft, each with its own account_id and text."
         }
-    if len(variants) > _MAX_CAMPAIGN_POSTS:
+    if len(posts) > _MAX_CAMPAIGN_POSTS:
         return {
             "error": "too_many_posts",
-            "message": f"A campaign covers at most {_MAX_CAMPAIGN_POSTS} accounts.",
+            "message": f"Pass at most {_MAX_CAMPAIGN_POSTS} entries in `posts`.",
         }
 
     parsed_schedule = None
@@ -3358,30 +3378,30 @@ async def create_campaign(
     if isinstance(library_media, dict):
         return library_media
 
-    effective_campaign = campaign_id or f"camp-{uuid.uuid4().hex[:12]}"
-
-    # Each slot is a refusal row for a variant the tool could not parse, or the
+    # Each slot is a refusal row for an entry the tool could not parse, or the
     # draft input of one it can.
     slots: list[dict[str, Any]] = []
     inputs: list[dict[str, Any]] = []
-    for variant in variants:
-        if not isinstance(variant, dict):
-            slots.append({"status": "rejected", "error": "Each variant must be an object."})
+    for entry in posts:
+        if not isinstance(entry, dict):
+            slots.append({"status": "rejected", "error": "Each entry in posts must be an object."})
             continue
-        account_id = variant.get("account_id") or variant.get("accountId")
+        account_id = entry.get("account_id") or entry.get("accountId")
         if not account_id or not isinstance(account_id, str):
-            slots.append({"status": "rejected", "error": "variant.account_id is required."})
+            slots.append({"status": "rejected", "error": "Each entry in posts needs an account_id."})
             continue
         slots.append({"input": len(inputs)})
         inputs.append({
-            "text": variant.get("text") or "",
+            "text": entry.get("text") or "",
             "account_id": account_id,
-            "hashtags": _normalize_hashtags(variant.get("hashtags")),
-            "goal": variant.get("goal"),
-            "user_tags": variant.get("user_tags") or variant.get("userTags"),
-            "pinterest_board_id": variant.get("pinterest_board_id") or variant.get("pinterestBoardId"),
-            "platform_options": variant.get("platform_options") or variant.get("platformOptions"),
+            "hashtags": _normalize_hashtags(entry.get("hashtags")),
+            "goal": entry.get("goal"),
+            "user_tags": entry.get("user_tags") or entry.get("userTags"),
+            "pinterest_board_id": entry.get("pinterest_board_id") or entry.get("pinterestBoardId"),
+            "platform_options": entry.get("platform_options") or entry.get("platformOptions"),
         })
+
+    group_id = _posts_group_id([i["account_id"] for i in inputs], campaign_id)
 
     drafted_all = (
         await _draft_posts_via_next(
@@ -3389,7 +3409,7 @@ async def create_campaign(
             [_draft_spec(**i) for i in inputs],
             parsed_schedule=parsed_schedule,
             scheduled_for=scheduled_for,
-            campaign_id=effective_campaign,
+            campaign_id=group_id,
             media_urls=library_media,
         )
         if inputs
@@ -3399,7 +3419,7 @@ async def create_campaign(
         return drafted_all
 
     rows: list[dict[str, Any]] = []
-    created = 0
+    created_ids: list[str] = []
     for slot in slots:
         if "input" not in slot:
             rows.append(slot)
@@ -3412,24 +3432,28 @@ async def create_campaign(
                 rejected["boards"] = drafted["boards"]
             rows.append(rejected)
             continue
+        if drafted.get("postId"):
+            created_ids.append(drafted["postId"])
+        rows.append({k: drafted[k] for k in _POSTS_ROW_KEYS if k in drafted})
 
-        created += 1
-        rows.append({k: drafted[k] for k in _CAMPAIGN_ROW_KEYS if k in drafted})
-
-    if not created:
+    if not created_ids:
         return {"error": "No posts were created.", "posts": rows}
 
     payload: dict[str, Any] = {
         "success": True,
-        "campaignId": effective_campaign,
         "scheduled": False,
-        "createdCount": created,
+        "createdCount": len(created_ids),
+        "postIds": created_ids,
         "posts": rows,
         "voiceReminder": (
             "Each post sounds like its own account only if it was written from "
             "that account's recent posts (get_post_context)."
         ),
     }
+    if group_id:
+        # One post, a version per account: the web app shows and sends them
+        # together, and `campaign_id` adds another account's version later.
+        payload["campaignId"] = group_id
     if scheduled_for:
         payload["scheduledFor"] = scheduled_for
     if media_urls:
@@ -4932,6 +4956,7 @@ REMOVED_TOOLS: dict[str, str] = {
     "schedule_campaign": "Use `schedule_post(campaign_id=...)`.",
     "publish_campaign": "Use `publish_post(campaign_id=...)`.",
     "retry_failed_post": "Use `publish_post(post_id=...)` on the failed post.",
+    "create_campaign": "Use `create_post(posts=[{account_id, text}, ...])`.",
     "get_engagement_history": "Use `get_performance`, which returns the `daily` and `followers` tables too.",
     "disconnect_social_account": (
         "Disconnecting an account happens in the Antwork web app, on the Connections page, "
@@ -4975,6 +5000,12 @@ def _legacy_publish_campaign(args: dict[str, Any]) -> tuple[str, dict[str, Any]]
     return "publish_post", _present(args, "campaign_id", "post_ids", "workspace_id")
 
 
+def _legacy_create_campaign(args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    out = _present(args, "campaign_id", "media_urls", "scheduled_for", "workspace_id")
+    out["posts"] = args.get("variants") or []
+    return "create_post", out
+
+
 def _legacy_retry_failed_post(args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     return "publish_post", _present(args, "post_id", "workspace_id")
 
@@ -5008,6 +5039,12 @@ LEGACY_TOOL_ALIASES: dict[str, tuple[frozenset[str], Any]] = {
     ),
     "publish_campaign": (frozenset({"campaign_id", "post_ids", "workspace_id"}), _legacy_publish_campaign),
     "retry_failed_post": (frozenset({"post_id", "workspace_id"}), _legacy_retry_failed_post),
+    # Folded into create_post(posts=...) on 2026-11-02; served for a client
+    # whose tool list still has it.
+    "create_campaign": (
+        frozenset({"variants", "campaign_id", "media_urls", "scheduled_for", "workspace_id"}),
+        _legacy_create_campaign,
+    ),
     # Served for a client whose tool list still has it.
     "get_engagement_history": (frozenset({"days", "post_id", "workspace_id"}), _legacy_get_engagement_history),
 }

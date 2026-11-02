@@ -4063,7 +4063,7 @@
       },
       "expected": {
         "error": "Post not found.",
-        "hint": "A post id comes from create_post, create_campaign or list_posts; a campaign_id or the platform's own post id is not one. list_posts finds the post."
+        "hint": "A post id comes from create_post or list_posts; a campaignId or the platform's own post id is not one. list_posts finds the post."
       }
     },
     {
@@ -4085,7 +4085,7 @@
       },
       "expected": {
         "error": "Post not found.",
-        "hint": "A post id comes from create_post, create_campaign or list_posts; a campaign_id or the platform's own post id is not one. list_posts finds the post."
+        "hint": "A post id comes from create_post or list_posts; a campaignId or the platform's own post id is not one. list_posts finds the post."
       }
     },
     {
@@ -4107,7 +4107,7 @@
       },
       "expected": {
         "error": "Post not found.",
-        "hint": "A post id comes from create_post, create_campaign or list_posts; a campaign_id or the platform's own post id is not one. list_posts finds the post."
+        "hint": "A post id comes from create_post or list_posts; a campaignId or the platform's own post id is not one. list_posts finds the post."
       }
     },
     {

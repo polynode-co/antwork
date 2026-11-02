@@ -1,7 +1,7 @@
 /**
  * A request's posts turned into `createPosts` entries: the one builder behind
- * the agent's internal `drafts` route (MCP `create_post`, `variants`,
- * `create_campaign`) and the public `POST /api/v1/posts` `posts[]` form.
+ * the agent's internal `drafts` route (MCP `create_post`, its `variants` and
+ * `posts`) and the public `POST /api/v1/posts` `posts[]` form.
  *
  * Each post goes through the same checks, in the order the agent's
  * `_draft_one_post` ran them: the account, its platform, hashtags folded into

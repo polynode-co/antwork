@@ -1,7 +1,7 @@
 /**
  * What an MCP draft is made of, checked and filled in before it is written.
  *
- * The agent's `create_post` / `create_campaign` hand Next.js the model's
+ * The agent's `create_post` (one draft, `variants` or `posts`) hands Next.js the model's
  * arguments as given; this turns them into what a post document stores and
  * refuses what it cannot store. Each step is a port of the Python the tools
  * run today (agent-service `server.py::_draft_one_post` and the modules it

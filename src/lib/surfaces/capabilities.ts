@@ -138,11 +138,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('`draft: true`; needs the `write` scope.', 'POST /api/v1/posts'),
   },
   {
-    id: 'create_campaign',
+    id: 'draft_several_accounts',
     group: 'drafting',
-    label: 'One idea on several accounts (campaign), each with its own copy',
+    label: 'One idea on several accounts, each with its own copy (one post, a version per account)',
     web: okNote('Per-account forks are sent as `texts`.', 'POST /api/posts/create', COMPOSE),
-    mcp: ok('create_campaign'),
+    mcp: okNote(
+      '`posts` with one entry per account. Entries on different accounts share a `campaignId`; a repeated account is a separate post. The `create_campaign` tool was folded in on 2026-11-02 and is still served for stale tool lists (`LEGACY_TOOL_ALIASES`).',
+      'create_post',
+    ),
     api: okNote(
       '`accounts[]` + per-account `texts`, or `posts[]` with one entry per post; more than one target mints a `campaignId`, and a given one joins it.',
       'POST /api/v1/posts',
@@ -193,7 +196,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/workspace/compose/validation-bar.tsx',
       'src/lib/posts/publish-verdict.ts',
     ),
-    mcp: okNote('`overLimit`, `mediaRequired` on the draft result.', 'create_post', 'create_campaign'),
+    mcp: okNote('`overLimit`, `mediaRequired` on the draft result.', 'create_post'),
     api: okNote(
       'Refused per target, with a reason; each created post, and GET /api/v1/posts/{id} until published, carries `readiness` (characters, `mediaRequired`, `settingsRequired`, `publishBlocker`) from assessPost.',
       'POST /api/v1/posts',
@@ -301,7 +304,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: 'Attach media while creating a post',
     web: ok(COMPOSE),
-    mcp: okNote('`media_urls` on create_post and create_campaign: library URLs, or public links fetched into the library first (`_library_media_urls`, the same fetch, limit and 24-hour reuse as add_media(url=…)), so moving a queue in from another tool is one call per post (2026-11-02).', 'create_post', 'create_campaign'),
+    mcp: okNote('`media_urls` on create_post (one draft or `posts`): library URLs, or public links fetched into the library first (`_library_media_urls`, the same fetch, limit and 24-hour reuse as add_media(url=…)), so moving a queue in from another tool is one call per post (2026-11-02).', 'create_post'),
     api: okNote('`media`, or per post `posts[].media`: library media ids or Antwork-hosted URLs (`posts[]` also requires them in this workspace library). An outside link is POST /api/v1/media `{url}` first: an API client scripts the two calls, where an agent pays a host round trip per call.', 'POST /api/v1/posts'),
   },
   {
@@ -990,7 +993,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'POST /api/posts/create',
       'src/lib/posts/similar-posts.ts',
     ),
-    mcp: okNote('`similarRecent` on create_post / create_campaign rows and on update_post after a text change. Informational; the exact `duplicate_post` refusal at publish is unchanged.', 'create_post'),
+    mcp: okNote('`similarRecent` on create_post results and `posts` rows and on update_post after a text change. Informational; the exact `duplicate_post` refusal at publish is unchanged.', 'create_post'),
     api: okNote('`similarRecent` on each `post_result`.', 'POST /api/v1/posts'),
   },
 ]

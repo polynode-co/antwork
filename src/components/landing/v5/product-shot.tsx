@@ -165,7 +165,7 @@ function Session({ copy }: { copy: ShotCopy }) {
           {t >= T.reqSent && <Bubble text={copy.request} />}
           {t >= T.read && <Step done label={copy.stepRead} meta="get_post_context" />}
           {t >= T.reply && <p className="shrink-0 text-[13.5px] leading-[1.5] text-ink">{typed(copy.reply, T.reply)}</p>}
-          {t >= T.drafted && <Step done={t >= T.checked} label={copy.stepDrafted} meta="create_campaign" />}
+          {t >= T.drafted && <Step done={t >= T.checked} label={copy.stepDrafted} meta="create_post" />}
           {t >= T.checked && <Step done label={copy.stepChecked} meta="9 / 9" />}
           {t >= T.appSent && <Bubble text={copy.approve} />}
           {t >= T.updated && <Step done label={copy.stepUpdated} meta="update_post" />}

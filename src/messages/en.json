@@ -979,12 +979,7 @@
             {
               "name": "create_post",
               "kind": "write",
-              "desc": "Create a DRAFT post. Does not publish or schedule on its own — follow up with `schedule_post` or `publish_post`."
-            },
-            {
-              "name": "create_campaign",
-              "kind": "write",
-              "desc": "Draft one idea across several accounts in one call, with separate copy per account. Each becomes its own post under a shared campaign."
+              "desc": "Create DRAFT posts: one for one account, or `posts` for several accounts, each with its own copy (one post with a version per account). Does not publish or schedule on its own — follow up with `schedule_post` or `publish_post`."
             },
             {
               "name": "update_post",

@@ -2,7 +2,7 @@
  * MCP and the public API refuse and flag the same posts.
  *
  * Each case runs through the agent's internal `drafts` route (what MCP
- * `create_post` / `create_campaign` call once the agent's switch is on) and
+ * `create_post` (one draft or `posts`) call once the agent's switch is on) and
  * through `POST /api/v1/posts` in its `posts[]` form, against the same
  * in-memory Firestore (`drafts-contract.json`'s store, the one the drafts
  * contract test pins to the Python). For every post:

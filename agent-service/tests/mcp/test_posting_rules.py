@@ -85,4 +85,4 @@ async def test_no_posting_slots_is_an_expected_refusal():
 def test_similar_recent_rides_on_draft_and_update_results():
     assert "similarRecent" in server._DRAFT_ROW_KEYS
     assert "similarRecent" in server._UPDATE_NOTICE_KEYS
-    assert "similarRecent" in server._CAMPAIGN_ROW_KEYS
+    assert "similarRecent" in server._POSTS_ROW_KEYS

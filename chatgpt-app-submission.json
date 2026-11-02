@@ -135,7 +135,7 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Creates a new post record in draft status in the user's private workspace.",
+        "read_only_justification": "Creates new post records in draft status in the user's private workspace: one, or one per entry in `posts`.",
         "open_world_justification": "Saves a draft only; nothing reaches a social platform until publish_post or schedule_post is called.",
         "destructive_justification": "Only adds a new draft and never deletes or overwrites an existing post."
       }
@@ -258,18 +258,6 @@
         "read_only_justification": "Writes the workspace name, website, logo, timezone, preferred posting times, or link-tagging setting, and returns the workspace as saved.",
         "open_world_justification": "Changes only private workspace configuration and publishes nothing.",
         "destructive_justification": "Overwrites the previous value of each field it is given, and the prior values are not retained."
-      }
-    },
-    "create_campaign": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Creates one private draft post per target account, grouped under a shared campaign id.",
-        "open_world_justification": "Operates only inside the user's private Antwork workspace and does not change any publicly visible or third-party state. Drafts are not sent to any platform until a separate publish or schedule call.",
-        "destructive_justification": "Only adds new draft documents and never removes or overwrites an existing post."
       }
     },
     "report_issue": {

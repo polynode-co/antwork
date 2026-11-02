@@ -139,7 +139,7 @@ _EXPECTED_CODES = frozenset(
         "invalid_arguments",
         # `add_media(media_ids=...)` naming nothing in this workspace's library.
         "media_not_found",
-        # A batched publish_post / schedule_post / create_campaign past the
+        # A batched publish_post / schedule_post / create_post(posts=...) past the
         # 10-post bound; the refusal says to split the set.
         "too_many_posts",
         # The retry route finding the post no longer failed (publish_post
@@ -152,7 +152,7 @@ _EXPECTED_CODES = frozenset(
         # `attach_media` given a URL outside the workspace's library (#1864).
         # The refusal names add_media(url=...), which imports it.
         "media_not_in_library",
-        # Draft input the model fixes and resends (create_post / create_campaign,
+        # Draft input the model fixes and resends (create_post, single or `posts`,
         # through the Next.js drafts route or `_draft_one_post`): more than
         # four versions, an Instagram tag that is not a username, a LinkedIn
         # company tag on the wrong platform, missing from the text or unknown

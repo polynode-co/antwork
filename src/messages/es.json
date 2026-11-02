@@ -979,12 +979,7 @@
             {
               "name": "create_post",
               "kind": "write",
-              "desc": "Crea un borrador. No publica ni programa por sí mismo — encadena con `schedule_post` o `publish_post`."
-            },
-            {
-              "name": "create_campaign",
-              "kind": "write",
-              "desc": "Redacta una idea para varias cuentas en una sola llamada, con un texto distinto por cuenta. Cada una es su propio post dentro de una campaña."
+              "desc": "Crea BORRADORES: uno para una cuenta, o `posts` para varias cuentas, cada una con su propio texto (una publicación con una versión por cuenta). No publica ni programa por sí solo — después usa `schedule_post` o `publish_post`."
             },
             {
               "name": "update_post",

@@ -101,7 +101,7 @@ async function describeDraft(
  * POST /api/internal/workspace/[workspaceId]/drafts
  *
  * Called by the agent service (OIDC auth) for `create_post` (and its
- * `variants`) and `create_campaign`. Each draft goes through the checks the
+ * `variants` or `posts`). Each draft goes through the checks the
  * agent ran (`draft-input.ts`), is written by `createPosts`, and is described
  * by `assessPost`, so the tool results stay what they were.
  *

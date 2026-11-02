@@ -315,7 +315,7 @@ function TelegramProof({ t }: { t: Labels }) {
   return (
     <ChatWindow host={t.proof.host}>
       <UserTurn>{t.proof.ask}</UserTurn>
-      <ToolChip>antwork · create_campaign</ToolChip>
+      <ToolChip>antwork · create_post</ToolChip>
       <ReplyText>{t.proof.reply}</ReplyText>
       {t.proof.drafts.map(([label, text]) => (
         <DraftQuote key={label} label={label}>
