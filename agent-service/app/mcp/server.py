@@ -764,9 +764,7 @@ mcp = MCPServer(
         "Plan limits: a result with `userMessage` (and `upgradeUrl`) means the "
         "user's plan does not allow the call; it is not an error, and a retry "
         "gives the same answer until the plan changes. `userMessage` explains "
-        "it to the user.\n\n"
-        "Problems: report_issue tells the Antwork team when Antwork seems "
-        "broken."
+        "it to the user."
     ),
 )
 
@@ -862,8 +860,9 @@ async def list_workspaces() -> dict[str, Any]:
     of a yearly plan) that ends at `endsAt`; `unlimitedPostsUntil` is the
     date after which Free allows `postsPerMonthAfter` posts a month. A
     `comped` account is free and has nothing to change. `account.trialNotice`
-    (the trial's last days and the week after) has a `userMessage` to tell
-    the user once.
+    appears in a trial's last days and the week after: `state` (`ending` or
+    `ended`), the `plan` tried, `endsAt`, and `free`, what the Free plan
+    keeps.
     """
     user_id = get_user_id()
     try:
