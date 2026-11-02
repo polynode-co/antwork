@@ -13,6 +13,7 @@ export const DOCUMENTED_ERROR_CODES = [
   'api_key_malformed',
   'api_key_unknown',
   'api_key_revoked',
+  'access_token_invalid',
   'insufficient_scope',
   'subscription_inactive',
   'account_under_review',

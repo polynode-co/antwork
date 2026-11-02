@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import logging
 import os
 import secrets
 from datetime import datetime, timezone
 from typing import Any
-from urllib.parse import urlencode, urlparse
+from urllib.parse import unquote_plus, urlencode, urlparse
 
 from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -39,6 +40,7 @@ from app.oauth.storage import (
     rotate_refresh_token,
     set_auth_request_user,
     store_refresh_token,
+    verify_client_secret,
     verify_refresh_token_detailed,
 )
 
@@ -340,7 +342,48 @@ class TokenRequest(BaseModel):
     code_verifier: str | None = None
     redirect_uri: str | None = None
     client_id: str | None = None
+    client_secret: str | None = None
     refresh_token: str | None = None
+
+
+def _basic_credentials(request: Request) -> tuple[str | None, str | None]:
+    """`client_id` and `client_secret` from an `Authorization: Basic` header.
+
+    RFC 6749 §2.3.1: each half is form-urlencoded before the base64, so both
+    are unquoted. Anything unparsable is treated as absent and left to the
+    secret check, which refuses a confidential client that sent nothing usable.
+    """
+    header = request.headers.get("authorization", "")
+    scheme, _, value = header.partition(" ")
+    if scheme.lower() != "basic" or not value:
+        return None, None
+    try:
+        decoded = base64.b64decode(value.strip()).decode()
+    except Exception:
+        # error-reporting: log-only — a malformed header is the caller's input.
+        return None, None
+    client_id, sep, secret = decoded.partition(":")
+    if not sep:
+        return None, None
+    return unquote_plus(client_id) or None, unquote_plus(secret) or None
+
+
+def _authenticate_client(client_id: str | None, secret: str | None) -> None:
+    """Refuse a confidential client whose secret is missing or wrong.
+
+    Every dynamically registered (MCP) client is public: PKCE is its proof and
+    it has no secret, so nothing changes for them. A confidential client is one
+    we registered by hand with a `client_secret_hash` (a partner app whose
+    OAuth form always sends a secret).
+    """
+    if not client_id:
+        return
+    client = get_client(client_id)
+    if not client or not client.get("client_secret_hash"):
+        return
+    if not secret or not verify_client_secret(client, secret):
+        raise OAuthTokenError("invalid_client", "Client authentication failed", status_code=401)
+
 
 @router.post("/oauth/token")
 async def oauth_token(request: Request):
@@ -355,13 +398,21 @@ async def oauth_token(request: Request):
             code_verifier=form.get("code_verifier"),
             redirect_uri=form.get("redirect_uri"),
             client_id=form.get("client_id"),
+            client_secret=form.get("client_secret"),
             refresh_token=form.get("refresh_token"),
         )
     else:
         data = await request.json()
         body = TokenRequest(**data)
 
+    basic_id, basic_secret = _basic_credentials(request)
     try:
+        if basic_id:
+            if body.client_id and body.client_id != basic_id:
+                raise OAuthTokenError("invalid_client", "client_id does not match the Authorization header", status_code=401)
+            body.client_id = basic_id
+        if basic_secret and not body.client_secret:
+            body.client_secret = basic_secret
         if body.grant_type == "authorization_code":
             return _handle_authorization_code(body)
         elif body.grant_type == "refresh_token":
@@ -392,13 +443,14 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
     if auth_req["client_id"] != body.client_id:
         raise HTTPException(400, "client_id mismatch")
 
+    _authenticate_client(body.client_id, body.client_secret)
+
     # Validate redirect_uri matches (if provided)
     if body.redirect_uri and body.redirect_uri != auth_req["redirect_uri"]:
         raise HTTPException(400, "redirect_uri mismatch")
 
     # Validate PKCE: SHA256(code_verifier) must match code_challenge
     verifier_hash = hashlib.sha256(body.code_verifier.encode()).digest()
-    import base64
     expected_challenge = base64.urlsafe_b64encode(verifier_hash).rstrip(b"=").decode()
     if expected_challenge != auth_req["code_challenge"]:
         raise HTTPException(400, "PKCE verification failed")
@@ -619,6 +671,11 @@ def _handle_refresh_token(body: TokenRequest) -> dict:
         raise OAuthTokenError("invalid_grant", "Invalid or expired refresh token")
     client_id = token_data["client_id"]
     scope = token_data["scope"]
+
+    # A confidential client's refresh token is useless without its secret, so a
+    # leaked token alone cannot mint access. Checked against the client the
+    # grant belongs to, not whatever `client_id` the request claims.
+    _authenticate_client(client_id, body.client_secret)
 
     # Issue new tokens, then rotate the old one into the new one. The link is
     # what lets a later reuse of the old token tell "the client never got the

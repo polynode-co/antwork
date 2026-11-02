@@ -65,6 +65,11 @@ export interface ApiKeyPrincipal {
   keyId: string;
   ownerId: string;
   scopes: ApiKeyScope[];
+  /**
+   * Set when the caller is a partner app holding an OAuth access token rather
+   * than a key (`src/lib/api-v1/oauth-token.ts`); `keyId` then names the grant.
+   */
+  oauthClientId?: string;
 }
 
 /** Everything that can go wrong before a request is even looked at. */

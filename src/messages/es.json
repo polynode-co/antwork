@@ -10381,6 +10381,7 @@
         "api_key_malformed": "`401` — el valor no tiene forma de clave de Antwork.",
         "api_key_unknown": "`401` — no existe ninguna clave con este id y secreto.",
         "api_key_revoked": "`401` — la clave se revocó en ajustes.",
+        "access_token_invalid": "`401` — el token de acceso OAuth de una app asociada no es válido o caducó; la app lo renueva.",
         "insufficient_scope": "`403` — la clave no tiene el permiso que necesita esta llamada.",
         "subscription_inactive": "`403` — la cuenta de la clave no tiene una suscripción activa.",
         "role_forbidden": "`403` — en Agency, la persona de la clave es editora en este espacio de trabajo, y solo el titular y los admins pueden cambiar sus ajustes.",

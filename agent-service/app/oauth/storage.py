@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import secrets
 import time
@@ -174,6 +175,19 @@ def get_client(client_id: str) -> dict[str, Any] | None:
     data = doc.to_dict() or {}
     data["client_id"] = doc.id
     return data
+
+
+def verify_client_secret(client: dict[str, Any], secret: str) -> bool:
+    """Does `secret` match a confidential client's stored `client_secret_hash`?
+
+    Only the sha256 is stored (`_hash`), like refresh tokens: the plaintext is
+    shown once when the client is registered (scripts/register_oauth_client.py)
+    and lives only in the partner's dashboard after that.
+    """
+    stored = client.get("client_secret_hash")
+    if not stored or not secret:
+        return False
+    return hmac.compare_digest(stored, _hash(secret))
 
 
 def set_client_info_name(client_id: str, name: str) -> None:

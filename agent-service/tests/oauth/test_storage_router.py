@@ -300,6 +300,7 @@ class TestRefreshRejectionIsCounted:
         )
         monkeypatch.setattr(router, "rotate_refresh_token", lambda *a, **k: None)
         monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: None)
+        monkeypatch.setattr(router, "get_client", lambda _cid: None)
         monkeypatch.setattr(router, "_is_user_disabled", lambda _uid: False)
 
         result = router._handle_refresh_token(
@@ -326,6 +327,7 @@ class TestDisabledUserCannotRefresh:
         monkeypatch.setattr(router, "revoke_refresh_token", lambda t: revoked.append(t) or True)
         monkeypatch.setattr(router, "rotate_refresh_token", lambda *a, **k: None)
         monkeypatch.setattr(router, "store_refresh_token", lambda *a, **k: stored.append(a))
+        monkeypatch.setattr(router, "get_client", lambda _cid: None)
         return revoked, stored
 
     def _user(self, monkeypatch, *, disabled=False, missing=False, broken=False):

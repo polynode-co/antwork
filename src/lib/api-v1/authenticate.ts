@@ -4,6 +4,7 @@ import { verifyApiKey } from '@/lib/api-keys/verify';
 import { hasScope, type ApiKeyPrincipal, type ApiKeyScope } from '@/lib/api-keys/types';
 import { apiError } from './errors';
 import { noteApiV1Principal } from './request-context';
+import { looksLikeAccessToken, verifyOAuthAccessToken } from './oauth-token';
 import { checkApiRateLimit, rateLimitHeaders, type RateLimitVerdict } from './rate-limit';
 
 /**
@@ -40,7 +41,22 @@ export async function authenticateApiV1(
   request: NextRequest,
   options?: { scope?: ApiKeyScope },
 ): Promise<ApiV1Auth> {
-  const verification = await verifyApiKey(bearer(request));
+  const token = bearer(request);
+
+  // A partner app's OAuth access token instead of a key. Same checks
+  // after this point: scope, subscription, rate limit.
+  if (looksLikeAccessToken(token)) {
+    const oauth = verifyOAuthAccessToken(token);
+    if (!oauth.ok) {
+      return {
+        ok: false,
+        response: apiError(401, 'authentication_error', 'access_token_invalid', 'Invalid or expired access token.'),
+      };
+    }
+    return authorize(oauth.principal, options);
+  }
+
+  const verification = await verifyApiKey(token);
 
   if (!verification.ok) {
     // Every failure answers 401 with the same envelope, and a bad secret is
@@ -65,7 +81,13 @@ export async function authenticateApiV1(
     };
   }
 
-  const { principal } = verification;
+  return authorize(verification.principal, options);
+}
+
+async function authorize(
+  principal: ApiV1Principal,
+  options?: { scope?: ApiKeyScope },
+): Promise<ApiV1Auth> {
   // Attribute the request before any refusal below, so a 403 or 429 is
   // counted against the key that earned it.
   noteApiV1Principal(principal);
@@ -77,7 +99,9 @@ export async function authenticateApiV1(
         403,
         'permission_error',
         'insufficient_scope',
-        `This API key does not have the \`${options.scope}\` scope.`,
+        principal.oauthClientId
+          ? `This connection was not granted the \`${options.scope}\` scope.`
+          : `This API key does not have the \`${options.scope}\` scope.`,
       ),
     };
   }

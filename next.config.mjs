@@ -170,6 +170,28 @@ const nextConfig = {
   // Add HTTP headers for performance
   // Only apply aggressive caching in production (prd) to allow hot reloading in dev/stg
   async headers() {
+    // CORS for `/api/v1/*`, for partner apps that call the API from a browser
+    // frame (the partner app's own origin, set below). Static headers here,
+    // not `proxy.ts`: the proxy buffers request bodies up to 10MB and would
+    // truncate media uploads. Next answers the preflight `OPTIONS` itself and
+    // these headers ride on it. Safe because `/api/v1` authenticates by bearer
+    // token only, never by cookie; one origin, because the header takes one.
+    const API_V1_BROWSER_ORIGIN = '';
+    const apiV1Cors = API_V1_BROWSER_ORIGIN
+      ? [
+          {
+            source: '/api/v1/:path*',
+            headers: [
+              { key: 'Access-Control-Allow-Origin', value: API_V1_BROWSER_ORIGIN },
+              { key: 'Access-Control-Allow-Methods', value: 'GET, POST, PUT, PATCH, DELETE, OPTIONS' },
+              { key: 'Access-Control-Allow-Headers', value: 'Authorization, Content-Type, Idempotency-Key' },
+              { key: 'Access-Control-Expose-Headers', value: 'X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After' },
+              { key: 'Access-Control-Max-Age', value: '600' },
+            ],
+          },
+        ]
+      : [];
+
     // Disable aggressive caching in dev/stg/local development
     const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || 
                   process.env.NEXT_PUBLIC_ENV === 'stg' || 
@@ -177,6 +199,7 @@ const nextConfig = {
     const isProduction = process.env.NEXT_PUBLIC_ENV === 'prd';
     
     return [
+      ...apiV1Cors,
       {
         // Baseline security headers on every response (defense-in-depth).
         source: '/:path*',
