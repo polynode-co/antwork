@@ -25,11 +25,32 @@ import {
 const adminDb = getAdminDb();
 
 /**
- * Ceiling on posts examined per cron run. At ~300ms of throttling per refreshed
- * post against a 600s deadline this leaves comfortable headroom, and the
- * age-tiering below means most matched posts are not refreshed at all.
+ * The window is read in pages of this size, ordered `publishedAt` ASC (the only
+ * order the index serves), until a page comes back short.
+ *
+ * Not one capped read: because the order is ASC, a window holding more posts
+ * than the cap would cut the NEWEST, and every post published after the
+ * cutoff would keep `metricsFetchedAt: null`, so analytics would read as a
+ * collapse that was really unmeasured posts.
  */
-const MAX_POSTS_PER_RUN = 1500;
+const PAGE_SIZE = 1000;
+
+/**
+ * Safety ceiling on posts matched per run: a runaway query, not a working set.
+ * Reads are cheap next to refreshes (most matched posts are not due, see
+ * isRefreshDue), so it is set far above a normal window.
+ */
+const MAX_POSTS_PER_RUN = 20000;
+
+/**
+ * Wall-clock budget for the refresh loop, inside Cloud Run's 600s deadline.
+ * Posts are refreshed newest first, so when it binds the ones left for the next
+ * tick are the oldest, whose numbers have mostly stopped moving.
+ */
+const RUN_BUDGET_MS = 480_000;
+
+/** The past-window tail read (see UNMEASURED_MAX_AGE_DAYS), unchanged at 1,500. */
+const TAIL_LIMIT = 1500;
 
 interface MetricsRefreshResult {
   total: number;
@@ -840,10 +861,10 @@ function hydratePost(doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFire
  * contributes no stacked spike. A post leaves the set as soon as it is
  * measured. See `hasUnmeasuredField`.
  *
- * On the ASC ordering below: the query orders `publishedAt` ASC under
- * `MAX_POSTS_PER_RUN`, so if that cap ever binds the posts dropped are the
- * NEWEST — the only ones still moving. That is a second reason not to widen the
- * window: it multiplies the working set and moves a silent failure closer.
+ * On the ASC ordering below: the query orders `publishedAt` ASC, so a single
+ * capped read would drop the NEWEST posts, the only ones still
+ * moving, once the window outgrew the cap. It pages through the whole window (PAGE_SIZE) and refreshes
+ * newest first. Widening the window still multiplies the working set.
  */
 export async function fetchAllPostMetrics(
   maxAgeDays: number = 30,
@@ -894,10 +915,18 @@ export async function fetchAllPostMetrics(
 
   if (youngestDate) query = query.where('publishedAt', '<=', youngestDate);
 
-  const postsSnapshot = await query.limit(MAX_POSTS_PER_RUN).get();
-
-  const posts = postsSnapshot.docs.map(hydratePost);
-  result.truncated = posts.length >= MAX_POSTS_PER_RUN;
+  const posts: PostWithRef[] = [];
+  let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+  for (;;) {
+    const page = await (cursor ? query.startAfter(cursor) : query).limit(PAGE_SIZE).get();
+    posts.push(...page.docs.map(hydratePost));
+    if (page.docs.length < PAGE_SIZE) break;
+    if (posts.length >= MAX_POSTS_PER_RUN) {
+      result.truncated = true;
+      break;
+    }
+    cursor = page.docs[page.docs.length - 1];
+  }
 
   // Past the window, only posts with a field their platform has never let us
   // measure (see UNMEASURED_MAX_AGE_DAYS). The regular 6-hourly run only: an
@@ -912,15 +941,18 @@ export async function fetchAllPostMetrics(
       .where('publishedAt', '>=', tailCutoff)
       .where('publishedAt', '<', cutoffDate)
       .orderBy('publishedAt', 'asc')
-      .limit(MAX_POSTS_PER_RUN)
+      .limit(TAIL_LIMIT)
       .get();
     const unmeasured = tail.docs.map(hydratePost).filter(hasUnmeasuredField);
     result.unmeasuredTail = unmeasured.length;
     posts.push(...unmeasured);
   }
   result.total = posts.length;
+  // Newest first, so a run cut short by RUN_BUDGET_MS defers the posts that
+  // have stopped moving rather than the ones still collecting engagement.
+  posts.sort((a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0));
   if (result.truncated) {
-    log.warn('post cap hit; older posts not refreshed this tick', {
+    log.warn('post cap hit; newest posts past the cap not refreshed this tick', {
       job: 'metrics_refresh',
       cap: MAX_POSTS_PER_RUN,
       max_age_days: maxAgeDays,
@@ -949,7 +981,16 @@ export async function fetchAllPostMetrics(
     return tier;
   };
 
+  const startedAt = Date.now();
   for (const post of posts) {
+    if (Date.now() - startedAt > RUN_BUDGET_MS) {
+      result.truncated = true;
+      log.warn('run budget spent; oldest posts left for the next tick', {
+        job: 'metrics_refresh',
+        budget_ms: RUN_BUDGET_MS,
+      });
+      break;
+    }
     /**
      * Soft-deleted posts still match the query and were still being fetched
      * every tick — burning platform quota on content the user removed, and
