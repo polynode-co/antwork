@@ -65,6 +65,16 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
 }
 
 /**
+ * Give one hit back to `key`'s current window: the call it was counted for
+ * should not count after all (a URL fetch that stored a file). A no-op once
+ * the window has rolled over.
+ */
+export function releaseRateLimit(key: string): void {
+  const existing = windows.get(key);
+  if (existing && existing.resetAt > Date.now() && existing.count > 0) existing.count -= 1;
+}
+
+/**
  * Drop expired windows, then oldest-first if that was not enough.
  *
  * Runs only when the map is at the cap, so the common path stays O(1).

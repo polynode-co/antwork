@@ -138,8 +138,15 @@ describe('POST /api/v1/media {url}', () => {
     expect((await (await post({ url: 'https://x/a.png' })).json()).error.code).toBe('workspace_required')
   })
 
-  it('limits URL ingests per key: 20 per 10 minutes, then 429 with Retry-After', async () => {
-    for (let i = 0; i < 20; i++) expect((await post({ url: `https://x/${i}.png` })).status).toBe(201)
+  // A flat count stops a legitimate bulk import of videos, while a scan
+  // through us is all failures. Only fetches that store nothing count.
+  it('never counts a link that stored a file', async () => {
+    for (let i = 0; i < 30; i++) expect((await post({ url: `https://x/${i}.png` })).status).toBe(201)
+  })
+
+  it('limits failed URL ingests per key: 20 per 10 minutes, then 429 with Retry-After', async () => {
+    ingest.mockResolvedValue({ ok: false, failure: { code: 'remote_http_error', status: 404 } })
+    for (let i = 0; i < 20; i++) expect((await post({ url: `https://x/${i}.png` })).status).toBe(400)
     const res = await post({ url: 'https://x/21.png' })
     expect(res.status).toBe(429)
     expect(res.headers.get('Retry-After')).toMatch(/^\d+$/)
@@ -147,6 +154,7 @@ describe('POST /api/v1/media {url}', () => {
     expect(ingest).toHaveBeenCalledTimes(20)
 
     // Per key: another key is not held back.
+    ingest.mockResolvedValue({ ok: true, media: { mediaId: 'm1', url: STORED, type: 'image', mimeType: 'image/png', size: 2048, durationSeconds: null } })
     auth.mockResolvedValue({ ok: true, principal: { keyId: 'k2', ownerId: 'user-1', scopes: ['media'] }, rateLimit: RATE })
     expect((await post({ url: 'https://x/a.png' })).status).toBe(201)
   })

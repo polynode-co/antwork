@@ -11,7 +11,7 @@ import { ingestFailureAnswer } from '@/lib/api-v1/ingest-errors';
 import { loadOwnPost } from '@/lib/api-v1/send';
 import { ingestUrl } from '@/lib/media/ingest-url';
 import { attachMedia } from '@/lib/posts/attach-media';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, releaseRateLimit } from '@/lib/rate-limit';
 import { URL_INGEST_PER_WINDOW, URL_INGEST_WINDOW_MS } from '@/lib/api-v1/constants';
 import { formatUploadCap } from '@/lib/media/upload-limits';
 import { MAX_TICKET_POSTS, UPLOAD_MIME_TYPES, mintUploadTicket, uploadCapForMime } from '@/lib/media/upload-ticket';
@@ -160,8 +160,8 @@ async function handleGet(request: NextRequest) {
  * declared `size` here, and against the real bytes when they arrive.
  *
  * Needs the `media` scope. A link fetch is costly for us and for the host, so
- * each key gets its own limit (20 per 10 minutes, `url_ingest_rate_limited`)
- * on top of the API's. Honours `Idempotency-Key`: a retry stores nothing twice.
+ * each key gets its own limit (20 fetches that store nothing per 10 minutes,
+ * `url_ingest_rate_limited`) on top of the API's. Honours `Idempotency-Key`: a retry stores nothing twice.
  */
 async function handlePost(request: NextRequest) {
   let ownerId: string | undefined;
@@ -257,13 +257,17 @@ async function handlePost(request: NextRequest) {
       );
     }
 
-    const limited = rateLimit(`api-v1-url-ingest:${auth.principal.keyId}`, URL_INGEST_PER_WINDOW, URL_INGEST_WINDOW_MS);
+    // Counted before the fetch, given back once it stored a file: only fetches
+    // that store nothing count, as on MCP add_media(url) (a scan through us is
+    // all failures, a migration all stored files).
+    const limitKey = `api-v1-url-ingest:${auth.principal.keyId}`;
+    const limited = rateLimit(limitKey, URL_INGEST_PER_WINDOW, URL_INGEST_WINDOW_MS);
     if (!limited.allowed) {
       return apiError(
         429,
         'rate_limit_error',
         'url_ingest_rate_limited',
-        `Too many URL uploads with this key: at most ${URL_INGEST_PER_WINDOW} per 10 minutes. Retry in ${limited.retryAfterSeconds}s.`,
+        `Too many URL uploads with this key: at most ${URL_INGEST_PER_WINDOW} that could not be stored per 10 minutes (a link that stores a file does not count). Retry in ${limited.retryAfterSeconds}s.`,
         undefined,
         { ...headers, 'Retry-After': String(limited.retryAfterSeconds) },
       );
@@ -281,6 +285,7 @@ async function handlePost(request: NextRequest) {
         };
       }
       const { media } = outcome;
+      releaseRateLimit(limitKey);
       const attached = postIds.length
         ? await attachMedia({ postIds, urls: [media.url], mode: 'append', actorId: ownerId!, workspaceId })
         : null;
