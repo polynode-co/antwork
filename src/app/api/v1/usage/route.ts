@@ -7,6 +7,7 @@ import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { billingContext } from '@/lib/billing/billing-context';
+import { trialNotice } from '@/lib/billing/trial-notice';
 
 /**
  * `GET /api/v1/usage` — the key owner's plan and quota position.
@@ -19,6 +20,8 @@ import { billingContext } from '@/lib/billing/billing-context';
  * `remaining` are null. Daily per-account caps are on `GET /accounts/{id}`.
  * `billing` is MCP's `account.billing` (`billingContext`): the plan page, the
  * founding offer, the end of unlimited posts, the renewal and what is scheduled.
+ * `trialNotice` is there in the trial's last days and the week after it ends
+ * (`trial-notice.ts`): `userMessage` says what changes and links the plan page.
  */
 async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
@@ -41,6 +44,8 @@ async function handleGet(request: NextRequest) {
       user && resolveBillingModel(user.billingModel, createdAtMs) === 'plans'
         ? billingContext(user, Date.now(), createdAtMs)
         : null;
+    // MCP's `account.trialNotice`: the trial's end, in the same words.
+    const notice = billing ? await trialNotice(ownerId, user, Date.now(), createdAtMs) : null;
 
     return NextResponse.json(
       {
@@ -63,6 +68,7 @@ async function handleGet(request: NextRequest) {
           unlimited: workspaces.limit === null,
         },
         ...(billing ? { billing } : {}),
+        ...(notice ? { trialNotice: notice } : {}),
       },
       { headers },
     );

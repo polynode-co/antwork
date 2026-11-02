@@ -4,6 +4,9 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access';
 import { postContext } from '@/lib/posts/post-context';
 import { getPostQuotaSnapshot } from '@/lib/quota-helpers';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { resolveBillingModel } from '@/lib/billing/billing-model';
+import { trialNotice } from '@/lib/billing/trial-notice';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was read.
@@ -22,6 +25,7 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  *       `mediaFirst`, its stamps and the first-draft hint to a bundle.
  *       A bundle carries `postQuota` only when the workspace owner's plan caps
  *       posts a month (Free on the plans); the agent adds its `upgradeUrl`.
+ *       `trialNotice` rides along in the trial's last days and the week after.
  */
 
 /**
@@ -49,6 +53,28 @@ async function postQuotaContext(workspaceId: string, actorId: string): Promise<R
     return {};
   }
 }
+/**
+ * `trialNotice` for the bundle: the trial's end, in its last days and the week
+ * after (`trial-notice.ts`). Only when the actor owns the workspace's billing,
+ * because a member cannot choose the owner's plan. Advisory, as the quota.
+ */
+async function trialNoticeContext(workspaceId: string, actorId: string): Promise<Record<string, unknown>> {
+  try {
+    if ((await workspaceBillingOwner(workspaceId, actorId)) !== actorId) return {};
+    const snap = await getAdminDb().collection('users').doc(actorId).get();
+    const user = snap.data();
+    const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;
+    if (!user || resolveBillingModel(user.billingModel, createdAtMs) !== 'plans') return {};
+    const notice = await trialNotice(actorId, user, Date.now(), createdAtMs);
+    return notice ? { trialNotice: notice } : {};
+  } catch (error) {
+    // error-reporting: log-only — advisory context; the emails and the
+    // refusals at schedule time still say it.
+    console.warn('[post-context] trial notice failed:', error instanceof Error ? error.message : error);
+    return {};
+  }
+}
+
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
   if (!(await verifyGoogleOidcRequest())) {
@@ -72,8 +98,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       accountIds: (body.accountIds as unknown[] | null | undefined) ?? null,
     });
     if ('error' in result) return NextResponse.json({ result });
-    const quota = await postQuotaContext(workspaceId, body.actorId);
-    return NextResponse.json({ result: { ...quota, ...result } });
+    const [quota, notice] = await Promise.all([
+      postQuotaContext(workspaceId, body.actorId),
+      trialNoticeContext(workspaceId, body.actorId),
+    ]);
+    return NextResponse.json({ result: { ...quota, ...notice, ...result } });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.post_context', {
       body: { error: 'Failed to build the drafting context.' },

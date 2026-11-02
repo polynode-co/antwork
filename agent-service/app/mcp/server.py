@@ -859,7 +859,9 @@ async def list_workspaces() -> dict[str, Any]:
     cancelled. `foundingOffer` is a discount (`percentOff` off the first year
     of a yearly plan) that ends at `endsAt`; `unlimitedPostsUntil` is the
     date after which Free allows `postsPerMonthAfter` posts a month. A
-    `comped` account is free and has nothing to change.
+    `comped` account is free and has nothing to change. `account.trialNotice`
+    (the trial's last days and the week after) has a `userMessage` to tell
+    the user once.
     """
     user_id = get_user_id()
     try:

@@ -6730,6 +6730,73 @@
                 "type": "integer"
               }
             }
+          },
+          "trialNotice": {
+            "type": "object",
+            "description": "The trial's end: present in its last 2 days (`ending`) and the week after the move to Free (`ended`). `userMessage` is one sentence for the user, with the plan page link.",
+            "required": [
+              "state",
+              "plan",
+              "endsAt",
+              "free",
+              "accountsPaused",
+              "upgradeUrl",
+              "userMessage",
+              "instruction"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "ending",
+                  "ended"
+                ]
+              },
+              "plan": {
+                "type": "string",
+                "description": "The plan tried (`pro`, `business`, `scale`, `agency`)."
+              },
+              "endsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "daysLeft": {
+                "type": "integer",
+                "description": "Whole days until the end, rounded up. `ending` only."
+              },
+              "free": {
+                "type": "object",
+                "description": "What Free keeps.",
+                "properties": {
+                  "accounts": {
+                    "type": "integer"
+                  },
+                  "postsPerMonth": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "analytics": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "accountsPaused": {
+                "type": "integer",
+                "description": "`ending`: accounts that will pause. `ended`: accounts paused now."
+              },
+              "upgradeUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "userMessage": {
+                "type": "string"
+              },
+              "instruction": {
+                "type": "string",
+                "description": "For an AI caller: what to do with `userMessage`."
+              }
+            }
           }
         }
       },
