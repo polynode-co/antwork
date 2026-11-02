@@ -95,9 +95,17 @@ export async function findSimilarRecent(input: {
   accountId: string
   text: string
   excludeId?: string
+  /**
+   * More posts to leave out: the drafts a composer send replaces. The send
+   * writes a fresh post with the draft's text and deletes the draft only once
+   * it answers, so without this every send from a draft matched itself
+   * (2026-11-02).
+   */
+  excludeIds?: readonly string[]
   now?: number
 }): Promise<SimilarPost[]> {
   const { workspaceId, accountId, text, excludeId } = input
+  const excluded = new Set([...(input.excludeIds ?? []), ...(excludeId ? [excludeId] : [])])
   if (!text.trim() || postTokens(text).size === 0) return []
   const now = input.now ?? Date.now()
   const day = 24 * 60 * 60 * 1000
@@ -114,7 +122,7 @@ export async function findSimilarRecent(input: {
       .get()
     const candidates: Array<{ id: string; text: string; status: string; at: string | null }> = []
     for (const doc of snap.docs) {
-      if (doc.id === excludeId) continue
+      if (excluded.has(doc.id)) continue
       const d = doc.data()
       if (d.deletedAt) continue
       const body = typeof d.content?.text === 'string' ? d.content.text : ''
