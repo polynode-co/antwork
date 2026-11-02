@@ -145,6 +145,13 @@ export const LISTINGS: readonly Listing[] = [
     status: 'live',
   },
   {
+    id: 'viasocket',
+    name: 'viaSocket',
+    landingPath: '/',
+    profileUrl: 'https://viasocket.com/integrations/antwork',
+    status: 'live',
+  },
+  {
     id: 'postman',
     name: 'Postman API Network',
     landingPath: '/',
