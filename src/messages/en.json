@@ -9568,6 +9568,13 @@
       "failed": "Could not create that workspace",
       "limitReached": "Your plan includes one workspace. Every paid plan has unlimited workspaces.",
       "seePlans": "See plans"
+    },
+    "notFound": {
+      "title": "This workspace isn't in this account",
+      "body": "The link you opened belongs to a workspace this account can't open. It may belong to another account of yours.",
+      "bodyWithEmail": "You're signed in as {email}, and the link you opened belongs to a workspace this account can't open. It may belong to another account of yours.",
+      "switchAccount": "Sign in with another account",
+      "goToMyWorkspaces": "Go to my workspaces"
     }
   },
   "docsPlatforms": {

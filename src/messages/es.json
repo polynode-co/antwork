@@ -9568,6 +9568,13 @@
       "failed": "No se pudo crear ese espacio",
       "limitReached": "Tu plan incluye un espacio de trabajo. Los planes de pago tienen espacios ilimitados.",
       "seePlans": "Ver planes"
+    },
+    "notFound": {
+      "title": "Este espacio de trabajo no está en esta cuenta",
+      "body": "El enlace que abriste es de un espacio de trabajo al que esta cuenta no tiene acceso. Puede que sea de otra de tus cuentas.",
+      "bodyWithEmail": "Has iniciado sesión como {email}, y el enlace que abriste es de un espacio de trabajo al que esta cuenta no tiene acceso. Puede que sea de otra de tus cuentas.",
+      "switchAccount": "Entrar con otra cuenta",
+      "goToMyWorkspaces": "Ir a mis espacios de trabajo"
     }
   },
   "docsPlatforms": {
