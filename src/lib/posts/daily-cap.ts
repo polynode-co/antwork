@@ -604,6 +604,73 @@ async function soonestFreeTime(input: {
   }
 }
 
+/**
+ * The account's posting slots over the next `days`, as an agent filling a
+ * queue needs them: how many there are, how many are already taken, how many
+ * more posts fit (each filled in turn, so the cap and gap count the ones
+ * before it, exactly as successive `next_slot` schedules would), and the
+ * first few free ones. Null without slots.
+ *
+ * Without it, an autonomous client filling a queue makes one schedule call
+ * per post, finding each free slot by trying it; with this, it is one schedule_post(post_ids, scheduled_for="next_slot").
+ */
+export interface QueueStatus {
+  days: number
+  timezone: string
+  slots: number
+  taken: number
+  /** How many more posts the slots take, after the cap and minimum gap. */
+  free: number
+  /** The first free slots, ISO, in order. */
+  nextFree: string[]
+}
+
+export async function queueStatus(input: {
+  accountId: string
+  workspaceId: string
+  platform: string
+  tier: CapTier
+  posting: PostingSettings | null
+  workspaceTimeZone?: string | null
+  days?: number
+  now?: number
+}): Promise<QueueStatus | null> {
+  const posting = input.posting
+  if (!posting?.slots?.length) return null
+  const days = input.days ?? 7
+  const now = input.now ?? Date.now()
+  const timezone = posting.timezone ?? input.workspaceTimeZone ?? 'UTC'
+  const from = now + MINUTE_MS
+  const until = now + days * WINDOW_MS
+  const candidates = slotInstants(posting.slots, timezone, from, until)
+  const platformCap = (DAILY_POST_CAPS[input.tier] as Record<string, number>)[input.platform] ?? Infinity
+  const { cap } = effectiveCap(platformCap, posting)
+  const gapMs = (posting.minGapMinutes ?? 0) * MINUTE_MS
+  const times = candidates.length
+    ? await committedTimes(input.accountId, input.workspaceId, from - SPAN_MS, until + SPAN_MS)
+    : []
+  let taken = 0
+  const free: number[] = []
+  for (const c of candidates) {
+    if (times.some((q) => Math.abs(q - c.at) < MINUTE_MS)) {
+      taken++
+      continue
+    }
+    if (Number.isFinite(cap) && dailyCapConflict(times, c.at, cap)) continue
+    if (gapConflict(times, c.at, gapMs)) continue
+    free.push(c.at)
+    times.push(c.at)
+  }
+  return {
+    days,
+    timezone,
+    slots: candidates.length,
+    taken,
+    free: free.length,
+    nextFree: free.slice(0, 5).map((t) => new Date(t).toISOString()),
+  }
+}
+
 export type NextSlotOutcome =
   | { ok: true; at: Date; slot: PostingSlot; timezone: string }
   | { ok: false; code: 'no_posting_slots' | 'no_free_slot'; message: string; soonestAt?: string }

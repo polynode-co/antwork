@@ -7,7 +7,7 @@ import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms
 import { recentInstagramTags } from '@/lib/platforms/instagram/tag-lookup';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
-import { capTierFromUser, dailyCapForTier } from '@/lib/posts/daily-cap';
+import { capTierFromUser, dailyCapForTier, queueStatus } from '@/lib/posts/daily-cap';
 import { parsePostingSettings } from '@/lib/posts/posting-settings';
 import { workspaceBlock } from '@/lib/workspaces/update-workspace';
 import { followerSummariesForAgent, workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
@@ -493,20 +493,61 @@ async function capTier(userId: string): Promise<'free' | 'paid'> {
   }
 }
 
-async function dailyCapContext(account: Doc, tier: 'free' | 'paid'): Promise<Doc> {
+async function dailyCapContext(account: Doc, tier: 'free' | 'paid', workspaceTimeZone?: string | null): Promise<Doc> {
   // The owner's own rules (`posting`), so an agent reads the limit and the
   // slots here instead of counting the account's posts itself.
   const posting = parsePostingSettings(account.posting);
-  const cap = await dailyCapForTier(
-    {
-      id: String(account.id),
+  const [cap, queue] = await Promise.all([
+    dailyCapForTier(
+      {
+        id: String(account.id),
+        platform: String(account.platform ?? ''),
+        ...(account.workspaceId ? { workspaceId: String(account.workspaceId) } : {}),
+        posting,
+      },
+      tier,
+    ),
+    queueContext(account, tier, posting, workspaceTimeZone),
+  ]);
+  return { ...(cap ? { dailyPostCap: cap } : {}), ...(posting ? { posting } : {}), ...(queue ? { queue } : {}) };
+}
+
+/** The workspace's posting timezone, as `readWorkspace` returns it. */
+function workspaceTimeZoneOf(workspace: Doc): string | null {
+  return typeof workspace.timezone === 'string' && workspace.timezone ? workspace.timezone : null;
+}
+
+/** `queueStatus` for an account with slots; null without slots or when unreadable. */
+async function queueContext(
+  account: Doc,
+  tier: 'free' | 'paid',
+  posting: ReturnType<typeof parsePostingSettings>,
+  workspaceTimeZone?: string | null,
+): Promise<Doc | null> {
+  if (!posting?.slots?.length || !account.id || !account.workspaceId) return null;
+  try {
+    const status = await queueStatus({
+      accountId: String(account.id),
+      workspaceId: String(account.workspaceId),
       platform: String(account.platform ?? ''),
-      ...(account.workspaceId ? { workspaceId: String(account.workspaceId) } : {}),
+      tier,
       posting,
-    },
-    tier,
-  );
-  return { ...(cap ? { dailyPostCap: cap } : {}), ...(posting ? { posting } : {}) };
+      workspaceTimeZone,
+    });
+    if (!status) return null;
+    return {
+      ...status,
+      fill:
+        status.free > 0
+          ? `${status.free} more post${status.free === 1 ? '' : 's'} fit this account's slots in the next ${status.days} days: ` +
+            'schedule_post(post_ids=[...], scheduled_for="next_slot") fills them in order in one call.'
+          : `Every slot in the next ${status.days} days is taken or full under the daily limits.`,
+    };
+  } catch (error) {
+    // error-reporting: log-only — best-effort enrichment; the context goes without it.
+    console.warn('[post-context] queue status unavailable:', error instanceof Error ? error.message : error);
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -554,7 +595,7 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
     performanceContext(workspaceId, [asPlatform], TOP_POSTS),
     bestTimesContext(workspaceId, [account]),
     boardContext(account),
-    capTier(input.actorId).then((tier) => dailyCapContext(asPlatform, tier)),
+    capTier(input.actorId).then((tier) => dailyCapContext(asPlatform, tier, workspaceTimeZoneOf(workspace))),
     tagContext(workspaceId, asPlatform),
   ]);
 
@@ -608,7 +649,7 @@ async function multiAccountContext(workspaceId: string, actorId: string, account
     capTier(actorId),
     Promise.all(accounts.map((a) => tagContext(workspaceId, a))),
   ]);
-  const caps = await Promise.all(accounts.map((a) => dailyCapContext(a, tier)));
+  const caps = await Promise.all(accounts.map((a) => dailyCapContext(a, tier, workspaceTimeZoneOf(workspace))));
 
   const payload: Doc = {
     workspace,
