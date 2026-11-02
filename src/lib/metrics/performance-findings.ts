@@ -13,6 +13,8 @@
 import { bestTimesForAccount, type BestTimes } from '@/lib/best-times/engine';
 import { getBenchmark, loadPublishedPosts, workspaceTimezone } from '@/lib/best-times/server';
 import { dailyCapPosition, type DailyCapPosition } from '@/lib/posts/daily-cap';
+import { Timestamp } from 'firebase-admin/firestore';
+import { getAdminDb } from '@/lib/firebase-admin';
 import { TIME_BANDS } from './analytics-summary';
 import { previousWindowStart, type PerformanceRow, type PlatformSummary, type WorkspacePerformance } from './performance-core';
 
@@ -94,6 +96,47 @@ export interface PostAgainToday {
   summary: string;
 }
 
+/**
+ * Which posts brought followers. Per-post `follows` is reported by Instagram
+ * (feed and stories, not Reels), LinkedIn company pages and Pinterest (not
+ */
+export interface FollowerGrowth {
+  /** Posts in the window whose `follows` was measured. */
+  measuredPosts: number;
+  /** Follows those posts brought, summed. */
+  follows: number;
+  /** Up to three posts that brought the most, each with at least one. */
+  topPosts: Array<RankedPost & { follows: number; profileVisits: number | null }>;
+  /** Traits most follow-bringing posts share and fewer of the rest do. */
+  sharedTraits: SharedTrait[];
+  /** Platforms with posts in the window that do not report follows per post. */
+  notMeasuredOn: string[];
+}
+
+/**
+ * The window as a report, so a weekly or monthly summary is one call:
+ * `get_performance(days=7)` or `(days=30)`. Built from the rest of the
+ * findings plus two counts, instead of a report assembled from four or five
+ * calls.
+ */
+export interface PerformanceDigest {
+  from: string;
+  to: string;
+  days: number;
+  published: { total: number; byPlatform: Record<string, number> };
+  /** likes+comments+shares across platforms, against the previous window of equal length. */
+  engagement: { current: number | null; previous: number | null; change: number | null };
+  topPost: RankedPost | null;
+  /** Net follower change over the window, across the accounts with two measured days. */
+  followers: { net: number; accounts: number } | null;
+  /** Posts due in the window that failed to publish. Null when unreadable. */
+  failed: number | null;
+  /** Posts scheduled for the next 7 days. Null when unreadable. */
+  scheduledNext7Days: number | null;
+  /** The report in sentences, in the order a person reads it. */
+  lines: string[];
+}
+
 export interface PerformanceFindings {
   timezone: string;
   comparison: { previousFrom: string | null; previousTo: string | null; platforms: PlatformComparison[] };
@@ -103,6 +146,8 @@ export interface PerformanceFindings {
   bestWindows: BestWindows[];
   followers: FollowerChange[];
   postAgainToday: PostAgainToday[];
+  growth: FollowerGrowth;
+  digest: PerformanceDigest;
 }
 
 type Row = Record<string, unknown>;
@@ -308,6 +353,87 @@ export function postAgainToday(
   };
 }
 
+const measuredValue = (row: PerformanceRow, field: 'follows' | 'profileVisits'): number | null => {
+  const cell = row.metrics?.[field];
+  return cell && cell.state === 'measured' && typeof cell.value === 'number' ? cell.value : null;
+};
+
+export function followerGrowth(rows: PerformanceRow[], timeZone: string): FollowerGrowth {
+  const measured = rows.filter((r) => measuredValue(r, 'follows') !== null);
+  const asPost = (r: PerformanceRow) => ({
+    ...rankedPost({ ...r, rate: r.rate ?? 0 }, timeZone),
+    follows: measuredValue(r, 'follows') as number,
+    profileVisits: measuredValue(r, 'profileVisits'),
+  });
+  const brought = measured
+    .filter((r) => (measuredValue(r, 'follows') as number) > 0)
+    .sort((a, b) => (measuredValue(b, 'follows') as number) - (measuredValue(a, 'follows') as number));
+  const none = measured.filter((r) => measuredValue(r, 'follows') === 0);
+  const measuredPlatforms = new Set(measured.map((r) => r.platform));
+  return {
+    measuredPosts: measured.length,
+    follows: measured.reduce((n, r) => n + (measuredValue(r, 'follows') as number), 0),
+    topPosts: brought.slice(0, RANKED).map(asPost),
+    sharedTraits: brought.length >= 2 && none.length >= 2 ? sharedTraits(brought.map(asPost), none.map(asPost)) : [],
+    notMeasuredOn: [...new Set(rows.map((r) => r.platform))].filter((p) => !measuredPlatforms.has(p)).sort(),
+  };
+}
+
+export function buildDigest(input: {
+  from: string;
+  to: string;
+  days: number;
+  rows: PerformanceRow[];
+  comparison: PlatformComparison[];
+  ranking: PerformanceFindings['ranking'];
+  followers: FollowerChange[];
+  failed: number | null;
+  scheduledNext7Days: number | null;
+  timeZone: string;
+}): PerformanceDigest {
+  const byPlatform: Record<string, number> = {};
+  for (const r of input.rows) byPlatform[r.platform] = (byPlatform[r.platform] ?? 0) + 1;
+  const sum = (xs: Array<number | null>) => (xs.some((x) => x !== null) ? xs.reduce<number>((n, x) => n + (x ?? 0), 0) : null);
+  const current = sum(input.comparison.map((c) => c.engagement.current));
+  const previous = sum(input.comparison.map((c) => c.engagement.previous));
+  const change = current !== null && previous !== null && previous !== 0 ? Math.round(((current - previous) / previous) * 1000) / 1000 : null;
+  const topPost =
+    input.ranking.enoughData
+      ? input.ranking.top[0] ?? null
+      : (() => {
+          const best = [...input.rows].filter((r) => r.engagement !== null).sort((a, b) => (b.engagement as number) - (a.engagement as number))[0];
+          return best ? rankedPost({ ...best, rate: best.rate ?? 0 }, input.timeZone) : null;
+        })();
+  const followers = input.followers.length
+    ? { net: input.followers.reduce((n, f) => n + f.change, 0), accounts: input.followers.length }
+    : null;
+
+  const total = input.rows.length;
+  const platforms = Object.entries(byPlatform).sort((a, b) => b[1] - a[1]).map(([p, n]) => `${n} on ${p}`).join(', ');
+  const lines: string[] = [];
+  lines.push(total ? `${total} post${total === 1 ? '' : 's'} published in the last ${input.days} days (${platforms}).` : `Nothing was published in the last ${input.days} days.`);
+  if (current !== null) {
+    const vs = change !== null ? `, ${change >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(change * 100))}% on the ${input.days} days before` : '';
+    lines.push(`${current} likes, comments and shares${vs}.`);
+  }
+  if (topPost) lines.push(`Top post (${topPost.platform}${topPost.engagement !== null ? `, ${topPost.engagement} engagements` : ''}): "${topPost.excerpt}".`);
+  if (followers) lines.push(`Followers ${followers.net >= 0 ? '+' : ''}${followers.net} across ${followers.accounts} account${followers.accounts === 1 ? '' : 's'}.`);
+  if (input.failed) lines.push(`${input.failed} post${input.failed === 1 ? '' : 's'} failed to publish in this window.`);
+  if (input.scheduledNext7Days !== null) lines.push(`${input.scheduledNext7Days} post${input.scheduledNext7Days === 1 ? '' : 's'} scheduled for the next 7 days.`);
+  return {
+    from: input.from,
+    to: input.to,
+    days: input.days,
+    published: { total, byPlatform },
+    engagement: { current, previous, change },
+    topPost,
+    followers,
+    failed: input.failed,
+    scheduledNext7Days: input.scheduledNext7Days,
+    lines,
+  };
+}
+
 export interface FindingsInput {
   report: WorkspacePerformance;
   followerRows: Row[];
@@ -316,24 +442,43 @@ export interface FindingsInput {
   caps: Map<string, DailyCapPosition | null>;
   timezone: string;
   previousWindow: { from: string; to: string } | null;
+  /** The report window, for the digest. */
+  window?: { from: string; to: string; days: number };
+  failed?: number | null;
+  scheduledNext7Days?: number | null;
 }
 
 export function computeFindings(input: FindingsInput): PerformanceFindings {
   const { report, timezone } = input;
+  const platforms = compareWindows(report.platforms, report.previous);
+  const ranking = rankPosts(report.rows, timezone);
+  const followers = followerChanges(input.followerRows).filter((f) => input.accounts.some((a) => a.id === f.accountId));
+  const window = input.window ?? { from: input.previousWindow?.to ?? '', to: '', days: 0 };
   return {
     timezone,
     comparison: {
       previousFrom: input.previousWindow?.from ?? null,
       previousTo: input.previousWindow?.to ?? null,
-      platforms: compareWindows(report.platforms, report.previous),
+      platforms,
     },
-    ranking: rankPosts(report.rows, timezone),
+    ranking,
     bestWindows: input.accounts.flatMap((a) => {
       const best = input.bestTimes.get(a.id);
       return best ? [bestWindowsFrom(a.id, best)] : [];
     }),
-    followers: followerChanges(input.followerRows).filter((f) => input.accounts.some((a) => a.id === f.accountId)),
+    followers,
     postAgainToday: input.accounts.map((a) => postAgainToday(a, input.caps.get(a.id) ?? null, report.rows, timezone)),
+    growth: followerGrowth(report.rows, timezone),
+    digest: buildDigest({
+      ...window,
+      rows: report.rows,
+      comparison: platforms,
+      ranking,
+      followers,
+      failed: input.failed ?? null,
+      scheduledNext7Days: input.scheduledNext7Days ?? null,
+      timeZone: timezone,
+    }),
   };
 }
 
@@ -369,6 +514,10 @@ export async function buildPerformanceFindings(input: {
     workspaceTimezone(input.workspaceId),
   ]);
   const timezone = tz ?? 'UTC';
+  const [failed, scheduledNext7Days] = await Promise.all([
+    countPosts(input.workspaceId, 'failed', input.from, input.to),
+    countPosts(input.workspaceId, 'scheduled', input.to, new Date(input.to.getTime() + 7 * 24 * 60 * 60 * 1000)),
+  ]);
   const caps = await Promise.all(
     accounts.map((a) =>
       dailyCapPosition({ ...a, workspaceId: input.workspaceId }, input.actorId).catch((error: unknown) => {
@@ -386,6 +535,36 @@ export async function buildPerformanceFindings(input: {
     caps: new Map(accounts.map((a, i) => [a.id, caps[i]])),
     timezone,
     previousWindow: previousWindowOf(input.from, input.to),
+    window: {
+      from: input.from.toISOString(),
+      to: input.to.toISOString(),
+      days: Math.max(1, Math.round((input.to.getTime() - input.from.getTime()) / (24 * 60 * 60 * 1000))),
+    },
+    failed,
+    scheduledNext7Days,
   });
+}
+
+/**
+ * Posts in this workspace with `status` due between `from` and `to`: one
+ * count aggregation on the `workspaceId, status, scheduledFor` index. Null
+ * when it cannot be read; the digest leaves the line out.
+ */
+async function countPosts(workspaceId: string, status: 'failed' | 'scheduled', from: Date, to: Date): Promise<number | null> {
+  try {
+    const snap = await getAdminDb()
+      .collection('posts')
+      .where('workspaceId', '==', workspaceId)
+      .where('status', '==', status)
+      .where('scheduledFor', '>=', Timestamp.fromDate(from))
+      .where('scheduledFor', '<=', Timestamp.fromDate(to))
+      .count()
+      .get();
+    return snap.data().count;
+  } catch (error) {
+    // error-reporting: log-only — best-effort enrichment; the digest omits the line.
+    console.warn('[performance-findings] post count unavailable:', error instanceof Error ? error.message : error);
+    return null;
+  }
 }
 

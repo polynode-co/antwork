@@ -462,7 +462,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'analytics',
     label: 'Per-post performance metrics',
     web: ok('GET /api/workspace/[workspaceId]/analytics/performance', 'GET /api/posts/[postId]/performance', ANALYTICS_PAGE),
-    mcp: okNote('`get_performance` is buildWorkspacePerformance shaped by `performanceTable` (src/lib/metrics/performance-table.ts) through the internal performance-table route; rows carry `goal`. Its `findings` (`performance-findings.ts`, 2026-10-30) are the API\'s `findings=true`; the web shows the same comparisons on the analytics page (the period toggle, the timing heatmap, the insights panel).', 'get_performance', 'get_post'),
+    mcp: okNote('`get_performance` is buildWorkspacePerformance shaped by `performanceTable` (src/lib/metrics/performance-table.ts) through the internal performance-table route; rows carry `goal`. Its `findings` (`performance-findings.ts`, 2026-10-30; `growth` and `digest` 2026-11-02) are the API\'s `findings=true`; the web shows the same comparisons on the analytics page (the period toggle, the timing heatmap, the insights panel).', 'get_performance', 'get_post'),
     api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; `findings=true` adds MCP get_performance\'s findings; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
   },
   {

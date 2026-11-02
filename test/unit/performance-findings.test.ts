@@ -6,7 +6,9 @@
 import {
   MIN_RATED_POSTS,
   bestWindowsFrom,
+  buildDigest,
   compareWindows,
+  followerGrowth,
   followerChanges,
   localSlot,
   postAgainToday,
@@ -160,5 +162,72 @@ describe('postAgainToday', () => {
   it('keeps unknown counts null instead of zero', () => {
     const today = postAgainToday({ id: 'a9', platform: 'x' }, null, rows, 'UTC')
     expect(today).toMatchObject({ publishedLast24h: null, dailyCap: null, typicalPerPostingDay: null, postingDays: 0 })
+  })
+})
+
+const follows = (n: number | null, visits: number | null = null) => ({
+  follows: n === null ? { value: null, state: 'unsupported' } : { value: n, state: 'measured' },
+  profileVisits: visits === null ? { value: null, state: 'unsupported' } : { value: visits, state: 'measured' },
+})
+
+describe('followerGrowth', () => {
+  // The question an agent gets: "why does my account get no followers".
+  it('ranks the posts that brought followers and names what they share', () => {
+    const rows = [
+      row(1, { platform: 'instagram', format: 'carousel', metrics: follows(12, 40) as never }),
+      row(2, { platform: 'instagram', format: 'carousel', metrics: follows(5) as never }),
+      row(3, { platform: 'instagram', format: 'image', metrics: follows(0) as never }),
+      row(4, { platform: 'instagram', format: 'image', metrics: follows(0) as never }),
+      row(5, { platform: 'x', metrics: follows(null) as never }),
+    ]
+    const g = followerGrowth(rows, 'UTC')
+    expect(g.measuredPosts).toBe(4)
+    expect(g.follows).toBe(17)
+    expect(g.topPosts.map((p) => [p.postId, p.follows, p.profileVisits])).toEqual([['p1', 12, 40], ['p2', 5, null]])
+    expect(g.sharedTraits).toContainEqual(expect.objectContaining({ trait: 'format', value: 'carousel', top: 2, bottom: 0 }))
+    expect(g.notMeasuredOn).toEqual(['x'])
+  })
+
+  it('claims no traits from too few posts', () => {
+    const g = followerGrowth([row(1, { metrics: follows(3) as never }), row(2, { metrics: follows(0) as never })], 'UTC')
+    expect(g.sharedTraits).toEqual([])
+  })
+})
+
+describe('buildDigest', () => {
+  const base = {
+    from: '2026-10-27T00:00:00.000Z',
+    to: '2026-11-02T12:00:00.000Z',
+    days: 7,
+    ranking: { enoughData: false, ratedPosts: 2, needed: MIN_RATED_POSTS } as const,
+    timeZone: 'UTC',
+  }
+
+  it('reads as a report, from the same numbers', () => {
+    const d = buildDigest({
+      ...base,
+      rows: [row(1, { platform: 'x', engagement: 30, text: 'best one' }), row(2, { platform: 'x', engagement: 5 }), row(3, { platform: 'linkedin', engagement: 1 })],
+      comparison: compareWindows([summary({ platform: 'x', engagement: 35 }), summary({ engagement: 1 })], [summary({ platform: 'x', engagement: 24 }), summary({ engagement: 1 })]),
+      followers: [{ accountId: 'a1', accountName: null, platform: 'x', startDate: 'a', endDate: 'b', start: 10, end: 14, change: 4 }],
+      failed: 2,
+      scheduledNext7Days: 9,
+    })
+    expect(d.published).toEqual({ total: 3, byPlatform: { x: 2, linkedin: 1 } })
+    expect(d.engagement).toEqual({ current: 36, previous: 25, change: 0.44 })
+    expect(d.topPost?.postId).toBe('p1')
+    expect(d.lines).toEqual([
+      '3 posts published in the last 7 days (2 on x, 1 on linkedin).',
+      '36 likes, comments and shares, up 44% on the 7 days before.',
+      'Top post (x, 30 engagements): "best one".',
+      'Followers +4 across 1 account.',
+      '2 posts failed to publish in this window.',
+      '9 posts scheduled for the next 7 days.',
+    ])
+  })
+
+  it('says an empty window plainly and leaves out what it could not read', () => {
+    const d = buildDigest({ ...base, rows: [], comparison: [], followers: [], failed: null, scheduledNext7Days: null })
+    expect(d.lines).toEqual(['Nothing was published in the last 7 days.'])
+    expect(d.topPost).toBeNull()
   })
 })

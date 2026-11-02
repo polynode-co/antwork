@@ -1436,8 +1436,12 @@ async def get_performance(
     `ranking` (top and bottom posts by engagement rate and the traits the top
     ones share, or `enoughData: false`), `bestWindows` (from the account's
     own posts, else labelled fallbacks), `followers` (change over the
-    window) and `postAgainToday` (the last and next 24 hours against the
-    account's usual count and daily cap).
+    window), `postAgainToday` (the last and next 24 hours against the
+    account's usual count and daily cap), `growth` (the posts that brought
+    followers, what they share, and the platforms that do not report follows
+    per post) and `digest`: the window as a report, with `lines` ready to
+    show. A weekly or monthly report is `days=7` or `days=30` and its
+    `digest`.
 
     With `post_id`, that one post's per-day history instead (cumulative* and
     daily* columns); without `days`, its whole history.
