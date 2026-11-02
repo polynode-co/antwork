@@ -1,0 +1,17 @@
+{
+    "baseUrl": "https://antwork.io/api/v1",
+    "headers": {
+        "Authorization": "Bearer {{connection.apiKey}}"
+    },
+    "response": {
+        "error": {
+            "type": "RuntimeError",
+            "message": "[{{statusCode}}] {{ifempty(body.error.message, 'Antwork request failed')}}{{if(body.error.code, ' (' + body.error.code + ')', '')}}{{if(body.error.param, ' Field: ' + body.error.param + '.', '')}}"
+        }
+    },
+    "log": {
+        "sanitize": [
+            "request.headers.authorization"
+        ]
+    }
+}

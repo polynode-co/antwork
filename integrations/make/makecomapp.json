@@ -1,0 +1,156 @@
+{
+    "fileVersion": 1,
+    "generalCodeFiles": {
+        "base": "general/base.iml.json",
+        "common": "general/common.json",
+        "readme": "README.md",
+        "groups": "general/groups.json"
+    },
+    "components": {
+        "connection": {
+            "antwork": {
+                "label": "Antwork",
+                "connectionType": "basic",
+                "codeFiles": {
+                    "communication": "connections/antwork/api.iml.json",
+                    "params": "connections/antwork/parameters.iml.json",
+                    "common": "connections/antwork/common.json"
+                }
+            }
+        },
+        "rpc": {
+            "listWorkspaces": {
+                "label": "List Workspaces",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "rpcs/listWorkspaces/api.iml.json",
+                    "params": "rpcs/listWorkspaces/parameters.iml.json"
+                }
+            },
+            "listAccounts": {
+                "label": "List Social Accounts",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "rpcs/listAccounts/api.iml.json",
+                    "params": "rpcs/listAccounts/parameters.iml.json"
+                }
+            },
+            "listDraftPosts": {
+                "label": "List Draft Posts",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "rpcs/listDraftPosts/api.iml.json",
+                    "params": "rpcs/listDraftPosts/parameters.iml.json"
+                }
+            }
+        },
+        "module": {
+            "watchPublishedPosts": {
+                "label": "Watch Published Posts",
+                "description": "Triggers when a post goes live on a social account through Antwork.",
+                "moduleType": "trigger",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "modules/watchPublishedPosts/api.iml.json",
+                    "staticParams": "modules/watchPublishedPosts/static-params.iml.json",
+                    "interface": "modules/watchPublishedPosts/interface.iml.json",
+                    "samples": "modules/watchPublishedPosts/samples.iml.json",
+                    "epoch": "modules/watchPublishedPosts/epoch.iml.json"
+                }
+            },
+            "createDraftPost": {
+                "label": "Create a Draft Post",
+                "description": "Creates a draft for one social account. Nothing is published until you schedule or publish it.",
+                "moduleType": "action",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "modules/createDraftPost/api.iml.json",
+                    "mappableParams": "modules/createDraftPost/parameters.iml.json",
+                    "interface": "modules/createDraftPost/interface.iml.json",
+                    "samples": "modules/createDraftPost/samples.iml.json"
+                },
+                "actionCrud": "create"
+            },
+            "uploadMediaFromUrl": {
+                "label": "Upload Media from a URL",
+                "description": "Imports an image, video or PDF from a public URL into the Antwork media library.",
+                "moduleType": "action",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "modules/uploadMediaFromUrl/api.iml.json",
+                    "mappableParams": "modules/uploadMediaFromUrl/parameters.iml.json",
+                    "interface": "modules/uploadMediaFromUrl/interface.iml.json",
+                    "samples": "modules/uploadMediaFromUrl/samples.iml.json"
+                },
+                "actionCrud": "create"
+            },
+            "schedulePost": {
+                "label": "Schedule a Post",
+                "description": "Schedules an existing post. It goes public on the social account at that time.",
+                "moduleType": "action",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "modules/schedulePost/api.iml.json",
+                    "mappableParams": "modules/schedulePost/parameters.iml.json",
+                    "interface": "modules/schedulePost/interface.iml.json",
+                    "samples": "modules/schedulePost/samples.iml.json"
+                },
+                "actionCrud": "update"
+            },
+            "publishPost": {
+                "label": "Publish a Post",
+                "description": "Publishes an existing post to its social account right away. This is public.",
+                "moduleType": "action",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "modules/publishPost/api.iml.json",
+                    "mappableParams": "modules/publishPost/parameters.iml.json",
+                    "interface": "modules/publishPost/interface.iml.json",
+                    "samples": "modules/publishPost/samples.iml.json"
+                },
+                "actionCrud": "update"
+            },
+            "getPost": {
+                "label": "Get a Post",
+                "description": "Retrieves a post with its status and published URL.",
+                "moduleType": "action",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "modules/getPost/api.iml.json",
+                    "mappableParams": "modules/getPost/parameters.iml.json",
+                    "interface": "modules/getPost/interface.iml.json",
+                    "samples": "modules/getPost/samples.iml.json"
+                },
+                "actionCrud": "read"
+            },
+            "searchPosts": {
+                "label": "Search Posts",
+                "description": "Searches for posts by status, workspace or account.",
+                "moduleType": "search",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "modules/searchPosts/api.iml.json",
+                    "mappableParams": "modules/searchPosts/parameters.iml.json",
+                    "interface": "modules/searchPosts/interface.iml.json",
+                    "samples": "modules/searchPosts/samples.iml.json"
+                }
+            },
+            "makeAnApiCall": {
+                "label": "Make an API Call",
+                "description": "Performs an arbitrary authorized API call.",
+                "moduleType": "universal",
+                "connection": "antwork",
+                "codeFiles": {
+                    "communication": "modules/makeAnApiCall/api.iml.json",
+                    "staticParams": "modules/makeAnApiCall/static-params.iml.json",
+                    "mappableParams": "modules/makeAnApiCall/parameters.iml.json",
+                    "interface": "modules/makeAnApiCall/interface.iml.json",
+                    "samples": "modules/makeAnApiCall/samples.iml.json"
+                }
+            }
+        },
+        "function": {},
+        "webhook": {}
+    },
+    "origins": []
+}

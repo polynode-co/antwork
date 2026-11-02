@@ -1,0 +1,28 @@
+{
+    "url": "/posts",
+    "method": "GET",
+    "qs": {
+        "status": "published",
+        "limit": 100
+    },
+    "response": {
+        "limit": "{{parameters.limit}}",
+        "iterate": {
+            "container": "{{body.posts}}",
+            "condition": "{{(!parameters.workspaceId || item.workspaceId == parameters.workspaceId) && (!parameters.accountId || item.accountId == parameters.accountId)}}"
+        },
+        "trigger": {
+            "id": "{{item.id}}",
+            "date": "{{ifempty(item.publishedAt, item.createdAt)}}",
+            "type": "date",
+            "order": "unordered"
+        },
+        "output": "{{item}}"
+    },
+    "pagination": {
+        "qs": {
+            "cursor": "{{body.nextCursor}}"
+        },
+        "condition": "{{body.nextCursor}}"
+    }
+}

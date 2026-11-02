@@ -1,0 +1,11 @@
+[
+    {
+        "name": "postId",
+        "type": "select",
+        "label": "Post",
+        "required": true,
+        "mode": "edit",
+        "help": "Pick a recent draft, or map any Post ID.",
+        "options": "rpc://listDraftPosts"
+    }
+]

@@ -1,0 +1,16 @@
+[
+    {
+        "name": "workspaceId",
+        "type": "select",
+        "label": "Workspace",
+        "required": true,
+        "options": "rpc://listWorkspaces"
+    },
+    {
+        "name": "url",
+        "type": "url",
+        "label": "File URL",
+        "required": true,
+        "help": "A public link to the image, video or PDF. Needs the `media` scope."
+    }
+]

@@ -1,0 +1,22 @@
+{
+    "url": "/posts",
+    "method": "GET",
+    "qs": {
+        "status": "draft",
+        "limit": 100
+    },
+    "response": {
+        "limit": 300,
+        "iterate": "{{body.posts}}",
+        "output": {
+            "label": "{{item.platform}} · {{ifempty(substring(item.text, 0, 60), '(no text)')}}",
+            "value": "{{item.id}}"
+        }
+    },
+    "pagination": {
+        "qs": {
+            "cursor": "{{body.nextCursor}}"
+        },
+        "condition": "{{body.nextCursor}}"
+    }
+}

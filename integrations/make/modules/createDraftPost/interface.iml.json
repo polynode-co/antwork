@@ -1,0 +1,69 @@
+[
+    {
+        "name": "id",
+        "type": "text",
+        "label": "Post ID"
+    },
+    {
+        "name": "status",
+        "type": "text",
+        "label": "Result"
+    },
+    {
+        "name": "reason",
+        "type": "text",
+        "label": "Refusal reason"
+    },
+    {
+        "name": "message",
+        "type": "text",
+        "label": "Message"
+    },
+    {
+        "name": "accountId",
+        "type": "text",
+        "label": "Account ID"
+    },
+    {
+        "name": "platform",
+        "type": "text",
+        "label": "Platform"
+    },
+    {
+        "name": "readiness",
+        "type": "collection",
+        "label": "Readiness",
+        "spec": [
+            {
+                "name": "characterCount",
+                "type": "number",
+                "label": "Character count"
+            },
+            {
+                "name": "characterLimit",
+                "type": "number",
+                "label": "Character limit"
+            },
+            {
+                "name": "overLimit",
+                "type": "boolean",
+                "label": "Over the limit"
+            },
+            {
+                "name": "mediaRequired",
+                "type": "boolean",
+                "label": "Media required"
+            },
+            {
+                "name": "publishBlocker",
+                "type": "text",
+                "label": "Publish blocker"
+            }
+        ]
+    },
+    {
+        "name": "editUrl",
+        "type": "url",
+        "label": "Edit in Antwork URL"
+    }
+]

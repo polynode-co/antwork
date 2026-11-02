@@ -1,0 +1,22 @@
+{
+    "url": "/posts",
+    "method": "POST",
+    "body": {
+        "accounts": [
+            "{{parameters.accountId}}"
+        ],
+        "text": "{{parameters.text}}",
+        "draft": true,
+        "workspaceId": "{{parameters.workspaceId}}",
+        "media": "{{if(length(parameters.mediaIds) > 0, parameters.mediaIds, undefined)}}",
+        "scheduledFor": "{{parameters.proposedTime}}"
+    },
+    "response": {
+        "valid": "{{first(body.posts).status == 'accepted'}}",
+        "error": {
+            "type": "DataError",
+            "message": "{{ifempty(first(body.posts).message, 'Antwork refused the post.')}}{{if(first(body.posts).reason, ' (' + first(body.posts).reason + ')', '')}}"
+        },
+        "output": "{{first(body.posts)}}"
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "url": "/posts/{{encodeURL(parameters.postId)}}/schedule",
+    "method": "POST",
+    "body": {
+        "scheduledFor": "{{parameters.scheduledFor}}"
+    },
+    "response": {
+        "output": "{{body}}"
+    }
+}

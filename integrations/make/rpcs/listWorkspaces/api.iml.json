@@ -1,0 +1,12 @@
+{
+    "url": "/workspaces",
+    "method": "GET",
+    "response": {
+        "limit": 300,
+        "iterate": "{{body.workspaces}}",
+        "output": {
+            "label": "{{item.name}}",
+            "value": "{{item.id}}"
+        }
+    }
+}

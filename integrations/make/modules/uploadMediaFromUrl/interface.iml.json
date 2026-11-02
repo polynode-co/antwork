@@ -1,0 +1,22 @@
+[
+    {
+        "name": "id",
+        "type": "text",
+        "label": "Media ID"
+    },
+    {
+        "name": "url",
+        "type": "url",
+        "label": "Antwork URL"
+    },
+    {
+        "name": "type",
+        "type": "text",
+        "label": "Type"
+    },
+    {
+        "name": "mimeType",
+        "type": "text",
+        "label": "MIME type"
+    }
+]

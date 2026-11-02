@@ -1,0 +1,16 @@
+{
+    "url": "/posts",
+    "method": "GET",
+    "qs": {
+        "status": "published",
+        "limit": 100
+    },
+    "response": {
+        "limit": 300,
+        "iterate": "{{body.posts}}",
+        "output": {
+            "label": "{{item.platform}} · {{substring(item.text, 0, 60)}}",
+            "date": "{{ifempty(item.publishedAt, item.createdAt)}}"
+        }
+    }
+}
