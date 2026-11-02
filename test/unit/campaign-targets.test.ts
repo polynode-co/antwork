@@ -14,6 +14,7 @@
 
 import {
   campaignSiblings,
+  draftsRetiredBySend,
   hydrateCampaign,
   planCampaignSave,
 } from '@/components/workspace/compose/campaign-targets'
@@ -184,5 +185,26 @@ describe('planCampaignSave', () => {
     expect(plan.update).toEqual([{ accountId: 'a1', postId: 'p1' }])
     expect(plan.create).toEqual(['a9'])
     expect(plan.remove).toEqual([{ accountId: 'a2', postId: 'p2' }])
+  })
+})
+
+describe('draftsRetiredBySend', () => {
+  const edit = { campaignId: 'c1', postIdByAccount: { li: 'p-li', x: 'p-x', ig: 'p-ig' } }
+
+  it('retires only the drafts of accounts that went out', () => {
+    // 2026-11-02: publishing the LinkedIn target alone deleted the X draft too.
+    expect(draftsRetiredBySend(edit, ['li'])).toEqual(['p-li'])
+  })
+
+  it('retires every draft when the whole campaign went out', () => {
+    expect(draftsRetiredBySend(edit, ['li', 'x', 'ig']).sort()).toEqual(['p-ig', 'p-li', 'p-x'])
+  })
+
+  it('keeps every draft when nothing went out', () => {
+    expect(draftsRetiredBySend(edit, [])).toEqual([])
+  })
+
+  it('ignores a sent account the campaign had no draft for', () => {
+    expect(draftsRetiredBySend(edit, ['x', 'threads'])).toEqual(['p-x'])
   })
 })

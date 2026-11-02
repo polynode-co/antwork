@@ -149,3 +149,25 @@ export function planCampaignSave(
 
   return plan
 }
+
+/**
+ * The drafts a send leaves behind: only those of accounts that went out.
+ *
+ * Publishing or scheduling from the composer creates fresh documents, so the
+ * loaded drafts of the accounts that were sent are leftovers. A campaign
+ * target the user left out of the send, or one the send rejected, is still
+ * the only copy of that post: on 2026-11-02 publishing a campaign's LinkedIn
+ * draft alone deleted its X draft too, and the X link answered "post not
+ * found".
+ */
+export function draftsRetiredBySend(
+  edit: CampaignEdit,
+  sentAccountIds: readonly string[],
+): string[] {
+  const sent = new Set(sentAccountIds)
+  return Array.from(new Set(
+    Object.entries(edit.postIdByAccount)
+      .filter(([accountId]) => sent.has(accountId))
+      .map(([, postId]) => postId),
+  ))
+}
