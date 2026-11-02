@@ -10381,6 +10381,7 @@
         "api_key_malformed": "`401` — the value is not shaped like an Antwork key.",
         "api_key_unknown": "`401` — no key with this id and secret exists.",
         "api_key_revoked": "`401` — the key was revoked in settings.",
+        "access_token_invalid": "`401` — an OAuth access token from a partner app is invalid or expired; the app refreshes it.",
         "insufficient_scope": "`403` — the key lacks the scope this call needs.",
         "subscription_inactive": "`403` — the account behind the key has no active subscription.",
         "role_forbidden": "`403` — on Agency, the key's person is an editor in this workspace, and only the owner and admins can change its settings.",
