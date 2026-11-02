@@ -306,6 +306,9 @@ async def test_url_is_rate_limited(env, monkeypatch):
     result = await _url()
     assert "Too many URL uploads" in result["error"]
     assert "add_media(upload={})" in result["error"]
+    # The exact wait, and that parallel calls before it are refused too (prd 2026-10-31).
+    assert result["retryAfterSeconds"] == 120
+    assert "parallel ones too" in result["hint"]
 
 
 async def test_url_stored_in_the_last_day_is_reused_past_the_limit(env, monkeypatch):

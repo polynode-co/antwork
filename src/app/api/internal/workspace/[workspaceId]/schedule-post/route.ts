@@ -76,7 +76,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         postId,
       });
       // error-reporting: log-only — no slot set or none free: the user's settings, refused with a code.
-      if (!next.ok) return NextResponse.json({ error: next.code, message: next.message, postId }, { status: 409 });
+      if (!next.ok) {
+        return NextResponse.json(
+          { error: next.code, message: next.message, postId, ...('soonestAt' in next && next.soonestAt ? { soonestAt: next.soonestAt } : {}) },
+          { status: 409 }
+        );
+      }
       scheduleDate = next.at;
       slot = next.slot;
     } else {

@@ -5,6 +5,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { createPosts } from '@/lib/posts/create-posts';
+import { proposedTimeConflict } from '@/lib/posts/daily-cap';
 import { assessPost } from '@/lib/posts/post-readiness';
 import { PREFILLED_SETTINGS_MESSAGE } from '@/lib/posts/mcp-hints';
 import {
@@ -181,6 +182,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       prepared.push(outcome);
     }
 
+    const hasProposedTime = body.scheduledFor !== undefined && body.scheduledFor !== null;
     if (prepared.length) {
       const resolved = resolvedTargetsFor(prepared);
       const result = await createPosts({
@@ -199,16 +201,28 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         resolved,
         requireResolvedAccount: true,
         docIdFor: (i) => draftDocId(ownerId, requestId, prepared[i].index),
-        hasProposedTime: body.scheduledFor !== undefined && body.scheduledFor !== null,
+        hasProposedTime,
         checkSimilar: true,
       });
       for (const [i, post] of result.posts.entries()) {
         const draft = prepared[i];
+        // A proposed time the cap would refuse, said now rather than at schedule_post.
+        const conflict =
+          post.status === 'queued' && post.postId && hasProposedTime
+            ? await proposedTimeConflict({
+                ownerId,
+                workspaceId,
+                accountId: draft.account.id,
+                platform: draft.platform,
+                at: scheduledDate,
+              })
+            : null;
         rows[draft.index] =
           post.status === 'queued' && post.postId
             ? {
                 ...(await describeDraft(ctx, draft, post.postId, mediaUrls)),
                 ...(post.similarRecent ? { similarRecent: post.similarRecent } : {}),
+                ...(conflict ? { proposedTimeConflict: conflict } : {}),
               }
             : { status: 'rejected', accountId: draft.entry.ref, error: post.error || 'Failed to create post.' };
       }

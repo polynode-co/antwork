@@ -67,6 +67,7 @@ import {
   gapConflict,
   isDailyCapRefusal,
   nextFreeSlot,
+  proposedTimeConflict,
 } from '@/lib/posts/daily-cap'
 
 const MIN = 60 * 1000
@@ -158,6 +159,21 @@ describe('findNextPostingSlot', () => {
     expect(r).toMatchObject({ ok: false, code: 'no_posting_slots' })
   })
 
+  // An agent asking for the next available slot after the daily cap, on an
+  // account with no slots, gets a time it can use.
+  it('names the soonest time the limits allow when there are no slots', async () => {
+    const free = await findNextPostingSlot({ ...base, posting: null })
+    expect(free).toMatchObject({ ok: false, code: 'no_posting_slots', soonestAt: new Date(AT.getTime() + MIN).toISOString() })
+    committed = hoursBefore(1, 2, 3)
+    const full = await findNextPostingSlot({ ...base, posting: { maxPostsPerDay: 3 } })
+    expect(full.ok).toBe(false)
+    if (!full.ok) {
+      // The oldest of the three (3h ago) leaves the span 21h from now, plus slack.
+      expect(full.soonestAt).toBe(new Date(AT.getTime() + 21 * HOUR + 10 * MIN + MIN).toISOString())
+      expect(full.message).toContain('`soonestAt`')
+    }
+  })
+
   it('picks the next slot in the account zone, skipping one already taken', async () => {
     const posting = { timezone: 'Europe/Madrid', slots: [{ day: 4, time: '19:30' }, { day: 5, time: '09:00' }] }
     let r = await findNextPostingSlot({ ...base, posting })
@@ -191,5 +207,29 @@ describe('findNextPostingSlot', () => {
     committed = Array.from({ length: 6 }, (_, w) => ({ id: `w${w}`, at: new Date(Date.UTC(2026, 9, 15 + 7 * w, 13)) }))
     const r = await findNextPostingSlot({ ...base, horizonMs: 30 * 24 * HOUR, posting })
     expect(r).toMatchObject({ ok: false, code: 'no_free_slot' })
+  })
+})
+
+describe('proposedTimeConflict', () => {
+  const input = { ownerId: 'u1', workspaceId: 'ws1', accountId: 'acc-x', platform: 'x', at: AT }
+
+  it('is null when schedule_post would accept the time', async () => {
+    committed = hoursBefore(1, 2)
+    expect(await proposedTimeConflict(input)).toBeNull()
+  })
+
+  // prd 2026-11-01: an agent learnt about a full X day one refusal at a time,
+  // and re-created the post after each, leaving duplicate drafts.
+  it('names the refusal and the time that fits, for a draft that only proposes one', async () => {
+    committed = Array.from({ length: 15 }, (_, i) => ({ id: `p${i}`, at: new Date(AT.getTime() - (i + 1) * 30 * MIN) }))
+    const note = await proposedTimeConflict(input)
+    expect(note).toMatchObject({ code: 'daily_cap_reached' })
+    expect(typeof note!.nextFreeAt).toBe('string')
+    expect(String(note!.message)).toContain('Do not create the post again')
+  })
+
+  it('fails open on a read error', async () => {
+    readFails = true
+    expect(await proposedTimeConflict(input)).toBeNull()
   })
 })

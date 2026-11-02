@@ -48,6 +48,7 @@ from app.firestore.workspace import (
 from app.mcp import (
     nextjs_client,
     platform_rules,
+    text_repair,
 )
 from app.mcp import platform_options as platform_settings
 from app.mcp.auth import require_scope
@@ -250,7 +251,13 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
         if not workspaces:
             return {"error": NO_WORKSPACE_YET_MSG}
         if workspace_id:
-            return {"error": "Workspace not found or access denied."}
+            # The list too: ChatGPT read workspace names off a screenshot and
+            # sent three tools the same wrong one (prd, 2026-10-31).
+            return {
+                "error": "Workspace not found or access denied.",
+                "hint": f"No workspace of this user matches {workspace_id[:80]!r}. Retry with one of `workspaces`, by id or name.",
+                "workspaces": [{"id": w["id"], "name": w["name"]} for w in workspaces],
+            }
         # Embed the workspace list directly in the error so the model can
         # retry without an extra list_workspaces round trip.
         return {
@@ -1724,6 +1731,7 @@ _DRAFT_ROW_KEYS = (
     "characterLimitWarning", "userTags", "platformMetadata", "prefilledSettings",
     "platformOptions", "mediaRequired", "settingsRequired", "pinterestBoardId",
     "pinterestBoard", "platformMediaRules", "derivedTitle", "mentions", "tagChecks", "similarRecent",
+    "proposedTimeConflict",
 )
 
 
@@ -1884,7 +1892,7 @@ async def create_post(
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
-        scheduled_for: ISO 8601. Proposes a time on the draft; only schedule_post schedules.
+        scheduled_for: ISO 8601. Proposes a time on the draft; only schedule_post schedules. `proposedTimeConflict` in the result means the account's daily cap refuses that time; propose its `nextFreeAt`.
         campaign_id: Add this draft to an existing campaign.
         user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram people on the media: [{username, platform: "instagram", type: "photo_tag", x, y (0-1 from left/top), mediaIndex (carousel photo, 0-based)}]; a photo needs x/y (centre if omitted), a reel takes the username only, a story either. Tagged accounts must be public; `recentTags` in get_post_context lists handles tagged before. The result's `tagChecks` shows each handle as found on Instagram or `unchecked` (personal accounts can't be looked up; still taggable).
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
@@ -2054,7 +2062,7 @@ _CHAR_KEYS = ("characterCount", "characterLimit", "charactersRemaining", "overLi
 #: The notices the route reads off the saved post, passed through as they come.
 _UPDATE_NOTICE_KEYS = (
     "publishBlocker", "pinterestBoardCreated", "platformOptions", "derivedTitle", "mentions", "pinterestBoard",
-    "similarRecent",
+    "similarRecent", "proposedTimeConflict",
 )
 
 
@@ -3160,7 +3168,7 @@ async def schedule_post(
 _CAMPAIGN_ROW_KEYS = (
     "postId", "accountId", "platform", "accountName", "status",
     "mediaRequired", "settingsRequired", "derivedTitle", "pinterestBoard",
-    "prefilledSettings", "accountHealthWarnings", "similarRecent",
+    "prefilledSettings", "accountHealthWarnings", "similarRecent", "proposedTimeConflict",
     "characterCount", "characterLimit", "overLimit",
     "editUrl", "mediaUrl", "settingsUrl", "publishUrl", "scheduleUrl",
 )
@@ -4035,11 +4043,21 @@ async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[
         if reused is not None:
             return reused
         logger.warning("[MCP add_media url] rate limited user=%s", user_id)
+        # The exact wait, and that every call before it fails: a Claude Code
+        # session attaching a migrated queue's videos sent eight at once, then
+        # eight more a minute later (prd, 2026-10-31), all refused.
         return {
             "error": (
                 f"Too many URL uploads in a short time. Try again in {max(1, round(wait / 60))} "
                 "minute(s), or use `add_media(upload={})` for local files."
-            )
+            ),
+            "retryAfterSeconds": max(1, round(wait)),
+            "hint": (
+                f"At most {url_fetch_limiter.limit} links are fetched per "
+                f"{round(url_fetch_limiter.window / 60)} minutes; every call before `retryAfterSeconds` "
+                "is refused the same way, parallel ones too. Wait once, then attach the rest one at a time. "
+                "A link added in the last 24 hours is reused and does not count."
+            ),
         }
     result = await _add_from_url_via_next(wid, source_url, post_ids)
     if not (result or {}).get("reused"):
@@ -4510,6 +4528,9 @@ def _reporting_wrapper(registered_tool_name: str, fn):
     # fails the suite instead of quietly minting an issue per call.
     @functools.wraps(fn)
     async def wrapped(*args, **kwargs):
+        # Half an emoji in the arguments would otherwise be written, and then
+        # fail the result's serialization after the write (text_repair.py).
+        kwargs = text_repair.repair(kwargs)
         try:
             result = await fn(*args, **kwargs)
         except Exception as exc:
@@ -4527,6 +4548,8 @@ def _reporting_wrapper(registered_tool_name: str, fn):
             raise
         # The outcome `$mcp_tool_call` reports: tools refuse by returning
         # `{"error": ...}`, which the SDK alone reads as a success.
+        # A stored post written before the repair can still carry one.
+        result = text_repair.repair(result)
         mcp_sdk.record_tool_result(result)
         return result
 

@@ -19,7 +19,7 @@ export interface UsedSlot {
 
 export type NextSlotResolution =
   | { ok: true; at: Date; slot: UsedSlot }
-  | { ok: false; code: 'no_posting_slots' | 'no_free_slot' | 'not_bound'; message: string }
+  | { ok: false; code: 'no_posting_slots' | 'no_free_slot' | 'not_bound'; message: string; soonestAt?: string }
 
 /**
  * The time `scheduledFor: "next_slot"` means for this post: its account's next
