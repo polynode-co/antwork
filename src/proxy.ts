@@ -44,6 +44,10 @@ async function handleRequest(request: NextRequest) {
   // year-long immutable cache would pin an old copy on every client.
   if (pathname === '/openapi.json') return NextResponse.next()
 
+  // `app/manifest.ts`, for the same reason: the locale rewrite would send it
+  // to `/en/manifest.webmanifest` and a 404.
+  if (pathname === '/manifest.webmanifest') return NextResponse.next()
+
   // Downloadable workflow templates (`public/templates/`), JSON like the
   // above and for the same two reasons: `.json` is not a static extension
   // below, so `/templates/n8n/….json` was rewritten to `/en/templates/…` and
