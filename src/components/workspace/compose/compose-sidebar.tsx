@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { Eye, SlidersHorizontal } from 'lucide-react'
 import { displayHandle } from '@/lib/platforms/display-handle'
 import type { SuggestedTime } from '@/lib/compose/suggested-times'
+import type { InstagramReelConfig } from '@/hooks/use-post-editor'
 
 // Platforms whose accounts have a block in ComposeActions' options panel.
 const OPTION_PLATFORMS = new Set(['instagram', 'pinterest', 'tiktok', 'youtube'])
@@ -92,8 +93,8 @@ interface ComposeSidebarProps {
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
   onTiktokMaxDurationChange?: (accountId: string, maxSec: number | null) => void
   // Instagram Reel configuration props
-  instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
-  onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
+  instagramReelConfigs?: Record<string, InstagramReelConfig>
+  onInstagramReelConfigChange?: (accountId: string, config: InstagramReelConfig) => void
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
   onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void

@@ -632,6 +632,13 @@
                     "label": "Altered or synthetic content",
                     "type": "bool",
                     "default": null
+                  },
+                  {
+                    "key": "thumbnailUrl",
+                    "label": "Custom thumbnail",
+                    "type": "url",
+                    "maxLength": 2048,
+                    "placeholder": "https://…"
                   }
                 ],
                 "values": {
@@ -889,6 +896,13 @@
                     "label": "Altered or synthetic content",
                     "type": "bool",
                     "default": null
+                  },
+                  {
+                    "key": "thumbnailUrl",
+                    "label": "Custom thumbnail",
+                    "type": "url",
+                    "maxLength": 2048,
+                    "placeholder": "https://…"
                   }
                 ],
                 "values": {
@@ -1146,6 +1160,13 @@
                     "label": "Altered or synthetic content",
                     "type": "bool",
                     "default": null
+                  },
+                  {
+                    "key": "thumbnailUrl",
+                    "label": "Custom thumbnail",
+                    "type": "url",
+                    "maxLength": 2048,
+                    "placeholder": "https://…"
                   }
                 ],
                 "values": {
@@ -1390,6 +1411,13 @@
                     "label": "Altered or synthetic content",
                     "type": "bool",
                     "default": null
+                  },
+                  {
+                    "key": "thumbnailUrl",
+                    "label": "Custom thumbnail",
+                    "type": "url",
+                    "maxLength": 2048,
+                    "placeholder": "https://…"
                   }
                 ],
                 "values": {}
@@ -1513,7 +1541,7 @@
             {
               "status": "rejected",
               "accountId": "acc_yt",
-              "error": "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, title."
+              "error": "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, thumbnailUrl, title."
             }
           ]
         },
@@ -3486,6 +3514,13 @@
                     "label": "Also show Reels on the profile grid",
                     "type": "bool",
                     "default": false
+                  },
+                  {
+                    "key": "coverUrl",
+                    "label": "Reel cover image",
+                    "type": "url",
+                    "maxLength": 2048,
+                    "placeholder": "https://…"
                   }
                 ],
                 "values": {}
@@ -3688,6 +3723,13 @@
                     "label": "Also show Reels on the profile grid",
                     "type": "bool",
                     "default": false
+                  },
+                  {
+                    "key": "coverUrl",
+                    "label": "Reel cover image",
+                    "type": "url",
+                    "maxLength": 2048,
+                    "placeholder": "https://…"
                   }
                 ],
                 "values": {}
@@ -4747,6 +4789,13 @@
                     "label": "Also show Reels on the profile grid",
                     "type": "bool",
                     "default": false
+                  },
+                  {
+                    "key": "coverUrl",
+                    "label": "Reel cover image",
+                    "type": "url",
+                    "maxLength": 2048,
+                    "placeholder": "https://…"
                   }
                 ],
                 "values": {}
@@ -5369,6 +5418,13 @@
                     "label": "Altered or synthetic content",
                     "type": "bool",
                     "default": null
+                  },
+                  {
+                    "key": "thumbnailUrl",
+                    "label": "Custom thumbnail",
+                    "type": "url",
+                    "maxLength": 2048,
+                    "placeholder": "https://…"
                   }
                 ],
                 "values": {}
@@ -5719,6 +5775,13 @@
                     "label": "Also show Reels on the profile grid",
                     "type": "bool",
                     "default": false
+                  },
+                  {
+                    "key": "coverUrl",
+                    "label": "Reel cover image",
+                    "type": "url",
+                    "maxLength": 2048,
+                    "placeholder": "https://…"
                   }
                 ],
                 "values": {}
@@ -5883,6 +5946,13 @@
                     "label": "Altered or synthetic content",
                     "type": "bool",
                     "default": null
+                  },
+                  {
+                    "key": "thumbnailUrl",
+                    "label": "Custom thumbnail",
+                    "type": "url",
+                    "maxLength": 2048,
+                    "placeholder": "https://…"
                   }
                 ],
                 "values": {}

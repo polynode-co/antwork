@@ -9,6 +9,7 @@ import { readStoredVideoDurationSeconds } from '../common/storage-stream';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { uploadInChunks, gcsRangeSource, CHUNK_BYTES } from './resumable-upload';
 import { readYouTubeConfig } from './config';
+import { setYouTubeThumbnail } from './thumbnail';
 import { shortsMaxDurationSeconds } from '../common/media-specs';
 
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
@@ -420,6 +421,19 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
         `Check the channel's status and the project's API compliance.`,
       { videoId, accountId: account.id }
     );
+  }
+
+  // The custom thumbnail, once the video exists. Best-effort: the video is
+  // published either way (`thumbnail.ts`).
+  if (videoId && typeof config.thumbnailUrl === 'string' && config.thumbnailUrl.trim() && account.accessToken) {
+    const thumb = await setYouTubeThumbnail({
+      videoId,
+      accessToken: account.accessToken,
+      imageUrl: config.thumbnailUrl.trim(),
+    });
+    if (!thumb.ok) {
+      console.warn(`[youtube] custom thumbnail not set: ${thumb.reason}`, { videoId, accountId: account.id });
+    }
   }
 
   const publishedUrl = videoId ? constructPlatformUrl('youtube', videoId, account) : undefined;

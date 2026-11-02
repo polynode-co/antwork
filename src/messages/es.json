@@ -4156,7 +4156,9 @@
         "youtubeCategory": "Cómo clasifica YouTube el vídeo. Gente y blogs es la opción por defecto y es segura para la mayoría de contenidos.",
         "youtubeMadeForKids": "YouTube lo exige en cada subida. Actívalo solo si el vídeo está dirigido a niños: desactiva los comentarios y los anuncios personalizados.",
         "youtubeSyntheticMedia": "YouTube pide declarar el contenido realista creado o alterado con IA, como una persona real diciendo algo que no dijo. No hace falta para contenido claramente irreal o animado, ni si la IA solo se usó para guiones o subtítulos.",
-        "pinterestLink": "Adónde llega la gente al hacer clic en el pin. Los pines con enlace llevan tráfico a tu web."
+        "pinterestLink": "Adónde llega la gente al hacer clic en el pin. Los pines con enlace llevan tráfico a tu web.",
+        "youtubeThumbnail": "Un JPEG o PNG de menos de 2 MB, idealmente 1280×720. YouTube solo permite miniaturas personalizadas en canales con un teléfono verificado; si no, el vídeo mantiene la automática.",
+        "instagramCover": "La imagen que muestra el Reel en tu perfil y en el feed, en lugar de un fotograma del vídeo."
       },
       "disabledReasons": {
         "noAccountsConnected": "Conecta una cuenta social primero para publicar",
@@ -4239,7 +4241,13 @@
       "nextSlot": {
         "button": "Siguiente franja",
         "error": "No se encontró la siguiente franja de publicación"
-      }
+      },
+      "coverChoose": "Elegir imagen",
+      "coverReplace": "Cambiar",
+      "coverRemove": "Quitar",
+      "coverUploadFailed": "La imagen no se ha subido. Inténtalo de nuevo.",
+      "youtubeThumbnail": "Miniatura personalizada",
+      "instagramCover": "Portada del Reel"
     },
     "sidebar": {
       "preview": "Vista Previa",

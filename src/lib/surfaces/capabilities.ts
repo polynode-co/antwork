@@ -876,7 +876,7 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'youtube_settings',
     group: 'platforms',
-    label: 'YouTube settings (privacy, title, category, made for kids)',
+    label: 'YouTube settings (privacy, title, category, made for kids, custom thumbnail)',
     web: ok(COMPOSE_SIDEBAR),
     mcp: ok('create_post', 'update_post'),
     api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
@@ -884,7 +884,7 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'meta_publish_type',
     group: 'platforms',
-    label: 'Instagram / Facebook story vs feed, Instagram post-to-grid',
+    label: 'Instagram / Facebook story vs feed, Instagram post-to-grid and Reel cover',
     web: ok(COMPOSE_SIDEBAR),
     mcp: ok('create_post', 'update_post'),
     api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),

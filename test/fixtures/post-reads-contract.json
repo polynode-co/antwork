@@ -3316,6 +3316,13 @@
               "label": "Also show Reels on the profile grid",
               "type": "bool",
               "default": false
+            },
+            {
+              "key": "coverUrl",
+              "label": "Reel cover image",
+              "type": "url",
+              "maxLength": 2048,
+              "placeholder": "https://…"
             }
           ],
           "values": {
@@ -3728,6 +3735,13 @@
               "label": "Also show Reels on the profile grid",
               "type": "bool",
               "default": false
+            },
+            {
+              "key": "coverUrl",
+              "label": "Reel cover image",
+              "type": "url",
+              "maxLength": 2048,
+              "placeholder": "https://…"
             }
           ],
           "values": {}
