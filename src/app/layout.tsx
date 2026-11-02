@@ -23,8 +23,10 @@ export const metadata: Metadata = {
     ],
     shortcut: '/favicon.ico?v=shard',
     // A real raster: iOS ignores SVG for the home-screen icon and would have
-    // fallen back to a screenshot of the page.
-    apple: '/apple-icon.png?v=shard',
+    // fallen back to a screenshot of the page. Opaque, at the path iOS and
+    // logo crawlers request without reading this tag; a transparent one
+    // renders on black.
+    apple: '/apple-touch-icon.png?v=shard',
   },
   robots: {
     index: !isDev,

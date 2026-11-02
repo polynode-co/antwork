@@ -12,8 +12,10 @@ export const siteConfig = {
   url: "https://antwork.io",
   // Feeds the Organization JSON-LD `logo` only — share cards come from
   // /api/og. It used to point at og-image.png, a screenshot of a landing page
-  // two designs ago, which is the wrong thing for a logo slot even when fresh.
-  ogImage: "https://antwork.io/icon-512.png",
+  // two designs ago, then at icon-512.png, whose transparent ground showed as
+  // an empty tile wherever a logo is drawn on dark. `logo.png` is the mark on
+  // an opaque square (2026-11-02), like the icons crawlers try by path.
+  logo: "https://antwork.io/logo.png",
   author: {
     name: "Antwork",
     url: "https://antwork.io"
@@ -295,7 +297,7 @@ export const organizationStructuredData = (locale: string = 'en') => {
     // one fact none of the other Antworks share.
     "legalName": "Polynode Technologies, SL",
     "url": siteConfig.url,
-    "logo": siteConfig.ogImage,
+    "logo": siteConfig.logo,
     "description": localeConfig.description,
     "inLanguage": locale === 'es' ? 'es' : 'en',
     // Every directory that lists Antwork is a profile of this entity on another
@@ -550,7 +552,7 @@ export const blogPostingStructuredData = (options: {
     "publisher": {
       "@type": "Organization",
       "name": siteConfig.name,
-      "logo": { "@type": "ImageObject", "url": siteConfig.ogImage },
+      "logo": { "@type": "ImageObject", "url": siteConfig.logo },
     },
     ...(image ? { "image": image } : {}),
   }
