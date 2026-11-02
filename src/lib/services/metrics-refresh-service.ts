@@ -52,6 +52,38 @@ const RUN_BUDGET_MS = 480_000;
 /** The past-window tail read (see UNMEASURED_MAX_AGE_DAYS), unchanged at 1,500. */
 const TAIL_LIMIT = 1500;
 
+/** Posts refreshed at once across every platform. */
+const REFRESH_CONCURRENCY = 8;
+
+/**
+ * Posts of one platform refreshed at once. LinkedIn personal posts cost 4
+ * requests per fetch against the app's daily quota and X bills per read, so
+ * both stay at 2; the concurrency changes how fast the reads happen, never how
+ * many there are.
+ */
+const PLATFORM_CONCURRENCY: Record<string, number> = { linkedin: 2, x: 2 };
+const DEFAULT_PLATFORM_CONCURRENCY = 3;
+
+/** A counting semaphore that hands a released slot straight to the next waiter. */
+export function createSemaphore(limit: number) {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  return {
+    async acquire(): Promise<void> {
+      if (active < limit) {
+        active++;
+        return;
+      }
+      await new Promise<void>(resolve => waiting.push(resolve));
+    },
+    release(): void {
+      const next = waiting.shift();
+      if (next) next();
+      else active--;
+    },
+  };
+}
+
 interface MetricsRefreshResult {
   total: number;
   /** Posts in the window that were not due on this tick (see isRefreshDue). */
@@ -60,6 +92,8 @@ interface MetricsRefreshResult {
   failed: number;
   skipped: number;
   truncated: boolean;
+  /** Due posts not refreshed because RUN_BUDGET_MS ran out; the oldest of them. */
+  deferred: number;
   /** Posts past the window kept because a field has never been measured. */
   unmeasuredTail: number;
   errors: Array<{ postId: string; platform: string; error: string }>;
@@ -877,6 +911,7 @@ export async function fetchAllPostMetrics(
     failed: 0,
     skipped: 0,
     truncated: false,
+    deferred: 0,
     unmeasuredTail: 0,
     errors: [],
     skipReasons: {},
@@ -961,7 +996,17 @@ export async function fetchAllPostMetrics(
   }
 
   const now = new Date();
-  const accountsByWorkspace = new Map<string, SocialAccount[]>();
+  // Promises, not values: posts of one workspace refresh concurrently, and the
+  // second must wait on the first one's read rather than issue its own.
+  const accountsByWorkspace = new Map<string, Promise<SocialAccount[]>>();
+  const workspaceAccounts = (workspaceId: string): Promise<SocialAccount[]> => {
+    let accounts = accountsByWorkspace.get(workspaceId);
+    if (!accounts) {
+      accounts = loadWorkspaceAccounts(workspaceId);
+      accountsByWorkspace.set(workspaceId, accounts);
+    }
+    return accounts;
+  };
   // One user read per owner per run, and only for X posts: the plan decides
   // whether an X post follows the free checkpoints (see refresh-cadence.ts).
   const tierByOwner = new Map<string, CapTier>();
@@ -981,16 +1026,9 @@ export async function fetchAllPostMetrics(
     return tier;
   };
 
-  const startedAt = Date.now();
+  // Pass 1, serial and cheap: which posts are due on this tick.
+  const due: PostWithRef[] = [];
   for (const post of posts) {
-    if (Date.now() - startedAt > RUN_BUDGET_MS) {
-      result.truncated = true;
-      log.warn('run budget spent; oldest posts left for the next tick', {
-        job: 'metrics_refresh',
-        budget_ms: RUN_BUDGET_MS,
-      });
-      break;
-    }
     /**
      * Soft-deleted posts still match the query and were still being fetched
      * every tick — burning platform quota on content the user removed, and
@@ -1015,18 +1053,30 @@ export async function fetchAllPostMetrics(
     const checkpoints =
       platform === 'x' &&
       usesCheckpoints(platform, await ownerTier((post as ScheduledPost & { ownerId?: string }).ownerId));
-    const due = checkpoints
+    const isDue = checkpoints
       ? isCheckpointDue(post.publishedAt, post.metricsUpdatedAt, now)
       : isRefreshDue(post.publishedAt, post.metricsUpdatedAt, now);
-    if (!due) {
+    if (!isDue) {
       result.notDue++;
       continue;
     }
+    due.push(post);
+  }
 
-    if (!accountsByWorkspace.has(post.workspaceId)) {
-      accountsByWorkspace.set(post.workspaceId, await loadWorkspaceAccounts(post.workspaceId));
-    }
-    const outcome = await refreshOnePost(post, accountsByWorkspace.get(post.workspaceId) ?? []);
+  // Pass 2: refresh the due posts concurrently. One post takes ~1.1s, almost
+  // all of it waiting on a platform API, so one at a time could not finish the due posts
+  // inside RUN_BUDGET_MS.
+  const startedAt = Date.now();
+  const outOfTime = () => Date.now() - startedAt > RUN_BUDGET_MS;
+  const global = createSemaphore(REFRESH_CONCURRENCY);
+  const byPlatform = new Map<string, PostWithRef[]>();
+  for (const post of due) {
+    const platform = (post as ScheduledPost & { platform?: string }).platform ?? 'unknown';
+    byPlatform.set(platform, [...(byPlatform.get(platform) ?? []), post]);
+  }
+
+  const refreshOne = async (post: PostWithRef) => {
+    const outcome = await refreshOnePost(post, await workspaceAccounts(post.workspaceId));
     if (outcome.status === 'updated') result.updated++;
     else if (outcome.status === 'failed') result.failed++;
     else {
@@ -1038,9 +1088,42 @@ export async function fetchAllPostMetrics(
       result.unreadable[key] = (result.unreadable[key] ?? 0) + 1;
     }
     result.errors.push(...outcome.errors);
+  };
 
-    // Small delay between posts to spread API load
-    await new Promise(resolve => setTimeout(resolve, 100));
+  // Each platform drains its own queue (newest first, the order `due` kept)
+  // with at most PLATFORM_CONCURRENCY workers, all of them sharing the global
+  // limit. A platform's quota is per app, so its share stays bounded however
+  // many of its posts are due.
+  const worker = async (queue: PostWithRef[]) => {
+    for (let post = queue.shift(); post; post = queue.shift()) {
+      if (outOfTime()) {
+        queue.unshift(post);
+        return;
+      }
+      await global.acquire();
+      try {
+        await refreshOne(post);
+      } finally {
+        global.release();
+      }
+      // Small delay between one worker's posts to spread API load.
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  };
+  await Promise.all(
+    [...byPlatform.entries()].flatMap(([platform, queue]) =>
+      Array.from({ length: PLATFORM_CONCURRENCY[platform] ?? DEFAULT_PLATFORM_CONCURRENCY }, () => worker(queue)),
+    ),
+  );
+
+  result.deferred = [...byPlatform.values()].reduce((n, queue) => n + queue.length, 0);
+  if (result.deferred > 0) {
+    result.truncated = true;
+    log.warn('run budget spent; oldest due posts left for the next tick', {
+      job: 'metrics_refresh',
+      budget_ms: RUN_BUDGET_MS,
+      deferred: result.deferred,
+    });
   }
 
   log.info('metrics refresh finished', {

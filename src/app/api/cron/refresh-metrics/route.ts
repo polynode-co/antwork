@@ -93,6 +93,9 @@ export async function GET(request: NextRequest) {
       failed: result.failed,
       skipped: result.skipped,
       truncated: result.truncated,
+      // Due posts the run had no time left for (RUN_BUDGET_MS), the oldest
+      // ones. Above zero means the refresh is falling behind its volume.
+      deferred: result.deferred,
       // Why posts were skipped. `no_active_bound_account` freezes a post's
       // metrics for the rest of its window without any error.
       skip_reasons: result.skipReasons,
