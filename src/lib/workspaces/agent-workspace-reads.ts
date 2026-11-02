@@ -5,6 +5,7 @@ import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { resolvePlanEntitlements } from '@/lib/billing/entitlements';
 import { billingContext } from '@/lib/billing/billing-context';
+import { trialNotice } from '@/lib/billing/trial-notice';
 import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
 
 /**
@@ -70,6 +71,15 @@ async function accountSummary(userId: string, user: Doc, createdAtMs: number | n
     }
     // The plan page, the founding offer, what ends when, what is scheduled.
     account.billing = billingContext(user, Date.now(), createdAtMs);
+    // The trial's end, to tell the user once (`trial-notice.ts`).
+    try {
+      const notice = await trialNotice(userId, user, Date.now(), createdAtMs);
+      if (notice) account.trialNotice = notice;
+    } catch (error) {
+      // error-reporting: log-only — advisory, as the quota below; the emails
+      // and the refusals still say it.
+      console.warn('[agent-workspace-reads] trial notice failed:', error instanceof Error ? error.message : error);
+    }
   }
   let quota: Awaited<ReturnType<typeof getPostQuotaSnapshot>>;
   let workspaces: Awaited<ReturnType<typeof getWorkspaceQuota>>;

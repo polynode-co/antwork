@@ -917,8 +917,8 @@ export const CAPABILITIES: readonly Capability[] = [
       'GET /api/workspace/[workspaceId]/limits',
       'src/components/workspace/socials-tab.tsx',
     ),
-    mcp: okNote('`account.plan`, `account.quota` and `account.billing` (`billingContext`: plan page link, founding offer, end of unlimited posts, renewal, scheduled change).', 'list_workspaces'),
-    api: okNote('Same `getPostQuotaSnapshot` / `getWorkspaceQuota`, and `billing` from the same `billingContext`.', 'GET /api/v1/usage'),
+    mcp: okNote('`account.plan`, `account.quota` and `account.billing` (`billingContext`: plan page link, founding offer, end of unlimited posts, renewal, scheduled change). `trialNotice` in the trial\'s last 2 days and the week after, also in get_post_context for the billing owner (`trial-notice.ts`).', 'list_workspaces'),
+    api: okNote('Same `getPostQuotaSnapshot` / `getWorkspaceQuota`, and `billing` from the same `billingContext`, and `trialNotice` from the same `trialNotice`.', 'GET /api/v1/usage'),
   },
   {
     id: 'daily_caps',
