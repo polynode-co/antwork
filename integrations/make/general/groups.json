@@ -1,0 +1,25 @@
+[
+    {
+        "label": "Posts",
+        "modules": [
+            "watchPublishedPosts",
+            "createDraftPost",
+            "schedulePost",
+            "publishPost",
+            "getPost",
+            "searchPosts"
+        ]
+    },
+    {
+        "label": "Media",
+        "modules": [
+            "uploadMediaFromUrl"
+        ]
+    },
+    {
+        "label": "Other",
+        "modules": [
+            "makeAnApiCall"
+        ]
+    }
+]

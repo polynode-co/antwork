@@ -1,0 +1,16 @@
+{
+    "id": "post_123",
+    "status": "accepted",
+    "reason": null,
+    "message": null,
+    "accountId": "acc_123",
+    "platform": "linkedin",
+    "readiness": {
+        "characterCount": 34,
+        "characterLimit": 3000,
+        "overLimit": false,
+        "mediaRequired": false,
+        "publishBlocker": null
+    },
+    "editUrl": "https://antwork.io/en/workspace/ws_123/compose?postId=post_123"
+}

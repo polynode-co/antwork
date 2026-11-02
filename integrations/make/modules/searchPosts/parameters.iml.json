@@ -1,0 +1,55 @@
+[
+    {
+        "name": "status",
+        "type": "select",
+        "label": "Status",
+        "required": true,
+        "default": "published",
+        "options": [
+            {
+                "label": "Draft",
+                "value": "draft"
+            },
+            {
+                "label": "Scheduled",
+                "value": "scheduled"
+            },
+            {
+                "label": "Published",
+                "value": "published"
+            },
+            {
+                "label": "Failed",
+                "value": "failed"
+            },
+            {
+                "label": "Pending approval",
+                "value": "pending_approval"
+            }
+        ]
+    },
+    {
+        "name": "workspaceId",
+        "type": "select",
+        "label": "Workspace",
+        "options": {
+            "store": "rpc://listWorkspaces",
+            "nested": [
+                {
+                    "name": "accountId",
+                    "type": "select",
+                    "label": "Social Account",
+                    "options": "rpc://listAccounts"
+                }
+            ]
+        }
+    },
+    {
+        "name": "limit",
+        "type": "uinteger",
+        "label": "Limit",
+        "default": 10,
+        "required": true,
+        "help": "Maximum number of posts to return."
+    }
+]

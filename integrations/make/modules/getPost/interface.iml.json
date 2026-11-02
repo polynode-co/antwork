@@ -1,0 +1,97 @@
+[
+    {
+        "name": "id",
+        "type": "text",
+        "label": "Post ID"
+    },
+    {
+        "name": "status",
+        "type": "text",
+        "label": "Status"
+    },
+    {
+        "name": "platform",
+        "type": "text",
+        "label": "Platform"
+    },
+    {
+        "name": "accountId",
+        "type": "text",
+        "label": "Account ID"
+    },
+    {
+        "name": "workspaceId",
+        "type": "text",
+        "label": "Workspace ID"
+    },
+    {
+        "name": "campaignId",
+        "type": "text",
+        "label": "Campaign ID"
+    },
+    {
+        "name": "text",
+        "type": "text",
+        "label": "Text"
+    },
+    {
+        "name": "mediaUrls",
+        "type": "array",
+        "label": "Media URLs",
+        "spec": {
+            "type": "url"
+        }
+    },
+    {
+        "name": "scheduledFor",
+        "type": "date",
+        "label": "Scheduled for"
+    },
+    {
+        "name": "publishedAt",
+        "type": "date",
+        "label": "Published at"
+    },
+    {
+        "name": "publishedUrl",
+        "type": "url",
+        "label": "Published URL"
+    },
+    {
+        "name": "platformPostId",
+        "type": "text",
+        "label": "Platform post ID"
+    },
+    {
+        "name": "error",
+        "type": "collection",
+        "label": "Error",
+        "spec": [
+            {
+                "name": "code",
+                "type": "text",
+                "label": "Code"
+            },
+            {
+                "name": "message",
+                "type": "text",
+                "label": "Message"
+            }
+        ]
+    },
+    {
+        "name": "createdAt",
+        "type": "date",
+        "label": "Created at"
+    },
+    {
+        "name": "updatedAt",
+        "type": "date",
+        "label": "Updated at"
+    },
+    {
+        "name": "editUrl",
+        "type": "url",
+        "label": "Edit in Antwork URL"
+    }
+]

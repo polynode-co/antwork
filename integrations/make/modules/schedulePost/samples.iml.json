@@ -1,0 +1,17 @@
+{
+    "id": "post_123",
+    "status": "scheduled",
+    "platform": "linkedin",
+    "accountId": "acc_123",
+    "workspaceId": "ws_123",
+    "campaignId": null,
+    "text": "We just shipped scheduled exports.",
+    "mediaUrls": [],
+    "scheduledFor": "2026-11-03T09:00:00.000Z",
+    "publishedAt": null,
+    "publishedUrl": null,
+    "platformPostId": null,
+    "error": null,
+    "createdAt": "2026-11-02T09:00:00.000Z",
+    "updatedAt": "2026-11-02T09:05:00.000Z"
+}

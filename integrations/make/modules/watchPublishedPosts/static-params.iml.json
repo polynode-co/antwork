@@ -1,0 +1,28 @@
+[
+    {
+        "name": "workspaceId",
+        "type": "select",
+        "label": "Workspace",
+        "help": "Leave empty for every workspace.",
+        "options": {
+            "store": "rpc://listWorkspaces",
+            "nested": [
+                {
+                    "name": "accountId",
+                    "type": "select",
+                    "label": "Social Account",
+                    "help": "Leave empty for every account.",
+                    "options": "rpc://listAccounts"
+                }
+            ]
+        }
+    },
+    {
+        "name": "limit",
+        "type": "uinteger",
+        "label": "Limit",
+        "default": 10,
+        "required": true,
+        "help": "Maximum number of posts returned during one execution cycle."
+    }
+]

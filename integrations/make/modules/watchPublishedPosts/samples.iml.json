@@ -1,0 +1,17 @@
+{
+    "id": "post_123",
+    "status": "published",
+    "platform": "linkedin",
+    "accountId": "acc_123",
+    "workspaceId": "ws_123",
+    "campaignId": null,
+    "text": "We just shipped scheduled exports.",
+    "mediaUrls": [],
+    "scheduledFor": null,
+    "publishedAt": "2026-11-02T09:05:00.000Z",
+    "publishedUrl": "https://www.linkedin.com/feed/update/urn:li:share:123",
+    "platformPostId": "urn:li:share:123",
+    "error": null,
+    "createdAt": "2026-11-02T09:00:00.000Z",
+    "updatedAt": "2026-11-02T09:05:00.000Z"
+}

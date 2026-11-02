@@ -1,0 +1,21 @@
+{
+    "url": "/posts",
+    "method": "GET",
+    "qs": {
+        "status": "{{parameters.status}}",
+        "workspaceId": "{{parameters.workspaceId}}",
+        "accountId": "{{parameters.accountId}}",
+        "limit": 100
+    },
+    "response": {
+        "limit": "{{parameters.limit}}",
+        "iterate": "{{body.posts}}",
+        "output": "{{item}}"
+    },
+    "pagination": {
+        "qs": {
+            "cursor": "{{body.nextCursor}}"
+        },
+        "condition": "{{body.nextCursor}}"
+    }
+}

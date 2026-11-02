@@ -1,0 +1,45 @@
+[
+    {
+        "name": "workspaceId",
+        "type": "select",
+        "label": "Workspace",
+        "required": true,
+        "options": {
+            "store": "rpc://listWorkspaces",
+            "nested": [
+                {
+                    "name": "accountId",
+                    "type": "select",
+                    "label": "Social Account",
+                    "required": true,
+                    "help": "One account per post. For several accounts, add one module per account, each with copy written for that platform.",
+                    "options": "rpc://listAccounts"
+                }
+            ]
+        }
+    },
+    {
+        "name": "text",
+        "type": "text",
+        "label": "Text",
+        "required": true,
+        "multiline": true,
+        "help": "Platform limits apply at publish time (X 280, Bluesky 300, Threads 500, LinkedIn 3000...)."
+    },
+    {
+        "name": "mediaIds",
+        "type": "array",
+        "label": "Media IDs",
+        "spec": {
+            "type": "text",
+            "label": "Media ID"
+        },
+        "help": "IDs from Upload Media from a URL. Instagram and Pinterest need an image or video; TikTok and YouTube need a video."
+    },
+    {
+        "name": "proposedTime",
+        "type": "date",
+        "label": "Proposed time",
+        "help": "Only proposes a time on the draft. It does not schedule anything; use Schedule a Post for that."
+    }
+]

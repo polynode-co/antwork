@@ -1,0 +1,18 @@
+{
+    "url": "/accounts",
+    "method": "GET",
+    "qs": {
+        "workspaceId": "{{parameters.workspaceId}}"
+    },
+    "response": {
+        "limit": 300,
+        "iterate": {
+            "container": "{{body.accounts}}",
+            "condition": "{{item.active != false}}"
+        },
+        "output": {
+            "label": "{{item.platform}} · {{item.name}}{{if(item.handle, ' (@' + item.handle + ')', '')}}",
+            "value": "{{item.id}}"
+        }
+    }
+}

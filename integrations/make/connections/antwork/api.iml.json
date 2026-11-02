@@ -1,0 +1,21 @@
+{
+    "url": "https://antwork.io/api/v1/workspaces",
+    "method": "GET",
+    "headers": {
+        "Authorization": "Bearer {{parameters.apiKey}}"
+    },
+    "response": {
+        "error": {
+            "message": "[{{statusCode}}] {{ifempty(body.error.message, 'The API key was rejected. Create a new one in Antwork under Settings > Developer > Manage API keys.')}}"
+        },
+        "metadata": {
+            "type": "text",
+            "value": "{{ifempty(join(map(body.workspaces, 'name'), ', '), 'Antwork')}}"
+        }
+    },
+    "log": {
+        "sanitize": [
+            "request.headers.authorization"
+        ]
+    }
+}

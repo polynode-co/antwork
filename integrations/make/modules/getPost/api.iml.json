@@ -1,0 +1,7 @@
+{
+    "url": "/posts/{{encodeURL(parameters.postId)}}",
+    "method": "GET",
+    "response": {
+        "output": "{{body}}"
+    }
+}
