@@ -176,7 +176,7 @@ const nextConfig = {
     // truncate media uploads. Next answers the preflight `OPTIONS` itself and
     // these headers ride on it. Safe because `/api/v1` authenticates by bearer
     // token only, never by cookie; one origin, because the header takes one.
-    const API_V1_BROWSER_ORIGIN = '';
+    const API_V1_BROWSER_ORIGIN = 'https://partner-app.example.com';
     const apiV1Cors = API_V1_BROWSER_ORIGIN
       ? [
           {
