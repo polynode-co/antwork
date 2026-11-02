@@ -72,7 +72,12 @@ describe('distribution ledger', () => {
     const dates = due.map((l) => l.followUpAt ?? '')
     expect(dates).toEqual([...dates].sort())
     expect(due.length).toBe(LISTINGS.filter((l) => l.followUpAt).length)
-    expect(next.map((l) => l.priority)).toEqual([1, 2])
+    // The two lowest priorities still in the backlog, whatever they are once
+    // higher-ranked entries get submitted.
+    const backlog = LISTINGS.filter((l) => l.status === 'not-submitted')
+      .map((l) => l.priority ?? Infinity)
+      .sort((a, b) => a - b)
+    expect(next.map((l) => l.priority)).toEqual(backlog.slice(0, 2))
     expect(listingsDue('2000-01-01').due).toEqual([])
   })
 
