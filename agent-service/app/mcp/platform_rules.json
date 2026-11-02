@@ -900,6 +900,13 @@
           "label": "Also show Reels on the profile grid",
           "type": "bool",
           "default": false
+        },
+        {
+          "key": "coverUrl",
+          "label": "Reel cover image",
+          "type": "url",
+          "maxLength": 2048,
+          "placeholder": "https://…"
         }
       ],
       "facebook": [
@@ -1043,6 +1050,13 @@
           "label": "Altered or synthetic content",
           "type": "bool",
           "default": null
+        },
+        {
+          "key": "thumbnailUrl",
+          "label": "Custom thumbnail",
+          "type": "url",
+          "maxLength": 2048,
+          "placeholder": "https://…"
         }
       ]
     }

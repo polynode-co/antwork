@@ -522,11 +522,14 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     // Extract Instagram/Facebook Post configuration from post metadata (set by user in compose sidebar)
     let publishType: 'timeline' | 'story' = 'timeline'; // Default to timeline (feed)
     let postToGrid = false;
+    // A Reel's cover (Instagram's `cover_url`, a public image Meta fetches).
+    let coverUrl: string | null = null;
     
     if (post.platformMetadata && typeof post.platformMetadata === 'object') {
       const metadata = post.platformMetadata as Record<string, { 
         publishType?: 'timeline' | 'story'; 
         postToGrid?: boolean;
+        coverUrl?: string;
       }>;
       const accountMetadata = metadata[account.id];
       
@@ -537,6 +540,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       
       if (accountMetadata?.postToGrid === true) {
         postToGrid = true;
+      }
+      if (typeof accountMetadata?.coverUrl === 'string' && /^https:\/\//i.test(accountMetadata.coverUrl.trim())) {
+        coverUrl = accountMetadata.coverUrl.trim();
       }
     }
 
@@ -554,6 +560,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       // Timeline post with video - use REELS
       containerPayload.media_type = 'REELS';
       containerPayload.video_url = mediaItem.url;
+      if (coverUrl) containerPayload.cover_url = coverUrl;
       
       // Check if user wants to also post this reel to their grid/feed
       if (postToGrid) {

@@ -43,6 +43,9 @@ import { raisedClass, raisedButtonClass } from '@/components/ui/raised-button'
 import { AppInlineEmpty } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
 import { isPinterestLink, PINTEREST_LINK_MAX } from '@/lib/platforms/pinterest/link'
+import { CoverImageField } from '@/components/workspace/compose/cover-image-field'
+import { attachedMediaTypes } from '@/lib/media/attached-media'
+import type { InstagramReelConfig } from '@/hooks/use-post-editor'
 
 interface ComposeActionsProps {
   mode: 'compose' | 'review'
@@ -130,8 +133,8 @@ interface ComposeActionsProps {
   /** The creator's longest allowed video, reported once creator info loads. */
   onTiktokMaxDurationChange?: (accountId: string, maxSec: number | null) => void
   // Instagram Reel configuration props
-  instagramReelConfigs?: Record<string, { postToGrid?: boolean }> // accountId -> config
-  onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
+  instagramReelConfigs?: Record<string, InstagramReelConfig> // accountId -> config
+  onInstagramReelConfigChange?: (accountId: string, config: InstagramReelConfig) => void
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }> // accountId -> config
   /** The post's tags; Instagram people tags are edited in its options. */
@@ -222,6 +225,8 @@ export function ComposeActions({
   isReadOnly: isReadOnlyProp = false,
 }: ComposeActionsProps) {
   const t = useTranslations('compose.actions')
+  // A Reel cover only means something when the post is a video.
+  const hasVideo = attachedMediaTypes(mediaUrls).includes('video')
   const { user } = useAuth()
   const params = useParams()
   const workspaceId = params.workspaceId as string
@@ -1015,6 +1020,17 @@ export function ComposeActions({
                         />
                       )}
 
+                      {platform === 'instagram' && publishType === 'timeline' && hasVideo && (
+                        <CoverImageField
+                          workspaceId={workspaceId}
+                          label={t('instagramCover')}
+                          hint={t('tooltips.instagramCover')}
+                          value={instagramReelConfigs[account.id]?.coverUrl}
+                          disabled={isReadOnly}
+                          onChange={(url) => onInstagramReelConfigChange?.(account.id, { coverUrl: url })}
+                        />
+                      )}
+
                       {platform === 'instagram' && onUserTagsChange && (
                         <InstagramTagsField
                           workspaceId={workspaceId}
@@ -1557,6 +1573,15 @@ export function ComposeActions({
                           onYoutubeConfigChange(account.id, { containsSyntheticMedia: checked })
                         }
                       }}
+                    />
+
+                    <CoverImageField
+                      workspaceId={workspaceId}
+                      label={t('youtubeThumbnail')}
+                      hint={t('tooltips.youtubeThumbnail')}
+                      value={youtubeConfig.thumbnailUrl}
+                      disabled={isReadOnly}
+                      onChange={(url) => onYoutubeConfigChange?.(account.id, { thumbnailUrl: url })}
                     />
                   </div>
                 )

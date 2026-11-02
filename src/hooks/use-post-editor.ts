@@ -10,7 +10,8 @@ import { ScheduledPost, SocialAccount } from '@/types/database'
 // is how `privacyLevel` ended up optional here and silently defaulted there.
 export type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/creator-info'
 import type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/creator-info'
-export type InstagramReelConfig = { postToGrid?: boolean }
+/** `coverUrl`: the Reel's cover image (Instagram's `cover_url`). */
+export type InstagramReelConfig = { postToGrid?: boolean; coverUrl?: string }
 export type InstagramFacebookPostConfig = { publishType?: 'timeline' | 'story' }
 // Same reason as TikTok's above: the publisher reads this exact shape.
 export type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
@@ -179,10 +180,12 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         // is what happened for every video before this field existed.
         if (config?.madeForKids !== undefined) metadata.madeForKids = config.madeForKids
         if (config?.containsSyntheticMedia !== undefined) metadata.containsSyntheticMedia = config.containsSyntheticMedia
+        if (config?.thumbnailUrl?.trim()) metadata.thumbnailUrl = config.thumbnailUrl.trim()
         if (config?.shorts !== undefined) metadata.shorts = config.shorts
       } else if (platform === 'instagram') {
         const reelConfig = instagramReelConfigs[accountId]
         if (reelConfig?.postToGrid !== undefined) metadata.postToGrid = reelConfig.postToGrid
+        if (reelConfig?.coverUrl?.trim()) metadata.coverUrl = reelConfig.coverUrl.trim()
         const postConfig = instagramFacebookPostConfigs[accountId]
         if (postConfig?.publishType) metadata.publishType = postConfig.publishType
       } else if (platform === 'facebook') {
@@ -239,7 +242,12 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
             }
           }
         }
-        if (m.postToGrid !== undefined) newInstagramReelConfigs[accountId] = { postToGrid: m.postToGrid as boolean }
+        if (m.postToGrid !== undefined || typeof m.coverUrl === 'string') {
+          newInstagramReelConfigs[accountId] = {
+            ...(m.postToGrid !== undefined ? { postToGrid: m.postToGrid as boolean } : {}),
+            ...(typeof m.coverUrl === 'string' ? { coverUrl: m.coverUrl } : {}),
+          }
+        }
         if (m.publishType !== undefined) newInstagramFacebookPostConfigs[accountId] = { publishType: m.publishType as 'timeline' | 'story' }
         {
           const youtube: Record<string, unknown> = {}
@@ -249,6 +257,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
           if (m.categoryId !== undefined) youtube.categoryId = m.categoryId
           if (m.madeForKids !== undefined) youtube.madeForKids = m.madeForKids
           if (m.containsSyntheticMedia !== undefined) youtube.containsSyntheticMedia = m.containsSyntheticMedia
+          if (typeof m.thumbnailUrl === 'string') youtube.thumbnailUrl = m.thumbnailUrl
           if (m.shorts !== undefined) youtube.shorts = m.shorts
           if (Object.keys(youtube).length > 0) {
             newYoutubeConfigs[accountId] = youtube as YoutubeConfig

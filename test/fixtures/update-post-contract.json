@@ -795,6 +795,13 @@
                 "label": "Altered or synthetic content",
                 "type": "bool",
                 "default": null
+              },
+              {
+                "key": "thumbnailUrl",
+                "label": "Custom thumbnail",
+                "type": "url",
+                "maxLength": 2048,
+                "placeholder": "https://…"
               }
             ],
             "values": {
@@ -1369,6 +1376,13 @@
                 "label": "Altered or synthetic content",
                 "type": "bool",
                 "default": null
+              },
+              {
+                "key": "thumbnailUrl",
+                "label": "Custom thumbnail",
+                "type": "url",
+                "maxLength": 2048,
+                "placeholder": "https://…"
               }
             ],
             "values": {
@@ -1550,6 +1564,13 @@
                 "label": "Altered or synthetic content",
                 "type": "bool",
                 "default": null
+              },
+              {
+                "key": "thumbnailUrl",
+                "label": "Custom thumbnail",
+                "type": "url",
+                "maxLength": 2048,
+                "placeholder": "https://…"
               }
             ],
             "values": {
@@ -1611,7 +1632,7 @@
         "status": 200,
         "body": {
           "refused": {
-            "error": "Unknown youtube setting 'colour'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, title.",
+            "error": "Unknown youtube setting 'colour'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, thumbnailUrl, title.",
             "postId": "p_yt_draft",
             "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=p_yt_draft&focus=settings"
           }

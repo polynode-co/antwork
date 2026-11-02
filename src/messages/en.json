@@ -4138,7 +4138,9 @@
         "youtubeCategory": "How YouTube files the video. People & Blogs is the default and is a safe choice for most content.",
         "youtubeMadeForKids": "Required by YouTube on every upload. Turn this on only if the video is directed at children — it disables comments and personalised ads.",
         "youtubeSyntheticMedia": "YouTube asks you to disclose realistic content that was made or altered with AI, such as a real person saying something they did not say. Not needed for clearly unrealistic or animated content, or for AI used only for scripts or captions.",
-        "pinterestLink": "Where people land when they click the pin. Pins with a link send traffic to your site."
+        "pinterestLink": "Where people land when they click the pin. Pins with a link send traffic to your site.",
+        "youtubeThumbnail": "A JPEG or PNG under 2 MB, ideally 1280×720. YouTube allows custom thumbnails only on channels with a verified phone number; otherwise the video keeps its automatic one.",
+        "instagramCover": "The image the Reel shows on your profile and in feeds, instead of a frame from the video."
       },
       "disabledReasons": {
         "noAccountsConnected": "Connect a social account first to publish",
@@ -4202,7 +4204,13 @@
       "nextSlot": {
         "button": "Next posting slot",
         "error": "Could not find the next posting slot"
-      }
+      },
+      "coverChoose": "Choose image",
+      "coverReplace": "Replace",
+      "coverRemove": "Remove",
+      "coverUploadFailed": "The image didn't upload. Try again.",
+      "youtubeThumbnail": "Custom thumbnail",
+      "instagramCover": "Reel cover"
     },
     "sidebar": {
       "preview": "Preview",

@@ -46,6 +46,7 @@ import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 import type { LiveReadiness } from './compose/server-readiness'
+import type { InstagramReelConfig } from '@/hooks/use-post-editor'
 
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
@@ -53,7 +54,7 @@ import type { LiveReadiness } from './compose/server-readiness'
 const EMPTY_OBJECT = {} as Record<string, never>
 const EMPTY_RECORD_STRING = {} as Record<string, string>
 const EMPTY_TIKTOK_CONFIGS = {} as Record<string, TikTokPostConfig>
-const EMPTY_REEL_CONFIGS = {} as Record<string, { postToGrid?: boolean }>
+const EMPTY_REEL_CONFIGS = {} as Record<string, InstagramReelConfig>
 const EMPTY_POST_CONFIGS = {} as Record<string, { publishType?: 'timeline' | 'story' }>
 const EMPTY_YOUTUBE_CONFIGS = {} as Record<string, { privacyStatus?: string }>
 
@@ -131,8 +132,8 @@ interface ComposeCanvasProps {
   tiktokConfigs?: Record<string, TikTokPostConfig>
   onTiktokConfigChange?: (accountId: string, config: TikTokPostConfig) => void
   // Instagram Reel configuration props
-  instagramReelConfigs?: Record<string, { postToGrid?: boolean }>
-  onInstagramReelConfigChange?: (accountId: string, config: { postToGrid?: boolean }) => void
+  instagramReelConfigs?: Record<string, InstagramReelConfig>
+  onInstagramReelConfigChange?: (accountId: string, config: InstagramReelConfig) => void
   // Instagram/Facebook Post configuration props
   instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
   onInstagramFacebookPostConfigChange?: (accountId: string, config: { publishType?: 'timeline' | 'story' }) => void

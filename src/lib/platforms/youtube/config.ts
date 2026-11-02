@@ -51,6 +51,14 @@ export interface YouTubePostConfig {
   containsSyntheticMedia?: boolean;
 
   /**
+   * A custom thumbnail (JPEG or PNG, under 2 MB), set with `thumbnails.set`
+   * after the upload. YouTube allows it only on channels that verified a
+   * phone number; elsewhere the video keeps its auto thumbnail and the post
+   * still publishes. Users' agents asked for one in October 2026.
+   */
+  thumbnailUrl?: string;
+
+  /**
    * Ask YouTube to hold the video and release it at this instant (ISO 8601).
    *
    * Different from scheduling a post in Antwork, which holds the *upload*.
