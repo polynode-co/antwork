@@ -266,10 +266,10 @@ describe('publish path observability', () => {
     // 'scheduled' forever. The fourth, the unpaid-account branch, came in
     // 2026-10-08 and marks the document the same way, as does the fifth, the
     // disconnected-account branch (2026-10-13), the sixth, the X daily cap
-    // (2026-10-13), and the seventh, an account paused above its Free/Pro
-    // plan's limit.
+    // (2026-10-13), the seventh, an account paused above its Free/Pro
+    // plan's limit, and the eighth, an account Instagram blocked (2026-11-02).
     const permanentBranches = route.match(/errorMessage: platformError\.errorMessage,/g) ?? [];
-    expect(permanentBranches.length).toBe(7);
+    expect(permanentBranches.length).toBe(8);
   });
 
   it('reports retryable from the decision, not from the status code', () => {

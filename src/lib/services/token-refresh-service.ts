@@ -324,6 +324,9 @@ async function attemptRefresh(
     await accountRef.update({
       tokenHealthStatus: 'healthy',
       lastHealthCheckAt: Timestamp.now(),
+      // Instagram refuses a refresh at a checkpoint, so one that went through
+      // means the owner cleared it (`platform-hold.ts`).
+      ...(account.instagramCheckpointAt ? { instagramCheckpointAt: FieldValue.delete() } : {}),
     });
     
     return { success: true, outcome: 'refreshed' };
