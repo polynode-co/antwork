@@ -25,6 +25,7 @@ import { Save, X } from 'lucide-react'
 import { ComposePostsSidebar } from '@/components/workspace/compose/compose-posts-sidebar'
 import {
   campaignSiblings,
+  draftsRetiredBySend,
   hydrateCampaign,
   planCampaignSave,
   type CampaignEdit,
@@ -1768,8 +1769,16 @@ export default function ComposePage() {
     const goesOutAt = isScheduled && scheduledDate && scheduledTime
       ? new Date(`${scheduledDate}T${scheduledTime}`)
       : null
+    // For a campaign, only the targets that went out: the send's per-target
+    // result names them, and without one (an older response) the selection
+    // that was sent does. A target left out or rejected keeps its draft.
+    const sentAccountIds = result?.posts
+      ? result.posts
+          .filter((p) => p.status === 'queued' && p.accountId)
+          .map((p) => p.accountId as string)
+      : selectedPlatforms
     const sourceIds = campaignEdit
-      ? Array.from(new Set(Object.values(campaignEdit.postIdByAccount)))
+      ? draftsRetiredBySend(campaignEdit, sentAccountIds)
       : (draftId ? [draftId] : [])
 
     // Before the first await, so an autosave racing the delete skips them.
@@ -1904,7 +1913,7 @@ export default function ComposePage() {
       }
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftId, campaignEdit, clearPersistedState, refreshPosts, tToasts, tOutcome, scheduledDate, scheduledTime, workspaceId, router, retryPost])
+  }, [draftId, campaignEdit, selectedPlatforms, clearPersistedState, refreshPosts, tToasts, tOutcome, scheduledDate, scheduledTime, workspaceId, router, retryPost])
 
 
   // The effect that used to live here stripped TikTok and YouTube from the
