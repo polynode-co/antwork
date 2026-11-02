@@ -93,3 +93,17 @@ describe('callerIp', () => {
     expect(callerIp(new Headers())).toBeNull()
   })
 })
+
+describe('releaseRateLimit', () => {
+  it('gives one hit back to the current window, and nothing below zero', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { rateLimit, releaseRateLimit } = require('@/lib/rate-limit') as typeof import('@/lib/rate-limit')
+    const key = `release-${Math.random()}`
+    expect(rateLimit(key, 1, 60_000).allowed).toBe(true)
+    expect(rateLimit(key, 1, 60_000).allowed).toBe(false)
+    releaseRateLimit(key)
+    releaseRateLimit(key)
+    expect(rateLimit(key, 1, 60_000).allowed).toBe(true)
+    releaseRateLimit('never-seen')
+  })
+})

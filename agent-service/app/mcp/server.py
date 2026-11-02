@@ -4147,6 +4147,27 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
         return {"error": "Failed to store the file from ChatGPT."}
 
 
+def _url_rate_limited(user_id: str, wait: float) -> dict[str, Any]:
+    """The URL limit's refusal: the exact wait, and what counts."""
+    logger.warning("[MCP add_media url] rate limited user=%s", user_id)
+    # The exact wait, and that every call before it fails: a Claude Code
+    # session attaching a migrated queue's videos sent eight at once, then
+    # eight more a minute later (prd, 2026-10-31), all refused.
+    return {
+        "error": (
+            f"Too many URL uploads in a short time. Try again in {max(1, round(wait / 60))} "
+            "minute(s), or use `add_media(upload={})` for local files."
+        ),
+        "retryAfterSeconds": max(1, round(wait)),
+        "hint": (
+            f"At most {url_fetch_limiter.limit} links that could not be stored are fetched per "
+            f"{round(url_fetch_limiter.window / 60)} minutes; every call before `retryAfterSeconds` "
+            "is refused the same way, parallel ones too. Links that store a file do not count, nor "
+            "one added in the last 24 hours. Check the failing links before retrying them."
+        ),
+    }
+
+
 async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[str, Any]:
     """`add_media(url=...)`: fetch a public link server-side (SSRF-safe).
 
@@ -4161,27 +4182,17 @@ async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[
         reused = await _add_from_url_via_next(wid, source_url, post_ids, reuse_only=True)
         if reused is not None:
             return reused
-        logger.warning("[MCP add_media url] rate limited user=%s", user_id)
-        # The exact wait, and that every call before it fails: a Claude Code
-        # session attaching a migrated queue's videos sent eight at once, then
-        # eight more a minute later (prd, 2026-10-31), all refused.
-        return {
-            "error": (
-                f"Too many URL uploads in a short time. Try again in {max(1, round(wait / 60))} "
-                "minute(s), or use `add_media(upload={})` for local files."
-            ),
-            "retryAfterSeconds": max(1, round(wait)),
-            "hint": (
-                f"At most {url_fetch_limiter.limit} links are fetched per "
-                f"{round(url_fetch_limiter.window / 60)} minutes; every call before `retryAfterSeconds` "
-                "is refused the same way, parallel ones too. Wait once, then attach the rest one at a time. "
-                "A link added in the last 24 hours is reused and does not count."
-            ),
-        }
+        return _url_rate_limited(user_id, wait)
+    # The slot is taken before the fetch, so calls in parallel cannot all pass
+    # an empty count, and given back once the fetch stored a file: only fetches
+    # that store nothing (what a scan through us is made of) count.
+    taken = url_fetch_limiter.retry_after(user_id)
+    if taken:
+        # The last slot went to a call running beside this one.
+        return _url_rate_limited(user_id, taken)
     result = await _add_from_url_via_next(wid, source_url, post_ids)
-    if not (result or {}).get("reused"):
-        # A fetch, whatever its outcome: a link refused again and again counts too.
-        url_fetch_limiter.retry_after(user_id)
+    if isinstance(result, dict) and (result.get("reused") or (result.get("url") and not result.get("error"))):
+        url_fetch_limiter.release(user_id)
     return result
 
 

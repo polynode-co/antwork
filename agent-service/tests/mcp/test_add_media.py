@@ -327,20 +327,25 @@ async def test_url_stored_in_the_last_day_is_reused_past_the_limit(env, monkeypa
     assert result["reused"] is True and result["mediaId"] == "m1" and result["attached"] == ["p1"]
 
 
-async def test_url_counts_only_a_real_fetch(env, monkeypatch):
-    hits = []
-    monkeypatch.setattr(server.url_fetch_limiter, "retry_after", lambda uid: hits.append(uid) or 0.0)
+async def test_url_counts_only_a_fetch_that_stored_nothing(env, monkeypatch):
+    # The slot is taken before every fetch and given back once a file is
+    # stored (or reused): only failures stay counted (prd 2026-10-31).
+    state = {"taken": 0, "released": 0}
+    monkeypatch.setattr(server.url_fetch_limiter, "retry_after", lambda uid: state.__setitem__("taken", state["taken"] + 1) or 0.0)
+    monkeypatch.setattr(server.url_fetch_limiter, "release", lambda uid: state.__setitem__("released", state["released"] + 1))
+    for answer in (
+        {"url": URL, "mediaId": "m1", "type": "image", "reused": True},
+        {"url": URL, "mediaId": "m2", "type": "image"},
+    ):
+        monkeypatch.setattr(server.nextjs_client, "ingest_media", lambda w, u, *, actor_id, _a=answer: _a)
+        await _url()
+    assert state == {"taken": 2, "released": 2}
     monkeypatch.setattr(
         server.nextjs_client, "ingest_media",
-        lambda w, u, *, actor_id: {"url": URL, "mediaId": "m1", "type": "image", "reused": True},
+        lambda w, u, *, actor_id: {"failure": {"code": "http_error", "status": 403}},
     )
     await _url()
-    assert hits == []
-    monkeypatch.setattr(
-        server.nextjs_client, "ingest_media", lambda w, u, *, actor_id: {"url": URL, "mediaId": "m2", "type": "image"}
-    )
-    await _url()
-    assert len(hits) == 1
+    assert state == {"taken": 3, "released": 2}
 
 
 # --- upload: a one-time address -------------------------------------------------
