@@ -3,6 +3,8 @@
 const { url } = require('../lib/api');
 const post = require('../lib/post');
 
+const withoutEditUrl = ({ editUrl, ...rest }) => rest; // eslint-disable-line no-unused-vars
+
 /**
  * Polls `GET /posts?status=published`. Without a workspace filter the API
  * orders that list by `createdAt` desc (src/lib/posts/list-posts.ts), not by
@@ -53,13 +55,16 @@ module.exports = {
       },
     ],
     perform,
+    // `GET /posts` items are the list shape, which has no `editUrl` (only
+    // `GET /posts/{id}` does). Zapier's validator rejects a sample with keys
+    // the live poll never returns.
     sample: {
-      ...post.sample,
+      ...withoutEditUrl(post.sample),
       status: 'published',
       publishedAt: '2026-10-24T09:05:00.000Z',
       publishedUrl: 'https://www.linkedin.com/feed/update/urn:li:share:123',
       platformPostId: 'urn:li:share:123',
     },
-    outputFields: post.outputFields,
+    outputFields: post.outputFields.filter((f) => f.key !== 'editUrl'),
   },
 };
