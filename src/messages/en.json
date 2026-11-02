@@ -922,6 +922,11 @@
               "name": "update_workspace",
               "kind": "destructive",
               "desc": "Change the workspace name, website or logo, its timezone and preferred posting times, or outbound link tagging. Only the fields passed change; the result returns the workspace as saved."
+            },
+            {
+              "name": "report_issue",
+              "kind": "write",
+              "desc": "Send the Antwork team a report when Antwork seems broken: a result that contradicts the call, or something the user says did not happen. Antwork attaches the session's recent tool calls; the team gets an email."
             }
           ],
           "tab": "Identity"
