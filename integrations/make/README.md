@@ -26,11 +26,17 @@ Make's review checklist (developers.make.com, App review > Prerequisites) is cov
 sanitization in base and connection, error handling in both, a universal module, `limit` on the
 trigger, search and RPCs, and pagination where the API has it.
 
-## Deploy (Iker)
+## Deploy
 
-1. In Make: profile > **API access** > add a token with the `sdk-apps` scopes.
-2. VS Code: install the **Make Apps Editor** extension, add an environment with that token.
-3. Open `integrations/make` as a local app and run **Create a new app origin** (or **Deploy to Make**)
-   from `makecomapp.json`. Set the app icon from `public/` (512 px PNG).
-4. Build test scenarios that use every module once, plus one that produces an error, then request
-   the review from the app's **Review** tab with the API docs link (https://antwork.io/docs/api).
+No VS Code needed: `deploy.mjs` pushes this folder through Make's SDK Apps API.
+
+1. In Make (eu1): profile > **API access** > **+ API token**, scopes `sdk-apps:read` and `sdk-apps:write`.
+2. From the repo root, with the token on the clipboard:
+   ```
+   MAKE_API_TOKEN="$(pbpaste)" node integrations/make/deploy.mjs
+   ```
+   The first run creates the app and connection and writes `.make-origin.json` (commit it).
+   Later runs update the same app. `MAKE_ZONE` defaults to `eu1`.
+3. In Make > **Custom apps**, open Antwork, build test scenarios that use every module once
+   plus one that produces an error, then request the review from the app's **Review** tab with
+   the API docs link (https://antwork.io/docs/api).
