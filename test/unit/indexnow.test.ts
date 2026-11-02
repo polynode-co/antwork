@@ -191,7 +191,9 @@ describe('deploy wiring', () => {
     // before it existed, and validate returned "Success!". So the check lives
     // here instead.
     const referenced = [...BUILD_TF.matchAll(/local\.([a-z0-9_]+)/g)].map((m) => m[1])
-    const defined = [...BUILD_TF.matchAll(/^\s{2}([a-z0-9_]+)\s*=\s*<<-EOT/gm)].map((m) => m[1])
+    // A local is a heredoc script or a one-line string
+    // (`internal_api_hash_cmd`, 2026-11-02).
+    const defined = [...BUILD_TF.matchAll(/^\s{2}([a-z0-9_]+)\s*=\s*(?:<<-EOT|")/gm)].map((m) => m[1])
     for (const name of new Set(referenced)) {
       expect(defined).toContain(name)
     }
