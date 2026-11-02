@@ -2,6 +2,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { checkNewSignup, SignupHeldError } from '@/lib/signup-gate';
 import { ownerTeamLimits, WorkspaceLimitError } from '@/lib/billing/team-limits';
+import { stampSignupTrial } from '@/lib/billing/plans-trial';
 
 /**
  * Workspace creation. One implementation, three callers.
@@ -89,6 +90,12 @@ export async function createWorkspaceForUser(
   const website = input.website?.trim() ? normalizeWebsite(input.website.trim()) : undefined;
 
   if (input.provision === true) {
+    // Every sign-up path provisions its first workspace here, so this is where
+    // the sign-up trial gets its date and its `trial_started`. Before the adopt
+    // check, so an account that already has a workspace but was never stamped
+    // (an MCP-first sign-up from before this) is caught on its next exchange.
+    await stampSignupTrial(userId);
+
     // The cheap answer for the common case: they already have one. Not the
     // guarantee, which is the transaction at the bottom.
     const adopted = joinedWorkspace(
