@@ -119,6 +119,7 @@ jest.mock('@/lib/signup-gate', () => ({
   checkNewSignup: async () => ({ held: false }),
   SignupHeldError: class extends Error {},
 }))
+jest.mock('@/lib/billing/plans-trial', () => ({ stampSignupTrial: async () => undefined }))
 jest.mock('@/lib/billing/team-limits', () => ({
   ownerTeamLimits: async () => ({ workspaceLimit: null }),
   WorkspaceLimitError: class extends Error {},

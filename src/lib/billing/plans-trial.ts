@@ -1,8 +1,10 @@
 import { Timestamp } from 'firebase-admin/firestore';
+import { getAdminDb } from '@/lib/firebase-admin';
 import { captureServer } from '@/lib/server-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
 import { PLANS, trialEnd, trialPlanOf } from './entitlements';
+import { resolveBillingModel } from './billing-model';
 
 /**
  * Write the trial's end onto a `plans` user who does not carry one yet.
@@ -46,5 +48,35 @@ export async function stampPlansTrial(
       },
       { set: { trial_plan: trialPlanOf(data) } }
     );
+  }
+}
+
+/**
+ * Stamp the sign-up trial for an account that is being provisioned.
+ *
+ * `stampPlansTrial` otherwise only runs from a post-quota read outside a
+ * transaction, which a user can go days without making. MCP-first sign-ups
+ * (the OAuth token exchange, no browser) never made one: after the plans
+ * launch, some of them were left at `plan: free` with no
+ * `proTrialEndsAt` and no `trial_started`. Their trial still applied (it is
+ * derived from `createTime`), but the trial funnel counted them as never
+ * having started one. Called from first-workspace provisioning, which every
+ * sign-up path goes through: the browser's `/workspace/new`, the token exchange
+ * and the REST API.
+ *
+ * One read; writes only the first time (the stamp is the latch). Never throws:
+ * provisioning must not fail over a billing stamp.
+ */
+export async function stampSignupTrial(userId: string): Promise<void> {
+  try {
+    const ref = getAdminDb().collection('users').doc(userId);
+    const doc = await ref.get();
+    const data = doc.data();
+    if (!data || data.proTrialEndsAt) return;
+    const createdAtMs = doc.createTime ? doc.createTime.toMillis() : null;
+    if (resolveBillingModel(data.billingModel, createdAtMs) !== 'plans') return;
+    await stampPlansTrial(ref, data, createdAtMs);
+  } catch (error) {
+    await reportServerError(error, 'billing.stamp_signup_trial', { distinctId: userId });
   }
 }
