@@ -70,6 +70,8 @@ export const DOCUMENTED_ERROR_CODES = [
   'blocked_url',
   'fetch_timeout',
   'fetch_failed',
+  'private_link',
+  'folder_link',
   'url_ingest_rate_limited',
   'platform_read_rate_limited',
   'storage_failed',

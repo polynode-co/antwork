@@ -177,6 +177,8 @@ _EXPECTED_CODES = frozenset(
         "fetch_timeout",
         "blocked_url",
         "not_a_file",
+        "private_link",
+        "folder_link",
         "unsupported_type",
         "too_large",
         "empty_file",

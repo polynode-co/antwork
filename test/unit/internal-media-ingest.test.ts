@@ -22,7 +22,7 @@ type Doc = Record<string, unknown>
 interface Case {
   name: string
   url: string
-  remote: { bytes?: string; repeat?: number; status?: number; throw?: 'blocked' | 'too_large' | 'timeout' | 'reset' | 'nxdomain' }
+  remote: { bytes?: string; repeat?: number; status?: number; headers?: Record<string, string>; finalUrl?: string; throw?: 'blocked' | 'too_large' | 'timeout' | 'reset' | 'nxdomain' }
   expected?: { status: number; body: Doc; record: Doc | null }
 }
 
@@ -96,7 +96,7 @@ jest.mock('@/lib/ssrf-safe-fetch', () => {
       if (r.throw === 'reset') throw new TypeError('fetch failed')
       const one = Buffer.from(r.bytes ?? '', 'base64')
       const body = r.repeat ? Buffer.concat([one, Buffer.alloc(r.repeat)]) : one
-      return { status: r.status ?? 200, ok: (r.status ?? 200) < 300, headers: new Headers(), body, finalUrl: current.url }
+      return { status: r.status ?? 200, ok: (r.status ?? 200) < 300, headers: new Headers(r.headers ?? {}), body, finalUrl: r.finalUrl ?? current.url }
     }),
   }
 })
@@ -323,5 +323,51 @@ describe('a link stored in the last 24 hours is reused, not fetched again', () =
     const res = await call(WID, { actorId: 'u1', url: LINK, reuseOnly: true })
     expect(await res.json()).toEqual({ reuseMiss: true })
     expect(ssrfSafeFetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('drive share links', () => {
+  const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(200)]).toString('base64')
+  const PAGE = Buffer.from(`<!DOCTYPE html><html><head><title>Sign in</title></head>${' '.repeat(200)}`).toString('base64')
+  const DRIVE = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view?usp=sharing'
+  const ingest = async (url: string, remote: Case['remote']) => {
+    current = { name: 'drive', url, remote }
+    const res = await call(WID, { actorId: 'u1', url })
+    return { status: res.status, body: (await res.json()) as Doc }
+  }
+
+  it('fetches a Drive file link from the file behind it, named as Drive names it', async () => {
+    const { body } = await ingest(DRIVE, {
+      bytes: PNG,
+      headers: { 'content-disposition': `attachment; filename="x.png"; filename*=UTF-8''Example%20day.png` },
+    })
+    expect((ssrfSafeFetch as jest.Mock).mock.calls[0][0]).toBe(
+      'https://drive.usercontent.google.com/download?id=1AbCdEfGhIjKlMnOpQrStUvWxYz012345&export=download&confirm=t',
+    )
+    expect(body).toMatchObject({ mediaId: 'm1', type: 'image', reused: false })
+    expect(added[0]).toMatchObject({ name: 'Example day.png', sourceUrlHash: sourceUrlHash(DRIVE) })
+  })
+
+  it('answers private_link when Google sends a sign-in page instead of the file', async () => {
+    const { body } = await ingest(DRIVE, { bytes: PAGE, finalUrl: 'https://accounts.google.com/v3/signin/identifier?continue=x' })
+    expect(body).toEqual({ failure: { code: 'private_link', provider: 'google_drive' } })
+    expect(saved).toEqual([])
+  })
+
+  it('answers private_link with the status for a 403 or 404 from Google', async () => {
+    const { body } = await ingest(DRIVE, { bytes: PAGE, status: 404 })
+    expect(body).toEqual({ failure: { code: 'private_link', provider: 'google_drive', status: 404 } })
+  })
+
+  it('refuses a folder link without fetching it', async () => {
+    const { body } = await ingest('https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp', { bytes: PNG })
+    expect(body).toEqual({ failure: { code: 'folder_link', provider: 'google_drive' } })
+    expect(ssrfSafeFetch).not.toHaveBeenCalled()
+  })
+
+  it('leaves any other link, and its name, as it was', async () => {
+    await ingest('https://cdn.example.com/a/photo.png', { bytes: PNG, headers: { 'content-disposition': 'attachment; filename="other.png"' } })
+    expect((ssrfSafeFetch as jest.Mock).mock.calls[0][0]).toBe('https://cdn.example.com/a/photo.png')
+    expect(added[0]).toMatchObject({ name: 'photo.png' })
   })
 })

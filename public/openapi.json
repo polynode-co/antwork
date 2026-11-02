@@ -1385,7 +1385,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `workspace_required`, `workspace_not_found`, `remote_http_error`, `not_a_file`, `unsupported_type`, `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`.",
+            "description": "The request was refused. Codes: `invalid_body`, `workspace_required`, `workspace_not_found`, `remote_http_error`, `not_a_file`, `unsupported_type`, `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`, `private_link`, `folder_link`.",
             "x-error-codes": [
               "invalid_body",
               "workspace_required",
@@ -1397,7 +1397,9 @@
               "empty_file",
               "blocked_url",
               "fetch_timeout",
-              "fetch_failed"
+              "fetch_failed",
+              "private_link",
+              "folder_link"
             ],
             "content": {
               "application/json": {

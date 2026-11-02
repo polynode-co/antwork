@@ -300,6 +300,8 @@ class UrlUploadFailure:
     status: int | None = None
     size: int | None = None
     max_size: int | None = None
+    # `private_link` / `folder_link`: whose drive (google_drive, google_docs, dropbox).
+    provider: str | None = None
 
 
 def _url_host_only(url: str) -> str:

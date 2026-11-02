@@ -22,9 +22,15 @@
  *   type and name the agent derives, and a video's length when its `mvhd` can
  *   be read (ffprobe in the agent; an absent length never blocks a publish).
  *
+ * - **a drive share link** (Google Drive, Docs, Slides, Dropbox) is fetched
+ *   from the address that serves its file (`share-links.ts`); the library
+ *   keeps the name the drive gives it.
+ *
  * Every failure but the store is the caller's link, so it is a code, not an
  * `$exception`: `remote_http_error`, `not_a_file`, `unsupported_type`,
- * `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`.
+ * `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`,
+ * and for a drive link `private_link` (the drive withheld the file) or
+ * `folder_link`.
  * `storage_failed` is ours and reported. `storage_limit_reached` is the
  * owner's plan (`storage-limit.ts`), checked once the size is known and before
  * anything is stored; it carries the `refusal` each surface words.
@@ -37,6 +43,7 @@ import { readVideoDurationSeconds } from '@/lib/platforms/common/video-metadata'
 import { reportServerError } from '@/lib/server-error-reporting';
 import { SsrfError, ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
 import { MEDIA_COLLECTION, mediaKindFromSource, mediaNameFromSource, registerMedia, type MediaKind } from './library';
+import { filenameFromContentDisposition, googleWithheldFile, resolveShareLink, type ShareProvider } from './share-links';
 import { checkMediaStorage, type StorageRefusal } from './storage-limit';
 
 const IMAGE_MAX_BYTES: number = rules.uploadLimits.imageBytes;
@@ -56,12 +63,16 @@ export type IngestFailureCode =
   | 'blocked_url'
   | 'fetch_timeout'
   | 'fetch_failed'
+  | 'private_link'
+  | 'folder_link'
   | 'storage_failed'
   | 'storage_limit_reached';
 
 /** Why a URL did not become a stored file. The agent's `UrlUploadFailure`. */
 export interface IngestFailure {
   code: IngestFailureCode;
+  /** With `private_link` / `folder_link`: whose drive. */
+  provider?: ShareProvider;
   status?: number;
   size?: number;
   maxSize?: number;
@@ -116,7 +127,7 @@ export function sniffMediaType(data: Buffer): string | null {
   return null;
 }
 
-function looksLikeHtml(data: Buffer): boolean {
+export function looksLikeHtml(data: Buffer): boolean {
   const head = data.subarray(0, 512).toString('latin1').replace(/^\s+/, '').toLowerCase();
   return ['<!doctype html', '<html', '<head', '<body'].some((p) => head.startsWith(p)) || head.includes('<html');
 }
@@ -159,9 +170,20 @@ export function remoteErrorCode(body: Buffer): string | null {
   return match ? match[1] : null;
 }
 
-/** Fetch `sourceUrl` (SSRF-safe), or the failure. Port of the fetch half of `fetch_and_upload_from_url`. */
-async function fetchSource(sourceUrl: string): Promise<Buffer | IngestFailure> {
+interface Fetched {
+  body: Buffer;
+  /** The name the host gave the file (`Content-Disposition`), if any. */
+  filename: string | null;
+}
+
+/**
+ * Fetch `sourceUrl` (SSRF-safe), or the failure. Port of the fetch half of
+ * `fetch_and_upload_from_url`. A Google link whose file Google withholds is
+ * `private_link`, not the HTTP status or `not_a_file` its page would be.
+ */
+async function fetchSource(sourceUrl: string, provider: ShareProvider | null = null): Promise<Fetched | IngestFailure> {
   const host = hostOf(sourceUrl);
+  const google = provider === 'google_drive' || provider === 'google_docs';
   try {
     const res = await ssrfSafeFetch(sourceUrl, {
       allowedProtocols: ['http:', 'https:'],
@@ -171,6 +193,11 @@ async function fetchSource(sourceUrl: string): Promise<Buffer | IngestFailure> {
       maxRedirects: 5,
       headers: MEDIA_FETCH_HEADERS,
     });
+    if (google && googleWithheldFile({ status: res.status, finalUrl: res.finalUrl, html: looksLikeHtml(res.body) })) {
+      // error-reporting: log-only — the user's sharing setting, answered with a code.
+      console.warn(`[ingest-url] ${provider} withheld the file (${res.status})`);
+      return { code: 'private_link', provider: provider!, ...(res.status !== 200 ? { status: res.status } : {}) };
+    }
     if (res.status !== 200) {
       // error-reporting: log-only — a user-supplied URL that answers non-200
       // is their link, not a line of our code. The body's error code tells an
@@ -179,7 +206,7 @@ async function fetchSource(sourceUrl: string): Promise<Buffer | IngestFailure> {
       console.warn(`[ingest-url] ${host} -> ${res.status}${remoteCode ? ` (${remoteCode})` : ''}`);
       return { code: 'remote_http_error', status: res.status };
     }
-    return res.body;
+    return { body: res.body, filename: filenameFromContentDisposition(res.headers.get('content-disposition')) };
   } catch (error) {
     // error-reporting: log-only — every branch below is the caller's link or
     // the remote host, answered with its code (see each).
@@ -291,10 +318,19 @@ export async function ingestUrl(input: {
   sourceUrl: string;
 }): Promise<{ ok: true; media: IngestedMedia; reused: boolean } | { ok: false; failure: IngestFailure }> {
   const { workspaceId, userId, sourceUrl } = input;
+  const share = resolveShareLink(sourceUrl);
+  if (share && 'refusal' in share) {
+    // error-reporting: log-only — a folder link is the caller's input.
+    console.warn(`[ingest-url] ${share.provider} folder link refused`);
+    return { ok: false, failure: { code: share.refusal, provider: share.provider } };
+  }
   const recent = await findRecentIngest(workspaceId, sourceUrl);
   if (recent) return { ok: true, media: recent, reused: true };
-  const fetched = await fetchSource(sourceUrl);
-  if (!Buffer.isBuffer(fetched)) return { ok: false, failure: fetched };
+  const result = await fetchSource(share?.fetchUrl ?? sourceUrl, share?.provider ?? null);
+  if (!('body' in result)) return { ok: false, failure: result };
+  const fetched = result.body;
+  // A share link's path names a page (`…/view`), so the drive's own file name is the hint.
+  const nameHint = share ? result.filename : sourceUrl;
 
   const checked = classifyMediaBytes(fetched, URL_FETCH_MAX_BYTES);
   if (typeof checked !== 'string') {
@@ -319,7 +355,7 @@ export async function ingestUrl(input: {
     return { ok: false, failure: { code: 'storage_failed' } };
   }
 
-  const type = mediaKindFromSource(sourceUrl, checked);
+  const type = mediaKindFromSource(nameHint, checked);
   // The agent measures only a video it typed as one (`_measure_video_duration`, then
   // the media-register route keeps it for a `video` record).
   const durationSeconds = type === 'video' && checked.startsWith('video/') ? readVideoDurationSeconds(fetched) : null;
@@ -327,7 +363,7 @@ export async function ingestUrl(input: {
     workspaceId,
     userId,
     url,
-    name: mediaNameFromSource(sourceUrl, checked),
+    name: mediaNameFromSource(nameHint, checked),
     type,
     size: fetched.length,
     durationSeconds,
