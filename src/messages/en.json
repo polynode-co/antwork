@@ -4879,7 +4879,11 @@
       "consequenceSoon": "Scheduled posts on this account will fail after that.",
       "consequenceNow": "Scheduled posts on this account are already failing.",
       "othersAlso": "{count, plural, one {# other account also needs attention.} other {# other accounts also need attention.}}",
-      "reconnect": "Reconnect"
+      "reconnect": "Reconnect",
+      "headlineInstagramCheckpoint": "is waiting on a notice in Instagram",
+      "consequenceInstagramCheckpoint": "Instagram wants you to confirm something before apps can post, so its posts fail until you do. Open instagram.com or the Instagram app and follow the notice; reconnecting won't help.",
+      "headlineInstagramBlocked": "is blocked by Instagram for now",
+      "consequenceInstagramBlocked": "Instagram is limiting this account, so Antwork holds its posts for a day: posting while blocked can make it last longer. Check Instagram for a notice; reconnecting won't help."
     },
     "actions": {
       "refreshConnection": "Refresh Connection",

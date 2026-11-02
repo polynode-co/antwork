@@ -1125,7 +1125,10 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     """The workspace's connected social accounts: the ids `account_id` takes.
 
     One entry per active connection: id, platform, name, handle, token health
-    and a `reauthUrl` that refreshes its OAuth token. Accounts waiting on
+    and a `reauthUrl` that refreshes its OAuth token. `platformHold` (with
+    `advice`) means the platform is holding a working connection, e.g. an
+    Instagram checkpoint: its posts fail until the owner acts in the
+    platform's app, and reconnecting does not help. Accounts waiting on
     payment are listed apart in `pendingPaymentAccounts`. Connecting a new
     account is get_connection_urls.
 

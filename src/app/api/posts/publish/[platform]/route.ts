@@ -38,6 +38,7 @@ import { isRecoverableOnOurSide } from '@/lib/posts/our-side-failure';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
+import { PLATFORM_HOLD_FIELDS, platformHold, platformHoldAdvice, platformHoldKindFor } from '@/lib/socials/platform-hold';
 import { rememberPostDefaults } from '@/lib/platforms/post-defaults';
 
 const adminDb = getAdminDb();
@@ -155,6 +156,9 @@ type PublishFailureReason =
   // protects shared API quota and the app's standing with X and Meta. Added
   // 2026-10-13 for X, every platform since 2026-10-14.
   | 'daily_cap'
+  // Instagram blocked the account's actions within the last day
+  // (`platform-hold.ts`): held without calling Instagram, which could extend it.
+  | 'platform_hold'
   | 'platform_rejected'
   | 'transient'
   // Reached its slot already marked failed — dead on arrival, usually because
@@ -614,6 +618,32 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       }, { status: 410 });
     }
 
+    // Instagram blocked this account's actions in the last day: hold the post
+    // without calling Instagram, since posting while blocked can extend it.
+    const hold = platformHold(account);
+    if (hold?.kind === 'instagram_action_blocked') {
+      const platformError: PlatformError = {
+        status: 'failed',
+        errorMessage: `Instagram is blocking this account's actions, so Antwork is holding its posts until ${hold.until!.toISOString()}.`,
+        actionableAdvice: platformHoldAdvice(hold),
+      };
+      await postRef.update({
+        [`platformStatus.${platform}`]: platformError,
+        status: 'failed',
+        errorMessage: platformError.errorMessage,
+        updatedAt: Timestamp.now(),
+      });
+      await capturePublishFailure(post, platform, postId, 'platform_hold', {
+        retryable: false,
+        hold_kind: hold.kind,
+        failure_kind: 'wait',
+      });
+      return NextResponse.json({
+        message: platformError.errorMessage, postId, platform,
+        status: 'failed', error: platformError,
+      }, { status: 409 });
+    }
+
     // Per-account daily cap. After the account checks, so a dead connection
     // still says "reconnect" rather than "too many posts".
     const recent = await countRecentPublishes(accountId);
@@ -808,6 +838,33 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
 
       const reconnectRequired = isInvalidToken || isAuthError || isSandboxTokenMismatch;
 
+      // A hold on the account, not this post (`platform-hold.ts`): marked on
+      // the account so the banner, MCP and the next post all say so.
+      const holdKind = platformHoldKindFor(platform, publishError.message);
+      if (holdKind) {
+        try {
+          await adminDb.collection('social_accounts').doc(account.id).update({
+            [PLATFORM_HOLD_FIELDS[holdKind]]: Timestamp.now(),
+          });
+        } catch (holdError) {
+          // error-reporting: log-only — a courtesy mark; this post's failure is recorded below.
+          console.warn(`[publish] could not mark hold on account ${account.id}:`, holdError);
+        }
+      }
+
+      // Our X spend cap: every X post fails until it is raised in the X
+      // Developer Console, and X's API exposes the balance but not the cap.
+      // Logged for the `x_spend_cap_reached` alert, which mails the admin at
+      // the first one, so the failures are never unseen.
+      if (isXCapped) {
+        log.error('X monthly spend cap reached', {
+          event: 'x_spend_cap_reached',
+          scope: 'publish.x',
+          postId,
+          workspaceId: post.workspaceId,
+        });
+      }
+
       // A token the platform has plainly killed is a dead connection, so say so
       // on the account, not just on this post. Without it the account kept
       // reading `healthy`: the web app showed no reconnect prompt, the MCP told
@@ -925,6 +982,19 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       publishedAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     });
+
+    // It published, so whatever held the account is over.
+    if (account.instagramCheckpointAt || account.instagramActionBlockedAt) {
+      try {
+        await adminDb.collection('social_accounts').doc(account.id).update({
+          instagramCheckpointAt: FieldValue.delete(),
+          instagramActionBlockedAt: FieldValue.delete(),
+        });
+      } catch (clearError) {
+        // error-reporting: log-only — a stale mark only keeps a notice up until the next success.
+        console.warn(`[publish] could not clear hold on account ${account.id}:`, clearError);
+      }
+    }
 
     // Pre-fill the account's next post with this one's board / channel settings.
     await rememberPostDefaults(

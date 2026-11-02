@@ -1,5 +1,6 @@
 import type { SocialAccount } from '@/types/database';
 import { refreshTokenDeadline } from '@/lib/socials/refresh-token-ceiling';
+import { platformHold } from '@/lib/socials/platform-hold';
 
 /**
  * Which connection, if any, the user needs to hear about right now.
@@ -30,7 +31,7 @@ const UNHEALTHY = new Set(['expiring_soon', 'expired', 'needs_reconnection']);
  */
 const CANNOT_PUBLISH = new Set(['expired', 'needs_reconnection']);
 
-export type AttentionKind = 'expiring' | 'expired' | 'needsReconnection';
+export type AttentionKind = 'expiring' | 'expired' | 'needsReconnection' | 'instagramCheckpoint' | 'instagramBlocked';
 
 export interface Attention {
   account: SocialAccount;
@@ -109,6 +110,19 @@ export function selectAttention(
   now = Date.now()
 ): Attention | null {
   const unhealthy = accounts.filter(isUnhealthy);
+  // A platform holding a working connection (`platform-hold.ts`): after a dead
+  // token, before one that is only expiring, since its posts fail now.
+  const held = accounts.filter((a) => !isUnhealthy(a) && platformHold(a, now));
+  const broken = unhealthy.some((a) => a.tokenHealthStatus !== 'expiring_soon');
+  if (!broken && held.length) {
+    const [account] = held;
+    return {
+      account,
+      kind: platformHold(account, now)!.kind === 'instagram_action_blocked' ? 'instagramBlocked' : 'instagramCheckpoint',
+      days: null,
+      others: held.length - 1 + unhealthy.length,
+    };
+  }
   if (unhealthy.length === 0) return null;
 
   const [worst] = [...unhealthy].sort((a, b) => urgency(a, now) - urgency(b, now));
@@ -121,6 +135,6 @@ export function selectAttention(
     account: worst,
     kind,
     days: kind === 'expiring' ? daysUntil(connectionExpiry(worst), now) : null,
-    others: unhealthy.length - 1,
+    others: unhealthy.length - 1 + held.length,
   };
 }

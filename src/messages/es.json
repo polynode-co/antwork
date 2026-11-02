@@ -4879,7 +4879,11 @@
       "consequenceSoon": "Las publicaciones programadas en esta cuenta fallarán a partir de entonces.",
       "consequenceNow": "Las publicaciones programadas en esta cuenta ya están fallando.",
       "othersAlso": "{count, plural, one {# cuenta más necesita atención.} other {# cuentas más necesitan atención.}}",
-      "reconnect": "Reconectar"
+      "reconnect": "Reconectar",
+      "headlineInstagramCheckpoint": "tiene un aviso pendiente en Instagram",
+      "consequenceInstagramCheckpoint": "Instagram quiere que confirmes algo antes de que las apps puedan publicar, así que sus publicaciones fallan hasta que lo hagas. Abre instagram.com o la app de Instagram y sigue el aviso; reconectar no lo soluciona.",
+      "headlineInstagramBlocked": "está bloqueada por Instagram de momento",
+      "consequenceInstagramBlocked": "Instagram está limitando esta cuenta, así que Antwork retiene sus publicaciones un día: publicar durante el bloqueo puede alargarlo. Revisa si hay un aviso en Instagram; reconectar no lo soluciona."
     },
     "actions": {
       "refreshConnection": "Actualizar Conexión",

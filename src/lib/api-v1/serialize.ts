@@ -1,5 +1,6 @@
 import type { PlatformError, PlatformSuccess } from '@/types/database';
 import { approvalSummary, type ApprovalSummary } from '@/lib/posts/approval-summary';
+import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
 
 /**
  * Internal documents to public JSON.
@@ -155,6 +156,8 @@ export interface PublicAccount {
    */
   tokenHealth: string;
   connectedAt: string | null;
+  /** A platform holding a working connection (an Instagram checkpoint or action block), with what to do. */
+  platformHold?: Record<string, unknown>;
 }
 
 export function serializeAccount(id: string, data: Record<string, unknown>): PublicAccount {
@@ -169,7 +172,13 @@ export function serializeAccount(id: string, data: Record<string, unknown>): Pub
     active: data.isActive !== false,
     tokenHealth: String(data.tokenHealthStatus ?? 'unknown'),
     connectedAt: toIso(data.connectedAt),
+    ...holdField(data),
   };
+}
+
+function holdField(data: Record<string, unknown>): { platformHold?: Record<string, unknown> } {
+  const hold = platformHold(data);
+  return hold ? { platformHold: platformHoldPayload(hold) } : {};
 }
 
 export interface PublicWorkspace {

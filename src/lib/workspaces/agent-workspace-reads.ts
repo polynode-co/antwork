@@ -5,6 +5,7 @@ import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { resolvePlanEntitlements } from '@/lib/billing/entitlements';
 import { billingContext } from '@/lib/billing/billing-context';
+import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
 
 /**
  * MCP's workspace reads: `list_workspaces` and `list_social_accounts`, behind
@@ -142,6 +143,9 @@ export async function workspaceSocialAccountsForAgent(workspaceId: string): Prom
   return snap.docs.map((doc) => {
     const data = (doc.data() ?? {}) as Doc;
     const posting = parsePostingSettings(data.posting);
+    // A platform holding a working connection (`platform-hold.ts`): its posts
+    // fail for a reason reconnecting does not fix, named once on the account.
+    const hold = platformHold(data);
     return {
       id: doc.id,
       platform: pyGet(data, 'platform', ''),
@@ -154,6 +158,7 @@ export async function workspaceSocialAccountsForAgent(workspaceId: string): Prom
       connectedAt: pythonIsoformat(data.connectedAt),
       // The owner's own posting rules, only when set (`posting-settings.ts`).
       ...(posting ? { posting } : {}),
+      ...(hold ? { platformHold: platformHoldPayload(hold) } : {}),
     };
   });
 }

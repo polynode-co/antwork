@@ -514,6 +514,13 @@ export interface SocialAccount {
    * only records when it was last seen. See `token-refresh-service`.
    */
   instagramCheckpointAt?: Date;
+  /**
+   * When Instagram last blocked this account's actions ("to protect our
+   * community"). Its posts are held for a day after it without calling
+   * Instagram, which could extend the block; cleared by the next publish that
+   * succeeds. See `platform-hold.ts`.
+   */
+  instagramActionBlockedAt?: Date;
   webhookUrl?: string; // Webhook URL for platforms that support webhooks
   loginType?: 'instagram_business_login' | 'facebook_login'; // Login method used (for Instagram: Business Login vs Facebook Login)
   facebookPageId?: string; // Facebook Page ID (for Instagram accounts connected via Facebook)

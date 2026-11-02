@@ -1,0 +1,104 @@
+import { isInstagramActionBlocked, isInstagramCheckpoint } from '@/lib/platforms/common/error-parser';
+
+/**
+ * A platform holding a connected account, with its token still good.
+ *
+ * - `instagram_checkpoint`: Instagram wants the owner to clear a notice on
+ *   instagram.com before apps can post. The account stays publishable (the
+ *   moment they clear it, the next post goes out; `token-refresh-service`).
+ * - `instagram_action_blocked`: Instagram blocked the account's actions
+ *   ("to protect our community"). Posting again while blocked can extend it,
+ *   so the account's posts are held for a day without calling Instagram.
+ *
+ * Both used to be visible only one failed post at a time: one workspace lost
+ * so: the Connections banner, MCP `list_social_accounts` (`platformHold`) and
+ * each refused post.
+ *
+ * Stored as timestamps on the account (`instagramCheckpointAt`,
+ * `instagramActionBlockedAt`), set by a publish that met it and cleared by
+ * the next publish that succeeds.
+ */
+export type PlatformHoldKind = 'instagram_checkpoint' | 'instagram_action_blocked';
+
+export interface PlatformHold {
+  kind: PlatformHoldKind;
+  since: Date;
+  /** Action blocks only: until when posts are held without calling Instagram. */
+  until?: Date;
+}
+
+/** How long an action block holds the account's posts. Instagram's usually last hours to a day. */
+export const ACTION_BLOCK_HOLD_MS = 24 * 60 * 60 * 1000;
+
+/** A checkpoint mark older than this is stale: nothing has tried the account since. */
+const CHECKPOINT_SHOWN_MS = 14 * 24 * 60 * 60 * 1000;
+
+export const PLATFORM_HOLD_FIELDS = {
+  instagram_checkpoint: 'instagramCheckpointAt',
+  instagram_action_blocked: 'instagramActionBlockedAt',
+} as const satisfies Record<PlatformHoldKind, string>;
+
+function toDate(value: unknown): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value === 'object' && 'toDate' in value && typeof (value as { toDate: unknown }).toDate === 'function') {
+    return (value as { toDate: () => Date }).toDate();
+  }
+  if (typeof value === 'string' || typeof value === 'number') {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return null;
+}
+
+/** The hold on this account now, or null. An action block outranks a checkpoint. */
+export function platformHold(
+  account: { instagramCheckpointAt?: unknown; instagramActionBlockedAt?: unknown } | null | undefined,
+  now = Date.now(),
+): PlatformHold | null {
+  if (!account) return null;
+  const blocked = toDate(account.instagramActionBlockedAt);
+  if (blocked && now - blocked.getTime() < ACTION_BLOCK_HOLD_MS) {
+    return { kind: 'instagram_action_blocked', since: blocked, until: new Date(blocked.getTime() + ACTION_BLOCK_HOLD_MS) };
+  }
+  const checkpoint = toDate(account.instagramCheckpointAt);
+  if (checkpoint && now - checkpoint.getTime() < CHECKPOINT_SHOWN_MS) {
+    return { kind: 'instagram_checkpoint', since: checkpoint };
+  }
+  return null;
+}
+
+/** Which hold a publish error is, if any. */
+export function platformHoldKindFor(platform: string, message: string): PlatformHoldKind | null {
+  if (platform !== 'instagram') return null;
+  if (isInstagramActionBlocked(message)) return 'instagram_action_blocked';
+  if (isInstagramCheckpoint(message)) return 'instagram_checkpoint';
+  return null;
+}
+
+/** What the owner does about it, in one sentence (posts and MCP; the web banner has its own copy). */
+export function platformHoldAdvice(hold: PlatformHold): string {
+  if (hold.kind === 'instagram_action_blocked') {
+    return (
+      'Instagram is limiting what this account can do (the action is blocked to protect its community). ' +
+      `Antwork holds this account's posts until ${hold.until!.toISOString().slice(0, 16).replace('T', ' ')} UTC, ` +
+      'because posting while blocked can extend it. The connection is fine: reconnecting will not help. ' +
+      'Open Instagram to check for a notice, then publish or reschedule the held posts.'
+    );
+  }
+  return (
+    'Instagram is asking the owner to confirm something on this account before apps can post. ' +
+    'Open instagram.com or the Instagram app and follow the notice there; until then every post on this account fails. ' +
+    'The connection is fine: reconnecting will not help.'
+  );
+}
+
+/** The `platformHold` an account answers on MCP and the API. */
+export function platformHoldPayload(hold: PlatformHold): Record<string, unknown> {
+  return {
+    kind: hold.kind,
+    since: hold.since.toISOString(),
+    ...(hold.until ? { until: hold.until.toISOString() } : {}),
+    advice: platformHoldAdvice(hold),
+  };
+}
