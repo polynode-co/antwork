@@ -72,11 +72,11 @@ describe('the shell ground', () => {
   })
 
   it('is one continuous ground, not an outlined card', () => {
-    // The two hairline rules — under the wordmark, above the footer — are what
-    // give the layout structure. An outline around the whole thing on the same
+    // The banner on top and the hairline rule above the footer are what give
+    // the layout structure. An outline around the whole thing on the same
     // ground is just a stray rectangle.
     expect(html).not.toContain(`border:1px solid #E5E2DC;\">`)
-    expect(html).toContain('border-bottom:1px solid #E5E2DC')
+    expect(html).toContain('https://antwork.io/email/header.png')
     expect(html).toContain('border-top:1px solid #E5E2DC')
   })
 
@@ -107,7 +107,7 @@ describe('every email is a complete document in the brand shell', () => {
   it.each(cases)('%s', (_name, html) => {
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true)
     expect(html).toContain(GROUND)
-    expect(html).toContain('https://antwork.io/icon-192.png')
+    expect(html).toContain('https://antwork.io/email/header.png')
   })
 })
 
