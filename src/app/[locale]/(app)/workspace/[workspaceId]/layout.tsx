@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -12,6 +12,7 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/navigation/app-sidebar'
 import { MobileTabBar } from '@/components/navigation/mobile-nav'
 import { FailedPostsBanner } from '@/components/posts/failed-posts-banner'
+import { WorkspaceNotFound } from '@/components/workspace/workspace-not-found'
 
 function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -21,6 +22,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
     currentWorkspace,
     loading: workspaceLoading,
     setCurrentWorkspace,
+    refreshData,
   } = useWorkspace()
   const params = useParams()
   const router = useRouter()
@@ -35,6 +37,21 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   }, [])
 
   const workspace = workspaces.find((w) => w.id === workspaceId)
+
+  // A workspace missing from the list gets one fresh read (one created a
+  // moment ago may not be in it yet) before the page says this account
+  // cannot open it. Without that answer the layout spun forever, which is
+  // what an AI's edit link did when opened signed in to another account.
+  const [checkedMissingId, setCheckedMissingId] = useState<string | null>(null)
+  // Started once per workspace id: `refreshData` changes identity whenever it
+  // updates the current workspace, and each change re-runs the effect.
+  const missingCheckStarted = useRef<string | null>(null)
+  const missing = mounted && !authLoading && !workspaceLoading && !!user && !workspace
+  useEffect(() => {
+    if (!missing || missingCheckStarted.current === workspaceId) return
+    missingCheckStarted.current = workspaceId
+    void refreshData().finally(() => setCheckedMissingId(workspaceId))
+  }, [missing, workspaceId, refreshData])
 
   useEffect(() => {
     if (
@@ -67,7 +84,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   if (!workspace) {
-    return <BrandedLoading />
+    return checkedMissingId === workspaceId && user ? <WorkspaceNotFound /> : <BrandedLoading />
   }
 
   if (isSelectPage) {
