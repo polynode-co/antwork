@@ -1,5 +1,6 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits';
+import { limitReply } from '@/lib/billing/limit-reply';
 
 /**
  * Guards that keep a connected account in good standing with its platform.
@@ -95,9 +96,12 @@ export function postingGuardMessage(refusal: PostingGuardRefusal): string {
 
 /** Refusal body for the internal routes, which the agent service dispatches on by `error`. */
 export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
+  // The one guard a plan lifts: worded and linked like every plan limit.
+  const plan = refusal.code === 'x_link_requires_paid' ? limitReply('x_links') : null;
   return {
     error: refusal.code,
-    message: postingGuardMessage(refusal),
+    message: plan ? `${plan.instruction} ${postingGuardMessage(refusal)}` : postingGuardMessage(refusal),
+    ...(plan ? { userMessage: plan.userMessage, upgradeUrl: plan.upgradeUrl } : {}),
     platform: refusal.platform,
     ...(refusal.nextAvailableAt ? { nextAvailableAt: refusal.nextAvailableAt.toISOString() } : {}),
     ...(refusal.duplicateOf ? { duplicateOf: refusal.duplicateOf } : {}),

@@ -10,7 +10,7 @@
  * `upgradeUrl` here, so the wording cannot drift between tools.
  */
 
-export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments' | 'storage';
+export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments' | 'storage' | 'x_links';
 
 /** The plan page, tagged with where the user came from. */
 export function billingUrl(ref?: string): string {
@@ -54,6 +54,12 @@ export function limitReply(
     userMessage =
       `Your ${plan} plan includes ${vars.limit} GB of media storage across your workspaces, and this file would go past it, so I can't add it right now. ` +
       `Everything already in your library still publishes, and deleting files you no longer need frees space. For more storage, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
+  } else if (kind === 'x_links') {
+    // Two ways forward, and the user picks: otherwise an agent may drop a
+    // link the user needed, or hold the post.
+    userMessage =
+      `Links in X posts are included on paid plans, because X charges about 13 times more for a post with one, so I can't post this one with its link on your ${plan} plan. ` +
+      `I can post it without the link (your profile bio is the usual place for it), or you can upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
   } else if (kind === 'comments') {
     userMessage =
       `Reading and replying to comments isn't included in the ${plan} plan, so I can't open this post's comments right now. ` +
@@ -69,6 +75,8 @@ export function limitReply(
     instruction:
       kind === 'storage' && vars.topPlan
         ? 'A plan limit, not an error: tell the user `userMessage` as written, and do not retry.'
+        : kind === 'x_links'
+        ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose. The same post again gets this same answer; without the link it publishes.'
         : 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and do not retry.',
   };
 }

@@ -718,6 +718,7 @@ mcp = MCPServer(
         "person approves it in Antwork, and no tool approves it.\n"
         "update_post is for a later change the user asks for, batched into "
         "one call.\n\n"
+
         "Platform rules (refused at publish, flagged at draft):\n"
         f"- Character limits are hard: {_char_limit_sentence()}. "
         "`overLimit: true` means the text cannot publish until trimmed.\n"
@@ -730,7 +731,7 @@ mcp = MCPServer(
         "file in reach, draft one and hand over its `mediaUrl`.\n"
         "- X: a link appears only when the user gave one. X bills a post with "
         "a link about 13 times more, and on the free plan an X post with a "
-        "link is refused (`x_link_requires_paid`); without the link it "
+        "link is refused (`x_link_requires_paid`): without the link it "
         "publishes (the profile bio is the usual home for one).\n"
         "- TikTok settings are the user's, per post, never yours: publish_post "
         "or schedule_post on a TikTok post answers `tiktok_choices_needed`. "
@@ -1077,7 +1078,8 @@ async def list_posts(
 ) -> dict[str, Any]:
     """List the workspace's posts, optionally filtered, or laid out by day.
 
-    Sorted scheduled (soonest first), then draft, published, failed.
+    Not needed to find duplicates before drafting: create_post and
+    create_campaign answer `similarRecent` for that. Sorted scheduled (soonest first), then draft, published, failed.
     `get_post(post_id)` returns one in full. A draft whose
     `approval.state` is `changes_requested` carries the reviewer's `note`. `group_by_day=true` is the
     calendar view: `calendar` maps each date (YYYY-MM-DD) to that day's posts
@@ -1266,7 +1268,9 @@ async def fetch_platform_posts(
     """Recent posts read back from the platforms themselves (not only Antwork's), with metrics and permalinks.
 
     One entry per account in `accounts`, so two LinkedIn accounts come back
-    side by side. LinkedIn personal profiles cannot be read this way (LinkedIn
+    side by side. It includes posts made on the platform directly, which
+    get_performance (Antwork-published posts only) does not; a duplicate check
+    before drafting is create_post's `similarRecent`. LinkedIn personal profiles cannot be read this way (LinkedIn
     closed that API): they come back `unsupported: true` with a reason.
     Antwork-published posts on them still have metrics in get_performance
     and get_post.
@@ -1357,7 +1361,7 @@ async def get_post_context(
 ) -> dict[str, Any]:
     """The drafting bundle for one account, or several: workspace, account, and the account's recent posts.
 
-    - `workspace`: name, website, logoUrl, brandVersion, timezone,
+    - `workspace`: name, website, logoUrl (the brand logo, for visuals), brandVersion, timezone,
       preferredTimes, tagOutboundLinks.
     - `account`: id, name, handle, token health, `dailyPostCap` (posts per
       rolling 24h on the owner's plan, scheduled ones included), for
@@ -1413,7 +1417,8 @@ async def get_performance(
 ) -> dict[str, Any]:
     """How published posts are doing: one table per post, the per-day and follower tables, and `findings`.
 
-    `rows`: one per post published in the last `days`, with likes, comments,
+    `rows`: one per post Antwork published in the last `days` (posts made on
+    the platform directly: fetch_platform_posts), with likes, comments,
     shares, impressions, reach, saves, clicks, bookmarks, linkClicks,
     profileVisits, follows, watchTimeSeconds, avgWatchTimeSeconds and
     `totalEngagement` (likes+comments+shares), plus `platformTotals`.
@@ -1789,6 +1794,38 @@ def _draft_result_from_row(
     return result
 
 
+_LIBRARY_MEDIA_HOST = "firebasestorage.googleapis.com"
+
+
+async def _library_media_urls(wid: str, urls: list[str] | None) -> list[str] | dict[str, Any] | None:
+    """`media_urls` as library URLs: a public link is fetched into the library first.
+
+    The same fetch, limit and 24-hour reuse as add_media(url=...). A link that
+    cannot be fetched answers its add_media refusal before anything is drafted.
+    A Claude Code session moving a Metricool queue made create_post +
+    add_media(url) + schedule_post per post (prd, 2026-10-31); now the first two
+    are one call.
+    """
+    if not urls:
+        return urls
+    out: list[str] = []
+    for url in urls:
+        if not isinstance(url, str) or not url.strip():
+            continue
+        url = url.strip()
+        if (urlparse(url).hostname or "").lower() == _LIBRARY_MEDIA_HOST:
+            out.append(url)
+            continue
+        imported = await _add_from_url(wid, url, [])
+        if not isinstance(imported, dict) or imported.get("error") or not imported.get("url"):
+            refusal = dict(imported) if isinstance(imported, dict) else {"error": "Failed to upload media."}
+            refusal["mediaUrl"] = url
+            refusal["note"] = "Nothing was drafted: this link could not be added to the library."
+            return refusal
+        out.append(imported["url"])
+    return out
+
+
 async def _draft_posts_via_next(
     wid: str,
     specs: list[dict[str, Any]],
@@ -1872,6 +1909,7 @@ async def create_post(
     platform_options: dict[str, Any] | None = None,
     variants: list[str] | None = None,
     workspace_id: str | None = None,
+    media_urls: list[str] | None = None,
 ) -> dict[str, Any]:
     """Save ONE draft for ONE social account. Nothing is sent: schedule_post or publish_post does that.
 
@@ -1899,6 +1937,7 @@ async def create_post(
         platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video), postToGrid. Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI). TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        media_urls: Media for the draft: library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -1932,6 +1971,10 @@ async def create_post(
         "pinterest_board_id": pinterest_board_id,
         "platform_options": platform_options,
     }
+    library_media = await _library_media_urls(wid, media_urls)
+    if isinstance(library_media, dict):
+        return library_media
+
     # Every version in one call. The first must be saved for the others
     # to be: variants of a post that could not be drafted are not drafted.
     drafted = await _draft_posts_via_next(
@@ -1940,6 +1983,7 @@ async def create_post(
         parsed_schedule=parsed_schedule,
         scheduled_for=scheduled_for,
         campaign_id=campaign_id,
+        media_urls=library_media,
         first_must_succeed=True,
     )
     if isinstance(drafted, dict):
@@ -2166,9 +2210,97 @@ async def _update_post_via_next(
         return failed
 
 
+#: Posts one update_post call changes. A host waits on the whole call, and
+#: each post is one write through Next.js.
+_MAX_BULK_UPDATE = 50
+
+#: What `post_ids` may change on every post at once. Text, time and account
+#: are each post's own: the same text or the same minute on many posts is
+#: never what was meant.
+_BULK_UPDATE_FIELDS = ("hashtags", "goal", "status", "campaign_id", "pinterest_board_id", "platform_options")
+
+
 @mcp.tool(name="update_post", annotations=_annot("Update post", destructive=True, open_world=True))
 @requires("write")
 async def update_post_tool(
+    post_id: str | None = None,
+    text: str | None = None,
+    account_id: str | None = None,
+    hashtags: list[str] | str | None = None,
+    goal: str | None = None,
+    status: str | None = None,
+    scheduled_for: str | None = None,
+    campaign_id: str | None = None,
+    pinterest_board_id: str | None = None,
+    platform_options: dict[str, Any] | None = None,
+    workspace_id: str | None = None,
+    post_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Change a draft or scheduled post; returns it as saved, with its links. A published post cannot be edited.
+
+    `account_id` moves the post to another account (its platform follows).
+    The same idea on another account with its own copy is a new draft.
+    `post_ids` makes the same change on up to 50 posts in one call (e.g.
+    `status: "draft"` unschedules them all): only status, hashtags, goal,
+    campaign_id, pinterest_board_id and platform_options; each post answers
+    in `posts`, and one that fails does not stop the rest.
+
+    Args:
+        post_id: The post ID to update.
+        text: New post text.
+        account_id: A different social account id to publish to.
+        hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
+        goal: Updated goal.
+        status: "draft" or "scheduled". "draft" on a scheduled post unschedules it.
+        scheduled_for: ISO 8601 datetime. On a draft it only proposes the time (it stays a draft); it moves a scheduled post, or schedules with status "scheduled", which needs the publish scope.
+        campaign_id: Grouping id shared by related drafts.
+        pinterest_board_id: Pinterest only, an id from `boards` in get_post_context.
+        platform_options: Settings to change, merged into the post's own (keys as in create_post); null resets one to the platform default. Pinterest also takes newBoardName, which creates that board and sets it. TikTok settings are set by the user at `settingsUrl`.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        post_ids: Several posts to change the same way, instead of post_id.
+    """
+    ids = _dispatch_ids(post_ids, post_id)
+    if not ids:
+        return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
+    shared = {
+        "hashtags": hashtags, "goal": goal, "status": status, "campaign_id": campaign_id,
+        "pinterest_board_id": pinterest_board_id, "platform_options": platform_options,
+    }
+    if len(ids) == 1:
+        return await _update_one(
+            ids[0], text=text, account_id=account_id, scheduled_for=scheduled_for,
+            workspace_id=workspace_id, **shared,
+        )
+    # A Claude Code session unscheduled migrated posts one call each (2026-11-01): the same
+    # change on many posts is one call.
+    own = [name for name, value in (("text", text), ("scheduled_for", scheduled_for), ("account_id", account_id)) if value is not None]
+    if own:
+        return {
+            "error": "invalid_arguments",
+            "message": (
+                f"{', '.join(own)} cannot be set on several posts at once: each post has its own. "
+                f"With post_ids only {', '.join(_BULK_UPDATE_FIELDS)} change; send the rest one post at a time."
+            ),
+        }
+    if all(v is None for v in shared.values()):
+        return {"error": "invalid_arguments", "message": f"Nothing to change: set one of {', '.join(_BULK_UPDATE_FIELDS)}."}
+    if len(ids) > _MAX_BULK_UPDATE:
+        return {
+            "error": "too_many_posts",
+            "message": f"At most {_MAX_BULK_UPDATE} posts per call; send the rest in another call.",
+        }
+    rows: list[dict[str, Any]] = []
+    for pid in ids:
+        out = await _update_one(pid, workspace_id=workspace_id, **shared)
+        if isinstance(out, dict) and out.get("error"):
+            rows.append({"postId": pid, "status": "failed", **{k: v for k, v in out.items() if k != "postId"}})
+        else:
+            rows.append({"postId": pid, "status": "updated", **{k: out[k] for k in ("editUrl",) if k in out}})
+    updated = sum(1 for r in rows if r["status"] == "updated")
+    return {"updatedCount": updated, "failedCount": len(rows) - updated, "posts": rows}
+
+
+async def _update_one(
     post_id: str,
     text: str | None = None,
     account_id: str | None = None,
@@ -2181,24 +2313,7 @@ async def update_post_tool(
     platform_options: dict[str, Any] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Change a draft or scheduled post; returns it as saved, with its links. A published post cannot be edited.
-
-    `account_id` moves the post to another account (its platform follows).
-    The same idea on another account with its own copy is a new draft.
-
-    Args:
-        post_id: The post ID to update.
-        text: New post text.
-        account_id: A different social account id to publish to.
-        hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
-        goal: Updated goal.
-        status: "draft" or "scheduled".
-        scheduled_for: ISO 8601 datetime. On a draft it only proposes the time (it stays a draft); it moves a scheduled post, or schedules with status "scheduled", which needs the publish scope.
-        campaign_id: Grouping id shared by related drafts.
-        pinterest_board_id: Pinterest only, an id from `boards` in get_post_context.
-        platform_options: Settings to change, merged into the post's own (keys as in create_post); null resets one to the platform default. Pinterest also takes newBoardName, which creates that board and sets it. TikTok settings are set by the user at `settingsUrl`.
-        workspace_id: Workspace ID or name. Optional if user has only one workspace.
-    """
+    """One post's update_post."""
     from app.firestore.social_accounts import get_social_account
 
     # Resolve workspace from the post itself
@@ -3196,7 +3311,7 @@ async def create_campaign(
             optional `hashtags`, `goal`, `user_tags`, `pinterest_board_id`,
             `platform_options`, as in create_post.
         campaign_id: An existing campaign to add these to. Omitted = a new one.
-        media_urls: Library media URLs attached to every post in the campaign.
+        media_urls: Media on every post in the campaign: library URLs, or public https links, fetched into the library first as add_media(url=...) does.
         scheduled_for: ISO 8601. Proposes a time on every draft; nothing is scheduled.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
@@ -3223,8 +3338,12 @@ async def create_campaign(
             # malformed date; the returned message is how it learns to retry.
             return {"error": "Invalid scheduled_for format. Use ISO 8601."}
 
-    # Only files Antwork holds: the drafts route refuses an outside URL
-    # (`media_not_in_library`) before any draft is written.
+    # Only files Antwork holds reach the drafts route: a public link is fetched
+    # into the library first, and one that cannot be is refused before any
+    # draft is written.
+    library_media = await _library_media_urls(wid, media_urls)
+    if isinstance(library_media, dict):
+        return library_media
 
     effective_campaign = campaign_id or f"camp-{uuid.uuid4().hex[:12]}"
 
@@ -3258,7 +3377,7 @@ async def create_campaign(
             parsed_schedule=parsed_schedule,
             scheduled_for=scheduled_for,
             campaign_id=effective_campaign,
-            media_urls=media_urls,
+            media_urls=library_media,
         )
         if inputs
         else []
@@ -4433,7 +4552,9 @@ async def update_workspace_tool(
             website when a post publishes, so clicks stop reading as "direct"
             traffic. Needs `website` set; no other site's links are touched.
         account_posting: Per account id, the user's own posting rules, only
-            when the user asks: {maxPostsPerDay, minGapMinutes, timezone, slots:
+            when the user asks; a limit they state for posting ("at most 4 a
+            day", "30 minutes apart") lives here, held on every send rather
+            than counted by hand: {maxPostsPerDay, minGapMinutes, timezone, slots:
             [{day: 1-7 (Monday=1), time: "HH:MM"}]}; null removes one. Enforced
             like the platform caps (`account_limit_reached`); slots are what
             schedule_post(scheduled_for="next_slot") fills.
