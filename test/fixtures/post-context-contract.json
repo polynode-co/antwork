@@ -2355,7 +2355,7 @@
               "accountHandle": "acmex",
               "tokenHealthStatus": "expiring",
               "dailyPostCap": {
-                "limit": 15,
+                "limit": 5,
                 "windowHours": 24,
                 "tier": "free",
                 "publishedLast24h": 40,
@@ -2483,7 +2483,7 @@
           "accountHandle": "acmex",
           "tokenHealthStatus": "expiring",
           "dailyPostCap": {
-            "limit": 15,
+            "limit": 5,
             "windowHours": 24,
             "tier": "free",
             "publishedLast24h": 40,
@@ -4382,12 +4382,12 @@
                 "accountHandle": "acmex2",
                 "tokenHealthStatus": "healthy",
                 "dailyPostCap": {
-                  "limit": 15,
+                  "limit": 5,
                   "windowHours": 24,
                   "tier": "free",
                   "publishedLast24h": 0,
                   "scheduledNext24h": 0,
-                  "remaining": 15
+                  "remaining": 5
                 },
                 "recentPosts": [
                   {
@@ -4513,12 +4513,12 @@
             "accountHandle": "acmex2",
             "tokenHealthStatus": "healthy",
             "dailyPostCap": {
-              "limit": 15,
+              "limit": 5,
               "windowHours": 24,
               "tier": "free",
               "publishedLast24h": 0,
               "scheduledNext24h": 0,
-              "remaining": 15
+              "remaining": 5
             },
             "recentPosts": [
               {

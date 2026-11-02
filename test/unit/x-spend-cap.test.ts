@@ -25,6 +25,19 @@ describe("X's monthly spend cap", () => {
     expect(isXSpendCap(CAPPED.slice(0, 200))).toBe(true)
   })
 
+  // The prepaid balance at zero answers 402 with "credits" wording X does not
+  // document. Ours the same way.
+  it('reads running out of credits as ours too', () => {
+    for (const message of [
+      'X API error (402): {"title":"CreditsDepleted","detail":"Your account has no credits."}',
+      'X API auth error (402): payment required',
+    ]) {
+      expect(isXSpendCap(message)).toBe(true)
+      expect(failureKind('x', parsePlatformError(new Error(message), 'x'))).toBe('ours')
+    }
+    expect(isXSpendCap('X API error (429): Too Many Requests')).toBe(false)
+  })
+
   it('leaves an ordinary X 403 on the auth path', () => {
     const parsed = parsePlatformError(new Error('X API auth error (403): token may be expired or missing scopes.'), 'x')
     expect(failureKind('x', parsed)).toBe('reconnect')

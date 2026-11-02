@@ -81,9 +81,13 @@ const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 const AT = new Date('2026-10-15T12:00:00Z')
 
+// The mechanics below were written on a 15-a-day grid. Free X is 5 a
+// day, so they run on TikTok, whose free cap is 15; `keeps free X at 5` pins X itself.
+const P = 'tiktok'
+
 async function refusal(input: Partial<Parameters<typeof assertDailyCapRoom>[0]> = {}) {
   try {
-    await assertDailyCapRoom({ ownerId: 'u1', workspaceId: 'ws1', accountId: 'acc-x', platform: 'x', deliverAt: AT, ...input })
+    await assertDailyCapRoom({ ownerId: 'u1', workspaceId: 'ws1', accountId: 'acc-x', platform: P, deliverAt: AT, ...input })
     return null
   } catch (error) {
     if (isDailyCapRefusal(error)) return error
@@ -117,13 +121,20 @@ beforeEach(() => {
 })
 
 describe('assertDailyCapRoom', () => {
-  it('lets the 15th X post of the day through and refuses the 16th on a free account', async () => {
+  it('keeps free X at 5 a day: the 6th is refused', async () => {
+    committed = before(4)
+    expect(await refusal({ platform: 'x' })).toBeNull()
+    committed = before(5)
+    expect(dailyCapRefusalPayload((await refusal({ platform: 'x' }))!)).toMatchObject({ dailyCap: 5, platform: 'x' })
+  })
+
+  it('lets the 15th post of the day through and refuses the 16th on a free account', async () => {
     committed = before(14)
     expect(await refusal()).toBeNull()
     committed = before(15)
     const r = await refusal()
     expect(r).not.toBeNull()
-    expect(dailyCapRefusalPayload(r!)).toMatchObject({ error: 'daily_cap_reached', dailyCap: 15, capTier: 'free', platform: 'x' })
+    expect(dailyCapRefusalPayload(r!)).toMatchObject({ error: 'daily_cap_reached', dailyCap: 15, capTier: 'free', platform: P })
   })
 
   it('gives a paying account the higher cap', async () => {
@@ -180,7 +191,7 @@ describe('assertDailyCapRoom', () => {
     committed = grid('2026-10-20', 8)
     const target = new Date('2026-10-22T05:00:00Z')
     // Re-committing the 05:00 post that failed at publish on 2026-10-22.
-    storedPost = { status: 'scheduled', accountId: 'acc-x', platform: 'x', scheduledFor: target }
+    storedPost = { status: 'scheduled', accountId: 'acc-x', platform: P, scheduledFor: target }
     const r = await refusal({ postId: 'g2-5', accountId: undefined, platform: undefined, deliverAt: target })
     expect(r).not.toBeNull()
     expect(r!.nextFreeAt).toBeNull()
@@ -189,12 +200,12 @@ describe('assertDailyCapRoom', () => {
 
   it('does not count a post against itself when it is rescheduled inside the window', async () => {
     committed = [...before(14), { id: 'p1', at: new Date(AT.getTime() - 30 * 60 * 1000) }]
-    storedPost = { status: 'scheduled', scheduledFor: new Date(AT.getTime() - 30 * 60 * 1000), accountId: 'acc-x', platform: 'x' }
+    storedPost = { status: 'scheduled', scheduledFor: new Date(AT.getTime() - 30 * 60 * 1000), accountId: 'acc-x', platform: P }
     expect(await refusal({ postId: 'p1', accountId: undefined, platform: undefined })).toBeNull()
   })
 
   it('reads the account and platform off the stored post when the caller sends neither', async () => {
-    storedPost = { status: 'draft', accountId: 'acc-x', platform: 'x' }
+    storedPost = { status: 'draft', accountId: 'acc-x', platform: P }
     committed = before(15)
     expect(await refusal({ postId: 'p1', accountId: undefined, platform: undefined })).not.toBeNull()
   })
@@ -228,7 +239,7 @@ describe('assertDailyCapRoom', () => {
   })
 
   it('does not count a post that is already scheduled against the queue when it moves', async () => {
-    storedPost = { status: 'scheduled', scheduledFor: new Date(AT.getTime() - 48 * HOUR), accountId: 'acc-x', platform: 'x' }
+    storedPost = { status: 'scheduled', scheduledFor: new Date(AT.getTime() - 48 * HOUR), accountId: 'acc-x', platform: P }
     queued = QUEUED_POST_CAPS.free
     expect(await refusal({ postId: 'p1', accountId: undefined, platform: undefined })).toBeNull()
   })

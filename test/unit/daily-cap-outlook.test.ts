@@ -63,17 +63,17 @@ beforeEach(() => {
 
 describe('dailyCapOutlook', () => {
   it('subtracts published and scheduled posts from the tier cap', async () => {
-    published = 4
-    scheduled = 3
+    published = 2
+    scheduled = 1
     const out = await dailyCapOutlook(X, 'owner', NOW)
     expect(out).toEqual({
       limit: DAILY_POST_CAPS.free.x,
       windowHours: 24,
       tier: 'free',
-      publishedLast24h: 4,
-      remaining: DAILY_POST_CAPS.free.x - 7,
-      scheduledNext24h: 3,
-      leftNext24h: DAILY_POST_CAPS.free.x - 7,
+      publishedLast24h: 2,
+      remaining: DAILY_POST_CAPS.free.x - 3,
+      scheduledNext24h: 1,
+      leftNext24h: DAILY_POST_CAPS.free.x - 3,
     })
   })
 

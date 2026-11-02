@@ -789,7 +789,7 @@
   },
   "dailyPostCaps": {
     "free": {
-      "x": 15,
+      "x": 5,
       "threads": 50,
       "instagram": 50,
       "linkedin": 25,

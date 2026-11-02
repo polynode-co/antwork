@@ -69,7 +69,7 @@ describe('the publish route', () => {
   })
 
   it('logs the X spend cap for its alert', () => {
-    expect(PUBLISH).toMatch(/if \(isXCapped\) \{\s*log\.error\('X monthly spend cap reached', \{\s*event: 'x_spend_cap_reached'/)
+    expect(PUBLISH).toMatch(/if \(isXCapped\) \{\s*log\.error\('X spend cap or credits exhausted', \{\s*event: 'x_spend_cap_reached'/)
   })
 })
 

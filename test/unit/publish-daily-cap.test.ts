@@ -43,7 +43,7 @@ describe('DAILY_POST_CAPS', () => {
   })
 
   it('keeps X tight on free, where the shared API quota is', () => {
-    expect(dailyCapFor('x', 'free')).toBe(15)
+    expect(dailyCapFor('x', 'free')).toBe(5)
   })
 
   it('leaves free Instagram room for 50 posts a day', () => {
