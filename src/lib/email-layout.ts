@@ -300,13 +300,22 @@ export interface EmailShellOptions {
 }
 
 /**
+ * The header banner: a week of scheduled posts with the wordmark and Anty, the
+ * "C · Paper calendar" frame in antwork.pen, exported at 2x (1280×400). One
+ * image because mail clients drop the CSS a layered header would need. Its alt
+ * is styled like the old text wordmark, so a client that blocks images still
+ * shows "Antwork" in the header's place.
+ */
+const HEADER_SRC = 'https://antwork.io/email/header.png';
+
+/**
  * The shell's markup, without the document around it.
  *
  * One continuous `paper` ground rather than a card floating on `shell`: the
  * cream frame read as a border the message was trapped inside, and it fought
  * with every client that paints its own background behind an email. What gives
- * the layout its structure is the two hairline rules — under the wordmark and
- * above the footer — not an outline around the whole thing.
+ * the layout its structure is the banner at the top and the hairline rule above
+ * the footer, not an outline around the whole thing.
  *
  * This is the half the two senders share. `emailShell` wraps it in `<html>` for
  * Resend. `./emails/lifecycle/` pushes it to PostHog as-is, because a PostHog
@@ -348,16 +357,9 @@ export function emailBodyShell({
           <td bgcolor="${GROUND}" style="background-color:${GROUND};">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
               <tr>
-                <td style="padding:20px 32px;border-bottom:1px solid ${rule};">
+                <td style="padding:0;line-height:0;font-size:0;">
                   <a href="https://antwork.io" style="text-decoration:none;">
-                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                      <tr>
-                        <td width="24" style="padding-right:9px;">
-                          <img src="https://antwork.io/icon-192.png" alt="Antwork" width="24" height="24" style="display:block;width:24px;height:24px;" />
-                        </td>
-                        <td style="font-family:${DISPLAY};font-size:20px;font-weight:700;letter-spacing:-0.5px;color:${ink};">Antwork</td>
-                      </tr>
-                    </table>
+                    <img src="${HEADER_SRC}" alt="Antwork" width="${CONTENT_WIDTH}" style="display:block;width:100%;max-width:${CONTENT_WIDTH}px;height:auto;border:0;font-family:${DISPLAY};font-size:20px;font-weight:700;line-height:1.4;color:${ink};" />
                   </a>
                 </td>
               </tr>
