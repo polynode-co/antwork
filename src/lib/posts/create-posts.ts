@@ -252,6 +252,8 @@ export interface CreatePostsInput {
    * draft autosaves.
    */
   checkSimilar?: boolean;
+  /** Posts the near-duplicate check leaves out: the drafts this create replaces. */
+  similarExcludeIds?: readonly string[];
 }
 
 export interface CreatePostsResult {
@@ -1008,6 +1010,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
           accountId: r.accountId,
           text: writtenText.get(index) ?? '',
           excludeId: r.postId,
+          excludeIds: input.similarExcludeIds,
         });
         if (similar.length) r.similarRecent = similar;
       })

@@ -3,7 +3,17 @@
  * These cases set SIMILAR_THRESHOLD: a reworded hook on the same body
  * matches; two posts sharing a template but not a topic do not.
  */
-import { postTokens, rankSimilar, SIMILAR_THRESHOLD, textSimilarity } from '@/lib/posts/similar-posts'
+// A posts query answering a fixed list, whatever the filters.
+let mockDocs: Array<{ id: string; data: () => Record<string, unknown> }> = []
+jest.mock('@/lib/firebase-admin', () => {
+  const query: Record<string, unknown> = {}
+  for (const m of ['collection', 'where', 'orderBy', 'limit']) query[m] = () => query
+  query.get = async () => ({ docs: mockDocs })
+  return { adminDb: query }
+})
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { fromMillis: (ms: number) => ms } }))
+
+import { findSimilarRecent, postTokens, rankSimilar, SIMILAR_THRESHOLD, textSimilarity } from '@/lib/posts/similar-posts'
 
 const BODY = 'We shipped scheduled reposts today: pick an old post, choose a time, and Antwork sends it again with fresh hashtags.'
 
@@ -45,5 +55,27 @@ describe('rankSimilar', () => {
     ])
     expect(ranked.map((r) => r.postId)).toEqual(['b', 'c', 'd'])
     expect(ranked[0]).toMatchObject({ similarity: 1, status: 'published', excerpt: BODY.slice(0, 140) })
+  })
+})
+
+describe('findSimilarRecent', () => {
+  const doc = (id: string, text: string, status = 'draft') => ({ id, data: () => ({ status, content: { text } }) })
+
+  it('skips the drafts a send replaces', async () => {
+    // 2026-11-02: publishing a draft from the composer warned that it read
+    // like a recent post; the post was the draft being sent.
+    mockDocs = [doc('new', BODY, 'scheduled'), doc('source-draft', BODY)]
+    const found = await findSimilarRecent({
+      workspaceId: 'ws', accountId: 'acc', text: BODY, excludeId: 'new', excludeIds: ['source-draft'],
+    })
+    expect(found).toEqual([])
+  })
+
+  it('still finds a real repeat', async () => {
+    mockDocs = [doc('new', BODY, 'scheduled'), doc('source-draft', BODY), doc('last-week', BODY, 'published')]
+    const found = await findSimilarRecent({
+      workspaceId: 'ws', accountId: 'acc', text: BODY, excludeId: 'new', excludeIds: ['source-draft'],
+    })
+    expect(found.map((f) => f.postId)).toEqual(['last-week'])
   })
 })

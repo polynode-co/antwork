@@ -1768,6 +1768,15 @@ export default function ComposePage() {
   }
 
   // Clear draft after successful post
+  // The drafts a send replaces: every version of a loaded post, or the one
+  // draft. Sent with the create so its near-duplicate check skips them.
+  const replacedDraftIds = useMemo(
+    () => campaignEdit
+      ? Array.from(new Set(Object.values(campaignEdit.postIdByAccount)))
+      : (draftId ? [draftId] : []),
+    [campaignEdit, draftId],
+  )
+
   const handleSuccess = useCallback(async (
     isScheduled: boolean = false,
     result?: CreatePostResponse,
@@ -2279,6 +2288,7 @@ export default function ComposePage() {
           status: 'scheduled',
           publishNow: true, // Execute Cloud Task immediately
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
+          ...(replacedDraftIds.length > 0 && { replacesPostIds: replacedDraftIds }),
         })
       })
 
@@ -2348,7 +2358,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
 
   // One send at a time. Each call creates fresh post documents, so a second
   // tap while the first request is in flight is a second post, not a retry:
@@ -2459,6 +2469,7 @@ export default function ComposePage() {
           scheduledFor: scheduledFor.toISOString(),
           status: 'scheduled',
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
+          ...(replacedDraftIds.length > 0 && { replacesPostIds: replacedDraftIds }),
         })
       })
 
@@ -2541,7 +2552,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
 
   const guardedSchedule = useCallback(() => sendOnce(handleSchedule), [sendOnce, handleSchedule])
   const guardedPostNow = useCallback(() => sendOnce(handlePostNow), [sendOnce, handlePostNow])
