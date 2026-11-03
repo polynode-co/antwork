@@ -148,10 +148,17 @@ function platformPostIdOf(post: Record<string, unknown>, platform: string): stri
   return s.status === 'success' && typeof s.postId === 'string' && s.postId ? s.postId : null;
 }
 
+/** What a refusal is counted with: filled in as soon as the post is read. */
+interface RefusalContext {
+  platform?: string;
+  workspaceId?: string;
+}
+
 async function loadTarget(
   postId: string,
   actor: CommentsActor,
   action: 'read' | 'reply',
+  ctx: RefusalContext,
 ): Promise<Target | CommentsRefusal> {
   const notFound = refuse('post_not_found', 'Post not found.');
   if (!isDocumentId(postId)) return notFound;
@@ -161,6 +168,7 @@ async function loadTarget(
   const workspaceId = typeof post?.workspaceId === 'string' ? post.workspaceId : '';
   if (!post || post.deletedAt || !workspaceId) return notFound;
   if (actor.workspaceId && actor.workspaceId !== workspaceId) return notFound;
+  if (typeof post.platform === 'string') ctx.platform = post.platform;
   // Any member reads. A reply goes out as the account, so it is a send:
   // `send_post` under roles (`lib/workspace-roles.ts`), which owner, admin and
   // editor all hold today; a role without it would read but not reply.
@@ -168,6 +176,7 @@ async function loadTarget(
     ? await canInWorkspace(actor.actorId, workspaceId, 'send_post')
     : await isWorkspaceMember(actor.actorId, workspaceId);
   if (!allowed) return notFound;
+  ctx.workspaceId = workspaceId;
   // Comments are a paid-plan feature (Free has none, `plans.json`): the
   // workspace owner's plan decides, as for analytics.
   const workspace = await db.collection('workspaces').doc(workspaceId).get();
@@ -265,12 +274,55 @@ function countAll(comments: Comment[]): number {
   return comments.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0);
 }
 
+/**
+ * Every refusal is counted as `comments_refused`: a "coming soon", a Free
+ * owner, an unsupported network or account, a missing permission. Without it
+ * only successful reads and the network's own refusals were counted, so the
+ * people who tried and were turned away were invisible. A network's refusal
+ * also keeps its `comments_platform_refused` (kind, HTTP status); here it is
+ * `code: platform_error`. `post_not_found` and `invalid_text` are not counted:
+ * they are a wrong id or an empty reply, not someone the feature turned away.
+ */
+function countRefusal(
+  result: CommentsRefusal,
+  action: 'read' | 'reply',
+  ctx: RefusalContext,
+  actor: CommentsActor,
+): void {
+  if (result.code === 'post_not_found' || result.code === 'invalid_text') return;
+  void captureServer(
+    actor.actorId,
+    EVENTS.COMMENTS_REFUSED,
+    {
+      action,
+      code: result.code,
+      ...(result.reason ? { reason: result.reason } : {}),
+      ...(ctx.platform ? { platform: ctx.platform } : {}),
+      ...(ctx.workspaceId ? { workspace_id: ctx.workspaceId } : {}),
+    },
+    undefined,
+    actor.surface ? { surface: actor.surface } : undefined,
+  );
+}
+
 export async function listPostComments(
   postId: string,
   actor: CommentsActor,
   opts: { cursor?: string | null; limit?: number } = {},
 ): Promise<PostComments | CommentsRefusal> {
-  const target = await loadTarget(postId, actor, 'read');
+  const ctx: RefusalContext = {};
+  const result = await readPostComments(postId, actor, opts, ctx);
+  if (!result.ok) countRefusal(result, 'read', ctx, actor);
+  return result;
+}
+
+async function readPostComments(
+  postId: string,
+  actor: CommentsActor,
+  opts: { cursor?: string | null; limit?: number },
+  ctx: RefusalContext,
+): Promise<PostComments | CommentsRefusal> {
+  const target = await loadTarget(postId, actor, 'read', ctx);
   if (!target.ok) return target;
   if (!target.support.read.ok) return unsupportedRefusal(target.support.read);
 
@@ -338,10 +390,23 @@ export async function replyToPostComment(
   text: string,
   actor: CommentsActor,
 ): Promise<CommentReplied | CommentsRefusal> {
+  const ctx: RefusalContext = {};
+  const result = await sendCommentReply(postId, commentId, text, actor, ctx);
+  if (!result.ok) countRefusal(result, 'reply', ctx, actor);
+  return result;
+}
+
+async function sendCommentReply(
+  postId: string,
+  commentId: string | null,
+  text: string,
+  actor: CommentsActor,
+  ctx: RefusalContext,
+): Promise<CommentReplied | CommentsRefusal> {
   const body = typeof text === 'string' ? text.trim() : '';
   if (!body) return refuse('invalid_text', 'The reply is empty.');
 
-  const target = await loadTarget(postId, actor, 'reply');
+  const target = await loadTarget(postId, actor, 'reply', ctx);
   if (!target.ok) return target;
   if (!target.support.reply.ok) return unsupportedRefusal(target.support.reply);
   if (!commentId && !target.support.topLevelReply) {

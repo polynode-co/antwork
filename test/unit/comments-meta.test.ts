@@ -292,7 +292,10 @@ describe('through the service', () => {
     fetchMock.mockResolvedValueOnce(permissionError())
     const out = await listPostComments(POST, { actorId: 'u1' })
     expect(out).toMatchObject({ ok: false, code: 'reconnect_for_comments', status: 409, scopes: [...FACEBOOK_COMMENTS_SCOPES] })
-    expect(captured).toEqual([{ event: 'comments_platform_refused', props: expect.objectContaining({ platform: 'facebook', kind: 'permission' }) }])
+    expect(captured).toEqual([
+      { event: 'comments_platform_refused', props: expect.objectContaining({ platform: 'facebook', kind: 'permission' }) },
+      { event: 'comments_refused', props: expect.objectContaining({ platform: 'facebook', code: 'reconnect_for_comments' }) },
+    ])
   })
 
   it('a recorded Instagram grant without the scope refuses before calling Meta', async () => {

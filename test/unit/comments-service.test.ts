@@ -128,6 +128,19 @@ describe('listPostComments', () => {
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'comments_unsupported', reason: 'coming_soon' })
   })
 
+  it('counts every turn-away as comments_refused, but not a wrong id or an empty reply', async () => {
+    seed({ platform: 'instagram', platformStatus: { instagram: { status: 'success', postId: '1' } } }, { platform: 'instagram' })
+    await listPostComments(POST_ID, actor)
+    expect(captured).toEqual([{
+      event: 'comments_refused',
+      props: { action: 'read', code: 'comments_unsupported', reason: 'coming_soon', platform: 'instagram', workspace_id: 'ws1' },
+    }])
+    captured.length = 0
+    await listPostComments('nope', actor)
+    await replyToPostComment(POST_ID, '1', '   ', actor)
+    expect(captured).toEqual([])
+  })
+
   it('answers reconnect_for_comments for an account marked for reconnection, account_inactive for a removed one', async () => {
     seed({}, { isActive: false })
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'reconnect_for_comments' })
@@ -140,8 +153,9 @@ describe('listPostComments', () => {
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'reconnect_for_comments' })
     mockMastodon.listComments.mockRejectedValue(new CommentsPlatformError('mastodon', 'unavailable', 503, 'down'))
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ code: 'platform_error', status: 502 })
-    expect(captured.map((c) => c.event)).toEqual(['comments_platform_refused', 'comments_platform_refused'])
+    expect(captured.map((c) => c.event)).toEqual(['comments_platform_refused', 'comments_refused', 'comments_platform_refused', 'comments_refused'])
     expect(captured[0].props).toMatchObject({ action: 'list', kind: 'auth', platform_status: 401 })
+    expect(captured[3].props).toMatchObject({ action: 'read', code: 'platform_error', platform: 'mastodon' })
   })
 
   it('rethrows a failure in our own code', async () => {
@@ -169,7 +183,7 @@ describe('listPostComments', () => {
       code: 'reconnect_for_comments',
       scopes: ['https://www.googleapis.com/auth/youtube.force-ssl'],
     })
-    expect(captured.at(-1)).toMatchObject({ event: 'comments_platform_refused', props: { platform: 'youtube', action: 'reply', kind: 'permission' } })
+    expect(captured.at(-2)).toMatchObject({ event: 'comments_platform_refused', props: { platform: 'youtube', action: 'reply', kind: 'permission' } })
   })
 })
 
