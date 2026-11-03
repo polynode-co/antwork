@@ -175,9 +175,13 @@ function Checklist({ items, dark, size }: { items: string[]; dark: boolean; size
   );
 }
 
+/**
+ * A card presses like a button: while held it moves into its offset shadow.
+ * Only its own links and buttons navigate.
+ */
 function cardShell(dark: boolean, light: string, highlighted = false) {
   return cn(
-    'scroll-mt-24 border-[1.5px] border-ink',
+    'scroll-mt-24 border-[1.5px] border-ink transition-[transform,box-shadow] duration-75 ease-out active:translate-x-[4px] active:translate-y-[4px] active:shadow-none',
     highlighted && 'ring-2 ring-flame ring-offset-4 ring-offset-paper',
     dark
       ? 'bg-ink text-paper shadow-[4px_4px_0_0_theme(colors.flame.DEFAULT)]'

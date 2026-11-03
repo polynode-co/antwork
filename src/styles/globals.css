@@ -1177,3 +1177,60 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
     .cmp-collapsed .cmp-table tbody tr:nth-child(n + 3) { display: none; }
   }
 }
+
+/* Who it's for illustrations (src/components/landing/v5/who-art.tsx): each
+   moving part is a <g class="a-…"> wrapper, so these transforms compose with
+   the shapes' own. Entrance on [data-play], a loop while the tile is hovered;
+   the entrance stays first in the list so hovering never replays it. */
+.who-art svg { display: block; width: 100%; height: auto; }
+.who-art g[class^='a-'] { transform-box: fill-box; transform-origin: center; }
+.who-art .a-card-l { transform-origin: bottom right; }
+.who-art .a-card-r { transform-origin: bottom left; }
+.who-art .a-mic, .who-art .a-bar, .who-art .a-plant { transform-origin: bottom center; }
+.who-art .a-awning { transform-origin: top center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .who-art[data-play] .a-card-l { animation: who-fan-l 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .who-art[data-play] .a-card-r { animation: who-fan-r 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .who-art[data-play] .a-play { animation: who-pulse 1.1s ease-in-out 0.5s 2; }
+  .who-art[data-play] .a-heart { animation: who-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.5s both; }
+  .who-art[data-play] .a-bubble { animation: who-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.75s both; }
+  .who-art[data-play] .a-ring { animation: who-glow 1.3s ease-out both; }
+  .who-art[data-play] .a-mic { animation: who-nod 0.9s ease-out 0.3s both; }
+  .who-art[data-play] .a-spark { animation: who-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  .who-art[data-play] .a-spark-1 { animation-delay: 0.4s; }
+  .who-art[data-play] .a-spark-2 { animation-delay: 0.6s; }
+  .who-art[data-play] .a-spark-3 { animation-delay: 0.8s; }
+  .who-art[data-play] .a-bar { animation: who-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .who-art[data-play] .a-bar-2 { animation-delay: 0.1s; }
+  .who-art[data-play] .a-bar-3 { animation-delay: 0.2s; }
+  .who-art[data-play] .a-bar-4 { animation-delay: 0.3s; }
+  .who-art[data-play] .a-rocket { animation: who-launch 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both; }
+  .who-art[data-play] .a-awning { animation: who-drop 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+  .who-art[data-play] .a-bag { animation: who-drop 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) 0.35s both; }
+  .who-art[data-play] .a-plant { animation: who-grow 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 0.6s both; }
+
+  .group:hover .who-art[data-play] .a-play { animation: who-pulse 1.1s ease-in-out infinite; }
+  .group:hover .who-art[data-play] .a-heart { animation: who-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.5s both, who-float 1.6s ease-in-out infinite; }
+  .group:hover .who-art[data-play] .a-bubble { animation: who-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.75s both, who-float 1.6s ease-in-out 0.4s infinite; }
+  .group:hover .who-art[data-play] .a-spark { animation: who-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both, who-twinkle 1.2s ease-in-out infinite; }
+  .group:hover .who-art[data-play] .a-spark-2 { animation-delay: 0.6s, 0.3s; }
+  .group:hover .who-art[data-play] .a-spark-3 { animation-delay: 0.8s, 0.6s; }
+  .group:hover .who-art[data-play] .a-rocket { animation: who-launch 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both, who-bob 1.4s ease-in-out infinite; }
+  .group:hover .who-art[data-play] .a-awning { animation: who-drop 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) both, who-sway 1.8s ease-in-out infinite; }
+  .group:hover .who-art[data-play] .a-bag { animation: who-drop 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) 0.35s both, who-float 1.6s ease-in-out infinite; }
+}
+
+@keyframes who-fan-l { from { opacity: 0; transform: translateX(14px) rotate(6deg); } }
+@keyframes who-fan-r { from { opacity: 0; transform: translateX(-14px) rotate(-6deg); } }
+@keyframes who-pulse { 50% { transform: scale(1.18); } }
+@keyframes who-pop { from { opacity: 0; transform: scale(0); } }
+@keyframes who-glow { from { opacity: 0.2; transform: scale(0.85); } }
+@keyframes who-nod { 0% { transform: rotate(-12deg); } 60% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
+@keyframes who-grow { from { transform: scaleY(0); } }
+@keyframes who-launch { from { opacity: 0; transform: translate(-18px, 18px); } }
+@keyframes who-drop { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes who-float { 50% { transform: translateY(-5px); } }
+@keyframes who-twinkle { 50% { opacity: 0.5; transform: scale(0.6); } }
+@keyframes who-bob { 50% { transform: translate(2px, -4px); } }
+@keyframes who-sway { 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }

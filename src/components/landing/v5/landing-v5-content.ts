@@ -20,8 +20,8 @@ export const LANDING_V5 = {
   // The words in the H1 that carry the highlighter stroke; must appear in h1 verbatim.
   h1Accent: { en: 'social media', es: 'redes sociales' },
   lede: {
-    en: 'Antwork is the agentic social media scheduler. Your AI agent, like Claude, Claude Code or ChatGPT, plans your week, drafts in your voice and language, and posts to all your accounts. You approve each post, Antwork publishes it.',
-    es: 'Antwork es el programador de redes sociales agéntico. Tu agente de IA, como Claude, Claude Code o ChatGPT, planifica tu semana, prepara los posts con tu voz y en tu idioma, y los publica en todas tus cuentas. Tú apruebas cada post y Antwork lo publica.',
+    en: 'Antwork is the **agentic social media scheduler**. Your AI agent, like Claude, Claude Code or ChatGPT, **plans your week, drafts in your voice and language**, and posts to all your accounts. **You approve each post**, Antwork publishes it.',
+    es: 'Antwork es el **programador de redes sociales agéntico**. Tu agente de IA, como Claude, Claude Code o ChatGPT, **planifica tu semana, prepara los posts con tu voz y en tu idioma**, y los publica en todas tus cuentas. **Tú apruebas cada post** y Antwork lo publica.',
   },
   promptPlaceholder: { en: 'Click to write your own', es: 'Haz clic para escribir el tuyo' },
   start: { en: 'Start for free', es: 'Empieza gratis' },
@@ -125,8 +125,8 @@ export const LANDING_V5 = {
     label: { en: 'Where you work', es: 'Donde trabajas' },
     title: { en: 'Meet your agent where you work', es: 'Tu agente, donde ya trabajas' },
     sub: {
-      en: 'The same Antwork account in your terminal, your chat app and the web app. Connect once, post from any of them.',
-      es: 'La misma cuenta de Antwork en tu terminal, tu app de chat y la app web. Conecta una vez y publica desde cualquiera.',
+      en: 'The same Antwork account in your terminal, your chat app and the web app. **Connect once, post from any of them.**',
+      es: 'La misma cuenta de Antwork en tu terminal, tu app de chat y la app web. **Conecta una vez y publica desde cualquiera.**',
     },
     tabs: [
       { id: 'terminal', name: { en: 'Terminal', es: 'Terminal' }, body: { en: 'Add Antwork to Claude Code, Codex or any CLI agent you already use.', es: 'Añade Antwork a Claude Code, Codex o cualquier agente de terminal que ya uses.' } },
@@ -214,8 +214,8 @@ export const LANDING_V5 = {
     label: { en: 'Post from your AI', es: 'Publica desde tu IA' },
     title: { en: 'Post from the AI you already use', es: 'Publica desde la IA que ya usas' },
     sub: {
-      en: 'Pick your assistant to see how it connects and what to ask it. It reads how each account posts and what performed, so every draft sounds like you.',
-      es: 'Elige tu asistente para ver cómo se conecta y qué pedirle. Lee cómo publica cada cuenta y qué funcionó, así que cada borrador suena a ti.',
+      en: 'Pick your assistant to see how it connects and what to ask it. It reads how each account posts and what performed, so **every draft sounds like you**.',
+      es: 'Elige tu asistente para ver cómo se conecta y qué pedirle. Lee cómo publica cada cuenta y qué funcionó, así que **cada borrador suena a ti**.',
     },
     clients: {
       'claude-desktop': { en: 'Add the connector in claude.ai', es: 'Añade el conector en claude.ai' },
@@ -247,46 +247,44 @@ export const LANDING_V5 = {
     label: { en: "Who it's for", es: 'Para quién es' },
     title: { en: 'Built for people who post for themselves', es: 'Para quien publica por sí mismo' },
     sub: {
-      en: 'One person, one brand or page, and the AI assistant they already use. No dashboard to learn.',
-      es: 'Una persona, una marca o una página, y el asistente de IA que ya usa. Sin un panel que aprender.',
+      en: 'One person, one brand or page, and the AI assistant they already use. **No dashboard to learn.**',
+      es: 'Una persona, una marca o una página, y el asistente de IA que ya usa. **Sin un panel que aprender.**',
     },
-    // antwork.pen "WHO IT'S FOR — alt D: in their own words": each audience as
-    // one exchange with its AI. The replies only claim what the product does.
+    // antwork.pen "WHO IT'S FOR — alt J: bento": four kinds of customer, each with one thing
+    // to ask.
     cards: [
       {
-        title: { en: 'Local and service businesses', es: 'Negocios locales y de servicios' },
-        body: { en: 'Clinics, salons, gyms and restaurants, in their own language.', es: 'Clínicas, peluquerías, gimnasios y restaurantes, en su idioma.' },
-        networks: ['instagram', 'facebook'],
-        ask: { en: "Post this week's specials in Spanish, Friday at 19:00", es: 'Publica las ofertas de esta semana, el viernes a las 19:00' },
-        reply: { en: 'Done: 2 posts for Friday 19:00, in Spanish, on Instagram and Facebook.', es: 'Hecho: 2 posts para el viernes a las 19:00, en Instagram y Facebook.' },
-      },
-      {
-        title: { en: 'Product brands', es: 'Marcas de producto' },
-        body: { en: 'Fashion, beauty, food and handmade goods, around every drop.', es: 'Moda, belleza, comida y artesanía, en cada lanzamiento.' },
-        networks: ['instagram', 'pinterest', 'tiktok'],
-        ask: { en: "Announce Thursday's drop: a Reel, a pin and a TikTok", es: 'Anuncia el lanzamiento del jueves: un Reel, un pin y un TikTok' },
-        reply: { en: "3 drafts in your voice. The TikTok needs the video: attach it and I'll schedule it.", es: '3 borradores con tu voz. El TikTok necesita el vídeo: adjúntalo y lo programo.' },
-      },
-      {
+        art: 'content-pages',
         title: { en: 'Content pages', es: 'Páginas de contenido' },
-        body: { en: 'Niche and faceless pages that post every day.', es: 'Páginas temáticas y sin cara que publican cada día.' },
-        networks: ['instagram', 'youtube', 'pinterest'],
+        body: { en: '**Faceless and niche pages**: clips, quotes, stories and explainers, every day.', es: '**Páginas sin cara y temáticas**: clips, frases, historias y explicaciones, cada día.' },
+        networks: ['instagram', 'youtube', 'tiktok'],
         ask: { en: "Queue tomorrow's 3 clips, captions like my last posts", es: 'Programa los 3 clips de mañana, con textos como los últimos' },
-        reply: { en: '3 clips queued for tomorrow at 09:00, 13:00 and 19:00.', es: '3 clips en cola para mañana a las 09:00, 13:00 y 19:00.' },
       },
       {
-        title: { en: 'Several brands', es: 'Varias marcas' },
-        body: { en: 'A few brands or venues, one assistant switching between them.', es: 'Varias marcas o locales, un solo asistente que cambia entre ellos.' },
-        networks: ['instagram', 'facebook', 'linkedin'],
-        ask: { en: 'Switch to the Ruzafa venue and plan its weekend', es: 'Cambia al local de Ruzafa y planifica su fin de semana' },
-        reply: { en: 'Switched to Nighthawk Ruzafa. 4 drafts for Saturday and Sunday.', es: 'Cambiado a Nighthawk Ruzafa. 4 borradores para el sábado y el domingo.' },
+        art: 'creators',
+        title: { en: 'Creators and personal brands', es: 'Creadores y marcas personales' },
+        body: { en: '**Creators, coaches and founders** posting as themselves.', es: '**Creadores, coaches y fundadores** que publican en primera persona.' },
+        networks: ['instagram', 'linkedin', 'x'],
+        ask: { en: "Turn this week's video into a LinkedIn post and a tweet", es: 'Convierte el vídeo de esta semana en un post de LinkedIn y un tweet' },
       },
-    ] as { title: L; body: L; networks: string[]; ask: L; reply: L }[],
-    you: { en: 'You', es: 'Tú' },
-    yourAi: { en: 'Your AI · Antwork', es: 'Tu IA · Antwork' },
+      {
+        art: 'apps',
+        title: { en: 'Apps, SaaS and services', es: 'Apps, SaaS y servicios' },
+        body: { en: '**Software, studios and consultancies** sharing launches and know-how.', es: '**Software, estudios y consultoras** que comparten lanzamientos y conocimiento.' },
+        networks: ['linkedin', 'instagram', 'x'],
+        ask: { en: "Announce Tuesday's release on LinkedIn and Instagram", es: 'Anuncia la versión del martes en LinkedIn e Instagram' },
+      },
+      {
+        art: 'shops',
+        title: { en: 'Shops and local businesses', es: 'Tiendas y negocios locales' },
+        body: { en: '**Product brands, salons, restaurants and studios**, in their own language.', es: '**Marcas de producto, peluquerías, restaurantes y estudios**, en su idioma.' },
+        networks: ['instagram', 'facebook', 'pinterest'],
+        ask: { en: "Post this week's specials in Spanish, Friday at 19:00", es: 'Publica las ofertas de esta semana, el viernes a las 19:00' },
+      },
+    ] as { art: 'content-pages' | 'creators' | 'apps' | 'shops'; title: L; body: L; networks: string[]; ask: L }[],
     languages: {
-      en: "Posts go out in English, Spanish, Turkish, Arabic, Indonesian and more, in each owner's own words.",
-      es: 'Los posts salen en inglés, español, turco, árabe, indonesio y más, con las palabras de cada dueño.',
+      en: "Posts go out in **English, Spanish, Turkish, Arabic, Indonesian and more**, in each owner's own words.",
+      es: 'Los posts salen en **inglés, español, turco, árabe, indonesio y más**, con las palabras de cada dueño.',
     },
     docs: { en: 'Read the docs', es: 'Leer la documentación' },
   },
@@ -295,8 +293,8 @@ export const LANDING_V5 = {
     label: { en: 'Networks', es: 'Redes' },
     title: { en: 'One connector, every network', es: 'Un conector, todas las redes' },
     sub: {
-      en: 'Connect your accounts once. From then on, the agent you already use drafts, schedules and publishes to any of them.',
-      es: 'Conecta tus cuentas una vez. Desde entonces, el agente que ya usas redacta, programa y publica en cualquiera de ellas.',
+      en: '**Connect your accounts once.** From then on, the agent you already use drafts, schedules and publishes to any of them.',
+      es: '**Conecta tus cuentas una vez.** Desde entonces, el agente que ya usas redacta, programa y publica en cualquiera de ellas.',
     },
     agentsRing: { en: 'Your agent', es: 'Tu agente' },
     networksRing: { en: '{count} networks', es: '{count} redes' },
