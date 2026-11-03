@@ -310,6 +310,12 @@ export const EVENTS = {
   // because nothing said whether a post came through the API
   // (`api-v1/request-analytics.ts`).
   API_REQUEST: 'api_request',
+  // Outbound webhooks (`src/lib/webhooks/`), server-side. A delivery that
+  // ended undelivered after its retries, and an endpoint switched off after
+  // DISABLE_AFTER_CONSECUTIVE_FAILURES of them. A receiver's server failing is
+  // a product outcome, never an `$exception`.
+  WEBHOOK_DELIVERY_FAILED: 'webhook_delivery_failed',
+  WEBHOOK_ENDPOINT_DISABLED: 'webhook_endpoint_disabled',
 
   // A connection died on its own, which is different from a user ending it.
   //

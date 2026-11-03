@@ -2,6 +2,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot } from 'firebase-admin/fir
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { commitPost } from '@/lib/posts/commit-post';
 import type { QuotaSurface } from '@/lib/quota-helpers';
+import { emitPostEvent } from '@/lib/webhooks/emit';
 
 /**
  * Re-queue a failed post one minute out, or at `at` when the caller has a slot.
@@ -58,6 +59,7 @@ export async function requeueFailedPost(
 
   const cloudTaskName = await CloudTasksService.schedulePost(postDoc.id, scheduledFor, platform, false);
   await postDoc.ref.update({ cloudTaskName, updatedAt: Timestamp.now() });
+  await emitPostEvent('post.scheduled', postDoc.id, workspaceId);
 
   return { scheduledFor, platform };
 }

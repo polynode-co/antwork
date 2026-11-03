@@ -141,6 +141,40 @@ export class CloudTasksService {
   }
 
   /**
+   * Queue one webhook delivery (`src/lib/webhooks/deliver.ts`) on its own
+   * queue, so a slow receiver never holds a slot the publisher needs. The
+   * whole event travels in the task: it is what was true when it happened,
+   * and every retry sends the same bytes under the same `webhook-id`.
+   */
+  static async enqueueWebhookDelivery(task: { endpointId: string; event: { id: string } }): Promise<string> {
+    if (!this.projectId) throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
+    if (!this.location) throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
+    const queue = process.env.CLOUD_TASKS_WEBHOOKS_QUEUE;
+    if (!queue) throw new Error('CLOUD_TASKS_WEBHOOKS_QUEUE environment variable is required');
+
+    const parent = client.queuePath(this.projectId, this.location, queue);
+    const url = `${this.getServiceUrl()}/api/internal/webhooks/deliver`;
+    const [response] = await client.createTask({
+      parent,
+      task: {
+        httpRequest: {
+          httpMethod: 'POST' as const,
+          url,
+          headers: { 'Content-Type': 'application/json' },
+          body: Buffer.from(JSON.stringify(task)).toString('base64'),
+          oidcToken: {
+            serviceAccountEmail: this.getServiceAccountEmail(),
+            audience: this.getTokenAudience(url),
+          },
+        },
+        // One POST with a 10s timeout, plus the Firestore writes around it.
+        dispatchDeadline: { seconds: 60 },
+      },
+    });
+    return response.name!;
+  }
+
+  /**
    * Cancel a scheduled task. Returns true if cancelled, false if already
    * executed / never existed.
    */

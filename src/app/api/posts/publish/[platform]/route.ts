@@ -39,6 +39,7 @@ import { isRecoverableOnOurSide } from '@/lib/posts/our-side-failure';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
+import { emitAccountEvent, emitPostEvent } from '@/lib/webhooks/emit';
 import { PLATFORM_HOLD_FIELDS, platformHold, platformHoldAdvice, platformHoldKindFor } from '@/lib/socials/platform-hold';
 import { rememberPostDefaults } from '@/lib/platforms/post-defaults';
 
@@ -215,6 +216,14 @@ async function capturePublishFailure(
     trigger: post.publishTrigger ?? 'scheduled',
     ...extra,
   });
+
+  // A webhook only for a post that is now dead: an attempt Cloud Tasks will
+  // retry is not news, and `already_failed` is a duplicate dispatch of one the
+  // receiver already heard about. `emitPostEvent` re-reads the post and sends
+  // nothing unless it really is `failed`.
+  if (extra?.retryable !== true && reason !== 'already_failed') {
+    await emitPostEvent('post.failed', postId, post.workspaceId);
+  }
 }
 
 /**
@@ -891,6 +900,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
             tokenHealthStatus: 'needs_reconnection',
             lastHealthCheckAt: Timestamp.now(),
           });
+          if (account.tokenHealthStatus !== 'needs_reconnection') {
+            await emitAccountEvent('account.needs_reconnect', account.id, account.workspaceId);
+          }
         } catch (flagError) {
           // error-reporting: log-only — the flag is a courtesy; the health
           // check sets it at 03:00 anyway, and the publish failure is already
@@ -1046,6 +1058,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         },
       }
     );
+
+    await emitPostEvent('post.published', postId, workspaceId);
 
     return NextResponse.json({
       message: `Successfully published to ${platform}`,

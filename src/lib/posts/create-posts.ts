@@ -29,6 +29,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import type { QuotaSurface } from '@/lib/quota-helpers';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
+import { emitPostEvent } from '@/lib/webhooks/emit';
 
 const adminDb = getAdminDb();
 
@@ -968,6 +969,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         retryable: false,
         created_via: createdVia,
       });
+      await emitPostEvent('post.failed', postId, workspaceId);
 
       const message = taskError instanceof Error ? taskError.message : 'Unknown error';
       if (!diagnostics.scheduleFailure) diagnostics.scheduleFailure = { postId, message };
@@ -997,6 +999,8 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       campaign_id: campaignId ?? null,
       scheduled_for: scheduledDate.toISOString(),
     });
+    // A publish-now is news when it lands (`post.published` / `post.failed`).
+    if (!publishNow) await emitPostEvent('post.scheduled', postId, workspaceId);
 
     results.set(target.index, {
       ref: target.ref,

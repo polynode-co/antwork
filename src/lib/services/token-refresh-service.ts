@@ -17,6 +17,7 @@ import { isXTokenExpired } from '@/lib/platforms/x/token';
 import { isYouTubeTokenExpired } from '@/lib/platforms/youtube/token';
 import { isInstagramTokenExpired } from '@/lib/platforms/instagram/token';
 import { isThreadsTokenExpired } from '@/lib/platforms/threads/token';
+import { emitAccountEvent } from '@/lib/webhooks/emit';
 
 const adminDb = getAdminDb();
 
@@ -201,6 +202,7 @@ async function markUnrefreshable(account: SocialAccount): Promise<void> {
       tokenHealthStatus: 'needs_reconnection',
       lastHealthCheckAt: Timestamp.now(),
     });
+    await emitAccountEvent('account.needs_reconnect', account.id, account.workspaceId);
   } catch (error) {
     // error-reporting: log-only — failing to record the state must not turn one
     // unrefreshable account into a failed run for everyone after it.
@@ -365,6 +367,10 @@ async function attemptRefresh(
     }
     
     await accountRef.update(updateData);
+    // Once per transition: the cron retries a dead account every night.
+    if (updateData.tokenHealthStatus !== 'healthy' && updateData.tokenHealthStatus !== account.tokenHealthStatus) {
+      await emitAccountEvent('account.needs_reconnect', account.id, account.workspaceId);
+    }
     
     return {
       success: false,

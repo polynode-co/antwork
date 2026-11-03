@@ -150,6 +150,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Outbound webhooks (src/lib/webhooks/). An endpoint holds a sealed
+    // signing secret and a URL the server will POST to; both are managed
+    // through the app's and the API's routes only, never from a client.
+    match /webhook_endpoints/{endpointId} {
+      allow read, write: if false;
+    }
+    match /webhook_deliveries/{deliveryId} {
+      allow read, write: if false;
+    }
+
     // API keys
     match /api_keys/{keyId} {
       // Server-only, both ways, and the catch-all below would already deny it.

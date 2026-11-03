@@ -5,6 +5,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import type { QuotaSurface } from '@/lib/quota-helpers';
 import { commitPost } from './commit-post';
+import { emitPostEvent } from '@/lib/webhooks/emit';
 
 export interface SchedulePostInput {
   postId: string;
@@ -97,6 +98,7 @@ export async function schedulePostById(input: SchedulePostInput): Promise<Schedu
     campaign_id: (previous.campaignId as string | undefined) ?? null,
     scheduled_for: at.toISOString(),
   });
+  if (toStatus !== 'published') await emitPostEvent('post.scheduled', postId, workspaceId);
 
   return { cloudTaskName };
 }
