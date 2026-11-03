@@ -2,7 +2,7 @@ import { Timestamp } from 'firebase-admin/firestore'
 import { adminDb } from '@/lib/firebase-admin'
 import { reportServerError } from '@/lib/server-error-reporting'
 import type { SocialAccount } from '@/types/database'
-import { DAILY_POST_CAPS, QUEUED_POST_CAPS, capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits'
+import { DAILY_POST_CAPS, LOWERED_DAILY_CAPS, QUEUED_POST_CAPS, capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits'
 import { parsePostingSettings, slotInstants, type PostingSettings, type PostingSlot } from '@/lib/posts/posting-settings'
 
 type Platform = SocialAccount['platform']
@@ -12,6 +12,20 @@ export { DAILY_POST_CAPS, QUEUED_POST_CAPS, capTierFromUser, type CapTier } from
 
 export function dailyCapFor(platform: Platform, tier: CapTier): number {
   return DAILY_POST_CAPS[tier][platform]
+}
+
+/**
+ * The cap a post publishes under: today's, unless the post was created before
+ * that cap was lowered (`LOWERED_DAILY_CAPS`), when the higher one it was
+ * scheduled under still holds. `createdAtMs` null means unknown: today's cap.
+ */
+export function dailyCapForPost(platform: Platform, tier: CapTier, createdAtMs: number | null): number {
+  const current = dailyCapFor(platform, tier)
+  if (createdAtMs === null) return current
+  const lowered = LOWERED_DAILY_CAPS.find(
+    (c) => c.platform === platform && c.tier === tier && createdAtMs < c.loweredAt,
+  )
+  return lowered ? Math.max(current, lowered.previous) : current
 }
 
 const WINDOW_MS = 24 * 60 * 60 * 1000

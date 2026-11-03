@@ -3,7 +3,7 @@ import { isComped } from '@/lib/billing/entitlements';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { capTierFromUser, countRecentPublishes, dailyCapFor } from '@/lib/posts/daily-cap';
+import { capTierFromUser, countRecentPublishes, dailyCapFor, dailyCapForPost } from '@/lib/posts/daily-cap';
 import { tagPostText } from '@/lib/social-utm';
 import { foldHashtags, HASHTAG_FIELD_PLATFORMS } from '@/lib/posts/fold-hashtags';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
@@ -652,7 +652,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         ? await adminDb.collection('users').doc(post.ownerId).get()
         : null;
       const tier = capTierFromUser(ownerSnap?.data());
-      const dailyCap = dailyCapFor(platform, tier);
+      // A post queued before its cap was lowered keeps the cap it was
+      // scheduled under (`LOWERED_DAILY_CAPS`).
+      const rawCreatedAt = post.createdAt as unknown;
+      const createdAt = rawCreatedAt instanceof Date
+        ? rawCreatedAt.getTime()
+        : (rawCreatedAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? null;
+      const dailyCap = dailyCapForPost(platform, tier, createdAt);
       if (recent >= dailyCap) {
         const paidCap = dailyCapFor(platform, 'paid');
         const platformError: PlatformError = {
