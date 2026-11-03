@@ -9407,6 +9407,11 @@
         "name": "Attaching media",
         "lede": "Links that need a login, pages that are not files, and which platforms need media first.",
         "meta": "add_media"
+      },
+      "apiWebhooks": {
+        "name": "Webhooks",
+        "lede": "Signed events pushed to your server when posts and accounts change.",
+        "meta": "POST /v1/webhooks"
       }
     },
     "groups": {
@@ -9801,7 +9806,7 @@
         "workspace_required": "`400` — you own several workspaces and sent no `workspaceId`.",
         "workspace_not_found": "`400` — `workspaceId` is not a workspace you own (`404` when it is a list filter).",
         "no_targets_accepted": "`400` — no account was accepted and none gave a more specific reason.",
-        "invalid_status": "`400` — `status` is not one this endpoint takes: a list filter takes the four post statuses, an edit only `draft`.",
+        "invalid_status": "`400` — `status` is not one this endpoint takes: a list filter takes the post statuses, a post edit only `draft`, a webhook `active` or `disabled`.",
         "invalid_limit": "`400` — `limit` is not a whole number in range.",
         "invalid_cursor": "`400` — `cursor` did not come from this API.",
         "post_not_found": "`404` — no such post on your account.",
@@ -9826,6 +9831,11 @@
         "media_not_in_library": "`400` — a `posts[].media` URL is not a file in this workspace's media library.",
         "media_not_found": "`404` — no such file in a media library you own. `400` when a post's `media` names a library id this workspace does not have.",
         "media_in_use": "`409` — the file is still attached to a post; `usedInPosts` lists them.",
+        "webhook_not_found": "`404` — no such webhook in a workspace whose settings you can change.",
+        "invalid_webhook_url": "`400` — `url` is not an https URL on the default port that resolves to a public address.",
+        "invalid_events": "`400` — `events` is not a non-empty array of `post.scheduled`, `post.published`, `post.failed`, `account.needs_reconnect`, `account.disconnected`.",
+        "invalid_description": "`400` — `description` is not a string of at most 200 characters.",
+        "webhook_limit": "`409` — the workspace already has 5 webhooks. Delete one first.",
         "remote_http_error": "`400` — the link's host answered with an HTTP error instead of the file.",
         "not_a_file": "`400` — the link is a web page, not a file.",
         "unsupported_type": "`400` — the file is not a supported image, video or PDF.",
@@ -10127,7 +10137,84 @@
         "failuresBody": "A link that does not become a file is a `400` with the reason in `code`, the same codes the MCP `add_media` tool gives: `remote_http_error` (the host answered something other than the file), `not_a_file` (a web page, such as a chat share link), `unsupported_type`, `too_large`, `empty_file`, `blocked_url` (not a public address), `fetch_timeout`, `fetch_failed`, `private_link` (a Google Drive, Docs or Slides file not shared as 'Anyone with the link') and `folder_link`. A Google Drive, Docs, Slides or Dropbox share link works as it is: Antwork fetches the file behind it, a Doc or Slides deck as a PDF. Each key can fetch 20 links every 10 minutes; past that the answer is `429` `url_ingest_rate_limited` with `Retry-After`.",
         "uploadTitle": "Uploading a file you hold",
         "uploadBody": "`POST /api/v1/media` with `{\"upload\": {\"filename\": \"demo.mp4\", \"mimeType\": \"video/mp4\", \"size\": 48213044}}` answers `201` with a one-time `uploadUrl`. Send the file's bytes to it in one `PUT` within 10 minutes; a long upload may finish after that. That request stores the file, adds it to the library and appends it to `attachToPostIds`, and its JSON answer carries the `mediaId` and `url`. Images up to {image} MB, video and PDF up to {video}. The address works once, and the bytes go straight to the upload endpoint the MCP `add_media` tool uses. An unsupported `mimeType` is refused with `unsupported_type`, a `size` over the limit with `too_large`."
+      },
+      "webhooks": {
+        "subtitle": "Get an event POSTed to your server when a post is scheduled, published or fails, or when an account needs reconnecting, instead of polling for it.",
+        "description": "Antwork webhooks: register an https URL, receive signed post and account events, verify the Standard Webhooks signature, and how retries work.",
+        "registerTitle": "Register an endpoint",
+        "registerBody": "Needs a key with the `write` scope. `workspaceId` is required when you belong to several workspaces; a webhook belongs to one. The `secret` signs every delivery and is shown once. At most 5 webhooks per workspace. The same webhooks are on the Developer page in the app.",
+        "routes": {
+          "list": "`GET /v1/webhooks?workspaceId=` lists them, with `consecutiveFailures`, `lastStatus` and `lastDeliveryAt`.",
+          "update": "`PATCH /v1/webhooks/{id}` changes `url`, `events`, `description`, or `status` (`active` | `disabled`).",
+          "delete": "`DELETE /v1/webhooks/{id}` removes it. Zapier and n8n subscribe and unsubscribe with this pair.",
+          "test": "`POST /v1/webhooks/{id}/test` sends a signed `ping` event.",
+          "deliveries": "`GET /v1/webhooks/{id}/deliveries` returns the last 50 attempts, kept 30 days.",
+          "rotate": "`POST /v1/webhooks/{id}/rotate-secret` returns a new secret; the old one stops signing at once."
+        },
+        "eventsTitle": "Events",
+        "events": {
+          "post_scheduled": "a post was scheduled for later (a publish-now sends only its outcome).",
+          "post_published": "a post went out; `publishedUrl` links to it.",
+          "post_failed": "a post will not publish without you; `error.message` and `error.advice` say why. Sent once, after Antwork's own retries, not per attempt.",
+          "account_needs_reconnect": "a social account's connection broke; posts on it fail until it is reconnected.",
+          "account_disconnected": "someone disconnected a social account in Antwork."
+        },
+        "payloadBody": "`data.post` is the post exactly as `GET /v1/posts/{id}` returns it, and `data.account` the account as `GET /v1/accounts/{id}` does, read the moment the event happened.",
+        "verifyTitle": "Verify the signature",
+        "verifyBody": "Deliveries follow the Standard Webhooks spec, so any of its libraries verifies them. The signature is HMAC-SHA256, keyed with the base64-decoded secret after `whsec_`, over `webhook-id.webhook-timestamp.body`, sent as `v1,<base64>` in `webhook-signature`. Use the raw request body, before any JSON parsing.",
+        "verifyCallout": "Refuse a `webhook-timestamp` more than five minutes old, so a captured delivery cannot be replayed.",
+        "retriesTitle": "Retries and switching off",
+        "retries": {
+          "success": "Answer any `2xx` within 10 seconds. Do the work after answering.",
+          "retry": "A timeout, `408`, `429` or `5xx` is retried with backoff from 30 seconds to an hour, 8 attempts in all, about an hour.",
+          "refuse": "Any other answer, a redirect included, ends the event at once: redirects are never followed.",
+          "disable": "After 20 events in a row end undelivered, the webhook is switched off. Fix the receiver and set `status` back to `active`.",
+          "dedupe": "A retry carries the same `webhook-id`; use it to ignore a repeat. Events can arrive out of order."
+        }
       }
+    }
+  },
+  "webhooks": {
+    "eyebrow": "Webhooks · this workspace",
+    "title": "Webhooks",
+    "subtitle": "Antwork POSTs a signed event to your URL when a post in this workspace is scheduled, published or fails, or when an account needs reconnecting. For Zapier, n8n or your own server.",
+    "createFailed": "Could not add the webhook.",
+    "actionFailed": "That did not work. Try again.",
+    "testQueued": "Test event sent. Its result appears below in a few seconds.",
+    "reveal": {
+      "eyebrow": "Copy it now",
+      "title": "Signing secret",
+      "body": "Use it to verify the webhook-signature header on deliveries to {url}. It is shown this once; rotate it to get a new one.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "dismiss": "I have copied it"
+    },
+    "create": {
+      "title": "Add a webhook",
+      "body": "An https URL that answers 2xx. Failed deliveries are retried for about an hour; after 20 undelivered events in a row the webhook is switched off.",
+      "url": "URL",
+      "events": "Events",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "Zapier: notify Slack",
+      "button": "Add webhook"
+    },
+    "list": {
+      "title": "Webhooks",
+      "emptyTitle": "No webhooks yet",
+      "emptyBody": "Add one above to get events from this workspace pushed to your server.",
+      "lastDelivery": "Last delivery {status} · {date}",
+      "noDeliveries": "No deliveries yet",
+      "disabled": "Switched off",
+      "disabledFailures": "Switched off after repeated failures. Fix the receiver, then switch it back on.",
+      "test": "Send test event",
+      "enable": "Switch on",
+      "disable": "Switch off",
+      "rotate": "Rotate secret",
+      "delete": "Delete",
+      "confirmDelete": "Confirm delete",
+      "deliveries": "Recent deliveries",
+      "refresh": "Refresh",
+      "willRetry": "(retrying)"
     }
   },
   "apiKeys": {

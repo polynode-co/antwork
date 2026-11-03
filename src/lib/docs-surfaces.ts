@@ -80,6 +80,7 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/api/list-media', key: 'apiMedia', icon: DOCS_ICON.apiMedia, method: 'GET' },
       { href: '/docs/api/upload-media', key: 'apiMediaUpload', icon: DOCS_ICON.apiMediaUpload, method: 'POST' },
       { href: '/docs/api/delete-media', key: 'apiMediaDelete', icon: DOCS_ICON.apiMediaDelete, method: 'DEL' },
+      { href: '/docs/api/webhooks', key: 'apiWebhooks', icon: DOCS_ICON.apiWebhooks },
       { href: '/docs/api/idempotency', key: 'apiIdempotency', icon: DOCS_ICON.apiIdempotency },
       { href: '/docs/api/errors', key: 'apiErrors', icon: DOCS_ICON.apiErrors },
     ],

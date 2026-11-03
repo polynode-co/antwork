@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { BookOpen, Check, Copy, KeyRound, Loader, Plus, Trash2 } from 'lucide-react'
@@ -23,6 +24,7 @@ import { RaisedButton } from '@/components/ui/raised-button'
 import { Link } from '@/i18n/routing'
 import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
+import { WebhooksPanel } from '@/components/webhooks/webhooks-panel'
 
 /**
  * API keys.
@@ -64,6 +66,7 @@ interface ApiKeyRow {
 export default function ApiKeysPage() {
   const { user, loading: authLoading } = useAuth()
   const t = useTranslations('apiKeys')
+  const { workspaceId } = useParams<{ workspaceId: string }>()
 
   const [keys, setKeys] = useState<ApiKeyRow[] | null>(null)
   const [creating, setCreating] = useState(false)
@@ -277,6 +280,8 @@ export default function ApiKeysPage() {
               </ul>
             </Panel>
           )}
+
+          {workspaceId && <WebhooksPanel workspaceId={workspaceId} />}
         </div>
       </div>
     </PageShell>

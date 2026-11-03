@@ -9407,6 +9407,11 @@
         "name": "Adjuntar archivos",
         "lede": "Enlaces que piden iniciar sesión, páginas que no son archivos y qué plataformas necesitan imagen o vídeo.",
         "meta": "add_media"
+      },
+      "apiWebhooks": {
+        "name": "Webhooks",
+        "lede": "Eventos firmados enviados a tu servidor cuando cambian publicaciones y cuentas.",
+        "meta": "POST /v1/webhooks"
       }
     },
     "groups": {
@@ -9801,7 +9806,7 @@
         "workspace_required": "`400` — tienes varios espacios de trabajo y no enviaste `workspaceId`.",
         "workspace_not_found": "`400` — `workspaceId` no es un espacio de trabajo tuyo (`404` cuando es un filtro de lista).",
         "no_targets_accepted": "`400` — no se aceptó ninguna cuenta y ninguna dio un motivo más concreto.",
-        "invalid_status": "`400` — `status` no es uno que acepte este endpoint: un filtro de lista acepta los cuatro estados, una edición solo `draft`.",
+        "invalid_status": "`400` — `status` no es uno que acepte este endpoint: un filtro de lista acepta los estados de publicación, una edición de publicación solo `draft`, un webhook `active` o `disabled`.",
         "invalid_limit": "`400` — `limit` no es un número entero dentro del rango.",
         "invalid_cursor": "`400` — `cursor` no lo emitió esta API.",
         "post_not_found": "`404` — no existe esa publicación en tu cuenta.",
@@ -9826,6 +9831,11 @@
         "media_not_in_library": "`400` — una URL de `posts[].media` no es un archivo de la biblioteca de medios de este espacio de trabajo.",
         "media_not_found": "`404` — no existe ese archivo en una biblioteca de medios tuya. `400` cuando `media` en una publicación nombra un id de biblioteca que este espacio de trabajo no tiene.",
         "media_in_use": "`409` — el archivo sigue adjunto a una publicación; `usedInPosts` las enumera.",
+        "webhook_not_found": "`404` — no hay ningún webhook así en un espacio cuyos ajustes puedas cambiar.",
+        "invalid_webhook_url": "`400` — `url` no es una URL https en el puerto por defecto que apunte a una dirección pública.",
+        "invalid_events": "`400` — `events` no es una lista no vacía de `post.scheduled`, `post.published`, `post.failed`, `account.needs_reconnect`, `account.disconnected`.",
+        "invalid_description": "`400` — `description` no es un texto de 200 caracteres como máximo.",
+        "webhook_limit": "`409` — el espacio ya tiene 5 webhooks. Borra uno antes.",
         "remote_http_error": "`400` — el servidor del enlace respondió con un error HTTP en vez del archivo.",
         "not_a_file": "`400` — el enlace es una página web, no un archivo.",
         "unsupported_type": "`400` — el archivo no es una imagen, un vídeo o un PDF admitido.",
@@ -10127,7 +10137,84 @@
         "failuresBody": "Un enlace que no se convierte en archivo es un `400` con el motivo en `code`, los mismos códigos que da la herramienta MCP `add_media`: `remote_http_error` (el servidor respondió algo distinto del archivo), `not_a_file` (una página web, como un enlace para compartir un chat), `unsupported_type`, `too_large`, `empty_file`, `blocked_url` (no es una dirección pública), `fetch_timeout`, `fetch_failed`, `private_link` (un archivo de Google Drive, Docs o Presentaciones no compartido como 'Cualquier persona con el enlace') y `folder_link`. Un enlace para compartir de Google Drive, Docs, Presentaciones o Dropbox funciona tal cual: Antwork descarga el archivo que hay detrás, y un documento o una presentación como PDF. Cada clave puede descargar 20 enlaces cada 10 minutos; a partir de ahí la respuesta es `429` `url_ingest_rate_limited` con `Retry-After`.",
         "uploadTitle": "Subir un archivo que tienes",
         "uploadBody": "`POST /api/v1/media` con `{\"upload\": {\"filename\": \"demo.mp4\", \"mimeType\": \"video/mp4\", \"size\": 48213044}}` responde `201` con un `uploadUrl` de un solo uso. Envía los bytes del archivo en un único `PUT` antes de 10 minutos; una subida larga puede terminar después. Esa petición guarda el archivo, lo añade a la biblioteca y lo añade a `attachToPostIds`, y su respuesta JSON trae el `mediaId` y la `url`. Imágenes de hasta {image} MB, vídeo y PDF de hasta {video}. La dirección funciona una vez, y los bytes van directos al endpoint de subida que usa la herramienta MCP `add_media`. Un `mimeType` no admitido se rechaza con `unsupported_type`, y un `size` por encima del límite con `too_large`."
+      },
+      "webhooks": {
+        "subtitle": "Recibe en tu servidor un evento cuando una publicación se programa, se publica o falla, o cuando una cuenta necesita reconectarse, en vez de consultarlo.",
+        "description": "Webhooks de Antwork: registra una URL https, recibe eventos firmados de publicaciones y cuentas, verifica la firma Standard Webhooks y cómo funcionan los reintentos.",
+        "registerTitle": "Registrar un endpoint",
+        "registerBody": "Requiere una clave con el ámbito `write`. `workspaceId` es obligatorio si perteneces a varios espacios; un webhook pertenece a uno. El `secret` firma cada envío y solo se muestra una vez. Como máximo 5 webhooks por espacio. Los mismos webhooks están en la página Desarrollador de la app.",
+        "routes": {
+          "list": "`GET /v1/webhooks?workspaceId=` los lista, con `consecutiveFailures`, `lastStatus` y `lastDeliveryAt`.",
+          "update": "`PATCH /v1/webhooks/{id}` cambia `url`, `events`, `description` o `status` (`active` | `disabled`).",
+          "delete": "`DELETE /v1/webhooks/{id}` lo elimina. Zapier y n8n se suscriben y se dan de baja con este par.",
+          "test": "`POST /v1/webhooks/{id}/test` envía un evento `ping` firmado.",
+          "deliveries": "`GET /v1/webhooks/{id}/deliveries` devuelve los últimos 50 intentos, guardados 30 días.",
+          "rotate": "`POST /v1/webhooks/{id}/rotate-secret` devuelve un secreto nuevo; el anterior deja de firmar al momento."
+        },
+        "eventsTitle": "Eventos",
+        "events": {
+          "post_scheduled": "una publicación se programó para más tarde (una publicación inmediata solo envía su resultado).",
+          "post_published": "una publicación salió; `publishedUrl` enlaza a ella.",
+          "post_failed": "una publicación no saldrá sin ti; `error.message` y `error.advice` dicen por qué. Se envía una vez, tras los reintentos de Antwork, no por intento.",
+          "account_needs_reconnect": "la conexión de una cuenta social se rompió; sus publicaciones fallan hasta que se reconecte.",
+          "account_disconnected": "alguien desconectó una cuenta social en Antwork."
+        },
+        "payloadBody": "`data.post` es la publicación tal como la devuelve `GET /v1/posts/{id}`, y `data.account` la cuenta como `GET /v1/accounts/{id}`, leídas en el momento del evento.",
+        "verifyTitle": "Verificar la firma",
+        "verifyBody": "Los envíos siguen la especificación Standard Webhooks, así que cualquiera de sus librerías los verifica. La firma es HMAC-SHA256, con la clave en base64 que sigue a `whsec_`, sobre `webhook-id.webhook-timestamp.cuerpo`, enviada como `v1,<base64>` en `webhook-signature`. Usa el cuerpo crudo de la petición, antes de parsear el JSON.",
+        "verifyCallout": "Rechaza un `webhook-timestamp` de hace más de cinco minutos, para que un envío capturado no pueda repetirse.",
+        "retriesTitle": "Reintentos y desactivación",
+        "retries": {
+          "success": "Responde cualquier `2xx` en 10 segundos. Haz el trabajo después de responder.",
+          "retry": "Un tiempo agotado, `408`, `429` o `5xx` se reintenta con espera creciente de 30 segundos a una hora, 8 intentos en total, alrededor de una hora.",
+          "refuse": "Cualquier otra respuesta, una redirección incluida, termina el evento al momento: las redirecciones no se siguen.",
+          "disable": "Tras 20 eventos seguidos sin entregar, el webhook se desactiva. Arregla el receptor y vuelve a poner `status` en `active`.",
+          "dedupe": "Un reintento lleva el mismo `webhook-id`; úsalo para ignorar repeticiones. Los eventos pueden llegar desordenados."
+        }
       }
+    }
+  },
+  "webhooks": {
+    "eyebrow": "Webhooks · este espacio",
+    "title": "Webhooks",
+    "subtitle": "Antwork envía un evento firmado a tu URL cuando una publicación de este espacio se programa, se publica o falla, o cuando una cuenta necesita reconectarse. Para Zapier, n8n o tu propio servidor.",
+    "createFailed": "No se pudo añadir el webhook.",
+    "actionFailed": "No ha funcionado. Inténtalo de nuevo.",
+    "testQueued": "Evento de prueba enviado. Su resultado aparece abajo en unos segundos.",
+    "reveal": {
+      "eyebrow": "Cópialo ahora",
+      "title": "Secreto de firma",
+      "body": "Úsalo para verificar la cabecera webhook-signature de los envíos a {url}. Solo se muestra esta vez; rótalo para obtener uno nuevo.",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "dismiss": "Ya lo he copiado"
+    },
+    "create": {
+      "title": "Añadir un webhook",
+      "body": "Una URL https que responda 2xx. Los envíos fallidos se reintentan durante una hora aproximadamente; tras 20 eventos seguidos sin entregar, el webhook se desactiva.",
+      "url": "URL",
+      "events": "Eventos",
+      "description": "Descripción (opcional)",
+      "descriptionPlaceholder": "Zapier: avisar en Slack",
+      "button": "Añadir webhook"
+    },
+    "list": {
+      "title": "Webhooks",
+      "emptyTitle": "Aún no hay webhooks",
+      "emptyBody": "Añade uno arriba para recibir en tu servidor los eventos de este espacio.",
+      "lastDelivery": "Último envío {status} · {date}",
+      "noDeliveries": "Aún no hay envíos",
+      "disabled": "Desactivado",
+      "disabledFailures": "Desactivado tras fallos repetidos. Arregla el receptor y vuelve a activarlo.",
+      "test": "Enviar evento de prueba",
+      "enable": "Activar",
+      "disable": "Desactivar",
+      "rotate": "Rotar secreto",
+      "delete": "Borrar",
+      "confirmDelete": "Confirmar borrado",
+      "deliveries": "Envíos recientes",
+      "refresh": "Actualizar",
+      "willRetry": "(reintentando)"
     }
   },
   "apiKeys": {

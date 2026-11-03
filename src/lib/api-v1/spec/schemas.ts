@@ -1018,4 +1018,76 @@ export const schemas: { [name: string]: JsonSchema } = {
       expiresAt: { type: 'string', format: 'date-time' },
     },
   },
+  Webhook: {
+    type: 'object',
+    required: ['object', 'id', 'workspaceId', 'url', 'events', 'status'],
+    properties: {
+      object: { const: 'webhook' },
+      id: { type: 'string' },
+      workspaceId: { type: 'string' },
+      url: { type: 'string', format: 'uri' },
+      events: {
+        type: 'array',
+        items: { enum: ['post.scheduled', 'post.published', 'post.failed', 'account.needs_reconnect', 'account.disconnected'] },
+      },
+      description: { type: ['string', 'null'] },
+      status: { enum: ['active', 'disabled'] },
+      disabledReason: { type: ['string', 'null'], description: '`consecutive_failures` when Antwork switched it off, `user` when you did.' },
+      consecutiveFailures: { type: 'integer', description: 'Events in a row that ended undelivered. At 20 the endpoint is disabled.' },
+      lastDeliveryAt: { type: ['string', 'null'], format: 'date-time' },
+      lastStatus: { type: ['integer', 'null'], description: 'The HTTP status of the last attempt, null when it never answered.' },
+      createdAt: { type: ['string', 'null'], format: 'date-time' },
+    },
+  },
+  WebhookWithSecret: {
+    allOf: [
+      { $ref: 'Webhook' },
+      {
+        type: 'object',
+        required: ['secret'],
+        properties: { secret: { type: 'string', description: '`whsec_…`, shown this once. Verifies the `webhook-signature` header.' } },
+      },
+    ],
+  },
+  WebhookList: {
+    type: 'object',
+    required: ['object', 'webhooks'],
+    properties: { object: { const: 'list' }, webhooks: { type: 'array', items: { $ref: 'Webhook' } } },
+  },
+  WebhookDeleted: {
+    type: 'object',
+    required: ['object', 'id', 'deleted'],
+    properties: { object: { const: 'webhook_deleted' }, id: { type: 'string' }, deleted: { const: true } },
+  },
+  WebhookTest: {
+    type: 'object',
+    required: ['object', 'eventId', 'queued'],
+    properties: { object: { const: 'webhook_test' }, eventId: { type: 'string' }, queued: { const: true } },
+  },
+  WebhookDeliveryList: {
+    type: 'object',
+    required: ['object', 'deliveries'],
+    properties: {
+      object: { const: 'list' },
+      deliveries: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            object: { const: 'webhook_delivery' },
+            id: { type: 'string' },
+            eventId: { type: 'string' },
+            type: { type: 'string' },
+            attempt: { type: 'integer' },
+            ok: { type: 'boolean' },
+            final: { type: 'boolean', description: 'The attempt that ended this event: delivered, refused, or out of retries.' },
+            status: { type: ['integer', 'null'] },
+            latencyMs: { type: ['integer', 'null'] },
+            error: { type: ['string', 'null'] },
+            createdAt: { type: ['string', 'null'], format: 'date-time' },
+          },
+        },
+      },
+    },
+  },
 }
