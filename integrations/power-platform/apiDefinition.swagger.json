@@ -1,0 +1,1847 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Antwork",
+    "description": "Antwork is a social media scheduler for LinkedIn, X, Instagram, Facebook, TikTok, YouTube, Threads, Bluesky, Pinterest and more. Create draft posts, add media, and schedule or publish them from your flows and agents.",
+    "version": "1.0",
+    "contact": {
+      "name": "Antwork support",
+      "url": "https://antwork.io/docs/api",
+      "email": "iker.gonzalez@antwork.io"
+    }
+  },
+  "host": "antwork.io",
+  "basePath": "/api/v1",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [],
+  "produces": [],
+  "paths": {
+    "/workspaces": {
+      "get": {
+        "operationId": "ListWorkspaces",
+        "summary": "List workspaces",
+        "description": "Lists every workspace you have in Antwork. Each workspace holds one brand and its social accounts.",
+        "x-ms-visibility": "advanced",
+        "consumes": [],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Every usable workspace; not paged.",
+            "schema": {
+              "$ref": "#/definitions/WorkspaceList"
+            }
+          },
+          "400": {
+            "description": "Antwork refused the request. The body names the reason in error.code and explains it in error.message.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown or revoked.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "The API key does not have the scope this action needs, or the plan does not include it.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/accounts": {
+      "get": {
+        "operationId": "ListAccounts",
+        "summary": "List social accounts",
+        "description": "Lists the social media accounts connected to Antwork, with their platform and connection health.",
+        "x-ms-visibility": "advanced",
+        "consumes": [],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Workspace",
+            "description": "Only list the accounts in this workspace.",
+            "x-ms-dynamic-values": {
+              "operationId": "ListWorkspaces",
+              "value-collection": "workspaces",
+              "value-path": "id",
+              "value-title": "name"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Platform",
+            "description": "Only list the accounts on this platform, for example linkedin or instagram."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every connected account.",
+            "schema": {
+              "$ref": "#/definitions/AccountList"
+            }
+          },
+          "400": {
+            "description": "Antwork refused the request. The body names the reason in error.code and explains it in error.message.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown or revoked.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "The API key does not have the scope this action needs, or the plan does not include it.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/posts": {
+      "post": {
+        "operationId": "CreateDraftPost",
+        "summary": "Create a draft post",
+        "description": "Saves a draft post for one social account. A draft is never published until you schedule or publish it.",
+        "x-ms-visibility": "important",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "accounts",
+                "text",
+                "draft"
+              ],
+              "properties": {
+                "workspaceId": {
+                  "type": "string",
+                  "x-ms-summary": "Workspace",
+                  "description": "The workspace of the account. Required when you have more than one workspace.",
+                  "x-ms-dynamic-values": {
+                    "operationId": "ListWorkspaces",
+                    "value-collection": "workspaces",
+                    "value-path": "id",
+                    "value-title": "name"
+                  }
+                },
+                "accounts": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "x-ms-summary": "Account",
+                  "description": "The social account the post is for. Each draft belongs to one account, so write a separate draft for each account.",
+                  "items": {
+                    "type": "string",
+                    "x-ms-summary": "Account ID",
+                    "description": "The ID of the social account.",
+                    "x-ms-dynamic-values": {
+                      "operationId": "ListAccounts",
+                      "value-collection": "accounts",
+                      "value-path": "id",
+                      "value-title": "name"
+                    }
+                  }
+                },
+                "text": {
+                  "type": "string",
+                  "x-ms-summary": "Text",
+                  "description": "The text of the post. Each platform has its own character limit."
+                },
+                "media": {
+                  "type": "array",
+                  "x-ms-summary": "Media",
+                  "description": "Media IDs from the Upload media from URL action, in the order they should appear.",
+                  "items": {
+                    "type": "string",
+                    "x-ms-summary": "Media ID",
+                    "description": "The ID of a file in the media library."
+                  }
+                },
+                "scheduledFor": {
+                  "type": "string",
+                  "format": "date-time",
+                  "x-ms-summary": "Proposed time",
+                  "description": "A proposed publishing time, saved on the draft. The post is not scheduled until you use the Schedule a post action."
+                },
+                "draft": {
+                  "type": "boolean",
+                  "default": true,
+                  "x-ms-visibility": "internal",
+                  "x-ms-summary": "Draft",
+                  "description": "Always true, so the post is saved as a draft."
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "At least one target was accepted.",
+            "schema": {
+              "$ref": "#/definitions/PostBatch"
+            }
+          },
+          "400": {
+            "description": "Antwork refused the request. The body names the reason in error.code and explains it in error.message.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown or revoked.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "The API key does not have the scope this action needs, or the plan does not include it.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "ListPosts",
+        "summary": "List posts",
+        "description": "Lists posts, newest first, filtered by status, workspace or account.",
+        "x-ms-visibility": "advanced",
+        "consumes": [],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "draft",
+              "scheduled",
+              "published",
+              "failed",
+              "pending_approval"
+            ],
+            "x-ms-summary": "Status",
+            "description": "Only list posts in this status."
+          },
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Workspace",
+            "description": "Only list the posts of this workspace.",
+            "x-ms-dynamic-values": {
+              "operationId": "ListWorkspaces",
+              "value-collection": "workspaces",
+              "value-path": "id",
+              "value-title": "name"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Account",
+            "description": "Only list the posts of this account. Requires a status.",
+            "x-ms-dynamic-values": {
+              "operationId": "ListAccounts",
+              "value-collection": "accounts",
+              "value-path": "id",
+              "value-title": "name"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25,
+            "x-ms-summary": "Limit",
+            "description": "How many posts to return, from 1 to 100."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Cursor",
+            "description": "The next cursor value from the previous page.",
+            "x-ms-visibility": "advanced"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of posts.",
+            "schema": {
+              "$ref": "#/definitions/PostList"
+            }
+          },
+          "400": {
+            "description": "Antwork refused the request. The body names the reason in error.code and explains it in error.message.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown or revoked.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "The API key does not have the scope this action needs, or the plan does not include it.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/media": {
+      "post": {
+        "operationId": "UploadMediaFromUrl",
+        "summary": "Upload media from URL",
+        "description": "Adds an image, video or PDF to the media library from a public link, and optionally attaches it to posts.",
+        "x-ms-visibility": "important",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "url"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "x-ms-summary": "File URL",
+                  "description": "A public link to the file itself, not to a page that shows it."
+                },
+                "workspaceId": {
+                  "type": "string",
+                  "x-ms-summary": "Workspace",
+                  "description": "The workspace to store the file in. Required when you have more than one workspace.",
+                  "x-ms-dynamic-values": {
+                    "operationId": "ListWorkspaces",
+                    "value-collection": "workspaces",
+                    "value-path": "id",
+                    "value-title": "name"
+                  }
+                },
+                "attachToPostIds": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "x-ms-summary": "Attach to posts",
+                  "description": "Posts to add the file to, after any media they already have.",
+                  "items": {
+                    "type": "string",
+                    "x-ms-summary": "Post ID",
+                    "description": "The ID of a post that is not published yet."
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "url: stored, and attached where asked. upload: the address to PUT the file to.",
+            "schema": {
+              "$ref": "#/definitions/MediaCreated"
+            }
+          },
+          "400": {
+            "description": "Antwork refused the request. The body names the reason in error.code and explains it in error.message.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown or revoked.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "The API key does not have the scope this action needs, or the plan does not include it.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/posts/{postId}/schedule": {
+      "post": {
+        "operationId": "SchedulePost",
+        "summary": "Schedule a post",
+        "description": "Schedules a draft post to publish at a set time, or moves a post that is already scheduled.",
+        "x-ms-visibility": "important",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Post ID",
+            "description": "The ID of the post, as returned when the draft was created.",
+            "x-ms-url-encoding": "single"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "scheduledFor"
+              ],
+              "properties": {
+                "scheduledFor": {
+                  "type": "string",
+                  "x-ms-summary": "Publish at",
+                  "description": "When to publish, as an ISO 8601 date and time in the future, at most 30 days ahead. Use next_slot for the next free posting time of the account."
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Scheduled.",
+            "schema": {
+              "$ref": "#/definitions/PostSent"
+            }
+          },
+          "400": {
+            "description": "Antwork refused the request. The body names the reason in error.code and explains it in error.message.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown or revoked.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "The API key does not have the scope this action needs, or the plan does not include it.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/posts/{postId}/publish": {
+      "post": {
+        "operationId": "PublishPost",
+        "summary": "Publish a post now",
+        "description": "Publishes a post to its social account right away. The post becomes public. A failed post is retried.",
+        "x-ms-visibility": "important",
+        "consumes": [],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Post ID",
+            "description": "The ID of the post, as returned when the draft was created.",
+            "x-ms-url-encoding": "single"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued.",
+            "schema": {
+              "$ref": "#/definitions/PostSent"
+            }
+          },
+          "400": {
+            "description": "Antwork refused the request. The body names the reason in error.code and explains it in error.message.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown or revoked.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "The API key does not have the scope this action needs, or the plan does not include it.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    },
+    "/posts/{postId}": {
+      "get": {
+        "operationId": "GetPost",
+        "summary": "Get a post",
+        "description": "Gets one post with its status, its published link and what it still needs before it can publish.",
+        "x-ms-visibility": "advanced",
+        "consumes": [],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Post ID",
+            "description": "The ID of the post, as returned when the draft was created.",
+            "x-ms-url-encoding": "single"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The post, with links into the web composer.",
+            "schema": {
+              "$ref": "#/definitions/PostDetail"
+            }
+          },
+          "400": {
+            "description": "Antwork refused the request. The body names the reason in error.code and explains it in error.message.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown or revoked.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          },
+          "403": {
+            "description": "The API key does not have the scope this action needs, or the plan does not include it.",
+            "schema": {
+              "$ref": "#/definitions/Error"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "WorkspaceList": {
+      "type": "object",
+      "properties": {
+        "workspaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Workspace"
+          },
+          "x-ms-summary": "Workspaces"
+        }
+      },
+      "required": [
+        "workspaces"
+      ]
+    },
+    "Workspace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "ID"
+        },
+        "name": {
+          "type": "string",
+          "x-ms-summary": "Name"
+        },
+        "website": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Website"
+        },
+        "logoUrl": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Logo URL"
+        },
+        "timezone": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Timezone"
+        },
+        "preferredTimes": {
+          "type": "array",
+          "description": "Preferred posting times, HH:MM in timezone.",
+          "items": {
+            "type": "string"
+          },
+          "x-ms-summary": "Preferred times"
+        },
+        "tagOutboundLinks": {
+          "type": "boolean",
+          "description": "UTM tags on links to the workspace's own website when a post publishes.",
+          "x-ms-summary": "Tag outbound links"
+        },
+        "brandVersion": {
+          "type": "integer",
+          "description": "Bumped when the identity or settings change.",
+          "x-ms-summary": "Brand version"
+        },
+        "createdAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Created at"
+        },
+        "updatedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Updated at"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "brandVersion"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "authentication_error",
+                "permission_error",
+                "invalid_request_error",
+                "rate_limit_error",
+                "api_error"
+              ],
+              "x-ms-summary": "Type"
+            },
+            "code": {
+              "type": "string",
+              "description": "Stable identifier to branch on. See /docs/api/errors.",
+              "x-ms-summary": "Code"
+            },
+            "message": {
+              "type": "string",
+              "description": "For a human reading a log; may change.",
+              "x-ms-summary": "Message"
+            },
+            "param": {
+              "type": "string",
+              "description": "The offending field, when one can be named.",
+              "x-ms-summary": "Parameter"
+            },
+            "settingsUrl": {
+              "type": "string",
+              "description": "tiktok_choices_needed: the post in the composer with its settings open.",
+              "x-ms-summary": "Settings URL"
+            }
+          },
+          "required": [
+            "type",
+            "code",
+            "message"
+          ],
+          "x-ms-summary": "Error"
+        }
+      },
+      "required": [
+        "error"
+      ]
+    },
+    "AccountList": {
+      "type": "object",
+      "properties": {
+        "accounts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Account"
+          },
+          "x-ms-summary": "Accounts"
+        }
+      },
+      "required": [
+        "accounts"
+      ]
+    },
+    "Account": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "ID"
+        },
+        "workspaceId": {
+          "type": "string",
+          "x-ms-summary": "Workspace ID"
+        },
+        "platform": {
+          "type": "string",
+          "x-ms-summary": "Platform"
+        },
+        "name": {
+          "type": "string",
+          "x-ms-summary": "Name"
+        },
+        "handle": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Handle"
+        },
+        "accountType": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Account type"
+        },
+        "active": {
+          "type": "boolean",
+          "x-ms-summary": "Active"
+        },
+        "tokenHealth": {
+          "type": "string",
+          "x-ms-summary": "Token health"
+        },
+        "connectedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Connected at"
+        },
+        "platformHold": {
+          "type": "object",
+          "description": "Present while the platform holds a working connection: instagram_checkpoint (the owner clears a notice in Instagram) or instagram_action_blocked (posts held until until). Reconnecting does not lift it; advice says what does.",
+          "properties": {
+            "kind": {
+              "enum": [
+                "instagram_checkpoint",
+                "instagram_action_blocked"
+              ],
+              "x-ms-summary": "Kind"
+            },
+            "since": {
+              "type": "string",
+              "format": "date-time",
+              "x-ms-summary": "Since"
+            },
+            "until": {
+              "type": "string",
+              "format": "date-time",
+              "x-ms-summary": "Until"
+            },
+            "advice": {
+              "type": "string",
+              "x-ms-summary": "Advice"
+            }
+          },
+          "required": [
+            "kind",
+            "since",
+            "advice"
+          ],
+          "x-ms-summary": "Platform hold"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "platform",
+        "name",
+        "active",
+        "tokenHealth"
+      ]
+    },
+    "PostBatch": {
+      "type": "object",
+      "properties": {
+        "campaignId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Campaign ID"
+        },
+        "posts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PostResult"
+          },
+          "x-ms-summary": "Posts"
+        }
+      },
+      "required": [
+        "campaignId",
+        "posts"
+      ]
+    },
+    "PostResult": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "Null when the target was rejected before anything was written.",
+          "x-ms-summary": "ID"
+        },
+        "accountId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Account ID"
+        },
+        "platform": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Platform"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "rejected",
+            "failed"
+          ],
+          "x-ms-summary": "Status"
+        },
+        "reason": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "A rejection reason from /docs/api/errors.",
+          "x-ms-summary": "Reason"
+        },
+        "message": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Message"
+        },
+        "readiness": {
+          "type": "object",
+          "properties": {
+            "characterCount": {
+              "type": "integer",
+              "x-ms-summary": "Character count"
+            },
+            "characterLimit": {
+              "x-nullable": true,
+              "type": "integer",
+              "x-ms-summary": "Character limit"
+            },
+            "overLimit": {
+              "type": "boolean",
+              "x-ms-summary": "Over limit"
+            },
+            "mediaRequired": {
+              "type": "boolean",
+              "x-ms-summary": "Media required"
+            },
+            "settingsRequired": {
+              "type": "boolean",
+              "description": "A setting only the account owner picks (TikTok audience) is unset.",
+              "x-ms-summary": "Settings required"
+            },
+            "publishBlocker": {
+              "x-nullable": true,
+              "type": "string",
+              "description": "The rejection reason a publish would get now, or null.",
+              "x-ms-summary": "Publish blocker"
+            }
+          },
+          "required": [
+            "characterCount",
+            "characterLimit",
+            "overLimit",
+            "mediaRequired",
+            "settingsRequired",
+            "publishBlocker"
+          ],
+          "description": "What the post still needs before it can publish. Null when nothing was written.",
+          "x-nullable": true,
+          "x-ms-summary": "Readiness"
+        },
+        "editUrl": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "The post in the Antwork composer.",
+          "x-ms-summary": "Edit URL"
+        },
+        "settingsUrl": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "The post in the composer with its settings open.",
+          "x-ms-summary": "Settings URL"
+        },
+        "retried": {
+          "type": "boolean",
+          "description": "Campaign publish only: a failed post was requeued (its retry).",
+          "x-ms-summary": "Retried"
+        },
+        "pendingApproval": {
+          "type": "boolean",
+          "description": "Accepted for approval, not for publishing: the workspace requires approval, so the post is pending_approval and goes out once a person approves it in the Antwork app.",
+          "x-ms-summary": "Pending approval"
+        },
+        "similarRecent": {
+          "type": "array",
+          "description": "Near-duplicates of this post on the same account from the last 30 days (shared distinct words, Jaccard >= 0.6), most similar first, at most 3. A hint, never a refusal.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "postId": {
+                "type": "string",
+                "x-ms-summary": "Post ID"
+              },
+              "status": {
+                "type": "string",
+                "x-ms-summary": "Status"
+              },
+              "at": {
+                "x-nullable": true,
+                "type": "string",
+                "x-ms-summary": "Time"
+              },
+              "similarity": {
+                "type": "number",
+                "x-ms-summary": "Similarity"
+              },
+              "excerpt": {
+                "type": "string",
+                "x-ms-summary": "Excerpt"
+              }
+            }
+          },
+          "x-ms-summary": "Similar recent posts"
+        }
+      },
+      "required": [
+        "id",
+        "accountId",
+        "platform",
+        "status",
+        "reason",
+        "message",
+        "readiness",
+        "editUrl",
+        "settingsUrl"
+      ]
+    },
+    "PostReadiness": {
+      "type": "object",
+      "properties": {
+        "characterCount": {
+          "type": "integer",
+          "x-ms-summary": "Character count"
+        },
+        "characterLimit": {
+          "x-nullable": true,
+          "type": "integer",
+          "x-ms-summary": "Character limit"
+        },
+        "overLimit": {
+          "type": "boolean",
+          "x-ms-summary": "Over limit"
+        },
+        "mediaRequired": {
+          "type": "boolean",
+          "x-ms-summary": "Media required"
+        },
+        "settingsRequired": {
+          "type": "boolean",
+          "description": "A setting only the account owner picks (TikTok audience) is unset.",
+          "x-ms-summary": "Settings required"
+        },
+        "publishBlocker": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "The rejection reason a publish would get now, or null.",
+          "x-ms-summary": "Publish blocker"
+        }
+      },
+      "required": [
+        "characterCount",
+        "characterLimit",
+        "overLimit",
+        "mediaRequired",
+        "settingsRequired",
+        "publishBlocker"
+      ]
+    },
+    "MediaCreated": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "ID"
+        },
+        "workspaceId": {
+          "type": "string",
+          "x-ms-summary": "Workspace ID"
+        },
+        "url": {
+          "type": "string",
+          "description": "What media on a post takes.",
+          "x-ms-summary": "URL"
+        },
+        "name": {
+          "type": "string",
+          "x-ms-summary": "Name"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "document"
+          ],
+          "x-ms-summary": "Type"
+        },
+        "size": {
+          "type": "integer",
+          "x-ms-summary": "Size"
+        },
+        "durationSec": {
+          "x-nullable": true,
+          "type": "number",
+          "x-ms-summary": "Duration in seconds"
+        },
+        "uploadedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Uploaded at"
+        },
+        "attached": {
+          "type": "array",
+          "description": "With attachToPostIds: the posts it was added to.",
+          "items": {
+            "type": "string"
+          },
+          "x-ms-summary": "Attached"
+        },
+        "notAttached": {
+          "type": "array",
+          "description": "With attachToPostIds: the posts it was not added to, and why (a published post).",
+          "items": {
+            "type": "object",
+            "properties": {
+              "postId": {
+                "type": "string",
+                "x-ms-summary": "Post ID"
+              },
+              "reason": {
+                "type": "string",
+                "x-ms-summary": "Reason"
+              },
+              "message": {
+                "type": "string",
+                "x-ms-summary": "Message"
+              }
+            }
+          },
+          "x-ms-summary": "Not attached"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "url",
+        "name",
+        "type"
+      ]
+    },
+    "Media": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "ID"
+        },
+        "workspaceId": {
+          "type": "string",
+          "x-ms-summary": "Workspace ID"
+        },
+        "url": {
+          "type": "string",
+          "description": "What media on a post takes.",
+          "x-ms-summary": "URL"
+        },
+        "name": {
+          "type": "string",
+          "x-ms-summary": "Name"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "document"
+          ],
+          "x-ms-summary": "Type"
+        },
+        "size": {
+          "type": "integer",
+          "x-ms-summary": "Size"
+        },
+        "durationSec": {
+          "x-nullable": true,
+          "type": "number",
+          "x-ms-summary": "Duration in seconds"
+        },
+        "uploadedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Uploaded at"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "url",
+        "name",
+        "type"
+      ]
+    },
+    "PostSent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "ID"
+        },
+        "workspaceId": {
+          "type": "string",
+          "x-ms-summary": "Workspace ID"
+        },
+        "accountId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Account ID"
+        },
+        "platform": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Platform"
+        },
+        "campaignId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Campaign ID"
+        },
+        "goal": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "The goal the post is tagged with (Educate, Promote, ...).",
+          "x-ms-summary": "Goal"
+        },
+        "status": {
+          "type": "string",
+          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app.",
+          "enum": [
+            "draft",
+            "scheduled",
+            "published",
+            "failed",
+            "pending_approval"
+          ],
+          "x-ms-summary": "Status"
+        },
+        "text": {
+          "type": "string",
+          "x-ms-summary": "Text"
+        },
+        "mediaUrls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-ms-summary": "Media URLs"
+        },
+        "scheduledFor": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Scheduled for"
+        },
+        "publishedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Published at"
+        },
+        "publishedUrl": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Published URL"
+        },
+        "platformPostId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Platform post ID"
+        },
+        "error": {
+          "x-nullable": true,
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string",
+              "x-ms-summary": "Message"
+            },
+            "advice": {
+              "x-nullable": true,
+              "type": "string",
+              "x-ms-summary": "Advice"
+            }
+          },
+          "x-ms-summary": "Error"
+        },
+        "approval": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "description": "changes_requested: the reviewer sent it back as a draft; change it as note asks and send it again.",
+              "enum": [
+                "pending",
+                "approved",
+                "changes_requested"
+              ],
+              "x-ms-summary": "State"
+            },
+            "note": {
+              "type": "string",
+              "description": "With changes_requested: what the reviewer asked to change.",
+              "x-ms-summary": "Note"
+            },
+            "decidedBy": {
+              "type": "string",
+              "description": "The client link's name for a decision made through it, admin for one in the Antwork app.",
+              "x-ms-summary": "Decided by"
+            },
+            "decidedAt": {
+              "x-nullable": true,
+              "type": "string",
+              "format": "date-time",
+              "x-ms-summary": "Decided at"
+            },
+            "requestedFor": {
+              "type": "string",
+              "description": "pending only: the time the held send asked for (ISO 8601), or now.",
+              "x-ms-summary": "Requested for"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "description": "Null unless the workspace requires approval and the post was sent for it.",
+          "x-nullable": true,
+          "x-ms-summary": "Approval"
+        },
+        "createdAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Created at"
+        },
+        "updatedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Updated at"
+        },
+        "readiness": {
+          "type": "object",
+          "properties": {
+            "characterCount": {
+              "type": "integer",
+              "x-ms-summary": "Character count"
+            },
+            "characterLimit": {
+              "x-nullable": true,
+              "type": "integer",
+              "x-ms-summary": "Character limit"
+            },
+            "overLimit": {
+              "type": "boolean",
+              "x-ms-summary": "Over limit"
+            },
+            "mediaRequired": {
+              "type": "boolean",
+              "x-ms-summary": "Media required"
+            },
+            "settingsRequired": {
+              "type": "boolean",
+              "description": "A setting only the account owner picks (TikTok audience) is unset.",
+              "x-ms-summary": "Settings required"
+            },
+            "publishBlocker": {
+              "x-nullable": true,
+              "type": "string",
+              "description": "The rejection reason a publish would get now, or null.",
+              "x-ms-summary": "Publish blocker"
+            }
+          },
+          "required": [
+            "characterCount",
+            "characterLimit",
+            "overLimit",
+            "mediaRequired",
+            "settingsRequired",
+            "publishBlocker"
+          ],
+          "description": "What it still needs before it can publish. Null once published.",
+          "x-nullable": true,
+          "x-ms-summary": "Readiness"
+        },
+        "editUrl": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "The post in the Antwork web composer.",
+          "x-ms-summary": "Edit URL"
+        },
+        "settingsUrl": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "The same, with its platform settings open.",
+          "x-ms-summary": "Settings URL"
+        },
+        "retried": {
+          "type": "boolean",
+          "description": "The post had failed and was requeued (a retry) rather than sent fresh.",
+          "x-ms-summary": "Retried"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "status",
+        "text",
+        "mediaUrls",
+        "readiness",
+        "editUrl",
+        "settingsUrl",
+        "retried"
+      ]
+    },
+    "PostDetail": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "ID"
+        },
+        "workspaceId": {
+          "type": "string",
+          "x-ms-summary": "Workspace ID"
+        },
+        "accountId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Account ID"
+        },
+        "platform": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Platform"
+        },
+        "campaignId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Campaign ID"
+        },
+        "goal": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "The goal the post is tagged with (Educate, Promote, ...).",
+          "x-ms-summary": "Goal"
+        },
+        "status": {
+          "type": "string",
+          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app.",
+          "enum": [
+            "draft",
+            "scheduled",
+            "published",
+            "failed",
+            "pending_approval"
+          ],
+          "x-ms-summary": "Status"
+        },
+        "text": {
+          "type": "string",
+          "x-ms-summary": "Text"
+        },
+        "mediaUrls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-ms-summary": "Media URLs"
+        },
+        "scheduledFor": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Scheduled for"
+        },
+        "publishedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Published at"
+        },
+        "publishedUrl": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Published URL"
+        },
+        "platformPostId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Platform post ID"
+        },
+        "error": {
+          "x-nullable": true,
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string",
+              "x-ms-summary": "Message"
+            },
+            "advice": {
+              "x-nullable": true,
+              "type": "string",
+              "x-ms-summary": "Advice"
+            }
+          },
+          "x-ms-summary": "Error"
+        },
+        "approval": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "description": "changes_requested: the reviewer sent it back as a draft; change it as note asks and send it again.",
+              "enum": [
+                "pending",
+                "approved",
+                "changes_requested"
+              ],
+              "x-ms-summary": "State"
+            },
+            "note": {
+              "type": "string",
+              "description": "With changes_requested: what the reviewer asked to change.",
+              "x-ms-summary": "Note"
+            },
+            "decidedBy": {
+              "type": "string",
+              "description": "The client link's name for a decision made through it, admin for one in the Antwork app.",
+              "x-ms-summary": "Decided by"
+            },
+            "decidedAt": {
+              "x-nullable": true,
+              "type": "string",
+              "format": "date-time",
+              "x-ms-summary": "Decided at"
+            },
+            "requestedFor": {
+              "type": "string",
+              "description": "pending only: the time the held send asked for (ISO 8601), or now.",
+              "x-ms-summary": "Requested for"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "description": "Null unless the workspace requires approval and the post was sent for it.",
+          "x-nullable": true,
+          "x-ms-summary": "Approval"
+        },
+        "createdAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Created at"
+        },
+        "updatedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Updated at"
+        },
+        "readiness": {
+          "type": "object",
+          "properties": {
+            "characterCount": {
+              "type": "integer",
+              "x-ms-summary": "Character count"
+            },
+            "characterLimit": {
+              "x-nullable": true,
+              "type": "integer",
+              "x-ms-summary": "Character limit"
+            },
+            "overLimit": {
+              "type": "boolean",
+              "x-ms-summary": "Over limit"
+            },
+            "mediaRequired": {
+              "type": "boolean",
+              "x-ms-summary": "Media required"
+            },
+            "settingsRequired": {
+              "type": "boolean",
+              "description": "A setting only the account owner picks (TikTok audience) is unset.",
+              "x-ms-summary": "Settings required"
+            },
+            "publishBlocker": {
+              "x-nullable": true,
+              "type": "string",
+              "description": "The rejection reason a publish would get now, or null.",
+              "x-ms-summary": "Publish blocker"
+            }
+          },
+          "required": [
+            "characterCount",
+            "characterLimit",
+            "overLimit",
+            "mediaRequired",
+            "settingsRequired",
+            "publishBlocker"
+          ],
+          "description": "What it still needs before it can publish. Null once published.",
+          "x-nullable": true,
+          "x-ms-summary": "Readiness"
+        },
+        "editUrl": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "The post in the Antwork web composer.",
+          "x-ms-summary": "Edit URL"
+        },
+        "settingsUrl": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "The same, with its platform settings open.",
+          "x-ms-summary": "Settings URL"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "status",
+        "text",
+        "mediaUrls",
+        "readiness",
+        "editUrl",
+        "settingsUrl"
+      ]
+    },
+    "Post": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-ms-summary": "ID"
+        },
+        "workspaceId": {
+          "type": "string",
+          "x-ms-summary": "Workspace ID"
+        },
+        "accountId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Account ID"
+        },
+        "platform": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Platform"
+        },
+        "campaignId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Campaign ID"
+        },
+        "goal": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "The goal the post is tagged with (Educate, Promote, ...).",
+          "x-ms-summary": "Goal"
+        },
+        "status": {
+          "type": "string",
+          "description": "pending_approval: the workspace requires approval and a person has not approved it yet. It is not queued; it goes out once approved in the Antwork app.",
+          "enum": [
+            "draft",
+            "scheduled",
+            "published",
+            "failed",
+            "pending_approval"
+          ],
+          "x-ms-summary": "Status"
+        },
+        "text": {
+          "type": "string",
+          "x-ms-summary": "Text"
+        },
+        "mediaUrls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-ms-summary": "Media URLs"
+        },
+        "scheduledFor": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Scheduled for"
+        },
+        "publishedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Published at"
+        },
+        "publishedUrl": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Published URL"
+        },
+        "platformPostId": {
+          "x-nullable": true,
+          "type": "string",
+          "x-ms-summary": "Platform post ID"
+        },
+        "error": {
+          "x-nullable": true,
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string",
+              "x-ms-summary": "Message"
+            },
+            "advice": {
+              "x-nullable": true,
+              "type": "string",
+              "x-ms-summary": "Advice"
+            }
+          },
+          "x-ms-summary": "Error"
+        },
+        "approval": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "description": "changes_requested: the reviewer sent it back as a draft; change it as note asks and send it again.",
+              "enum": [
+                "pending",
+                "approved",
+                "changes_requested"
+              ],
+              "x-ms-summary": "State"
+            },
+            "note": {
+              "type": "string",
+              "description": "With changes_requested: what the reviewer asked to change.",
+              "x-ms-summary": "Note"
+            },
+            "decidedBy": {
+              "type": "string",
+              "description": "The client link's name for a decision made through it, admin for one in the Antwork app.",
+              "x-ms-summary": "Decided by"
+            },
+            "decidedAt": {
+              "x-nullable": true,
+              "type": "string",
+              "format": "date-time",
+              "x-ms-summary": "Decided at"
+            },
+            "requestedFor": {
+              "type": "string",
+              "description": "pending only: the time the held send asked for (ISO 8601), or now.",
+              "x-ms-summary": "Requested for"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "description": "Null unless the workspace requires approval and the post was sent for it.",
+          "x-nullable": true,
+          "x-ms-summary": "Approval"
+        },
+        "createdAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Created at"
+        },
+        "updatedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Updated at"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "status",
+        "text",
+        "mediaUrls"
+      ]
+    },
+    "PostApproval": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "description": "changes_requested: the reviewer sent it back as a draft; change it as note asks and send it again.",
+          "enum": [
+            "pending",
+            "approved",
+            "changes_requested"
+          ],
+          "x-ms-summary": "State"
+        },
+        "note": {
+          "type": "string",
+          "description": "With changes_requested: what the reviewer asked to change.",
+          "x-ms-summary": "Note"
+        },
+        "decidedBy": {
+          "type": "string",
+          "description": "The client link's name for a decision made through it, admin for one in the Antwork app.",
+          "x-ms-summary": "Decided by"
+        },
+        "decidedAt": {
+          "x-nullable": true,
+          "type": "string",
+          "format": "date-time",
+          "x-ms-summary": "Decided at"
+        },
+        "requestedFor": {
+          "type": "string",
+          "description": "pending only: the time the held send asked for (ISO 8601), or now.",
+          "x-ms-summary": "Requested for"
+        }
+      },
+      "required": [
+        "state"
+      ]
+    },
+    "PostList": {
+      "type": "object",
+      "properties": {
+        "posts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Post"
+          },
+          "x-ms-summary": "Posts"
+        },
+        "nextCursor": {
+          "x-nullable": true,
+          "type": "string",
+          "description": "Pass as cursor for the next page; null on the last.",
+          "x-ms-summary": "Next cursor"
+        }
+      },
+      "required": [
+        "posts",
+        "nextCursor"
+      ]
+    }
+  },
+  "parameters": {},
+  "responses": {},
+  "securityDefinitions": {
+    "API_Key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "Authorization"
+    }
+  },
+  "security": [
+    {
+      "API_Key": []
+    }
+  ],
+  "tags": [],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://antwork.io"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://antwork.io/privacy"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Marketing;Social Media"
+    }
+  ]
+}

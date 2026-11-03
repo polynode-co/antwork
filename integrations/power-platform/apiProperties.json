@@ -1,0 +1,35 @@
+{
+  "properties": {
+    "connectionParameters": {
+      "api_key": {
+        "type": "securestring",
+        "uiDefinition": {
+          "displayName": "API key",
+          "description": "Your Antwork API key. Create one in Antwork under Settings, Developer.",
+          "tooltip": "An Antwork API key starts with ak_. Give it the read, write, media and publish scopes.",
+          "constraints": {
+            "tabIndex": 2,
+            "clearText": false,
+            "required": "true"
+          }
+        }
+      }
+    },
+    "iconBrandColor": "#FF6D1F",
+    "capabilities": [],
+    "publisher": "Polynode Technologies S.L.",
+    "stackOwner": "Polynode Technologies S.L.",
+    "policyTemplateInstances": [
+      {
+        "templateId": "setheader",
+        "title": "Send the API key as a Bearer token",
+        "parameters": {
+          "x-ms-apimTemplateParameter.name": "Authorization",
+          "x-ms-apimTemplateParameter.value": "Bearer @connectionParameters('api_key')",
+          "x-ms-apimTemplateParameter.existsAction": "override",
+          "x-ms-apimTemplate-policySection": "Request"
+        }
+      }
+    ]
+  }
+}
