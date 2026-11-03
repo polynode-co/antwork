@@ -444,7 +444,7 @@ export default function ComposePage() {
       // will not act on (a reuse, a post that cannot be edited), goes now.
       const focus = readComposeFocus(window.location.search)
       if (focus === 'publish') postNowFromLinkRef.current = true
-      const editable = post.status === 'draft' || post.status === 'scheduled' || post.status === 'failed'
+      const editable = post.status === 'draft' || post.status === 'scheduled' || post.status === 'failed' || post.status === 'pending_approval'
       if (!focus || isReuse || !editable) {
         const cleared = withoutComposeFocus(window.location.href)
         if (cleared) window.history.replaceState({}, '', cleared)
@@ -476,7 +476,7 @@ export default function ComposePage() {
           window.history.replaceState({}, '', newUrl.toString())
         }
       } else {
-        // Drafts and scheduled posts load as they are; a failed one loads
+        // Drafts, scheduled posts and posts held for approval load as they are; a failed one loads
         // editable with what the platform said, so it can be fixed and sent
         // again from the link the agent handed out.
         if (editable) {
