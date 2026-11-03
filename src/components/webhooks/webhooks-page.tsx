@@ -416,7 +416,7 @@ function EndpointCard({ row, selected, onSelect, onEnable, t }: { row: WebhookRo
       : t('list.disabled')
     : row.lastDeliveryAt
       ? t('list.lastDelivery', { status: row.lastStatus ?? '—', date: formatDate(row.lastDeliveryAt) })
-      : t('list.noDeliveries')
+      : t('list.noEvents')
   const healthy = on && (row.lastStatus === null || (row.lastStatus >= 200 && row.lastStatus < 300))
   return (
     <div
