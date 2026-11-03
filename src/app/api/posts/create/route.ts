@@ -137,6 +137,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // The drafts the composer is sending as fresh posts (it deletes them once
+    // this answers).
+    const replacesPostIds: string[] | undefined = Array.isArray(body.replacesPostIds)
+      ? body.replacesPostIds.filter((id: unknown): id is string => typeof id === 'string' && id.length > 0).slice(0, 50)
+      : undefined;
     const result = await createPosts({
       ownerId: authenticatedUserId,
       workspaceId,
@@ -154,9 +159,8 @@ export async function POST(request: NextRequest) {
       checkSimilar: true,
       // The drafts the composer is sending: they still exist until this
       // answers, and would otherwise read as near-duplicates of themselves.
-      similarExcludeIds: Array.isArray(body.replacesPostIds)
-        ? body.replacesPostIds.filter((id: unknown): id is string => typeof id === 'string' && id.length > 0).slice(0, 50)
-        : undefined,
+      similarExcludeIds: replacesPostIds,
+      replacesPostIds,
     });
 
     // Every target failed validation. Answer in the shape the single-account

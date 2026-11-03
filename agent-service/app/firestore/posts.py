@@ -227,6 +227,35 @@ def get_post_by_id(post_id: str) -> dict[str, Any] | None:
     }
 
 
+def get_posts_replacing(post_id: str, workspace_id: str) -> list[dict[str, Any]]:
+    """The posts a web-app send created in place of the draft `post_id`.
+
+    The composer sends a loaded draft as fresh posts and deletes the draft;
+    each new post stores the draft ids it replaced (`replacesPostIds`). Lets
+    get_post answer an AI still holding the old id with where it went.
+    """
+    docs = (
+        get_db()
+        .collection("posts")
+        .where(filter=FieldFilter("replacesPostIds", "array_contains", post_id))
+        .limit(10)
+        .stream()
+    )
+    out: list[dict[str, Any]] = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        if data.get("workspaceId") != workspace_id or data.get("deletedAt"):
+            continue
+        out.append({
+            "postId": doc.id,
+            "platform": data.get("platform", ""),
+            "accountId": data.get("accountId"),
+            "status": data.get("status", ""),
+            "scheduledFor": _timestamp_to_iso(data.get("scheduledFor")),
+        })
+    return out
+
+
 def workspace_has_posts(workspace_id: str) -> bool:
     """Whether the workspace has ever had a post, at the cost of ONE read.
 

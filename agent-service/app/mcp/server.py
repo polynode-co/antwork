@@ -34,6 +34,7 @@ from app.firestore.posts import (
     get_media_by_id,
     get_media_types_by_url,
     get_post_by_id,
+    get_posts_replacing,
     get_recent_failed_posts,
     get_workspace_posts,
     workspace_has_posts,
@@ -1603,6 +1604,27 @@ async def _post_not_found(
                     "workspaceId": home,
                     "workspaceName": name,
                 }
+    if post is None and wid:
+        # A draft the user sent from the web app: the composer sends it as a
+        # fresh post and deletes the draft, so the id the AI kept is gone
+        # (e.g. after attaching media in the composer). The new post names the draft it replaced.
+        try:
+            replacements = await asyncio.to_thread(get_posts_replacing, post_id, wid)
+        except Exception:
+            # error-reporting: log-only — a hint on a not-found answer; the
+            # plain not-found still stands.
+            logger.warning("[MCP] replaced-draft lookup failed for %s", post_id)
+            replacements = []
+        if replacements:
+            return {
+                "error": "post_replaced",
+                "message": (
+                    f"Draft {post_id} was sent from the Antwork web app, which saved it "
+                    "as the post(s) in `replacedBy` and removed the draft. Use those ids."
+                ),
+                "postId": post_id,
+                "replacedBy": replacements,
+            }
     return dict(_NOT_FOUND)
 
 
