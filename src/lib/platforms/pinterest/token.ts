@@ -2,6 +2,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import { reportServerError } from '@/lib/server-error-reporting';
 import type { SocialAccount } from '@/types/database';
+import { emitAccountEvent } from '@/lib/webhooks/emit';
 
 const adminDb = getAdminDb();
 
@@ -65,6 +66,9 @@ export async function refreshPinterestToken(account: SocialAccount): Promise<str
         await accountRef.update({
           tokenHealthStatus: 'needs_reconnection',
         });
+        if (account.tokenHealthStatus !== 'needs_reconnection') {
+          await emitAccountEvent('account.needs_reconnect', account.id, account.workspaceId);
+        }
         console.log(`Flagged Pinterest account ${account.id} for reconnection due to invalid token`);
       } catch (updateError) {
         // Reported. This write is what marks the account inactive so the user is

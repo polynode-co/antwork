@@ -1,6 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
+import { emitAccountEvent } from '@/lib/webhooks/emit';
 
 const adminDb = getAdminDb();
 
@@ -87,6 +88,9 @@ export async function refreshThreadsToken(account: SocialAccount): Promise<strin
         await accountRef.update({
           tokenHealthStatus: 'needs_reconnection',
         });
+        if (account.tokenHealthStatus !== 'needs_reconnection') {
+          await emitAccountEvent('account.needs_reconnect', account.id, account.workspaceId);
+        }
         
         throw new Error('Threads access token has expired and cannot be refreshed. Please reconnect your Threads account in Settings > Social Connections.');
       }

@@ -13,6 +13,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { enforcePlanAccountLimit } from '@/lib/billing/pro-subscription';
 import { workspaceAccess } from '@/lib/workspace-access';
 import { can } from '@/lib/workspace-roles';
+import { emitAccountEvent } from '@/lib/webhooks/emit';
 
 const adminDb = getAdminDb();
 
@@ -87,6 +88,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
     const wasPending = account?.billingState === 'pending_payment';
 
     await accountRef.update(wasPending ? abandonedAccountFields() : releasedAccountFields());
+    if (!alreadyReleased) await emitAccountEvent('account.disconnected', accountId, account?.workspaceId);
 
     // Host-memory caches key on this; a disconnected account must stop being
     // offered as a publish target.

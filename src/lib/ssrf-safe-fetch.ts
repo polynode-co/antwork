@@ -207,3 +207,129 @@ export async function ssrfSafeFetch(
     clearTimeout(timer);
   }
 }
+
+export interface SsrfPostOptions {
+  /** Request headers; `Content-Type` and `Content-Length` are set here. */
+  headers?: Record<string, string>;
+  /** Total timeout in ms, connect included. Default: 10000. */
+  timeoutMs?: number;
+  /** Response bytes kept; the rest is discarded, never an error. Default: 64 KB. */
+  maxBytes?: number;
+}
+
+export interface SsrfPostResult {
+  status: number;
+  /** The first `maxBytes` of the response body. */
+  body: Buffer;
+}
+
+type LookupCallback = (
+  err: NodeJS.ErrnoException | null,
+  address: string | { address: string; family: number }[],
+  family?: number,
+) => void;
+
+/**
+ * A `lookup` for `https.request` that refuses a private answer AT CONNECT
+ * TIME, which is what closes the rebinding gap described at the top of this
+ * file: the socket connects to the address this function validated, because
+ * it is the only resolution that happens. Exported for the tests.
+ */
+export function pinnedLookup(
+  hostname: string,
+  options: { all?: boolean } | number | undefined,
+  callback: LookupCallback,
+): void {
+  const all = typeof options === 'object' && options !== null && options.all === true;
+  lookup(hostname, { all: true }).then(
+    (results) => {
+      if (results.length === 0) return callback(new SsrfError(`Could not resolve host: ${hostname}`), '');
+      const bad = results.find((r) => isPrivateIp(r.address));
+      if (bad) return callback(new SsrfError(`Host ${hostname} resolves to a private address (${bad.address})`), '');
+      if (all) return callback(null, results);
+      callback(null, results[0].address, results[0].family);
+    },
+    // error-reporting: log-only — a DNS failure is handed to the socket,
+    // which fails the request; the caller records it.
+    (err: NodeJS.ErrnoException) => callback(err, ''),
+  );
+}
+
+/**
+ * POST a body to a user-supplied URL: the webhook sink.
+ *
+ * Stricter than `ssrfSafeFetch` because the URL is stored and called again and
+ * again, so it is the one an attacker has time to aim:
+ *   - https only, on the default port; no userinfo,
+ *   - the address is validated by the resolver the socket uses (`pinnedLookup`),
+ *     so a DNS answer cannot change between the check and the connect,
+ *   - redirects are never followed (a 3xx is just the answer),
+ *   - the response is read up to `maxBytes` and the rest dropped.
+ *
+ * Throws `SsrfError` for a refused URL; network errors and the timeout throw
+ * as they are, for the caller to record.
+ */
+export async function ssrfSafePost(rawUrl: string, body: string, opts: SsrfPostOptions = {}): Promise<SsrfPostResult> {
+  const timeoutMs = opts.timeoutMs ?? 10000;
+  const maxBytes = opts.maxBytes ?? 64 * 1024;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    // error-reporting: log-only — the SsrfError below is the signal
+    throw new SsrfError(`Invalid URL: ${rawUrl}`);
+  }
+  if (parsed.protocol !== 'https:') throw new SsrfError(`Disallowed protocol: ${parsed.protocol}`);
+  if (parsed.port && parsed.port !== '443') throw new SsrfError(`Port ${parsed.port} is not allowed`);
+  if (parsed.username || parsed.password) throw new SsrfError('Credentials in the URL are not allowed');
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
+  if (!host || BLOCKED_HOSTNAMES.has(host)) throw new SsrfError(`Blocked host: ${host || '(empty)'}`);
+  // An IP literal never reaches `lookup`, so it is checked here.
+  const literal = host.replace(/^\[|\]$/g, '');
+  if (net.isIP(literal) && isPrivateIp(literal)) throw new SsrfError(`Blocked private IP literal: ${literal}`);
+
+  const { request } = await import('node:https');
+  const payload = Buffer.from(body, 'utf8');
+
+  return new Promise<SsrfPostResult>((resolve, reject) => {
+    const req = request(
+      {
+        protocol: 'https:',
+        hostname: parsed.hostname,
+        port: 443,
+        path: `${parsed.pathname}${parsed.search}`,
+        method: 'POST',
+        headers: { ...opts.headers, 'Content-Type': 'application/json', 'Content-Length': payload.length },
+        lookup: pinnedLookup as never,
+        timeout: timeoutMs,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let kept = 0;
+        res.on('data', (chunk: Buffer) => {
+          if (kept >= maxBytes) return;
+          const slice = chunk.subarray(0, maxBytes - kept);
+          kept += slice.length;
+          chunks.push(slice);
+        });
+        res.on('end', () => {
+          clearTimeout(timer);
+          resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks) });
+        });
+        res.on('error', (err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+      },
+    );
+    // `timeout` above is per-socket idleness; this one bounds the whole exchange.
+    const timer = setTimeout(() => req.destroy(new Error(`Timed out after ${timeoutMs}ms`)), timeoutMs);
+    req.on('timeout', () => req.destroy(new Error(`Timed out after ${timeoutMs}ms`)));
+    req.on('error', (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    req.end(payload);
+  });
+}
