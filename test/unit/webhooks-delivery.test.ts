@@ -161,6 +161,14 @@ describe('deliverWebhook', () => {
     expect(capture).toHaveBeenCalledWith('u1', 'webhook_endpoint_disabled', expect.anything())
   })
 
+  it('records a failed ping as final: it is never retried', async () => {
+    store.webhook_endpoints = { ep1: endpoint() }
+    post.mockResolvedValue({ status: 500, body: Buffer.alloc(0) })
+    await expect(deliverWebhook(task('ping'), 1)).resolves.toEqual({ retry: false, outcome: 'failed' })
+    expect(added.webhook_deliveries[0]).toMatchObject({ ok: false, final: true, status: 500 })
+    expect(capture).not.toHaveBeenCalled()
+  })
+
   it('skips a disabled endpoint, but still sends it a ping', async () => {
     store.webhook_endpoints = { ep1: endpoint({ status: 'disabled' }) }
     post.mockResolvedValue({ status: 200, body: Buffer.alloc(0) })

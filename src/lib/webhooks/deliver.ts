@@ -87,7 +87,8 @@ export async function deliverWebhook(task: DeliveryTask, attempt: number): Promi
   }
   const latencyMs = Date.now() - started;
   const ok = error === null;
-  const final = ok || !retryable || attempt >= MAX_DELIVERY_ATTEMPTS;
+  // A ping is never retried (see below), so its first attempt is its last.
+  const final = ok || !retryable || attempt >= MAX_DELIVERY_ATTEMPTS || task.event.type === 'ping';
 
   log.info('webhook delivery', {
     event: 'webhook_delivery',
