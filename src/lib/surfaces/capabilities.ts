@@ -710,6 +710,40 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
   },
 
+  // Outbound webhooks (src/lib/webhooks/): one engine behind both surfaces.
+  {
+    id: 'manage_webhooks',
+    group: 'workspaces',
+    label: 'Register, change, test and remove webhook endpoints',
+    web: ok(
+      'GET /api/workspace/[workspaceId]/webhooks',
+      'POST /api/workspace/[workspaceId]/webhooks',
+      'PATCH /api/workspace/[workspaceId]/webhooks/[webhookId]',
+      'DELETE /api/workspace/[workspaceId]/webhooks/[webhookId]',
+      'POST /api/workspace/[workspaceId]/webhooks/[webhookId]/test',
+      'POST /api/workspace/[workspaceId]/webhooks/[webhookId]/rotate-secret',
+      'src/components/webhooks/webhooks-panel.tsx',
+    ),
+    mcp: absent('An AI chat has no server to receive callbacks, and every MCP tool description loads into every session.', 'Webhooks plan, 2026-11-03: REST API and web app only'),
+    api: ok(
+      'GET /api/v1/webhooks',
+      'POST /api/v1/webhooks',
+      'GET /api/v1/webhooks/[webhookId]',
+      'PATCH /api/v1/webhooks/[webhookId]',
+      'DELETE /api/v1/webhooks/[webhookId]',
+      'POST /api/v1/webhooks/[webhookId]/test',
+      'POST /api/v1/webhooks/[webhookId]/rotate-secret',
+    ),
+  },
+  {
+    id: 'webhook_delivery_log',
+    group: 'workspaces',
+    label: "Read a webhook endpoint's delivery attempts",
+    web: ok('GET /api/workspace/[workspaceId]/webhooks/[webhookId]/deliveries', 'src/components/webhooks/webhooks-panel.tsx'),
+    mcp: absent('An AI chat has no server to receive callbacks, and every MCP tool description loads into every session.', 'Webhooks plan, 2026-11-03: REST API and web app only'),
+    api: ok('GET /api/v1/webhooks/[webhookId]/deliveries'),
+  },
+
   // ── Per-platform ────────────────────────────────────────────────────────
   {
     id: 'publish_linkedin',

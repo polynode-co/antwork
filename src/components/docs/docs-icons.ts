@@ -1,4 +1,5 @@
 import {
+  Webhook,
   ImageUp,
   Rocket,
   PencilLine,
@@ -74,6 +75,7 @@ export const DOCS_ICON = {
   apiMedia: Image,
   apiMediaUpload: ImageUp,
   apiMediaDelete: ImageOff,
+  apiWebhooks: Webhook,
   apiIdempotency: Repeat,
   apiErrors: TriangleAlert,
   cli: Terminal,

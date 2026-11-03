@@ -82,6 +82,7 @@ Todo está bajo `https://antwork.io/api/v1` y usa la misma clave. La API complet
 - `POST /media` añade un archivo a la biblioteca de medios del espacio de trabajo, y puede adjuntarlo a publicaciones en la misma llamada. Dos orígenes: `{url}`, un enlace público que Antwork descarga (imágenes de hasta {{imageUploadMax}}, otros archivos de hasta {{urlFetchMax}}; {{urlIngestPerWindow}} enlaces por clave cada 10 minutos), o `{upload}`, que responde con una dirección de un solo uso a la que haces `PUT` de los bytes (imágenes de hasta {{imageUploadMax}}, vídeo y PDF de hasta {{videoUploadMax}}). En los dos casos el archivo recibe un id de medio.
 - El campo `media` de una publicación admite esos ids de medio, o URLs de la biblioteca de Antwork. Un enlace de cualquier otro sitio se rechaza con `media_not_hosted` antes de crear nada, en vez de fallar al publicar.
 - `GET /media` lista la biblioteca y `DELETE /media/{id}` borra un archivo, salvo que una publicación aún lo use.
+- `POST /webhooks` registra una URL https a la que Antwork envía un evento firmado cuando una publicación se programa, se publica o falla, o una cuenta necesita reconectarse, en vez de que tú consultes. `GET /webhooks`, `GET`, `PATCH` y `DELETE /webhooks/{id}` los gestionan, `POST /webhooks/{id}/test` envía un ping, `GET /webhooks/{id}/deliveries` muestra los últimos intentos y `POST /webhooks/{id}/rotate-secret` cambia el secreto de firma. Consulta [webhooks](/es/docs/api/webhooks).
 
 **Cuentas, espacios de trabajo y analítica**
 
