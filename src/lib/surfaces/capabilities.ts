@@ -722,7 +722,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'DELETE /api/workspace/[workspaceId]/webhooks/[webhookId]',
       'POST /api/workspace/[workspaceId]/webhooks/[webhookId]/test',
       'POST /api/workspace/[workspaceId]/webhooks/[webhookId]/rotate-secret',
-      'src/components/webhooks/webhooks-panel.tsx',
+      'src/components/webhooks/webhooks-page.tsx',
     ),
     mcp: absent('An AI chat has no server to receive callbacks, and every MCP tool description loads into every session.', 'Webhooks plan, 2026-11-03: REST API and web app only'),
     api: ok(
@@ -739,7 +739,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'webhook_delivery_log',
     group: 'workspaces',
     label: "Read a webhook endpoint's delivery attempts",
-    web: ok('GET /api/workspace/[workspaceId]/webhooks/[webhookId]/deliveries', 'src/components/webhooks/webhooks-panel.tsx'),
+    web: ok('GET /api/workspace/[workspaceId]/webhooks/[webhookId]/deliveries', 'src/components/webhooks/webhooks-page.tsx'),
     mcp: absent('An AI chat has no server to receive callbacks, and every MCP tool description loads into every session.', 'Webhooks plan, 2026-11-03: REST API and web app only'),
     api: ok('GET /api/v1/webhooks/[webhookId]/deliveries'),
   },

@@ -149,7 +149,8 @@
     "more": "More",
     "switchOrSettings": "Switch workspace or open its settings",
     "sharedWorkspace": "Shared",
-    "allClients": "All clients"
+    "allClients": "All clients",
+    "webhooks": "Webhooks"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -2578,7 +2579,7 @@
       "accountSub": "How you appear in Antwork and how we reach you.",
       "notificationsSub": "What Antwork tells you about, and where.",
       "privacySub": "What we hold about you, and how to get a copy.",
-      "developerSub": "API keys for the REST API."
+      "developerSub": "API keys and webhooks for your own code."
     },
     "subtitle": "Manage your account, preferences and privacy",
     "backToWorkspace": "Back to Workspace",
@@ -2904,7 +2905,8 @@
       "keysTitle": "API keys",
       "keysHint": "Create a key, give it a name, and use it as a Bearer token. Each key is shown once.",
       "manageKeys": "Manage API keys",
-      "docs": "Read the API docs"
+      "docs": "Read the API docs",
+      "manageWebhooks": "Manage webhooks"
     }
   },
   "billing": {
@@ -8122,7 +8124,8 @@
       "needReconnect": "{platform, select, none {{count, plural, one {# account needs} other {# accounts need}} reconnecting} other {{count, plural, one {# {platform} account needs} other {# {platform} accounts need}} reconnecting}}",
       "expiringSoon": "{platform, select, none {{count, plural, one {# account token expires} other {# account tokens expire}} soon} other {{count, plural, one {# {platform} token expires} other {# {platform} tokens expire}} soon}}",
       "reconnect": "Reconnect"
-    }
+    },
+    "developer": "Developer"
   },
   "aiNative": {
     "header": {
@@ -10166,7 +10169,7 @@
         "retriesTitle": "Retries and switching off",
         "retries": {
           "success": "Answer any `2xx` within 10 seconds. Do the work after answering.",
-          "retry": "A timeout, `408`, `429` or `5xx` is retried with backoff from 30 seconds to an hour, 8 attempts in all, about an hour.",
+          "retry": "A timeout, `408`, `429` or `5xx` is retried up to 8 attempts in all, waiting 30 seconds before the first retry and doubling each time: about an hour from first try to last.",
           "refuse": "Any other answer, a redirect included, ends the event at once: redirects are never followed.",
           "disable": "After 20 events in a row end undelivered, the webhook is switched off. Fix the receiver and set `status` back to `active`.",
           "dedupe": "A retry carries the same `webhook-id`; use it to ignore a repeat. Events can arrive out of order."
@@ -10196,12 +10199,13 @@
       "events": "Events",
       "description": "Description (optional)",
       "descriptionPlaceholder": "Zapier: notify Slack",
-      "button": "Add webhook"
+      "button": "Add webhook",
+      "cancel": "Cancel"
     },
     "list": {
       "title": "Webhooks",
       "emptyTitle": "No webhooks yet",
-      "emptyBody": "Add one above to get events from this workspace pushed to your server.",
+      "emptyBody": "Add one to get events from this workspace pushed to your server.",
       "lastDelivery": "Last delivery {status} · {date}",
       "noDeliveries": "No deliveries yet",
       "disabled": "Switched off",
@@ -10214,7 +10218,43 @@
       "confirmDelete": "Confirm delete",
       "deliveries": "Recent deliveries",
       "refresh": "Refresh",
-      "willRetry": "(retrying)"
+      "willRetry": "(retrying)",
+      "eventCount": "{count, plural, one {# event} other {# events}}"
+    },
+    "docs": "Webhook docs",
+    "add": "Add endpoint",
+    "addSlot": "Add endpoint · {left} left",
+    "countChip": "{count} of {max} endpoints",
+    "refusedTitle": "Webhooks are not available to you here",
+    "status": {
+      "active": "Active",
+      "disabled": "Off"
+    },
+    "switch": {
+      "on": "On",
+      "off": "Off"
+    },
+    "secret": {
+      "title": "Signing secret",
+      "hint": "Shown once when created. Verify each request's webhook-signature header with it; rotate to get a new one."
+    },
+    "events": {
+      "post_published": "A post went live",
+      "post_failed": "A post stopped retrying",
+      "post_scheduled": "A post was queued",
+      "account_needs_reconnect": "An account's sign-in expired",
+      "account_disconnected": "An account was removed"
+    },
+    "deliveries": {
+      "event": "Event",
+      "response": "Response",
+      "attempt": "Attempt",
+      "time": "Time",
+      "when": "When",
+      "retrying": "Retrying",
+      "notRetried": "Not retried",
+      "attemptOf": "{n} of {max}",
+      "retryNote": "A failed delivery is tried up to {max} times"
     }
   },
   "apiKeys": {
@@ -10251,7 +10291,25 @@
       "emptyBody": "Create one above to call the Antwork API from your own server.",
       "revokedAt": "Revoked {date}",
       "lastUsed": "Last used {date}",
-      "neverUsed": "Never used"
+      "neverUsed": "Never used",
+      "new": "New"
+    },
+    "table": {
+      "name": "Name",
+      "key": "Key",
+      "created": "Created",
+      "lastUsed": "Last used"
+    },
+    "rail": {
+      "quickStart": "Quick start",
+      "baseUrl": "Base URL",
+      "next": "Next",
+      "webhooksTitle": "Get told instead of polling",
+      "webhooksBody": "Webhooks push post and account events to your URL. They are set up per workspace.",
+      "docsTitle": "API reference",
+      "docsBody": "Every endpoint, its errors, and the OpenAPI file.",
+      "mcpTitle": "Using Claude or ChatGPT?",
+      "mcpBody": "Connect Antwork as an MCP connector instead. No key needed, sign-in happens in the browser."
     }
   },
   "firstRun": {

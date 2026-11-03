@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, LayoutGrid, Image as ImageIcon, LifeBuoy, Plug, Plus, Settings, TriangleAlert } from 'lucide-react'
+import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Plug, Plus, Settings, TriangleAlert, Webhook } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -419,11 +419,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
     { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },
     { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
-    // No "API keys" row: the page is reached from Settings → Developer.
     { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: ChartColumn },
     // Connections: your AI and your networks, both setup. One row instead of
     // two lists; the badge is the part of it that cannot wait.
     { key: "connections", labelKey: "connections", href: `/workspace/${wsId}/connections`, match: "/connections", icon: Plug },
+  ]
+
+  // Developer pages, in their own group under the daily pages: the REST API's
+  // keys (account-wide) and this workspace's webhooks. Setup someone does once,
+  // so they sit below everything a person posting uses every day.
+  const developerItems: NavItem[] = [
+    { key: "apiKeys", labelKey: "apiKeys", href: `/workspace/${wsId}/api-keys`, match: "/api-keys", icon: KeyRound },
+    { key: "webhooks", labelKey: "webhooks", href: `/workspace/${wsId}/webhooks`, match: "/webhooks", icon: Webhook },
   ]
 
   // Counts come from context the sidebar already has — no request is added for
@@ -465,6 +472,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               label={t(item.labelKey)}
               count={counts[item.key]}
               badge={item.key === "connections" ? needReconnect : undefined}
+              onClick={() => router.push(item.href)}
+            />
+          ))}
+        </div>
+        <div className="mt-5 flex flex-col gap-0.5">
+          <span className="px-2.5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+            {ts("developer")}
+          </span>
+          {developerItems.map((item) => (
+            <NavLink
+              key={item.key}
+              item={item}
+              isActive={pathname?.includes(item.match) || false}
+              label={t(item.labelKey)}
               onClick={() => router.push(item.href)}
             />
           ))}

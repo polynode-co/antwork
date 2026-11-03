@@ -149,7 +149,8 @@
     "more": "Más",
     "switchOrSettings": "Cambia de espacio o abre sus ajustes",
     "sharedWorkspace": "Compartido",
-    "allClients": "Todos los clientes"
+    "allClients": "Todos los clientes",
+    "webhooks": "Webhooks"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -2578,7 +2579,7 @@
       "accountSub": "Cómo apareces en Antwork y cómo contactamos contigo.",
       "notificationsSub": "De qué te avisa Antwork, y por dónde.",
       "privacySub": "Qué guardamos sobre ti y cómo obtener una copia.",
-      "developerSub": "Claves de API para la API REST."
+      "developerSub": "Claves de API y webhooks para tu propio código."
     },
     "subtitle": "Gestiona tu cuenta, preferencias y privacidad",
     "backToWorkspace": "Volver al Espacio de Trabajo",
@@ -2904,7 +2905,8 @@
       "keysTitle": "Claves de API",
       "keysHint": "Crea una clave, ponle un nombre y úsala como token Bearer. Cada clave se muestra una sola vez.",
       "manageKeys": "Gestionar claves de API",
-      "docs": "Leer la documentación de la API"
+      "docs": "Leer la documentación de la API",
+      "manageWebhooks": "Gestionar webhooks"
     }
   },
   "billing": {
@@ -8122,7 +8124,8 @@
       "needReconnect": "{platform, select, none {{count, plural, one {# cuenta necesita} other {# cuentas necesitan}} reconectarse} other {{count, plural, one {# cuenta de {platform} necesita} other {# cuentas de {platform} necesitan}} reconectarse}}",
       "expiringSoon": "{platform, select, none {{count, plural, one {# token de cuenta caduca} other {# tokens de cuenta caducan}} pronto} other {{count, plural, one {# token de {platform} caduca} other {# tokens de {platform} caducan}} pronto}}",
       "reconnect": "Reconectar"
-    }
+    },
+    "developer": "Desarrollador"
   },
   "aiNative": {
     "header": {
@@ -10166,7 +10169,7 @@
         "retriesTitle": "Reintentos y desactivación",
         "retries": {
           "success": "Responde cualquier `2xx` en 10 segundos. Haz el trabajo después de responder.",
-          "retry": "Un tiempo agotado, `408`, `429` o `5xx` se reintenta con espera creciente de 30 segundos a una hora, 8 intentos en total, alrededor de una hora.",
+          "retry": "Un tiempo agotado, `408`, `429` o `5xx` se reintenta hasta 8 intentos en total, esperando 30 segundos antes del primer reintento y el doble cada vez: alrededor de una hora del primero al último.",
           "refuse": "Cualquier otra respuesta, una redirección incluida, termina el evento al momento: las redirecciones no se siguen.",
           "disable": "Tras 20 eventos seguidos sin entregar, el webhook se desactiva. Arregla el receptor y vuelve a poner `status` en `active`.",
           "dedupe": "Un reintento lleva el mismo `webhook-id`; úsalo para ignorar repeticiones. Los eventos pueden llegar desordenados."
@@ -10196,12 +10199,13 @@
       "events": "Eventos",
       "description": "Descripción (opcional)",
       "descriptionPlaceholder": "Zapier: avisar en Slack",
-      "button": "Añadir webhook"
+      "button": "Añadir webhook",
+      "cancel": "Cancelar"
     },
     "list": {
       "title": "Webhooks",
       "emptyTitle": "Aún no hay webhooks",
-      "emptyBody": "Añade uno arriba para recibir en tu servidor los eventos de este espacio.",
+      "emptyBody": "Añade uno para recibir en tu servidor los eventos de este espacio.",
       "lastDelivery": "Último envío {status} · {date}",
       "noDeliveries": "Aún no hay envíos",
       "disabled": "Desactivado",
@@ -10214,7 +10218,43 @@
       "confirmDelete": "Confirmar borrado",
       "deliveries": "Envíos recientes",
       "refresh": "Actualizar",
-      "willRetry": "(reintentando)"
+      "willRetry": "(reintentando)",
+      "eventCount": "{count, plural, one {# evento} other {# eventos}}"
+    },
+    "docs": "Documentación de webhooks",
+    "add": "Añadir endpoint",
+    "addSlot": "Añadir endpoint · quedan {left}",
+    "countChip": "{count} de {max} endpoints",
+    "refusedTitle": "Los webhooks no están disponibles para ti aquí",
+    "status": {
+      "active": "Activo",
+      "disabled": "Apagado"
+    },
+    "switch": {
+      "on": "Activado",
+      "off": "Apagado"
+    },
+    "secret": {
+      "title": "Secreto de firma",
+      "hint": "Se muestra una vez al crearlo. Verifica con él la cabecera webhook-signature de cada envío; rótalo para obtener uno nuevo."
+    },
+    "events": {
+      "post_published": "Una publicación salió",
+      "post_failed": "Una publicación dejó de reintentarse",
+      "post_scheduled": "Una publicación se programó",
+      "account_needs_reconnect": "El acceso de una cuenta caducó",
+      "account_disconnected": "Se quitó una cuenta"
+    },
+    "deliveries": {
+      "event": "Evento",
+      "response": "Respuesta",
+      "attempt": "Intento",
+      "time": "Tiempo",
+      "when": "Cuándo",
+      "retrying": "Reintentando",
+      "notRetried": "No se reintenta",
+      "attemptOf": "{n} de {max}",
+      "retryNote": "Un envío fallido se intenta hasta {max} veces"
     }
   },
   "apiKeys": {
@@ -10251,7 +10291,25 @@
       "emptyBody": "Crea una arriba para llamar a la API de Antwork desde tu propio servidor.",
       "revokedAt": "Revocada el {date}",
       "lastUsed": "Último uso el {date}",
-      "neverUsed": "Sin usar"
+      "neverUsed": "Sin usar",
+      "new": "Nueva"
+    },
+    "table": {
+      "name": "Nombre",
+      "key": "Clave",
+      "created": "Creada",
+      "lastUsed": "Último uso"
+    },
+    "rail": {
+      "quickStart": "Primeros pasos",
+      "baseUrl": "URL base",
+      "next": "Siguiente",
+      "webhooksTitle": "Recibe avisos en vez de consultar",
+      "webhooksBody": "Los webhooks envían a tu URL los eventos de publicaciones y cuentas. Se configuran por espacio.",
+      "docsTitle": "Referencia de la API",
+      "docsBody": "Cada endpoint, sus errores y el archivo OpenAPI.",
+      "mcpTitle": "¿Usas Claude o ChatGPT?",
+      "mcpBody": "Conecta Antwork como conector MCP. No hace falta clave, el inicio de sesión ocurre en el navegador."
     }
   },
   "firstRun": {

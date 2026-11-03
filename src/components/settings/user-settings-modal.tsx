@@ -563,6 +563,16 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     )}
+                    {workspaceId && (
+                      <Link
+                        href={`/workspace/${workspaceId}/webhooks`}
+                        onClick={() => onOpenChange(false)}
+                        className="inline-flex items-center gap-1.5 font-sans text-[13px] font-semibold text-ink hover:text-flame"
+                      >
+                        {t('developer.manageWebhooks')}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
                     <Link
                       href="/docs/api"
                       onClick={() => onOpenChange(false)}
