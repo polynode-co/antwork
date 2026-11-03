@@ -19,6 +19,7 @@ const FILTERS = [
   { name: 'campaignId', type: 'string' },
   { name: 'from', type: 'ISO 8601' },
   { name: 'to', type: 'ISO 8601' },
+  { name: 'updatedSince', type: 'ISO 8601' },
 ] as const
 
 export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {

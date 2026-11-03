@@ -9980,6 +9980,7 @@
           "campaignId": "Only the posts one create call made together. Combines with every other filter.",
           "from": "Scheduled at or after this ISO 8601 time. Needs `workspaceId` or `accountId`.",
           "to": "Scheduled at or before this ISO 8601 time. Needs `workspaceId` or `accountId`.",
+          "updatedSince": "Changed at or after this ISO 8601 time: the feed a polling trigger reads, as in `status=published&updatedSince=<last poll>`. Needs `status`, combines only with `workspaceId`, ordered by `updatedAt`. An edited post comes back, so dedupe on its id.",
           "orderBody": "Unfiltered and campaign lists are ordered by `createdAt`; workspace and account lists by `scheduledFor`, which with `from` and `to` makes a calendar. A workspace or account that is not yours answers `404`."
         }
       },

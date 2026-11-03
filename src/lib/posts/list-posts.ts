@@ -19,6 +19,7 @@ import { belongsTo } from '@/lib/api-v1/workspace';
  * | `workspaceId` [+ `status`] [+ `from`/`to`] | `scheduledFor` desc  | (workspaceId, scheduledFor desc) / (status, workspaceId, scheduledFor desc) |
  * | `accountId` + `status` [+ `from`/`to`]     | `scheduledFor` desc  | (accountId, status, workspaceId, scheduledFor desc) |
  * | `campaignId` [+ anything]                 | `createdAt` desc     | equality on campaignId, then in memory |
+ * | `updatedSince` + `status` [+ `workspaceId`] | `updatedAt` desc   | (ownerId, status, updatedAt desc) / (workspaceId, status, updatedAt desc) |
  *
  * A campaign is the one place memory is allowed: it is a bounded handful of
  * posts (one per target, at most `CAMPAIGN_READ_CAP`), so every post of it is
@@ -31,6 +32,14 @@ import { belongsTo } from '@/lib/api-v1/workspace';
  *
  * `from` / `to` are on `scheduledFor` (the calendar's date), and need a
  * workspace or account, which is where the calendar lives.
+ *
+ * `updatedSince` is the change feed a polling trigger (n8n, Zapier) needs:
+ * "posts that became `published` (or `failed`) since my last poll". Every
+ * status change writes `updatedAt`, and the metrics refresh does not, so a
+ * published post reappears only when someone edits it. It needs `status`,
+ * because a feed of every edit to every draft is not what a trigger wants and
+ * would need an index per combination; it does not combine with an account,
+ * a campaign or a date range.
  */
 
 export interface ListPostsFilters {
@@ -40,6 +49,7 @@ export interface ListPostsFilters {
   campaignId?: string;
   from?: Date;
   to?: Date;
+  updatedSince?: Date;
 }
 
 export interface ListPostsInput {
@@ -66,7 +76,7 @@ export type ListPostsResult =
 /** The most posts a campaign read takes. A campaign is one post per target. */
 export const CAMPAIGN_READ_CAP = 500;
 
-type OrderField = 'createdAt' | 'scheduledFor';
+type OrderField = 'createdAt' | 'scheduledFor' | 'updatedAt';
 
 const notFound = (code: 'workspace_not_found' | 'account_not_found', id: string, param: string): ListPostsResult => ({
   ok: false,
@@ -123,13 +133,39 @@ export async function listPosts(input: ListPostsInput): Promise<ListPostsResult>
     }
   }
 
+  if (filters.updatedSince) {
+    const clash = filters.accountId ? 'accountId' : filters.campaignId ? 'campaignId' : filters.from ? 'from' : filters.to ? 'to' : null;
+    if (clash) {
+      return {
+        ok: false,
+        code: 'invalid_filter',
+        message: `\`updatedSince\` does not combine with \`${clash}\`: it filters by \`status\` and optionally \`workspaceId\`.`,
+        param: clash,
+      };
+    }
+    if (!filters.status) {
+      return {
+        ok: false,
+        code: 'invalid_filter',
+        message: '`updatedSince` needs `status` as well, e.g. `status=published` for posts that went out since then.',
+        param: 'status',
+      };
+    }
+  }
+
   if (filters.campaignId) return listCampaign(ownerId, filters, limit, cursor);
 
   const ranged = !!(filters.from || filters.to);
   let query: FirebaseFirestore.Query;
   let order: OrderField;
 
-  if (filters.accountId) {
+  if (filters.updatedSince) {
+    query = db.collection('posts').where('status', '==', filters.status);
+    query = filters.workspaceId
+      ? query.where('workspaceId', '==', filters.workspaceId)
+      : query.where('ownerId', '==', ownerId);
+    order = 'updatedAt';
+  } else if (filters.accountId) {
     if (!filters.status) {
       return {
         ok: false,
@@ -171,8 +207,9 @@ export async function listPosts(input: ListPostsInput): Promise<ListPostsResult>
   // matches only its own type, so a post whose date is not a Timestamp cannot
   // sort ahead of every real one and poison the cursor (see the prd note in
   // `GET /api/v1/posts`).
-  query = filters.from
-    ? query.where(order, '>=', Timestamp.fromDate(filters.from))
+  const lowerBound = filters.updatedSince ?? filters.from;
+  query = lowerBound
+    ? query.where(order, '>=', Timestamp.fromDate(lowerBound))
     : query.where(order, '>', Timestamp.fromMillis(0));
   if (filters.to) query = query.where(order, '<=', Timestamp.fromDate(filters.to));
 

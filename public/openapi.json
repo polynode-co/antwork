@@ -1723,7 +1723,7 @@
       "get": {
         "operationId": "listPosts",
         "summary": "Every post on the account, newest first.",
-        "description": "Unfiltered and campaign lists are ordered by createdAt, workspace and account lists by scheduledFor, newest first. Only filter combinations an index answers are served; any other is invalid_filter.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/list-posts",
+        "description": "Unfiltered and campaign lists are ordered by createdAt, workspace and account lists by scheduledFor, `updatedSince` lists by updatedAt, newest first. Only filter combinations an index answers are served; any other is invalid_filter.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/list-posts",
         "x-antwork-scope": "read",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/list-posts"
@@ -1787,6 +1787,16 @@
             "in": "query",
             "required": false,
             "description": "Scheduled at or before. Needs `workspaceId` or `accountId`.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "updatedSince",
+            "in": "query",
+            "required": false,
+            "description": "Changed at or after: the polling feed for triggers (`status=published&updatedSince=<last poll>`). Needs `status`; combines only with `workspaceId`. Dedupe on post id, since an edited post reappears.",
             "schema": {
               "type": "string",
               "format": "date-time"

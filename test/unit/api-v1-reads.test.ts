@@ -265,6 +265,36 @@ describe('GET /api/v1/posts filters', () => {
     expect(body.error).toMatchObject({ code: 'invalid_filter', param })
   })
 
+  it('serves updatedSince owner-wide by status, ordered by updatedAt', async () => {
+    const res = await list('?status=published&updatedSince=2026-11-03T10:00:00Z')
+    expect(res.status).toBe(200)
+    const q = postsQuery()
+    expect(q.wheres).toEqual(expect.arrayContaining([
+      ['status', '==', 'published'], ['ownerId', '==', 'user-1'],
+      ['updatedAt', '>=', { __millis: Date.parse('2026-11-03T10:00:00Z') }],
+    ]))
+    expect(q.orders[0]).toEqual(['updatedAt', 'desc'])
+  })
+
+  it('serves updatedSince inside one workspace', async () => {
+    await list('?status=failed&workspaceId=ws-1&updatedSince=2026-11-03T10:00:00Z')
+    const q = postsQuery()
+    expect(q.wheres).toContainEqual(['workspaceId', '==', 'ws-1'])
+    expect(q.wheres).not.toContainEqual(['ownerId', '==', 'user-1'])
+    expect(q.orders[0]).toEqual(['updatedAt', 'desc'])
+  })
+
+  it.each([
+    ['?updatedSince=2026-11-03T10:00:00Z', 'status'],
+    ['?status=published&updatedSince=soon', 'updatedSince'],
+    ['?status=published&accountId=acc-li&updatedSince=2026-11-03T10:00:00Z', 'accountId'],
+    ['?status=published&workspaceId=ws-1&from=2026-11-01T00:00:00Z&updatedSince=2026-11-03T10:00:00Z', 'from'],
+  ])('refuses %s with invalid_filter on %s', async (qs, param) => {
+    const { status, body } = await json(await list(qs))
+    expect(status).toBe(400)
+    expect(body.error).toMatchObject({ code: 'invalid_filter', param })
+  })
+
   it('refuses an account filter in a different workspace filter', async () => {
     docs.workspaces['ws-2'] = { ownerId: 'user-1', name: 'Two' }
     const { body } = await json(await list('?workspaceId=ws-2&accountId=acc-li&status=draft'))
