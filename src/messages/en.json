@@ -10208,6 +10208,7 @@
       "emptyBody": "Add one to get events from this workspace pushed to your server.",
       "lastDelivery": "Last delivery {status} · {date}",
       "noDeliveries": "No deliveries yet",
+      "noEvents": "No events yet",
       "disabled": "Switched off",
       "disabledFailures": "Switched off after repeated failures. Fix the receiver, then switch it back on.",
       "test": "Send test event",

@@ -10208,6 +10208,7 @@
       "emptyBody": "Añade uno para recibir en tu servidor los eventos de este espacio.",
       "lastDelivery": "Último envío {status} · {date}",
       "noDeliveries": "Aún no hay envíos",
+      "noEvents": "Aún no hay eventos",
       "disabled": "Desactivado",
       "disabledFailures": "Desactivado tras fallos repetidos. Arregla el receptor y vuelve a activarlo.",
       "test": "Enviar evento de prueba",
