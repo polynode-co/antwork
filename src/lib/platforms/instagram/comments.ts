@@ -18,6 +18,11 @@ import { isInstagramTokenExpired, refreshInstagramToken } from './token';
  *
  * Instagram threads one level: a reply cannot be replied to, so replies carry
  * `canReply: false` and the answer goes to the comment that started them.
+ *
+ * The account's own replies come back twice: under their comment (where
+ * `username` can be missing, hence `from`) and again as a top-level comment.
+ * A top-level entry that is also some comment's reply is dropped, and lends
+ * the reply its username.
  * Accounts on the old Facebook Login read the same edges from
  * graph.facebook.com.
  */
@@ -28,6 +33,7 @@ interface IgComment {
   id: string;
   text?: string;
   username?: string;
+  from?: { id?: string; username?: string };
   timestamp?: string;
   like_count?: number;
   replies?: { data?: IgComment[] };
@@ -38,7 +44,8 @@ interface IgPage {
   paging?: { cursors?: { after?: string }; next?: string };
 }
 
-const FIELDS = 'id,text,username,timestamp,like_count,replies{id,text,username,timestamp,like_count}';
+const FIELDS =
+  'id,text,username,from{id,username},timestamp,like_count,replies{id,text,username,from{id,username},timestamp,like_count}';
 
 function hostFor(account: SocialAccount): string {
   return account.loginType === 'instagram_business_login' ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
@@ -61,7 +68,7 @@ function ownUsername(account: SocialAccount): string {
 }
 
 function toComment(c: IgComment, parentId: string | null, own: string): Comment {
-  const username = c.username ?? '';
+  const username = c.username || c.from?.username || '';
   return {
     id: c.id,
     parentId,
@@ -95,10 +102,16 @@ async function listComments(
   );
   const own = ownUsername(account);
   const oldestFirst = (a: Comment, b: Comment) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
-  const comments = (page.data ?? [])
+  const data = page.data ?? [];
+  const replyIds = new Set(data.flatMap((c) => (c.replies?.data ?? []).map((r) => r.id)));
+  const usernameOf = new Map(data.map((c) => [c.id, c.username || c.from?.username]));
+  const comments = data
+    .filter((c) => !replyIds.has(c.id))
     .map((c) => ({
       ...toComment(c, null, own),
-      replies: (c.replies?.data ?? []).map((r) => toComment(r, c.id, own)).sort(oldestFirst),
+      replies: (c.replies?.data ?? [])
+        .map((r) => toComment({ ...r, username: r.username || r.from?.username || usernameOf.get(r.id) }, c.id, own))
+        .sort(oldestFirst),
     }))
     .sort((a, b) => oldestFirst(b, a));
   return { comments, nextCursor: page.paging?.next ? page.paging.cursors?.after ?? null : null };

@@ -117,13 +117,31 @@ describe('Instagram', () => {
     const page = await instagramComments.listComments(ig, 'm1', { limit: 20 })
     const url = calledUrl()
     expect(url.origin + url.pathname).toBe('https://graph.instagram.com/v23.0/m1/comments')
-    expect(url.searchParams.get('fields')).toBe('id,text,username,timestamp,like_count,replies{id,text,username,timestamp,like_count}')
+    expect(url.searchParams.get('fields')).toBe(
+      'id,text,username,from{id,username},timestamp,like_count,replies{id,text,username,from{id,username},timestamp,like_count}',
+    )
     expect(url.searchParams.get('access_token')).toBe('tok')
     expect(page.nextCursor).toBe('A1')
     expect(page.comments.map((c) => c.id)).toEqual(['c2', 'c1'])
     const [, c1] = page.comments
     expect(c1).toMatchObject({ parentId: null, canReply: true, likeCount: 2, author: { name: 'ana', handle: '@ana' }, createdAt: '2026-10-27T10:00:00.000Z' })
     expect(c1.replies?.[0]).toMatchObject({ id: 'r1', parentId: 'c1', canReply: false, isOwn: true })
+  })
+
+  it("drops the account's own reply that Instagram repeats as a top-level comment, keeping its username", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        data: [
+          { id: 'r1', text: 'replying', username: 'me', timestamp: '2026-11-03T15:43:00+0000' },
+          { id: 'c1', text: 'nice', username: 'ana', timestamp: '2026-11-03T15:41:00+0000', replies: { data: [{ id: 'r1', text: 'replying', timestamp: '2026-11-03T15:43:00+0000' }] } },
+          { id: 'c2', text: 'hi', from: { id: '9', username: 'bob' }, timestamp: '2026-11-03T15:30:00+0000' },
+        ],
+      }),
+    )
+    const page = await instagramComments.listComments(ig, 'm1', { limit: 20 })
+    expect(page.comments.map((c) => c.id)).toEqual(['c1', 'c2'])
+    expect(page.comments[0].replies).toEqual([expect.objectContaining({ id: 'r1', author: expect.objectContaining({ name: 'me', handle: '@me' }), isOwn: true })])
+    expect(page.comments[1].author).toMatchObject({ name: 'bob', handle: '@bob' })
   })
 
   it('replies to a comment on /replies and to the post on /comments', async () => {
