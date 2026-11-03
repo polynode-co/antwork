@@ -254,6 +254,12 @@ export interface CreatePostsInput {
   checkSimilar?: boolean;
   /** Posts the near-duplicate check leaves out: the drafts this create replaces. */
   similarExcludeIds?: readonly string[];
+  /**
+   * The drafts this create replaces (the composer sends a loaded draft as a
+   * fresh post, then deletes the draft). Stored on each new post so an AI
+   * asking for the deleted draft's id hears where it went (MCP get_post).
+   */
+  replacesPostIds?: readonly string[];
 }
 
 export interface CreatePostsResult {
@@ -821,6 +827,10 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
 
     if (campaignId) {
       postData.campaignId = campaignId;
+    }
+
+    if (input.replacesPostIds?.length) {
+      postData.replacesPostIds = [...input.replacesPostIds];
     }
 
     let postId: string;

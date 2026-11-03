@@ -3,7 +3,7 @@ import { isComped } from '@/lib/billing/entitlements';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { capTierFromUser, countRecentPublishes, dailyCapFor } from '@/lib/posts/daily-cap';
+import { capTierFromUser, countRecentPublishes, dailyCapFor, dailyCapForPost } from '@/lib/posts/daily-cap';
 import { tagPostText } from '@/lib/social-utm';
 import { foldHashtags, HASHTAG_FIELD_PLATFORMS } from '@/lib/posts/fold-hashtags';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
@@ -30,6 +30,7 @@ import {
   isTikTokUnauditedClient,
   isInstagramActionBlocked,
   isXSpendCap,
+  isFacebookMissingPagePermission,
 } from '@/lib/platforms';
 import { isTextRequired } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
@@ -652,7 +653,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         ? await adminDb.collection('users').doc(post.ownerId).get()
         : null;
       const tier = capTierFromUser(ownerSnap?.data());
-      const dailyCap = dailyCapFor(platform, tier);
+      // A post queued before its cap was lowered keeps the cap it was
+      // scheduled under (`LOWERED_DAILY_CAPS`).
+      const rawCreatedAt = post.createdAt as unknown;
+      const createdAt = rawCreatedAt instanceof Date
+        ? rawCreatedAt.getTime()
+        : (rawCreatedAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? null;
+      const dailyCap = dailyCapForPost(platform, tier, createdAt);
       if (recent >= dailyCap) {
         const paidCap = dailyCapFor(platform, 'paid');
         const platformError: PlatformError = {
@@ -781,6 +788,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // Our X app's monthly spend cap (`isXSpendCap`): a 403 about our
       // billing, not the token. Permanent until the cap is raised.
       const isXCapped = platform === 'x' && isXSpendCap(publishError.message);
+      // A Page permission switched off at connect (`isFacebookMissingPagePermission`):
+      // a 400, but the fix is a reconnect, and no retry can succeed.
+      const isFacebookPermission = platform === 'facebook' && isFacebookMissingPagePermission(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
         !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null;
@@ -792,7 +802,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isPreflight = isPreflightRejection(publishError);
 
       const isPermanent =
-        isInvalidToken || isAuthError || isSandboxTokenMismatch ||
+        isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission ||
         isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight ||
         isQuotaDaily;
 
@@ -836,7 +846,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         updatedAt: Timestamp.now(),
       });
 
-      const reconnectRequired = isInvalidToken || isAuthError || isSandboxTokenMismatch;
+      const reconnectRequired = isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission;
 
       // A hold on the account, not this post (`platform-hold.ts`): marked on
       // the account so the banner, MCP and the next post all say so.

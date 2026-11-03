@@ -16,7 +16,7 @@ jest.mock('@/lib/firebase-admin', () => ({
   adminDb: { collection: jest.fn(() => query) },
 }))
 
-import { DAILY_POST_CAPS, capTierFromUser, countRecentPublishes, dailyCapFor } from '@/lib/posts/daily-cap'
+import { DAILY_POST_CAPS, capTierFromUser, countRecentPublishes, dailyCapFor, dailyCapForPost } from '@/lib/posts/daily-cap'
 
 const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8')
 const PUBLISH = read('src/app/api/posts/publish/[platform]/route.ts')
@@ -48,6 +48,34 @@ describe('DAILY_POST_CAPS', () => {
 
   it('leaves free Instagram room for 50 posts a day', () => {
     expect(dailyCapFor('instagram', 'free')).toBeGreaterThanOrEqual(50)
+  })
+})
+
+describe('dailyCapForPost', () => {
+  // Free X went from 15 to 5 on 2026-11-02 (#2397); posts queued before that
+  // then failed at publish, one an hour, for a free account.
+  const before = Date.parse('2026-11-02T09:00:00Z')
+  const after = Date.parse('2026-11-02T15:00:00Z')
+
+  it('keeps the old cap for a post created before the cap was lowered', () => {
+    expect(dailyCapForPost('x', 'free', before)).toBe(15)
+  })
+
+  it("uses today's cap for a post created after", () => {
+    expect(dailyCapForPost('x', 'free', after)).toBe(dailyCapFor('x', 'free'))
+  })
+
+  it("uses today's cap when the creation time is unknown", () => {
+    expect(dailyCapForPost('x', 'free', null)).toBe(dailyCapFor('x', 'free'))
+  })
+
+  it('leaves platforms and tiers whose cap was not lowered alone', () => {
+    expect(dailyCapForPost('x', 'paid', before)).toBe(dailyCapFor('x', 'paid'))
+    expect(dailyCapForPost('linkedin', 'free', before)).toBe(dailyCapFor('linkedin', 'free'))
+  })
+
+  it('is what the publish route enforces', () => {
+    expect(PUBLISH).toMatch(/dailyCapForPost\(platform, tier, createdAt\)/)
   })
 })
 

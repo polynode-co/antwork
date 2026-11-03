@@ -18,6 +18,10 @@ from app.mcp import nextjs_client, server
 def two_workspaces(monkeypatch):
     posts = {"p1": {"id": "p1", "workspaceId": "ws-b", "status": "draft"}}
     monkeypatch.setattr(server, "get_post_by_id", lambda pid: posts.get(pid))
+    replaced = {"old-draft": [{"postId": "new-1", "platform": "x", "accountId": "acc", "status": "scheduled"}]}
+    monkeypatch.setattr(
+        server, "get_posts_replacing", lambda pid, wid: replaced.get(pid, []) if wid == "ws-a" else []
+    )
 
     async def resolve(_w):
         return "ws-a"
@@ -40,6 +44,14 @@ async def test_single_target_on_an_unknown_id_points_at_list_posts(two_workspace
     out = await server._single_target("nope", None)
     assert out["error"] == "Post not found."
     assert "list_posts" in out["hint"]
+
+
+async def test_a_draft_sent_from_the_web_app_names_its_new_post(two_workspaces):
+    # The composer sends a loaded draft as a fresh post and
+    # deletes the draft, so the AI's get_post on the old id read "not found".
+    out = await server._post_not_found("old-draft", "ws-a")
+    assert out["error"] == "post_replaced"
+    assert [r["postId"] for r in out["replacedBy"]] == ["new-1"]
 
 
 async def test_update_post_names_the_workspace_holding_the_post(two_workspaces):

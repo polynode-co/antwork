@@ -47,6 +47,27 @@ export const DAILY_POST_CAPS: Record<CapTier, Record<Platform, number>> = rules.
 export const QUEUED_POST_CAPS: Record<CapTier, number> = { free: 100, paid: 1000 }
 
 /**
+ * Caps that were lowered after posts were already queued under the old one.
+ *
+ * A post scheduled before the change passed the cap it was scheduled under,
+ * and the user was told it would go out. Failing it hours later at publish
+ * (prd, 2026-11-02/03: one free account's queued X posts failed every hour
+ * once free X went from 15 to 5) breaks that promise, so a post created
+ * before `loweredAt` publishes under `previous`. Posts created afterwards are
+ * refused at schedule time under the new cap, so this only drains a queue.
+ */
+export const LOWERED_DAILY_CAPS: ReadonlyArray<{
+  platform: Platform
+  tier: CapTier
+  previous: number
+  /** When the lower cap reached prd (epoch ms). */
+  loweredAt: number
+}> = [
+  // #2397, live in prd from release prd-2026-11-02.2.
+  { platform: 'x', tier: 'free', previous: 15, loweredAt: Date.parse('2026-11-02T13:00:00Z') },
+]
+
+/**
  * The owner's tier, from the user document.
  *
  * Paid means an account subscription exists (`accountSubscriptionId`), the

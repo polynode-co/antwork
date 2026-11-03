@@ -7,7 +7,7 @@
 
 // Common utilities
 export { constructPlatformUrl } from './common/url-constructor';
-export { parsePlatformError, wasRecognised, UNRECOGNISED_ADVICE, PreflightRejectionError, isPreflightRejection, googleQuotaKind, isTikTokUnauditedClient, isThreadsContainerNotReady, isInstagramActionBlocked, isInstagramCheckpoint, isInstagramAspectRatio, isXSpendCap } from './common/error-parser';
+export { parsePlatformError, wasRecognised, UNRECOGNISED_ADVICE, PreflightRejectionError, isPreflightRejection, googleQuotaKind, isTikTokUnauditedClient, isThreadsContainerNotReady, isInstagramActionBlocked, isInstagramCheckpoint, isInstagramAspectRatio, isXSpendCap, isFacebookMissingPagePermission } from './common/error-parser';
 export type { GoogleQuotaKind } from './common/error-parser';
 
 // Text validations

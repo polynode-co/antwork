@@ -168,6 +168,21 @@ export function isInstagramActionBlocked(message: string): boolean {
 }
 
 /**
+ * Facebook refusing to act as the Page because the connection lacks a Page
+ * permission: 400, "Any of the pages_read_engagement, pages_manage_metadata,
+ * pages_read_user_content, pages_manage_ads, pages_show_list or
+ * pages_messaging permission(s) must be granted before impersonating a user's
+ * page." The user turned a permission off when connecting (prd 2026-11-01..03,
+ * one workspace, every scheduled photo post). A 400, so it read as bad content
+ * and nobody was told the fix: reconnecting with the permissions on.
+ */
+export function isFacebookMissingPagePermission(message: string): boolean {
+  const lower = message.toLowerCase()
+  return lower.includes('before impersonating') ||
+    (lower.includes('pages_read_engagement') && lower.includes('pages_manage_metadata'))
+}
+
+/**
  * Instagram holding the account at a checkpoint: 400, "Error validating access
  * token: You cannot access the app till you log in to www.instagram.com and
  * follow the instructions given" (prd 2026-10-23 to 10-25, two accounts). The
@@ -274,6 +289,10 @@ export function parsePlatformError(
   // Before the 400 branch, which would call either one bad content.
   else if (platform === 'instagram' && isInstagramCheckpoint(errorMessage)) {
     actionableAdvice = 'Instagram is asking you to confirm something on this account before apps can post. Open instagram.com or the Instagram app, follow the notice there, then publish again.';
+  }
+  // Before the 400 branch, which would call it bad content.
+  else if (platform === 'facebook' && isFacebookMissingPagePermission(errorMessage)) {
+    actionableAdvice = 'Facebook says Antwork is missing a permission it needs to post as this Page. Reconnect Facebook in Settings > Social Connections and leave every Page permission switched on, then publish again.';
   }
   else if (platform === 'instagram' && isInstagramAspectRatio(errorMessage)) {
     actionableAdvice = 'Instagram only accepts feed images between 4:5 (portrait) and 1.91:1 (landscape). Crop the image to fit, then publish again.';
