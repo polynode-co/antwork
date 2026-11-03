@@ -1,6 +1,6 @@
 import React from 'react'
 import Image from 'next/image'
-import { ArrowRight, ArrowUpRight, Minus, Plus } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Minus, Plus, Sparkles } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { StartLink } from '@/components/marketing/start-link'
 import { SectionSeen } from '@/components/landing/section-seen'
@@ -19,13 +19,14 @@ import { PromptHero } from './prompt-hero'
 import { WhereYouWork } from './where-you-work'
 import { CopyMcpUrl } from './copy-mcp-url'
 import { FOOTER_CELL_CONTENT } from '@/components/landing/ai-native/footer-cell'
-import { HeroGrid } from './hero-grid'
+import { HeroGrid, PageGrid } from './hero-grid'
 import { ProductShot } from './product-shot'
 import { PostFromYourAi, type PostFromAiClient } from './post-from-your-ai'
 import { AsciiColony } from './ascii-colony'
 import { NetworkConstellation } from './network-constellation'
 import { ORBIT_PLATFORMS as PLATFORMS, ORBIT_PLATFORM_NAMES as PLATFORM_NAMES, networkHref, orbitAgents, orbitNetworks } from './constellation-marks'
-import { Appear, RevealScope, Typed } from './motion'
+import { RevealScope, Typed } from './motion'
+import { WhoArt } from './who-art'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
 
 // The strip under the prompt names the same agents as the orbit rings.
@@ -76,6 +77,30 @@ const H2 = 'font-ibm-plex font-light text-[36px] md:text-[54px] leading-[1.08] t
 const PAD = 'px-[18px] md:px-10 lg:px-[160px]'
 
 /**
+ * Copy with `**phrase**` marks rendered as bold ink, so each section's key
+ * phrase reads at a glance. `plain` strips the marks wherever the text leaves
+ * the page (structured data, attributes).
+ */
+function Rich({ text, strong = 'text-ink' }: { text: string; strong?: string }) {
+  const parts = text.split('**')
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <strong key={i} className={cn('font-semibold', strong)}>
+            {part}
+          </strong>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  )
+}
+
+const plain = (text: string) => text.split('**').join('')
+
+/**
  * The headline with its accent words under an orange highlighter stroke. A
  * background gradient rather than a pseudo-element, so the stroke follows the
  * words onto a second line on phones.
@@ -122,11 +147,11 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className={cn('scroll-mt-24 pt-24 md:pt-[110px]', PAD)}>
+    <section id={id} className={cn('relative scroll-mt-24 pt-24 md:pt-[110px]', PAD)}>
       <div className="mx-auto flex max-w-[1120px] flex-col items-center">
         <span className={cn(LABEL, 'text-ink-soft')}>[{label}]</span>
         <h2 className={cn(H2, 'mt-3.5 text-center')}>{title}</h2>
-        {sub && <p className="mt-3.5 max-w-[620px] text-center text-[16px] leading-[1.55] text-ink-soft">{sub}</p>}
+        {sub && <p className="mt-3.5 max-w-[620px] text-center text-[16px] leading-[1.55] text-ink-soft"><Rich text={sub} /></p>}
         <div className="mt-12 md:mt-14 w-full">{children}</div>
       </div>
     </section>
@@ -199,6 +224,7 @@ export function LandingV5({ locale }: { locale: string }) {
 
       <div className="relative bg-[#FFFEF9] pb-24 md:pb-[120px]">
         <HeroGrid />
+        <PageGrid />
 
         {/* Hero */}
         <section className={cn('relative pt-16 md:pt-24', PAD)}>
@@ -207,7 +233,7 @@ export function LandingV5({ locale }: { locale: string }) {
             <h1 className="mt-[18px] font-[family-name:var(--font-plus-jakarta-sans)] font-bold text-[42px] md:text-[72px] leading-[1.04] tracking-[-0.035em] text-[#141311]">
               <AccentedTitle text={t(C.h1)} accent={t(C.h1Accent)} />
             </h1>
-            <p className="mt-4 max-w-[620px] text-[16px] md:text-[17px] leading-[1.55] text-ink-soft">{t(C.lede)}</p>
+            <p className="mt-4 max-w-[620px] text-[16px] md:text-[17px] leading-[1.55] text-ink-soft"><Rich text={t(C.lede)} /></p>
             <div className="mt-10 flex w-full justify-center">
               <PromptHero
                 prompts={C.prompts.map((p) => ({ chip: t(p.chip), text: t(p.text) }))}
@@ -343,7 +369,7 @@ export function LandingV5({ locale }: { locale: string }) {
         {/* Pricing */}
         <SectionSeen section="pricing" />
         {/* `/pricing`'s header and plans, so the two never tell different stories. */}
-        <section id="pricing" className={cn('scroll-mt-24 pt-24 md:pt-[110px]', PAD)}>
+        <section id="pricing" className={cn('relative scroll-mt-24 pt-24 md:pt-[110px]', PAD)}>
           <div className="mx-auto max-w-[1440px]">
             <LandingPlans />
             <div className="mt-6 flex flex-col items-center gap-3 text-center">
@@ -360,13 +386,9 @@ export function LandingV5({ locale }: { locale: string }) {
 
         {/* Who it's for */}
         <Section id="who-its-for" label={t(C.who.label)} title={t(C.who.title)} sub={t(C.who.sub)}>
-          <RevealScope step={500} className="grid border-l border-t border-rule sm:grid-cols-2 lg:grid-cols-4">
-            {C.who.cards.map((card, i) => (
-              <WhoExchange key={i} n={i} card={card} t={t} you={t(C.who.you)} yourAi={t(C.who.yourAi)} />
-            ))}
-          </RevealScope>
+          <WhoBento cards={C.who.cards} t={t} />
           <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center">
-            <span className="flex-1 text-[13px] text-ink-soft">{t(C.who.languages)}</span>
+            <span className="flex-1 text-[13px] text-ink-soft"><Rich text={t(C.who.languages)} /></span>
             <Link href={'/docs' as never} className="inline-flex w-fit items-center gap-1.5 text-[13px] font-semibold text-ink hover:text-flame">
               {t(C.who.docs)}
               <ArrowRight className="h-3 w-3" aria-hidden />
@@ -392,22 +414,22 @@ export function LandingV5({ locale }: { locale: string }) {
 
         {/* FAQ, and the same questions as FAQPage data. */}
         <SectionSeen section="faq" />
-        <StructuredData data={[faqStructuredData(C.faq.map((item) => ({ question: t(item.q), answer: t(item.a) })))]} />
+        <StructuredData data={[faqStructuredData(C.faq.map((item) => ({ question: plain(t(item.q)), answer: plain(t(item.a)) })))]} />
         <Section id="faq" label={t(C.faqLabel)} title={t(C.faqTitle)}>
-          <div className="border border-rule">
+          <div className="border border-rule bg-[#FFFEF9]">
             {C.faq.map((item, i) => (
               <details key={i} open={i === 0} className="group border-b border-rule last:border-b-0 open:bg-band">
                 <summary className="flex cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                   <span className="w-14 shrink-0 border-r border-rule py-[18px] pl-[18px] font-mono text-[11px] text-ink-muted">
                     {String(i + 1).padStart(2, '0')}
                   </span>
-                  <span className="flex-1 px-[22px] py-4 text-[15px] text-ink">{t(item.q)}</span>
+                  <span className="flex-1 px-[22px] py-4 text-[15px] font-semibold text-ink">{t(item.q)}</span>
                   <span className="flex w-[52px] shrink-0 items-start justify-center border-l border-rule pt-[18px]">
                     <Plus className="h-4 w-4 text-ink group-open:hidden" aria-hidden />
                     <Minus className="hidden h-4 w-4 text-ink group-open:block" aria-hidden />
                   </span>
                 </summary>
-                <p className="-mt-2 pb-5 pl-[78px] pr-[74px] text-[13.5px] leading-[1.6] text-ink-soft">{t(item.a)}</p>
+                <p className="-mt-2 pb-5 pl-[78px] pr-[74px] text-[13.5px] leading-[1.6] text-ink-soft"><Rich text={t(item.a)} /></p>
               </details>
             ))}
           </div>
@@ -418,49 +440,96 @@ export function LandingV5({ locale }: { locale: string }) {
   )
 }
 
+type WhoCard = (typeof LANDING_V5)['who']['cards'][number]
+
 /**
- * One audience as one exchange with its AI (antwork.pen "WHO IT'S FOR — alt
- * D"): the ask types out, then the reply lands, each card a beat after the one
- * before it.
+ * The four audiences as a bento (antwork.pen "WHO IT'S FOR — alt J: bento"):
+ * content pages get the wide tile. Each tile: its networks, the audience, an
+ * illustration (`WhoArt`, animated, exported from the design) and one
+ * thing to ask the AI, typed out as the tile scrolls in.
  */
-function WhoExchange({
+function WhoBento({ cards, t }: { cards: readonly WhoCard[]; t: (l: L) => string }) {
+  const [content, creators, apps, shops] = cards
+  return (
+    <RevealScope step={600} className="flex flex-col gap-4">
+      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <WhoTile n={0} card={content} t={t} tint="bg-[#FFF1E8]" layout="wide" />
+        <WhoTile n={1} card={creators} t={t} tint="bg-[#EEF4FF]" layout="tall" />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <WhoTile n={2} card={apps} t={t} tint="bg-[#EAF7EF]" layout="row" artBg="bg-white" />
+        <WhoTile n={3} card={shops} t={t} tint="bg-[#141311]" layout="row" artBg="bg-[#FFF1E8]" dark />
+      </div>
+    </RevealScope>
+  )
+}
+
+function WhoTile({
   n,
   card,
   t,
-  you,
-  yourAi,
+  tint,
+  layout,
+  artBg,
+  dark = false,
 }: {
   n: number
-  card: { title: L; body: L; networks: string[]; ask: L; reply: L }
+  card: WhoCard
   t: (l: L) => string
-  you: string
-  yourAi: string
+  tint: string
+  layout: 'wide' | 'tall' | 'row'
+  artBg?: string
+  dark?: boolean
 }) {
+  const wide = layout === 'wide'
+  const art = (
+    <div
+      className={cn(
+        'flex shrink-0 items-center justify-center overflow-hidden',
+        layout === 'tall' ? 'h-[150px]' : 'h-[180px] md:h-auto',
+        wide && 'md:w-[290px]',
+        layout === 'row' && 'rounded-[18px] md:w-[220px]',
+        artBg
+      )}
+    >
+      <WhoArt name={card.art} className="w-[240px] md:w-[280px]" />
+    </div>
+  )
   return (
-    <div className={cn('flex flex-col gap-3.5 border-b border-r border-rule p-[22px] text-left sm:min-h-[400px]', n === 0 && 'bg-white')}>
-      <div className="flex items-center">
-        <span className="font-mono text-[10.5px] tracking-[0.14em] text-[#C2410C]">[0{n + 1}]</span>
-        <span className="ml-auto flex gap-1.5">
+    <div
+      className={cn(
+        'group flex overflow-hidden rounded-[28px] text-left',
+        tint,
+        wide ? 'flex-col-reverse gap-6 p-6 md:flex-row md:p-8 lg:min-h-[420px]' : layout === 'tall' ? 'flex-col gap-3.5 p-6' : 'flex-col-reverse gap-5 p-6 md:flex-row md:min-h-[300px]'
+      )}
+    >
+      {layout === 'tall' && art}
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-3', wide && 'justify-center')}>
+        <span className="flex gap-1.5">
           {card.networks.map((p) => (
-            <PlatformLogo key={p} platform={p} size={14} />
+            <span key={p} className="flex rounded-full bg-white p-[7px]">
+              <PlatformLogo platform={p} size={14} />
+            </span>
           ))}
         </span>
-      </div>
-      <h3 className="font-ibm-plex text-[22px] font-light leading-[1.15] tracking-[-0.01em] text-ink">{t(card.title)}</h3>
-      <p className="text-[13px] leading-[1.5] text-ink-soft">{t(card.body)}</p>
-      <div className="mt-auto flex flex-col gap-2.5 pt-4">
-        <div className="flex flex-col gap-1 rounded-[10px_10px_2px_10px] bg-band px-3 py-2.5">
-          <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-soft">{you}</span>
-          <Typed i={n * 3} speed={24} text={t(card.ask)} className="text-[13px] leading-[1.45] text-ink" />
+        <h3
+          className={cn(
+            'font-[family-name:var(--font-plus-jakarta-sans)] font-extrabold leading-[1.1]',
+            wide ? 'text-[30px] tracking-[-0.03em] md:text-[40px]' : 'text-[24px] tracking-[-0.02em]',
+            dark ? 'text-white' : 'text-[#141311]'
+          )}
+        >
+          {t(card.title)}
+        </h3>
+        <p className={cn('leading-[1.5]', wide ? 'text-[16px]' : 'text-[14px]', dark ? 'text-[#CFC9BF]' : 'text-[#4A4640]')}>
+          <Rich text={t(card.body)} strong={dark ? 'text-white' : 'text-[#141311]'} />
+        </p>
+        <div className={cn('mt-1 flex items-start gap-2 rounded-[14px] px-3.5 py-2.5', wide && 'md:max-w-[312px]', dark ? 'bg-[#2A2925]' : 'bg-white')}>
+          <Sparkles className="mt-0.5 h-[15px] w-[15px] shrink-0 text-flame" aria-hidden />
+          <Typed i={n} speed={24} text={t(card.ask)} className={cn('text-[13px] font-semibold leading-[1.45]', dark ? 'text-white' : 'text-[#141311]')} />
         </div>
-        <Appear i={n * 3 + 2} className="flex flex-col gap-1.5 rounded-[10px_10px_10px_2px] bg-[#1C1B19] px-3 py-2.5">
-          <span className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-[#B8B2AA]">
-            <span className="h-1.5 w-1.5 rounded-full bg-flame" aria-hidden />
-            {yourAi}
-          </span>
-          <span className="text-[13px] leading-[1.45] text-white">{t(card.reply)}</span>
-        </Appear>
       </div>
+      {layout !== 'tall' && art}
     </div>
   )
 }

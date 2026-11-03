@@ -68,3 +68,33 @@ export function HeroGrid() {
     </div>
   )
 }
+
+/**
+ * The same squared paper carried under the rest of the landing, below the hero's own grid:
+ * full strength in the margins, softened behind the centre column so section copy stays
+ * readable. It fades in where the hero grid fades out, so the two read as one sheet.
+ */
+export function PageGrid() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 bottom-0 top-[1260px] hidden overflow-hidden md:block"
+      style={masked('linear-gradient(transparent, #000 160px, #000 calc(100% - 200px), transparent)')}
+    >
+      <div className="mx-auto h-full w-[1120px] border-x" style={{ borderColor: LINE }} />
+      <div
+        className="absolute inset-0"
+        style={masked(
+          'linear-gradient(to right, #000 calc(50% - 630px), rgba(0,0,0,0.45) calc(50% - 450px), rgba(0,0,0,0.45) calc(50% + 450px), #000 calc(50% + 630px))',
+        )}
+      >
+        <div className="absolute inset-0" style={{ background: `repeating-linear-gradient(${LINE} 0 1px, transparent 1px ${ROW}px)` }} />
+        {[-360, -120, 120, 360].map((x) => (
+          <div key={x} className="absolute inset-y-0 w-px" style={{ left: `calc(50% + ${x}px)`, background: LINE }} />
+        ))}
+        <div className="absolute inset-y-0 left-[calc(50%+560px)] w-[2800px]" style={{ background: MARGIN_COLUMNS }} />
+        <div className="absolute inset-y-0 right-[calc(50%+560px)] w-[2800px] -scale-x-100" style={{ background: MARGIN_COLUMNS }} />
+      </div>
+    </div>
+  )
+}
