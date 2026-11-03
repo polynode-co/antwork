@@ -11315,7 +11315,8 @@
         "label": "Oferta fundadora",
         "text": "{percent}% de descuento el primer año en los planes anuales, hasta el {date}",
         "applied": "Se aplica al pagar"
-      }
+      },
+      "compareAll": "Comparar todos los planes"
     },
     "switch": {
       "eyebrow": "Cambiar a {plan}",

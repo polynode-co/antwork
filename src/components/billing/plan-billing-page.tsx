@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { PageShell } from '@/components/ui/app-page';
 import { BracketLabel, IntervalToggle, PlanBadge, planButtonClass } from '@/components/pricing/plan-card';
 import { usePlanCopy } from '@/components/pricing/plan-copy';
+import { PlanCompare } from '@/components/pricing/plan-compare';
 import { PlanGroupsGrid, type PlanParts } from '@/components/pricing/plan-groups-grid';
 import { PlanMark } from '@/components/pricing/plan-mark';
 import { planCardPrice, type CardPlan, type Interval } from '@/components/pricing/plan-prices';
@@ -547,6 +548,14 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
             />
           </div>
           <PlanGroupsGrid interval={interval} copy={copy} parts={parts} footnote={t('footnote')} />
+          {/* The full table from /pricing, closed by default so the cards stay the first thing here. */}
+          <details className="group mt-10">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-mono text-[12px] font-semibold uppercase tracking-[0.13em] text-ink [&::-webkit-details-marker]:hidden">
+              {t('compareAll')}
+              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <PlanCompare interval={interval} embedded />
+          </details>
         </section>
       </div>
 

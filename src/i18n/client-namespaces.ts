@@ -80,8 +80,11 @@ export const INTL_SCOPES = {
   /** The signed-in app. Client-navigated, so it ships once per visit. */
   app: [
     'aiNative.firstPrompt',
-    // The plan cards `/billing` shares with `/pricing`.
+    // The plan cards and compare table `/billing` shares with `/pricing`.
     'aiNative.pricingPage.plans',
+    'aiNative.pricingPage.compare',
+    // The compare table imports the public start link (unused on /billing, under 1 KB).
+    'aiNative.header',
     'aiNative.installInstructions',
     'aiNative.installPanel',
     'aiNative.setupPrompt',

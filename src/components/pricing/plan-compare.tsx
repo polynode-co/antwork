@@ -30,8 +30,12 @@ const STICKY_LABEL = 'sticky left-0 z-10 md:static md:z-auto';
  * first row, and the Agency-only rows in a shaded band at the foot. Every
  * value comes from `compareRows()`, which reads `PLANS`; nothing is typed in.
  * Wide on purpose; on a phone it scrolls sideways inside its own box.
+ *
+ * `embedded` is `/billing`'s copy, under its plan cards: no heading (the
+ * disclosure that opens it is one), no buttons (the cards above are where a
+ * plan changes, with their confirms), and a header that scrolls with the rows.
  */
-export function PlanCompare({ interval }: { interval: Interval }) {
+export function PlanCompare({ interval, embedded = false }: { interval: Interval; embedded?: boolean }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const copy = usePlanCopy();
   const featured = useFeaturedPlan();
@@ -39,8 +43,12 @@ export function PlanCompare({ interval }: { interval: Interval }) {
   return (
     <TooltipProvider delayDuration={150}>
       <section className="flex flex-col items-center gap-4">
-        <BracketLabel>{t('eyebrow')}</BracketLabel>
-        <h2 className="text-center font-ibm-plex text-[30px] font-light text-ink md:text-[40px]">{t('title')}</h2>
+        {!embedded && (
+          <>
+            <BracketLabel>{t('eyebrow')}</BracketLabel>
+            <h2 className="text-center font-ibm-plex text-[30px] font-light text-ink md:text-[40px]">{t('title')}</h2>
+          </>
+        )}
         <p className="font-sans text-[12.5px] text-ink-soft md:hidden">{t('swipeHint')}</p>
         {/* From lg the table fits the page, so it drops its sideways scroll box and
             the plan header can pin under the site header (64px) while the rows
@@ -54,7 +62,8 @@ export function PlanCompare({ interval }: { interval: Interval }) {
             <div
               className={cn(
                 GRID,
-                'items-stretch border-b-[1.5px] border-ink bg-white lg:sticky lg:top-16 lg:z-20'
+                'items-stretch border-b-[1.5px] border-ink bg-white',
+                !embedded && 'lg:sticky lg:top-16 lg:z-20'
               )}
             >
               <div className={cn('flex flex-col justify-end gap-1.5 bg-white p-4 md:p-6', STICKY_LABEL)}>
@@ -109,9 +118,11 @@ export function PlanCompare({ interval }: { interval: Interval }) {
                           ? copy.t('billedYearly', { total: price.yearTotal })
                           : copy.t('orYearly', { total: price.yearTotal })}
                     </span>
-                    <div className="mt-auto pt-5">
-                      <PlanHeaderAction plan={plan} interval={interval} />
-                    </div>
+                    {!embedded && (
+                      <div className="mt-auto pt-5">
+                        <PlanHeaderAction plan={plan} interval={interval} />
+                      </div>
+                    )}
                   </div>
                 );
               })}

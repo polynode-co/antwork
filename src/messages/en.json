@@ -11315,7 +11315,8 @@
         "label": "Founding offer",
         "text": "{percent}% off your first year on yearly plans, until {date}",
         "applied": "Applied at checkout"
-      }
+      },
+      "compareAll": "Compare all plans"
     },
     "switch": {
       "eyebrow": "Switch to {plan}",
