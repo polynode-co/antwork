@@ -85,7 +85,7 @@ export const listPosts: EndpointSpec = {
   scope: 'read',
   docs: '/docs/api/list-posts',
   description:
-    'Unfiltered and campaign lists are ordered by createdAt, workspace and account lists by scheduledFor, newest first. Only filter combinations an index answers are served; any other is invalid_filter.',
+    'Unfiltered and campaign lists are ordered by createdAt, workspace and account lists by scheduledFor, `updatedSince` lists by updatedAt, newest first. Only filter combinations an index answers are served; any other is invalid_filter.',
   params: [
     { name: 'status', in: 'query', description: 'Only posts in this status.', schema: { type: 'string', enum: ['draft', 'scheduled', 'published', 'failed', 'pending_approval'] } },
     { name: 'workspaceId', in: 'query', description: "Only this workspace's posts.", schema: { type: 'string' } },
@@ -93,6 +93,13 @@ export const listPosts: EndpointSpec = {
     { name: 'campaignId', in: 'query', description: "Only this campaign's posts.", schema: { type: 'string' } },
     { name: 'from', in: 'query', description: 'Scheduled at or after. Needs `workspaceId` or `accountId`.', schema: { type: 'string', format: 'date-time' } },
     { name: 'to', in: 'query', description: 'Scheduled at or before. Needs `workspaceId` or `accountId`.', schema: { type: 'string', format: 'date-time' } },
+    {
+      name: 'updatedSince',
+      in: 'query',
+      description:
+        'Changed at or after: the polling feed for triggers (`status=published&updatedSince=<last poll>`). Needs `status`; combines only with `workspaceId`. Dedupe on post id, since an edited post reappears.',
+      schema: { type: 'string', format: 'date-time' },
+    },
     { name: 'limit', in: 'query', description: 'Page size, 1 to 100.', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
     { name: 'cursor', in: 'query', description: '`nextCursor` from the previous page.', schema: { type: 'string' } },
   ],

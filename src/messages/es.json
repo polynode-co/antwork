@@ -9980,6 +9980,7 @@
           "campaignId": "Solo las publicaciones que creó juntas una misma llamada. Se combina con cualquier otro filtro.",
           "from": "Programadas en este momento ISO 8601 o después. Requiere `workspaceId` o `accountId`.",
           "to": "Programadas en este momento ISO 8601 o antes. Requiere `workspaceId` o `accountId`.",
+          "updatedSince": "Modificadas en este momento ISO 8601 o después: el feed que lee un disparador por sondeo, como `status=published&updatedSince=<último sondeo>`. Requiere `status`, solo se combina con `workspaceId` y se ordena por `updatedAt`. Una publicación editada vuelve a aparecer, así que deduplica por su id.",
           "orderBody": "Las listas sin filtro y las de campaña se ordenan por `createdAt`; las de espacio y de cuenta, por `scheduledFor`, que con `from` y `to` da un calendario. Un espacio o una cuenta que no son tuyos responden `404`."
         }
       },

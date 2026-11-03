@@ -664,7 +664,7 @@ async function handleGet(request: NextRequest) {
       accountId: q('accountId'),
       campaignId: q('campaignId'),
     };
-    for (const name of ['from', 'to'] as const) {
+    for (const name of ['from', 'to', 'updatedSince'] as const) {
       const raw = q(name);
       if (raw === undefined) continue;
       const date = new Date(raw);
