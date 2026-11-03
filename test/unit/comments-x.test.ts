@@ -278,7 +278,7 @@ describe('X in the comments service', () => {
     expect(await replyToPostComment(POST_ID, null, 'hi', actor)).toMatchObject({ code: 'platform_error', message: expect.stringContaining('API allowance') })
     errorLog.mockRestore()
 
-    expect(captured.map((c) => [c.event, c.props.action, c.props.kind])).toEqual([
+    expect(captured.filter((c) => c.event !== 'comments_refused').map((c) => [c.event, c.props.action, c.props.kind])).toEqual([
       ['comments_platform_refused', 'list', 'rate_limited'],
       ['comments_platform_refused', 'list', 'credits'],
       ['comments_platform_refused', 'reply', 'credits'],

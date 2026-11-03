@@ -475,6 +475,8 @@ export const EVENTS = {
   POST_COMMENTS_VIEWED: 'post_comments_viewed',
   COMMENT_REPLIED: 'comment_replied',
   COMMENTS_PLATFORM_REFUSED: 'comments_platform_refused',
+  /** Any comment read or reply Antwork turned away (coming soon, Free, unsupported, reconnect). */
+  COMMENTS_REFUSED: 'comments_refused',
 } as const
 
 export type EventName = (typeof EVENTS)[keyof typeof EVENTS]
