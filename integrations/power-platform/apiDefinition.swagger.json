@@ -642,18 +642,17 @@
         "brandVersion": {
           "type": "integer",
           "description": "Bumped when the identity or settings change.",
+          "format": "int32",
           "x-ms-summary": "Brand version"
         },
         "createdAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Created at"
         },
         "updatedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Updated at"
         }
       },
@@ -768,7 +767,6 @@
         "connectedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Connected at"
         },
         "platformHold": {
@@ -784,12 +782,10 @@
             },
             "since": {
               "type": "string",
-              "format": "date-time",
               "x-ms-summary": "Since"
             },
             "until": {
               "type": "string",
-              "format": "date-time",
               "x-ms-summary": "Until"
             },
             "advice": {
@@ -875,15 +871,16 @@
           "x-ms-summary": "Message"
         },
         "readiness": {
-          "type": "object",
           "properties": {
             "characterCount": {
               "type": "integer",
+              "format": "int32",
               "x-ms-summary": "Character count"
             },
             "characterLimit": {
               "x-nullable": true,
               "type": "integer",
+              "format": "int32",
               "x-ms-summary": "Character limit"
             },
             "overLimit": {
@@ -989,11 +986,13 @@
       "properties": {
         "characterCount": {
           "type": "integer",
+          "format": "int32",
           "x-ms-summary": "Character count"
         },
         "characterLimit": {
           "x-nullable": true,
           "type": "integer",
+          "format": "int32",
           "x-ms-summary": "Character limit"
         },
         "overLimit": {
@@ -1056,6 +1055,7 @@
         },
         "size": {
           "type": "integer",
+          "format": "int32",
           "x-ms-summary": "Size"
         },
         "durationSec": {
@@ -1066,7 +1066,6 @@
         "uploadedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Uploaded at"
         },
         "attached": {
@@ -1139,6 +1138,7 @@
         },
         "size": {
           "type": "integer",
+          "format": "int32",
           "x-ms-summary": "Size"
         },
         "durationSec": {
@@ -1149,7 +1149,6 @@
         "uploadedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Uploaded at"
         }
       },
@@ -1219,13 +1218,11 @@
         "scheduledFor": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Scheduled for"
         },
         "publishedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Published at"
         },
         "publishedUrl": {
@@ -1240,7 +1237,6 @@
         },
         "error": {
           "x-nullable": true,
-          "type": "object",
           "properties": {
             "message": {
               "type": "string",
@@ -1255,7 +1251,6 @@
           "x-ms-summary": "Error"
         },
         "approval": {
-          "type": "object",
           "properties": {
             "state": {
               "type": "string",
@@ -1280,7 +1275,6 @@
             "decidedAt": {
               "x-nullable": true,
               "type": "string",
-              "format": "date-time",
               "x-ms-summary": "Decided at"
             },
             "requestedFor": {
@@ -1299,25 +1293,24 @@
         "createdAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Created at"
         },
         "updatedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Updated at"
         },
         "readiness": {
-          "type": "object",
           "properties": {
             "characterCount": {
               "type": "integer",
+              "format": "int32",
               "x-ms-summary": "Character count"
             },
             "characterLimit": {
               "x-nullable": true,
               "type": "integer",
+              "format": "int32",
               "x-ms-summary": "Character limit"
             },
             "overLimit": {
@@ -1440,13 +1433,11 @@
         "scheduledFor": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Scheduled for"
         },
         "publishedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Published at"
         },
         "publishedUrl": {
@@ -1461,7 +1452,6 @@
         },
         "error": {
           "x-nullable": true,
-          "type": "object",
           "properties": {
             "message": {
               "type": "string",
@@ -1476,7 +1466,6 @@
           "x-ms-summary": "Error"
         },
         "approval": {
-          "type": "object",
           "properties": {
             "state": {
               "type": "string",
@@ -1501,7 +1490,6 @@
             "decidedAt": {
               "x-nullable": true,
               "type": "string",
-              "format": "date-time",
               "x-ms-summary": "Decided at"
             },
             "requestedFor": {
@@ -1520,25 +1508,24 @@
         "createdAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Created at"
         },
         "updatedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Updated at"
         },
         "readiness": {
-          "type": "object",
           "properties": {
             "characterCount": {
               "type": "integer",
+              "format": "int32",
               "x-ms-summary": "Character count"
             },
             "characterLimit": {
               "x-nullable": true,
               "type": "integer",
+              "format": "int32",
               "x-ms-summary": "Character limit"
             },
             "overLimit": {
@@ -1655,13 +1642,11 @@
         "scheduledFor": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Scheduled for"
         },
         "publishedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Published at"
         },
         "publishedUrl": {
@@ -1676,7 +1661,6 @@
         },
         "error": {
           "x-nullable": true,
-          "type": "object",
           "properties": {
             "message": {
               "type": "string",
@@ -1691,7 +1675,6 @@
           "x-ms-summary": "Error"
         },
         "approval": {
-          "type": "object",
           "properties": {
             "state": {
               "type": "string",
@@ -1716,7 +1699,6 @@
             "decidedAt": {
               "x-nullable": true,
               "type": "string",
-              "format": "date-time",
               "x-ms-summary": "Decided at"
             },
             "requestedFor": {
@@ -1735,13 +1717,11 @@
         "createdAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Created at"
         },
         "updatedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Updated at"
         }
       },
@@ -1779,7 +1759,6 @@
         "decidedAt": {
           "x-nullable": true,
           "type": "string",
-          "format": "date-time",
           "x-ms-summary": "Decided at"
         },
         "requestedFor": {

@@ -70,7 +70,10 @@ function convert(schema) {
     const out = convert(real[0])
     if (real.length < variants.length) {
       // A nullable $ref cannot carry x-nullable in Swagger 2.0; inline it.
-      const inlined = out.$ref ? { ...definitions[out.$ref.split('/').pop()] } : out
+      const inlined = out.$ref ? { ...definitions[out.$ref.split('/').pop()] } : { ...out }
+      // Power Automate's response check reads a null as a string and ignores x-nullable,
+      // so a nullable object keeps its properties but drops the explicit type.
+      if (inlined.type === 'object') delete inlined.type
       return { ...inlined, ...(schema.description ? { description: plain(schema.description) } : {}), 'x-nullable': true }
     }
     return out
@@ -98,6 +101,10 @@ function convert(schema) {
   for (const k of ['format', 'description', 'enum', 'default', 'minimum', 'maximum', 'maxItems', 'minItems']) {
     if (k in schema) out[k] = k === 'description' ? plain(schema[k]) : schema[k]
   }
+  // Power Automate's response check never recognizes a date-time string and wants every
+  // integer sized. These schemas only describe responses; request fields are written below.
+  if (out.format === 'date-time') delete out.format
+  if (out.type === 'integer' && !out.format) out.format = 'int32'
   if (schema.items) out.items = convert(schema.items)
   if (schema.properties) {
     out.type = 'object'
@@ -114,6 +121,7 @@ function convert(schema) {
   if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
     out.additionalProperties = convert(schema.additionalProperties)
   }
+  if (out['x-nullable'] && out.type === 'object') delete out.type
   return out
 }
 
