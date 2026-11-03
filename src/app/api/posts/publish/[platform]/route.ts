@@ -30,6 +30,7 @@ import {
   isTikTokUnauditedClient,
   isInstagramActionBlocked,
   isXSpendCap,
+  isFacebookMissingPagePermission,
 } from '@/lib/platforms';
 import { isTextRequired } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
@@ -787,6 +788,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // Our X app's monthly spend cap (`isXSpendCap`): a 403 about our
       // billing, not the token. Permanent until the cap is raised.
       const isXCapped = platform === 'x' && isXSpendCap(publishError.message);
+      // A Page permission switched off at connect (`isFacebookMissingPagePermission`):
+      // a 400, but the fix is a reconnect, and no retry can succeed.
+      const isFacebookPermission = platform === 'facebook' && isFacebookMissingPagePermission(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
         !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null;
@@ -798,7 +802,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isPreflight = isPreflightRejection(publishError);
 
       const isPermanent =
-        isInvalidToken || isAuthError || isSandboxTokenMismatch ||
+        isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission ||
         isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight ||
         isQuotaDaily;
 
@@ -842,7 +846,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         updatedAt: Timestamp.now(),
       });
 
-      const reconnectRequired = isInvalidToken || isAuthError || isSandboxTokenMismatch;
+      const reconnectRequired = isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission;
 
       // A hold on the account, not this post (`platform-hold.ts`): marked on
       // the account so the banner, MCP and the next post all say so.

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
 import { parsePlatformError } from '@/lib/platforms/common/error-parser'
 
@@ -30,6 +31,20 @@ describe('failureKind', () => {
 
   it('a rejected payload is something to fix', () => {
     expect(kind('x', 'X API error (400): invalid media')).toBe('fix')
+  })
+
+  // prd 2026-11-01..03: one workspace's scheduled Facebook photo posts all
+  // failed as "fix" with nobody told the real fix.
+  it('a missing Facebook Page permission is a reconnect, not bad content', () => {
+    const msg = 'Facebook publish aborted — all 1 attached media file(s) failed to upload: Facebook photo upload failed (400): {"error":{"message":"Any of the pages_read_engagement, pages_manage_metadata,\n        pages_read_user_content, pages_manage_ads, pages_show_list or pages_messaging permission(s) must be granted before impersonating a user\'s page.","type":"OAuthException","code":190}}'
+    expect(kind('facebook', msg)).toBe('reconnect')
+    expect(parsePlatformError(new Error(msg), 'facebook').actionableAdvice).toMatch(/Reconnect Facebook/)
+  })
+
+  it('the publish route treats it as a reconnect that is not retried', () => {
+    const route = readFileSync('src/app/api/posts/publish/[platform]/route.ts', 'utf8')
+    expect(route).toMatch(/const reconnectRequired = [^;]*isFacebookPermission/)
+    expect(route).toMatch(/isPermanent =[^;]*isFacebookPermission/)
   })
 
   it('a server error is worth retrying', () => {
