@@ -20,8 +20,8 @@ export const LANDING_V5 = {
   // The words in the H1 that carry the highlighter stroke; must appear in h1 verbatim.
   h1Accent: { en: 'social media', es: 'redes sociales' },
   lede: {
-    en: 'Antwork is the **agentic social media scheduler**. Your AI agent, like Claude, Claude Code or ChatGPT, **plans your week, drafts in your voice and language**, and posts to all your accounts. **You approve each post**, Antwork publishes it.',
-    es: 'Antwork es el **programador de redes sociales agéntico**. Tu agente de IA, como Claude, Claude Code o ChatGPT, **planifica tu semana, prepara los posts con tu voz y en tu idioma**, y los publica en todas tus cuentas. **Tú apruebas cada post** y Antwork lo publica.',
+    en: '**Your AI writes the posts.** You approve them. Antwork publishes them everywhere.',
+    es: '**Tu IA escribe los posts.** Tú los apruebas. Antwork los publica en todas partes.',
   },
   promptPlaceholder: { en: 'Click to write your own', es: 'Haz clic para escribir el tuyo' },
   start: { en: 'Start for free', es: 'Empieza gratis' },
@@ -29,15 +29,6 @@ export const LANDING_V5 = {
   worksWith: { en: 'Works with', es: 'Funciona con' },
   anyClient: { en: '+ Any AI agent', es: '+ Cualquier agente de IA' },
 
-  /** The live ticker at the top of the page (live-ticker.tsx). */
-  ticker: {
-    live: { en: 'Live on Antwork', es: 'En directo en Antwork' },
-    drafted: { en: 'drafted', es: 'borrador' },
-    scheduled: { en: 'scheduled', es: 'programado' },
-    published: { en: 'published', es: 'publicado' },
-    now: { en: 'now', es: 'ahora' },
-    sample: { en: 'Sample data', es: 'Datos de ejemplo' },
-  },
 
   /** The hero's prompt chips, each with the prompt it types out. */
   prompts: [

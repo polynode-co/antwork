@@ -5,9 +5,7 @@ import { ArrowRight } from 'lucide-react'
 import { generatePageMetadata } from '@/lib/seo'
 import { LandingHeader } from '@/components/landing/ai-native/landing-header'
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
-import { LiveTicker } from '@/components/landing/v5/live-ticker'
 import { PublishedChart } from '@/components/live/published-chart'
-import { getAgentTicker } from '@/lib/live/agent-ticker'
 import { getPublishedByDay } from '@/lib/live/published-by-day'
 
 // The chart's own cache is 5 minutes; the page follows it.
@@ -16,7 +14,7 @@ export const revalidate = 300
 /**
  * `/live` (antwork.pen "Page - /live"): how many posts AI agents published
  * through Antwork, per day and network. Data only: counts, never content,
- * accounts or places. The live bar on top is the landing's.
+ * accounts or places.
  */
 
 const L = {
@@ -33,12 +31,6 @@ const L = {
     sample: 'sample data',
     cta: 'Add your posts to tomorrow’s bar',
     start: 'Start free',
-    tickerLive: 'Live on Antwork',
-    tickerSample: 'Sample data',
-    now: 'now',
-    drafted: 'drafted',
-    scheduled: 'scheduled',
-    publishedAction: 'published',
   },
   es: {
     metaTitle: 'En directo: posts que los agentes de IA publican con Antwork, por día y red | Antwork',
@@ -53,12 +45,6 @@ const L = {
     sample: 'datos de ejemplo',
     cta: 'Suma tus posts a la barra de mañana',
     start: 'Empieza gratis',
-    tickerLive: 'En directo en Antwork',
-    tickerSample: 'Datos de ejemplo',
-    now: 'ahora',
-    drafted: 'borrador',
-    scheduled: 'programado',
-    publishedAction: 'publicado',
   },
 }
 
@@ -75,20 +61,11 @@ export default async function LivePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params
   setRequestLocale(locale)
   const t = L[locale === 'es' ? 'es' : 'en']
-  // Neither throws: null hides the bar, and the chart says it is unavailable.
-  const [ticker, chart] = await Promise.all([getAgentTicker(), getPublishedByDay(30)])
+  // Never throws: null and the chart says the data is unavailable.
+  const chart = await getPublishedByDay(30)
 
   return (
     <div className="min-h-screen bg-[#FFFEF9] text-ink">
-      <LiveTicker
-        initial={ticker}
-        labels={{
-          live: t.tickerLive,
-          sample: t.tickerSample,
-          now: t.now,
-          actions: { drafted: t.drafted, scheduled: t.scheduled, published: t.publishedAction },
-        }}
-      />
       <LandingHeader />
       <main className="px-[18px] md:px-10 lg:px-[160px]">
         <section className="mx-auto max-w-[1120px] pt-14 pb-8 md:pt-[72px]">
