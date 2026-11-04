@@ -18,10 +18,8 @@ const USER_INFO_URL = 'https://open.tiktokapis.com/v2/user/info/?fields=follower
  * which needs `user.info.stats`.
  * https://developers.tiktok.com/doc/tiktok-api-v2-get-user-info
  *
- * The scope is gated: only the accounts in
- * `src/lib/socials/tiktok-scopes.ts` are asked for it; `staticFollowerReading`
- * answers for every other account without a request. A token that lacks it
- * anyway answers 401 `scope_not_authorized`: requires_scope, not an error.
+ * A token connected before 2026-11-04 may lack it (`tiktok-scopes.ts`) and
+ * answers 401 `scope_not_authorized`: requires_scope, not an error.
  */
 export async function fetchTikTokFollowers(account: SocialAccount): Promise<FollowerReading> {
   // TikTok access tokens live 24 hours.

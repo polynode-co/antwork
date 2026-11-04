@@ -1,5 +1,4 @@
 import type { SocialAccount } from '@/types/database';
-import { tiktokAnalyticsRequestedFor } from '@/lib/socials/tiktok-scopes';
 import { unavailableFollowers, type FollowerReading } from './common/followers';
 import { fetchBlueskyFollowers } from './bluesky/followers';
 import { fetchMastodonFollowers } from './mastodon/followers';
@@ -27,8 +26,7 @@ import { fetchYouTubeFollowers } from './youtube/followers';
  *   telegram   `getChatMemberCount` on the channel, by Antwork's bot
  *   google_business  none: a location has no followers in the API
  *   linkedin   pages: `networkSizes`; profiles: not read (scope we lack)
- *   tiktok     `/v2/user/info/` `follower_count` (`user.info.stats`:
- *              only accounts whose owner is asked for it)
+ *   tiktok     `/v2/user/info/` `follower_count` (`user.info.stats`)
  *
  * A platform without a fetcher (`null`) has its reason in
  * `staticFollowerReading`, which costs no request.
@@ -59,13 +57,8 @@ export const FOLLOWER_FETCHERS: Record<SocialAccount['platform'], FollowerFetche
  * a property of the platform or of the scopes we request. `null` means: ask.
  */
 export function staticFollowerReading(
-  account: Pick<SocialAccount, 'platform' | 'accountType'> & { ownerId?: string },
+  account: Pick<SocialAccount, 'platform' | 'accountType'>,
 ): FollowerReading | null {
-  // `user.info.stats` is asked only of the owners in `tiktok-scopes.ts`; any
-  // other TikTok token cannot hold it.
-  if (account.platform === 'tiktok' && !tiktokAnalyticsRequestedFor(account.ownerId)) {
-    return unavailableFollowers('unsupported', 'requires_scope');
-  }
   // `memberFollowersCount` needs r_member_profileAnalytics; see linkedin/followers.ts.
   if (account.platform === 'linkedin' && account.accountType !== 'organization') {
     return unavailableFollowers('unsupported', 'requires_scope');

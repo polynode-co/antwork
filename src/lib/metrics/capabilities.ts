@@ -44,8 +44,8 @@ export type PlatformCapabilities = Partial<Record<CumulativeMetricField, Capabil
  * means "this token cannot see impressions", not "nobody saw the post".
  *
  * `tiktok` splits on whether the token carries `video.list`, without which
- * Query Videos answers nothing at all (`tiktok/metrics.ts`). The scope is in
- * the gated list of `src/lib/socials/tiktok-scopes.ts`.
+ * Query Videos answers nothing at all (`tiktok/metrics.ts`): an account
+ * connected before 2026-11-04; see `src/lib/socials/tiktok-scopes.ts`.
  *
  * `youtube` splits on whether the channel granted `yt-analytics.readonly`,
  * which adds watch time, shares and subscribers gained from the Analytics API
