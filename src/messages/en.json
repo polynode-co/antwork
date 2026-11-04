@@ -150,7 +150,8 @@
     "switchOrSettings": "Switch workspace or open its settings",
     "sharedWorkspace": "Shared",
     "allClients": "All clients",
-    "webhooks": "Webhooks"
+    "webhooks": "Webhooks",
+    "slack": "Slack"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -822,7 +823,7 @@
         "Schedule or publish to LinkedIn, X, Instagram, Threads, Facebook, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram and Google Business Profile.",
         "Read lifetime metrics for any published post, and its day-by-day engagement history.",
         "Read the comments on a published post and reply to them on X, Mastodon, Bluesky and LinkedIn company pages, and read them on YouTube (paid plans).",
-      "Manage drafts, scheduled posts, and the media library.",
+        "Manage drafts, scheduled posts, and the media library.",
         "Connect social accounts and check their health (disconnecting is done in the web app)."
       ],
       "serverUrlTitle": "Server URL",
@@ -3699,6 +3700,8 @@
       "tiktokVideoTooLong": "This video is {actual} long. TikTok lets this account post videos up to {max}. Trim it or choose a shorter one.",
       "tiktokVideoFrameRate": "This video runs at {fps} frames per second. TikTok accepts 23 to 60: export it again at 30 fps and attach the new file.",
       "tiktokVideoResolution": "This video is {width} x {height} pixels. TikTok accepts 360 to 4096 pixels on each side: export it again at 1080 x 1920 and attach the new file.",
+      "mediaTooLarge": "{platform} takes files up to {max}, and one here is {size}. Use a smaller or shorter file.",
+      "instagramAspectRatio": "This image is {width} x {height} pixels. Instagram feed posts take 4:5 to 1.91:1: crop it (for example to 1080 x 1350) or post it as a story.",
       "tooManyMentions": "Instagram allows {limit} @mentions per caption and this one has {count}. Remove {overBy}.",
       "mentionsOverLimit": "{platform} cannot publish this many @mentions. Remove some.",
       "dailyCapLow": "{left} of {limit} posts left on this account in the next 24 hours, counting the ones already scheduled.",
@@ -9882,6 +9885,8 @@
         "unsupported_media": "The platform does not accept one of the attached file types, or this mix of them (Facebook takes photos or one video, not both).",
         "video_too_long": "The video is longer than the platform allows.",
         "video_unsupported": "The video's frame rate or resolution is one the platform does not accept.",
+        "media_too_large": "A file is larger than the platform accepts.",
+        "image_aspect_ratio": "The image's aspect ratio is outside what the platform accepts.",
         "token_invalid": "The account's connection has expired. Reconnect it in Antwork.",
         "token_refresh_failed": "The connection could not be refreshed. Reconnect it in Antwork.",
         "account_pending_payment": "The account was connected beyond the plan's free account allowance and waits on payment. It cannot post until checkout is finished in Antwork (`connectionsUrl`).",
@@ -11535,5 +11540,75 @@
     },
     "limited": "Showing the first {count}. Filter by client to see the rest.",
     "footnote": "Approving here counts as your own approval. Clients approve from their link; Antwork never publishes a pending post."
+  },
+  "slack": {
+    "eyebrow": "Integrations",
+    "title": "Slack",
+    "subtitle": "Get the posts that need you in a Slack channel, and act on them from there.",
+    "refusedTitle": "You can't change Slack here",
+    "actionFailed": "Something went wrong. Try again.",
+    "cancel": "Cancel",
+    "toast": {
+      "connected": "Slack is connected. Antwork said hello in the channel.",
+      "cancelled": "Slack wasn't connected.",
+      "webhookConnected": "Connected. Antwork posted a hello to the channel.",
+      "testSent": "Test posted to Slack.",
+      "disconnected": "Slack is disconnected."
+    },
+    "connect": {
+      "title": "Connect Slack",
+      "body": "Pick a channel and Antwork posts there when something needs you:",
+      "points": {
+        "drafts": "Drafts your AI wrote and left unsent, with Publish now, Schedule and Discard.",
+        "approvals": "Posts waiting for approval, with Approve and Request changes.",
+        "failures": "Posts that failed to publish, with Retry, and accounts that need reconnecting.",
+        "command": "/antwork in any channel shows what is waiting."
+      },
+      "add": "Add to Slack",
+      "orWebhook": "Or paste an incoming webhook instead (links only, no buttons)",
+      "webhookLabel": "Incoming webhook URL",
+      "webhookHelp": "In Slack, create an incoming webhook for the channel and paste its URL. Messages link back to Antwork; buttons need the Antwork Slack app.",
+      "webhookSave": "Connect"
+    },
+    "connected": {
+      "title": "Connected",
+      "app": "Posting to #{channel} in {team}.",
+      "webhook": "Posting with an incoming webhook.",
+      "webhookNote": "Messages link to Antwork. Add the Antwork Slack app for buttons and /antwork.",
+      "lastPosted": "Last message {date}",
+      "nothingYet": "Nothing posted yet.",
+      "test": "Send test",
+      "upgrade": "Add the Slack app",
+      "remove": "Disconnect",
+      "removeConfirm": "Disconnect Slack?"
+    },
+    "events": {
+      "title": "What goes to Slack",
+      "drafts": {
+        "label": "Drafts waiting to be sent",
+        "app": "A draft your AI or the API made and left unsent for 5 minutes. Publish, schedule or discard it from Slack.",
+        "webhook": "A draft your AI or the API made and left unsent for 5 minutes, with a link to it."
+      },
+      "approvals": {
+        "label": "Posts waiting for approval",
+        "app": "Approve or request changes from Slack (Agency workspaces with approvals on).",
+        "webhook": "With a link to approve it in Antwork (Agency workspaces with approvals on)."
+      },
+      "failures": {
+        "label": "Failed posts",
+        "app": "A post that didn't publish, why, and a Retry button.",
+        "webhook": "A post that didn't publish, why, and a link to it."
+      },
+      "reconnects": {
+        "label": "Accounts that need reconnecting",
+        "app": "At most once a day per account, with a link to reconnect.",
+        "webhook": "At most once a day per account, with a link to reconnect."
+      },
+      "published": {
+        "label": "Published posts",
+        "app": "Every post as it goes live, with a link to it.",
+        "webhook": "Every post as it goes live, with a link to it."
+      }
+    }
   }
 }

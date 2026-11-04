@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { serializeAccount, serializePost } from '@/lib/api-v1/serialize';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { log } from '@/lib/log';
+import { queueSlack, syncSlackForPost } from '@/lib/slack/deliver';
 import {
   WEBHOOK_ENDPOINTS_COLLECTION,
   type DeliverableEventType,
@@ -114,6 +115,27 @@ export function emitPostEvent(
   // the post is really in it: a caller that fires a moment early, or a status
   // another write already moved on, sends nothing rather than a lie.
   const expected = type.slice('post.'.length);
+  return Promise.all([webhookPostEvent(type, postId, workspaceId, expected), slackPostEvent(type, postId, workspaceId)]).then(() => undefined);
+}
+
+/**
+ * The same lifecycle moments for the workspace's Slack (`src/lib/slack/`): a
+ * failure or a publish is posted, and any open message naming the post is
+ * redrawn so its buttons go. `deliverSlack` re-reads the post, so a status
+ * that moved on sends nothing. Never throws, like `emit`.
+ */
+async function slackPostEvent(type: WebhookEventType, postId: string, workspaceId: string | null | undefined): Promise<void> {
+  if (type === 'post.failed') return queueSlack('failure', workspaceId, { postIds: [postId] });
+  if (type === 'post.published') await queueSlack('published', workspaceId, { postIds: [postId] });
+  await syncSlackForPost(postId, workspaceId);
+}
+
+function webhookPostEvent(
+  type: Extract<WebhookEventType, `post.${string}`>,
+  postId: string,
+  workspaceId: string | null | undefined,
+  expected: string,
+): Promise<void> {
   return emit(type, workspaceId, async () => {
     const snap = await getAdminDb().collection('posts').doc(postId).get();
     if (!snap.exists) return null;
@@ -129,8 +151,10 @@ export function emitAccountEvent(
   accountId: string,
   workspaceId: string | null | undefined,
 ): Promise<void> {
-  return emit(type, workspaceId, async () => {
+  const slack = type === 'account.needs_reconnect' ? queueSlack('reconnect', workspaceId, { accountId }) : Promise.resolve();
+  const webhook = emit(type, workspaceId, async () => {
     const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
     return snap.exists ? { account: serializeAccount(accountId, snap.data() as Record<string, unknown>) } : null;
   });
+  return Promise.all([webhook, slack]).then(() => undefined);
 }

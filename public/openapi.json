@@ -2403,7 +2403,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`, `invalid_hashtags`, `invalid_option`, `invalid_status`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `tiktok_settings_need_the_creator`, `unknown_pinterest_board`, `pinterest_board_create_failed`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `too_many_mentions`, `tiktok_privacy_required`, `pinterest_board_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`, `invalid_hashtags`, `invalid_option`, `invalid_status`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `tiktok_settings_need_the_creator`, `unknown_pinterest_board`, `pinterest_board_create_failed`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `tiktok_privacy_required`, `pinterest_board_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_text",
@@ -2423,6 +2423,8 @@
               "unsupported_media",
               "video_too_long",
               "video_unsupported",
+              "media_too_large",
+              "image_aspect_ratio",
               "too_many_mentions",
               "tiktok_privacy_required",
               "pinterest_board_required"
@@ -3111,7 +3113,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `too_many_mentions`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`.",
+            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`.",
             "x-error-codes": [
               "account_unresolved",
               "text_too_long",
@@ -3120,6 +3122,8 @@
               "unsupported_media",
               "video_too_long",
               "video_unsupported",
+              "media_too_large",
+              "image_aspect_ratio",
               "too_many_mentions",
               "invalid_option",
               "tiktok_choices_needed",
@@ -3295,7 +3299,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `too_many_mentions`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_scheduled_for",
@@ -3308,6 +3312,8 @@
               "unsupported_media",
               "video_too_long",
               "video_unsupported",
+              "media_too_large",
+              "image_aspect_ratio",
               "too_many_mentions",
               "invalid_option",
               "tiktok_choices_needed",

@@ -5,6 +5,7 @@ import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { notifyClientsOfPendingPosts } from '@/lib/client-links/notify';
+import { queueSlack } from '@/lib/slack/deliver';
 import type { ApprovalIntent, PostApproval } from '@/types/database';
 
 /**
@@ -130,6 +131,9 @@ export async function holdForApproval(input: HoldForApprovalInput): Promise<{ po
   // The workspace's clients hear about it, at most hourly per link. Never
   // throws: the hold above is done whatever the email does.
   await notifyClientsOfPendingPosts(workspaceId);
+  // And the workspace's Slack, with Approve / Request changes. Never throws;
+  // a campaign held on five accounts becomes one message (`slack/deliver.ts`).
+  await queueSlack('approvals', workspaceId, { postIds: [id] });
 
   return { postId: id };
 }

@@ -35,6 +35,7 @@ describe('publishVerdictView', () => {
       pinterestNoBoard: false,
       tiktok: null,
       videoUnsupported: null,
+      mediaFile: null,
       tiktokVideoChecked: false,
       dailyCap: null,
     })
