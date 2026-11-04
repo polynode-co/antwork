@@ -9199,6 +9199,170 @@
       "automate": "Automate with Zapier"
     }
   },
+  "docsSlack": {
+    "meta": {
+      "title": "Slack: drafts, approvals and failed posts in a channel | Antwork Docs",
+      "description": "Connect Antwork to a Slack channel: drafts your AI left unsent, posts waiting for approval, failed posts and accounts to reconnect, with buttons to publish, schedule, approve or retry from Slack."
+    },
+    "header": {
+      "title": "Slack",
+      "subtitle": "Antwork posts the posts that need you to one Slack channel, and with the Antwork Slack app you act on them from there.",
+      "chips": {
+        "statusLabel": "Status",
+        "statusValue": "Available on every plan",
+        "setupLabel": "Setup",
+        "setupValue": "Add to Slack or a webhook"
+      }
+    },
+    "overview": {
+      "title": "What shows up in Slack",
+      "body": "Each Antwork workspace connects one Slack channel. You choose which of these it gets on the workspace's Slack page:",
+      "headers": {
+        "name": "Event",
+        "desc": "When it is posted"
+      },
+      "events": {
+        "drafts": {
+          "name": "Drafts waiting to be sent",
+          "desc": "A draft your AI or the API made and left unsent for {minutes} minutes. One sent from the chat in the meantime is never posted. A post with a version per network is one message."
+        },
+        "approvals": {
+          "name": "Posts waiting for approval",
+          "desc": "A post held for approval, in workspaces that require it (Agency)."
+        },
+        "failures": {
+          "name": "Failed posts",
+          "desc": "A post that did not publish, with the reason and what to do."
+        },
+        "reconnects": {
+          "name": "Accounts that need reconnecting",
+          "desc": "At most once every {hours} hours per account, with a link to reconnect."
+        },
+        "published": {
+          "name": "Published posts",
+          "desc": "Every post as it goes live, with a link to it. Off by default."
+        }
+      },
+      "callout": "Messages update themselves: when a post is sent, approved or published anywhere, in Slack, the app, your AI or the API, its message loses its buttons and says what happened."
+    },
+    "connect": {
+      "title": "Connect Slack",
+      "appTitle": "With the Antwork Slack app (buttons and /antwork)",
+      "step1": "In Antwork, open your workspace and go to **Developer → Slack**.",
+      "step2": "Click **Add to Slack** and sign in to the Slack workspace you want.",
+      "step3": "Pick the channel on Slack's page and click **Allow**.",
+      "step4": "You are back in Antwork; it posts a hello in the channel. **Send test** posts another any time.",
+      "webhookTitle": "With an incoming webhook (links only)",
+      "webhookBody": "No app install needed: messages arrive with links to Antwork instead of buttons.",
+      "webhook1": "In Slack, create an incoming webhook for the channel (Slack's **Incoming Webhooks** app).",
+      "webhook2": "Copy its URL (`https://hooks.slack.com/services/…`).",
+      "webhook3": "In Antwork, open **Developer → Slack**, choose **paste an incoming webhook** and paste it.",
+      "who": "Connecting, changing or removing Slack is for whoever can change the workspace's settings: the owner and admins on Agency, every member otherwise."
+    },
+    "buttons": {
+      "title": "Buttons and /antwork",
+      "body": "Every button goes through the same checks as everywhere else in Antwork, so a post Slack sends is refused for exactly the reasons it would be in the app (plan limits, the network's rules, a missing image).",
+      "headers": {
+        "name": "Button",
+        "desc": "What it does"
+      },
+      "rows": {
+        "publish": {
+          "name": "Publish now",
+          "desc": "Publishes the draft now, on every network in the message."
+        },
+        "schedule": {
+          "name": "Schedule for next slot",
+          "desc": "Schedules it at the account's next free posting slot. Without posting slots set, Slack tells you to pick a time in Antwork."
+        },
+        "discard": {
+          "name": "Discard",
+          "desc": "Deletes the draft from Antwork, after a confirmation."
+        },
+        "approve": {
+          "name": "Approve",
+          "desc": "Approves a held post; it goes out now or at its scheduled time."
+        },
+        "changes": {
+          "name": "Request changes",
+          "desc": "Sends the post back to its author; add a note in Antwork."
+        },
+        "retry": {
+          "name": "Retry",
+          "desc": "Publishes a failed post again."
+        }
+      },
+      "whoTitle": "Who can click them",
+      "who1": "A click counts only from the Slack workspace that was connected.",
+      "who2": "The clicker must be a member of the Antwork workspace, matched on the **email Slack has for them**: it has to be the email they sign in to Antwork with.",
+      "who3": "They act with their own Antwork role: sending needs the right to send posts, approving needs to be an owner or admin on a plan with approvals. Anyone else gets a private note, and nothing happens.",
+      "commandTitle": "/antwork",
+      "command": "Type `/antwork` in any channel to see, privately, what is waiting in the connected Antwork workspace: drafts, posts to approve, scheduled posts and this week's failures. `/antwork help` explains it."
+    },
+    "permissions": {
+      "title": "Permissions and data",
+      "body": "The Antwork Slack app asks for these permissions, and uses them only for this:",
+      "headers": {
+        "name": "Permission",
+        "desc": "Why"
+      },
+      "scopes": {
+        "chat_write": "Post Antwork's messages and update them when a post changes.",
+        "chat_write_public": "Post to the public channel you picked without being invited to it first.",
+        "commands": "Answer `/antwork`.",
+        "incoming-webhook": "Let you pick the channel on Slack's own page when you install.",
+        "users_read": "Look up who clicked a button.",
+        "users_read_email": "Match the clicker to an Antwork member by email."
+      },
+      "dataTitle": "What Antwork stores and sends",
+      "data1": "Stored: the Slack workspace and channel names, and the app's token or your webhook URL, encrypted.",
+      "data2": "Sent to Slack: the post's network, account and text, as plain text (a draft cannot @channel or hide a link), its status, and the failure's advice.",
+      "data3": "Read from Slack: only the email of someone who clicks a button or uses `/antwork`, to match them to an Antwork member. Messages in your channels are never read.",
+      "data4": "Removing Slack deletes the connection and revokes the app's token."
+    },
+    "manage": {
+      "title": "Change or remove it",
+      "events": "**Events**: switch each event on or off on the workspace's Slack page.",
+      "test": "**Send test** posts a hello and shows Slack's answer if it fails.",
+      "disconnect": "**Disconnect** removes the connection and revokes the token; you can also remove the app from Slack's own settings.",
+      "off": "If the app is removed from Slack, the channel is archived or Slack keeps failing for a day, Antwork switches the connection off and says why on the Slack page. Switching an event back on turns it on again."
+    },
+    "faq": {
+      "title": "Questions",
+      "plans": {
+        "q": "Which plans include Slack?",
+        "a": "Every plan. The approval buttons appear only in workspaces with approvals, which is an Agency feature."
+      },
+      "publish": {
+        "q": "Can Slack publish something I did not approve?",
+        "a": "No. Nothing is published unless a person clicks a button (or sends it elsewhere); Antwork makes no decisions in Slack."
+      },
+      "channels": {
+        "q": "Can I connect more than one channel?",
+        "a": "One channel per Antwork workspace. Several Antwork workspaces can each post to their own channel, in the same Slack or different ones."
+      },
+      "text": {
+        "q": "Does Antwork read my Slack messages?",
+        "a": "No. It posts and updates its own messages, and reads only the email of someone who clicks one of its buttons or uses /antwork."
+      },
+      "remove": {
+        "q": "How do I remove it?",
+        "a": "Disconnect on the workspace's Slack page in Antwork, or remove the Antwork app in Slack. Either stops every message."
+      }
+    },
+    "help": {
+      "title": "Help",
+      "privacy": "Privacy policy",
+      "terms": "Terms of service",
+      "webhooks": "Webhooks, for your own server",
+      "support": "Questions or a problem with Slack? Email"
+    },
+    "crossLinks": {
+      "webhooks": "Webhooks",
+      "zapier": "Zapier",
+      "integrations": "All integrations"
+    }
+  },
   "docsIndex": {
     "meta": {
       "title": "Antwork documentation",
@@ -9262,6 +9426,11 @@
         "name": "Zapier",
         "lede": "Create drafts from any Zapier trigger, then schedule or publish them, find a post, or start a Zap when one goes live.",
         "meta": "Beta · API key"
+      },
+      "slack": {
+        "name": "Slack",
+        "lede": "Drafts your AI left unsent, approvals and failed posts in a Slack channel, with buttons to act on them.",
+        "meta": "Every plan · Add to Slack"
       },
       "api": {
         "name": "Introduction",

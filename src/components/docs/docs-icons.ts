@@ -1,5 +1,6 @@
 import {
   Webhook,
+  Hash,
   ImageUp,
   Rocket,
   PencilLine,
@@ -81,6 +82,7 @@ export const DOCS_ICON = {
   cli: Terminal,
   skills: Sparkles,
   zapier: Workflow,
+  slack: Hash,
   platforms: Globe,
   instagramProfessional: BadgeCheck,
   limits: Gauge,

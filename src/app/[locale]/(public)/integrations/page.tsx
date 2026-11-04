@@ -40,6 +40,7 @@ const DEVELOPER_SURFACES: { href: string; name: Record<AutomationLocale, string>
   { href: '/docs/cli', name: { en: 'CLI', es: 'CLI' } },
   { href: '/docs/skills', name: { en: 'Agent skills', es: 'Skills de agente' } },
   { href: '/docs/zapier', name: { en: 'Zapier', es: 'Zapier' } },
+  { href: '/docs/slack', name: { en: 'Slack', es: 'Slack' } },
 ]
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
