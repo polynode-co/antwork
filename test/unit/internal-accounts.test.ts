@@ -35,8 +35,8 @@ describe('isInternalEmail', () => {
   it('does not match real customers', () => {
     // Customer-shaped placeholders, including one that shares a provider with
     // an internal address and one whose domain merely contains the company name.
-    expect(isInternalEmail('customer-1@example.com')).toBe(false)
-    expect(isInternalEmail('customer-2@example.com')).toBe(false)
+    expect(isInternalEmail('jane.doe@gmail.com')).toBe(false)
+    expect(isInternalEmail('sam@studio-example.email')).toBe(false)
     expect(isInternalEmail('someone@notpolynode.com')).toBe(false)
   })
 

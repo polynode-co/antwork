@@ -4,7 +4,7 @@
  * THE DEFECT THIS LOCKS DOWN, observed in dev on 2026-08-27: a user connected a
  * 3rd account, paid $5 at quantity 1, then connected a 4th and was sent to
  * Checkout again — creating a SECOND subscription at quantity 2 beside the
- * first. Two subscriptions on `cus_EXAMPLE3`, 60 seconds apart, billing
+ * first. Two subscriptions on one customer, 60 seconds apart, billing
  * $15/mo for four accounts instead of $10.
  *
  * The cause was that `checkSocialAccountLimit` throws whenever the allowance is
