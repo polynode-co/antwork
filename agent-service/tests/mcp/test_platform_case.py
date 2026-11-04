@@ -83,3 +83,9 @@ async def test_fetch_platform_posts_sends_the_lowercase_key(monkeypatch, env):
     monkeypatch.setattr(nextjs_client, "platform_posts", platform_posts)
     await server.fetch_platform_posts(platform="X")
     assert seen["platform"] == "x"
+
+
+def test_norm_platform_maps_twitter_to_x():
+    # "twitter" is X's old name; fetch_platform_posts refused it (prd, 2026-11-04).
+    assert server._norm_platform("Twitter") == "x"
+    assert server._validate_platforms([server._norm_platform("twitter")]) is None

@@ -209,6 +209,16 @@ export function isInstagramAspectRatio(message: string): boolean {
  * Antwork's, set in the X Developer Console; the user's token is fine, and it
  * must not read as an expired token that the user has to reconnect.
  */
+/**
+ * X refusing the post's content with a 403, not the token: "Posts are limited
+ * to a maximum of one cashtag" (prd, 2026-11-04), told to reconnect until then.
+ * The publisher prefixes every 403 with "token may be expired", so this has to
+ * be read before any auth branch.
+ */
+export function isXContentRefusal(message: string): boolean {
+  return message.toLowerCase().includes('maximum of one cashtag');
+}
+
 export function isXSpendCap(message: string): boolean {
   const lower = message.toLowerCase()
   return (
@@ -277,6 +287,10 @@ export function parsePlatformError(
   // would be read as a bad media file on a post that may have none.
   else if (platform === 'threads' && isThreadsContainerNotReady(errorMessage)) {
     actionableAdvice = "Threads wasn't ready to publish this post yet. This is temporary, and the post will be retried automatically.";
+  }
+  // Before the 403 auth branch, for the reason on `isXContentRefusal`.
+  else if ((platform === 'x' || platform === 'twitter') && isXContentRefusal(errorMessage)) {
+    actionableAdvice = 'X allows one cashtag ($SYMBOL) per post. Your connection is fine. Keep one cashtag, remove the others, then publish again.';
   }
   // Before the 403 auth branch, for the reason on `isXSpendCap`.
   else if ((platform === 'x' || platform === 'twitter') && isXSpendCap(errorMessage)) {

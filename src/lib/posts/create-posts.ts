@@ -14,6 +14,7 @@ import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/com
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { mentionLimitMessage, mentionLimitProblem } from '@/lib/platforms/common/mention-rules';
+import { cashtagLimitMessage, cashtagLimitProblem } from '@/lib/platforms/common/cashtag-rules';
 import { pinterestBoardBlocker } from '@/lib/posts/pinterest-board-gate';
 import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
 import { createCachedLookups } from '@/lib/posts/post-readiness';
@@ -81,6 +82,7 @@ export type RejectionReason =
   | 'text_empty'
   | 'text_too_long'
   | 'too_many_mentions'
+  | 'too_many_cashtags'
   | 'token_invalid'
   | 'token_refresh_failed'
   | 'quota_exceeded'
@@ -642,6 +644,13 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         const message = `${displayName}: ${mentionLimitMessage(mentions)}`;
         diagnostics.textValidationErrors.push(message);
         reject(target, 'too_many_mentions', message);
+        continue;
+      }
+      const cashtags = cashtagLimitProblem(platform, postText);
+      if (cashtags) {
+        const message = `${displayName}: ${cashtagLimitMessage(cashtags)}`;
+        diagnostics.textValidationErrors.push(message);
+        reject(target, 'too_many_cashtags', message);
       }
     }
 

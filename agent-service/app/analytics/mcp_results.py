@@ -78,6 +78,7 @@ _EXPECTED_CODES = frozenset(
         "video_unsupported",
         "media_too_large",
         "image_aspect_ratio",
+        "too_many_cashtags",
         "tiktok_privacy_required",
         # A TikTok post sent without the user's choices for it, or with
         # choices TikTok does not offer: the refusal carries the questions the

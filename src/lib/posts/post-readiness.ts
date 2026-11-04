@@ -34,6 +34,7 @@ import {
   type MediaType,
 } from '@/lib/platforms/common/media-specs';
 import { findMentions, mentionLimitProblem as mentionLimit, mentionLinking } from '@/lib/platforms/common/mention-rules';
+import { cashtagLimitMessage, cashtagLimitProblem } from '@/lib/platforms/common/cashtag-rules';
 import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import {
   checkMediaFiles,
@@ -245,9 +246,22 @@ export function mentionLimitProblem(platform: string, text: string | null | unde
   };
 }
 
-/** No copy on a platform that needs it, or too many @mentions. Null means OK. */
+/** More `$SYMBOL`s than the platform allows (X: one). */
+export function cashtagProblem(platform: string, text: string | null | undefined): Json | null {
+  const problem = cashtagLimitProblem(platform, text);
+  if (!problem) return null;
+  return {
+    error: 'too_many_cashtags',
+    message: `${cashtagLimitMessage(problem)} Edit the text with update_post.`,
+    platform,
+    limit: problem.limit,
+    count: problem.count,
+  };
+}
+
+/** No copy on a platform that needs it, too many @mentions or cashtags. Null means OK. */
 export function checkTextForPublish(platform: string, text: string | null | undefined): Json | null {
-  if (pyStrip(text || '')) return mentionLimitProblem(platform, text);
+  if (pyStrip(text || '')) return mentionLimitProblem(platform, text) ?? cashtagProblem(platform, text);
   if ((rules.captionOptional as string[]).includes((platform || '').toLowerCase())) return null;
   return {
     error: 'text_required',
