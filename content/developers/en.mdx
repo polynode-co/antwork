@@ -3,7 +3,7 @@ title: "Post to social networks from your code or your agent, without building t
 seoTitle: "Antwork for Developers: REST API and MCP, No App Reviews to Run | Antwork"
 description: "The REST API posts to all thirteen networks Antwork supports, with one key and one request shape, and so do Antwork's MCP server and agent skills, including Instagram, Threads and Pinterest, whose publishing reviews Antwork already passed. No platform app or developer account of yours."
 date: "2026-10-13"
-updated: "2026-10-31"
+updated: "2026-11-04"
 author: "Iker G."
 tags: ["Social media API", "LinkedIn API", "Instagram API", "X API", "MCP", "Claude Code", "Codex"]
 shortTitle: "REST API"
@@ -27,17 +27,17 @@ shortAnswer:
 disclosure: "Keys are Bearer tokens (ak_…), shown once, scoped per key. Full reference in the API docs."
 methodology:
   - "Each platform's own developer documentation, linked in every row"
-  - "Checked on 13 October 2026; the Bluesky row on 22 October 2026"
+  - "Checked on 13 October 2026; the Bluesky row on 22 October 2026; the Mastodon, Discord, Telegram and Google Business Profile rows on 4 November 2026"
   - "Live for customers = Antwork customers have published there"
 tldr:
   - "Meta and Pinterest reviews: done. Antwork customers publish to Instagram, Threads and Pinterest today. Meta lets people without a role on an app grant Threads publishing only after App Review, and Pinterest keeps Pins from Trial apps visible only to their creator."
-  - "LinkedIn and X: no app of yours. No LinkedIn app, X developer account, credits or token refresh to run. You sign in once per account. All thirteen networks are in the REST API. On TikTok the user chooses each post's audience and settings: the API hands you TikTok's live options to ask them, and sends their answers."
-  - "TikTok: audit done. TikTok approved Antwork for Direct Post on 19 October 2026, so posts can go out publicly; there are no customer posts yet. YouTube needs no Google Cloud project, and Facebook Pages has no customer posts yet."
+  - "LinkedIn and X: no app of yours. No LinkedIn app, X developer account, credits or token refresh to run. You sign in once per account. All {{platformCount}} networks are in the REST API. On TikTok the user chooses each post's audience and settings: the API hands you TikTok's live options to ask them, and sends their answers."
+  - "TikTok: audit done. TikTok approved Antwork for Direct Post on 19 October 2026, so posts can go out publicly, and customers publish there today. YouTube needs no Google Cloud project, and Google Business Profile needs no API access application of yours."
 faqs:
   - question: "Do I need my own Meta, LinkedIn or X developer app?"
     answer: "No. Antwork runs the platform apps and the OAuth. You create one Antwork API key and sign in to each social account once, from the Antwork app."
   - question: "Which platforms can I publish to through the API?"
-    answer: "All nine: Instagram, Threads, Pinterest, Facebook Pages, TikTok, YouTube, Bluesky, LinkedIn and X, through the REST API or Antwork's MCP server and agent skills, using the same connected accounts. A TikTok post publishes with the user's own choices for it, as TikTok requires: the API returns the creator's live options (`tiktok_choices_needed`) for your UI to ask, and takes the answers as `tiktokSettings`. Antwork customers publish to Instagram, Threads, LinkedIn profiles, X and Pinterest today; Facebook Pages, TikTok, YouTube and Bluesky have no customer posts yet."
+    answer: "All {{platformCount}}: {{platformList}}, through the REST API or Antwork's MCP server and agent skills, using the same connected accounts. A TikTok post publishes with the user's own choices for it, as TikTok requires: the API returns the creator's live options (`tiktok_choices_needed`) for your UI to ask, and takes the answers as `tiktokSettings`. Antwork customers publish to Instagram, Threads, X, Facebook Pages, YouTube, TikTok, LinkedIn profiles, Pinterest, Telegram and Google Business Profile today; Bluesky, Mastodon and Discord have no customer posts yet."
   - question: "Can TikTok posts be public?"
     answer: "Yes. TikTok's docs say content posted by unaudited clients is restricted to private viewing mode, and TikTok approved Antwork's Direct Post audit on 19 October 2026. You still choose the audience for each post from the options TikTok offers your account."
   - question: "How does authentication work?"
@@ -51,7 +51,7 @@ faqs:
 published: true
 ---
 
-**Every network has its own gate.** Meta wants an app and a review, LinkedIn splits profiles from company pages, X sells API credits, Pinterest starts you in a Trial tier and TikTok keeps unaudited posts private. Antwork has been through those gates, so the post goes out from the account you connected, whether your code calls the REST API or your agent calls the MCP server (all nine on both).
+**Every network has its own gate.** Meta wants an app and a review, LinkedIn splits profiles from company pages, X sells API credits, Pinterest starts you in a Trial tier and TikTok keeps unaudited posts private. Antwork has been through those gates, so the post goes out from the account you connected, whether your code calls the REST API or your agent calls the MCP server (all {{platformCount}} on both).
 
 ## What you need on your own, and what Antwork removes
 
@@ -62,12 +62,16 @@ published: true
 | [LinkedIn](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin) | LinkedIn app with Share on LinkedIn | Self-serve for profiles; company pages need the vetted [Community Management API](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview) | 150 requests per member per day | No app or token refresh to run | Yes, profiles | Yes |
 | [X](https://docs.x.com/x-api/getting-started/about-x-api) | Developer account and app | Pay-per-use credits | Not stated | No developer account or credits | Yes | Yes |
 | [Pinterest](https://developers.pinterest.com/docs/key-concepts/access-tiers/) | Pinterest app | Standard access review; Trial Pins are visible only to you | Per minute, per user, per app | Standard access | Yes | Yes |
-| [Facebook Pages](https://developers.facebook.com/docs/pages-api/posts) | Meta app with Facebook Login | pages_manage_posts and the CREATE_CONTENT Page task | Not stated | No Meta app to build | Supported, no customer posts yet | Yes |
-| [TikTok](https://developers.tiktok.com/doc/content-posting-api-get-started) | TikTok app with the Content Posting API | Audit; unaudited clients post privately only | Not stated | Direct Post audit | Supported, no customer posts yet | Publishes with the user's own choices, asked from TikTok's live options |
-| [YouTube](https://developers.google.com/youtube/v3/getting-started) | Google Cloud project and OAuth client | Default quota: 10,000 units a day | 100 uploads a day by default | No project or quota to manage | Supported, no customer uploads yet | Yes |
+| [Facebook Pages](https://developers.facebook.com/docs/pages-api/posts) | Meta app with Facebook Login | pages_manage_posts and the CREATE_CONTENT Page task | Not stated | No Meta app to build | Yes | Yes |
+| [TikTok](https://developers.tiktok.com/doc/content-posting-api-get-started) | TikTok app with the Content Posting API | Audit; unaudited clients post privately only | Not stated | Direct Post audit | Yes | Publishes with the user's own choices, asked from TikTok's live options |
+| [YouTube](https://developers.google.com/youtube/v3/getting-started) | Google Cloud project and OAuth client | Default quota: 10,000 units a day | 100 uploads a day by default | No project or quota to manage | Yes | Yes |
 | [Bluesky](https://docs.bsky.app/docs/get-started) | An app password and an AT Protocol client that keeps the session alive | None: any account can create an app password | [Rate limits per account](https://docs.bsky.app/docs/advanced-guides/rate-limits) | No session to refresh; the app password is never stored | Supported, no customer posts yet | Yes |
+| [Mastodon](https://docs.joinmastodon.org/methods/apps/) | An app registered on each server your users are on | None: any client can register an app on a server | [300 requests per 5 minutes per account; media uploads 30 per 30 minutes](https://docs.joinmastodon.org/api/rate-limits/) | Antwork registers itself on any server the first time someone connects from it | Supported, no customer posts yet | Yes |
+| [Discord](https://docs.discord.com/developers/resources/webhook) | A channel webhook URL, kept secret: whoever holds it can post | None: webhooks need no bot user or authentication | [Per route, read from response headers](https://docs.discord.com/developers/topics/rate-limits) | Paste the webhook URL once; it is never shown back | Supported, no customer posts yet | Yes |
+| [Telegram](https://core.telegram.org/bots/api) | A bot from @BotFather, added to each channel as an admin, and a server that keeps its token | None | [About one message a second per chat, 30 a second in bulk](https://core.telegram.org/bots/faq) | Add Antwork's bot to the channel as an admin; no bot or token of yours | Yes | Yes |
+| [Google Business Profile](https://developers.google.com/my-business/content/prereqs) | Google Cloud project and an approved Business Profile API access request | Application for Basic API Access; the profile verified and active for 60+ days, and quota stays at 0 until approved | [Edits: 10 per minute per profile](https://developers.google.com/my-business/content/limits) | Google sign-in on Antwork's approved project | Yes | Yes |
 
-Every row links to the platform's own developer documentation, checked on 13 October 2026 (Bluesky on 22 October 2026). "Live for customers" means Antwork customers have published there. "REST API" is what the public API accepts; every platform is also available through the MCP server and agent skills.
+Every row links to the platform's own developer documentation, checked on 13 October 2026 (Bluesky on 22 October 2026; Mastodon, Discord, Telegram and Google Business Profile on 4 November 2026). "Live for customers" means Antwork customers have published there. "REST API" is what the public API accepts; every platform is also available through the MCP server and agent skills.
 
 ## Your first post in two requests
 
