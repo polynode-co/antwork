@@ -168,6 +168,15 @@ export const posthogAnalytics = {
  * Names are deliberately past-tense and product-level, not UI-level, so they
  * survive a redesign of the screens that emit them.
  */
+/** Marketing-site clicks that lead to /login (or /home when signed in). */
+export const marketingAnalytics = {
+  startCtaClicked: (placement: StartCtaPlacement, signedIn: boolean) => {
+    trackEvent(EVENTS.START_CTA_CLICKED, { placement, signed_in: signedIn })
+  },
+}
+
+export type StartCtaPlacement = 'hero' | 'final' | 'nav' | 'nav_mobile'
+
 export const activation = {
   socialAccountConnected: (platform: string, properties?: Record<string, unknown>) => {
     trackEvent(EVENTS.SOCIAL_ACCOUNT_CONNECTED, { platform, ...properties })

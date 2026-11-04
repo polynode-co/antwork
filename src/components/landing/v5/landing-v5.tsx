@@ -171,7 +171,7 @@ export function landingFooterCta(locale: string) {
     cells: [
       {
         key: 'start',
-        content: <StartLink label={l(LANDING_V5.start)} className={cn(FOOTER_CELL_CONTENT, 'hover:text-flame')} />,
+        content: <StartLink placement="final" label={l(LANDING_V5.start)} className={cn(FOOTER_CELL_CONTENT, 'hover:text-flame')} />,
       },
       {
         key: 'mcp',
