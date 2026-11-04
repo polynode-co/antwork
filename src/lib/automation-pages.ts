@@ -59,7 +59,8 @@ import {
 import { getPlatformConfig } from '@/components/socials/platform-data'
 import { hasSocialsPage, socialsPath } from '@/components/socials/socials-content'
 import { getPlatformLogo } from '@/lib/platform-utils'
-import { PLANS } from '@/lib/billing/entitlements'
+import { PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements'
+import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated'
 import { MAX_URL_FETCH_UPLOAD_BYTES, MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
 import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window'
 import { DAILY_POST_CAPS, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
@@ -2319,7 +2320,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       cannot: [
         'Search or scrape profiles, or enrich leads',
         'Send connection requests or direct messages',
-        'Comment on or reply to posts',
+        'Comment on other people\'s posts, or read comments on a personal profile (LinkedIn shares comments only for Company Pages)',
         'Read your feed or other people\'s posts',
         'Post anything you have not approved',
       ],
@@ -2378,7 +2379,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       cannot: [
         'Buscar o extraer perfiles, o enriquecer leads',
         'Enviar invitaciones o mensajes directos',
-        'Comentar o responder a publicaciones',
+        'Comentar en publicaciones de otras personas, o leer comentarios de un perfil personal (LinkedIn solo los comparte en Páginas de empresa)',
         'Leer tu feed o las publicaciones de otras personas',
         'Publicar nada que no hayas aprobado',
       ],
@@ -2560,6 +2561,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Post to personal profiles or Groups (Meta does not allow it)',
         'Use Messenger or Marketplace',
         'Browse or scrape other Pages or people',
+        'Read or reply to comments',
         'Make or edit the photo or video for you',
         'Post anything you have not approved',
       ],
@@ -2620,6 +2622,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Publicar en perfiles personales o en Grupos (Meta no lo permite)',
         'Usar Messenger o Marketplace',
         'Navegar o extraer datos de otras Páginas o personas',
+        'Leer o responder comentarios',
         'Crear o editar la foto o el vídeo por ti',
         'Publicar nada que no hayas aprobado',
       ],
@@ -2684,6 +2687,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Post to personal Instagram accounts (Instagram does not allow any app to)',
         'Read or send direct messages',
         'Browse, follow, like or comment on other accounts',
+        'Read or reply to comments',
+        'Delete a post once it is live (Instagram does not let apps delete)',
         'Make or edit the photo or video for you',
         'Post anything you have not approved',
       ],
@@ -2746,6 +2751,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Publicar en cuentas personales de Instagram (Instagram no lo permite a ninguna app)',
         'Leer o enviar mensajes directos',
         'Navegar, seguir, dar me gusta o comentar en otras cuentas',
+        'Leer o responder comentarios',
+        'Borrar una publicación ya publicada (Instagram no deja borrar a las apps)',
         'Crear o editar la foto o el vídeo por ti',
         'Publicar nada que no hayas aprobado',
       ],
@@ -2992,7 +2999,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       },
       cannot: [
         'Make or edit the video for you',
-        'Set custom thumbnails or manage playlists',
+        'Manage playlists',
         'Reply to or moderate comments',
         'Browse or scrape other channels',
         'Post anything you have not approved',
@@ -3048,7 +3055,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       },
       cannot: [
         'Crear o editar el vídeo por ti',
-        'Poner miniaturas personalizadas o gestionar listas de reproducción',
+        'Gestionar listas de reproducción',
         'Responder o moderar comentarios',
         'Navegar ni extraer datos de otros canales',
         'Publicar nada que no hayas aprobado',
@@ -3457,6 +3464,33 @@ const LEAF_OCT21_UPDATED = '2026-10-21'
  * ones whose honest answer is no.
  */
 const LEAF_OCT22_UPDATED = '2026-10-22'
+/**
+ */
+const LEAF_NOV4_UPDATED = '2026-11-04'
+/** "Pro", as the plan is sold. */
+const PRO = PAID_PLAN_NAMES.builder
+/** Every network a public page may name, in the rules file's order. */
+const PUBLIC_PLATFORM_NAMES = PUBLIC_PLATFORMS.map((p) => getPlatformSpecs(p)?.displayName ?? p)
+function listNames(names: string[], locale: AutomationLocale): string {
+  const and = locale === 'es' ? 'y' : 'and'
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}` : names.join('')
+}
+/** Where Antwork reads and replies to comments for everyone today (`src/lib/comments/registry.ts`). */
+const COMMENTS_LIVE: Record<AutomationLocale, string> = {
+  en: `reads and replies to comments on X, Bluesky, Mastodon and LinkedIn Company Pages, and reads YouTube comments, on ${PRO} and during its trial`,
+  es: `lee y responde comentarios en X, Bluesky, Mastodon y Páginas de empresa de LinkedIn, y lee los comentarios de YouTube, con ${PRO} y durante su prueba`,
+}
+/** What the Free plan holds and what the trial and Pro add, from `plans.json`. */
+const PLAN_LINE: Record<AutomationLocale, string> = {
+  en:
+    `Antwork's Free plan covers ${PLANS.free.accounts} connected social accounts and ${PLANS.free.postsPerMonth} posts a month, with no card. ` +
+    `Every new account starts with a ${PLANS.trialDays}-day trial of ${PRO}, also with no card; ${PRO} is $${PLANS.builder.monthlyUsd} a month ` +
+    `for ${PLANS.builder.accounts} accounts, with unlimited posts, analytics and comments.`,
+  es:
+    `El plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
+    `Toda cuenta nueva empieza con una prueba de ${PLANS.trialDays} días de ${PRO}, también sin tarjeta; ${PRO} cuesta ${PLANS.builder.monthlyUsd} $ al mes ` +
+    `por ${PLANS.builder.accounts} cuentas, con publicaciones ilimitadas, analítica y comentarios.`,
+}
 /** What a file attached in the ChatGPT chat can weigh: the link-fetch cap ("100 MB"). */
 const CHATGPT_FILE_CAP = formatUploadCap(MAX_URL_FETCH_UPLOAD_BYTES)
 
@@ -3489,7 +3523,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `being driven on your behalf.`,
       boundary:
         `Antwork is a publishing connector, not a prospecting one. It drafts, schedules and publishes posts, ` +
-        `and reads the engagement on posts you own. It does not comment or reply, search ` +
+        `reads the engagement on posts you own, and replies to comments on a Company Page's posts. It does not ` +
+        `comment on other people's posts, read comments on a personal profile, search ` +
         `or scrape profiles, enrich leads, send connection requests, or send direct messages.`,
       native:
         `Neither Anthropic nor LinkedIn publishes a LinkedIn connector or MCP server for Claude, so every option is ` +
@@ -3510,7 +3545,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I give Claude access to my LinkedIn profile?',
           answer:
-            'Through a connector, never a password. Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), then ask Claude to connect LinkedIn. LinkedIn\'s own consent screen opens; once you approve it, Claude can publish to your profile or to a Page you manage. What it gets is permission to post and to read the engagement on your own posts, not your inbox or anyone else\'s profile.',
+            'Through a connector, never a password. Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add, then Add custom connector, and paste the server URL), then ask Claude to connect LinkedIn. LinkedIn\'s own consent screen opens; once you approve it, Claude can publish to your profile or to a Page you manage. What it gets is permission to post and to read the engagement on your own posts, not your inbox or anyone else\'s profile.',
         },
         {
           question: 'Will connecting Claude get my LinkedIn account restricted?',
@@ -3527,8 +3562,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: 'How do I connect Claude to LinkedIn for free?',
           answer:
             `Both halves have a free tier. The free Claude plan allows one custom connector, which is enough for ` +
-            `Antwork, and Antwork's Free plan covers ${PLANS.free.accounts} connected social accounts. Add ` +
-            `Antwork's server URL under Customize, then Connectors, then Add custom connector, sign in, and ask ` +
+            `Antwork, and Antwork's Free plan covers ${PLANS.free.accounts} connected social accounts and ` +
+            `${PLANS.free.postsPerMonth} posts a month, with no card. Add ` +
+            `Antwork's server URL under Customize, then Connectors, then Add, then Add custom connector, sign in, and ask ` +
             `Claude to connect LinkedIn. You approve LinkedIn once on its own consent screen; there is no LinkedIn ` +
             `developer app to register and no API key to pay for.`,
         },
@@ -3537,7 +3573,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             `On the free Claude plan you can add one custom connector, so if another one already uses that ` +
             `slot, the new one cannot be added until you remove it. Pro, Max, Team and Enterprise have no such ` +
-            `limit. The option sits under Customize, then Connectors, then Add custom connector. If the dialog is ` +
+            `limit. The option sits under Customize, then Connectors, then Add, then Add custom connector. If the dialog is ` +
             `there but Antwork's ` +
             `tools never appear after you add it, the OAuth approval did not finish: open the connector again ` +
             `and complete the browser consent screen.`,
@@ -3577,14 +3613,24 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How many LinkedIn posts can Claude schedule?',
           answer:
-            `On the free plan, each LinkedIn account can publish up to ${DAILY_POST_CAPS.free.linkedin} posts in ` +
-            `any 24 hours, with up to ${QUEUED_POST_CAPS.free} waiting on the calendar. Each post can run to ` +
-            `${PLATFORM_TEXT_LIMITS.linkedin.toLocaleString('en-US')} characters. Antwork publishes at the time ` +
+            `On the Free plan, ${PLANS.free.postsPerMonth} posts a month across your accounts. ${PRO} and the ` +
+            `plans above have no monthly limit, and each LinkedIn account can publish up to ` +
+            `${DAILY_POST_CAPS.paid.linkedin} posts in any 24 hours. Each post can run to ` +
+            `${PLATFORM_TEXT_LIMITS.linkedin.toLocaleString('en-US')} characters, scheduled up to ` +
+            `${MAX_SCHEDULE_DAYS} days ahead. Antwork publishes at the time ` +
             `you gave Claude, whether or not the chat is still open, and you can move or cancel a scheduled post ` +
             `from the chat or the web app.`,
         },
+        {
+          question: 'Can Claude reply to comments on my LinkedIn posts?',
+          answer:
+            `On a Company Page, yes. Ask Claude what people said under a post and it reads the latest comments; ` +
+            `ask it to answer one and it writes the reply, shows you the exact text, and posts it as the Page once ` +
+            `you approve. On a personal profile, no: LinkedIn shares comments with apps only for Company Pages. ` +
+            `Comments come with ${PRO} and its ${PLANS.trialDays}-day trial, not the Free plan.`,
+        },
       ],
-      updated: LEAF_OCT21_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'MCP y conector de LinkedIn para Claude, gratis | Antwork',
@@ -3603,8 +3649,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `de navegador que instalar, ni ` +
         `una sesión abierta del navegador que alguien maneje por ti.`,
       boundary:
-        `Antwork es un conector de publicación, no de prospección. Redacta, programa y publica, y lee el ` +
-        `engagement de las publicaciones que son tuyas. No comenta ni responde, no busca ` +
+        `Antwork es un conector de publicación, no de prospección. Redacta, programa y publica, lee el ` +
+        `engagement de las publicaciones que son tuyas y responde a comentarios en las de una Página de empresa. ` +
+        `No comenta en publicaciones de otras personas, no lee comentarios de un perfil personal, no busca ` +
         `ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.`,
       native:
         `Ni Anthropic ni LinkedIn publican un conector o servidor MCP de LinkedIn para Claude, así que todas las ` +
@@ -3627,7 +3674,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo le doy a Claude acceso a mi perfil de LinkedIn?',
           answer:
-            'Con un conector, nunca con una contraseña. Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor) y pídele a Claude que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn; cuando la apruebas, Claude puede publicar en tu perfil o en una Página que gestiones. Lo que obtiene es permiso para publicar y para leer el engagement de tus propias publicaciones, no tu bandeja de entrada ni el perfil de nadie más.',
+            'Con un conector, nunca con una contraseña. Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add, luego Add custom connector, y pega la URL del servidor) y pídele a Claude que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn; cuando la apruebas, Claude puede publicar en tu perfil o en una Página que gestiones. Lo que obtiene es permiso para publicar y para leer el engagement de tus propias publicaciones, no tu bandeja de entrada ni el perfil de nadie más.',
         },
         {
           question: '¿Conectar Claude puede hacer que LinkedIn restrinja mi cuenta?',
@@ -3645,7 +3692,8 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             `Las dos partes tienen un plan gratuito. El plan gratuito de Claude permite un conector personalizado, ` +
             `que basta para Antwork, y el plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales ` +
-            `conectadas. Añade la URL del servidor de Antwork en Customize, luego Connectors, luego Add custom ` +
+            `conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. Añade la URL del servidor ` +
+            `de Antwork en Customize, luego Connectors, luego Add, luego Add custom ` +
             `connector, inicia sesión y pídele a Claude que conecte LinkedIn. Apruebas LinkedIn una vez en su propia ` +
             `pantalla de consentimiento; no hay app de desarrollador de LinkedIn que registrar ni clave de API que pagar.`,
         },
@@ -3654,7 +3702,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           answer:
             `En el plan gratuito de Claude puedes añadir un conector personalizado, así que si ya lo ocupa ` +
             `otro, no podrás añadir el nuevo hasta quitarlo. Pro, Max, Team y Enterprise no tienen ese límite. ` +
-            `La opción está en Customize, luego Connectors, luego Add custom connector. Si el diálogo ` +
+            `La opción está en Customize, luego Connectors, luego Add, luego Add custom connector. Si el diálogo ` +
             `sí está pero las herramientas de Antwork no aparecen tras añadirlo, la autorización de OAuth no ` +
             `llegó a completarse: abre el conector otra vez y termina la pantalla de consentimiento.`,
         },
@@ -3695,28 +3743,39 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cuántas publicaciones de LinkedIn puede programar Claude?',
           answer:
-            `En el plan gratuito, cada cuenta de LinkedIn puede publicar hasta ${DAILY_POST_CAPS.free.linkedin} ` +
-            `veces en 24 horas, con hasta ${QUEUED_POST_CAPS.free} publicaciones esperando en el calendario. ` +
-            `Cada una puede llegar a ${PLATFORM_TEXT_LIMITS.linkedin.toLocaleString('es-ES')} caracteres. ` +
+            `En el plan Gratis, ${PLANS.free.postsPerMonth} publicaciones al mes entre todas tus cuentas. ${PRO} y ` +
+            `los planes superiores no tienen límite mensual, y cada cuenta de LinkedIn puede publicar hasta ` +
+            `${DAILY_POST_CAPS.paid.linkedin} veces en 24 horas. ` +
+            `Cada una puede llegar a ${PLATFORM_TEXT_LIMITS.linkedin.toLocaleString('es-ES')} caracteres, ` +
+            `programada con hasta ${MAX_SCHEDULE_DAYS} días de antelación. ` +
             `Antwork publica a la hora que le diste a Claude, aunque el chat ya esté cerrado, y puedes mover o ` +
             `cancelar una publicación programada desde el chat o la app web.`,
         },
+        {
+          question: '¿Puede Claude responder a los comentarios de mis publicaciones de LinkedIn?',
+          answer:
+            `En una Página de empresa, sí. Pregúntale a Claude qué dijo la gente bajo una publicación y lee los ` +
+            `últimos comentarios; pídele que conteste uno y escribe la respuesta, te enseña el texto exacto y la ` +
+            `publica como la Página cuando la apruebas. En un perfil personal, no: LinkedIn solo comparte los ` +
+            `comentarios con las apps en las Páginas de empresa. Los comentarios vienen con ${PRO} y su prueba de ` +
+            `${PLANS.trialDays} días, no con el plan Gratis.`,
+        },
       ],
-      updated: LEAF_OCT21_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'claude-desktop/instagram': {
     en: {
       title: 'Claude Instagram Connector: Post to Instagram From Claude | Antwork',
       description:
-        'Yes, Claude can post to Instagram. Antwork connects Claude to your Instagram professional account over OAuth, so Claude writes captions, schedules and publishes from the chat. No API key, no browser extension.',
+        `Yes, Claude can post to Instagram. Antwork connects Claude to your Business or Creator account, so Claude captions, schedules and publishes from the chat. Free for ${PLANS.free.accounts} accounts, no API key.`,
       h1: ['Post to Instagram from', 'Claude', ''],
       subhead:
         'Claude writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve, without leaving the chat.',
       answer:
-        'Yes. Claude can post to Instagram through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen, and from then on Claude writes captions, schedules and publishes posts, carousels and Reels from inside the conversation. Antwork uses Instagram\'s official publishing API with the permissions you granted, so there is no password to share, no API key to paste and no browser extension driving your logged-in Instagram.',
+        'Yes. Claude can post to Instagram through Antwork, a Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen, and from then on Claude writes captions, schedules and publishes posts, carousels, Reels and Stories from inside the conversation. Every post is saved as a draft first and goes out only when you approve it. Antwork uses Instagram\'s official publishing API with the permissions you granted, so there is no password to share, no API key to paste, no Facebook Page to link and no browser extension driving your logged-in Instagram.',
       boundary:
-        'Antwork publishes and schedules to your own Instagram account and reads the engagement on your own posts. It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.',
+        'Antwork publishes and schedules to your own Instagram account and reads the engagement on your own posts. It does not browse or scrape other accounts, send or read direct messages, follow or like on your behalf, delete a live post, or read and reply to comments where the permission is held.',
       native:
         'Claude does not post to Instagram on its own, and Anthropic does not ship an Instagram connector. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other, with no browser extension and no API key.',
       faq: [
@@ -3728,32 +3787,47 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How do I set up Claude for Instagram?',
           answer:
-            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect Instagram. Instagram\'s own login screen opens; approve it with your Business or Creator account and Claude can draft and post from then on. The free Claude plan allows one custom connector.',
+            'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect Instagram. Instagram\'s own login screen opens; approve it with your Business or Creator account and Claude can draft and post from then on. The free Claude plan allows one custom connector.',
         },
         {
           question: 'Can Claude post to social media?',
           answer:
-            'Yes, through a connector. With Antwork, Claude publishes to Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook, Pinterest and Bluesky from the same conversation, each account connected once through that platform\'s own sign-in. Drafting and publishing are separate steps, so nothing goes out until you say so.',
+            `Yes, through a connector. With Antwork, Claude publishes to ${listNames(PUBLIC_PLATFORM_NAMES, 'en')} from the same conversation, each account connected once through that platform's own sign-in. Drafting and publishing are separate steps, so nothing goes out until you say so.`,
         },
         {
           question: 'Can I connect a personal Instagram account?',
           answer:
-            'No. Instagram only lets third-party apps publish to professional accounts, Business or Creator. Switching an account to Creator is free and done in Instagram\'s own settings.',
+            'No. Instagram only lets third-party apps publish to professional accounts, Business or Creator. Switching an account to Creator is free and done in Instagram\'s own settings. You do not need a Facebook Page: Antwork connects through Instagram\'s own login.',
+        },
+        {
+          question: 'What can Claude post to Instagram?',
+          answer:
+            'Single photo or video posts, carousels of up to ten items that can mix images and video, Reels, and Stories. Images must be JPEG; Instagram refuses PNG, and Antwork flags it when you attach rather than at publish. Claude can also tag public Instagram accounts on a photo or a Reel. Claude writes the caption and the hashtags; the photos and video are yours.',
+        },
+        {
+          question: 'Can Claude reply to comments on Instagram?',
+          answer:
+            `No. Reading and replying to Instagram comments needs a Meta permission Antwork does not have, so comments stay in the Instagram app. Antwork already ${COMMENTS_LIVE.en}. It never reads or sends Instagram direct messages.`,
+        },
+        {
+          question: 'Can Claude delete an Instagram post?',
+          answer:
+            'Not once it is live: Instagram does not let apps connected through Instagram\'s login delete posts, so a published post is removed in the Instagram app. A draft or a scheduled post that has not gone out yet can be deleted from the chat.',
         },
       ],
-      updated: LEAF_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'Conector de Instagram para Claude: publica en Instagram desde Claude | Antwork',
       description:
-        'Sí, Claude puede publicar en Instagram. Antwork conecta Claude con tu cuenta profesional de Instagram por OAuth, así que Claude escribe pies de foto, programa y publica desde el chat. Sin clave de API ni extensión.',
+        `Sí, Claude puede publicar en Instagram. Antwork conecta Claude con tu cuenta de Empresa o Creador, así que Claude escribe pies de foto, programa y publica desde el chat. Gratis para ${PLANS.free.accounts} cuentas, sin clave de API.`,
       h1: ['Publica en Instagram desde', 'Claude', ''],
       subhead:
         'Claude escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas, sin salir del chat.',
       answer:
-        'Sí. Claude puede publicar en Instagram a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram, y a partir de ahí Claude escribe pies de foto, programa y publica posts, carruseles y Reels desde la conversación. Antwork usa la API oficial de publicación de Instagram con los permisos que concediste, así que no hay contraseña que compartir, ni clave de API que pegar, ni una extensión de navegador manejando tu sesión de Instagram.',
+        'Sí. Claude puede publicar en Instagram a través de Antwork, un conector sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram, y a partir de ahí Claude escribe pies de foto, programa y publica posts, carruseles, Reels e historias desde la conversación. Cada publicación se guarda antes como borrador y solo sale cuando la apruebas. Antwork usa la API oficial de publicación de Instagram con los permisos que concediste, así que no hay contraseña que compartir, ni clave de API que pegar, ni Página de Facebook que vincular, ni una extensión de navegador manejando tu sesión de Instagram.',
       boundary:
-        'Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.',
+        'Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no lee ni envía mensajes directos, no sigue ni da me gusta en tu nombre, no borra una publicación ya publicada y (hasta que Meta apruebe el permiso) no lee ni responde comentarios.',
       native:
         'Claude no publica en Instagram por sí solo, y Anthropic no ofrece un conector de Instagram. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás, sin extensión de navegador ni clave de API.',
       faq: [
@@ -3765,20 +3839,35 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cómo configuro Claude para Instagram?',
           answer:
-            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte Instagram. Se abre la propia pantalla de inicio de sesión de Instagram; apruébala con tu cuenta de Empresa o Creador y Claude podrá redactar y publicar desde entonces. El plan gratuito de Claude permite un conector personalizado.',
+            'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte Instagram. Se abre la propia pantalla de inicio de sesión de Instagram; apruébala con tu cuenta de Empresa o Creador y Claude podrá redactar y publicar desde entonces. El plan gratuito de Claude permite un conector personalizado.',
         },
         {
           question: '¿Puede Claude publicar en redes sociales?',
           answer:
-            'Sí, mediante un conector. Con Antwork, Claude publica en Instagram, LinkedIn, X, Threads, TikTok, YouTube, Facebook, Pinterest y Bluesky desde la misma conversación, con cada cuenta conectada una vez con el inicio de sesión de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.',
+            `Sí, mediante un conector. Con Antwork, Claude publica en ${listNames(PUBLIC_PLATFORM_NAMES, 'es')} desde la misma conversación, con cada cuenta conectada una vez con el inicio de sesión de su plataforma. Redactar y publicar son pasos separados, así que nada sale hasta que lo dices.`,
         },
         {
           question: '¿Puedo conectar una cuenta personal de Instagram?',
           answer:
-            'No. Instagram solo permite que apps de terceros publiquen en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis y se hace en los propios ajustes de Instagram.',
+            'No. Instagram solo permite que apps de terceros publiquen en cuentas profesionales, de Empresa o de Creador. Pasar una cuenta a Creador es gratis y se hace en los propios ajustes de Instagram. No necesitas una Página de Facebook: Antwork se conecta con el propio inicio de sesión de Instagram.',
+        },
+        {
+          question: '¿Qué puede publicar Claude en Instagram?',
+          answer:
+            'Publicaciones de una foto o un vídeo, carruseles de hasta diez elementos que pueden mezclar imágenes y vídeo, Reels e historias. Las imágenes tienen que ser JPEG; Instagram rechaza los PNG, y Antwork lo avisa al adjuntar y no al publicar. Claude también puede etiquetar cuentas públicas de Instagram en una foto o un Reel. Claude escribe el pie de foto y los hashtags; las fotos y los vídeos son tuyos.',
+        },
+        {
+          question: '¿Puede Claude responder a comentarios en Instagram?',
+          answer:
+            `No. Leer y responder comentarios de Instagram necesita un permiso de Meta que Antwork no tiene, así que los comentarios se quedan en la app de Instagram. Antwork ya ${COMMENTS_LIVE.es}. Nunca lee ni envía mensajes directos de Instagram.`,
+        },
+        {
+          question: '¿Puede Claude borrar una publicación de Instagram?',
+          answer:
+            'Una vez publicada, no: Instagram no deja que las apps conectadas con su inicio de sesión borren publicaciones, así que una publicación ya publicada se borra desde la app de Instagram. Un borrador o una publicación programada que aún no ha salido sí se puede borrar desde el chat.',
         },
       ],
-      updated: LEAF_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'claude-desktop/facebook': {
@@ -4292,7 +4381,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
       answer:
-        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels and Reels from inside the conversation, through Instagram\'s official publishing API. No password shared, no API key, no browser extension. Most guides to connecting ChatGPT to Instagram describe analytics connectors, which bring your Instagram numbers into the chat but do not publish; Antwork is the publishing side.',
+        'Yes. ChatGPT can post to Instagram through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and connect your Instagram professional account (Business or Creator) once on Instagram\'s own login screen. From then on ChatGPT writes captions in your voice and schedules or publishes posts, carousels, Reels and Stories from inside the conversation, through Instagram\'s official publishing API, and nothing goes out until you approve it. No password shared, no API key, no Facebook Page to link, no browser extension. Most guides to connecting ChatGPT to Instagram describe analytics connectors, which bring your Instagram numbers into the chat but do not publish; Antwork is the publishing side.',
       boundary:
         'Antwork publishes and schedules to your own Instagram account and reads the engagement on your own posts. It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.',
       native:
@@ -4331,12 +4420,21 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Is there a free way to connect ChatGPT to Instagram?',
           answer:
-            `Yes. Antwork is free for ${PLANS.free.accounts} connected social accounts with no card, and each ` +
-            `Instagram account can publish up to ${DAILY_POST_CAPS.free.instagram} posts a day on the free plan. ` +
-            `Connecting it from ChatGPT's app directory costs nothing, and there is no API key or developer account to set up.`,
+            `Yes. ${PLAN_LINE.en} Connecting it from ChatGPT's app directory costs nothing, and there is no API ` +
+            `key or developer account to set up.`,
+        },
+        {
+          question: 'Can ChatGPT post Reels and Stories?',
+          answer:
+            'Yes. Besides single photo or video posts and carousels of up to ten items mixing images and video, ChatGPT can publish a video as a Reel and a photo or video as a Story. Images must be JPEG, because Instagram refuses PNG. ChatGPT writes the caption; the photos and video are yours, attached in the chat or picked from your Antwork library.',
+        },
+        {
+          question: 'Can ChatGPT reply to my Instagram comments?',
+          answer:
+            `No. Reading and replying to Instagram comments needs a Meta permission Antwork does not have, so comments stay in the Instagram app. Antwork already ${COMMENTS_LIVE.en}.`,
         },
       ],
-      updated: LEAF_OCT22_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'Conecta ChatGPT con Instagram: publica gratis | Antwork',
@@ -4346,7 +4444,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
       answer:
-        'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles y Reels desde la conversación, mediante la API oficial de publicación de Instagram. Sin compartir contraseña, sin clave de API y sin extensión de navegador. La mayoría de guías para conectar ChatGPT con Instagram describen conectores de analítica, que traen tus números de Instagram al chat pero no publican; Antwork es la parte que publica.',
+        'Sí. ChatGPT puede publicar en Instagram a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y conectas tu cuenta profesional de Instagram (Empresa o Creador) una vez en la propia pantalla de inicio de sesión de Instagram. A partir de ahí ChatGPT escribe pies de foto con tu voz y programa o publica posts, carruseles, Reels e historias desde la conversación, mediante la API oficial de publicación de Instagram, y nada sale hasta que lo apruebas. Sin compartir contraseña, sin clave de API, sin Página de Facebook que vincular y sin extensión de navegador. La mayoría de guías para conectar ChatGPT con Instagram describen conectores de analítica, que traen tus números de Instagram al chat pero no publican; Antwork es la parte que publica.',
       boundary:
         'Antwork publica y programa en tu propia cuenta de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.',
       native:
@@ -4385,13 +4483,21 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Hay una forma gratuita de conectar ChatGPT con Instagram?',
           answer:
-            `Sí. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales conectadas, sin tarjeta, y cada ` +
-            `cuenta de Instagram puede publicar hasta ${DAILY_POST_CAPS.free.instagram} publicaciones al día en el ` +
-            `plan gratuito. Conectarla desde el directorio de apps de ChatGPT no cuesta nada, y no hay clave de API ` +
-            `ni cuenta de desarrollador que configurar.`,
+            `Sí. ${PLAN_LINE.es} Conectarla desde el directorio de apps de ChatGPT no cuesta nada, y no hay clave ` +
+            `de API ni cuenta de desarrollador que configurar.`,
+        },
+        {
+          question: '¿Puede ChatGPT publicar Reels e historias?',
+          answer:
+            'Sí. Además de publicaciones de una foto o un vídeo y carruseles de hasta diez elementos que mezclan imágenes y vídeo, ChatGPT puede publicar un vídeo como Reel y una foto o un vídeo como historia. Las imágenes tienen que ser JPEG, porque Instagram rechaza los PNG. ChatGPT escribe el pie de foto; las fotos y los vídeos son tuyos, adjuntos en el chat o elegidos de tu biblioteca de Antwork.',
+        },
+        {
+          question: '¿Puede ChatGPT responder a mis comentarios de Instagram?',
+          answer:
+            `No. Leer y responder comentarios de Instagram necesita un permiso de Meta que Antwork no tiene, así que los comentarios se quedan en la app de Instagram. Antwork ya ${COMMENTS_LIVE.es}.`,
         },
       ],
-      updated: LEAF_OCT22_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'chatgpt/x': {
@@ -4552,12 +4658,21 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Is it free to post to Facebook from ChatGPT?',
           answer:
-            `Yes, to start. Antwork is free for ${PLANS.free.accounts} connected social accounts with no card, ` +
-            `and each Page can publish up to ${DAILY_POST_CAPS.free.facebook} posts a day on the free plan. ` +
+            `Yes, to start. ${PLAN_LINE.en} ` +
             `There is no Zapier or Make subscription to add, because ChatGPT drafts and posts directly.`,
         },
+        {
+          question: 'What can ChatGPT post to a Facebook Page?',
+          answer:
+            'A text post, a post with up to ten images, or a post with one video, never images and a video together. A Page Story is one photo or one video of up to 60 seconds, and Facebook shows no text on it. ChatGPT writes the copy; the images and video are yours, attached in the chat or picked from your Antwork library.',
+        },
+        {
+          question: 'Can ChatGPT reply to comments on my Facebook Page?',
+          answer:
+            `No. Reading and replying to Facebook comments needs a Meta permission Antwork does not have, so you answer them in Facebook or Meta Business Suite. Antwork already ${COMMENTS_LIVE.en}. It does not use Messenger.`,
+        },
       ],
-      updated: LEAF_OCT22_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'Conecta ChatGPT con tus Páginas de Facebook, gratis | Antwork',
@@ -4606,12 +4721,21 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Es gratis publicar en Facebook desde ChatGPT?',
           answer:
-            `Sí, para empezar. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales conectadas, sin ` +
-            `tarjeta, y cada Página puede publicar hasta ${DAILY_POST_CAPS.free.facebook} publicaciones al día en ` +
-            `el plan gratuito. No hace falta añadir una suscripción de Zapier o Make, porque ChatGPT redacta y publica directamente.`,
+            `Sí, para empezar. ${PLAN_LINE.es} ` +
+            `No hace falta añadir una suscripción de Zapier o Make, porque ChatGPT redacta y publica directamente.`,
+        },
+        {
+          question: '¿Qué puede publicar ChatGPT en una Página de Facebook?',
+          answer:
+            'Un post de texto, un post con hasta diez imágenes o un post con un vídeo, nunca imágenes y vídeo a la vez. Una historia de Página es una foto o un vídeo de hasta 60 segundos, y Facebook no muestra texto en ella. ChatGPT escribe el texto; las imágenes y el vídeo son tuyos, adjuntos en el chat o elegidos de tu biblioteca de Antwork.',
+        },
+        {
+          question: '¿Puede ChatGPT responder a los comentarios de mi Página de Facebook?',
+          answer:
+            `No. Leer y responder comentarios de Facebook necesita un permiso de Meta que Antwork no tiene, así que los contestas en Facebook o en Meta Business Suite. Antwork ya ${COMMENTS_LIVE.es}. No usa Messenger.`,
         },
       ],
-      updated: LEAF_OCT22_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'chatgpt/tiktok': {
@@ -4887,7 +5011,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `carousels and Reels, attaching images or video straight from files on your disk. Antwork uses Instagram's official ` +
         `publishing API, so there is no Meta developer app to create, no access token to generate and no public URL to host your media on.`,
       boundary:
-        'Antwork publishes and schedules to your own Instagram professional account and reads the engagement on your own posts. It does not browse or scrape other accounts, send direct messages, or follow and like on your behalf.',
+        'Antwork publishes and schedules to your own Instagram professional account and reads the engagement on your own posts. It does not browse or scrape other accounts, send or read direct messages, follow or like on your behalf, delete a live post, or read and reply to comments where the permission is held.',
       native:
         'Claude Code cannot publish to Instagram by itself, and neither Anthropic nor Meta ships an Instagram MCP server for it. Doing it yourself means a Meta developer app, an access token you refresh, and hosting every image at a public URL before Instagram will take it. Antwork does that part: one command, one approval on Instagram\'s screen, and the files you point Claude Code at go up as they are.',
       faq: [
@@ -4909,10 +5033,25 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Do I need a Meta developer app or an access token?',
           answer:
-            'No. Antwork is the app: you approve it on Instagram\'s login screen and it publishes with the permissions you granted. There is no Meta app review, client secret or long-lived token for you to create or refresh.',
+            'No. Antwork is the app: you approve it on Instagram\'s login screen and it publishes with the permissions you granted. There is no Meta app review, client secret or long-lived token for you to create or refresh, and no Facebook Page to link.',
+        },
+        {
+          question: 'What can Claude Code post to Instagram?',
+          answer:
+            'Single photo or video posts, carousels of up to ten items that can mix images and video, Reels, and Stories. Images must be JPEG, because Instagram refuses PNG, so convert a PNG screenshot before you point Claude Code at it. Claude Code saves each post as a draft first and publishes or schedules it only when you ask.',
+        },
+        {
+          question: 'Can Claude Code reply to Instagram comments?',
+          answer:
+            `No. Reading and replying to Instagram comments needs a Meta permission Antwork does not have. Antwork already ${COMMENTS_LIVE.en}.`,
+        },
+        {
+          question: 'What do I need to run Claude Code with Antwork?',
+          answer:
+            `Claude Code itself, on a Claude Pro, Max or Team plan or with an Anthropic API key. ${PLAN_LINE.en}`,
         },
       ],
-      updated: '2026-10-23',
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'Publica en Instagram desde Claude Code: configuración MCP sin app de Meta | Antwork',
@@ -4930,7 +5069,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `Antwork usa la API oficial de publicación de Instagram, así que no hay app de desarrollador de Meta que crear, ni token de ` +
         `acceso que generar, ni URL pública donde alojar tus archivos.`,
       boundary:
-        'Antwork publica y programa en tu propia cuenta profesional de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no envía mensajes directos y no sigue ni da me gusta en tu nombre.',
+        'Antwork publica y programa en tu propia cuenta profesional de Instagram y lee el engagement de tus propias publicaciones. No navega ni extrae datos de otras cuentas, no lee ni envía mensajes directos, no sigue ni da me gusta en tu nombre, no borra una publicación ya publicada y (hasta que Meta apruebe el permiso) no lee ni responde comentarios.',
       native:
         'Claude Code no puede publicar en Instagram por sí solo, y ni Anthropic ni Meta ofrecen un servidor MCP de Instagram para él. Hacerlo tú mismo implica una app de desarrollador de Meta, un token de acceso que renovar y alojar cada imagen en una URL pública antes de que Instagram la acepte. Antwork se encarga de eso: un comando, una aprobación en la pantalla de Instagram, y los archivos que indicas a Claude Code se suben tal cual.',
       faq: [
@@ -4952,10 +5091,25 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Necesito una app de desarrollador de Meta o un token de acceso?',
           answer:
-            'No. Antwork es la app: la apruebas en la pantalla de inicio de sesión de Instagram y publica con los permisos que concediste. No hay revisión de app de Meta, secreto de cliente ni token de larga duración que crear o renovar.',
+            'No. Antwork es la app: la apruebas en la pantalla de inicio de sesión de Instagram y publica con los permisos que concediste. No hay revisión de app de Meta, secreto de cliente ni token de larga duración que crear o renovar, ni Página de Facebook que vincular.',
+        },
+        {
+          question: '¿Qué puede publicar Claude Code en Instagram?',
+          answer:
+            'Publicaciones de una foto o un vídeo, carruseles de hasta diez elementos que pueden mezclar imágenes y vídeo, Reels e historias. Las imágenes tienen que ser JPEG, porque Instagram rechaza los PNG, así que convierte una captura PNG antes de indicársela a Claude Code. Claude Code guarda cada publicación como borrador y solo la publica o programa cuando se lo pides.',
+        },
+        {
+          question: '¿Puede Claude Code responder a comentarios de Instagram?',
+          answer:
+            `No. Leer y responder comentarios de Instagram necesita un permiso de Meta que Antwork no tiene. Antwork ya ${COMMENTS_LIVE.es}.`,
+        },
+        {
+          question: '¿Qué necesito para usar Claude Code con Antwork?',
+          answer:
+            `Claude Code, con un plan Claude Pro, Max o Team o con una clave de API de Anthropic. ${PLAN_LINE.es}`,
         },
       ],
-      updated: '2026-10-23',
+      updated: LEAF_NOV4_UPDATED,
     },
   },
 }
