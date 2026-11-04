@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import type { TickerAction, TickerSnapshot } from '@/lib/live/agent-ticker-types'
 
@@ -84,10 +85,14 @@ export function LiveTicker({ labels, initial }: { labels: LiveTickerLabels; init
 
   return (
     <div className="ticker flex h-[38px] items-stretch overflow-hidden bg-[#1C1B19]" aria-label={labels.live}>
-      <div className="relative z-10 flex shrink-0 items-center gap-2 bg-flame px-3.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-white">
+      {/* The label opens /live: the same posts, counted per day and network. */}
+      <Link
+        href="/live"
+        className="relative z-10 flex shrink-0 items-center gap-2 bg-flame px-3.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-white hover:bg-[#E85F14]"
+      >
         <span className="h-[6px] w-[6px] animate-pulse rounded-full bg-white motion-reduce:animate-none" />
         {data.sample ? labels.sample : labels.live}
-      </div>
+      </Link>
       <div className="min-w-0 flex-1 overflow-hidden motion-reduce:overflow-x-auto">
         <div className="ticker-track ticker-right flex w-max" style={{ ['--ticker-duration' as string]: `${trades.length * 4.5}s` }}>
           {trades.map((t, i) => (

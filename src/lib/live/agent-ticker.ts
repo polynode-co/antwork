@@ -3,6 +3,9 @@ import { getPlatformLogo } from '@/lib/platform-utils'
 import { log } from '@/lib/log'
 import type { TickerAction, TickerSnapshot, TickerTrade } from './agent-ticker-types'
 import { SAMPLE_TICKER } from './agent-ticker-sample'
+import { hogql as runHogql, NOT_INTERNAL, queryConfig, type QueryConfig } from './posthog-query'
+
+const hogql = (config: QueryConfig, query: string) => runHogql(config, query, 'agent-ticker')
 
 /**
  * The landing's live ticker: which AI agents are posting through Antwork,
@@ -26,7 +29,6 @@ const CACHE_MS = 30_000
 const CITY_CACHE_MS = 60 * 60_000
 const CITY_MIN_PEOPLE = 3
 const TRADES = 24
-const TIMEOUT_MS = 8_000
 
 /** `client_surface` → MCP_CLIENTS id. */
 const SURFACE_TO_CLIENT: Record<string, string> = {
@@ -64,37 +66,8 @@ function agentFor(surface: unknown): { id: string; name: string; logo: string } 
   return { id, name: SHORT_NAME[id] ?? meta.name, logo: meta.logo }
 }
 
-interface QueryConfig {
-  key: string
-  url: string
-}
-
-/** Null without POSTHOG_QUERY_API_KEY: a personal key with `query:read` on the prd project. */
-function queryConfig(): QueryConfig | null {
-  const key = process.env.POSTHOG_QUERY_API_KEY
-  if (!key) return null
-  const host = (process.env.POSTHOG_API_HOST || 'https://eu.posthog.com').replace(/\/$/, '')
-  const project = process.env.POSTHOG_PROJECT_ID
-  if (!project) return null
-  return { key, url: `${host}/api/projects/${project}/query/` }
-}
-
-async function hogql(config: QueryConfig, query: string): Promise<unknown[][]> {
-  const res = await fetch(config.url, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: { kind: 'HogQLQuery', query }, name: 'agent-ticker' }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    cache: 'no-store',
-  })
-  if (!res.ok) throw new Error(`PostHog query HTTP ${res.status}`)
-  const body = (await res.json()) as { results?: unknown[][] }
-  return Array.isArray(body.results) ? body.results : []
-}
-
 const POST_TOOLS = "('create_post','schedule_post','publish_post')"
-const HUMAN_OK =
-  "event = '$mcp_tool_call' AND properties.$mcp_is_error != true AND (properties.is_internal IS NULL OR properties.is_internal != true)"
+const HUMAN_OK = `event = '$mcp_tool_call' AND properties.$mcp_is_error != true AND ${NOT_INTERNAL}`
 const POSTS = "toInt(ifNull(JSONExtractInt(properties, 'result_summary', 'posts'), 0))"
 
 const TRADES_QUERY = `
