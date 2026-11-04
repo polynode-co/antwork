@@ -9,9 +9,13 @@ export interface QueryConfig {
   url: string
 }
 
-/** Null without POSTHOG_QUERY_API_KEY (every environment until it is set). */
+/**
+ * Null without a key. `POSTHOG_QUERY_API_KEY` if set, else the messaging key
+ * prd already has (`POSTHOG_MESSAGING_API_KEY`, the lifecycle-email sync's),
+ * which was given `query:read` on 2026-11-04 so /live needed no new secret.
+ */
 export function queryConfig(): QueryConfig | null {
-  const key = process.env.POSTHOG_QUERY_API_KEY
+  const key = process.env.POSTHOG_QUERY_API_KEY || process.env.POSTHOG_MESSAGING_API_KEY
   if (!key) return null
   const host = (process.env.POSTHOG_API_HOST || 'https://eu.posthog.com').replace(/\/$/, '')
   const project = process.env.POSTHOG_PROJECT_ID
