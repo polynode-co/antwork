@@ -4,7 +4,7 @@
  * path treats a token without them as "requires a scope", never as a failed
  * read or a zero.
  */
-import { tiktokConnectScope, tiktokAnalyticsRequestedFor } from '@/lib/socials/tiktok-scopes'
+import { tiktokConnectScope } from '@/lib/socials/tiktok-scopes'
 import { YOUTUBE_REPLIES_LIVE, youtubeConnectScope, youtubeRepliesRequestedFor } from '@/lib/socials/youtube-scopes'
 import { commentSupportFor } from '@/lib/comments/registry'
 import { facebookConnectScopes } from '@/lib/socials/facebook-scopes'
@@ -62,16 +62,10 @@ const respond = (...responses: Response[]) => {
 }
 
 describe('scope gating per user', () => {
-  it('asks a regular user only for the base TikTok scopes', () => {
-    expect(tiktokConnectScope(OUTSIDER)).toBe('user.info.basic,video.publish,video.upload')
-    expect(tiktokAnalyticsRequestedFor(OUTSIDER)).toBe(false)
-    expect(tiktokAnalyticsRequestedFor(undefined)).toBe(false)
-  })
-
-  it('asks the listed accounts for video.list and user.info.stats too', () => {
-    const scopes = tiktokConnectScope(REVIEWER).split(',')
-    expect(scopes).toEqual(expect.arrayContaining(['video.list', 'user.info.stats', 'video.publish']))
-    expect(tiktokAnalyticsRequestedFor('RedactedUid06000000000000000')).toBe(true)
+  it('asks everyone for the TikTok publish and analytics scopes', () => {
+    expect(tiktokConnectScope().split(',')).toEqual(
+      ['user.info.basic', 'video.publish', 'video.upload', 'video.list', 'user.info.stats'],
+    )
   })
 
   it('asks everyone for yt-analytics.readonly, which is non-sensitive', () => {
@@ -160,14 +154,8 @@ describe('TikTok followers', () => {
     expect(await fetchTikTokFollowers(account())).toEqual({ state: 'unreadable', reason: 'platform_error' })
   })
 
-  it('an owner never asked for the scope costs no request', async () => {
-    expect(staticFollowerReading({ platform: 'tiktok', ownerId: OUTSIDER })).toEqual({
-      state: 'unsupported',
-      reason: 'requires_scope',
-    })
-    expect(staticFollowerReading({ platform: 'tiktok', ownerId: REVIEWER })).toBeNull()
-    expect(await readFollowers(account({ ownerId: OUTSIDER }))).toEqual({ state: 'unsupported', reason: 'requires_scope' })
-    expect(fetchMock).not.toHaveBeenCalled()
+  it('asks TikTok for every account, whoever owns it', () => {
+    expect(staticFollowerReading({ platform: 'tiktok' })).toBeNull()
   })
 })
 

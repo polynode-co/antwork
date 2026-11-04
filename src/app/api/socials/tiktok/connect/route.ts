@@ -70,10 +70,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Server not configured' }, { status: 500 })
   }
 
-  // user.info.basic, video.publish, video.upload for everyone; video.list and
-  // user.info.stats (analytics) only for listed
-  // accounts. See src/lib/socials/tiktok-scopes.ts.
-  const scope = tiktokConnectScope(userId);
+  // Publish and analytics scopes; see src/lib/socials/tiktok-scopes.ts.
+  const scope = tiktokConnectScope();
 
   // TikTok OAuth 2.0 authorization URL
   // Docs: https://developers.tiktok.com/doc/content-posting-api-get-started/

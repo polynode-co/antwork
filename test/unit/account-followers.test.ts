@@ -167,9 +167,9 @@ describe('follower fetchers', () => {
 });
 
 describe('registry', () => {
-  it('does not ask TikTok or LinkedIn profiles: scope we do not request', async () => {
+  it('does not ask LinkedIn profiles: scope we do not request', async () => {
     const fetchMock = jest.spyOn(global, 'fetch');
-    expect(await readFollowers(account({ platform: 'tiktok' }))).toEqual({ state: 'unsupported', reason: 'requires_scope' });
+    expect(staticFollowerReading({ platform: 'tiktok' })).toBeNull();
     expect(await readFollowers(account({ platform: 'linkedin', accountType: 'personal' }))).toEqual({
       state: 'unsupported',
       reason: 'requires_scope',
@@ -286,10 +286,11 @@ describe('summariseFollowers', () => {
   });
 
   it('with no snapshots at all, falls back to the static reason or not_collected', () => {
-    expect(summariseFollowers({ ...acct, platform: 'tiktok' }, [], window)).toMatchObject({
+    expect(summariseFollowers({ ...acct, platform: 'linkedin', accountType: 'personal' }, [], window)).toMatchObject({
       state: 'unsupported',
       reason: 'requires_scope',
     });
+    expect(summariseFollowers({ ...acct, platform: 'tiktok' }, [], window).state).toBe('not_collected');
     expect(summariseFollowers(acct, [], window).state).toBe('not_collected');
   });
 

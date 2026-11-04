@@ -17,6 +17,8 @@ const VIDEO_QUERY_URL =
  * `POST /v2/video/query/` with `filters.video_ids`, which needs `video.list`.
  * https://developers.tiktok.com/doc/tiktok-api-v2-video-query
  *
+ * A token connected before 2026-11-04 may lack `video.list`
+ * (`src/lib/socials/tiktok-scopes.ts`) and answers 401 `scope_not_authorized`,
  * which is a property of the token, not a failed read: `requiresScopeResult`.
  */
 export async function fetchTikTokMetrics(
