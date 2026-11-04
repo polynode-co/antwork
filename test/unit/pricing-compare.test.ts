@@ -4,7 +4,7 @@ import { join } from 'path'
 import { PLANS, parsePaidPlan, publicPlanId } from '@/lib/billing/entitlements'
 import { usd } from '@/lib/billing/plan-copy-vars'
 import { QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
-import { PLATFORM_ORDER } from '@/components/socials/platform-brand'
+import { PUBLIC_PLATFORM_ORDER } from '@/components/socials/platform-brand'
 import { NETWORK_COUNT, compareRows } from '@/components/pricing/compare-rows'
 import { planCardPrice } from '@/components/pricing/plan-prices'
 import { billingHref, readBillingFocus, recommendedPlan } from '@/lib/billing/billing-link'
@@ -112,7 +112,8 @@ describe('the compare table', () => {
   it('reads the queue cap and the network count from their constants', () => {
     expect(rows.queue.free).toEqual({ kind: 'number', value: QUEUED_POST_CAPS.free })
     expect(rows.queue.agency).toEqual({ kind: 'number', value: QUEUED_POST_CAPS.paid })
-    expect(NETWORK_COUNT).toBe(PLATFORM_ORDER.length)
+    // The networks anyone can see: a gated one is never counted on a public page.
+    expect(NETWORK_COUNT).toBe(PUBLIC_PLATFORM_ORDER.length)
   })
 
   it('types no number into the component', () => {

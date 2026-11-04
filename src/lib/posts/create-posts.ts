@@ -36,7 +36,7 @@ import { DRAFT_DELAY_SECONDS } from '@/lib/slack/types';
 
 const adminDb = getAdminDb();
 
-export const SUPPORTED_PLATFORMS: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business'];
+export const SUPPORTED_PLATFORMS: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business', 'slack'];
 
 /**
  * Fan-out, at the action layer only. Lifted out of `/api/posts/create` so more

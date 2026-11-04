@@ -50,7 +50,17 @@ type SlackJson = { ok: boolean; error?: string; [k: string]: unknown };
  * which nested blocks need. (Learned the hard way: every click
  * answered `user_not_found`.)
  */
-const FORM_METHODS = new Set(['users.info']);
+const FORM_METHODS = new Set([
+  'users.info',
+  // Slack as a publishing platform (src/lib/platforms/slack/): the reads, and
+  // the two upload calls, which take form fields (`files` as a JSON string).
+  'auth.test',
+  'users.conversations',
+  'files.info',
+  'chat.getPermalink',
+  'files.getUploadURLExternal',
+  'files.completeUploadExternal',
+]);
 
 export async function slackApi<T extends SlackJson>(
   method: string,
@@ -181,6 +191,63 @@ export async function exchangeInstallCode(config: SlackAppConfig, code: string, 
     teamName: json.team?.name ?? null,
     channelId: json.incoming_webhook?.channel_id ?? null,
     channelName: json.incoming_webhook?.channel?.replace(/^#/, '') ?? null,
+  };
+}
+
+export interface UserTokenResult {
+  /** The person's own token (`xoxp-…`): what it posts appears as them. */
+  accessToken: string;
+  userId: string;
+  scope: string;
+  teamId: string | null;
+  teamName: string | null;
+}
+
+/**
+ * Trade a `user_scope` consent's `code` for the person's user token
+ * (`authed_user.access_token` in `oauth.v2.access`). The redirect URI is the
+ * one the consent was started with, which is not the notifications install's.
+ */
+export async function exchangeUserCode(
+  config: SlackAppConfig,
+  code: string,
+  redirectUri: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<UserTokenResult> {
+  let res: Response;
+  try {
+    res = await fetchFn('https://slack.com/api/oauth.v2.access', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: config.clientId,
+        client_secret: config.clientSecret,
+        redirect_uri: redirectUri,
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (err) {
+    // error-reporting: log-only — Slack's network; rethrown for the callback, which records the failed connect.
+    throw new SlackError(describeFetchError(err), 'network', true);
+  }
+  const json = (await res
+    .json()
+    // error-reporting: log-only — a non-JSON answer becomes the error below.
+    .catch(() => ({ ok: false }))) as SlackJson & {
+    team?: { id?: string; name?: string };
+    authed_user?: { id?: string; scope?: string; access_token?: string; token_type?: string };
+  };
+  const user = json.authed_user;
+  if (!json.ok || !user?.access_token || !user.id) {
+    throw new SlackError(`Slack did not finish the sign-in (${json.error ?? 'no user token'})`, json.error ?? 'oauth_failed');
+  }
+  return {
+    accessToken: user.access_token,
+    userId: user.id,
+    scope: user.scope ?? '',
+    teamId: json.team?.id ?? null,
+    teamName: json.team?.name ?? null,
   };
 }
 

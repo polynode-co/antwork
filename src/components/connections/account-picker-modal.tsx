@@ -39,9 +39,9 @@ import { markPickerSessionSpent } from '@/lib/connections/pending-picker'
  * price — is never below the fold.
  */
 
-export type PickerPlatform = 'youtube' | 'facebook' | 'linkedin' | 'google_business'
+export type PickerPlatform = 'youtube' | 'facebook' | 'linkedin' | 'google_business' | 'slack'
 
-export const PICKER_PLATFORMS: readonly PickerPlatform[] = ['youtube', 'facebook', 'linkedin', 'google_business']
+export const PICKER_PLATFORMS: readonly PickerPlatform[] = ['youtube', 'facebook', 'linkedin', 'google_business', 'slack']
 
 export function isPickerPlatform(value: string | null): value is PickerPlatform {
   return value !== null && (PICKER_PLATFORMS as readonly string[]).includes(value)
@@ -67,6 +67,7 @@ const HAS_ACCOUNT_TYPES: Record<PickerPlatform, boolean> = {
   youtube: false,
   facebook: false,
   google_business: false,
+  slack: false,
 }
 
 function AccountRow({
@@ -400,7 +401,7 @@ export function AccountPickerModal({
       return account.type === 'personal' ? t('typePersonal') : t('typeOrganization')
     }
     if (platform === 'google_business') return t('typeLocation')
-    return platform === 'youtube' ? t('typeChannel') : t('typePage')
+    return platform === 'youtube' || platform === 'slack' ? t('typeChannel') : t('typePage')
   }
 
   const sections = useMemo(() => {

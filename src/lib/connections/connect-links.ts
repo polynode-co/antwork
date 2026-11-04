@@ -20,7 +20,7 @@ import { canUsePlatformById } from '@/lib/platforms/gated-server';
  */
 
 /** In the order the links are listed. */
-const LINK_PLATFORMS = ['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business'] as const;
+const LINK_PLATFORMS = ['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business', 'slack'] as const;
 const CONNECT_REQUIREMENTS = rules.connectRequirements as Record<string, string>;
 const COMING_SOON_NOTE = 'In platform app review; new connections open once it clears. Accounts already connected keep working.';
 

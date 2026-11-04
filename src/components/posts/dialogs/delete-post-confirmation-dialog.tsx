@@ -49,6 +49,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   mastodon: 'Mastodon',
   telegram: 'Telegram',
   google_business: 'Google Business Profile',
+  slack: 'Slack',
 }
 
 function getPublishedPlatforms(status: ScheduledPost['platformStatus']): string[] {

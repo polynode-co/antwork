@@ -67,6 +67,7 @@ const PLATFORMS: { id: ConnectPlatform; logo: string }[] = [
   { id: 'mastodon', logo: '/mastodon-logo.svg' },
   { id: 'telegram', logo: '/telegram-logo.svg' },
   { id: 'google_business', logo: '/google-business-logo.png' },
+  { id: 'slack', logo: '/slack-logo.svg' },
 ]
 
 const LOGO = Object.fromEntries(PLATFORMS.map((p) => [p.id, p.logo])) as Record<ConnectPlatform, string>

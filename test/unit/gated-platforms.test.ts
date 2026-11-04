@@ -5,7 +5,7 @@
  * empty now and stays for the next one.
  *
  * The mechanism is tested with Bluesky gated by a mocked rules file, so it
- * cannot rot while nothing real is behind it.
+ * holds whatever the real gate happens to contain.
  */
 const authUsers: Record<string, { email?: string }> = {
   tester: { email: 'iker.gonzalez@antwork.io' },
@@ -59,11 +59,12 @@ function withGate(gate: string[] | null): Modules {
   return modules
 }
 
-describe('launched: nothing is gated', () => {
+describe('the real gate: Slack, until it is tested', () => {
   const { gated, clientLinks, connectLinks, apiPlatforms } = withGate(null)
 
-  it('holds no platform, so Google Business Profile is public', () => {
-    expect(gated.GATED_PLATFORMS).toEqual([])
+  it('holds Slack only, so Google Business Profile is public', () => {
+    expect(gated.GATED_PLATFORMS).toEqual(['slack'])
+    expect(gated.PUBLIC_PLATFORMS).not.toContain('slack')
     expect(gated.PUBLIC_PLATFORMS).toContain('google_business')
     expect(gated.PUBLIC_PLATFORMS).toHaveLength(13)
     expect(gated.canUsePlatform('google_business', null)).toBe(true)
@@ -76,6 +77,14 @@ describe('launched: nothing is gated', () => {
     expect(links.requirements.google_business).toContain('Google Business Profile')
     expect(apiPlatforms.publicPlatforms().map((p) => p.id)).toContain('google_business')
   })
+
+  it('never names Slack to anyone but a tester', async () => {
+    expect(gated.canUsePlatform('slack', { uid: 'x', email: 'someone@example.com' })).toBe(false)
+    expect(clientLinks.isClientConnectPlatform('slack')).toBe(false)
+    expect(apiPlatforms.publicPlatforms().map((p) => p.id)).not.toContain('slack')
+    const links = await connectLinks.buildConnectLinks('stranger', 'ws1')
+    expect(JSON.stringify({ ...links, accounts: [] })).not.toContain('slack')
+  })
 })
 
 describe('the mechanism, with Bluesky gated', () => {
@@ -84,7 +93,8 @@ describe('the mechanism, with Bluesky gated', () => {
   it('takes the gated platform out of every public list', () => {
     expect(gated.GATED_PLATFORMS).toEqual(['bluesky'])
     expect(gated.PUBLIC_PLATFORMS).not.toContain('bluesky')
-    expect(gated.PUBLIC_PLATFORMS).toHaveLength(12)
+    // Thirteen live networks and Slack, less Bluesky.
+    expect(gated.PUBLIC_PLATFORMS).toHaveLength(13)
   })
 
   it('lets the allowlisted emails and the listed accounts through, case-insensitively', () => {

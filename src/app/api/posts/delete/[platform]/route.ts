@@ -17,12 +17,13 @@ import {
   deleteFromMastodon,
   deleteFromTelegram,
   deleteFromGoogleBusiness,
+  deleteFromSlack,
 } from '@/lib/platforms';
 import { serverErrorResponse } from '@/lib/api-error';
 
 const adminDb = getAdminDb();
 
-const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business'] as const;
+const SUPPORTED_PLATFORMS = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business', 'slack'] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
 
 function isPlatformSuccess(value: unknown): value is PlatformSuccess {
@@ -127,6 +128,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         case 'mastodon':  await deleteFromMastodon(account, platformPostId);  break;
         case 'telegram':  await deleteFromTelegram(account, platformPostId);  break;
         case 'google_business': await deleteFromGoogleBusiness(account, platformPostId); break;
+        case 'slack':     await deleteFromSlack(account, platformPostId);     break;
       }
       allSucceeded = true;
     } catch (error) {

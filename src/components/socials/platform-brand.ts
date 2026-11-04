@@ -7,6 +7,8 @@
  * invisible on any of our light surfaces — it exists for dark platform badges.
  */
 
+import { isGatedPlatform } from '@/lib/platforms/gated'
+
 export type SocialPlatform =
   | 'linkedin'
   | 'x'
@@ -21,6 +23,7 @@ export type SocialPlatform =
   | 'mastodon'
   | 'telegram'
   | 'google_business'
+  | 'slack'
 
 export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string }> = {
   linkedin: { name: 'LinkedIn', logo: '/linkedin-logo.svg' },
@@ -36,6 +39,7 @@ export const PLATFORM_BRAND: Record<SocialPlatform, { name: string; logo: string
   mastodon: { name: 'Mastodon', logo: '/mastodon-logo.svg' },
   telegram: { name: 'Telegram', logo: '/telegram-logo.svg' },
   google_business: { name: 'Google Business Profile', logo: '/google-business-logo.png' },
+  slack: { name: 'Slack', logo: '/slack-logo.svg' },
 }
 
 /** The order the Connections network list draws them in, top to bottom. */
@@ -53,4 +57,11 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
   'mastodon',
   'telegram',
   'google_business',
+  'slack',
 ]
+
+/**
+ * `PLATFORM_ORDER` without the gated networks (`platforms/gated.ts`): what a
+ * public page, a count or a list anyone can see draws.
+ */
+export const PUBLIC_PLATFORM_ORDER: SocialPlatform[] = PLATFORM_ORDER.filter((p) => !isGatedPlatform(p))

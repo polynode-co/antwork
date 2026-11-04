@@ -51,6 +51,9 @@ export const MOCK_CONTENT = {
   telegram: {
     text: "New this week: scheduled posts now land in the channel at the minute you pick. Full notes below.",
   },
+  slack: {
+    text: "Shipped: the export button now keeps your filters. Thanks to everyone who asked for it in here.",
+  },
   google_business: {
     text: "Open late every Friday this month. Drop by after work, the kitchen runs until 11pm.",
   },
@@ -132,6 +135,8 @@ export function getMockContent(platform: string) {
       return MOCK_CONTENT.telegram
     case 'google_business':
       return MOCK_CONTENT.google_business
+    case 'slack':
+      return MOCK_CONTENT.slack
     case 'tiktok':
       return MOCK_CONTENT.tiktok
     default:

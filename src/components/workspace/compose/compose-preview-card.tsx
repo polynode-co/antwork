@@ -539,6 +539,45 @@ function TelegramCard({ account, name, text, media, t }: CardProps) {
 }
 
 /**
+ * A Slack message in the connected channel. It is posted as the person who
+ * connected the channel, whose Slack name Antwork does not read, so the
+ * author is "You"; the channel and its Slack workspace head the card. Files
+ * sit under the text, as one message.
+ */
+function SlackCard({ account, text, media, t }: CardProps) {
+  const channel = account.slackChannelName ? `#${account.slackChannelName}` : account.accountName
+  return (
+    <div className="flex flex-col bg-white text-[#1D1C1D]">
+      <div className="flex items-center gap-1.5 border-b border-[#E8E8E8] px-3.5 py-2 font-sans text-[13px]">
+        <span className="truncate font-bold">{channel}</span>
+        {account.slackTeamName && <span className="truncate text-[#616061]">{account.slackTeamName}</span>}
+      </div>
+      <div className="flex gap-2.5 px-3.5 py-3">
+        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-[#F4EDE4]">
+          <Image src="/slack-logo.svg" alt="" width={18} height={18} unoptimized />
+        </span>
+        <div className="flex flex-col flex-1 min-w-0 gap-0.5">
+          <div className="flex items-baseline gap-1.5 font-sans">
+            <span className="text-[14px] font-bold">{t('previewYou')}</span>
+            <span className="text-[11.5px] text-[#616061]">{t('previewNow')}</span>
+          </div>
+          {text ? (
+            <p className="whitespace-pre-wrap break-words font-sans text-[14px] leading-[21px]">{text}</p>
+          ) : (
+            <EmptyText t={t} className="font-sans text-[14px]" />
+          )}
+          {media.length > 0 && (
+            <div className="max-w-[320px] overflow-hidden rounded-[8px] pt-1">
+              <MediaGrid media={media} single="aspect-[4/3]" gap="gap-1" />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
  * A Google Business Profile update as it shows on the business's profile in
  * Search and Maps: the business name over the post, the one photo first, then
  * the text. Only standard updates are published, so there is no event or offer
@@ -854,6 +893,9 @@ export function ComposePreviewCard({
       break
     case 'google_business':
       card = <GoogleBusinessCard {...props} />
+      break
+    case 'slack':
+      card = <SlackCard {...props} />
       break
     default:
       card = <LinkedInCard {...props} />

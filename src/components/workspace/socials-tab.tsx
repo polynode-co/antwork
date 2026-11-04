@@ -445,6 +445,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         case 'google_business_connected':
           toast.success(tConnectedToasts('google_business'), readyToPostOptions);
           break;
+        case 'slack_connected':
+          toast.success(tConnectedToasts('slack'), readyToPostOptions);
+          break;
         // A card was already on file, so the connection went through without a
         // checkout. Says so explicitly: a silent charge the user was never told
         // about is how a pay-per-use model earns a chargeback.
@@ -596,6 +599,20 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             break;
           case 'google_business_connection_failed':
             toast.error(tFailedToasts('google_business'));
+            break;
+          case 'slack_auth_failed':
+          case 'slack_connection_failed':
+            toast.error(tFailedToasts('slack'), tryAgainOptions('slack'));
+            break;
+          case 'slack_config_missing':
+            toast.error(tConfigToasts('slack'));
+            break;
+          case 'slack_channels_fetch_failed':
+            toast.error(tErrorToasts('slackChannelsFetchFailed'), tryAgainOptions('slack'));
+            break;
+          // Slack answered for someone who is in no channel they can post to.
+          case 'no_slack_channels_found':
+            toast.error(tErrorToasts('noSlackChannelsFound'), { duration: 10000 });
             break;
           // A gated platform (`platforms/gated.ts`) reached by someone not on
           // its allowlist, e.g. through an old link.
@@ -903,7 +920,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   }, []);
 
   const handleConnect = async (
-    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram' | 'google_business',
+    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'tiktok' | 'pinterest' | 'bluesky' | 'discord' | 'mastodon' | 'telegram' | 'google_business' | 'slack',
     // Facebook only. The default connect asks for the page scopes alone,
     // because adding `business_management` flips Meta into Business Login and
     // puts a portfolio wizard in front of every user. This is the escalation

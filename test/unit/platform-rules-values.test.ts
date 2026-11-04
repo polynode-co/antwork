@@ -193,6 +193,17 @@ describe('caption limits', () => {
     expect(PLATFORM_SPECS.telegram.maxTotalItems).toBe(10)
     expect(PLATFORM_SPECS.telegram.canMixImageAndVideo).toBe(true)
   })
+
+  it('Slack takes files up to 1 GB, images and videos mixed, ten to a message', () => {
+    // "Members and guests can add files up to 1GB in size" and "up to 10
+    // files" in one message: slack.com/help/articles/201330736 (Add files to Slack).
+    expect(isFileSizeValid('slack', 'image', 1024 * MB)).toBe(true)
+    expect(isFileSizeValid('slack', 'video', 1024 * MB + 1)).toBe(false)
+    expect(PLATFORM_SPECS.slack.maxTotalItems).toBe(10)
+    expect(PLATFORM_SPECS.slack.canMixImageAndVideo).toBe(true)
+    // No caption limit: the text of a message with files is the same message.
+    expect(textLimitFor('slack', true)).toBe(4000)
+  })
 })
 
 describe('text limits', () => {
@@ -211,6 +222,7 @@ describe('text limits', () => {
       mastodon: 500, // the default; each server sets its own (mastodon-count.test.ts)
       telegram: 4096, // a text message; a caption on media is 1024 (captionLimits)
       google_business: 1500, // a local post's `summary`; support.google.com/business/answer/7342169
+      slack: 4000, // chat.postMessage `text`: "limit the text field to 4,000 characters"; docs.slack.dev/reference/methods/chat.postMessage
     })
   })
 })

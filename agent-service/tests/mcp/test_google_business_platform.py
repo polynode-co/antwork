@@ -14,7 +14,7 @@ from app.mcp.server import mcp
 
 def test_google_business_is_valid_and_public():
     assert "google_business" in server.VALID_PLATFORMS
-    assert platform_rules.GATED_PLATFORMS == frozenset()
+    assert "google_business" not in platform_rules.GATED_PLATFORMS
     assert "google_business" in platform_rules.PUBLIC_PLATFORMS
 
 

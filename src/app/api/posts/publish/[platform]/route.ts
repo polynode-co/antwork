@@ -22,6 +22,7 @@ import {
   publishToMastodon,
   publishToTelegram,
   publishToGoogleBusiness,
+  publishToSlack,
   parsePlatformError,
   wasRecognised,
   isPreflightRejection,
@@ -265,7 +266,7 @@ function captureUnattributableFailure(
 }
 
 const SUPPORTED_PLATFORMS = [
-  'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business',
+  'linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business', 'slack',
 ] as const;
 type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
 
@@ -312,6 +313,7 @@ async function publishWithPlatform(
     case 'mastodon':  return publishToMastodon(account, post);
     case 'telegram':  return publishToTelegram(account, post);
     case 'google_business': return publishToGoogleBusiness(account, post);
+    case 'slack':     return publishToSlack(account, post);
   }
 }
 

@@ -36,6 +36,8 @@ import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socia
  *   google_business — a location the Google account owns or manages
  *               (`no_locations_found` otherwise); the picker lists them, and
  *               Google refuses a post to an unverified one.
+ *   slack     — a channel the person is a member of and may post in; the
+ *               picker lists only their channels (`users.conversations`).
  *
  * A network added to `PLATFORM_ORDER` needs an entry here (the Record type
  * says so) and its `socials.networkGuide.<platform>` strings in en and es.
@@ -60,4 +62,5 @@ export const NETWORK_GUIDE: Record<SocialPlatform, NetworkGuide> = {
   mastodon: { steps: 3 },
   telegram: { steps: 3 },
   google_business: { steps: 3 },
+  slack: { steps: 3 },
 }

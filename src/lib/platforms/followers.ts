@@ -50,6 +50,8 @@ export const FOLLOWER_FETCHERS: Record<SocialAccount['platform'], FollowerFetche
   // A Business Profile location has no followers in the API; people find it
   // in Search and Maps rather than subscribing to it.
   google_business: null,
+  // A channel's member count is not an audience Antwork reports; v1 reads nothing.
+  slack: null,
 };
 
 /**

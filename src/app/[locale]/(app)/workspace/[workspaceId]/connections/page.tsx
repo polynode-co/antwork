@@ -39,6 +39,7 @@ import { clearMcpConnectOrigin, readMcpConnectOrigin } from '@/lib/socials/conne
 import { matchMcpClient } from '@/lib/mcp-install'
 import { Link } from '@/i18n/routing'
 import { BookOpen, Plus } from 'lucide-react'
+import { SlackMark } from '@/components/slack/slack-mark'
 
 /**
  * Connections — the two things a workspace has to wire up before content
@@ -369,6 +370,17 @@ export default function ConnectionsPage() {
             description={t('header.sub')}
             actions={
                 <div className="flex items-center gap-2.5 shrink-0">
+                  {/* Slack notifications (drafts, approvals, failures in a Slack
+                      channel) live on their own page, linked from here rather
+                      than the sidebar. Not the Slack network below, which
+                      publishes posts to a channel. */}
+                  <Link
+                    href={`/workspace/${workspaceId}/slack` as never}
+                    className="inline-flex items-center gap-2 px-3 py-[9px] border border-rule bg-white font-sans text-[13px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
+                  >
+                    <SlackMark className="w-[13px] h-[13px] shrink-0" />
+                    {t('slackNotifications')}
+                  </Link>
                   {/* New tab: this is the onboarding page, and a reader who leaves it
                       for the docs in the same tab rarely finds the way back. */}
                   <Link

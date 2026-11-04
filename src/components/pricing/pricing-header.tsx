@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
-import { PLATFORM_BRAND, PLATFORM_ORDER } from '@/components/socials/platform-brand';
+import { PLATFORM_BRAND, PUBLIC_PLATFORM_ORDER } from '@/components/socials/platform-brand';
 import { PLANS } from '@/lib/billing/entitlements';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel, IntervalToggle } from './plan-card';
@@ -64,7 +64,7 @@ export function PricingHeader({
       {/* Every network, said with logos instead of a sentence. Decorative: the
           compare table's networks row carries it for screen readers. */}
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-6" aria-hidden>
-        {PLATFORM_ORDER.map((platform) => (
+        {PUBLIC_PLATFORM_ORDER.map((platform) => (
           <Image
             key={platform}
             src={PLATFORM_BRAND[platform].logo}

@@ -1,7 +1,7 @@
 import { PLANS } from '@/lib/billing/entitlements';
 import { usd } from '@/lib/billing/plan-copy-vars';
 import { QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits';
-import { PLATFORM_ORDER } from '@/components/socials/platform-brand';
+import { PUBLIC_PLATFORM_ORDER } from '@/components/socials/platform-brand';
 import type { CardPlan } from './plan-prices';
 
 /**
@@ -56,7 +56,7 @@ const countOrUnlimited = (n: number | null): CompareCell =>
 
 /**
  * The compare table, every value read from `PLANS` (and the queue cap from
- * `QUEUED_POST_CAPS`, the network count from `PLATFORM_ORDER`), so repricing
+ * `QUEUED_POST_CAPS`, the network count from `PUBLIC_PLATFORM_ORDER`), so repricing
  * or re-limiting a plan is one edit and the table follows.
  *
  * Grouped: limits first, then what every plan can do, then the Agency rows.
@@ -107,4 +107,4 @@ export function compareRows(): CompareRow[] {
 export const AGENCY_ROW_KEYS: readonly CompareRowKey[] = ['roles', 'approvals', 'clientLink', 'reports', 'allClients'];
 
 /** How many networks every plan publishes to. */
-export const NETWORK_COUNT = PLATFORM_ORDER.length;
+export const NETWORK_COUNT = PUBLIC_PLATFORM_ORDER.length;

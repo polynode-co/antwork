@@ -87,8 +87,8 @@ VALID_PLATFORMS: frozenset[str] = frozenset(PLATFORM_MEDIA_RULES)
 # Platforms that work for allowlisted testers but are not launched
 # (src/lib/platforms/gated.ts). They stay valid, so a tester's own account
 # drafts and publishes, but nothing an agent reads names them: the limits in
-# the instructions and the "Valid:" list come from PUBLIC_PLATFORMS. Empty
-# since Google Business Profile launched on 2026-10-31.
+# the instructions and the "Valid:" list come from PUBLIC_PLATFORMS. Google
+# Business Profile left on 2026-10-31; Slack is here from 2026-11-04.
 GATED_PLATFORMS: frozenset[str] = frozenset(_RULES.get("gatedPlatforms", []))
 PUBLIC_PLATFORMS: frozenset[str] = VALID_PLATFORMS - GATED_PLATFORMS
 
