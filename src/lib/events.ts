@@ -316,6 +316,14 @@ export const EVENTS = {
   // a product outcome, never an `$exception`.
   WEBHOOK_DELIVERY_FAILED: 'webhook_delivery_failed',
   WEBHOOK_ENDPOINT_DISABLED: 'webhook_endpoint_disabled',
+  // Slack (`src/lib/slack/`), server-side. Connected (`kind`: app or webhook)
+  // and removed from the workspace's Slack page; a button used in Slack
+  // (`action`, `kind`, `posts`, `refused`); a connection switched off after a
+  // fatal Slack error or a day of failing. Slack failing is a product outcome.
+  SLACK_CONNECTED: 'slack_connected',
+  SLACK_DISCONNECTED: 'slack_disconnected',
+  SLACK_ACTION: 'slack_action',
+  SLACK_CONNECTION_DISABLED: 'slack_connection_disabled',
 
   // A connection died on its own, which is different from a user ending it.
   //

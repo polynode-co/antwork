@@ -58,7 +58,9 @@ export type QuotaSurface =
   // An approval replaying a held send (`approve-post.ts`): from the app, or
   // from a client link.
   | 'approval_app'
-  | 'approval_client_link';
+  | 'approval_client_link'
+  // A button on one of Antwork's Slack messages (`src/lib/slack/interactions.ts`).
+  | 'slack';
 
 export interface QuotaSnapshot {
   plan: PlanType;
