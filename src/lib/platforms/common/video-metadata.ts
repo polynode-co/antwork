@@ -143,3 +143,110 @@ export function formatDuration(seconds: number): string {
   const rest = whole % 60;
   return `${minutes}:${String(rest).padStart(2, '0')}`;
 }
+
+/** What a platform checks about a video's picture: its size and its frame rate. */
+export interface VideoTrackInfo {
+  /** Pixels, as the track header stores them (before any rotation). */
+  width: number | null;
+  height: number | null;
+  /** Average frames per second over the whole track. */
+  fps: number | null;
+}
+
+/** Boxes walked to reach a video track's headers and its sample table. */
+const TRACK_PATH_BOXES = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl']);
+
+interface TrackScan {
+  width: number | null;
+  height: number | null;
+  handler: string | null;
+  timescale: number | null;
+  samples: number;
+  ticks: number;
+}
+
+function readTkhdSize(buffer: Buffer, start: number, end: number): { width: number; height: number } | null {
+  if (start + 4 > end) return null;
+  const version = buffer.readUInt8(start);
+  // version(1) flags(3), then the times and ids (20 bytes in v0, 32 in v1),
+  // reserved(8) layer(2) group(2) volume(2) reserved(2) matrix(36), then
+  // width and height as 16.16 fixed point.
+  const at = start + (version === 1 ? 88 : 76);
+  if (at + 8 > end) return null;
+  return { width: buffer.readUInt32BE(at) / 65536, height: buffer.readUInt32BE(at + 4) / 65536 };
+}
+
+function readMdhdTimescale(buffer: Buffer, start: number, end: number): number | null {
+  if (start + 4 > end) return null;
+  const at = start + (buffer.readUInt8(start) === 1 ? 20 : 12);
+  if (at + 4 > end) return null;
+  return buffer.readUInt32BE(at) || null;
+}
+
+/** Total samples and total ticks from `stts` (sample count × duration per run). */
+function readStts(buffer: Buffer, start: number, end: number): { samples: number; ticks: number } | null {
+  if (start + 8 > end) return null;
+  const entries = buffer.readUInt32BE(start + 4);
+  if (start + 8 + entries * 8 > end) return null;
+  let samples = 0;
+  let ticks = 0;
+  for (let i = 0; i < entries; i += 1) {
+    const count = buffer.readUInt32BE(start + 8 + i * 8);
+    const delta = buffer.readUInt32BE(start + 12 + i * 8);
+    samples += count;
+    ticks += count * delta;
+  }
+  return { samples, ticks };
+}
+
+/**
+ * Size and frame rate of the first video track in an MP4/MOV `moov` (or a
+ * whole file), or null when there is no video track it can read.
+ *
+ * Same rule as the duration: any value it is unsure of is null, and null
+ * never blocks a publish. A fragmented MP4 keeps its samples outside `moov`,
+ * so its `stts` is empty and its frame rate comes back null.
+ */
+export function readVideoTrackInfo(buffer: Buffer): VideoTrackInfo | null {
+  const tracks: TrackScan[] = [];
+  let guard = 0;
+
+  const walk = (offset: number, end: number, track: TrackScan | null): boolean => {
+    while (offset < end) {
+      if (++guard > 20_000) return false;
+      const box = readBoxHeader(buffer, offset);
+      if (!box || box.end <= offset) return false;
+      if (box.type === 'trak') {
+        const scan: TrackScan = { width: null, height: null, handler: null, timescale: null, samples: 0, ticks: 0 };
+        tracks.push(scan);
+        if (!walk(box.contentStart, box.end, scan)) return false;
+      } else if (TRACK_PATH_BOXES.has(box.type)) {
+        if (!walk(box.contentStart, box.end, track)) return false;
+      } else if (track && box.type === 'tkhd') {
+        const size = readTkhdSize(buffer, box.contentStart, box.end);
+        if (size) Object.assign(track, size);
+      } else if (track && box.type === 'mdhd') {
+        track.timescale = readMdhdTimescale(buffer, box.contentStart, box.end);
+      } else if (track && box.type === 'hdlr' && box.contentStart + 12 <= box.end) {
+        track.handler = buffer.toString('latin1', box.contentStart + 8, box.contentStart + 12);
+      } else if (track && box.type === 'stts') {
+        const stts = readStts(buffer, box.contentStart, box.end);
+        if (stts) {
+          track.samples = stts.samples;
+          track.ticks = stts.ticks;
+        }
+      }
+      offset = box.end;
+    }
+    return true;
+  };
+
+  walk(0, buffer.length, null);
+  const video = tracks.find((t) => t.handler === 'vide');
+  if (!video) return null;
+
+  const positive = (n: number | null) => (n !== null && Number.isFinite(n) && n > 0 ? n : null);
+  const fps =
+    video.timescale && video.samples > 1 && video.ticks > 0 ? (video.samples * video.timescale) / video.ticks : null;
+  return { width: positive(video.width), height: positive(video.height), fps: positive(fps) };
+}

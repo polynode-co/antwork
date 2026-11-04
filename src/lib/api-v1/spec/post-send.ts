@@ -14,6 +14,7 @@ const SEND_CODES = [
   'media_required',
   'unsupported_media',
   'video_too_long',
+  'video_unsupported',
   'too_many_mentions',
   'invalid_option',
   'tiktok_choices_needed',

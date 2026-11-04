@@ -27,6 +27,7 @@ export const DISPATCH_GUARD_CODES = [
   'media_required',
   'unsupported_media',
   'video_too_long',
+  'video_unsupported',
   'tiktok_privacy_required',
 ] as const;
 
