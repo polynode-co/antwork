@@ -67,7 +67,7 @@ import {
 } from '@/components/video/walkthrough-video'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 import { FaqAccordion } from '@/components/marketing/faq-section'
-import { PLANS } from '@/lib/billing/entitlements'
+import { PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements'
 import { socialsPath } from '@/components/socials/socials-content'
 
 export const revalidate = 3600
@@ -1318,7 +1318,7 @@ function baseFaq(
       {
         question: '¿Necesito una cuenta de pago?',
         answer:
-          `No. El plan Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, con espacios ilimitados, y el acceso por MCP no está limitado por plan.`,
+          `No. El plan Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes en un espacio de trabajo, y el acceso por MCP no está limitado por plan. Toda cuenta nueva empieza con una prueba de ${PLANS.trialDays} días de ${PAID_PLAN_NAMES.builder}, sin tarjeta.`,
       },
       {
         question: `¿Publica ${clientName} sin que yo lo vea?`,
@@ -1361,7 +1361,7 @@ function baseFaq(
     {
       question: 'Do I need a paid account?',
       answer:
-        `No. The Free plan covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month in one workspace, and there is no plan gate on MCP access.`,
+        `No. The Free plan covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month in one workspace, and there is no plan gate on MCP access. Every new account starts with a ${PLANS.trialDays}-day trial of ${PAID_PLAN_NAMES.builder}, no card needed.`,
     },
     {
       question: `Will ${clientName} post without showing me first?`,

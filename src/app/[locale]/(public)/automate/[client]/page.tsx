@@ -772,16 +772,18 @@ const LABELS = {
       chatApp ? `${c} Social Media Connector: Post to Every Platform From ${c} | Antwork` : `Social Media MCP Server for ${c} | Antwork`,
     metaDescription: (c: string, client: string) =>
       isWorkflowTool(client)
-        ? `Draft social posts from ${c} workflows with Antwork's MCP server: Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky. Workflows save drafts; you publish. Free for ${PLANS.free.accounts} accounts.`
-        : `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest and Bluesky once, then draft, schedule and publish from ${c}. No API key; free for ${PLANS.free.accounts} accounts.`,
+        ? `Draft social posts from ${c} workflows with Antwork's MCP server: Instagram, LinkedIn, X, Facebook, TikTok and ${PUBLIC_PLATFORMS.length - 5} more networks. Workflows save drafts; you publish. Free for ${PLANS.free.accounts} accounts.`
+        : `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok and ${PUBLIC_PLATFORMS.length - 5} more networks once, then draft, schedule and publish from ${c}. No API key; free for ${PLANS.free.accounts} accounts.`,
     h1: (c: string) => `Post to social media from ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
     contextNote: (client: string) =>
       client === 'claude-desktop'
-        ? 'Updated 9 October 2026 · works in claude.ai, desktop and mobile'
+        ? 'Updated 4 November 2026 · works in claude.ai, desktop and mobile'
         : client === 'claude-duet'
           ? 'Updated 29 October 2026 · Duet is a research preview'
-          : 'Updated 9 October 2026',
+          : client === 'chatgpt'
+            ? 'Updated 4 November 2026'
+            : 'Updated 9 October 2026',
     subhead: (client: string, c: string, list: string) =>
       isWorkflowTool(client)
         ? `Add Antwork to a ${c} workflow and every run saves a draft for ${list}, written in that account's voice. Workflows create drafts only; publishing stays your step in Antwork.`
@@ -987,16 +989,18 @@ const LABELS = {
       chatApp ? `Conector de redes sociales para ${c}: publica en todas desde ${c} | Antwork` : `Servidor MCP de redes sociales para ${c} | Antwork`,
     metaDescription: (c: string, client: string) =>
       isWorkflowTool(client)
-        ? `Redacta publicaciones desde flujos de ${c} con el servidor MCP de Antwork: Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky. Los flujos guardan borradores; tú publicas. Gratis para ${PLANS.free.accounts} cuentas.`
-        : `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok, Threads, YouTube, Pinterest y Bluesky una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para ${PLANS.free.accounts} cuentas.`,
+        ? `Redacta publicaciones desde flujos de ${c} con el servidor MCP de Antwork: Instagram, LinkedIn, X, Facebook, TikTok y ${PUBLIC_PLATFORMS.length - 5} redes más. Los flujos guardan borradores; tú publicas. Gratis para ${PLANS.free.accounts} cuentas.`
+        : `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok y ${PUBLIC_PLATFORMS.length - 5} redes más una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para ${PLANS.free.accounts} cuentas.`,
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
     contextNote: (client: string) =>
       client === 'claude-desktop'
-        ? 'Actualizado el 9 de octubre de 2026 · funciona en claude.ai, escritorio y móvil'
+        ? 'Actualizado el 4 de noviembre de 2026 · funciona en claude.ai, escritorio y móvil'
         : client === 'claude-duet'
           ? 'Actualizado el 29 de octubre de 2026 · Duet es una versión preliminar'
-          : 'Actualizado el 9 de octubre de 2026',
+          : client === 'chatgpt'
+            ? 'Actualizado el 4 de noviembre de 2026'
+            : 'Actualizado el 9 de octubre de 2026',
     subhead: (client: string, c: string, list: string) =>
       isWorkflowTool(client)
         ? `Añade Antwork a un flujo de ${c} y cada ejecución guarda un borrador para ${list}, escrito con el tono de esa cuenta. Los flujos solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.`
