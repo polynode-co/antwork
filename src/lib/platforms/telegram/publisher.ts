@@ -28,7 +28,8 @@ import { callTelegram, encodeMessageIds, telegramPostUrl, type TelegramMessage }
 
 export const TELEGRAM_MAX_MEDIA = 10;
 export const TELEGRAM_PHOTO_MAX_BYTES = 10 * 1024 * 1024;
-export const TELEGRAM_VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+export { TELEGRAM_VIDEO_MAX_BYTES } from '../common/media-file-rules';
+import { TELEGRAM_VIDEO_MAX_BYTES } from '../common/media-file-rules';
 /** sendPhoto: width + height at most 10000, and a side ratio at most 20. */
 const PHOTO_MAX_SIDE_SUM = 10_000;
 const UPLOAD_TIMEOUT_MS = 120_000;

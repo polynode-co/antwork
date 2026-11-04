@@ -39,7 +39,8 @@ import { pdsUrlFor, withBlueskySession } from './token';
  */
 
 export const BLUESKY_MAX_IMAGES = 4;
-export const BLUESKY_VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+export { BLUESKY_VIDEO_MAX_BYTES } from '../common/media-file-rules';
+import { BLUESKY_VIDEO_MAX_BYTES } from '../common/media-file-rules';
 const VIDEO_POLL_INTERVAL_MS = 2_000;
 const VIDEO_POLL_TIMEOUT_MS = 180_000;
 

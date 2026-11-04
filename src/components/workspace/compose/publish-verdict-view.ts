@@ -30,6 +30,11 @@ export interface PublishVerdictView {
     | { problem: 'frame_rate'; fps: number }
     | { problem: 'resolution'; width: number; height: number }
     | null
+  /** A file over the platform's size cap, or an Instagram feed image's aspect ratio. */
+  mediaFile:
+    | { problem: 'too_large'; sizeBytes: number; maxSizeBytes: number }
+    | { problem: 'aspect_ratio'; width: number; height: number }
+    | null
   /** The server judged the TikTok video against this creator's cap. */
   tiktokVideoChecked: boolean
   /** The account's daily cap, as the limits route's figures are shown. */
@@ -41,6 +46,7 @@ const NOTHING: PublishVerdictView = {
   pinterestNoBoard: false,
   tiktok: null,
   videoUnsupported: null,
+  mediaFile: null,
   tiktokVideoChecked: false,
   dailyCap: null,
 }
@@ -55,6 +61,12 @@ export function publishVerdictView(verdict: PublishVerdict | null | undefined): 
   const fps = Number(unsupported?.fps)
   const width = Number(unsupported?.width)
   const height = Number(unsupported?.height)
+  const tooLarge = find('media_too_large')
+  const aspect = find('image_aspect_ratio')
+  const size = Number(tooLarge?.sizeBytes)
+  const maxSize = Number(tooLarge?.maxSizeBytes)
+  const aspectW = Number(aspect?.width)
+  const aspectH = Number(aspect?.height)
   return {
     textRequired: Boolean(find('text_required')),
     pinterestNoBoard: Boolean(find('pinterest_board_required')),
@@ -70,6 +82,11 @@ export function publishVerdictView(verdict: PublishVerdict | null | undefined): 
         : width > 0 && height > 0
           ? { problem: 'resolution', width, height }
           : null,
+    mediaFile: size > 0 && maxSize > 0
+      ? { problem: 'too_large', sizeBytes: size, maxSizeBytes: maxSize }
+      : aspectW > 0 && aspectH > 0
+        ? { problem: 'aspect_ratio', width: aspectW, height: aspectH }
+        : null,
     tiktokVideoChecked: verdict.tiktokVideoChecked === true,
     dailyCap: dailyCapView(verdict.dailyCap),
   }
