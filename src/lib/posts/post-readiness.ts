@@ -35,10 +35,13 @@ import {
 } from '@/lib/platforms/common/media-specs';
 import { findMentions, mentionLimitProblem as mentionLimit, mentionLinking } from '@/lib/platforms/common/mention-rules';
 import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
+import { checkVideoPicture, hasPictureRule } from '@/lib/platforms/common/video-picture-check';
+import type { VideoTrackInfo } from '@/lib/platforms/common/video-metadata';
 import { weightedLength } from '@/lib/platforms/common/weighted-count';
 import { getDerivedTitleWarning, textLimitFor, type Platform } from '@/lib/platforms/common/text-validations';
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
+import { getVideoTrackInfoByUrl } from '@/lib/media/media-video-info';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
 import { HASHTAG_FIELD_PLATFORMS, foldHashtags } from './fold-hashtags';
 import {
@@ -48,6 +51,7 @@ import {
   TIKTOK_PRIVACY_FIX_HINT,
   TIKTOK_PRIVACY_MESSAGE,
   VIDEO_TOO_LONG_FIX_HINT,
+  VIDEO_UNSUPPORTED_FIX_HINT,
   characterLimitWarning,
   derivedTitleMessage,
   mediaNextStepMessage,
@@ -80,11 +84,14 @@ export interface ReadinessPost {
 export interface MediaLookups {
   mediaTypes(workspaceId: string, urls: string[]): Promise<Map<string, string>>;
   mediaDurations(workspaceId: string, urls: string[]): Promise<Map<string, number>>;
+  /** Picture size and frame rate read from the files. Optional: a lookup set without it skips the check. */
+  videoTrackInfo?(urls: string[]): Promise<Map<string, VideoTrackInfo>>;
 }
 
 const FIRESTORE_LOOKUPS: MediaLookups = {
   mediaTypes: getMediaTypesByUrl,
   mediaDurations: getMediaDurationsByUrl,
+  videoTrackInfo: getVideoTrackInfoByUrl,
 };
 
 /**
@@ -113,9 +120,28 @@ export function createCachedLookups(base: MediaLookups = FIRESTORE_LOOKUPS): Med
       return out;
     };
   };
+  const readInfo = base.videoTrackInfo;
+  const infoSeen = new Map<string, VideoTrackInfo | null>();
   return {
     mediaTypes: cached(base.mediaTypes) as MediaLookups['mediaTypes'],
     mediaDurations: cached(base.mediaDurations) as MediaLookups['mediaDurations'],
+    ...(readInfo
+      ? {
+          videoTrackInfo: async (urls: string[]) => {
+            const missing = Array.from(new Set(urls)).filter((u) => !infoSeen.has(u));
+            if (missing.length) {
+              const found = await readInfo(missing);
+              for (const u of missing) infoSeen.set(u, found.get(u) ?? null);
+            }
+            const out = new Map<string, VideoTrackInfo>();
+            for (const u of urls) {
+              const info = infoSeen.get(u);
+              if (info) out.set(u, info);
+            }
+            return out;
+          },
+        }
+      : {}),
   };
 }
 
@@ -397,6 +423,35 @@ export function checkMediaForPublish(
 }
 
 /**
+ * A video whose frame rate or resolution the platform refuses (TikTok's
+ * `frame_rate_check_failed` / `picture_size_check_failed`), from what was read
+ * off the files. Null means OK, or not known.
+ */
+export function checkPictureForPublish(
+  platform: string,
+  videoUrls: string[],
+  info: ReadonlyMap<string, VideoTrackInfo>
+): Json | null {
+  for (const url of videoUrls) {
+    const problem = checkVideoPicture(platform, info.get(url));
+    if (problem) {
+      const read = info.get(url);
+      return {
+        error: 'video_unsupported',
+        message: problem.message,
+        platform,
+        problem: problem.kind,
+        mediaUrl: url,
+        ...(problem.kind === 'frame_rate' ? { fps: Math.round((read?.fps ?? 0) * 100) / 100 } : {}),
+        ...(problem.kind === 'resolution' ? { width: read?.width, height: read?.height } : {}),
+        howToFix: VIDEO_UNSUPPORTED_FIX_HINT,
+      };
+    }
+  }
+  return null;
+}
+
+/**
  * Draft-time form of `checkMediaForPublish`: the draft is saved, this rides
  * along. `knownTypes` is the library's record for URLs with no usable
  * extension, as dispatch reads it, so a draft is not told it lacks a video
@@ -550,11 +605,17 @@ export async function publishBlockers(
     if (videoUrls.length) durations = await lookups.mediaDurations(workspaceId, videoUrls);
   }
 
-  const mediaProblem = checkMediaForPublish(platform, urls, knownTypes, durations);
+  let mediaProblem = checkMediaForPublish(platform, urls, knownTypes, durations);
+  // The picture checks read the files themselves, so they run only once
+  // everything cheaper has passed, and only where the platform has a rule.
+  if (!mediaProblem && urls.length && hasPictureRule(platform) && lookups.videoTrackInfo) {
+    const videoUrls = urls.filter((u) => classifyMedia(u, knownTypes) === 'video');
+    if (videoUrls.length) mediaProblem = checkPictureForPublish(platform, videoUrls, await lookups.videoTrackInfo(videoUrls));
+  }
   if (mediaProblem) {
     // The composer with the panel that fixes it open; a too-long video is
     // fixed by replacing the file, so it gets the plain edit link.
-    const focus = mediaProblem.error !== 'video_too_long' ? 'media' : null;
+    const focus = mediaProblem.error !== 'video_too_long' && mediaProblem.error !== 'video_unsupported' ? 'media' : null;
     const link = composeUrl(post.workspaceId, post.id, focus, baseUrl);
     if (link) mediaProblem[focus ? 'mediaUrl' : 'editUrl'] = link;
     return mediaProblem;

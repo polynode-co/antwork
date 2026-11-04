@@ -8,7 +8,8 @@ import { planTikTokChunks, TIKTOK_MAX_VIDEO_BYTES } from './chunk-plan';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { checkDurationSeconds } from '../common/video-duration-check';
-import { readStoredVideoDurationSeconds, storageRangeBody, streamedInit } from '../common/storage-stream';
+import { readStoredVideoDurationSeconds, readStoredVideoTrackInfo, storageRangeBody, streamedInit } from '../common/storage-stream';
+import { checkVideoPicture } from '@/lib/platforms/common/video-picture-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import {
@@ -248,6 +249,15 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
         });
   if (durationError) {
     throw new PreflightRejectionError(durationError);
+  }
+
+  // Frame rate and resolution, which TikTok otherwise refuses only after the
+  // whole upload (`frame_rate_check_failed`, `picture_size_check_failed`).
+  // Schedule and publish already ask this (`post-readiness.ts`); here it
+  // covers a post scheduled before that check existed. Unknown never blocks.
+  const pictureProblem = checkVideoPicture('tiktok', await readStoredVideoTrackInfo(file, videoSize));
+  if (pictureProblem) {
+    throw new PreflightRejectionError(pictureProblem.message);
   }
 
   if (videoSize > TIKTOK_MAX_VIDEO_BYTES) {

@@ -23,6 +23,7 @@ export const ENGINE_TO_PUBLIC = {
   media_required: 'media_required',
   unsupported_media: 'unsupported_media',
   video_too_long: 'video_too_long',
+  video_unsupported: 'video_unsupported',
   too_many_mentions: 'too_many_mentions',
   tiktok_privacy_required: 'tiktok_privacy_required',
   // A TikTok post sent without the user's choices for it (or with ones TikTok

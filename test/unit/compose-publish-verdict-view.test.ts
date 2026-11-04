@@ -34,6 +34,7 @@ describe('publishVerdictView', () => {
       textRequired: false,
       pinterestNoBoard: false,
       tiktok: null,
+      videoUnsupported: null,
       tiktokVideoChecked: false,
       dailyCap: null,
     })
@@ -127,7 +128,7 @@ describe('the live verdict reaches the bar and the send buttons', () => {
   })
 
   it("blocks Post and Schedule while TikTok's publisher-only rules stand", () => {
-    expect(bar).toContain('sendBlock = Boolean(tooLong || send.tiktok)')
+    expect(bar).toContain('sendBlock = Boolean(tooLong || send.tiktok || picture)')
     expect(bar).toContain("t('sendBlocked'")
     // Both desktop buttons, with the bar's message as the reason.
     expect(actions.match(/nothingSendable \|\| Boolean\(sendBlockedReason\)/g)).toHaveLength(2)

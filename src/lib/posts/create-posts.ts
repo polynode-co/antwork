@@ -71,6 +71,8 @@ export type RejectionReason =
   | 'media_required'
   | 'unsupported_media'
   | 'video_too_long'
+  // A frame rate or resolution the platform refuses, read off the file.
+  | 'video_unsupported'
   | 'text_empty'
   | 'text_too_long'
   | 'too_many_mentions'
@@ -98,6 +100,7 @@ const GUARD_REASONS: Record<string, RejectionReason> = {
   media_required: 'media_required',
   unsupported_media: 'unsupported_media',
   video_too_long: 'video_too_long',
+  video_unsupported: 'video_unsupported',
   tiktok_privacy_required: 'tiktok_privacy_required',
 };
 

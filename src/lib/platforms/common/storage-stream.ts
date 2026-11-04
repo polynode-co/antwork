@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { Readable } from 'stream';
-import { readVideoDurationSeconds } from './video-metadata';
+import { readVideoDurationSeconds, readVideoTrackInfo, type VideoTrackInfo } from './video-metadata';
 
 /**
  * Video bytes from Firebase Storage without holding the file in memory.
@@ -74,15 +74,12 @@ export function streamedMultipart(
 const MOOV_MAX_BYTES = 32 * 1024 * 1024;
 
 /**
- * An MP4/MOV video's duration, read from storage without downloading the media:
- * the top-level box headers are walked with 16-byte range reads to find
+ * An MP4/MOV video's `moov` box, read from storage without downloading the
+ * media: the top-level box headers are walked with 16-byte range reads to find
  * `moov` (at the front of a streamable file, at the back otherwise), and only
- * that box is read and parsed by `readVideoDurationSeconds`.
- *
- * Null means unknown, never zero, and unknown never blocks a publish (see
- * `video-duration-check.ts`); a read that fails is unknown too.
+ * that box is read. Null when there is none, it is too big, or a read fails.
  */
-export async function readStoredVideoDurationSeconds(file: StoredFile, size: number): Promise<number | null> {
+async function readStoredMoov(file: StoredFile, size: number): Promise<Buffer | null> {
   try {
     let offset = 0;
     for (let guard = 0; guard < 1000 && offset + 8 <= size; guard++) {
@@ -103,15 +100,32 @@ export async function readStoredVideoDurationSeconds(file: StoredFile, size: num
       if (type === 'moov') {
         if (boxSize > MOOV_MAX_BYTES) return null;
         const [moov] = await file.download({ start: offset, end: Math.min(offset + boxSize, size) - 1 });
-        return readVideoDurationSeconds(moov);
+        return moov;
       }
       offset += boxSize;
     }
     return null;
   } catch (error) {
-    // error-reporting: log-only — an unreadable duration is "unknown", which
-    // never blocks a publish; the platform still enforces its own cap.
-    console.warn('[video duration] could not read the moov box from storage:', error instanceof Error ? error.message : error);
+    // error-reporting: log-only — an unreadable header is "unknown", which
+    // never blocks a publish; the platform still enforces its own rules.
+    console.warn('[video header] could not read the moov box from storage:', error instanceof Error ? error.message : error);
     return null;
   }
+}
+
+/**
+ * An MP4/MOV video's duration, read from its `moov` box in storage.
+ *
+ * Null means unknown, never zero, and unknown never blocks a publish (see
+ * `video-duration-check.ts`); a read that fails is unknown too.
+ */
+export async function readStoredVideoDurationSeconds(file: StoredFile, size: number): Promise<number | null> {
+  const moov = await readStoredMoov(file, size);
+  return moov ? readVideoDurationSeconds(moov) : null;
+}
+
+/** An MP4/MOV video's picture size and frame rate, read from its `moov` box in storage. */
+export async function readStoredVideoTrackInfo(file: StoredFile, size: number): Promise<VideoTrackInfo | null> {
+  const moov = await readStoredMoov(file, size);
+  return moov ? readVideoTrackInfo(moov) : null;
 }

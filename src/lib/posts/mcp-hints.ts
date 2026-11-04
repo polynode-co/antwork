@@ -28,6 +28,11 @@ export const MEDIA_MIX_FIX_HINT =
   'or split it into separate posts: one with the photos, one with the ' +
   'video. Do NOT retry publishing as-is.';
 
+export const VIDEO_UNSUPPORTED_FIX_HINT =
+  'Ask the user for the video exported again as the message says (an MP4 at ' +
+  '30 fps, 1080 x 1920, suits every platform), attach it, then send again. Do ' +
+  'NOT retry publishing as-is — the platform rejects it every time.';
+
 export const VIDEO_TOO_LONG_FIX_HINT =
   'Trim the video and attach the shorter cut, or move this post to a ' +
   'platform with a longer limit. Do NOT retry publishing as-is — the ' +

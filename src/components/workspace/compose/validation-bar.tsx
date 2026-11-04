@@ -436,13 +436,19 @@ export function ValidationBar({
           : clientTooLong
             ? { max: maxSec, actual: longestVideoSec }
             : null
+        // A frame rate or resolution TikTok refuses, read off the file by the server.
+        const picture = send.videoUnsupported
         // Only the publisher refuses these two, after the post is created.
-        sendBlock = Boolean(tooLong || send.tiktok)
-        if (tooLong || send.tiktok || privacyMissing) {
+        sendBlock = Boolean(tooLong || send.tiktok || picture)
+        if (tooLong || picture || send.tiktok || privacyMissing) {
           configValid = false
           configError = tooLong
             ? t('tiktokVideoTooLong', { max: formatDuration(tooLong.max), actual: formatDuration(tooLong.actual) })
-            : send.tiktok?.code === 'branded_not_private'
+            : picture?.problem === 'frame_rate'
+              ? t('tiktokVideoFrameRate', { fps: Math.round(picture.fps) })
+              : picture?.problem === 'resolution'
+                ? t('tiktokVideoResolution', { width: Math.round(picture.width), height: Math.round(picture.height) })
+                : send.tiktok?.code === 'branded_not_private'
               ? t('tiktokBrandedNotPrivate')
               : t('tiktokPrivacyRequired')
         }

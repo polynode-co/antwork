@@ -25,6 +25,11 @@ export interface PublishVerdictView {
     | { code: 'video_too_long'; maxSeconds: number; actualSeconds: number }
     | { code: 'branded_not_private' }
     | null
+  /** A video whose frame rate or resolution the platform refuses (`video_unsupported`). */
+  videoUnsupported:
+    | { problem: 'frame_rate'; fps: number }
+    | { problem: 'resolution'; width: number; height: number }
+    | null
   /** The server judged the TikTok video against this creator's cap. */
   tiktokVideoChecked: boolean
   /** The account's daily cap, as the limits route's figures are shown. */
@@ -35,6 +40,7 @@ const NOTHING: PublishVerdictView = {
   textRequired: false,
   pinterestNoBoard: false,
   tiktok: null,
+  videoUnsupported: null,
   tiktokVideoChecked: false,
   dailyCap: null,
 }
@@ -45,6 +51,10 @@ export function publishVerdictView(verdict: PublishVerdict | null | undefined): 
   const tooLong = find('tiktok_video_too_long')
   const max = Number(tooLong?.maxDurationSeconds)
   const actual = Number(tooLong?.durationSeconds)
+  const unsupported = find('video_unsupported')
+  const fps = Number(unsupported?.fps)
+  const width = Number(unsupported?.width)
+  const height = Number(unsupported?.height)
   return {
     textRequired: Boolean(find('text_required')),
     pinterestNoBoard: Boolean(find('pinterest_board_required')),
@@ -53,6 +63,13 @@ export function publishVerdictView(verdict: PublishVerdict | null | undefined): 
       : find('tiktok_branded_not_private')
         ? { code: 'branded_not_private' }
         : null,
+    videoUnsupported: !unsupported
+      ? null
+      : fps > 0
+        ? { problem: 'frame_rate', fps }
+        : width > 0 && height > 0
+          ? { problem: 'resolution', width, height }
+          : null,
     tiktokVideoChecked: verdict.tiktokVideoChecked === true,
     dailyCap: dailyCapView(verdict.dailyCap),
   }
