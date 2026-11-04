@@ -8,6 +8,7 @@ import { ArrowRight, CreditCard, LogOut, Menu, X } from 'lucide-react'
 import { DesktopMenuItem, DesktopMenuPanel, MobileMenuAccordion, type HeaderNav, type MenuId } from './header-menus'
 import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
+import { marketingAnalytics } from '@/lib/analytics'
 import { useSubscriptionContext } from '@/contexts/subscription-context'
 import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -326,6 +327,7 @@ export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
                 </Link>
                 <Link
                   href={loginHref}
+                  onClick={() => marketingAnalytics.startCtaClicked('nav', false)}
                   className={raisedClass(
                     'primary',
                     cn(
@@ -346,6 +348,7 @@ export function LandingHeaderView({ nav }: { nav: HeaderNav }) {
           <div className="flex lg:hidden items-center gap-2.5 shrink-0">
             <Link
               href={isAuthed ? '/home' : loginHref}
+              onClick={() => marketingAnalytics.startCtaClicked('nav_mobile', isAuthed)}
               className={raisedClass('primary', 'px-[13px] py-2 text-[13px] font-semibold')}
             >
               {isAuthed ? t('goToApp') : t('startFree')}

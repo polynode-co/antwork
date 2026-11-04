@@ -138,6 +138,7 @@ export function PromptHero({
             ))}
           </div>
           <StartLink
+            placement="hero"
             label={startLabel}
             className="inline-flex w-full items-center justify-center gap-2 bg-flame px-5 py-3 text-[14px] font-semibold text-[#1C1B19] hover:bg-[#FF8A4C] md:ml-auto md:w-fit md:bg-transparent md:p-0 md:text-[13.5px] md:text-white md:hover:bg-transparent md:hover:text-flame"
           />

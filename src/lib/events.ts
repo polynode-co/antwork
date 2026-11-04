@@ -461,6 +461,11 @@ export const EVENTS = {
   // section scrolls into view; `section` is the only property. Before v4 the
   // pricing section sat ~7,500px down, far below the fold.
   LANDING_SECTION_VIEWED: 'landing_section_viewed',
+  // A marketing "start" button was clicked. `placement` says which one on the
+  // page (`hero`, `final`, `nav`, `nav_mobile`), `signed_in` whether it read
+  // "Go to app" instead. Added 2026-11-04 because the v5 hero's button had no
+  // event and autocapture could not tell it from the final CTA's.
+  START_CTA_CLICKED: 'start_cta_clicked',
   TOOL_RELATED_TOOL_CLICKED: 'tool_related_tool_clicked',
 
   // Settings → Notifications. Emitted server-side by
