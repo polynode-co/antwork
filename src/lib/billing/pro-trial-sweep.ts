@@ -6,6 +6,7 @@ import { EVENTS } from '@/lib/events';
 import { countBillableAccounts, countCommittedPosts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
 import {
   PAID_PLAN_NAMES,
+  publicPlanId,
   PLANS,
   activeFoundingOfferEnd,
   activeGraceEnd,
@@ -97,11 +98,13 @@ function trialFacts(
   user: FirebaseFirestore.DocumentData,
   endMs: number,
   createdAtMs: number | null
-): { trial_plan: string; trial_plan_name: string; trial_days: number | null } {
+): { trial_plan: string; trial_plan_id: string; trial_plan_name: string; trial_days: number | null } {
   const plan = trialPlanOf(user);
   const startMs = trialStartMs(user, createdAtMs);
   const days = startMs !== null && startMs < endMs ? Math.round((endMs - startMs) / DAY) : null;
-  return { trial_plan: plan, trial_plan_name: PAID_PLAN_NAMES[plan], trial_days: days };
+  // `trial_plan` is the internal id analytics group by; `trial_plan_id` is the
+  // public one (`pro`) the emails' links carry.
+  return { trial_plan: plan, trial_plan_id: publicPlanId(plan), trial_plan_name: PAID_PLAN_NAMES[plan], trial_days: days };
 }
 
 /**

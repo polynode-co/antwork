@@ -371,7 +371,7 @@ export const LANDING_V5 = {
       q: { en: 'What does it cost?', es: '¿Cuánto cuesta?' },
       a: {
         en: 'The Free plan covers {free} connected accounts and {posts} posts a month, with no card. Pro is ${builderPrice} a month for {builder} accounts, unlimited posts and analytics; Business is ${businessPrice} a month for {business}; Scale is ${scalePrice} a month for {scale}; Agency is ${agencyPrice} a month for {agency}, with client approvals and client links. Every new account starts with {trial} days of Pro. You use your own AI subscription; Antwork never charges for AI.',
-        es: 'El plan Gratis incluye {free} cuentas conectadas y {posts} posts al mes, sin tarjeta. Pro cuesta {builderPrice} $ al mes, con {builder} cuentas, posts ilimitados y analíticas; Business, {businessPrice} $ al mes con {business}; Scale, {scalePrice} $ al mes con {scale}; Agency, {agencyPrice} $ al mes con {agency}, con aprobaciones del cliente y enlaces de cliente. Cada cuenta nueva empieza con {trial} días de Pro. Usas tu propia suscripción de IA; Antwork nunca cobra por la IA.',
+        es: 'El plan Free incluye {free} cuentas conectadas y {posts} posts al mes, sin tarjeta. Pro cuesta {builderPrice} $ al mes, con {builder} cuentas, posts ilimitados y analíticas; Business, {businessPrice} $ al mes con {business}; Scale, {scalePrice} $ al mes con {scale}; Agency, {agencyPrice} $ al mes con {agency}, con aprobaciones del cliente y enlaces de cliente. Cada cuenta nueva empieza con {trial} días de Pro. Usas tu propia suscripción de IA; Antwork nunca cobra por la IA.',
       },
     },
     {

@@ -180,7 +180,7 @@ describe('checkMediaStorage', () => {
     expect(refused.refusal).toMatchObject({
       code: 'storage_limit_reached',
       nextPlan: 'builder',
-      upgradeHref: '/billing?plan=builder&reason=storage_limit',
+      upgradeHref: '/billing?plan=pro&reason=storage_limit',
       usedBytes: 0.9 * GB,
       limitBytes: 1 * GB,
       incomingBytes: 0.2 * GB,

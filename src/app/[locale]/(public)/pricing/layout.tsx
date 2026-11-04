@@ -37,9 +37,9 @@ const META = {
     ],
   },
   es: {
-    title: `Precios de Antwork: Gratis, Pro ${usd(builder.monthlyUsd)} $/mes, Business ${usd(business.monthlyUsd)} $/mes, Scale ${usd(scale.monthlyUsd)} $/mes, Agency ${usd(agency.monthlyUsd)} $/mes`,
+    title: `Precios de Antwork: Free, Pro ${usd(builder.monthlyUsd)} $/mes, Business ${usd(business.monthlyUsd)} $/mes, Scale ${usd(scale.monthlyUsd)} $/mes, Agency ${usd(agency.monthlyUsd)} $/mes`,
     description:
-      `Gratis: ${free.accounts} cuentas sociales y ${free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
+      `Free: ${free.accounts} cuentas sociales y ${free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
       `Pro: ${usd(builder.monthlyUsd)} $ al mes o ${usd(builder.yearlyUsd)} $ al año, con ${builder.accounts} cuentas, publicaciones ilimitadas y analíticas. ` +
       `Business: ${usd(business.monthlyUsd)} $ al mes o ${usd(business.yearlyUsd)} $ al año, con ${business.accounts} cuentas. ` +
       `Scale: ${usd(scale.monthlyUsd)} $ al mes o ${usd(scale.yearlyUsd)} $ al año, con ${scale.accounts} cuentas. ` +

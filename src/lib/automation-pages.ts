@@ -3493,7 +3493,7 @@ const PLAN_LINE: Record<AutomationLocale, string> = {
     `Every new account starts with a ${PLANS.trialDays}-day trial of ${PRO}, also with no card; ${PRO} is $${PLANS.builder.monthlyUsd} a month ` +
     `for ${PLANS.builder.accounts} accounts, with unlimited posts, analytics and comments.`,
   es:
-    `El plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
+    `El plan Free de Antwork incluye ${PLANS.free.accounts} cuentas sociales conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. ` +
     `Toda cuenta nueva empieza con una prueba de ${PLANS.trialDays} días de ${PRO}, también sin tarjeta; ${PRO} cuesta ${PLANS.builder.monthlyUsd} $ al mes ` +
     `por ${PLANS.builder.accounts} cuentas, con publicaciones ilimitadas, analítica y comentarios.`,
 }
@@ -3697,7 +3697,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
           question: '¿Cómo conecto Claude con LinkedIn gratis?',
           answer:
             `Las dos partes tienen un plan gratuito. El plan gratuito de Claude permite un conector personalizado, ` +
-            `que basta para Antwork, y el plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales ` +
+            `que basta para Antwork, y el plan Free de Antwork incluye ${PLANS.free.accounts} cuentas sociales ` +
             `conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. Añade la URL del servidor ` +
             `de Antwork en Customize, luego Connectors, luego Add, luego Add custom ` +
             `connector, inicia sesión y pídele a Claude que conecte LinkedIn. Apruebas LinkedIn una vez en su propia ` +
@@ -3749,7 +3749,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cuántas publicaciones de LinkedIn puede programar Claude?',
           answer:
-            `En el plan Gratis, ${PLANS.free.postsPerMonth} publicaciones al mes entre todas tus cuentas. ${PRO} y ` +
+            `En el plan Free, ${PLANS.free.postsPerMonth} publicaciones al mes entre todas tus cuentas. ${PRO} y ` +
             `los planes superiores no tienen límite mensual, y cada cuenta de LinkedIn puede publicar hasta ` +
             `${DAILY_POST_CAPS.paid.linkedin} veces en 24 horas. ` +
             `Cada una puede llegar a ${PLATFORM_TEXT_LIMITS.linkedin.toLocaleString('es-ES')} caracteres, ` +
@@ -3764,7 +3764,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `últimos comentarios; pídele que conteste uno y escribe la respuesta, te enseña el texto exacto y la ` +
             `publica como la Página cuando la apruebas. En un perfil personal, no: LinkedIn solo comparte los ` +
             `comentarios con las apps en las Páginas de empresa. Los comentarios vienen con ${PRO} y su prueba de ` +
-            `${PLANS.trialDays} días, no con el plan Gratis.`,
+            `${PLANS.trialDays} días, no con el plan Free.`,
         },
       ],
       updated: LEAF_NOV4_UPDATED,
@@ -4599,7 +4599,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Hay una forma gratuita de publicar en X desde ChatGPT?',
           answer:
-            `Sí. ${PLAN_LINE.es} En el plan Gratis se rechaza un post de X con enlace, porque X cobra unas 13 veces ` +
+            `Sí. ${PLAN_LINE.es} En el plan Free se rechaza un post de X con enlace, porque X cobra unas 13 veces ` +
             `más por él: los enlaces en X necesitan ${PRO} o su prueba, y la biografía del perfil es el sitio habitual ` +
             `para uno. Con ${PRO}, su prueba y los planes superiores, cada cuenta de X puede publicar hasta ` +
             `${DAILY_POST_CAPS.paid.x} posts en cualquier periodo de 24 horas. Cada post puede llegar a ` +
@@ -4881,7 +4881,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cuántos TikToks puede publicar ChatGPT al día?',
           answer:
-            `En el plan Gratis, ${PLANS.free.postsPerMonth} publicaciones al mes entre todas tus cuentas. ${PRO}, ` +
+            `En el plan Free, ${PLANS.free.postsPerMonth} publicaciones al mes entre todas tus cuentas. ${PRO}, ` +
             `su prueba y los planes superiores no tienen límite mensual, y cada cuenta de TikTok puede publicar hasta ` +
             `${DAILY_POST_CAPS.paid.tiktok} publicaciones en cualquier periodo de 24 horas con Antwork, con hasta ` +
             `${QUEUED_POST_CAPS.paid} esperando en el calendario. TikTok también limita cuántas publicaciones puede ` +
@@ -5001,7 +5001,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Qué necesito para usar Claude Code con Antwork?',
           answer:
-            `Claude Code, con un plan Claude Pro, Max o Team o con una clave de API de Anthropic. El plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales y ${PLANS.free.postsPerMonth} publicaciones al mes sin tarjeta, así que un perfil de LinkedIn y otra cuenta no cuestan nada.`,
+            `Claude Code, con un plan Claude Pro, Max o Team o con una clave de API de Anthropic. El plan Free de Antwork incluye ${PLANS.free.accounts} cuentas sociales y ${PLANS.free.postsPerMonth} publicaciones al mes sin tarjeta, así que un perfil de LinkedIn y otra cuenta no cuestan nada.`,
         },
       ],
       updated: LEAF_NOV4_UPDATED,

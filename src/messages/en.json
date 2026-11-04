@@ -3132,7 +3132,7 @@
         "daily": "Updates about once a day",
         "everyThreeDays": "Updates about every 3 days",
         "checkpoints": "Updates at 1, 3 and 7 days",
-        "checkpointsEnded": "No longer updating — X posts on the free plan stop refreshing after 7 days",
+        "checkpointsEnded": "No longer updating — X posts on the Free plan stop refreshing after 7 days",
         "ended": "No longer updating — posts stop refreshing after 30 days"
       },
       "statusNotPublished": "Not published",
@@ -4443,7 +4443,7 @@
       "removeError": "Couldn't remove the account. Please try again."
     },
     "paywall": {
-      "title": "Your free plan includes {allowance} accounts",
+      "title": "Your Free plan includes {allowance} accounts",
       "body": "You already have {allowance} connected, so {account} would cost ${price} a month. Or swap it in for one you have now, for free.",
       "accountOn": "{name} on {platform}",
       "add": "Add it for ${price}/month",
@@ -9895,7 +9895,7 @@
         "schedule_queue_full": "This account already has the most posts Antwork queues for one account (100 on free, 1,000 on paid). Schedule more once some have published.",
         "duplicate_post": "The text repeats a recent post on this X or Threads account, which both treat as spam.",
         "posting_too_close": "Another post goes out on this X or Threads account within 30 minutes. Space them further apart.",
-        "x_link_requires_paid": "An X post with a link, from an account on the free plan. Links in X posts are included on paid plans; remove the link or upgrade.",
+        "x_link_requires_paid": "An X post with a link, from an account on the Free plan. Links in X posts are included on paid plans; remove the link or upgrade.",
         "schedule_failed": "The post was created but could not be queued (`failed`). It exists and will not go out.",
         "invalid_option": "A setting in `options` is unknown, has a value the platform does not take, or is for a platform not in the request. In the `accounts` form it refuses the whole request (`400`, with `param`); in `posts` it refuses that post.",
         "tiktok_settings_need_the_creator": "TikTok settings were sent where they would be shared or kept on a draft edit (`options.tiktok` on the `accounts` form, or `PATCH /posts/{id}`). TikTok requires the user to choose them for each post: send them in that post's `posts[].options`, or as `tiktokSettings` on /publish or /schedule.",

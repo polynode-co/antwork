@@ -483,7 +483,7 @@ const LABELS = {
       },
       {
         question: '¿Cuánto cuesta?',
-        answer: `Nada extra. El plan gratis de Antwork cubre ${free} cuentas sociales conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes; Pro cuesta ${PLANS.builder.monthlyUsd} $ al mes por ${PLANS.builder.accounts} cuentas con publicaciones ilimitadas. Los Zaps cuentan además contra tu propio plan de Zapier.`,
+        answer: `Nada extra. El plan Free de Antwork cubre ${free} cuentas sociales conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes; Pro cuesta ${PLANS.builder.monthlyUsd} $ al mes por ${PLANS.builder.accounts} cuentas con publicaciones ilimitadas. Los Zaps cuentan además contra tu propio plan de Zapier.`,
       },
     ],
     keepGoing: 'Sigue',

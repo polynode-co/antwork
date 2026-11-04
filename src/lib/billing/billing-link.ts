@@ -1,4 +1,13 @@
-import { PAID_PLANS, PLANS, billsExtraAccounts, isPaidPlan, type PaidPlan, type PlanTier } from './entitlements';
+import {
+  PAID_PLANS,
+  PLANS,
+  billsExtraAccounts,
+  isPaidPlan,
+  parsePaidPlan,
+  publicPlanId,
+  type PaidPlan,
+  type PlanTier,
+} from './entitlements';
 
 /**
  * Why someone was sent to `/billing`. Each has a line in
@@ -103,14 +112,26 @@ export function recommendedPlan(
 }
 
 /**
+ * A reason as the link spells it: Pro's own limit reads `pro_account_limit`,
+ * so the internal plan id never shows in an address bar.
+ */
+const PUBLIC_REASON: Partial<Record<UpgradeReason, string>> = { builder_account_limit: 'pro_account_limit' };
+
+function parseReason(value: string | null): UpgradeReason | null {
+  if (value === 'pro_account_limit') return 'builder_account_limit';
+  return isUpgradeReason(value) ? value : null;
+}
+
+/**
  * The link every plan prompt in the app follows instead of opening a dialog:
  * `/billing`, with the card to highlight and the reason to say. The plan page
- * is where plans are picked and switched; nothing else sells one.
+ * is where plans are picked and switched; nothing else sells one. Plans go in
+ * the link by their public id (`pro`, not `builder`).
  */
 export function billingHref(opts: { plan?: PaidPlan | null; reason?: UpgradeReason | null } = {}): string {
   const params = new URLSearchParams();
-  if (opts.plan) params.set('plan', opts.plan);
-  if (opts.reason) params.set('reason', opts.reason);
+  if (opts.plan) params.set('plan', publicPlanId(opts.plan));
+  if (opts.reason) params.set('reason', PUBLIC_REASON[opts.reason] ?? opts.reason);
   const query = params.toString();
   return query ? `/billing?${query}` : '/billing';
 }
@@ -127,9 +148,9 @@ export function readBillingFocus(params: { get(name: string): string | null }): 
   const reason = params.get('reason');
   const interval = params.get('interval');
   return {
-    // `pro` is what the trial emails and the AI's links have always said.
-    plan: plan === 'pro' ? 'builder' : isPaidPlan(plan) ? plan : null,
-    reason: isUpgradeReason(reason) ? reason : null,
+    // `pro` is Pro's public id; `builder` from older links still works.
+    plan: parsePaidPlan(plan),
+    reason: parseReason(reason),
     interval: interval === 'month' || interval === 'year' ? interval : null,
   };
 }

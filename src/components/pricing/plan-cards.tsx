@@ -7,7 +7,7 @@ import { StartLink } from '@/components/marketing/start-link';
 import { planButtonClass } from './plan-card';
 import { cn } from '@/lib/utils';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
-import { isPaidPlan, type PaidPlan } from '@/lib/billing/entitlements';
+import { isPaidPlan, publicPlanId, type PaidPlan } from '@/lib/billing/entitlements';
 import { useSubscriptionContext } from '@/contexts/subscription-context';
 import { useAuth } from '@/components/auth/auth-context';
 import { trackEvent } from '@/lib/analytics';
@@ -80,7 +80,7 @@ export type Action =
 export function planAction(plan: CardPlan, interval: Interval, reader: Reader, copy: ReturnType<typeof usePlanCopy>): Action {
   const { t } = copy;
   const tCurrent = (key: string, values?: Record<string, string>) => t(`current.${key}`, values);
-  const start = `/pricing?start=${plan}&interval=${interval}`;
+  const start = `/pricing?start=${publicPlanId(plan)}&interval=${interval}`;
   const trialStart = `${start}&trial=1`;
   const { plans, tier, paidTier } = reader;
   // A comp (unlimited, or at a plan) has nothing to buy or switch: the cards
@@ -127,7 +127,7 @@ export function planAction(plan: CardPlan, interval: Interval, reader: Reader, c
   }
   return {
     kind: 'link',
-    href: paidTier ? `/billing?plan=${plan}&interval=${interval}` : start,
+    href: paidTier ? `/billing?plan=${publicPlanId(plan)}&interval=${interval}` : start,
     label: paidTier ? tCurrent('switch', { plan: name }) : tCurrent('upgrade', { plan: name }),
     agency: plan === 'agency',
   };

@@ -31,6 +31,27 @@ export function isPaidPlan(value: unknown): value is PaidPlan {
 }
 
 /**
+ * A plan id as a customer or an AI assistant reads it. `builder` is the code's
+ * name for Pro and never leaves the server: every plan id in an MCP result, a
+ * REST response, an email or a link goes through here (`pro`, `business`, ...).
+ */
+export type PublicPlanId<T extends string> = T extends 'builder' ? 'pro' : T;
+
+export function publicPlanId<T extends string>(plan: T): PublicPlanId<T> {
+  return (plan === 'builder' ? 'pro' : plan) as PublicPlanId<T>;
+}
+
+/**
+ * A paid plan id from a request or a link: the public `pro`, or the internal
+ * id (`builder` is still accepted, as links and clients sent it before).
+ * `null` for anything else.
+ */
+export function parsePaidPlan(value: unknown): PaidPlan | null {
+  if (value === 'pro') return 'builder';
+  return isPaidPlan(value) ? value : null;
+}
+
+/**
  * Whether a switch gives anything up: a smaller plan, or yearly to monthly.
  * Those wait for the end of the paid period, with no credit for the rest of
  * it (`changePaidPlan`); everything else is charged the difference that day.

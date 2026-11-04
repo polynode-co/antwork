@@ -732,7 +732,7 @@ mcp = MCPServer(
         "and never draft a series of them with nothing attached. Without a "
         "file in reach, draft one and hand over its `mediaUrl`.\n"
         "- X: a link appears only when the user gave one. X bills a post with "
-        "a link about 13 times more, and on the free plan an X post with a "
+        "a link about 13 times more, and on the Free plan an X post with a "
         "link is refused (`x_link_requires_paid`): without the link it "
         "publishes (the profile bio is the usual home for one).\n"
         "- TikTok settings are the user's, per post, never yours: publish_post "

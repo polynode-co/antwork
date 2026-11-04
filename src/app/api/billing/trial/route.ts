@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
-import { isPaidPlan } from '@/lib/billing/entitlements';
+import { parsePaidPlan } from '@/lib/billing/entitlements';
 import { chooseTrialPlan } from '@/lib/billing/choose-trial';
 
 const REFUSALS = {
@@ -28,9 +28,9 @@ export async function POST(request: NextRequest) {
       // error-reporting: log-only — a missing body is refused below as no plan.
       () => null
     )) as { plan?: unknown } | null;
-    // `pro` is what the emails and the AI's links say for Pro.
-    const plan = body?.plan === 'pro' ? 'builder' : body?.plan;
-    if (!isPaidPlan(plan)) {
+    // `pro` is Pro's public id; `builder` is still accepted.
+    const plan = parsePaidPlan(body?.plan);
+    if (!plan) {
       return NextResponse.json({ error: 'Choose a paid plan to try', code: 'invalid_plan' }, { status: 400 });
     }
 

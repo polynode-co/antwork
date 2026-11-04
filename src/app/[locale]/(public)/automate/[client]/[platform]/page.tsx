@@ -1318,7 +1318,7 @@ function baseFaq(
       {
         question: '¿Necesito una cuenta de pago?',
         answer:
-          `No. El plan Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes en un espacio de trabajo, y la conexión por MCP funciona en todos los planes; solo las herramientas de analítica y de comentarios necesitan ${PAID_PLAN_NAMES.builder} o su prueba. Toda cuenta nueva empieza con una prueba de ${PLANS.trialDays} días de ${PAID_PLAN_NAMES.builder}, sin tarjeta.`,
+          `No. El plan Free incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes en un espacio de trabajo, y la conexión por MCP funciona en todos los planes; solo las herramientas de analítica y de comentarios necesitan ${PAID_PLAN_NAMES.builder} o su prueba. Toda cuenta nueva empieza con una prueba de ${PLANS.trialDays} días de ${PAID_PLAN_NAMES.builder}, sin tarjeta.`,
       },
       {
         question: `¿Publica ${clientName} sin que yo lo vea?`,

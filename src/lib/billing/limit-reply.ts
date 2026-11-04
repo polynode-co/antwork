@@ -85,7 +85,7 @@ export function limitReply(
 export function analyticsRefusalFields() {
   const reply = limitReply('analytics');
   return {
-    message: `${reply.instruction} Analytics are part of the Pro and Business plans; this workspace's owner is on Free. Drafting, scheduling and publishing keep working.`,
+    message: `${reply.instruction} Analytics are part of every paid plan (Pro, Business, Scale and Agency); this workspace's owner is on Free. Drafting, scheduling and publishing keep working.`,
     userMessage: reply.userMessage,
     upgradeUrl: reply.upgradeUrl,
   };
