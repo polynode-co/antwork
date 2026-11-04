@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { LIVE_RANGES, type LiveRange, type PublishedByDay } from '@/lib/live/published-by-day-types'
@@ -32,6 +32,24 @@ export function PublishedChart({ initial, labels }: { initial: PublishedByDay | 
   const [range, setRange] = useState<LiveRange>(initial?.range ?? 30)
   const [loading, setLoading] = useState(false)
   const [hover, setHover] = useState<number | null>(null)
+
+  // The page is ISR: a copy rendered without data (the build has no PostHog
+  // key, or PostHog was down) would otherwise say "unavailable" until the next
+  // regeneration. Ask once from the browser instead.
+  useEffect(() => {
+    if (initial && initial.total > 0) return
+    let alive = true
+    fetch(`/api/public/published-by-day?days=${initial?.range ?? 30}`)
+      .then(async (res) => {
+        if (alive && res.ok && res.status !== 204) setData((await res.json()) as PublishedByDay)
+      })
+      .catch(() => {
+        // error-reporting: log-only — the chart keeps saying the figures are unavailable.
+      })
+    return () => {
+      alive = false
+    }
+  }, [initial])
 
   const pick = async (next: LiveRange) => {
     if (next === range) return
