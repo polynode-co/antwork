@@ -12,9 +12,11 @@ import {
   assertLibraryMedia,
   createDraftContext,
   describePlatformOptions,
+  asSocialAccount,
   draftBoardNotice,
   type DraftContext,
 } from '@/lib/posts/draft-input';
+import type { SocialAccount } from '@/types/database';
 import {
   loadDraftAccounts,
   mintCampaignId,
@@ -23,6 +25,7 @@ import {
   type DraftSpec,
   type PreparedDraft,
 } from '@/lib/posts/draft-entries';
+import { slackChannelContext } from '@/lib/posts/slack-channel-input';
 
 type Json = Record<string, unknown>;
 
@@ -87,13 +90,31 @@ async function describeDraft(
     const notice = await draftBoardNotice(ctx, account, draft.effectiveBoard);
     if (notice) row.pinterestBoard = notice;
   }
+  // Slack: where the post goes. Its own channel, else the account's default
+  // at send time; with neither, the channels and the question to ask, and the
+  // draft cannot publish yet (`slack_channel_required` at dispatch).
+  let slackUnresolved = false;
+  if (platform === 'slack') {
+    if (draft.slackChannel) {
+      row.slackChannel = { id: draft.slackChannel.id, name: draft.slackChannel.name ? `#${draft.slackChannel.name}` : null, source: 'post' };
+    } else {
+      const context = await slackChannelContext(asSocialAccount(account) as SocialAccount);
+      const fallback = context.defaultSlackChannel as Json | null;
+      if (fallback) {
+        row.slackChannel = { ...fallback, source: 'default' };
+      } else {
+        slackUnresolved = true;
+        row.slackChannel = { channelChosen: false, slackChannels: context.slackChannels, message: context.slackChannelInstruction, cannotPublish: true };
+      }
+    }
+  }
   if (assessment.platformMediaRules) row.platformMediaRules = assessment.platformMediaRules;
   if (assessment.derivedTitle) row.derivedTitle = assessment.derivedTitle;
   if (assessment.mentions) row.mentions = assessment.mentions;
   // What the readiness checks found blocking. The agent adds the two it owns
   // the answer to — a Pinterest board question (`pinterestBoard`) and an
   // account to reconnect — before choosing the draft's next step.
-  row.blocked = assessment.blocked;
+  row.blocked = assessment.blocked || slackUnresolved;
   return row;
 }
 
@@ -106,7 +127,7 @@ async function describeDraft(
  * by `assessPost`, so the tool results stay what they were.
  *
  * Body: { ownerId, requestId, campaignId?, mediaUrls?, scheduledFor?, firstMustSucceed?,
- *         drafts: [{ accountId, text, hashtags?, goal?, userTags?, pinterestBoardId?, platformOptions? }] }
+ *         drafts: [{ accountId, text, hashtags?, goal?, userTags?, pinterestBoardId?, slackChannel?, platformOptions? }] }
  * 200:  { campaignId?, createdCount, posts: [{ status: 'created', postId, … } | { status: 'rejected', accountId, error, … }],
  *         accountWarnings: { [accountId]: issues } } — per new draft's account, what keeps it from
  *         publishing (`draftAccountWarnings`), empty when nothing does.

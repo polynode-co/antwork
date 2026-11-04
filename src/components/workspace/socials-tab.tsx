@@ -607,13 +607,6 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           case 'slack_config_missing':
             toast.error(tConfigToasts('slack'));
             break;
-          case 'slack_channels_fetch_failed':
-            toast.error(tErrorToasts('slackChannelsFetchFailed'), tryAgainOptions('slack'));
-            break;
-          // Slack answered for someone who is in no channel they can post to.
-          case 'no_slack_channels_found':
-            toast.error(tErrorToasts('noSlackChannelsFound'), { duration: 10000 });
-            break;
           // A gated platform (`platforms/gated.ts`) reached by someone not on
           // its allowlist, e.g. through an old link.
           case 'platform_unavailable':

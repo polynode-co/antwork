@@ -35,13 +35,22 @@ const SETTING_FIELDS = rules.postSettings.fields as Record<string, Array<{ key: 
  */
 export const API_BOARD_KEY = 'boardId';
 
+/**
+ * The Slack channel, a destination like the board: `options.slack.channel`
+ * on the API (an id or `#name`), MCP's own `slack_channel` argument. Checked
+ * against the channels the account's person is in (`slack-channel-input.ts`).
+ */
+export const API_SLACK_CHANNEL_KEY = 'channel';
+
 /** Every platform Antwork publishes to is on the API. */
 export function isPublicApiPlatform(platform: string): platform is Platform {
   return (PLATFORMS as string[]).includes(platform);
 }
 
-/** What `options.<platform>` accepts, in table order: the composer's settings, plus Pinterest's board. */
+/** What `options.<platform>` accepts, in table order: the composer's settings, plus Pinterest's board and Slack's channel. */
 export function apiOptionKeys(platform: Platform): string[] {
   const keys = (SETTING_FIELDS[platform] ?? []).map((f) => f.key);
-  return platform === 'pinterest' ? [API_BOARD_KEY, ...keys] : keys;
+  if (platform === 'pinterest') return [API_BOARD_KEY, ...keys];
+  if (platform === 'slack') return [API_SLACK_CHANNEL_KEY, ...keys];
+  return keys;
 }

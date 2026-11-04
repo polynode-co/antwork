@@ -24,6 +24,7 @@ const SEND_CODES = [
   'tiktok_creator_unavailable',
   'tiktok_privacy_required',
   'pinterest_board_required',
+  'slack_channel_required',
   'token_invalid',
   'account_pending_payment',
   'quota_exceeded',

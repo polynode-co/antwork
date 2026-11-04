@@ -34,11 +34,13 @@ export const ENGINE_TO_PUBLIC = {
   tiktok_choices_needed: 'tiktok_choices_needed',
   tiktok_creator_unavailable: 'tiktok_creator_unavailable',
   pinterest_board_required: 'pinterest_board_required',
+  slack_channel_required: 'slack_channel_required',
   // Draft input: the account, the settings, the board, the tags.
   account_unresolved: 'account_unresolved',
   invalid_option: 'invalid_option',
   tiktok_settings_need_the_creator: 'tiktok_settings_need_the_creator',
   unknown_pinterest_board: 'unknown_pinterest_board',
+  unknown_slack_channel: 'unknown_slack_channel',
   invalid_instagram_tag: 'invalid_instagram_tag',
   linkedin_company_wrong_platform: 'linkedin_company_wrong_platform',
   linkedin_company_not_in_text: 'linkedin_company_not_in_text',

@@ -17,6 +17,7 @@ export type InstagramFacebookPostConfig = { publishType?: 'timeline' | 'story' }
 export type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { isPinterestLink } from '@/lib/platforms/pinterest/link'
+import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 
 /** Every per-account option the composer holds, as persisted in localStorage. */
 export interface PlatformConfigsSnapshot {
@@ -27,6 +28,8 @@ export interface PlatformConfigsSnapshot {
   instagramReelConfigs?: Record<string, InstagramReelConfig>
   instagramFacebookPostConfigs?: Record<string, InstagramFacebookPostConfig>
   youtubeConfigs?: Record<string, YoutubeConfig>
+  /** Slack: the channel each Slack post goes to (unset = the account's default). */
+  slackChannels?: Record<string, SlackChannelChoice>
 }
 
 export interface UsePostEditorOptions {
@@ -56,6 +59,8 @@ export interface UsePostEditorReturn {
   handleInstagramFacebookPostConfigChange: (accountId: string, config: InstagramFacebookPostConfig) => void
   youtubeConfigs: Record<string, YoutubeConfig>
   handleYoutubeConfigChange: (accountId: string, config: YoutubeConfig) => void
+  slackChannels: Record<string, SlackChannelChoice>
+  handleSlackChannelChange: (accountId: string, channel: SlackChannelChoice) => void
 
   // Utilities
   buildPlatformMetadata: (selectedPlatforms: string[]) => Record<string, Record<string, unknown>>
@@ -98,6 +103,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const [youtubeConfigs, setYoutubeConfigs] = useState<Record<string, YoutubeConfig>>(
     initialPlatformConfigs?.youtubeConfigs || {}
   )
+  const [slackChannels, setSlackChannels] = useState<Record<string, SlackChannelChoice>>(
+    initialPlatformConfigs?.slackChannels || {}
+  )
 
   // Which accounts' remembered settings have been applied to this draft (see
   // "Per-account defaults" below).
@@ -108,6 +116,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const reseed = useCallback(() => {
     seededAccounts.current = new Set()
     setSeedEpoch(e => e + 1)
+  }, [])
+
+  const handleSlackChannelChange = useCallback((accountId: string, channel: SlackChannelChoice) => {
+    setSlackChannels(prev => ({ ...prev, [accountId]: channel }))
   }, [])
 
   const handlePinterestBoardChange = useCallback((accountId: string, boardId: string) => {
@@ -191,6 +203,13 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       } else if (platform === 'facebook') {
         const postConfig = instagramFacebookPostConfigs[accountId]
         if (postConfig?.publishType) metadata.publishType = postConfig.publishType
+      } else if (platform === 'slack') {
+        // Unset is a choice too: the account's default channel at send time.
+        const channel = slackChannels[accountId]
+        if (channel?.id) {
+          metadata.channelId = channel.id
+          if (channel.name) metadata.channelName = channel.name
+        }
       }
 
       if (Object.keys(metadata).length > 0) {
@@ -198,7 +217,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       }
     })
     return platformMetadata
-  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs])
+  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels])
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
@@ -210,10 +229,14 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       const newInstagramReelConfigs: Record<string, InstagramReelConfig> = {}
       const newInstagramFacebookPostConfigs: Record<string, InstagramFacebookPostConfig> = {}
       const newYoutubeConfigs: Record<string, YoutubeConfig> = {}
+      const newSlackChannels: Record<string, SlackChannelChoice> = {}
 
       Object.entries(post.platformMetadata).forEach(([accountId, meta]) => {
         const m = meta as Record<string, unknown>
         if (m.boardId) newPinterestBoardIds[accountId] = m.boardId as string
+        if (typeof m.channelId === 'string' && m.channelId) {
+          newSlackChannels[accountId] = { id: m.channelId, name: typeof m.channelName === 'string' ? m.channelName : '' }
+        }
         if (m.pinTitle) newPinterestPinTitles[accountId] = m.pinTitle as string
         if (typeof m.link === 'string' && m.link) newPinterestLinks[accountId] = m.link
         // Every TikTok key has to appear in this predicate AND in the object
@@ -272,6 +295,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setInstagramReelConfigs(newInstagramReelConfigs)
       setInstagramFacebookPostConfigs(newInstagramFacebookPostConfigs)
       setYoutubeConfigs(newYoutubeConfigs)
+      setSlackChannels(newSlackChannels)
     } else {
       setPinterestBoardIds({})
       setPinterestPinTitles({})
@@ -280,6 +304,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setInstagramReelConfigs({})
       setInstagramFacebookPostConfigs({})
       setYoutubeConfigs({})
+      setSlackChannels({})
     }
     reseed()
   }, [reseed, socialAccounts])
@@ -293,6 +318,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setInstagramReelConfigs(configs.instagramReelConfigs || {})
     setInstagramFacebookPostConfigs(configs.instagramFacebookPostConfigs || {})
     setYoutubeConfigs(configs.youtubeConfigs || {})
+    setSlackChannels(configs.slackChannels || {})
     reseed()
   }, [reseed])
 
@@ -306,6 +332,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setInstagramReelConfigs({})
     setInstagramFacebookPostConfigs({})
     setYoutubeConfigs({})
+    setSlackChannels({})
     reseed()
   }, [reseed])
 
@@ -373,6 +400,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handleInstagramFacebookPostConfigChange,
     youtubeConfigs,
     handleYoutubeConfigChange,
+    slackChannels,
+    handleSlackChannelChange,
 
     // Utilities
     buildPlatformMetadata,

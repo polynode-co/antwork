@@ -35,7 +35,8 @@ import { postReadiness, postResultLinks } from '@/lib/api-v1/post-result';
 import { batchAnswer, rejectedRow, type PostResultRow } from '@/lib/api-v1/post-batch';
 import { publicRefusalCode } from '@/lib/api-v1/refusal-codes';
 import { resolveTikTokEntry } from '@/lib/platforms/tiktok/dispatch-settings';
-import { assertLibraryMedia, createDraftContext, validateBoardChoice } from '@/lib/posts/draft-input';
+import { asSocialAccount, assertLibraryMedia, createDraftContext, validateBoardChoice } from '@/lib/posts/draft-input';
+import { resolveSlackChannelChoice } from '@/lib/posts/slack-channel-input';
 import {
   loadDraftAccounts,
   mintCampaignId,
@@ -479,6 +480,30 @@ async function handlePost(request: NextRequest) {
             target.ref,
             rejectedRow(target.accountId, target.platform, 'unknown_pinterest_board', `'${boardId}' is not a board on this Pinterest account.`),
           );
+        }
+      }
+    }
+    // A Slack channel (`options.slack.channel`, an id or #name) is resolved
+    // against each Slack account's own channels: stored as `channelId`, or
+    // that target alone is refused (`unknown_slack_channel`).
+    const channelTargets = targetList.filter(
+      t => t.platform === 'slack' && t.accountId && options.platformMetadata[t.accountId]?.channel,
+    );
+    if (channelTargets.length) {
+      const docs = await loadDraftAccounts(channelTargets.map(t => t.accountId!));
+      for (const target of channelTargets) {
+        const own = options.platformMetadata[target.accountId!];
+        const requested = String(own.channel);
+        delete own.channel;
+        const account = docs.get(target.accountId!);
+        const resolved = account
+          ? await resolveSlackChannelChoice(asSocialAccount(account), requested, 'api')
+          : { error: 'unknown_slack_channel', message: `'${requested}' is not a channel on this Slack account.` };
+        if ('error' in resolved) {
+          refusedByRef.set(target.ref, rejectedRow(target.accountId, target.platform, 'unknown_slack_channel', String(resolved.message)));
+        } else {
+          own.channelId = resolved.channel.id;
+          if (resolved.channel.name) own.channelName = resolved.channel.name;
         }
       }
     }

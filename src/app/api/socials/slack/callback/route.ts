@@ -6,7 +6,6 @@ import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { captureSocialConnected, captureSocialConnectFailed, reportSocialCallbackError } from '@/lib/social-connect-analytics';
 import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
-import { markConnectAttemptsAtPicker } from '@/lib/socials/connect-attempts';
 import { checkSocialAccountLimit, isAccountPaymentRequired, isSocialAccountLimitReached } from '@/lib/quota-helpers';
 import { newAccountBillingFields, reconnectedAccountBillingFields } from '@/lib/socials/account-billing';
 import { AccountCheckoutNeeded, gateReconnect, provisionPaidAccount } from '@/lib/socials/provision-over-allowance';
@@ -14,26 +13,23 @@ import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/p
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 import { canUsePlatformById } from '@/lib/platforms/gated-server';
 import { SlackError, exchangeUserCode, slackAppConfig } from '@/lib/slack/api';
-import {
-  SlackPublishError,
-  listMemberChannels,
-  slackIdentity,
-  slackPublishRedirectUri,
-  type SlackChannel,
-  type SlackIdentity,
-} from '@/lib/platforms/slack/api';
-import { slackAccountFields, toPickerChannels } from '@/lib/platforms/slack/connect';
+import { SlackPublishError, slackIdentity, slackPublishRedirectUri, type SlackIdentity } from '@/lib/platforms/slack/api';
+import { slackAccountFields } from '@/lib/platforms/slack/connect';
+import { legacySlackUpgrade } from '@/lib/platforms/slack/channels';
 
 const adminDb = getAdminDb();
 
 /**
- * Slack's redirect after the person's consent. Exchanges the code for their
- * user token, lists the channels they are a member of, and hands them to the
- * picker on Connections, as Google Business Profile does with locations.
+ * Slack's redirect after the person's consent. One Antwork account is one
+ * Slack workspace (team): this exchanges the code for the person's user
+ * token, reads which team it is (`auth.test`), and writes that team's one
+ * account in this Antwork workspace, creating it or putting the new token
+ * on the one already there. No channel is picked here; each post names its
+ * own (`slack/channels.ts`).
  *
- * Two cases skip the picker: a reconnect of a channel that is still in the
- * list (the new token goes onto that account), and a first connect during
- * onboarding with exactly one channel.
+ * The existing account is found by team id, so a reconnect, and a legacy
+ * per-channel account from before 2026-11-05, keep their document id (posts
+ * reference it); a legacy one is upgraded in the same write.
  */
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -54,7 +50,7 @@ export async function GET(request: NextRequest) {
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
       return respondToBadConnectState('slack', state);
     }
-    const { workspaceId, onboarding } = stateData;
+    const { workspaceId } = stateData;
     const actorId = connectActorId(stateData);
     // The connect route refused anyone else; checked again before the code is spent.
     if (!(await canUsePlatformById('slack', actorId))) {
@@ -70,150 +66,113 @@ export async function GET(request: NextRequest) {
 
     let accessToken: string;
     let identity: SlackIdentity;
-    let channels: SlackChannel[];
     try {
       ({ accessToken } = await exchangeUserCode(config, code, slackPublishRedirectUri()));
       identity = await slackIdentity(accessToken);
-      channels = await listMemberChannels(accessToken);
     } catch (slackError) {
-      // error-reporting: log-only — Slack refusing the code or the listing is
-      // a failed connect the user retries, recorded by `respondToConnectFailure`.
+      // error-reporting: log-only — Slack refusing the code is a failed
+      // connect the user retries, recorded by `respondToConnectFailure`.
       if (slackError instanceof SlackError || slackError instanceof SlackPublishError) {
         console.warn('Slack connect failed:', slackError.message);
-        return respondToConnectFailure({ platform: 'slack', workspaceId, userId, code: 'slack_channels_fetch_failed' });
+        return respondToConnectFailure({ platform: 'slack', workspaceId, userId, code: 'slack_auth_failed' });
       }
       throw slackError;
     }
-
-    if (channels.length === 0) {
-      return respondToConnectFailure({ platform: 'slack', workspaceId, userId, code: 'no_slack_channels_found' });
+    if (!identity.teamId) {
+      return respondToConnectFailure({ platform: 'slack', workspaceId, userId, code: 'slack_auth_failed' });
     }
 
-    // Straight to an account, no picker: a first connect during onboarding
-    // with one channel (as Google Business Profile does), or a reconnect of a
-    // channel the person can still post in, which keeps that document.
-    let autoChannel: SlackChannel | undefined;
-    let reauthDocId: string | null = null;
-    if (stateData.reauthAccountId) {
-      const target = await adminDb.collection('social_accounts').doc(stateData.reauthAccountId).get();
-      const targetData = target.exists ? target.data() : undefined;
-      if (targetData?.platform === 'slack' && targetData.workspaceId === workspaceId) {
-        autoChannel = channels.find((c) => c.id === targetData.accountId);
-        if (autoChannel) reauthDocId = target.id;
-      }
-    } else if (onboarding && channels.length === 1) {
-      autoChannel = channels[0];
-    }
+    try {
+      const accountData = slackAccountFields({ workspaceId, identity, accessToken });
+      const existingAccounts = await adminDb.collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('ownerId', '==', userId)
+        .where('platform', '==', 'slack')
+        .where('slackTeamId', '==', identity.teamId)
+        .limit(1)
+        .get();
+      const existing = existingAccounts.empty ? null : existingAccounts.docs[0];
 
-    if (autoChannel) {
-      try {
-        const accountData = slackAccountFields({ workspaceId, channel: autoChannel, identity, accessToken });
-        const existingAccounts = await adminDb.collection('social_accounts')
-          .where('workspaceId', '==', workspaceId)
-          .where('ownerId', '==', userId)
-          .where('platform', '==', 'slack')
-          .where('accountId', '==', autoChannel.id)
-          .limit(1)
-          .get();
-        const existingId = reauthDocId ?? (existingAccounts.empty ? null : existingAccounts.docs[0].id);
-
-        if (existingId) {
-          // A reconnect is free only when the account is already paid for
-          // (see youtube/callback).
-          const gated = await gateReconnect({
-            userId,
-            actorId,
-            workspaceId,
-            platform: 'slack',
-            accountFields: accountData,
-            existingAccountId: existingId,
-          });
-          if (gated) return gated;
-          await adminDb.collection('social_accounts').doc(existingId).update({
-            ...accountData,
-            connectedAt: Timestamp.now(),
-            ...reconnectedAccountBillingFields(),
-          });
-        } else {
-          try {
-            await checkSocialAccountLimit(userId, 1, 'slack', actorId);
-          } catch (limitError) {
-            // Re-thrown carrying the payload for the catch below, which opens the checkout.
-            if (isAccountPaymentRequired(limitError)) {
-              throw new AccountCheckoutNeeded(accountData);
-            }
-            throw limitError;
-          }
-          await adminDb.collection('social_accounts').add({
-            ownerId: userId,
-            connectedBy: actorId,
-            platform: 'slack',
-            ...accountData,
-            connectedAt: Timestamp.now(),
-            ...newAccountBillingFields(),
-          });
-        }
-
-        await adminDb.collection('workspaces').doc(workspaceId).update({
-          'settings.socialMediaConnections.slack': true,
-          connectionsModifiedAt: Timestamp.now(),
-          updatedAt: Timestamp.now(),
+      if (existing) {
+        // A reconnect is free only when the account is already paid for
+        // (see youtube/callback).
+        const gated = await gateReconnect({
+          userId,
+          actorId,
+          workspaceId,
+          platform: 'slack',
+          accountFields: accountData,
+          existingAccountId: existing.id,
         });
+        if (gated) return gated;
+        // A legacy per-channel account keeps its channel as the default.
+        const upgrade = legacySlackUpgrade(existing.data() as Record<string, string>);
+        await adminDb.collection('social_accounts').doc(existing.id).update({
+          ...accountData,
+          ...(upgrade
+            ? {
+                defaultChannelId: upgrade.defaultChannelId,
+                defaultChannelName: upgrade.defaultChannelName,
+                slackLegacyChannelId: upgrade.slackLegacyChannelId,
+              }
+            : {}),
+          connectedAt: Timestamp.now(),
+          ...reconnectedAccountBillingFields(),
+        });
+      } else {
+        try {
+          await checkSocialAccountLimit(userId, 1, 'slack', actorId);
+        } catch (limitError) {
+          // Re-thrown carrying the payload for the catch below, which opens the checkout.
+          if (isAccountPaymentRequired(limitError)) {
+            throw new AccountCheckoutNeeded(accountData);
+          }
+          throw limitError;
+        }
+        await adminDb.collection('social_accounts').add({
+          ownerId: userId,
+          connectedBy: actorId,
+          platform: 'slack',
+          ...accountData,
+          connectedAt: Timestamp.now(),
+          ...newAccountBillingFields(),
+        });
+      }
 
-        await captureSocialConnected({
+      await adminDb.collection('workspaces').doc(workspaceId).update({
+        'settings.socialMediaConnections.slack': true,
+        connectionsModifiedAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+      });
+
+      await captureSocialConnected({
+        userId,
+        workspaceId,
+        platform: 'slack',
+        isReconnect: !!existing,
+        via: 'oauth_callback',
+      });
+      await nameWorkspaceAfterAccount(workspaceId);
+
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?success=slack_connected`);
+    } catch (connectError) {
+      // error-reporting: log-only — every branch below is a product outcome
+      // with its own event: billed, refused, or a retryable connect failure.
+      if (connectError instanceof AccountCheckoutNeeded) {
+        return provisionPaidAccount({
           userId,
           workspaceId,
           platform: 'slack',
-          isReconnect: !!stateData.reauthAccountId,
-          via: 'oauth_callback',
+          accountFields: connectError.accountFields,
         });
-        await nameWorkspaceAfterAccount(workspaceId);
-
-        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?success=slack_connected`);
-      } catch (autoConnectError) {
-        // error-reporting: log-only — every branch below is a product outcome
-        // with its own event: billed, refused, or a retryable connect failure.
-        if (autoConnectError instanceof AccountCheckoutNeeded) {
-          return provisionPaidAccount({
-            userId,
-            workspaceId,
-            platform: 'slack',
-            accountFields: autoConnectError.accountFields,
-          });
-        }
-        if (isSocialAccountLimitReached(autoConnectError)) {
-          await captureSocialConnectFailed({ userId, workspaceId, platform: 'slack', reason: 'account_limit_reached' });
-          return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${autoConnectError.code}`);
-        }
-        console.error('Error auto-connecting a Slack channel:', autoConnectError);
-        return respondToConnectFailure({ platform: 'slack', workspaceId, userId, code: 'slack_connection_failed' });
       }
+      if (isSocialAccountLimitReached(connectError)) {
+        await captureSocialConnectFailed({ userId, workspaceId, platform: 'slack', reason: 'account_limit_reached' });
+        return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${connectError.code}`);
+      }
+      console.error('Error connecting a Slack workspace:', connectError);
+      return respondToConnectFailure({ platform: 'slack', workspaceId, userId, code: 'slack_connection_failed' });
     }
-
-    const sessionId = `slack_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
-    const sessionData: Record<string, unknown> = {
-      platform: 'slack',
-      userId,
-      actorId,
-      workspaceId,
-      accessToken,
-      slackUserId: identity.userId,
-      slackTeamId: identity.teamId,
-      slackTeamName: identity.teamName,
-      slackTeamUrl: identity.teamUrl,
-      accounts: toPickerChannels(channels, identity.teamName),
-      onboarding: onboarding || false,
-      createdAt: Timestamp.now(),
-      expiresAtTimestamp: Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
-    };
-    if (typeof stateData.reauthAccountId === 'string' && stateData.reauthAccountId) {
-      sessionData.reauthAccountId = stateData.reauthAccountId;
-    }
-    await adminDb.collection('oauth_sessions').doc(sessionId).set(sessionData);
-    await markConnectAttemptsAtPicker({ userId, platform: 'slack' });
-
-    // The picker is a modal on Connections (see linkedin/callback).
-    return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/connections?select=slack&sessionId=${sessionId}`);
   } catch (error) {
     console.error('Error in Slack OAuth callback:', error);
     await reportSocialCallbackError({ error, platform: 'slack', stage: 'callback' });

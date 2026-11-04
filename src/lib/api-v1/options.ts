@@ -1,5 +1,5 @@
 import type { Platform } from '@/lib/platforms/common/text-validations';
-import { API_BOARD_KEY, isPublicApiPlatform } from '@/lib/platforms/common/platform-options';
+import { API_BOARD_KEY, API_SLACK_CHANNEL_KEY, isPublicApiPlatform } from '@/lib/platforms/common/platform-options';
 import { normalizePlatformOptions } from '@/lib/posts/draft-input';
 
 /**
@@ -89,6 +89,8 @@ export function mapPlatformOptions(
       Object.entries(normalized.patch).filter(([, v]) => v !== null && v !== undefined),
     );
     if (normalized.boardId) accepted[API_BOARD_KEY] = normalized.boardId;
+    // Resolved per account by the route (an id or #name differs per Slack workspace).
+    if (normalized.channel) accepted[API_SLACK_CHANNEL_KEY] = normalized.channel;
     if (Object.keys(accepted).length === 0) continue;
 
     for (const target of targets) {

@@ -1,5 +1,5 @@
 import { Timestamp } from 'firebase-admin/firestore';
-import { slackAccountName, type SlackChannel, type SlackIdentity } from './api';
+import type { SlackIdentity } from './api';
 
 /**
  * A Slack user token does not expire (the app has token rotation off), but
@@ -8,44 +8,25 @@ import { slackAccountName, type SlackChannel, type SlackIdentity } from './api';
  */
 export const SLACK_TOKEN_EXPIRY_PLACEHOLDER_MS = 10 * 365 * 24 * 60 * 60 * 1000;
 
-/** One channel as the picker shows it: `#general`, under it the Slack workspace. */
-export interface SlackPickerChannel {
-  id: string;
-  name: string;
-  handle: string;
-  type: 'page';
-  profileImageUrl: null;
-  isPrivate: boolean;
-}
-
-export function toPickerChannels(channels: SlackChannel[], teamName: string): SlackPickerChannel[] {
-  return channels.map((c) => ({
-    id: c.id,
-    name: `#${c.name}`,
-    handle: teamName,
-    type: 'page',
-    profileImageUrl: null,
-    isPrivate: c.isPrivate,
-  }));
-}
-
-/** The fields a connected channel's document carries, from the consent and the pick. */
+/**
+ * The fields a Slack account's document carries from the consent: one
+ * account per Slack workspace (team), named after it. The default channel is
+ * not here: it is the channel of the last published post, so a reconnect
+ * keeps it.
+ */
 export function slackAccountFields(input: {
   workspaceId: string;
-  channel: { id: string; name: string };
   identity: Pick<SlackIdentity, 'userId' | 'teamId' | 'teamName' | 'teamUrl'>;
   accessToken: string;
 }): Record<string, unknown> {
-  const channelName = input.channel.name.replace(/^#/, '');
   return {
     workspaceId: input.workspaceId,
-    accountId: input.channel.id,
-    accountName: slackAccountName(channelName, input.identity.teamName),
-    // A channel has no handle; the name already says `#channel · Workspace`.
+    accountId: input.identity.teamId,
+    accountName: input.identity.teamName || 'Slack',
+    // A Slack workspace has no handle worth an "@".
     accountHandle: '',
-    accountType: 'page',
+    accountType: 'organization',
     profileImageUrl: null,
-    slackChannelName: channelName,
     slackTeamId: input.identity.teamId,
     slackTeamName: input.identity.teamName,
     slackTeamUrl: input.identity.teamUrl,

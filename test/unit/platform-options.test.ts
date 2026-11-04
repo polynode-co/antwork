@@ -33,10 +33,11 @@ describe('the platforms on the API', () => {
     expect(isPublicApiPlatform('myspace')).toBe(false)
   })
 
-  it('accepts exactly the composer settings, plus the Pinterest board', () => {
+  it('accepts exactly the composer settings, plus the Pinterest board and the Slack channel', () => {
+    const destination: Record<string, string> = { pinterest: 'boardId', slack: 'channel' }
     for (const platform of SUPPORTED_PLATFORMS) {
       const composer = platformSettingFields(platform).map(f => f.key)
-      expect(apiOptionKeys(platform)).toEqual(platform === 'pinterest' ? ['boardId', ...composer] : composer)
+      expect(apiOptionKeys(platform)).toEqual(destination[platform] ? [destination[platform], ...composer] : composer)
     }
     expect(apiOptionKeys('youtube')).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl'])
     expect(apiOptionKeys('linkedin')).toEqual([])

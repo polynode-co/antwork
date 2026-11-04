@@ -167,38 +167,43 @@ export async function listMemberChannels(token: string): Promise<SlackChannel[]>
   return channels.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** `#general · Acme`: how a connected channel is named everywhere in Antwork. */
-export function slackAccountName(channelName: string, teamName: string | null | undefined): string {
-  const channel = `#${channelName.replace(/^#/, '')}`;
-  return teamName ? `${channel} · ${teamName}` : channel;
-}
-
 /**
- * A published post's id: the message `ts`, then the ids of any files Antwork
- * uploaded with it, `1730700000.123456|F1,F2`. The ts can be empty when Slack
- * had not finished sharing the files by the time we asked; delete then removes
- * the files alone.
+ * A published post's id: the channel, the message `ts`, then the ids of any
+ * files Antwork uploaded with it, `C0123ABC:1730700000.123456|F1,F2`. The ts
+ * can be empty when Slack had not finished sharing the files by the time we
+ * asked; delete then removes the files alone.
+ *
+ * Posts published before the channel moved onto the post (2026-11-05) have
+ * no `C…:` prefix; their channel is the account's default, which a legacy
+ * per-channel account reads as its own channel (`channels.ts`).
  */
-export function encodeSlackPostId(ts: string, fileIds: string[] = []): string {
-  return fileIds.length > 0 ? `${ts}|${fileIds.join(',')}` : ts;
+export function encodeSlackPostId(channelId: string, ts: string, fileIds: string[] = []): string {
+  const head = `${channelId}:${ts}`;
+  return fileIds.length > 0 ? `${head}|${fileIds.join(',')}` : head;
 }
 
-export function decodeSlackPostId(postId: string): { ts: string; fileIds: string[] } {
-  const [ts = '', files = ''] = postId.split('|');
-  return { ts, fileIds: files.split(',').filter(Boolean) };
+export function decodeSlackPostId(postId: string): { channelId: string | null; ts: string; fileIds: string[] } {
+  const [message = '', files = ''] = postId.split('|');
+  const colon = message.indexOf(':');
+  const channelId = colon > 0 ? message.slice(0, colon) : null;
+  const ts = colon >= 0 ? message.slice(colon + 1) : message;
+  return { channelId, ts, fileIds: files.split(',').filter(Boolean) };
 }
 
 /**
  * The message's link, built without a call: Slack's permalinks are
- * `<team url>archives/<channel>/p<ts without the dot>`. Null without a ts or
- * the team's URL (an account from before it was stored).
+ * `<team url>archives/<channel>/p<ts without the dot>`. The channel is the
+ * one in the post id, else `fallbackChannelId` (a post from before ids
+ * carried it). Null without a ts, a channel or the team's URL.
  */
 export function slackMessageUrl(
-  account: Pick<SocialAccount, 'accountId' | 'slackTeamUrl'>,
+  account: Pick<SocialAccount, 'slackTeamUrl'>,
   postId: string,
+  fallbackChannelId?: string | null,
 ): string | null {
-  const { ts } = decodeSlackPostId(postId);
+  const { channelId, ts } = decodeSlackPostId(postId);
+  const channel = channelId ?? fallbackChannelId;
   const base = account.slackTeamUrl?.replace(/\/+$/, '');
-  if (!ts || !base || !/^https:\/\/[a-z0-9.-]+\.slack\.com$/i.test(base)) return null;
-  return `${base}/archives/${account.accountId}/p${ts.replace('.', '')}`;
+  if (!ts || !channel || !base || !/^https:\/\/[a-z0-9.-]+\.slack\.com$/i.test(base)) return null;
+  return `${base}/archives/${channel}/p${ts.replace('.', '')}`;
 }

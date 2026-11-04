@@ -3895,6 +3895,15 @@
       "yourGood": "Una de tus mejores horas",
       "antworkBest": "En las cuentas de Antwork en esta red, las publicaciones rinden {lift}× más a esta hora",
       "antworkTime": "Una buena hora en las cuentas de Antwork en esta red"
+    },
+    "slackChannel": {
+      "label": "Canal de Slack",
+      "placeholder": "Elige un canal",
+      "loading": "Cargando canales…",
+      "loadFailed": "No pudimos cargar tus canales de Slack. Inténtalo de nuevo en un momento.",
+      "none": "No eres miembro de ningún canal en este espacio de trabajo de Slack.",
+      "default": "Último usado",
+      "required": "Elige un canal de Slack para esta publicación."
     }
   },
   "dataDeletion": {
@@ -4232,8 +4241,8 @@
         "requirement": "Necesita una ubicación del Perfil de Empresa de Google que tu cuenta de Google posea o gestione."
       },
       "slack": {
-        "description": "Conecta un canal de Slack en el que publicas",
-        "requirement": "Publica como tú en un canal del que eres miembro. Autoriza Antwork en la pantalla de Slack y elige el canal."
+        "description": "Conecta un espacio de trabajo de Slack en el que publicas",
+        "requirement": "Publica como tú en tu espacio de trabajo de Slack. Autoriza Antwork en la pantalla de Slack y elige un canal en cada publicación."
       }
     },
     "connectedAccounts": {
@@ -4400,9 +4409,7 @@
         "tiktokComingSoon": "TikTok llegará pronto. Podrás conectarlo en cuanto esté listo.",
         "noLocationsFound": "Esa cuenta de Google no posee ni gestiona ninguna ubicación del Perfil de Empresa. Inicia sesión con la cuenta que gestiona tu negocio en Google.",
         "locationsFetchFailed": "No hemos podido leer las ubicaciones de tu negocio en Google. Vuelve a intentarlo en un momento.",
-        "platformUnavailable": "Esa red aún no está disponible en tu cuenta.",
-        "slackChannelsFetchFailed": "No pudimos leer tus canales de Slack. Inténtalo de nuevo en un momento.",
-        "noSlackChannelsFound": "No eres miembro de ningún canal en ese espacio de trabajo de Slack. Únete al canal en Slack y vuelve a conectar."
+        "platformUnavailable": "Esa red aún no está disponible en tu cuenta."
       }
     },
     "accountDetail": {
@@ -4505,8 +4512,7 @@
         "linkedin": "LinkedIn separa los perfiles personales de las páginas de empresa. Conecta todas las que gestiones.",
         "youtube": "Los canales llegan a través de tu cuenta de Google. Elige aquellos en los que quieras publicar.",
         "facebook": "Elige las páginas que quieres gestionar desde este espacio de trabajo.",
-        "google_business": "Las ubicaciones llegan desde tu cuenta de Google. Cada una que elijas es una cuenta aparte aquí.",
-        "slack": "Estos son los canales de los que eres miembro. Cada uno que elijas es su propia cuenta, y las publicaciones aparecen ahí como tuyas."
+        "google_business": "Las ubicaciones llegan desde tu cuenta de Google. Cada una que elijas es una cuenta aparte aquí."
       },
       "errors": {
         "sessionMissing": "Ese enlace de conexión ha caducado. Vuelve a conectar.",
@@ -4747,14 +4753,14 @@
         "step3Body": "De vuelta en Antwork, marca las ubicaciones en las que publica este espacio de trabajo. Cada una es una cuenta aparte."
       },
       "slack": {
-        "need": "Publica como tú en un canal del que eres miembro. Autoriza Antwork en la pantalla de Slack y elige el canal.",
-        "needBody": "Antwork lista solo los canales públicos y privados en los que estás. Tus publicaciones aparecen con tu nombre, no con el de un bot.",
+        "need": "Publica como tú en tu espacio de trabajo de Slack. Autoriza Antwork en la pantalla de Slack y elige un canal en cada publicación.",
+        "needBody": "Cada publicación va a un canal del que eres miembro, público o privado, con tu nombre, no con el de un bot.",
         "step1Title": "Conecta",
         "step1Body": "Pulsa Conectar Slack y elige el espacio de trabajo arriba a la derecha de la pantalla de Slack.",
         "step2Title": "Autoriza",
         "step2Body": "En la pantalla de Slack, permite que Antwork publique mensajes y archivos como tú y vea tus canales.",
-        "step3Title": "Elige los canales",
-        "step3Body": "De vuelta en Antwork, marca los canales en los que publica este espacio de trabajo. Cada uno es su propia cuenta."
+        "step3Title": "Elige un canal por publicación",
+        "step3Body": "En el editor, elige el canal de cada publicación de Slack. Antwork recuerda el último."
       }
     }
   },
@@ -4958,13 +4964,6 @@
         "noAccountsTitle": "No se encontraron ubicaciones",
         "noAccountsMessage": "No hemos encontrado ninguna ubicación del Perfil de Empresa de Google en tu cuenta.",
         "selectAtLeastOne": "Selecciona al menos una ubicación para conectar"
-      },
-      "slack": {
-        "accountLabel": "Canal",
-        "accountLabelPlural": "Canales",
-        "noAccountsTitle": "No se Encontraron Canales",
-        "noAccountsMessage": "No encontramos ningún canal de Slack del que seas miembro.",
-        "selectAtLeastOne": "Por favor selecciona al menos un canal para conectar"
       }
     },
     "sections": {
@@ -10113,7 +10112,9 @@
         "linkedin_company_invalid": "La etiqueta de empresa no es una URL de página de LinkedIn ni su nombre personalizado.",
         "linkedin_company_not_found": "LinkedIn no tiene ninguna página en esa dirección.",
         "linkedin_company_lookup_failed": "No se ha podido consultar la página en LinkedIn ahora mismo, o hay que volver a conectar la cuenta.",
-        "account_limit_reached": "Se alcanza un límite que fijó el propietario de la cuenta (`posting.maxPostsPerDay` o `posting.minGapMinutes`) en torno a la hora pedida. `nextFreeAt` es la primera hora en la que cabe; el borrador se conserva."
+        "account_limit_reached": "Se alcanza un límite que fijó el propietario de la cuenta (`posting.maxPostsPerDay` o `posting.minGapMinutes`) en torno a la hora pedida. `nextFreeAt` es la primera hora en la que cabe; el borrador se conserva.",
+        "slack_channel_required": "Una publicación de Slack iba a publicarse sin canal, en una cuenta que aún no tiene canal por defecto. Pasa `channel` (un id o #nombre) en las opciones de Slack.",
+        "unknown_slack_channel": "El `channel` de Slack no es uno del que sea miembro la persona que conectó la cuenta. GET /api/v1/accounts/{id} lista los canales como `slackChannels`."
       }
     },
     "toc": {
@@ -10890,7 +10891,7 @@
       },
       "slack": {
         "name": "Slack",
-        "hint": "Tu canal"
+        "hint": "Tu espacio de trabajo"
       }
     },
     "handoff": {

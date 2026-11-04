@@ -30,7 +30,9 @@ import {
   type OptionsCaller,
 } from './draft-input';
 import type { Platform } from '@/lib/platforms/common/text-validations';
-import type { UserTag } from '@/types/database';
+import type { SocialAccount, UserTag } from '@/types/database';
+import { resolveSlackChannelChoice } from './slack-channel-input';
+import type { SlackChannelRef } from '@/lib/platforms/slack/channels';
 import { checkInstagramTags, type InstagramTagCheck } from '@/lib/platforms/instagram/tag-lookup';
 
 type Json = Record<string, unknown>;
@@ -44,6 +46,8 @@ export interface DraftSpec {
   userTags?: unknown;
   /** MCP's `pinterest_board_id`. The API sends it as `options.boardId` instead. */
   pinterestBoardId?: string | null;
+  /** MCP's `slack_channel` (an id or #name). The API sends it as `options.channel` instead. */
+  slackChannel?: string | null;
   platformOptions?: unknown;
   /** This post's own media; absent means the request's shared list. */
   mediaUrls?: string[];
@@ -62,6 +66,8 @@ export interface PreparedDraft {
   prefilled: Json;
   /** The board the pin goes to, chosen or remembered; null when none. */
   effectiveBoard: string | null;
+  /** Slack: the channel this post names; null means the account's default at send time. */
+  slackChannel: SlackChannelRef | null;
   /** Instagram: each tagged handle looked up on Instagram (`tag-lookup.ts`). Absent without tags. */
   tagChecks?: InstagramTagCheck[];
 }
@@ -147,6 +153,7 @@ export async function prepareDraft(
   // The API names the board inside its options; MCP passes it on its own,
   // and its settings are checked after the board, as the agent did.
   const apiBoard = !('error' in settings) && typeof settings.boardId === 'string' ? settings.boardId : null;
+  const apiChannel = !('error' in settings) && typeof settings.channel === 'string' ? settings.channel : null;
   if ('error' in settings && caller === 'api') return settings;
 
   const requestedBoard = typeof spec.pinterestBoardId === 'string' ? spec.pinterestBoardId.trim() || null : null;
@@ -161,6 +168,22 @@ export async function prepareDraft(
         : problem;
     }
     metadata = { boardId };
+  }
+
+  // The Slack channel, a destination like the board: checked against the
+  // channels the account's person is in.
+  const requestedChannel = (typeof spec.slackChannel === 'string' ? spec.slackChannel.trim() || null : null) ?? apiChannel;
+  let slackChannel: SlackChannelRef | null = null;
+  if (requestedChannel) {
+    if (platform !== 'slack') {
+      return caller === 'api'
+        ? { error: 'invalid_option', message: 'channel only applies to a Slack account.' }
+        : { error: 'slack_channel only applies to a Slack account.' };
+    }
+    const resolved = await resolveSlackChannelChoice(asSocialAccount(account) as SocialAccount, requestedChannel, caller);
+    if ('error' in resolved) return resolved;
+    slackChannel = resolved.channel;
+    metadata = { ...(metadata ?? {}), channelId: slackChannel.id, ...(slackChannel.name ? { channelName: slackChannel.name } : {}) };
   }
 
   if ('error' in settings) return settings;
@@ -190,6 +213,7 @@ export async function prepareDraft(
     platformMetadata,
     prefilled,
     effectiveBoard: boardId || (typeof prefilled.boardId === 'string' ? prefilled.boardId : null),
+    slackChannel,
     ...(tagChecks.length ? { tagChecks } : {}),
   };
 }

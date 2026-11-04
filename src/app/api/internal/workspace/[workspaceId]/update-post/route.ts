@@ -147,7 +147,7 @@ function mcpEditRefusal(kind: EditRefusalKind, refusal: Json, postId: string, wo
  * edit schedules the post.
  *
  * Body: { actorId, postId, text?, hashtags?, accountId?, goal?, campaignId?, status?,
- *         scheduledFor?, pinterestBoardId?, platformOptions? }
+ *         scheduledFor?, pinterestBoardId?, slackChannel?, platformOptions? }
  * 200:  { success, postId, text, hashtags, pinterestBoardId, characterCount…, publishBlocker?,
  *         pinterestBoardCreated?, platformOptions?, derivedTitle?, mentions?, pinterestBoard? }
  *     | { refused: <the tool's result>, guard? }
@@ -220,6 +220,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       ...(Array.isArray(hashtags) ? { hashtags: hashtags as string[] } : {}),
       ...(typeof body.accountId === 'string' ? { accountId: body.accountId } : {}),
       ...(typeof body.pinterestBoardId === 'string' ? { pinterestBoardId: body.pinterestBoardId } : {}),
+      ...(typeof body.slackChannel === 'string' ? { slackChannel: body.slackChannel } : {}),
       options: body.platformOptions,
     };
     const prepared = await prepareEdit(ctx, post, spec, 'mcp', accountSnap);
@@ -228,7 +229,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!withBoard.ok) return mcpEditRefusal(withBoard.kind, withBoard.refusal, postId, workspaceId);
     const edit = withBoard.edit;
     const createdBoard = withBoard.board;
-    const { text, hashtags: tags, boardId, newAccount } = edit;
+    const { text, hashtags: tags, boardId, slackChannel, newAccount } = edit;
     const newPlatform = edit.account?.platform;
 
     const outcome = await updatePost({
@@ -282,6 +283,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       text: text ?? null,
       hashtags: tags ?? null,
       pinterestBoardId: boardId ?? null,
+      ...(slackChannel ? { slackChannel: { id: slackChannel.id, name: slackChannel.name ? `#${slackChannel.name}` : null } } : {}),
       ...charLimitInfo(
         platform,
         freshText,

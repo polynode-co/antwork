@@ -323,6 +323,8 @@ async function handlePatch(
           ? 'accountId'
           : prepared.kind === 'board'
             ? 'options.boardId'
+            : prepared.kind === 'slack_channel'
+              ? 'options.channel'
             : prepared.kind === 'two_boards'
               ? 'newBoardName'
               : optionsParam(prepared.refusal, fromNewBoardName);

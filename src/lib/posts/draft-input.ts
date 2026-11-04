@@ -35,7 +35,7 @@ import {
   PinterestBoardsLookupError,
 } from '@/lib/platforms/pinterest/boards';
 import type { SocialAccount, UserTag } from '@/types/database';
-import { API_BOARD_KEY } from '@/lib/platforms/common/platform-options';
+import { API_BOARD_KEY, API_SLACK_CHANNEL_KEY } from '@/lib/platforms/common/platform-options';
 import { mediaOutsideWorkspace } from './attach-media';
 import { boardInstruction } from './mcp-hints';
 import { pyStrip } from './post-readiness';
@@ -207,7 +207,7 @@ interface OptionProblem {
   message: string;
 }
 
-export type NormalizedOptions = { patch: Json; newBoardName?: string; boardId?: string } | DraftRefusal;
+export type NormalizedOptions = { patch: Json; newBoardName?: string; boardId?: string; channel?: string } | DraftRefusal;
 
 /** The TikTok refusal, as each caller is told it. Same code everywhere. */
 const TIKTOK_SETTINGS_MESSAGE: Record<OptionsCaller, string> = {
@@ -268,7 +268,8 @@ export function normalizePlatformOptions(
 
   const fields = new Map(platformSettingFields(platform).map((f) => [f.key, f]));
   const takesBoard = api && platform === 'pinterest';
-  if (fields.size === 0 && !takesBoard) {
+  const takesChannel = api && platform === 'slack';
+  if (fields.size === 0 && !takesBoard && !takesChannel) {
     return refuse(
       Object.keys(options).map((field) => ({ field, message: `${platform || 'this platform'} accepts no options` })),
       `platform_options does not apply to ${platform || 'this'} posts: it has no settings.`
@@ -280,7 +281,16 @@ export function normalizePlatformOptions(
   const problems: OptionProblem[] = [];
   let newBoard: string | null = null;
   let boardId: string | null = null;
+  let channel: string | null = null;
   for (const [key, raw] of Object.entries(options)) {
+    if (takesChannel && key === API_SLACK_CHANNEL_KEY) {
+      if (typeof raw !== 'string' || !pyStrip(raw)) {
+        problems.push({ field: key, message: 'must be a channel id or #name the account can post in' });
+      } else {
+        channel = pyStrip(raw);
+      }
+      continue;
+    }
     if (takesBoard && key === API_BOARD_KEY) {
       if (typeof raw !== 'string' || !pyStrip(raw)) {
         problems.push({ field: key, message: 'must be a board id from the account' });
@@ -317,7 +327,7 @@ export function normalizePlatformOptions(
         const valid = [...fields.keys(), ...actions].sort().join(', ');
         return { error: `Unknown ${platform} setting ${pyRepr(key)}. Valid settings: ${valid}.` };
       }
-      const accepted = [...fields.keys(), ...(takesBoard ? [API_BOARD_KEY] : [])].sort().join(', ');
+      const accepted = [...fields.keys(), ...(takesBoard ? [API_BOARD_KEY] : []), ...(takesChannel ? [API_SLACK_CHANNEL_KEY] : [])].sort().join(', ');
       problems.push({ field: key, message: `unknown option. ${platform} accepts: ${accepted}` });
       continue;
     }
@@ -336,6 +346,7 @@ export function normalizePlatformOptions(
     patch,
     ...(newBoard ? { [NEW_BOARD_KEY]: newBoard } : {}),
     ...(boardId ? { [API_BOARD_KEY]: boardId } : {}),
+    ...(channel ? { [API_SLACK_CHANNEL_KEY]: channel } : {}),
   };
 }
 

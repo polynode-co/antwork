@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
+import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import Image from 'next/image'
 import { ComposeActions } from './compose-actions'
@@ -16,7 +17,9 @@ import type { SuggestedTime } from '@/lib/compose/suggested-times'
 import type { InstagramReelConfig } from '@/hooks/use-post-editor'
 
 // Platforms whose accounts have a block in ComposeActions' options panel.
-const OPTION_PLATFORMS = new Set(['instagram', 'pinterest', 'tiktok', 'youtube'])
+import { slackDefaultChannel } from '@/lib/platforms/slack/channels'
+
+const OPTION_PLATFORMS = new Set(['instagram', 'pinterest', 'tiktok', 'youtube', 'slack'])
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -103,6 +106,9 @@ interface ComposeSidebarProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig>
   onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
+  /** Slack: the channel each Slack post goes to (unset = the account's default). */
+  slackChannels?: Record<string, SlackChannelChoice>
+  onSlackChannelChange?: (accountId: string, channel: SlackChannelChoice) => void
   // Callback to report which platforms are in reels section (for validation)
   validationErrors?: string[]
   platformCharacterLimit?: number
@@ -189,6 +195,8 @@ export function ComposeSidebar({
   onUserTagsChange,
   youtubeConfigs,
   onYoutubeConfigChange,
+  slackChannels,
+  onSlackChannelChange,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   validationErrors = [],
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -275,6 +283,8 @@ export function ComposeSidebar({
     const platform = a.platform.toLowerCase()
     if (platform === 'tiktok') return !tiktokConfigs?.[a.id]?.privacyLevel
     if (platform === 'pinterest') return !pinterestBoardIds?.[a.id]
+    // No channel of its own and no default to fall back on: cannot publish.
+    if (platform === 'slack') return !slackChannels?.[a.id] && !slackDefaultChannel(a)
     return false
   })
 
@@ -477,6 +487,7 @@ export function ComposeSidebar({
                             youtubeConfig={youtubeConfigs?.[account.id]}
                             pinterestPinTitle={pinterestPinTitles?.[account.id]}
                             pinterestBoardId={pinterestBoardIds?.[account.id]}
+                            slackChannelName={slackChannels?.[account.id]?.name}
                           />
                         </div>
                       )
@@ -567,6 +578,8 @@ export function ComposeSidebar({
               mediaUrls={currentMediaUrls}
               youtubeConfigs={youtubeConfigs}
               onYoutubeConfigChange={onYoutubeConfigChange}
+              slackChannels={slackChannels}
+              onSlackChannelChange={onSlackChannelChange}
               isReadOnly={isReadOnly}
             />
           </div>

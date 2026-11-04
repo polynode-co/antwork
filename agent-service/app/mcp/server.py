@@ -1379,8 +1379,9 @@ async def get_post_context(
     - `account`: id, name, handle, token health, `dailyPostCap` (posts per
       rolling 24h on the owner's plan, scheduled ones included), with
       posting slots its `queue` (slots, taken, how many more posts fit in
-      the next 7 days, `nextFree`), for Pinterest its `boards`, for
-      Instagram `recentTags` (handles it tagged).
+      the next 7 days, `nextFree`), for Pinterest its `boards`, for Slack
+      its `slackChannels` and `defaultSlackChannel`, for Instagram
+      `recentTags` (handles it tagged).
     - `recentPosts`: up to 15 of the account's published posts with their
       metrics. They are the account's voice. Empty means no history.
     - `performance`: what performed, from Antwork's measured metrics over 90
@@ -1746,6 +1747,7 @@ def _draft_spec(
     goal: str | None,
     user_tags: list[dict] | None,
     pinterest_board_id: str | None = None,
+    slack_channel: str | None = None,
     platform_options: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """One draft as the `drafts` route takes it: the tool's arguments, parsed, not checked."""
@@ -1758,6 +1760,8 @@ def _draft_spec(
         spec["userTags"] = user_tags
     if pinterest_board_id is not None:
         spec["pinterestBoardId"] = pinterest_board_id
+    if slack_channel is not None:
+        spec["slackChannel"] = slack_channel
     if platform_options is not None:
         spec["platformOptions"] = platform_options
     return spec
@@ -1775,7 +1779,7 @@ _DRAFT_ROW_KEYS = (
     "characterCount", "characterLimit", "charactersRemaining", "overLimit",
     "characterLimitWarning", "userTags", "platformMetadata", "prefilledSettings",
     "platformOptions", "mediaRequired", "settingsRequired", "pinterestBoardId",
-    "pinterestBoard", "platformMediaRules", "derivedTitle", "mentions", "tagChecks", "similarRecent",
+    "pinterestBoard", "slackChannel", "platformMediaRules", "derivedTitle", "mentions", "tagChecks", "similarRecent",
     "proposedTimeConflict",
 )
 
@@ -1946,6 +1950,7 @@ async def create_post(
     campaign_id: str | None = None,
     user_tags: list[dict] | None = None,
     pinterest_board_id: str | None = None,
+    slack_channel: str | None = None,
     platform_options: dict[str, Any] | None = None,
     variants: list[str] | None = None,
     workspace_id: str | None = None,
@@ -1977,11 +1982,12 @@ async def create_post(
         campaign_id: The `campaignId` of a post made with `posts`: this draft becomes one more account's version of it.
         user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram people on the media: [{username, platform: "instagram", type: "photo_tag", x, y (0-1 from left/top), mediaIndex (carousel photo, 0-based)}]; a photo needs x/y (centre if omitted), a reel takes the username only, a story either. Tagged accounts must be public; `recentTags` in get_post_context lists handles tagged before. The result's `tagChecks` shows each handle as found on Instagram or `unchecked` (personal accounts can't be looked up; still taggable).
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
+        slack_channel: Slack only: a channel id or #name from `slackChannels` in get_post_context. Omitted = the account's last channel (`defaultSlackChannel`); with none the post cannot publish.
         platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video), postToGrid, coverUrl (a Reel's cover image, https). Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel). TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
-        posts: Several drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
+        posts: Several drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -2028,6 +2034,7 @@ async def create_post(
         "goal": goal,
         "user_tags": user_tags,
         "pinterest_board_id": pinterest_board_id,
+        "slack_channel": slack_channel,
         "platform_options": platform_options,
     }
     library_media = await _library_media_urls(wid, media_urls)
@@ -2191,6 +2198,7 @@ async def _update_post_via_next(
     campaign_id: str | None,
     pinterest_board_id: str | None,
     platform_options: dict[str, Any] | None,
+    slack_channel: str | None = None,
 ) -> dict[str, Any]:
     """`update_post` through the Next.js `update-post` route.
 
@@ -2219,6 +2227,7 @@ async def _update_post_via_next(
             status="scheduled" if reschedule else status,
             scheduledFor=_utc_iso(scheduled_for) if (reschedule or propose_time) and scheduled_for else None,
             pinterestBoardId=pinterest_board_id,
+            slackChannel=slack_channel,
             platformOptions=platform_options,
         )
     except nextjs_client.InternalRefusal as refusal:
@@ -2247,6 +2256,7 @@ async def _update_post_via_next(
                 "scheduled_for": scheduled_for if reschedule or propose_time else None,
                 "campaign_id": campaign_id,
                 "pinterest_board_id": answer.get("pinterestBoardId"),
+                "slack_channel": (answer.get("slackChannel") or {}).get("id"),
                 "platform_options": platform_options or None,
             }.items() if v is not None
         ]
@@ -2276,7 +2286,7 @@ _MAX_BULK_UPDATE = 50
 #: What `post_ids` may change on every post at once. Text, time and account
 #: are each post's own: the same text or the same minute on many posts is
 #: never what was meant.
-_BULK_UPDATE_FIELDS = ("hashtags", "goal", "status", "campaign_id", "pinterest_board_id", "platform_options")
+_BULK_UPDATE_FIELDS = ("hashtags", "goal", "status", "campaign_id", "pinterest_board_id", "slack_channel", "platform_options")
 
 
 @mcp.tool(name="update_post", annotations=_annot("Update post", destructive=True, open_world=True))
@@ -2291,6 +2301,7 @@ async def update_post_tool(
     scheduled_for: str | None = None,
     campaign_id: str | None = None,
     pinterest_board_id: str | None = None,
+    slack_channel: str | None = None,
     platform_options: dict[str, Any] | None = None,
     workspace_id: str | None = None,
     post_ids: list[str] | None = None,
@@ -2301,7 +2312,7 @@ async def update_post_tool(
     The same idea on another account with its own copy is a new draft.
     `post_ids` makes the same change on up to 50 posts in one call (e.g.
     `status: "draft"` unschedules them all): only status, hashtags, goal,
-    campaign_id, pinterest_board_id and platform_options; each post answers
+    campaign_id, pinterest_board_id, slack_channel and platform_options; each post answers
     in `posts`, and one that fails does not stop the rest.
 
     Args:
@@ -2314,6 +2325,7 @@ async def update_post_tool(
         scheduled_for: ISO 8601 datetime. On a draft it only proposes the time (it stays a draft); it moves a scheduled post, or schedules with status "scheduled", which needs the publish scope.
         campaign_id: Grouping id shared by related drafts.
         pinterest_board_id: Pinterest only, an id from `boards` in get_post_context.
+        slack_channel: Slack only, a channel id or #name from `slackChannels` in get_post_context.
         platform_options: Settings to change, merged into the post's own (keys as in create_post); null resets one to the platform default. Pinterest also takes newBoardName, which creates that board and sets it. TikTok settings are set by the user at `settingsUrl`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         post_ids: Several posts to change the same way, instead of post_id.
@@ -2323,7 +2335,8 @@ async def update_post_tool(
         return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
     shared = {
         "hashtags": hashtags, "goal": goal, "status": status, "campaign_id": campaign_id,
-        "pinterest_board_id": pinterest_board_id, "platform_options": platform_options,
+        "pinterest_board_id": pinterest_board_id, "slack_channel": slack_channel,
+        "platform_options": platform_options,
     }
     if len(ids) == 1:
         return await _update_one(
@@ -2371,6 +2384,7 @@ async def _update_one(
     pinterest_board_id: str | None = None,
     platform_options: dict[str, Any] | None = None,
     workspace_id: str | None = None,
+    slack_channel: str | None = None,
 ) -> dict[str, Any]:
     """One post's update_post."""
     from app.firestore.social_accounts import get_social_account
@@ -2511,6 +2525,7 @@ async def _update_one(
         campaign_id=campaign_id,
         pinterest_board_id=pinterest_board_id,
         platform_options=platform_options,
+        slack_channel=slack_channel,
     )
 
 
@@ -2720,6 +2735,8 @@ _GUARD_CODES = frozenset({
     "over_character_limit", "text_required", "media_required",
     "unsupported_media", "video_too_long", "tiktok_privacy_required",
     "tiktok_choices_needed", "tiktok_creator_unavailable",
+    # A Slack post with no channel on an account with no default one.
+    "slack_channel_required",
     # The account check (`accountDispatchRefusal`), first in every dispatch route.
     "account_needs_reconnect", "account_pending_payment",
 })
@@ -3425,6 +3442,7 @@ async def _create_posts(
             "goal": entry.get("goal"),
             "user_tags": entry.get("user_tags") or entry.get("userTags"),
             "pinterest_board_id": entry.get("pinterest_board_id") or entry.get("pinterestBoardId"),
+            "slack_channel": entry.get("slack_channel") or entry.get("slackChannel"),
             "platform_options": entry.get("platform_options") or entry.get("platformOptions"),
         })
 

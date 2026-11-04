@@ -7,6 +7,7 @@ import { getImageUrl } from '@/lib/image-utils'
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
 import { getMockContent } from './mock-content'
+import { effectiveSlackChannel } from '@/lib/platforms/slack/channels'
 
 interface SlackPreviewProps {
   post: ScheduledPost
@@ -24,7 +25,9 @@ export const SlackPreview = React.memo(function SlackPreview({ post, account, me
   const mock = getMockContent('slack')
   const text = post.content?.text?.trim() ? post.content.text : ('text' in mock ? mock.text : '')
   const mediaUrls = React.useMemo(() => [...new Set(post.content?.mediaUrls || [])].slice(0, 10), [post.content?.mediaUrls])
-  const channel = account.slackChannelName ? `#${account.slackChannelName}` : account.accountName || 'channel'
+  // The post's own channel, else the account's default.
+  const picked = effectiveSlackChannel(account, post.platformMetadata, account.id)
+  const channel = picked ? `#${picked.name || picked.id}` : 'channel'
   const isDark = theme === 'dark'
   const { isVideo, videoSignedUrls } = useVideoHandling(mediaUrls, mediaTypes)
   const muted = isDark ? 'text-[#ababad]' : 'text-[#616061]'
@@ -34,7 +37,7 @@ export const SlackPreview = React.memo(function SlackPreview({ post, account, me
       <div className={`flex-shrink-0 px-4 py-3 flex items-center gap-2 border-b ${isDark ? 'border-[#35373b]' : 'border-[#e8e8e8]'}`}>
         <div className="min-w-0">
           <div className="truncate text-[15px] font-bold">{channel}</div>
-          {account.slackTeamName && <div className={`truncate text-[12px] ${muted}`}>{account.slackTeamName}</div>}
+          <div className={`truncate text-[12px] ${muted}`}>{account.slackTeamName || account.accountName}</div>
         </div>
         <Image src="/slack-logo.svg" alt="Slack" width={22} height={22} className="ml-auto" />
       </div>
