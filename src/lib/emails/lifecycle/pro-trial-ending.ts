@@ -44,12 +44,16 @@ const offerBranch = (offer: string, plain: string) => `{% if ${OFFER} %}${offer}
  * on those accounts another; without them, the lines are left out. With the
  * founding offer still open, the subject and the first line are its last
  * call.
+ *
+ * The end is a date, never "in N days": the sweep runs once a day, so the
+ * notice lands anywhere from one to two days before the end, and a count
+ * read the next morning is already wrong.
  */
 const COPY = {
   en: {
     subject: offerBranch(
       `Last call: ${OFF}% off your first year ends in {{ ${P}.founding_offer_days_left }} days`,
-      'Your Antwork trial ends in {{ ' + P + '.days_left }} days'
+      'Your Antwork trial ends on {{ ' + P + '.trial_ends_on_en }}'
     ),
     preheader: offerBranch(
       'After that, Antwork is back to its usual price. Here is what you used, and what Free keeps.',
@@ -57,7 +61,7 @@ const COPY = {
     ),
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     offer: `Last call: ${OFF}% off your first year ends in {{ ${P}.founding_offer_days_left }} days. Pick any yearly plan before then and the discount is applied at checkout, no code needed.`,
-    lead: `Your ${TRIAL.en} ends in {{ ` + P + '.days_left }} days.',
+    lead: `Your ${TRIAL.en} ends on {{ ` + P + '.trial_ends_on_en }}.',
     used: 'During your trial you have scheduled or published {{ ' + P + '.posts_in_trial }} posts, and you have {{ ' + P + '.accounts }} accounts connected.',
     postsOver: `That is more than Free's ${F.postsPerMonth} posts a month. On Free, once ${F.postsPerMonth} posts are scheduled or published in a month, new ones have to wait for the next month{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: you have already used {{ ${P}.posts_this_month }} this month, so your next post would wait until {{ ${P}.posts_reset_on_en }}{% endif %}.`,
     free: `Free keeps ${F.accounts} accounts and {{ ` + P + `.free_posts_per_month }} posts a month, without analytics. ${planPricesLine('en')}`,
@@ -69,7 +73,7 @@ const COPY = {
   es: {
     subject: offerBranch(
       `Última oportunidad: tu ${OFF}% de descuento en el primer año termina en {{ ${P}.founding_offer_days_left }} días`,
-      'Tu prueba de Antwork termina en {{ ' + P + '.days_left }} días'
+      'Tu prueba de Antwork termina el {{ ' + P + '.trial_ends_on_es }}'
     ),
     preheader: offerBranch(
       'Después, Antwork vuelve a su precio normal. Esto es lo que has usado y lo que mantiene el plan Free.',
@@ -77,7 +81,7 @@ const COPY = {
     ),
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     offer: `Última oportunidad: tu ${OFF}% de descuento en el primer año termina en {{ ${P}.founding_offer_days_left }} días. Elige cualquier plan anual antes y el descuento se aplica al pagar, sin código.`,
-    lead: `Tu ${TRIAL.es} termina en {{ ` + P + '.days_left }} días.',
+    lead: `Tu ${TRIAL.es} termina el {{ ` + P + '.trial_ends_on_es }}.',
     used: 'Durante tu prueba has programado o publicado {{ ' + P + '.posts_in_trial }} posts, y tienes {{ ' + P + '.accounts }} cuentas conectadas.',
     postsOver: `Son más de los ${F.postsPerMonth} posts al mes del plan Free. En el plan Free, cuando llegas a ${F.postsPerMonth} posts programados o publicados en un mes, los nuevos esperan al mes siguiente{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: este mes ya llevas {{ ${P}.posts_this_month }}, así que tu próximo post esperaría hasta el {{ ${P}.posts_reset_on_es }}{% endif %}.`,
     free: `El plan Free mantiene ${F.accounts} cuentas y {{ ` + P + `.free_posts_per_month }} posts al mes, sin analíticas. ${planPricesLine('es')}`,
