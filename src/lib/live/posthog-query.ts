@@ -1,6 +1,6 @@
 /**
- * HogQL against the prd PostHog project, for the public live widgets
- * (`agent-ticker.ts`, `published-by-day.ts`). Read-only: the key is a
+ * HogQL against the prd PostHog project, for `/live`'s chart
+ * (`published-by-day.ts`). Read-only: the key is a
  * personal API key scoped to `query:read`.
  */
 
