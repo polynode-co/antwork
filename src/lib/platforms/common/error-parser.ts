@@ -271,7 +271,7 @@ export function parsePlatformError(
   }
   // Before the 403 auth branch, for the reason on `isTikTokUnauditedClient`.
   else if (platform === 'tiktok' && isTikTokUnauditedClient(errorMessage)) {
-    actionableAdvice = 'TikTok only lets Antwork post to private TikTok accounts for now. Your connection is fine. Make the account private in TikTok, or post this video directly on TikTok.';
+    actionableAdvice = 'TikTok refused to post this publicly from Antwork. This is on Antwork\'s side, and your connection is fine. Publish it again with the audience set to Only me (private), or post this video directly on TikTok.';
   }
   // Before the 400 branch below: its message contains "media" (localised) and
   // would be read as a bad media file on a post that may have none.

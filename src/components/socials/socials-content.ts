@@ -251,8 +251,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       kicker: { en: 'One calendar', es: 'Un solo calendario' },
       title: { en: 'Your profile and your company Page, side by side.', es: 'Tu perfil y tu página de empresa, uno al lado del otro.' },
       body: {
-        en: 'Send one idea to your personal profile and your company Page, each in its own voice. Instagram, X, TikTok, Facebook, Threads, YouTube, Pinterest, Bluesky and Telegram sit on the same calendar when you are ready.',
-        es: 'Envía una idea a tu perfil personal y a tu página de empresa, cada uno con su voz. Instagram, X, TikTok, Facebook, Threads, YouTube, Pinterest, Bluesky y Telegram están en el mismo calendario cuando quieras.',
+        en: 'Send one idea to your personal profile and your company Page, each in its own voice. Instagram, X, TikTok, Facebook, Threads, YouTube, Pinterest, Bluesky, Mastodon, Discord, Telegram and Google Business Profile sit on the same calendar when you are ready.',
+        es: 'Envía una idea a tu perfil personal y a tu página de empresa, cada uno con su voz. Instagram, X, TikTok, Facebook, Threads, YouTube, Pinterest, Bluesky, Mastodon, Discord, Telegram y Google Business Profile están en el mismo calendario cuando quieras.',
       },
       bullets: [
         { en: 'Each account gets its own version of the post', es: 'Cada cuenta recibe su propia versión del post' },

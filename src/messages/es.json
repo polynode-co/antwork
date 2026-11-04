@@ -819,9 +819,10 @@
       "whatYouCanDoTitle": "Qué puedes hacer una vez conectado",
       "capabilities": [
         "Crear borradores on-brand con la voz que se deduce del historial de cada cuenta.",
-        "Programar o publicar en LinkedIn, X, Threads, Facebook, Instagram, YouTube, TikTok, Pinterest, Bluesky y Telegram.",
+        "Programar o publicar en LinkedIn, X, Instagram, Threads, Facebook, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram y Google Business Profile.",
         "Leer las métricas acumuladas de cualquier post publicado y su historial de engagement día a día.",
-        "Gestionar borradores, posts programados y la biblioteca de medios.",
+        "Leer los comentarios de un post publicado y responderlos en X, Mastodon, Bluesky y páginas de empresa de LinkedIn, y leerlos en YouTube (planes de pago).",
+      "Gestionar borradores, posts programados y la biblioteca de medios.",
         "Conectar cuentas sociales y revisar su estado (desconectar se hace en la web)."
       ],
       "serverUrlTitle": "URL del servidor",
@@ -9517,7 +9518,7 @@
     "daily": {
       "title": "Límites diarios de publicación",
       "meta": "por cuenta",
-      "intro": "Los borradores, los espacios de trabajo y las campañas son ilimitados. Además de las publicaciones mensuales de Gratis, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Los planes de pago, también durante la prueba, tienen la cifra más alta.",
+      "intro": "Los borradores y las campañas son ilimitados, y también los espacios de trabajo en los planes de pago (Gratis tiene uno). Además de las publicaciones mensuales de Gratis, lo que tiene límite es cuántas publicaciones envía una cuenta conectada en cualquier periodo de 24 horas, por plataforma. Los planes de pago, también durante la prueba, tienen la cifra más alta.",
       "colPlatform": "Plataforma",
       "colLimit": "Publicaciones por cuenta en 24 horas",
       "row": "{free} Gratis · {paid} planes de pago",
@@ -10036,7 +10037,7 @@
       },
       "platformPosts": {
         "subtitle": "Lo que una cuenta ha publicado en la plataforma, con Antwork o no, con métricas y enlaces.",
-        "description": "POST /api/v1/accounts/{id}/platform-posts:fetch: las publicaciones recientes de una cuenta leídas de LinkedIn, X, Instagram, Facebook, Threads, YouTube, Pinterest, Bluesky o Mastodon, con métricas y enlaces permanentes.",
+        "description": "POST /api/v1/accounts/{id}/platform-posts:fetch: las publicaciones recientes de una cuenta leídas de LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, Pinterest, Bluesky o Mastodon, con métricas y enlaces permanentes.",
         "body": "La misma lectura que la herramienta MCP `fetch_platform_posts`, para una cuenta. `maxPosts` va de 1 a {max}, {default} por defecto. Requiere el permiso `read`.",
         "costBody": "Es un POST porque no es gratis: cada llamada gasta la cuota de API de la cuenta en la plataforma, y X cobra por publicación devuelta. Las lecturas de X se guardan una semana y se sirven desde ahí. Cada clave puede hacer {limit} de estas lecturas cada 10 minutos (`429 platform_read_rate_limited`), además de los límites generales.",
         "unsupportedBody": "LinkedIn no deja que un perfil personal liste sus propias publicaciones, así que uno responde `200` con `unsupported: true`, el motivo y ninguna publicación, sin leer nada. Una cuenta desconectada responde `409 account_inactive`; una cuyo token la plataforma ya no acepta, `409 token_invalid`."
@@ -11232,7 +11233,7 @@
           "id": "tiktok",
           "title": "TikTok",
           "body": [
-            "Hasta que TikTok termine de revisar la app de Antwork, solo deja a Antwork publicar en cuentas privadas de TikTok. Tu conexión funciona: pon la cuenta en privado en TikTok, o publica ese vídeo directamente en TikTok.",
+            "TikTok decide para qué público puede publicar cada cuenta, así que las opciones que ves vienen de TikTok para esa cuenta. Una cuenta privada de TikTok no puede publicar para todo el mundo: elige un público que TikTok ofrezca, o haz pública la cuenta en TikTok. TikTok también rechaza un vídeo que no puede procesar (fotogramas por segundo, resolución, duración o formato). El post fallido dice cuál; volver a exportar el vídeo como MP4 (H.264) a 30 fps y 1080 x 1920 resuelve la mayoría.",
             "TikTok también pide tus elecciones en cada post: quién puede verlo, si los comentarios, dúos y stitches están activados, y si es promocional. Tu IA te pregunta cada vez; Antwork nunca elige por ti. Un post de TikTok necesita un vídeo."
           ]
         },
