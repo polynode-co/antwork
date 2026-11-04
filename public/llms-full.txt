@@ -4,7 +4,7 @@
 
 ## Overview
 
-Antwork (https://antwork.io) drafts, schedules and publishes social posts to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest and Bluesky.
+Antwork (https://antwork.io) drafts, schedules and publishes social posts to LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram and Google Business Profile.
 
 The primary surface is not a dashboard. Antwork runs an MCP server, so any MCP-aware client — Claude, ChatGPT, Cursor, VS Code, Windsurf, Claude Code, Antigravity CLI, Gemini CLI, OpenClaw — connects with one URL and one consent screen and can then draft, schedule, publish and read analytics on the user's behalf. A web app exists for the things a chat window is bad at: the media library, the calendar, and connecting social accounts.
 
@@ -44,7 +44,7 @@ Lifetime metrics per published post and its day-by-day engagement history, refre
 
 ### Workspaces (https://antwork.io/pricing)
 
-Separate brands or clients, each with its own connected accounts, media and calendar. Workspaces and team members are free; the account limit is per user, not per workspace.
+Separate brands or clients, each with its own connected accounts, media and calendar. Workspaces and team members are unlimited on every paid plan at no extra cost; Free has one workspace and no teammates. The account limit is per user, not per workspace.
 
 ---
 
@@ -53,6 +53,8 @@ Separate brands or clients, each with its own connected accounts, media and cale
 LinkedIn, X (Twitter), Instagram, Threads, Facebook, YouTube Shorts, TikTok, Pinterest, Bluesky, Mastodon, Discord channels, Telegram channels, Google Business Profile locations.
 
 Bluesky connects with an app password, not the account password, and Antwork keeps only the session Bluesky issues. A post takes 300 characters, counted as graphemes, with clickable links, @mentions, #hashtags and link-preview cards, and up to 4 images or 1 MP4 video (100 MB, 3 minutes; Bluesky only accepts video from accounts with a confirmed email). Posts can be deleted from Bluesky through Antwork. Antwork reads likes, reposts, replies, quotes and followers; Bluesky reports no views or impressions. Daily caps: 50 posts per account per rolling 24 hours on Free, 150 on Pro and Business.
+
+TikTok needs a video on every post (2,200 characters of caption), and TikTok requires the user to choose each post's audience, interactions and disclosure from the options TikTok offers that account; Antwork never picks them. Antwork reads likes, comments, shares and views per video and the account's follower count, and reads the account's own public videos back to draft from. Accounts connected before 2026-11-04 reconnect once to allow those reads.
 
 Mastodon connects through the user's own server: any Mastodon server, signed in on that server's own login and consent screen. 500 characters is Mastodon's default; Antwork reads the server's own limit at connect. Links count as 23 characters and a remote mention counts only its @name. Up to 4 images or 1 video (40 MB), posted public. Antwork reads favourites, boosts and replies as the home server counts them; Mastodon reports no views.
 
@@ -116,7 +118,8 @@ What it covers, all under https://antwork.io/api/v1:
 - **Accounts and workspaces**: `GET /accounts`; `GET /accounts/{id}` with the post settings it takes, Pinterest boards, its daily cap and what is left, and on request its recent posts and best posting times; `POST /accounts/{id}/platform-posts:fetch` reads its recent posts back from the platform. `GET`, `POST` and `PATCH /workspaces`; `GET /workspaces/{id}/connect-urls` returns links that connect a new account in the browser.
 - **Rules and analytics**: `GET /platforms` (character limits, media rules, daily caps, post settings per network), `GET /analytics/performance` (lifetime metrics per published post and per platform), `GET /analytics/daily` (engagement per day and platform, followers per account, or one post's history), `GET /usage` (plan and quota).
 - **TikTok**: TikTok requires the user to choose each post's audience, interactions and disclosure, with no defaults, and to agree to its music usage declaration. A publish or schedule without the user's answers is refused with `tiktok_choices_needed`, whose `tiktokChoices` lists the creator's live options; send the answers as `tiktokSettings` with `userConsented: true` (keyed by post id on campaigns, or in a non-draft `posts[]` entry's `options`). Over MCP, `publish_post` / `schedule_post` take them as `tiktok_settings`, so the AI asks the user in the chat each time.
-- Deliberately not in the API: disconnecting an account and deleting a workspace (web app only, because they change billing or cancel queued posts), commenting, and duplicating a post (create it again from its text).
+- **Comments**: `GET /posts/{id}/comments` reads the comments on a published post, live from the network (`read` scope); `POST /posts/{id}/comments` replies in public as the account that published it (`write` scope). Reading and replying work on X, Mastodon, Bluesky and LinkedIn company pages; YouTube comments can be read, not replied to. A network that does not allow it answers `409 comments_unsupported`, and comments need a paid plan (`402 comments_requires_upgrade` on Free).
+- Deliberately not in the API: disconnecting an account and deleting a workspace (web app only, because they change billing or cancel queued posts), and duplicating a post (create it again from its text).
 
 ---
 

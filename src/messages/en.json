@@ -819,9 +819,10 @@
       "whatYouCanDoTitle": "What you can do once connected",
       "capabilities": [
         "Draft posts on-brand using the voice matched from each account's own history.",
-        "Schedule or publish to LinkedIn, X, Threads, Facebook, Instagram, YouTube, TikTok, Pinterest, and Bluesky.",
+        "Schedule or publish to LinkedIn, X, Instagram, Threads, Facebook, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram and Google Business Profile.",
         "Read lifetime metrics for any published post, and its day-by-day engagement history.",
-        "Manage drafts, scheduled posts, and the media library.",
+        "Read the comments on a published post and reply to them on X, Mastodon, Bluesky and LinkedIn company pages, and read them on YouTube (paid plans).",
+      "Manage drafts, scheduled posts, and the media library.",
         "Connect social accounts and check their health (disconnecting is done in the web app)."
       ],
       "serverUrlTitle": "Server URL",
@@ -9517,7 +9518,7 @@
     "daily": {
       "title": "Daily posting limits",
       "meta": "per account",
-      "intro": "Drafts, workspaces and campaigns are unlimited. Besides the monthly posts on Free, what is limited is how many posts one connected account sends in any rolling 24 hours, per platform. The paid plans, including the trial, get the higher figure.",
+      "intro": "Drafts and campaigns are unlimited, and so are workspaces on the paid plans (Free has one). Besides the monthly posts on Free, what is limited is how many posts one connected account sends in any rolling 24 hours, per platform. The paid plans, including the trial, get the higher figure.",
       "colPlatform": "Platform",
       "colLimit": "Posts per account, rolling 24 hours",
       "row": "{free} Free · {paid} paid plans",
@@ -10036,7 +10037,7 @@
       },
       "platformPosts": {
         "subtitle": "What an account published on the platform, Antwork's posts or not, with metrics and links.",
-        "description": "POST /api/v1/accounts/{id}/platform-posts:fetch: an account's recent posts read back from LinkedIn, X, Instagram, Facebook, Threads, YouTube, Pinterest, Bluesky or Mastodon, with engagement metrics and permalinks.",
+        "description": "POST /api/v1/accounts/{id}/platform-posts:fetch: an account's recent posts read back from LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, Pinterest, Bluesky or Mastodon, with engagement metrics and permalinks.",
         "body": "The same read as the MCP `fetch_platform_posts` tool, for one account. `maxPosts` is 1 to {max}, default {default}. Needs the `read` scope.",
         "costBody": "It is a POST because it is not free: every call spends the account's API quota on the platform, and X bills per post returned. X reads are kept for a week and served from there. Each key may make {limit} of these reads per 10 minutes (`429 platform_read_rate_limited`), beside the general limits.",
         "unsupportedBody": "LinkedIn does not let a personal profile list its own posts, so one answers `200` with `unsupported: true`, the reason, and no posts, without reading anything. A disconnected account answers `409 account_inactive`; one whose token the platform no longer accepts, `409 token_invalid`."
@@ -11232,7 +11233,7 @@
           "id": "tiktok",
           "title": "TikTok",
           "body": [
-            "Until TikTok finishes reviewing Antwork's app, it only lets Antwork post to private TikTok accounts. Your connection is fine: make the account private in TikTok, or post that video in TikTok directly.",
+            "TikTok decides which audiences each account can post to, so the choices you see come from TikTok for that account. A private TikTok account cannot post to Everyone: pick an audience TikTok offers, or make the account public in TikTok. TikTok also refuses a video it cannot process (frame rate, resolution, length or file format). The failed post says which; exporting the video again as an MP4 (H.264) at 30 fps and 1080 x 1920 fixes most of them.",
             "TikTok also asks for your choices on every post: who can see it, whether comments, duets and stitches are on, and whether it is promotional. Your AI asks you each time; Antwork never picks them for you. A TikTok post needs a video."
           ]
         },
