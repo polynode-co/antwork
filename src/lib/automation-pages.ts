@@ -2876,7 +2876,6 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Follow, like or comment on other accounts',
         'Send direct messages',
         'Delete a video once it is live',
-        'Read views or likes yet (TikTok is reviewing the permission)',
         'Post anything you have not approved',
       ],
       card: { who: 'Public, through Direct Post', posts: 'Video posts' },
@@ -2938,7 +2937,6 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Seguir, dar me gusta o comentar en otras cuentas',
         'Enviar mensajes directos',
         'Borrar un vídeo ya publicado',
-        'Leer visualizaciones o me gusta todavía (TikTok está revisando el permiso)',
         'Publicar nada que no hayas aprobado',
       ],
       card: { who: 'En público, con Direct Post', posts: 'Publicaciones de vídeo' },
@@ -3872,7 +3870,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Yes. Claude can post to TikTok through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect TikTok once on TikTok\'s own login screen, and from then on Claude writes the caption and hook, schedules and publishes your videos from inside the conversation. Antwork posts through its own TikTok app on TikTok\'s Direct Post API, and that matters here: TikTok limits unaudited apps to private posts, so a do-it-yourself TikTok MCP server on your own developer app can only post videos that nobody else can see.',
       boundary:
-        'Antwork publishes and schedules videos to your own TikTok account. It does not make or edit the video, post photo carousels, send drafts to your TikTok inbox, delete a video once it is live, browse the For You feed, follow, like or comment on other accounts, or send direct messages. TikTok view and like counts are not available yet.',
+        'Antwork publishes and schedules videos to your own TikTok account. It does not make or edit the video, post photo carousels, send drafts to your TikTok inbox, delete a video once it is live, browse the For You feed, follow, like or comment on other accounts, or send direct messages. It reads the views, likes, comments and shares on your public videos.',
       native:
         'Claude does not post to TikTok on its own, and Anthropic does not ship a TikTok connector. TikTok\'s own MCP server, from TikTok for Business, runs ads rather than organic posts. The open-source TikTok MCP servers on GitHub run on your own TikTok developer app, and TikTok limits an unaudited app to private posts. Antwork is hosted on its own TikTok app instead: you add it from Claude\'s connector settings, sign in with TikTok, and the audience options TikTok offers your account include public.',
       faq: [
@@ -3912,7 +3910,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude see how my TikToks performed?',
           answer:
-            'Not yet. Reading views, likes and your past videos needs two more TikTok permissions, and TikTok is still reviewing Antwork\'s request for them. Until then Claude can draft, schedule and publish, and tell you whether each post went out, but not how it did. It also cannot read your earlier TikToks, so paste a caption or two you like and Claude will match them.',
+            'Yes, for your public videos. Antwork reads their views, likes, comments and shares every few hours, so Claude can tell you which ones did best, and it reads your recent captions before drafting so new ones sound like you. TikTok only shares public videos with apps, so a video posted to followers or friends only has no numbers. If you connected TikTok before November 4, 2026, reconnect it once to allow the new permissions.',
         },
         {
           question: 'Can Claude delete a TikTok after it is posted?',
@@ -3937,7 +3935,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Sí. Claude puede publicar en TikTok a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok, y a partir de ahí Claude escribe el texto y el gancho, programa y publica tus vídeos desde la conversación. Antwork publica con su propia app de TikTok sobre la API Direct Post de TikTok, y eso importa: TikTok limita a publicaciones privadas a las apps sin auditar, así que un servidor MCP de TikTok casero, con tu propia app de desarrollador, solo puede publicar vídeos que no ve nadie más.',
       boundary:
-        'Antwork publica y programa vídeos en tu propia cuenta de TikTok. No crea ni edita el vídeo, no publica carruseles de fotos, no envía borradores a tu bandeja de TikTok, no borra un vídeo ya publicado, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos. Las visualizaciones y los me gusta de TikTok aún no están disponibles.',
+        'Antwork publica y programa vídeos en tu propia cuenta de TikTok. No crea ni edita el vídeo, no publica carruseles de fotos, no envía borradores a tu bandeja de TikTok, no borra un vídeo ya publicado, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos. Lee las visualizaciones, los me gusta, los comentarios y las veces compartidas de tus vídeos públicos.',
       native:
         'Claude no publica en TikTok por sí solo, y Anthropic no ofrece un conector de TikTok. El servidor MCP propio de TikTok, de TikTok for Business, gestiona anuncios, no publicaciones orgánicas. Los servidores MCP de TikTok de código abierto en GitHub funcionan con tu propia app de desarrollador de TikTok, y TikTok limita a publicaciones privadas a una app sin auditar. Antwork, en cambio, está alojado sobre su propia app de TikTok: lo añades desde los ajustes de conectores de Claude, inicias sesión con TikTok y las opciones de audiencia que TikTok ofrece a tu cuenta incluyen la pública.',
       faq: [
@@ -3977,7 +3975,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude ver qué tal han ido mis TikToks?',
           answer:
-            'Todavía no. Leer visualizaciones, me gusta y tus vídeos anteriores requiere dos permisos más de TikTok, y TikTok aún está revisando la solicitud de Antwork. Hasta entonces Claude puede redactar, programar y publicar, y decirte si cada publicación salió, pero no cómo funcionó. Tampoco puede leer tus TikToks anteriores, así que pega uno o dos textos que te gusten y Claude los imitará.',
+            'Sí, de tus vídeos públicos. Antwork lee sus visualizaciones, me gusta, comentarios y veces compartidas cada pocas horas, así que Claude puede decirte cuáles funcionaron mejor, y lee tus textos recientes antes de redactar para que los nuevos suenen a ti. TikTok solo comparte con las apps los vídeos públicos, así que uno publicado solo para seguidores o amigos no tiene cifras. Si conectaste TikTok antes del 4 de noviembre de 2026, vuelve a conectarlo una vez para permitir los nuevos permisos.',
         },
         {
           question: '¿Puede Claude borrar un TikTok ya publicado?',
@@ -4629,7 +4627,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Yes. ChatGPT can post and schedule TikTok videos through Antwork, a Model Context Protocol (MCP) app listed in ChatGPT\'s app directory. You connect Antwork there, sign in, and connect TikTok once on TikTok\'s own login screen. From then on ChatGPT writes the caption and the hook, then publishes your video or schedules it for the day and time you name, from inside the conversation. Antwork posts through its own TikTok app on TikTok\'s Direct Post API. That matters because TikTok restricts unaudited apps to private posts, so a tool on an unaudited app can publish a video that nobody else can see.',
       boundary:
-        'Antwork publishes and schedules videos to your own TikTok account. It does not make or edit the video, post photo carousels, send drafts to your TikTok inbox, delete a video once it is live, browse the For You feed, follow, like or comment on other accounts, or send direct messages. TikTok view and like counts are not available yet.',
+        'Antwork publishes and schedules videos to your own TikTok account. It does not make or edit the video, post photo carousels, send drafts to your TikTok inbox, delete a video once it is live, browse the For You feed, follow, like or comment on other accounts, or send direct messages. It reads the views, likes, comments and shares on your public videos.',
       native:
         'ChatGPT does not post to TikTok on its own: without an app it writes a caption you paste into TikTok yourself. TikTok\'s own MCP server, from TikTok for Business, runs ads rather than organic posts. ChatGPT\'s app directory lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key, no TikTok developer account and no browser extension.',
       faq: [
@@ -4683,7 +4681,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can ChatGPT see how my TikToks performed?',
           answer:
-            'Not yet. Reading views, likes and your past videos needs two more TikTok permissions, and TikTok is still reviewing Antwork\'s request for them. Until then ChatGPT can draft, schedule and publish, and tell you whether each post went out, but not how it did. Paste a caption or two you like and ChatGPT will match them.',
+            'Yes, for your public videos. Antwork reads their views, likes, comments and shares every few hours, so ChatGPT can tell you which ones did best, and it reads your recent captions before drafting so new ones sound like you. TikTok only shares public videos with apps, so a video posted to followers or friends only has no numbers. If you connected TikTok before November 4, 2026, reconnect it once to allow the new permissions.',
         },
         {
           question: 'Can ChatGPT delete a TikTok after it is posted?',
@@ -4703,7 +4701,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Sí. ChatGPT puede publicar y programar vídeos de TikTok a través de Antwork, una app sobre Model Context Protocol (MCP) que está en el directorio de apps de ChatGPT. Conectas Antwork allí, inicias sesión y conectas TikTok una vez en la propia pantalla de inicio de sesión de TikTok. A partir de ahí ChatGPT escribe el texto y el gancho, y publica tu vídeo o lo programa para el día y la hora que digas, desde la conversación. Antwork publica con su propia app de TikTok sobre la API Direct Post de TikTok. Eso importa porque TikTok limita a publicaciones privadas a las apps sin auditar, así que una herramienta con una app sin auditar puede publicar un vídeo que no ve nadie más.',
       boundary:
-        'Antwork publica y programa vídeos en tu propia cuenta de TikTok. No crea ni edita el vídeo, no publica carruseles de fotos, no envía borradores a tu bandeja de TikTok, no borra un vídeo ya publicado, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos. Las visualizaciones y los me gusta de TikTok aún no están disponibles.',
+        'Antwork publica y programa vídeos en tu propia cuenta de TikTok. No crea ni edita el vídeo, no publica carruseles de fotos, no envía borradores a tu bandeja de TikTok, no borra un vídeo ya publicado, no navega por el feed Para ti, no sigue, da me gusta ni comenta en otras cuentas, y no envía mensajes directos. Lee las visualizaciones, los me gusta, los comentarios y las veces compartidas de tus vídeos públicos.',
       native:
         'ChatGPT no publica en TikTok por sí solo: sin una app escribe un texto que pegas tú en TikTok. El servidor MCP propio de TikTok, de TikTok for Business, gestiona anuncios, no publicaciones orgánicas. El directorio de apps de ChatGPT incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API, sin cuenta de desarrollador de TikTok y sin extensión de navegador.',
       faq: [
@@ -4758,7 +4756,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede ChatGPT ver qué tal han ido mis TikToks?',
           answer:
-            'Todavía no. Leer visualizaciones, me gusta y tus vídeos anteriores requiere dos permisos más de TikTok, y TikTok aún está revisando la solicitud de Antwork. Hasta entonces ChatGPT puede redactar, programar y publicar, y decirte si cada publicación salió, pero no cómo funcionó. Pega uno o dos textos que te gusten y ChatGPT los imitará.',
+            'Sí, de tus vídeos públicos. Antwork lee sus visualizaciones, me gusta, comentarios y veces compartidas cada pocas horas, así que ChatGPT puede decirte cuáles funcionaron mejor, y lee tus textos recientes antes de redactar para que los nuevos suenen a ti. TikTok solo comparte con las apps los vídeos públicos, así que uno publicado solo para seguidores o amigos no tiene cifras. Si conectaste TikTok antes del 4 de noviembre de 2026, vuelve a conectarlo una vez para permitir los nuevos permisos.',
         },
         {
           question: '¿Puede ChatGPT borrar un TikTok ya publicado?',
