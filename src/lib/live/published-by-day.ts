@@ -16,13 +16,17 @@ import { NETWORK_COLORS, type LiveRange, type PublishedByDay } from './published
 
 const CACHE_MS = 5 * 60_000
 
+// PostHog's query API returns 100 rows unless the query sets a LIMIT; a row per
+// day and network passes that within a month, and without it the newest days
+// come back empty. 90 days x 13 networks stays far under 5,000.
 const query = (days: number) => `
 SELECT toString(toDate(timestamp)) AS d, properties.platform AS p, count() AS n
 FROM events
 WHERE event = 'post_published' AND properties.created_via = 'mcp' AND ${NOT_INTERNAL}
   AND timestamp >= toStartOfDay(now()) - INTERVAL ${days - 1} DAY
 GROUP BY d, p
-ORDER BY d`
+ORDER BY d
+LIMIT 5000`
 
 function dayKeys(range: LiveRange, today = new Date()): string[] {
   const out: string[] = []
