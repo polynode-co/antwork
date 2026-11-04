@@ -16,6 +16,7 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { getClientFacts, getClientMark, type AutomationLocale } from '@/lib/automation-pages'
 import { ANTWORK_MCP_URL, type McpClientId } from '@/lib/mcp-install'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
+import { PLANS } from '@/lib/billing/entitlements'
 
 export const revalidate = 3600
 
@@ -407,7 +408,7 @@ const LABELS = {
     h1: 'Post to social media from WhatsApp',
     lede:
       'WhatsApp cannot post to Instagram or LinkedIn on its own. Four AI assistants that live in WhatsApp can, through Antwork: text one, and it drafts, schedules and publishes to your accounts.',
-    fine: 'Free for 2 social accounts. No card, no API key.',
+    fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     pickAssistant: 'Pick your assistant',
     compareLink: 'Compare them',
     shortAnswer: 'Short answer',
@@ -524,7 +525,7 @@ const LABELS = {
       },
       {
         question: 'What does it cost?',
-        answer: 'Antwork is free for 2 social accounts, with no card. Each assistant has its own terms.',
+        answer: `Antwork’s Free plan covers ${PLANS.free.accounts} social accounts and ${PLANS.free.postsPerMonth} posts a month, with no card. Each assistant has its own terms.`,
       },
     ],
     linkTelegram: 'Post from Telegram',
@@ -554,7 +555,7 @@ const LABELS = {
     h1: 'Publica en redes sociales desde WhatsApp',
     lede:
       'WhatsApp no puede publicar en Instagram ni en LinkedIn por sí solo. Cuatro asistentes de IA que viven en WhatsApp sí pueden, a través de Antwork: les escribes y redactan, programan y publican en tus cuentas.',
-    fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
+    fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     pickAssistant: 'Elige tu asistente',
     compareLink: 'Compáralos',
     shortAnswer: 'Respuesta corta',
@@ -671,7 +672,7 @@ const LABELS = {
       },
       {
         question: '¿Cuánto cuesta?',
-        answer: 'Antwork es gratis para 2 cuentas sociales, sin tarjeta. Cada asistente tiene sus propias condiciones.',
+        answer: `El plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. Cada asistente tiene sus propias condiciones.`,
       },
     ],
     linkTelegram: 'Publica desde Telegram',

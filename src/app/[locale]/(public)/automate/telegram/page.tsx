@@ -16,6 +16,7 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { getClientFacts, getClientMark, type AutomationLocale } from '@/lib/automation-pages'
 import { type McpClientId } from '@/lib/mcp-install'
 import { PUBLIC_PLATFORMS } from '@/lib/platforms/gated';
+import { PLANS } from '@/lib/billing/entitlements'
 
 export const revalidate = 3600
 
@@ -349,7 +350,7 @@ const LABELS = {
     h1: 'Post to social media from Telegram',
     lede:
       'Make a Telegram bot, put OpenClaw or Hermes Agent behind it, and connect the agent to Antwork. Then a message to your bot drafts, schedules and publishes to your social accounts.',
-    fine: 'Free for 2 social accounts. No card, no API key.',
+    fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     pickAssistant: 'Pick your agent',
     botLink: 'Make the bot',
     shortAnswer: 'Short answer',
@@ -441,7 +442,7 @@ const LABELS = {
       },
       {
         question: 'What does it cost?',
-        answer: 'Antwork is free for 2 social accounts, with no card. OpenClaw and Hermes Agent are open source; you run them on your own machine.',
+        answer: `Antwork’s Free plan covers ${PLANS.free.accounts} social accounts and ${PLANS.free.postsPerMonth} posts a month, with no card. OpenClaw and Hermes Agent are open source; you run them on your own machine.`,
       },
     ],
     linkWhatsApp: 'Post from WhatsApp',
@@ -486,7 +487,7 @@ const LABELS = {
     h1: 'Publica en redes sociales desde Telegram',
     lede:
       'Crea un bot de Telegram, pon OpenClaw o Hermes Agent detrás y conecta el agente a Antwork. A partir de ahí, un mensaje a tu bot redacta, programa y publica en tus cuentas sociales.',
-    fine: 'Gratis para 2 cuentas sociales. Sin tarjeta y sin clave de API.',
+    fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     pickAssistant: 'Elige tu agente',
     botLink: 'Crea el bot',
     shortAnswer: 'Respuesta corta',
@@ -578,7 +579,7 @@ const LABELS = {
       },
       {
         question: '¿Cuánto cuesta?',
-        answer: 'Antwork es gratis para 2 cuentas sociales, sin tarjeta. OpenClaw y Hermes Agent son de código abierto; los ejecutas en tu propia máquina.',
+        answer: `El plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. OpenClaw y Hermes Agent son de código abierto; los ejecutas en tu propia máquina.`,
       },
     ],
     linkWhatsApp: 'Publica desde WhatsApp',
