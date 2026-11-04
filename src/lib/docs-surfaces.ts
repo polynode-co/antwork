@@ -91,6 +91,7 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/cli', key: 'cli', icon: DOCS_ICON.cli },
       { href: '/docs/skills', key: 'skills', icon: DOCS_ICON.skills },
       { href: '/docs/zapier', key: 'zapier', icon: DOCS_ICON.zapier },
+      { href: '/docs/slack', key: 'slack', icon: DOCS_ICON.slack },
     ],
   },
   {

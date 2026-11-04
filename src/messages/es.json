@@ -9199,6 +9199,170 @@
       "automate": "Automatiza con Zapier"
     }
   },
+  "docsSlack": {
+    "meta": {
+      "title": "Slack: borradores, aprobaciones y posts fallidos en un canal | Antwork Docs",
+      "description": "Conecta Antwork a un canal de Slack: borradores que tu IA dejó sin enviar, posts pendientes de aprobación, posts fallidos y cuentas que reconectar, con botones para publicar, programar, aprobar o reintentar desde Slack."
+    },
+    "header": {
+      "title": "Slack",
+      "subtitle": "Antwork publica en un canal de Slack los posts que te necesitan, y con la app de Antwork para Slack actúas sobre ellos desde ahí.",
+      "chips": {
+        "statusLabel": "Estado",
+        "statusValue": "Disponible en todos los planes",
+        "setupLabel": "Configuración",
+        "setupValue": "Añadir a Slack o un webhook"
+      }
+    },
+    "overview": {
+      "title": "Qué llega a Slack",
+      "body": "Cada espacio de Antwork conecta un canal de Slack. En la página de Slack del espacio eliges cuáles de estos recibe:",
+      "headers": {
+        "name": "Evento",
+        "desc": "Cuándo se publica"
+      },
+      "events": {
+        "drafts": {
+          "name": "Borradores sin enviar",
+          "desc": "Un borrador que hizo tu IA o la API y quedó sin enviar {minutes} minutos. Si lo envías desde el chat mientras tanto, nunca llega. Un post con una versión por red es un solo mensaje."
+        },
+        "approvals": {
+          "name": "Posts pendientes de aprobación",
+          "desc": "Un post retenido para aprobación, en espacios que la exigen (Agency)."
+        },
+        "failures": {
+          "name": "Posts fallidos",
+          "desc": "Un post que no se publicó, con el motivo y qué hacer."
+        },
+        "reconnects": {
+          "name": "Cuentas que reconectar",
+          "desc": "Como mucho una vez cada {hours} horas por cuenta, con un enlace para reconectar."
+        },
+        "published": {
+          "name": "Posts publicados",
+          "desc": "Cada post al publicarse, con un enlace. Desactivado por defecto."
+        }
+      },
+      "callout": "Los mensajes se actualizan solos: cuando un post se envía, aprueba o publica en cualquier sitio (Slack, la app, tu IA o la API), su mensaje pierde los botones y dice qué pasó."
+    },
+    "connect": {
+      "title": "Conectar Slack",
+      "appTitle": "Con la app de Antwork para Slack (botones y /antwork)",
+      "step1": "En Antwork, abre tu espacio y ve a **Desarrollador → Slack**.",
+      "step2": "Pulsa **Añadir a Slack** e inicia sesión en el Slack que quieras.",
+      "step3": "Elige el canal en la página de Slack y pulsa **Permitir**.",
+      "step4": "Vuelves a Antwork, que saluda en el canal. **Enviar prueba** publica otro saludo cuando quieras.",
+      "webhookTitle": "Con un incoming webhook (solo enlaces)",
+      "webhookBody": "Sin instalar ninguna app: los mensajes llegan con enlaces a Antwork en lugar de botones.",
+      "webhook1": "En Slack, crea un incoming webhook para el canal (la app **Incoming Webhooks** de Slack).",
+      "webhook2": "Copia su URL (`https://hooks.slack.com/services/…`).",
+      "webhook3": "En Antwork, abre **Desarrollador → Slack**, elige **pegar un incoming webhook** y pégala.",
+      "who": "Conectar, cambiar o quitar Slack lo puede hacer quien pueda cambiar los ajustes del espacio: el propietario y los administradores en Agency, cualquier miembro en los demás planes."
+    },
+    "buttons": {
+      "title": "Botones y /antwork",
+      "body": "Cada botón pasa los mismos controles que en el resto de Antwork, así que un post enviado desde Slack se rechaza por los mismos motivos que en la app (límites del plan, reglas de la red, falta una imagen).",
+      "headers": {
+        "name": "Botón",
+        "desc": "Qué hace"
+      },
+      "rows": {
+        "publish": {
+          "name": "Publicar ahora",
+          "desc": "Publica el borrador ya, en todas las redes del mensaje."
+        },
+        "schedule": {
+          "name": "Programar en el próximo hueco",
+          "desc": "Lo programa en el siguiente hueco libre de la cuenta. Sin huecos configurados, Slack te pide elegir la hora en Antwork."
+        },
+        "discard": {
+          "name": "Descartar",
+          "desc": "Borra el borrador de Antwork, tras confirmarlo."
+        },
+        "approve": {
+          "name": "Aprobar",
+          "desc": "Aprueba un post retenido; sale ahora o a su hora programada."
+        },
+        "changes": {
+          "name": "Pedir cambios",
+          "desc": "Devuelve el post a su autor; añade una nota en Antwork."
+        },
+        "retry": {
+          "name": "Reintentar",
+          "desc": "Vuelve a publicar un post fallido."
+        }
+      },
+      "whoTitle": "Quién puede pulsarlos",
+      "who1": "Un clic solo cuenta desde el Slack que se conectó.",
+      "who2": "Quien pulsa debe ser miembro del espacio de Antwork, identificado por **el email que Slack tiene suyo**: tiene que ser el email con el que entra en Antwork.",
+      "who3": "Actúa con su propio rol en Antwork: enviar requiere permiso para enviar posts; aprobar, ser propietario o administrador en un plan con aprobaciones. Cualquier otra persona recibe una nota privada y no pasa nada.",
+      "commandTitle": "/antwork",
+      "command": "Escribe `/antwork` en cualquier canal para ver, en privado, qué tienes pendiente en el espacio conectado: borradores, posts que aprobar, programados y fallos de esta semana. `/antwork help` lo explica."
+    },
+    "permissions": {
+      "title": "Permisos y datos",
+      "body": "La app de Antwork para Slack pide estos permisos y solo los usa para esto:",
+      "headers": {
+        "name": "Permiso",
+        "desc": "Para qué"
+      },
+      "scopes": {
+        "chat_write": "Publicar los mensajes de Antwork y actualizarlos cuando un post cambia.",
+        "chat_write_public": "Publicar en el canal público que elegiste sin tener que invitar antes a la app.",
+        "commands": "Responder a `/antwork`.",
+        "incoming-webhook": "Que elijas el canal en la propia página de Slack al instalar.",
+        "users_read": "Saber quién pulsó un botón.",
+        "users_read_email": "Relacionar a quien pulsa con un miembro de Antwork por su email."
+      },
+      "dataTitle": "Qué guarda y envía Antwork",
+      "data1": "Guarda: los nombres del Slack y del canal, y el token de la app o la URL de tu webhook, cifrados.",
+      "data2": "Envía a Slack: la red, la cuenta y el texto del post, como texto plano (un borrador no puede hacer @channel ni esconder un enlace), su estado y el consejo si falló.",
+      "data3": "Lee de Slack: solo el email de quien pulsa un botón o usa `/antwork`, para relacionarlo con un miembro de Antwork. Nunca lee los mensajes de tus canales.",
+      "data4": "Quitar Slack borra la conexión y revoca el token de la app."
+    },
+    "manage": {
+      "title": "Cambiarlo o quitarlo",
+      "events": "**Eventos**: activa o desactiva cada evento en la página de Slack del espacio.",
+      "test": "**Enviar prueba** publica un saludo y muestra la respuesta de Slack si falla.",
+      "disconnect": "**Desconectar** borra la conexión y revoca el token; también puedes quitar la app desde los ajustes de Slack.",
+      "off": "Si se quita la app de Slack, se archiva el canal o Slack falla durante un día, Antwork desactiva la conexión y explica el motivo en la página de Slack. Volver a activar un evento la reactiva."
+    },
+    "faq": {
+      "title": "Preguntas",
+      "plans": {
+        "q": "¿Qué planes incluyen Slack?",
+        "a": "Todos. Los botones de aprobación solo aparecen en espacios con aprobaciones, que es una función de Agency."
+      },
+      "publish": {
+        "q": "¿Puede Slack publicar algo que no he aprobado?",
+        "a": "No. No se publica nada sin que una persona pulse un botón (o lo envíe desde otro sitio); Antwork no decide nada en Slack."
+      },
+      "channels": {
+        "q": "¿Puedo conectar más de un canal?",
+        "a": "Un canal por espacio de Antwork. Varios espacios pueden publicar cada uno en su canal, en el mismo Slack o en otros."
+      },
+      "text": {
+        "q": "¿Antwork lee mis mensajes de Slack?",
+        "a": "No. Publica y actualiza sus propios mensajes, y solo lee el email de quien pulsa uno de sus botones o usa /antwork."
+      },
+      "remove": {
+        "q": "¿Cómo lo quito?",
+        "a": "Desconéctalo en la página de Slack del espacio en Antwork, o quita la app de Antwork en Slack. Cualquiera de las dos detiene todos los mensajes."
+      }
+    },
+    "help": {
+      "title": "Ayuda",
+      "privacy": "Política de privacidad",
+      "terms": "Términos del servicio",
+      "webhooks": "Webhooks, para tu propio servidor",
+      "support": "¿Dudas o un problema con Slack? Escribe a"
+    },
+    "crossLinks": {
+      "webhooks": "Webhooks",
+      "zapier": "Zapier",
+      "integrations": "Todas las integraciones"
+    }
+  },
   "docsIndex": {
     "meta": {
       "title": "Documentación de Antwork",
@@ -9262,6 +9426,11 @@
         "name": "Zapier",
         "lede": "Crea borradores desde cualquier disparador de Zapier, prográmalos o publícalos, busca un post o lanza un Zap cuando uno se publica.",
         "meta": "Beta · clave de API"
+      },
+      "slack": {
+        "name": "Slack",
+        "lede": "Borradores que tu IA dejó sin enviar, aprobaciones y posts fallidos en un canal de Slack, con botones para actuar.",
+        "meta": "Todos los planes · Añadir a Slack"
       },
       "api": {
         "name": "Introducción",
