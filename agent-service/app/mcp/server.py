@@ -510,8 +510,14 @@ async def _with_first_draft_hint(
 
 
 def _norm_platform(platform: str | None) -> str | None:
-    """Platform keys are lowercase; agents sometimes send the display name ("TikTok")."""
-    return platform.strip().lower() if isinstance(platform, str) else platform
+    """Platform keys are lowercase; agents sometimes send the display name ("TikTok").
+
+    "twitter" is X's old name, which agents still send (prd, 2026-11-04).
+    """
+    if not isinstance(platform, str):
+        return platform
+    key = platform.strip().lower()
+    return "x" if key == "twitter" else key
 
 
 def _validate_platforms(platforms: list[str] | None) -> str | None:

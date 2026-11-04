@@ -27,6 +27,7 @@ export const ENGINE_TO_PUBLIC = {
   media_too_large: 'media_too_large',
   image_aspect_ratio: 'image_aspect_ratio',
   too_many_mentions: 'too_many_mentions',
+  too_many_cashtags: 'too_many_cashtags',
   tiktok_privacy_required: 'tiktok_privacy_required',
   // A TikTok post sent without the user's choices for it (or with ones TikTok
   // does not offer), and TikTok saying the creator cannot post right now.

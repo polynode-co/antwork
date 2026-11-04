@@ -3719,6 +3719,7 @@
       "mediaTooLarge": "{platform} acepta archivos de hasta {max}, y uno de estos ocupa {size}. Usa un archivo más pequeño o más corto.",
       "instagramAspectRatio": "Esta imagen mide {width} x {height} píxeles. Las publicaciones del feed de Instagram aceptan de 4:5 a 1,91:1: recórtala (por ejemplo a 1080 x 1350) o publícala como historia.",
       "tooManyMentions": "Instagram permite {limit} @menciones por texto y este tiene {count}. Quita {overBy}.",
+      "tooManyCashtags": "X permite un cashtag ($SÍMBOLO) por publicación y esta tiene {count}. Quita {overBy}.",
       "mentionsOverLimit": "{platform} no puede publicar tantas @menciones. Quita algunas.",
       "dailyCapLow": "Quedan {left} de {limit} publicaciones en esta cuenta en las próximas 24 horas, contando las ya programadas.",
       "dailyCapFull": "No quedan publicaciones en esta cuenta en las próximas 24 horas: las publicadas y las programadas llenan su máximo diario de {limit}. Una publicación enviada en ese periodo puede rechazarse; el borrador se guarda y el rechazo indica la primera hora en la que cabe."
@@ -10050,6 +10051,7 @@
         "text_empty": "No hay texto para esta cuenta y la plataforma lo necesita.",
         "text_too_long": "El texto supera el límite de caracteres de la plataforma.",
         "too_many_mentions": "Más @menciones de las que admite la plataforma (Instagram: 20 por texto).",
+        "too_many_cashtags": "Más cashtags ($SÍMBOLO) de los que admite la plataforma (X: uno por publicación).",
         "media_required": "La plataforma necesita una imagen o un vídeo y no se adjuntó ninguno.",
         "unsupported_media": "La plataforma no acepta uno de los tipos de archivo adjuntos, o esta combinación de ellos (Facebook lleva fotos o un vídeo, no ambos).",
         "video_too_long": "El vídeo es más largo de lo que permite la plataforma.",

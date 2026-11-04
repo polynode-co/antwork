@@ -3703,6 +3703,7 @@
       "mediaTooLarge": "{platform} takes files up to {max}, and one here is {size}. Use a smaller or shorter file.",
       "instagramAspectRatio": "This image is {width} x {height} pixels. Instagram feed posts take 4:5 to 1.91:1: crop it (for example to 1080 x 1350) or post it as a story.",
       "tooManyMentions": "Instagram allows {limit} @mentions per caption and this one has {count}. Remove {overBy}.",
+      "tooManyCashtags": "X allows one cashtag ($SYMBOL) per post and this one has {count}. Remove {overBy}.",
       "mentionsOverLimit": "{platform} cannot publish this many @mentions. Remove some.",
       "dailyCapLow": "{left} of {limit} posts left on this account in the next 24 hours, counting the ones already scheduled.",
       "dailyCapFull": "No posts left on this account in the next 24 hours: published and scheduled posts fill its daily maximum of {limit}. A post sent in that window may be refused; the draft is kept and the refusal names the earliest time it fits."
@@ -10050,6 +10051,7 @@
         "text_empty": "No text for this account, and the platform needs some.",
         "text_too_long": "The text is over this platform's character limit.",
         "too_many_mentions": "More @mentions than the platform allows (Instagram: 20 per caption).",
+        "too_many_cashtags": "More cashtags ($SYMBOL) than the platform allows (X: one per post).",
         "media_required": "The platform needs an image or video and none was attached.",
         "unsupported_media": "The platform does not accept one of the attached file types, or this mix of them (Facebook takes photos or one video, not both).",
         "video_too_long": "The video is longer than the platform allows.",

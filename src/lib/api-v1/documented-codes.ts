@@ -104,6 +104,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'text_empty',
   'text_too_long',
   'too_many_mentions',
+  'too_many_cashtags',
   'media_required',
   'unsupported_media',
   'video_too_long',

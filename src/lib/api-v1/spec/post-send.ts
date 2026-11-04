@@ -18,6 +18,7 @@ const SEND_CODES = [
   'media_too_large',
   'image_aspect_ratio',
   'too_many_mentions',
+  'too_many_cashtags',
   'invalid_option',
   'tiktok_choices_needed',
   'tiktok_creator_unavailable',

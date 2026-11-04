@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { formatFileSize } from '@/lib/platforms/common/media-specs'
 import { mentionLimitProblem } from '@/lib/platforms/common/mention-rules'
+import { cashtagLimitProblem } from '@/lib/platforms/common/cashtag-rules'
 import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -322,6 +323,16 @@ export function ValidationBar({
               overBy: mentionProblem.count - mentionProblem.limit,
             })
           : t('mentionsOverLimit', { platform: displayName })
+      }
+
+      // X refuses a post with more than one $SYMBOL (a 403 at publish).
+      const cashtagProblem = textValidation.valid ? cashtagLimitProblem(platformName, platformText) : null
+      if (cashtagProblem) {
+        textValidation.valid = false
+        textValidation.error = t('tooManyCashtags', {
+          count: cashtagProblem.count,
+          overBy: cashtagProblem.count - cashtagProblem.limit,
+        })
       }
 
       // Validate media
