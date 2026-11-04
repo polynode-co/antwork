@@ -20,8 +20,8 @@ export const LANDING_V5 = {
   // The words in the H1 that carry the highlighter stroke; must appear in h1 verbatim.
   h1Accent: { en: 'social media', es: 'redes sociales' },
   lede: {
-    en: '**Your AI writes the posts.** You approve them. Antwork publishes them everywhere.',
-    es: '**Tu IA escribe los posts.** Tú los apruebas. Antwork los publica en todas partes.',
+    en: '**Your AI writes the posts.** You approve them. Antwork publishes them to all your accounts.',
+    es: '**Tu IA escribe los posts.** Tú los apruebas. Antwork los publica en todas tus cuentas.',
   },
   promptPlaceholder: { en: 'Click to write your own', es: 'Haz clic para escribir el tuyo' },
   start: { en: 'Start for free', es: 'Empieza gratis' },
