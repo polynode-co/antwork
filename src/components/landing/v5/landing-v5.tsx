@@ -16,6 +16,7 @@ import { faqStructuredData } from '@/lib/seo'
 import { StructuredData } from '@/components/seo/structured-data'
 import { LANDING_V5 } from './landing-v5-content'
 import { PromptHero } from './prompt-hero'
+import { AgentTicker } from './agent-ticker'
 import { WhereYouWork } from './where-you-work'
 import { CopyMcpUrl } from './copy-mcp-url'
 import { FOOTER_CELL_CONTENT } from '@/components/landing/ai-native/footer-cell'
@@ -222,7 +223,7 @@ export function LandingV5({ locale }: { locale: string }) {
   return (
     <>
 
-      <div className="relative bg-[#FFFEF9] pb-24 md:pb-[120px]">
+      <div className="relative overflow-x-clip bg-[#FFFEF9] pb-24 md:pb-[120px]">
         <HeroGrid />
         <PageGrid />
 
@@ -255,6 +256,20 @@ export function LandingV5({ locale }: { locale: string }) {
               <Link href={'/docs/mcp' as never} className="font-mono text-[13px] text-ink-soft hover:text-flame">
                 {t(C.anyClient)}
               </Link>
+            </div>
+
+            {/* Who is posting through Antwork right now, anonymously (agent-ticker.tsx). */}
+            <div className="mt-10 w-full">
+              <AgentTicker
+                labels={{
+                  agents: t(C.ticker.agents),
+                  live: t(C.ticker.live),
+                  posts: t(C.ticker.posts),
+                  actions: { drafted: t(C.ticker.drafted), scheduled: t(C.ticker.scheduled), published: t(C.ticker.published) },
+                  now: t(C.ticker.now),
+                  sample: t(C.ticker.sample),
+                }}
+              />
             </div>
 
             {/* The product: one session, from the request to a scheduled week. */}

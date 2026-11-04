@@ -29,6 +29,18 @@ export const LANDING_V5 = {
   worksWith: { en: 'Works with', es: 'Funciona con' },
   anyClient: { en: '+ Any AI agent', es: '+ Cualquier agente de IA' },
 
+  /** The Agent Ticker under the hero (agent-ticker.tsx). */
+  ticker: {
+    agents: { en: 'AI agents · 24h', es: 'Agentes IA · 24 h' },
+    live: { en: 'Live', es: 'En directo' },
+    posts: { en: 'posts', es: 'posts' },
+    drafted: { en: 'drafted', es: 'borrador' },
+    scheduled: { en: 'scheduled', es: 'programado' },
+    published: { en: 'published', es: 'publicado' },
+    now: { en: 'now', es: 'ahora' },
+    sample: { en: 'Sample data: set POSTHOG_QUERY_API_KEY for live figures', es: 'Datos de ejemplo: configura POSTHOG_QUERY_API_KEY para cifras reales' },
+  },
+
   /** The hero's prompt chips, each with the prompt it types out. */
   prompts: [
     {
