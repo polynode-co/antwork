@@ -6,6 +6,7 @@ import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Plug, Plus, Settings, TriangleAlert, Webhook } from 'lucide-react'
+import { SlackMark } from '@/components/slack/slack-mark'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -54,7 +55,7 @@ type NavItem = {
   labelKey: string
   href: string
   match: string
-  icon: LucideIcon
+  icon: LucideIcon | typeof SlackMark
 }
 
 function NavLink({
@@ -426,11 +427,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   ]
 
   // Developer pages, in their own group under the daily pages: the REST API's
-  // keys (account-wide) and this workspace's webhooks. Setup someone does once,
+  // keys (account-wide), this workspace's webhooks and its Slack. Setup someone does once,
   // so they sit below everything a person posting uses every day.
   const developerItems: NavItem[] = [
     { key: "apiKeys", labelKey: "apiKeys", href: `/workspace/${wsId}/api-keys`, match: "/api-keys", icon: KeyRound },
     { key: "webhooks", labelKey: "webhooks", href: `/workspace/${wsId}/webhooks`, match: "/webhooks", icon: Webhook },
+    { key: "slack", labelKey: "slack", href: `/workspace/${wsId}/slack`, match: "/slack", icon: SlackMark },
   ]
 
   // Counts come from context the sidebar already has — no request is added for

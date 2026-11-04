@@ -744,6 +744,32 @@ export const CAPABILITIES: readonly Capability[] = [
     api: ok('GET /api/v1/webhooks/[webhookId]/deliveries'),
   },
 
+  // Slack (src/lib/slack/): drafts, approvals, failures and reconnects posted
+  // to a channel, acted on with buttons through the same engine as every
+  // surface. Connecting is an OAuth install in a browser.
+  {
+    id: 'manage_slack',
+    group: 'workspaces',
+    label: "Connect, configure, test and remove the workspace's Slack",
+    web: ok(
+      'GET /api/workspace/[workspaceId]/slack',
+      'PUT /api/workspace/[workspaceId]/slack',
+      'PATCH /api/workspace/[workspaceId]/slack',
+      'DELETE /api/workspace/[workspaceId]/slack',
+      'POST /api/workspace/[workspaceId]/slack/install',
+      'POST /api/workspace/[workspaceId]/slack/test',
+      'src/components/slack/slack-page.tsx',
+    ),
+    mcp: absent(
+      "Connecting Slack is an OAuth install in the user's browser, done once; every MCP tool description loads into every session.",
+      'Slack plan, 2026-11-04: web app only',
+    ),
+    api: absent(
+      'An integration that wants events already has webhooks (/api/v1/webhooks); Slack is a person-facing channel connected once in the app.',
+      'Slack plan, 2026-11-04: web app only',
+    ),
+  },
+
   // ── Per-platform ────────────────────────────────────────────────────────
   {
     id: 'publish_linkedin',

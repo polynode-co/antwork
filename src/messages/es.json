@@ -150,7 +150,8 @@
     "switchOrSettings": "Cambia de espacio o abre sus ajustes",
     "sharedWorkspace": "Compartido",
     "allClients": "Todos los clientes",
-    "webhooks": "Webhooks"
+    "webhooks": "Webhooks",
+    "slack": "Slack"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -11539,5 +11540,75 @@
     },
     "limited": "Se muestran las primeras {count}. Filtra por cliente para ver el resto.",
     "footnote": "Aprobar aquí cuenta como tu propia aprobación. Los clientes aprueban desde su enlace; Antwork nunca publica una publicación pendiente."
+  },
+  "slack": {
+    "eyebrow": "Integraciones",
+    "title": "Slack",
+    "subtitle": "Recibe en un canal de Slack los posts que te necesitan y actúa sobre ellos desde ahí.",
+    "refusedTitle": "No puedes cambiar Slack aquí",
+    "actionFailed": "Algo ha fallado. Inténtalo de nuevo.",
+    "cancel": "Cancelar",
+    "toast": {
+      "connected": "Slack está conectado. Antwork ha saludado en el canal.",
+      "cancelled": "Slack no se ha conectado.",
+      "webhookConnected": "Conectado. Antwork ha enviado un saludo al canal.",
+      "testSent": "Prueba enviada a Slack.",
+      "disconnected": "Slack está desconectado."
+    },
+    "connect": {
+      "title": "Conectar Slack",
+      "body": "Elige un canal y Antwork publicará ahí cuando algo te necesite:",
+      "points": {
+        "drafts": "Borradores que escribió tu IA y quedaron sin enviar, con Publicar ahora, Programar y Descartar.",
+        "approvals": "Posts pendientes de aprobación, con Aprobar y Pedir cambios.",
+        "failures": "Posts que no se publicaron, con Reintentar, y cuentas que hay que reconectar.",
+        "command": "/antwork en cualquier canal muestra lo pendiente."
+      },
+      "add": "Añadir a Slack",
+      "orWebhook": "O pega un incoming webhook (solo enlaces, sin botones)",
+      "webhookLabel": "URL del incoming webhook",
+      "webhookHelp": "En Slack, crea un incoming webhook para el canal y pega su URL. Los mensajes enlazan a Antwork; los botones necesitan la app de Antwork para Slack.",
+      "webhookSave": "Conectar"
+    },
+    "connected": {
+      "title": "Conectado",
+      "app": "Publicando en #{channel} de {team}.",
+      "webhook": "Publicando con un incoming webhook.",
+      "webhookNote": "Los mensajes enlazan a Antwork. Añade la app de Antwork para Slack para tener botones y /antwork.",
+      "lastPosted": "Último mensaje {date}",
+      "nothingYet": "Todavía no se ha publicado nada.",
+      "test": "Enviar prueba",
+      "upgrade": "Añadir la app de Slack",
+      "remove": "Desconectar",
+      "removeConfirm": "¿Desconectar Slack?"
+    },
+    "events": {
+      "title": "Qué llega a Slack",
+      "drafts": {
+        "label": "Borradores sin enviar",
+        "app": "Un borrador que hizo tu IA o la API y quedó sin enviar 5 minutos. Publícalo, prográmalo o descártalo desde Slack.",
+        "webhook": "Un borrador que hizo tu IA o la API y quedó sin enviar 5 minutos, con un enlace."
+      },
+      "approvals": {
+        "label": "Posts pendientes de aprobación",
+        "app": "Aprueba o pide cambios desde Slack (espacios Agency con aprobaciones activadas).",
+        "webhook": "Con un enlace para aprobarlo en Antwork (espacios Agency con aprobaciones activadas)."
+      },
+      "failures": {
+        "label": "Posts fallidos",
+        "app": "Un post que no se publicó, el motivo y un botón Reintentar.",
+        "webhook": "Un post que no se publicó, el motivo y un enlace."
+      },
+      "reconnects": {
+        "label": "Cuentas que hay que reconectar",
+        "app": "Como mucho una vez al día por cuenta, con un enlace para reconectar.",
+        "webhook": "Como mucho una vez al día por cuenta, con un enlace para reconectar."
+      },
+      "published": {
+        "label": "Posts publicados",
+        "app": "Cada post al publicarse, con un enlace.",
+        "webhook": "Cada post al publicarse, con un enlace."
+      }
+    }
   }
 }

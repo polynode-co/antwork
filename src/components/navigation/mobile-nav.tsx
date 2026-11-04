@@ -17,6 +17,7 @@ import {
   Webhook,
   type LucideIcon,
 } from 'lucide-react'
+import { SlackMark } from '@/components/slack/slack-mark'
 import { Link } from '@/i18n/routing'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { useSidebar } from '@/components/ui/sidebar'
@@ -35,7 +36,7 @@ import { cn } from '@/lib/utils'
  * settings, so that logic is not duplicated.
  */
 
-type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'support' | 'api-keys' | 'webhooks'
+type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'support' | 'api-keys' | 'webhooks' | 'slack'
 
 const TITLE_KEYS: Record<Section, string> = {
   home: 'home',
@@ -48,6 +49,7 @@ const TITLE_KEYS: Record<Section, string> = {
   support: 'support',
   'api-keys': 'apiKeys',
   webhooks: 'webhooks',
+  slack: 'slack',
 }
 
 function sectionOf(pathname: string | null): Section | null {
@@ -65,7 +67,7 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
   // Compose brings its own bottom bar (Schedule / Post), so the tabs step aside.
   if (section === 'compose') return null
 
-  const moreSections: Section[] = ['analytics', 'connections', 'media', 'support', 'api-keys', 'webhooks']
+  const moreSections: Section[] = ['analytics', 'connections', 'media', 'support', 'api-keys', 'webhooks', 'slack']
   const moreActive = section !== null && moreSections.includes(section)
 
   return (
@@ -124,13 +126,14 @@ function MoreSheet({
 }) {
   const t = useTranslations('navigation')
   const { setOpenMobile } = useSidebar()
-  const items: Array<{ key: Section; icon: LucideIcon }> = [
+  const items: Array<{ key: Section; icon: LucideIcon | typeof SlackMark }> = [
     { key: 'analytics', icon: ChartColumn },
     { key: 'connections', icon: Share2 },
     { key: 'media', icon: ImageIcon },
     { key: 'support', icon: LifeBuoy },
     { key: 'api-keys', icon: KeyRound },
     { key: 'webhooks', icon: Webhook },
+    { key: 'slack', icon: SlackMark },
   ]
 
   return (

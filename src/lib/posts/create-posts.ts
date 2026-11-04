@@ -30,6 +30,8 @@ import { EVENTS } from '@/lib/events';
 import type { QuotaSurface } from '@/lib/quota-helpers';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 import { emitPostEvent } from '@/lib/webhooks/emit';
+import { queueSlack } from '@/lib/slack/deliver';
+import { DRAFT_DELAY_SECONDS } from '@/lib/slack/types';
 
 const adminDb = getAdminDb();
 
@@ -762,6 +764,8 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     : (viable.length > 1 ? randomUUID() : undefined);
 
   const results = new Map<number, TargetResult>(rejections);
+  /** Drafts this call created for an AI client or the API: `queueSlack` below. */
+  const aiDraftIds: string[] = [];
   const resultFor = (target: Target, rest: Omit<TargetResult, 'ref' | 'accountId' | 'platform'>) =>
     results.set(target.index, { ref: target.ref, accountId: target.accountId, platform: target.platform, ...rest });
 
@@ -853,6 +857,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         postId = (await adminDb.collection('posts').add(postData)).id;
       }
       resultFor(target, { postId, status: 'queued', ...(created ? {} : { existing: true as const }) });
+      if (created && createdVia !== 'web') aiDraftIds.push(postId);
       if (created && createdVia === 'mcp') {
         await capturePostCreated(ownerId, workspaceId, postId, postData, targetText, !!input.hasProposedTime);
       }
@@ -1022,6 +1027,12 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
   // Caller order, so the client can line results up against the accounts it
   // sent without matching on IDs.
   const posts = entries.map((_, index) => results.get(index)).filter((r): r is TargetResult => !!r);
+
+  // An AI's or an integration's drafts go to the workspace's Slack once they
+  // have waited a few minutes unsent (`slack/deliver.ts` re-reads them, so one
+  // the user published from the chat meanwhile is never posted). The composer's
+  // own drafts are the person at the keyboard: nothing to tell them.
+  if (aiDraftIds.length) await queueSlack('drafts', workspaceId, { postIds: aiDraftIds }, DRAFT_DELAY_SECONDS);
 
   if (input.checkSimilar) {
     await Promise.all(

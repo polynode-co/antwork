@@ -175,6 +175,41 @@ export class CloudTasksService {
   }
 
   /**
+   * One Slack message (`src/lib/slack/deliver.ts`), on the webhooks queue: the
+   * same kind of work (one outbound POST to someone else's server, retried on
+   * its own backoff, never in the way of a publish). `delaySeconds` holds an
+   * AI's draft back, so one the user sends from the chat at once never posts.
+   */
+  static async enqueueSlackDelivery(task: { workspaceId: string; kind: string }, delaySeconds = 0): Promise<string> {
+    if (!this.projectId) throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
+    if (!this.location) throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
+    const queue = process.env.CLOUD_TASKS_WEBHOOKS_QUEUE;
+    if (!queue) throw new Error('CLOUD_TASKS_WEBHOOKS_QUEUE environment variable is required');
+
+    const parent = client.queuePath(this.projectId, this.location, queue);
+    const url = `${this.getServiceUrl()}/api/internal/slack/deliver`;
+    const [response] = await client.createTask({
+      parent,
+      task: {
+        httpRequest: {
+          httpMethod: 'POST' as const,
+          url,
+          headers: { 'Content-Type': 'application/json' },
+          body: Buffer.from(JSON.stringify(task)).toString('base64'),
+          oidcToken: {
+            serviceAccountEmail: this.getServiceAccountEmail(),
+            audience: this.getTokenAudience(url),
+          },
+        },
+        ...(delaySeconds > 0 ? { scheduleTime: { seconds: Math.floor(Date.now() / 1000) + delaySeconds } } : {}),
+        // Firestore reads, one or two Slack calls with a 10s timeout each.
+        dispatchDeadline: { seconds: 60 },
+      },
+    });
+    return response.name!;
+  }
+
+  /**
    * Cancel a scheduled task. Returns true if cancelled, false if already
    * executed / never existed.
    */
