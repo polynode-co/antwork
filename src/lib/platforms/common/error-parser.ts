@@ -301,6 +301,14 @@ export function parsePlatformError(
   else if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {
     actionableAdvice = 'TikTok has a limit on how many posts can be published through their API within 24 hours. Please wait and try again later, or post directly on TikTok.';
   }
+  // TikTok's publish status answered FAILED with `fail_reason: internal`: an
+  // error on TikTok's side while processing the video. The message carries no
+  // status code, so without this branch it was filed as
+  // `publish:tiktok:unclassified` (2026-11-03), though nothing in our code can
+  // change it and publishing again worked 13 seconds later.
+  else if (platform === 'tiktok' && /tiktok upload failed: internal\b/.test(lowerError)) {
+    actionableAdvice = 'TikTok had an internal error while processing this video. This is on TikTok\'s side and usually clears quickly: publish it again in a minute.';
+  }
   // Before the 401 auth branch: the token is valid, but the Google identity it
   // belongs to has no YouTube channel (2026-10-18). "Reconnect" alone sends the
   // user back to the same account chooser to pick the same identity.
