@@ -208,10 +208,11 @@
         "socialMediaInfo": {
           "title": "2.2 Social Media Account Information",
           "items": [
-            "Social media account credentials for LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, and Telegram (for Bluesky, only the session tokens Bluesky issues; your app password is never stored)",
+            "Social media account credentials for LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Threads, TikTok, Bluesky, Telegram and Slack (for Bluesky, only the session tokens Bluesky issues; your app password is never stored)",
             "Access tokens for social media platforms (encrypted and securely stored)",
             "Social media profile information (name, handle, profile images)",
             "For Bluesky: your handle, your DID (the account's permanent decentralized identifier) and your profile (display name and avatar)",
+            "For Slack: the user token Slack issues when you allow Antwork to post as you, your Slack user id, the Slack workspace's id, name and address, and the id and name of the channels your posts go to. Antwork sends Slack the posts you publish there, and reads only your list of channels (to offer them on a post) and the files Antwork uploaded (to link to the message). It does not read your Slack messages.",
             "Content you create, schedule, or publish through our platform"
           ]
         },
@@ -477,6 +478,14 @@
           {
             "name": "Bluesky:",
             "link": "Bluesky Privacy Policy"
+          },
+          {
+            "name": "Telegram:",
+            "link": "Telegram Privacy Policy"
+          },
+          {
+            "name": "Slack:",
+            "link": "Slack Privacy Policy"
           },
           {
             "name": "Google Cloud (hosting, authentication and database):",
@@ -820,7 +829,7 @@
       "whatYouCanDoTitle": "What you can do once connected",
       "capabilities": [
         "Draft posts on-brand using the voice matched from each account's own history.",
-        "Schedule or publish to LinkedIn, X, Instagram, Threads, Facebook, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram and Google Business Profile.",
+        "Schedule or publish to LinkedIn, X, Instagram, Threads, Facebook, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile and Slack.",
         "Read lifetime metrics for any published post, and its day-by-day engagement history.",
         "Read the comments on a published post and reply to them on X, Mastodon, Bluesky and LinkedIn company pages, and read them on YouTube (paid plans).",
         "Manage drafts, scheduled posts, and the media library.",
@@ -5318,7 +5327,7 @@
       },
       "cta": {
         "title": "The tools tell you when. Antwork does it.",
-        "description": "Draft, schedule and publish to all thirteen platforms from inside the AI assistant you already work in. Free for {free} accounts, no card.",
+        "description": "Draft, schedule and publish to all fourteen platforms from inside the AI assistant you already work in. Free for {free} accounts, no card.",
         "ctaText": "Start free"
       },
       "moreFreeTools": {
@@ -5665,7 +5674,7 @@
       "cta": {
         "bottom": {
           "title": "Write it once. Let your AI fit it everywhere.",
-          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all thirteen networks, from the assistant you already work in. Free for {free} accounts, no card.",
+          "description": "Antwork knows every platform’s limit and adapts as it publishes, on all fourteen networks, from the assistant you already work in. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -5757,7 +5766,7 @@
       "cta": {
         "bottom": {
           "title": "A styled bio is one line. The posting is the work.",
-          "description": "Antwork drafts in your own voice and publishes to all thirteen networks from inside the AI assistant you already use. Free for {free} accounts, no card.",
+          "description": "Antwork drafts in your own voice and publishes to all fourteen networks from inside the AI assistant you already use. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -5896,7 +5905,7 @@
       "cta": {
         "bottom": {
           "title": "Right size, right platform, without the checklist.",
-          "description": "Antwork publishes to all thirteen networks from inside your AI assistant, so the sizing is one less thing to remember. Free for {free} accounts, no card.",
+          "description": "Antwork publishes to all fourteen networks from inside your AI assistant, so the sizing is one less thing to remember. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -6549,7 +6558,8 @@
           "discord": "Discord",
           "mastodon": "Mastodon",
           "telegram": "Telegram",
-          "google_business": "Google Business Profile"
+          "google_business": "Google Business Profile",
+          "slack": "Slack"
         }
       },
       "hub": {
@@ -7804,7 +7814,7 @@
       "cta": {
         "bottom": {
           "title": "Hashtags are the easy part. Let your AI write the post.",
-          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all thirteen networks. Free for {free} accounts, no card.",
+          "description": "Connect Antwork to ChatGPT, Claude or any MCP client and it drafts the caption and hashtags in your voice from your own recent posts, then schedules them on all fourteen networks. Free for {free} accounts, no card.",
           "ctaText": "Start free"
         }
       },
@@ -8252,7 +8262,7 @@
       "worksWithNote": "Any MCP-compatible client. {platforms} platforms.",
       "builtBy": "Built by Iker",
       "signIn": "Sign in",
-      "description": "Antwork is the AI social media manager that works inside Claude, Claude Code and ChatGPT. Your AI drafts with you, schedules and publishes to thirteen networks, and you approve every post.",
+      "description": "Antwork is the AI social media manager that works inside Claude, Claude Code and ChatGPT. Your AI drafts with you, schedules and publishes to fourteen networks, and you approve every post.",
       "watermark": "You've finally made it down here.",
       "worksWithAi": "Works with your AI",
       "postsTo": "Posts to",
@@ -9019,7 +9029,7 @@
         "sourceValue": "Derived"
       },
       "tocHelp": {
-        "title": "One page, thirteen platforms",
+        "title": "One page, fourteen platforms",
         "body": "Every number here is read at build time from the rules the publisher enforces, so this page cannot disagree with what a post is actually checked against."
       }
     },
@@ -9055,7 +9065,8 @@
         "discord": "Posts into one channel through its webhook: up to 2,000 characters and ten images or videos, each up to 10 MB. Posts never ping @everyone, @here or roles.",
         "mastodon": "Holds a post to 500 characters, Mastodon's default, where every link counts as 23, and takes up to four images or one video, never both. Antwork publishes to your own server.",
         "telegram": "Posts to a channel through Antwork's bot: 4,096 characters for text, 1,024 for a caption, and up to ten photos and videos as one album.",
-        "google_business": "Publishes standard updates to the business locations you pick, one account per location: 1,500 characters and at most one photo, with no video, events or offers yet."
+        "google_business": "Publishes standard updates to the business locations you pick, one account per location: 1,500 characters and at most one photo, with no video, events or offers yet.",
+        "slack": "Posts as you to the channel you pick on each post, public or private: up to 4,000 characters and up to ten images or videos as one message, each up to 1 GB."
       }
     },
     "table": {
@@ -9279,7 +9290,7 @@
     "connect": {
       "title": "Connect Slack",
       "appTitle": "With the Antwork Slack app (buttons and /antwork)",
-      "step1": "In Antwork, open your workspace and go to **Developer → Slack**.",
+      "step1": "In Antwork, open your workspace's **Connections** page and click **Slack notifications** at the top.",
       "step2": "Click **Add to Slack** and sign in to the Slack workspace you want.",
       "step3": "Pick the channel on Slack's page and click **Allow**.",
       "step4": "You are back in Antwork; it posts a hello in the channel. **Send test** posts another any time.",
@@ -9287,7 +9298,7 @@
       "webhookBody": "No app install needed: messages arrive with links to Antwork instead of buttons.",
       "webhook1": "In Slack, create an incoming webhook for the channel (Slack's **Incoming Webhooks** app).",
       "webhook2": "Copy its URL (`https://hooks.slack.com/services/…`).",
-      "webhook3": "In Antwork, open **Developer → Slack**, choose **paste an incoming webhook** and paste it.",
+      "webhook3": "In Antwork, open **Connections → Slack notifications**, choose **paste an incoming webhook** and paste it.",
       "who": "Connecting, changing or removing Slack is for whoever can change the workspace's settings: the owner and admins on Agency, every member otherwise."
     },
     "buttons": {
@@ -9358,6 +9369,27 @@
       "disconnect": "**Disconnect** removes the connection and revokes the token; you can also remove the app from Slack's own settings.",
       "off": "If the app is removed from Slack, the channel is archived or Slack keeps failing for a day, Antwork switches the connection off and says why on the Slack page. Switching an event back on turns it on again."
     },
+    "publishing": {
+      "title": "Publishing your posts to Slack",
+      "body": "Separate from the notifications above, Slack is also one of the networks Antwork publishes to: your posts go to a Slack channel as messages, posted as you.",
+      "step1": "In Antwork, open **Connections**, add a network and pick **Slack**.",
+      "step2": "Sign in on Slack's own screen, choose the Slack workspace, and click **Allow**. One Slack workspace is one account.",
+      "step3": "On each Slack post, pick the channel in the composer's options, or name it to your AI. A post without a channel goes to the last one you used.",
+      "fact1": "Messages appear under your own name, not the Antwork app's, in public or private channels you are a member of.",
+      "fact2": "Text up to {chars} characters and up to {files} images or videos of up to {size} each arrive as one message.",
+      "fact3": "Deleting a post in Antwork deletes the message and the files it uploaded, if your workspace lets you delete your own messages.",
+      "fact4": "Antwork reads your list of channels and the files it uploaded, and nothing else: no messages, reactions or replies, so there are no metrics for Slack posts.",
+      "scopesTitle": "What publishing asks for",
+      "scopesBody": "Connecting Slack as a network asks for these permissions on your own behalf, not the app's:",
+      "scopes": {
+        "chat_write": "Post your messages as you, and delete them.",
+        "files_write": "Upload the images and videos of a post, and delete them with it.",
+        "files_read": "Read back a file Antwork uploaded, to find the message it became and link to it.",
+        "channels_read": "List the public channels you are a member of.",
+        "groups_read": "List the private channels you are a member of."
+      },
+      "more": "Slack as a network: what you can post"
+    },
     "faq": {
       "title": "Questions",
       "plans": {
@@ -9418,7 +9450,7 @@
       "platforms": {
         "name": "Platforms",
         "lede": "What each platform accepts: character limits, media formats, file sizes and duration ceilings. Read from the rules the publisher enforces.",
-        "meta": "Thirteen platforms · derived, never typed"
+        "meta": "Fourteen platforms · derived, never typed"
       },
       "limits": {
         "name": "Limits",
@@ -9847,11 +9879,11 @@
   "docsApi": {
     "meta": {
       "title": "REST API",
-      "description": "Post to your accounts on all thirteen networks Antwork supports from your own server with an API key: create, edit, publish and schedule posts and campaigns, upload media, manage workspaces, and read accounts and analytics."
+      "description": "Post to your accounts on all fourteen networks Antwork supports from your own server with an API key: create, edit, publish and schedule posts and campaigns, upload media, manage workspaces, and read accounts and analytics."
     },
     "hero": {
       "title": "REST API",
-      "subtitle": "Create, edit, send and track posts on your connected accounts, on all thirteen networks Antwork supports, from a server, with an API key. The same engine as the Antwork MCP tools: posts and campaigns, media, workspaces, accounts and analytics.",
+      "subtitle": "Create, edit, send and track posts on your connected accounts, on all fourteen networks Antwork supports, from a server, with an API key. The same engine as the Antwork MCP tools: posts and campaigns, media, workspaces, accounts and analytics.",
       "docsCrumb": "Docs",
       "copy": "Copy",
       "copied": "Copied"
@@ -10024,7 +10056,7 @@
         "post_not_editable": "`409` — only a draft, scheduled, failed or `pending_approval` post can be edited.",
         "not_published": "`409` — the post is not published yet, so it has no comments to read or answer.",
         "comments_requires_upgrade": "`402` — reading and replying to comments is part of every paid plan, and the workspace owner is on Free.",
-        "comments_unsupported": "`409` — this network, or this kind of account, does not share comments with apps (TikTok, Pinterest, Discord, Telegram, Google Business Profile, LinkedIn personal profiles), or its comments are not in Antwork yet (Instagram, Facebook, Threads; YouTube replies).",
+        "comments_unsupported": "`409` — this network, or this kind of account, does not share comments with apps (TikTok, Pinterest, Discord, Telegram, Google Business Profile, Slack, LinkedIn personal profiles), or its comments are not in Antwork yet (Instagram, Facebook, Threads; YouTube replies).",
         "reconnect_for_comments": "`409` — the network refused the account's permission to read or reply to comments. Reconnect the account in Antwork.",
         "campaign_not_found": "`404` — no such campaign on your account.",
         "too_many_posts": "`400` — the campaign has more posts than one call sends; send them one by one.",
@@ -10302,7 +10334,7 @@
       },
       "connectUrls": {
         "subtitle": "A link per platform that connects, or reconnects, an account to this workspace.",
-        "description": "GET /api/v1/workspaces/{id}/connect-urls: links that connect LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram and Google Business Profile accounts to an Antwork workspace.",
+        "description": "GET /api/v1/workspaces/{id}/connect-urls: links that connect LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile and Slack accounts to an Antwork workspace.",
         "body": "Open a link in the browser of the person who owns the social account: they sign in to the platform there, and the account appears in `GET /api/v1/accounts`. The same link reconnects an account whose `tokenHealth` says it needs it. Needs the `read` scope.",
         "expiryBody": "Links work until `expiresAt`, 15 minutes after the call. Ask for them when someone is about to click, rather than storing them. `requirements` says what an account must be for its connect to work, such as an Instagram Professional account.",
         "disconnectBody": "Disconnecting an account is not on the API: it can change what the account is billed, so it happens in the web app."

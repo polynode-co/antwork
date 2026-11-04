@@ -889,11 +889,10 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'publish_slack',
     group: 'platforms',
     label: 'Publish to a Slack channel, as the person who connected it',
-    // Gated to testers (`gatedPlatforms`, src/lib/platforms/gated.ts) until
-    // tested on real channels: everyone else is never offered it, on any surface.
-    web: okNote('Gated to testers. One account per Slack workspace; text up to 4,000 characters and up to 10 files as one message (src/lib/platforms/slack/publisher.ts); no metrics or comments in v1.', 'POST /api/posts/create'),
-    mcp: okNote('Gated to testers, as on the web.', 'create_post'),
-    api: okNote('Gated to testers, as on the web.', 'POST /api/v1/posts'),
+    // Launched 2026-11-04 (was gated to testers in `gatedPlatforms`).
+    web: okNote('One account per Slack workspace, posting as the person who connected it; text up to 4,000 characters and up to 10 files as one message (src/lib/platforms/slack/publisher.ts); no metrics or comments in v1.', 'POST /api/posts/create'),
+    mcp: okNote('As on the web; the channel is `slack_channel`.', 'create_post'),
+    api: okNote('As on the web; the channel is `channel` in the Slack options.', 'POST /api/v1/posts'),
   },
   {
     id: 'slack_channel_per_post',

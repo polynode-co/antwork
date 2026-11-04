@@ -69,6 +69,7 @@ export function liquidPlatformName(expression: string, fallback?: string): strin
     "| replace: 'mastodon', 'Mastodon'",
     "| replace: 'telegram', 'Telegram'",
     "| replace: 'google_business', 'Google Business Profile'",
+    "| replace: 'slack', 'Slack'",
     "| replace: 'x', 'X' }}",
   ].join(' ')
 }

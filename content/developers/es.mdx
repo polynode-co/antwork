@@ -1,7 +1,7 @@
 ---
 title: "Publica en redes sociales desde tu código o tu agente, sin crear las apps de cada plataforma"
 seoTitle: "Antwork para desarrolladores: API REST y MCP sin revisiones de apps | Antwork"
-description: "La API REST publica en las trece redes que admite Antwork, con una clave y un mismo formato de petición, igual que el servidor MCP y las skills de Antwork, incluidas Instagram, Threads y Pinterest, cuyas revisiones de publicación Antwork ya pasó. Sin app de plataforma ni cuenta de desarrollador tuya."
+description: "La API REST publica en las catorce redes que admite Antwork, con una clave y un mismo formato de petición, igual que el servidor MCP y las skills de Antwork, incluidas Instagram, Threads y Pinterest, cuyas revisiones de publicación Antwork ya pasó. Sin app de plataforma ni cuenta de desarrollador tuya."
 date: "2026-10-13"
 updated: "2026-11-04"
 author: "Iker G."
@@ -27,7 +27,7 @@ shortAnswer:
 disclosure: "Las claves son tokens Bearer (ak_…), se muestran una sola vez y cada una tiene sus permisos. La referencia completa está en la documentación de la API."
 methodology:
   - "La documentación oficial para desarrolladores de cada plataforma, enlazada en cada fila"
-  - "Revisado el 13 de octubre de 2026; la fila de Bluesky, el 22 de octubre de 2026; las de Mastodon, Discord, Telegram y Google Business Profile, el 4 de noviembre de 2026"
+  - "Revisado el 13 de octubre de 2026; la fila de Bluesky, el 22 de octubre de 2026; las de Mastodon, Discord, Telegram, Google Business Profile y Slack, el 4 de noviembre de 2026"
   - "En uso por clientes = clientes de Antwork ya han publicado ahí"
 tldr:
   - "Las revisiones de Meta y Pinterest: hechas. Los clientes de Antwork publican hoy en Instagram, Threads y Pinterest. Meta solo deja que personas sin rol en una app concedan la publicación en Threads después de la revisión de la app, y Pinterest muestra los Pines de las apps en Trial solo a quien los crea."
@@ -70,8 +70,9 @@ published: true
 | [Discord](https://docs.discord.com/developers/resources/webhook) | Una URL de webhook del canal, guardada en secreto: quien la tenga puede publicar | Ninguno: los webhooks no necesitan bot ni autenticación | [Por ruta, leído de las cabeceras de respuesta](https://docs.discord.com/developers/topics/rate-limits) | Pegas la URL del webhook una vez; nunca se vuelve a mostrar | Disponible, sin publicaciones de clientes todavía | Sí |
 | [Telegram](https://core.telegram.org/bots/api) | Un bot de @BotFather, añadido como administrador a cada canal, y un servidor que guarde su token | Ninguno | [Más o menos un mensaje por segundo por chat, 30 por segundo en envíos masivos](https://core.telegram.org/bots/faq) | Añades el bot de Antwork al canal como administrador; sin bot ni token tuyos | Sí | Sí |
 | [Google Business Profile](https://developers.google.com/my-business/content/prereqs) | Proyecto de Google Cloud y una solicitud de acceso a la API de Business Profile aprobada | Solicitud de Basic API Access; el perfil, verificado y activo desde hace más de 60 días, y la cuota a 0 hasta la aprobación | [Ediciones: 10 por minuto por perfil](https://developers.google.com/my-business/content/limits) | Inicio de sesión con Google en el proyecto aprobado de Antwork | Sí | Sí |
+| [Slack](https://docs.slack.dev/reference/methods/chat.postMessage) | Una app de Slack con permisos de token de usuario, instalada por OAuth en cada espacio de trabajo | [Distribución activada](https://docs.slack.dev/distribution) para que la instalen otros espacios de trabajo; la revisión del Slack Marketplace es opcional | [Más o menos un mensaje por segundo por canal](https://docs.slack.dev/reference/methods/chat.postMessage) | Inicias sesión en la pantalla de Slack; las publicaciones salen como tú, no como un bot | Disponible, sin publicaciones de clientes todavía | Sí |
 
-Cada fila enlaza con la documentación oficial para desarrolladores de la plataforma, revisada el 13 de octubre de 2026 (Bluesky, el 22 de octubre de 2026; Mastodon, Discord, Telegram y Google Business Profile, el 4 de noviembre de 2026). "En uso por clientes" significa que clientes de Antwork ya han publicado ahí. "API REST" es lo que acepta la API pública; todas las plataformas están disponibles también con el servidor MCP y las skills.
+Cada fila enlaza con la documentación oficial para desarrolladores de la plataforma, revisada el 13 de octubre de 2026 (Bluesky, el 22 de octubre de 2026; Mastodon, Discord, Telegram, Google Business Profile y Slack, el 4 de noviembre de 2026). "En uso por clientes" significa que clientes de Antwork ya han publicado ahí. "API REST" es lo que acepta la API pública; todas las plataformas están disponibles también con el servidor MCP y las skills.
 
 ## Tu primera publicación en dos peticiones
 

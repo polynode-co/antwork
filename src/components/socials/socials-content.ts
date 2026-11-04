@@ -1,5 +1,5 @@
 /**
- * Copy for the thirteen `/socials/<platform>` landing pages.
+ * Copy for the fourteen `/socials/<platform>` landing pages.
  *
  * Every page has the same arc (hero → problem → how it works → two spotlights
  * → offer → FAQ → action), designed in antwork.pen as "Page - Socials
@@ -14,7 +14,8 @@
  * AI reads your recent posts there: the example comes from the user.
  * Google Business Profile joined later on the same terms (no fetcher, no metrics), and so did
  * Slack: one
- * on the same terms (no fetcher, no metrics).
+ * Slack workspace per account, the channel chosen per post, posted as the
+ * person who connected it, and no fetcher or metrics either.
  *
  * Keys are platform keys. The URL segment is the key, except where
  * `SOCIAL_URL_SLUGS` says otherwise: build every `/socials/...` link with
@@ -162,6 +163,7 @@ export type SocialSlug =
   | 'mastodon'
   | 'telegram'
   | 'google_business'
+  | 'slack'
 
 const STEP3_DEFAULT: { title: L; body: L } = {
   title: { en: 'It posts on schedule', es: 'Se publica a su hora' },
@@ -251,8 +253,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       kicker: { en: 'One calendar', es: 'Un solo calendario' },
       title: { en: 'Your profile and your company Page, side by side.', es: 'Tu perfil y tu página de empresa, uno al lado del otro.' },
       body: {
-        en: 'Send one idea to your personal profile and your company Page, each in its own voice. Instagram, X, TikTok, Facebook, Threads, YouTube, Pinterest, Bluesky, Mastodon, Discord, Telegram and Google Business Profile sit on the same calendar when you are ready.',
-        es: 'Envía una idea a tu perfil personal y a tu página de empresa, cada uno con su voz. Instagram, X, TikTok, Facebook, Threads, YouTube, Pinterest, Bluesky, Mastodon, Discord, Telegram y Google Business Profile están en el mismo calendario cuando quieras.',
+        en: 'Send one idea to your personal profile and your company Page, each in its own voice. Instagram, X, TikTok, Facebook, Threads, YouTube, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile and Slack sit on the same calendar when you are ready.',
+        es: 'Envía una idea a tu perfil personal y a tu página de empresa, cada uno con su voz. Instagram, X, TikTok, Facebook, Threads, YouTube, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile y Slack están en el mismo calendario cuando quieras.',
       },
       bullets: [
         { en: 'Each account gets its own version of the post', es: 'Cada cuenta recibe su propia versión del post' },
@@ -1928,7 +1930,127 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
       FREE_FAQ({ en: 'Is there a free Google Business Profile post scheduler?', es: '¿Hay algún programador gratis para Google Business Profile?' }),
     ],
+  },  slack: {
+    brand: '#4A154B',
+    meta: {
+      title: { en: 'Schedule Slack Messages from ChatGPT or Claude | Antwork', es: 'Programa mensajes de Slack desde ChatGPT o Claude | Antwork' },
+      description: {
+        en: 'Schedule messages to your Slack channels from ChatGPT or Claude. Connect your Slack workspace, pick the channel on each post, approve it, and it goes out on time, as you. Free for {free} accounts.',
+        es: 'Programa mensajes en tus canales de Slack desde ChatGPT o Claude. Conecta tu espacio de trabajo de Slack, elige el canal en cada publicación, apruébala y sale a su hora, como tú. Gratis para {free} cuentas.',
+      },
+    },
+    pill: { en: 'Slack message scheduler', es: 'Programador de mensajes de Slack' },
+    h1: { en: 'Schedule Slack messages from ChatGPT or Claude.', es: 'Programa mensajes de Slack desde ChatGPT o Claude.' },
+    lede: {
+      en: 'Connect your Slack workspace, tell your AI what to share, pick the channel and approve the message. It goes out on schedule under your own name, with the images or videos you attach.',
+      es: 'Conecta tu espacio de trabajo de Slack, cuéntale a tu IA qué compartir, elige el canal y aprueba el mensaje. Sale a su hora con tu propio nombre, con las imágenes o vídeos que adjuntes.',
+    },
+    crossLink: {
+      line: {
+        en: 'This page is about publishing your posts to Slack; to get Antwork\'s drafts, approvals and failed posts in a Slack channel instead, see Slack notifications.',
+        es: 'Esta página trata de publicar tus posts en Slack; para recibir en un canal de Slack los borradores, aprobaciones y fallos de Antwork, mira las notificaciones de Slack.',
+      },
+      href: '/docs/slack',
+      label: { en: 'Slack notifications', es: 'Notificaciones de Slack' },
+    },
+    chat: {
+      from: { en: 'You, in Claude', es: 'Tú, en Claude' },
+      msg: { en: 'Post the release notes to #announcements in Slack on Friday at 10, with this screenshot.', es: 'Publica las notas de la versión en #announcements de Slack el viernes a las 10, con esta captura.' },
+    },
+    scene: {
+      kind: 'week',
+      title: { en: 'Your Slack channels', es: 'Tus canales de Slack' },
+      meta: { en: '3 scheduled', es: '3 programados' },
+      items: [
+        { en: '#announcements: this week\'s release', es: '#announcements: la versión de esta semana' },
+        { en: '#general: Friday demo reminder', es: '#general: recordatorio de la demo del viernes' },
+        { en: '#launch: the new pricing page', es: '#launch: la nueva página de precios' },
+      ],
+      toast: { en: 'You approved 3 messages', es: 'Has aprobado 3 mensajes' },
+    },
+    problem: {
+      statement: { en: 'The update your team needs is written. It is just not in Slack yet.', es: 'La novedad que tu equipo necesita ya está escrita. Solo falta que llegue a Slack.' },
+      lines: [
+        { en: 'The announcement you drafted in ChatGPT, copied into Slack by hand.', es: 'El anuncio que redactaste en ChatGPT, copiado a mano en Slack.' },
+        { en: 'A reminder that went out an hour late because you were in a meeting.', es: 'Un recordatorio que salió una hora tarde porque estabas en una reunión.' },
+        { en: 'The same news posted to your socials and forgotten in Slack.', es: 'La misma noticia publicada en tus redes y olvidada en Slack.' },
+      ],
+      turn: { en: 'Antwork sends your Slack messages from the same conversation as the rest of your posts.', es: 'Antwork envía tus mensajes de Slack desde la misma conversación que el resto de tus posts.' },
+    },
+    how: {
+      msg: { en: 'Write the Friday update for #announcements from these notes.', es: 'Escribe la novedad del viernes para #announcements con estas notas.' },
+      draft: { en: 'Shipped this week: exports keep your filters, and the dashboard loads faster. Demo on Friday at 4.', es: 'Novedades de esta semana: las exportaciones mantienen tus filtros y el panel carga más rápido. Demo el viernes a las 4.' },
+      steps: [
+        { title: { en: 'Connect your workspace', es: 'Conecta tu espacio de trabajo' }, body: { en: 'Sign in on Slack\'s own screen and allow Antwork to post as you. Then ask Claude or ChatGPT for the message and name the channel.', es: 'Inicia sesión en la pantalla de Slack y permite que Antwork publique como tú. Luego pide el mensaje a Claude o ChatGPT e indica el canal.' } },
+        { title: APPROVE_TITLE, body: { en: 'Antwork does not read your channels\' messages, so share one you liked and your AI follows it. Nothing goes out until you say so.', es: 'Antwork no lee los mensajes de tus canales, así que comparte uno que te gustara y tu IA lo sigue. No sale nada hasta que tú lo dices.' } },
+        STEP3_DEFAULT,
+      ],
+    },
+    voice: {
+      kicker: { en: 'Your tone, from your example', es: 'Tu tono, a partir de tu ejemplo' },
+      title: { en: 'Slack messages in your voice, from one example.', es: 'Mensajes de Slack con tu voz, a partir de un ejemplo.' },
+      body: {
+        en: 'Antwork does not read your Slack channels, so there are no past messages to learn from. Paste one you were happy with and your AI follows its length, its emoji and how you sign off. You keep the edits and the final word.',
+        es: 'Antwork no lee tus canales de Slack, así que no hay mensajes anteriores de los que aprender. Pega uno que te convenciera y tu IA sigue su longitud, sus emojis y cómo te despides. Tú haces los cambios y tienes la última palabra.',
+      },
+      bullet: { en: 'Works for every Slack workspace you connect', es: 'Funciona con cada espacio de trabajo de Slack que conectes' },
+      pastLabel: { en: 'The example you shared', es: 'El ejemplo que compartiste' },
+      past: { en: 'Hi all 👋 Two things today: the new onboarding doc, and Friday\'s demo moves to 4.', es: 'Hola a todos 👋 Dos cosas hoy: el nuevo documento de bienvenida y la demo del viernes pasa a las 4.' },
+      nextLabel: { en: 'New draft', es: 'Nuevo borrador' },
+      next: { en: 'Hi all 👋 Two things today: exports keep your filters, and the demo is Friday at 4.', es: 'Hola a todos 👋 Dos cosas hoy: las exportaciones mantienen tus filtros y la demo es el viernes a las 4.' },
+    },
+    spotlight: {
+      kind: 'facts',
+      kicker: { en: 'One workspace, any channel', es: 'Un espacio de trabajo, cualquier canal' },
+      title: { en: 'Pick the channel on each post. It goes out as you.', es: 'Elige el canal en cada publicación. Sale como tú.' },
+      body: {
+        en: 'Connect a Slack workspace once and choose the channel each time you post, from the public and private channels you are a member of. A post without a channel goes to the last one you used. Messages carry your own name, not a bot\'s, and text and files arrive as one message.',
+        es: 'Conecta un espacio de trabajo de Slack una vez y elige el canal cada vez que publiques, entre los canales públicos y privados de los que eres miembro. Una publicación sin canal va al último que usaste. Los mensajes llevan tu propio nombre, no el de un bot, y el texto y los archivos llegan en un solo mensaje.',
+      },
+      bullets: [
+        { en: 'Up to {items} images and videos per message', es: 'Hasta {items} imágenes y vídeos por mensaje' },
+        { en: 'Your text, as you wrote it', es: 'Tu texto, tal como lo escribiste' },
+      ],
+      card: { en: 'Your Slack message', es: 'Tu mensaje de Slack' },
+      rows: [
+        { label: { en: 'Connects with', es: 'Se conecta con' }, value: { en: 'Your Slack sign-in', es: 'Tu inicio de sesión en Slack' } },
+        { label: { en: 'Posted as', es: 'Publicado como' }, value: { en: 'You', es: 'Tú' } },
+        { label: { en: 'Channel', es: 'Canal' }, value: { en: 'Chosen per post', es: 'Elegido en cada publicación' } },
+        { label: { en: 'Text', es: 'Texto' }, value: { en: '{chars} characters', es: '{chars} caracteres' } },
+        { label: { en: 'Files', es: 'Archivos' }, value: { en: 'Up to {items}, {imageSize} each', es: 'Hasta {items}, de {imageSize} cada uno' } },
+      ],
+    },
+    offer: { en: 'Start with your Slack workspace free. Move to Pro when you post more.', es: 'Empieza con tu espacio de trabajo de Slack gratis. Pásate a Pro cuando publiques más.' },
+    final: {
+      headline: { en: 'Your next Slack message is one conversation away.', es: 'Tu próximo mensaje de Slack está a una conversación.' },
+      sub: { en: 'Connect your workspace, tell your AI what to share, approve the message.', es: 'Conecta tu espacio de trabajo, cuéntale a tu IA qué compartir y aprueba el mensaje.' },
+    },
+    faq: [
+      {
+        q: { en: 'Can you schedule a message in Slack?', es: '¿Se puede programar un mensaje en Slack?' },
+        a: { en: 'With Antwork, yes: up to {days} days ahead, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Con Antwork, sí: hasta con {days} días, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+      },
+      {
+        q: { en: 'Do the messages come from a bot?', es: '¿Los mensajes los envía un bot?' },
+        a: { en: 'No. You sign in on Slack\'s own screen and allow Antwork to post as you, so each message appears under your name, in channels you are a member of.', es: 'No. Inicias sesión en la pantalla de Slack y permites que Antwork publique como tú, así que cada mensaje aparece con tu nombre, en canales de los que eres miembro.' },
+      },
+      {
+        q: { en: 'How do I choose the channel?', es: '¿Cómo elijo el canal?' },
+        a: { en: 'On each post: in the composer, or by naming it to your AI. Antwork lists the public and private channels you are a member of. A post without a channel goes to the last one you used.', es: 'En cada publicación: en el editor, o diciéndoselo a tu IA. Antwork lista los canales públicos y privados de los que eres miembro. Una publicación sin canal va al último que usaste.' },
+      },
+      {
+        q: { en: 'What is the Slack message limit?', es: '¿Cuál es el límite de un mensaje de Slack?' },
+        a: { en: 'Slack advises keeping a message to {chars} characters, and Antwork holds every post to that. Up to {items} images or videos go with the text as one message, each at most {imageSize}.', es: 'Slack recomienda que un mensaje no pase de {chars} caracteres, y Antwork ajusta cada publicación a ese límite. Hasta {items} imágenes o vídeos van con el texto en un solo mensaje, de {imageSize} como mucho cada uno.' },
+        source: { label: 'Slack: chat.postMessage', href: 'https://docs.slack.dev/reference/methods/chat.postMessage' },
+      },
+      {
+        q: { en: 'Does Antwork read my Slack messages?', es: '¿Antwork lee mis mensajes de Slack?' },
+        a: { en: 'No. It lists your channels to offer them on a post, and reads back only the files it uploaded, to link to the message. There are no views or reactions per message in Antwork.', es: 'No. Lista tus canales para ofrecerlos en una publicación y solo vuelve a leer los archivos que subió, para enlazar al mensaje. En Antwork no hay visualizaciones ni reacciones por mensaje.' },
+      },
+      FREE_FAQ({ en: 'Is there a free Slack message scheduler?', es: '¿Hay algún programador gratis de mensajes de Slack?' }),
+    ],
   },
+
 }
 
 /** Shared copy that is the same on every page. */

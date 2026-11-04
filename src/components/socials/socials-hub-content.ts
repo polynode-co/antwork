@@ -30,6 +30,7 @@ export const HUB_PLATFORMS: { slug: SocialSlug; name: string; brand: string; lin
   { slug: 'discord', name: 'Discord', brand: '#5865F2', line: { en: 'Announcements to a channel', es: 'Anuncios en un canal' } },
   { slug: 'telegram', name: 'Telegram', brand: '#26A5E4', line: { en: 'Posts to a channel you run', es: 'Posts en un canal que administras' } },
   { slug: 'google_business', name: 'Google Business Profile', brand: '#4285F4', line: { en: 'Updates to the locations you pick', es: 'Novedades en las ubicaciones que elijas' } },
+  { slug: 'slack', name: 'Slack', brand: '#4A154B', line: { en: 'Messages to the channel you pick, as you', es: 'Mensajes en el canal que elijas, como tú' } },
 ]
 
 /** The posts in the hero's week board. Examples, not data. */
@@ -71,8 +72,8 @@ export const HUB = {
   pill: { en: 'Social media scheduler', es: 'Programador de redes sociales' },
   h1: { en: 'The free social media scheduler that works inside ChatGPT and Claude.', es: 'El programador de redes sociales gratis que funciona dentro de ChatGPT y Claude.' },
   lede: {
-    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord, Telegram and Google Business Profile go out on schedule.',
-    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord, Telegram y Google Business Profile salen a su hora.',
+    en: 'Tell your AI what is coming up this week. It drafts a version for each of your accounts, starting from their recent posts. You approve, and LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile and Slack go out on schedule.',
+    es: 'Cuéntale a tu IA qué tienes esta semana. Prepara una versión para cada una de tus cuentas, partiendo de sus últimos posts. Tú apruebas y LinkedIn, Instagram, X, Facebook, TikTok, YouTube, Threads, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile y Slack salen a su hora.',
   },
   chatFrom: { en: 'You, in ChatGPT', es: 'Tú, en ChatGPT' },
   chat: {

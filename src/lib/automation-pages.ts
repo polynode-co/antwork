@@ -148,6 +148,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-desktop', platform: 'mastodon' },
   { client: 'claude-desktop', platform: 'telegram' },
   { client: 'claude-desktop', platform: 'google_business' },
+  { client: 'claude-desktop', platform: 'slack' },
   { client: 'chatgpt', platform: 'linkedin' },
   { client: 'chatgpt', platform: 'x' },
   { client: 'chatgpt', platform: 'instagram' },
@@ -161,6 +162,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'chatgpt', platform: 'mastodon' },
   { client: 'chatgpt', platform: 'telegram' },
   { client: 'chatgpt', platform: 'google_business' },
+  { client: 'chatgpt', platform: 'slack' },
   { client: 'claude-code', platform: 'linkedin' },
   { client: 'claude-code', platform: 'x' },
   { client: 'claude-code', platform: 'instagram' },
@@ -174,6 +176,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-code', platform: 'mastodon' },
   { client: 'claude-code', platform: 'telegram' },
   { client: 'claude-code', platform: 'google_business' },
+  { client: 'claude-code', platform: 'slack' },
   { client: 'openclaw', platform: 'linkedin' },
   { client: 'openclaw', platform: 'x' },
   { client: 'openclaw', platform: 'instagram' },
@@ -187,6 +190,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'openclaw', platform: 'mastodon' },
   { client: 'openclaw', platform: 'telegram' },
   { client: 'openclaw', platform: 'google_business' },
+  { client: 'openclaw', platform: 'slack' },
   { client: 'cursor', platform: 'linkedin' },
   { client: 'cursor', platform: 'x' },
   { client: 'cursor', platform: 'instagram' },
@@ -200,6 +204,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'cursor', platform: 'mastodon' },
   { client: 'cursor', platform: 'telegram' },
   { client: 'cursor', platform: 'google_business' },
+  { client: 'cursor', platform: 'slack' },
   { client: 'vscode', platform: 'linkedin' },
   { client: 'vscode', platform: 'x' },
   { client: 'vscode', platform: 'instagram' },
@@ -213,6 +218,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'vscode', platform: 'mastodon' },
   { client: 'vscode', platform: 'telegram' },
   { client: 'vscode', platform: 'google_business' },
+  { client: 'vscode', platform: 'slack' },
   { client: 'codex', platform: 'linkedin' },
   { client: 'codex', platform: 'x' },
   { client: 'codex', platform: 'instagram' },
@@ -226,6 +232,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'codex', platform: 'mastodon' },
   { client: 'codex', platform: 'telegram' },
   { client: 'codex', platform: 'google_business' },
+  { client: 'codex', platform: 'slack' },
   { client: 'gemini-cli', platform: 'linkedin' },
   { client: 'gemini-cli', platform: 'x' },
   { client: 'gemini-cli', platform: 'instagram' },
@@ -239,6 +246,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'gemini-cli', platform: 'mastodon' },
   { client: 'gemini-cli', platform: 'telegram' },
   { client: 'gemini-cli', platform: 'google_business' },
+  { client: 'gemini-cli', platform: 'slack' },
   { client: 'hermes', platform: 'linkedin' },
   { client: 'hermes', platform: 'x' },
   { client: 'hermes', platform: 'instagram' },
@@ -252,6 +260,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'hermes', platform: 'mastodon' },
   { client: 'hermes', platform: 'telegram' },
   { client: 'hermes', platform: 'google_business' },
+  { client: 'hermes', platform: 'slack' },
   { client: 'grok', platform: 'linkedin' },
   { client: 'grok', platform: 'x' },
   { client: 'grok', platform: 'instagram' },
@@ -265,6 +274,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok', platform: 'mastodon' },
   { client: 'grok', platform: 'telegram' },
   { client: 'grok', platform: 'google_business' },
+  { client: 'grok', platform: 'slack' },
   { client: 'muse', platform: 'linkedin' },
   { client: 'muse', platform: 'x' },
   { client: 'muse', platform: 'instagram' },
@@ -278,6 +288,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'muse', platform: 'mastodon' },
   { client: 'muse', platform: 'telegram' },
   { client: 'muse', platform: 'google_business' },
+  { client: 'muse', platform: 'slack' },
   { client: 'grok-bot', platform: 'linkedin' },
   { client: 'grok-bot', platform: 'x' },
   { client: 'grok-bot', platform: 'instagram' },
@@ -291,6 +302,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'grok-bot', platform: 'mastodon' },
   { client: 'grok-bot', platform: 'telegram' },
   { client: 'grok-bot', platform: 'google_business' },
+  { client: 'grok-bot', platform: 'slack' },
   // OpenAI dots go through the ChatGPT plugin, so they reach what ChatGPT does.
   { client: 'openai-dots', platform: 'linkedin' },
   { client: 'openai-dots', platform: 'x' },
@@ -305,6 +317,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'openai-dots', platform: 'mastodon' },
   { client: 'openai-dots', platform: 'telegram' },
   { client: 'openai-dots', platform: 'google_business' },
+  { client: 'openai-dots', platform: 'slack' },
   { client: 'claude-duet', platform: 'linkedin' },
   { client: 'claude-duet', platform: 'x' },
   { client: 'claude-duet', platform: 'instagram' },
@@ -318,6 +331,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'claude-duet', platform: 'mastodon' },
   { client: 'claude-duet', platform: 'telegram' },
   { client: 'claude-duet', platform: 'google_business' },
+  { client: 'claude-duet', platform: 'slack' },
   { client: 'n8n', platform: 'linkedin' },
   { client: 'n8n', platform: 'x' },
   { client: 'n8n', platform: 'instagram' },
@@ -331,6 +345,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'n8n', platform: 'mastodon' },
   { client: 'n8n', platform: 'telegram' },
   { client: 'n8n', platform: 'google_business' },
+  { client: 'n8n', platform: 'slack' },
   { client: 'make', platform: 'linkedin' },
   { client: 'make', platform: 'x' },
   { client: 'make', platform: 'instagram' },
@@ -344,6 +359,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'make', platform: 'mastodon' },
   { client: 'make', platform: 'telegram' },
   { client: 'make', platform: 'google_business' },
+  { client: 'make', platform: 'slack' },
   { client: 'perplexity', platform: 'linkedin' },
   { client: 'perplexity', platform: 'x' },
   { client: 'perplexity', platform: 'instagram' },
@@ -357,6 +373,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'perplexity', platform: 'mastodon' },
   { client: 'perplexity', platform: 'telegram' },
   { client: 'perplexity', platform: 'google_business' },
+  { client: 'perplexity', platform: 'slack' },
   { client: 'le-chat', platform: 'linkedin' },
   { client: 'le-chat', platform: 'x' },
   { client: 'le-chat', platform: 'instagram' },
@@ -370,6 +387,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'le-chat', platform: 'mastodon' },
   { client: 'le-chat', platform: 'telegram' },
   { client: 'le-chat', platform: 'google_business' },
+  { client: 'le-chat', platform: 'slack' },
   { client: 'antigravity', platform: 'linkedin' },
   { client: 'antigravity', platform: 'x' },
   { client: 'antigravity', platform: 'instagram' },
@@ -383,6 +401,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'antigravity', platform: 'mastodon' },
   { client: 'antigravity', platform: 'telegram' },
   { client: 'antigravity', platform: 'google_business' },
+  { client: 'antigravity', platform: 'slack' },
   { client: 'gemini-app', platform: 'linkedin' },
   { client: 'gemini-app', platform: 'x' },
   { client: 'gemini-app', platform: 'instagram' },
@@ -396,6 +415,7 @@ export const AUTOMATION_MATRIX: ReadonlyArray<{ client: McpClientId; platform: P
   { client: 'gemini-app', platform: 'mastodon' },
   { client: 'gemini-app', platform: 'telegram' },
   { client: 'gemini-app', platform: 'google_business' },
+  { client: 'gemini-app', platform: 'slack' },
 ]
 
 /**
@@ -2269,6 +2289,10 @@ const BLUESKY_VIDEO_LENGTH = humaniseDuration(BLUESKY_MEDIA?.video?.maxDurationS
 const GBP_PHOTO = getPlatformSpecs('google_business')?.mediaTypes.image
 const GBP_PHOTO_SIZE = GBP_PHOTO?.maxSizeHuman ?? ''
 const GBP_MAX_PHOTOS = GBP_PHOTO?.maxItemsPerPost ?? 1
+/* The Slack copy quotes these, from the `slack` rules its publisher reads. */
+const SLACK_SPECS = getPlatformSpecs('slack')
+const SLACK_MAX_FILES = SLACK_SPECS?.maxTotalItems ?? 10
+const SLACK_FILE_SIZE = SLACK_SPECS?.mediaTypes.image?.maxSizeHuman ?? ''
 
 export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAngle>> = {
   linkedin: {
@@ -3427,6 +3451,68 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Escribe una novedad corta de Google Business Profile sobre la carta de invierno, con esta foto.',
         'Programa una novedad de Google Business Profile para cada tienda diciendo que cerramos el lunes por festivo.',
         'Convierte la intro de la newsletter de esta semana en una novedad de Google Business Profile dentro del límite de caracteres.',
+      ],
+    },
+  },
+  // Read against src/lib/platforms/slack (publisher, deleter, channels) and
+  // the `slack` rules, 2026-11-04. One account per Slack workspace, the
+  // channel chosen per post, posted as the person who connected it. No post
+  // fetcher and no metrics.
+  slack: {
+    en: {
+      lede: 'Slack is the only platform here where a post goes out under your own name in your team\'s workspace, to the channel you pick on each post.',
+      only: [
+        {
+          title: 'Posted as you, not a bot',
+          body: 'You sign in on Slack\'s own screen and allow Antwork to post as you. Each message appears under your name, in channels you are a member of, and is deleted the way you could delete it in Slack.',
+        },
+        {
+          title: 'A channel per post',
+          body: 'One account is one Slack workspace. Each post names its channel, public or private, from the channels you are in; a post without one goes to the last channel you used, and with neither it is refused before it is scheduled.',
+        },
+        {
+          title: 'Text and files as one message',
+          body: `Text up to ${n(PLATFORM_TEXT_LIMITS.slack, 'en')} characters and up to ${SLACK_MAX_FILES} images or videos of up to ${SLACK_FILE_SIZE} each arrive together as one message.`,
+        },
+        {
+          title: 'Nothing read back',
+          body: 'Antwork lists your channels and reads back only the files it uploaded, to link to the message. It reads no channel history, reactions or replies, so there are no metrics for Slack and no past messages for the agent to match.',
+        },
+      ],
+      card: { who: 'You, in your Slack workspace', posts: `Text, and up to ${SLACK_MAX_FILES} files` },
+      prompts: [
+        'Post the release notes to #announcements in Slack on Friday at 10:00, with this screenshot.',
+        'Write a short Slack message for #general reminding everyone about Thursday\'s demo.',
+        'Schedule the launch post to LinkedIn and X, and a shorter version to #launch in Slack at the same time.',
+        'Turn this week\'s changelog into a Slack message under the character limit.',
+      ],
+    },
+    es: {
+      lede: 'Slack es la única plataforma de aquí donde una publicación sale con tu propio nombre en el espacio de trabajo de tu equipo, en el canal que eliges en cada publicación.',
+      only: [
+        {
+          title: 'Publicado como tú, no como un bot',
+          body: 'Inicias sesión en la pantalla de Slack y permites que Antwork publique como tú. Cada mensaje aparece con tu nombre, en canales de los que eres miembro, y se borra como podrías borrarlo tú en Slack.',
+        },
+        {
+          title: 'Un canal por publicación',
+          body: 'Una cuenta es un espacio de trabajo de Slack. Cada publicación indica su canal, público o privado, entre los canales en los que estás; una sin canal va al último que usaste y, sin ninguno de los dos, se rechaza antes de programarla.',
+        },
+        {
+          title: 'Texto y archivos en un mensaje',
+          body: `Texto de hasta ${n(PLATFORM_TEXT_LIMITS.slack, 'es')} caracteres y hasta ${SLACK_MAX_FILES} imágenes o vídeos de hasta ${SLACK_FILE_SIZE} cada uno llegan juntos en un solo mensaje.`,
+        },
+        {
+          title: 'No se lee nada de vuelta',
+          body: 'Antwork lista tus canales y solo vuelve a leer los archivos que subió, para enlazar al mensaje. No lee el historial de los canales, ni reacciones ni respuestas, así que no hay métricas de Slack ni mensajes anteriores que el agente pueda imitar.',
+        },
+      ],
+      card: { who: 'Tú, en tu espacio de trabajo de Slack', posts: `Texto y hasta ${SLACK_MAX_FILES} archivos` },
+      prompts: [
+        'Publica las notas de la versión en #announcements de Slack el viernes a las 10:00, con esta captura.',
+        'Escribe un mensaje corto de Slack para #general recordando la demo del jueves.',
+        'Programa el post del lanzamiento en LinkedIn y X, y una versión más corta en #launch de Slack a la misma hora.',
+        'Convierte el changelog de esta semana en un mensaje de Slack dentro del límite de caracteres.',
       ],
     },
   },

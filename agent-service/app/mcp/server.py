@@ -748,8 +748,9 @@ mcp = MCPServer(
         "`tiktok_settings`, `userConsented: true` once they agree. With "
         "`lastUsed`, ask once: their usual settings (`lastUsed.summary`)? A yes "
         "is `{\"useLast\": true, \"userConsented\": true}`.\n"
-        "- A Pinterest pin goes to a board: `pinterest_board_id`, from the "
-        "account's `boards` in get_post_context.\n\n"
+        "- A pin goes to a board (`pinterest_board_id`), a Slack post to a "
+        "channel (`slack_channel`, else the last one used), from `boards` / "
+        "`slackChannels` in get_post_context.\n\n"
         "Links: every post result carries `editUrl` (the draft in the "
         "Antwork web composer), `mediaUrl` (same, media picker open) and "
         "`settingsUrl` (platform settings open); a new draft also carries "
@@ -1395,7 +1396,7 @@ async def get_post_context(
     Args:
         platform: "linkedin", "x", "facebook", "instagram", "threads",
             "tiktok", "youtube", "pinterest", "bluesky", "discord", "mastodon",
-            "telegram" or "google_business". Implied by `account_id`.
+            "telegram", "google_business" or "slack". Implied by `account_id`.
             With neither, the error lists the connected platforms and accounts.
         account_ids: Several accounts at once (one post per account): an `accounts`
             list, each with its own recent posts (fewer per account).
@@ -1974,7 +1975,7 @@ async def create_post(
     goes out (no need to list posts to check for duplicates).
 
     Args:
-        text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels; on Facebook, Pinterest, Discord and Google Business Profile it stays plain text; on LinkedIn it links only with `user_tags`.
+        text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels; on Facebook, Pinterest, Discord, Google Business Profile and Slack it stays plain text; on LinkedIn it links only with `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".

@@ -31,7 +31,7 @@ export async function generateMetadata({
  * page claimed a fresh revision every month whether or not anything changed.
  * Bump it with any edit to the policy's substance.
  */
-const LAST_UPDATED = new Date('2026-10-22T12:00:00Z');
+const LAST_UPDATED = new Date('2026-11-04T12:00:00Z');
 
 /** Plain https URLs in a message, as links. */
 function linkify(text: string): React.ReactNode[] {
@@ -73,6 +73,7 @@ export default async function PrivacyPolicyPage({
     { name: 'TikTok', url: 'https://www.tiktok.com/legal/privacy-policy' },
     { name: 'Bluesky', url: 'https://bsky.social/about/support/privacy-policy' },
     { name: 'Telegram', url: 'https://telegram.org/privacy' },
+    { name: 'Slack', url: 'https://slack.com/trust/privacy/privacy-policy' },
     { name: 'Google Cloud (hosting, authentication and database)', url: 'https://policies.google.com/privacy' },
     { name: 'PostHog (product analytics and session recording)', url: 'https://posthog.com/privacy' },
     { name: 'Stripe', url: 'https://stripe.com/privacy' },
