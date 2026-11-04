@@ -63,6 +63,7 @@ export { publishToDiscord } from './discord/publisher';
 export { publishToMastodon } from './mastodon/publisher';
 export { publishToTelegram } from './telegram/publisher';
 export { publishToGoogleBusiness } from './google-business/publisher';
+export { publishToSlack } from './slack/publisher';
 
 // Platform deleters (server-only - use firebase-admin)
 export { deleteFromLinkedIn } from './linkedin/deleter';
@@ -78,6 +79,7 @@ export { deleteFromDiscord } from './discord/deleter';
 export { deleteFromMastodon } from './mastodon/deleter';
 export { deleteFromTelegram } from './telegram/deleter';
 export { deleteFromGoogleBusiness } from './google-business/deleter';
+export { deleteFromSlack } from './slack/deleter';
 
 // Platform-specific utilities
 export { getPinterestApiBaseUrl } from './pinterest/token';

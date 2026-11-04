@@ -8,6 +8,7 @@ import { isBlueskyAccessExpired, pdsUrlFor } from '@/lib/platforms/bluesky/token
 import { isWebhookAlive } from '@/lib/platforms/discord/api';
 import { instanceUrlFor, tokenFor, verifyCredentials } from '@/lib/platforms/mastodon/api';
 import { checkChannelAccess } from '@/lib/platforms/telegram/api';
+import { SLACK_DEAD_TOKEN_CODES, SlackPublishError, slackIdentity } from '@/lib/platforms/slack/api';
 import { BUSINESS_INFORMATION_BASE, GoogleBusinessApiError, googleBusinessAccountRequest } from '@/lib/platforms/google-business/api';
 
 const adminDb = getAdminDb();
@@ -229,6 +230,7 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
   };
 
   if (account.platform === 'telegram') return judgeTelegramHealth(account, result);
+  if (account.platform === 'slack') return judgeSlackHealth(account, result);
   
   // Check if account has access token
   if (!account.accessToken) {
@@ -354,6 +356,37 @@ async function judgeTelegramHealth(account: SocialAccount, result: HealthCheckRe
     // error-reporting: log-only — Telegram or our bot token failing says
     // nothing about this channel; the next publish finds out either way
     console.warn(`[health] Telegram probe failed for ${account.id}:`, error instanceof Error ? error.message : error);
+  }
+  result.isHealthy = true;
+  result.tokenHealthStatus = 'healthy';
+  result.lastSuccessfulCall = new Date();
+  return result;
+}
+
+/**
+ * A Slack channel publishes with the connecting person's user token, which
+ * does not expire (token rotation is off) but dies when they revoke the app,
+ * leave the Slack workspace or are deactivated. Healthy is `auth.test`
+ * answering; Slack's dead-token codes are `needs_reconnection`. Anything
+ * else (an outage, a rate limit) says nothing about the token and leaves it
+ * healthy. Losing the channel itself is the publisher's refusal, with advice.
+ */
+async function judgeSlackHealth(account: SocialAccount, result: HealthCheckResult): Promise<HealthCheckResult> {
+  if (!account.accessToken) {
+    result.error = 'No access token found';
+    return result;
+  }
+  try {
+    await slackIdentity(account.accessToken);
+  } catch (error) {
+    // error-reporting: log-only — a dead token is the account's outcome
+    // (needs_reconnection); Slack being unreachable says nothing about the
+    // token, and the next publish finds out either way
+    if (error instanceof SlackPublishError && SLACK_DEAD_TOKEN_CODES.has(error.code)) {
+      result.error = `Slack token no longer works: ${error.code}`;
+      return result;
+    }
+    console.warn(`[health] Slack probe failed for ${account.id}:`, error instanceof Error ? error.message : error);
   }
   result.isHealthy = true;
   result.tokenHealthStatus = 'healthy';

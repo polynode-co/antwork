@@ -122,6 +122,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
         // (`resolveReauthTargetDoc`).
         connectUrl = `${baseUrl}/api/socials/google_business/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
         break;
+      case 'slack':
+        // Slack's consent again; the callback puts the new token straight onto
+        // this channel when the person is still in it, else the picker.
+        connectUrl = `${baseUrl}/api/socials/slack/connect?workspaceId=${workspaceId}&userId=${userId}&reauthenticate=true&accountId=${accountId}`;
+        break;
       default:
         return NextResponse.json(
           { error: `Reauthentication not supported for ${platform}` },

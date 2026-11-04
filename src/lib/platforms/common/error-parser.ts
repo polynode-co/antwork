@@ -372,6 +372,34 @@ export function parsePlatformError(
   else if (platform === 'telegram' && lowerError.includes('too big')) {
     actionableAdvice = 'Telegram refused this file as too large. Bots can send photos up to 10 MB and videos up to 50 MB.';
   }
+  // Slack: the publisher words every failure `Slack <method> failed (NNN):
+  // <slack code>` (slack/api.ts). The channel refusals come first, before the
+  // 400 branch, which would call them bad content; the dead token before the
+  // generic auth branch, which would name the platform by its key.
+  else if (platform === 'slack' && /: (channel_not_found|not_in_channel)\b/.test(lowerError)) {
+    actionableAdvice = "You're no longer a member of this Slack channel, or it was deleted. Join the channel again in Slack, or connect another channel, then publish again.";
+  }
+  else if (platform === 'slack' && /: is_archived\b/.test(lowerError)) {
+    actionableAdvice = 'This Slack channel is archived, so nothing can be posted in it. Unarchive it in Slack, or connect another channel, then publish again.';
+  }
+  else if (platform === 'slack' && /: (posting_to_channel_denied|restricted_action\w*)\b/.test(lowerError)) {
+    actionableAdvice = "This Slack channel's settings don't let you post in it (posting may be limited to admins). Ask a Slack admin, or connect another channel.";
+  }
+  else if (platform === 'slack' && /: (file_type_not_allowed|file_uploads_disabled|file_uploads_except_images_disabled|user_is_external_guest)\b/.test(lowerError)) {
+    actionableAdvice = "This Slack workspace doesn't let you upload this kind of file. Remove the attachment, or ask a Slack admin to allow uploads, then publish again.";
+  }
+  else if (platform === 'slack' && /: (file_upload_size_restricted|storage_limit_reached)\b/.test(lowerError)) {
+    actionableAdvice = "Slack refused the file: this workspace limits upload size, or its file storage is full. Use a smaller file, or ask a Slack admin, then publish again.";
+  }
+  else if (platform === 'slack' && /: msg_too_long\b/.test(lowerError)) {
+    actionableAdvice = 'Slack refused this message as too long. Keep it under 4,000 characters, then publish again.';
+  }
+  else if (platform === 'slack' && statusCode === 401) {
+    actionableAdvice = "Your Slack connection no longer works: access was revoked, you left the Slack workspace, or the Antwork app was removed from it. Reconnect Slack in Connections.";
+  }
+  else if (platform === 'slack' && statusCode === 403) {
+    actionableAdvice = 'Slack says Antwork is missing a permission it needs to post as you. Reconnect Slack in Connections and allow everything on its screen.';
+  }
   // Before the 400 and auth branches, which would call these bad content or
   // a dead token and name the platform by its key.
   else if (platform === 'google_business' && statusCode === 400 && lowerError.includes('failed_precondition')) {

@@ -109,6 +109,8 @@ export function commentSupportFor(
       return unsupported('discord_webhook');
     case 'telegram':
       return unsupported('telegram_bot');
+    // Reading replies in a Slack thread was left out of v1.
+    case 'slack':
     case 'tiktok':
     case 'pinterest':
     // Business Profile updates take no comments; reviews are a different API.

@@ -48,4 +48,5 @@ export const NETWORK_COLORS: Record<string, string> = {
   google_business: '#34A853',
   telegram: '#2AABEE',
   discord: '#5865F2',
+  slack: '#4A154B',
 }

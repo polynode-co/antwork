@@ -17,7 +17,6 @@ import {
   Webhook,
   type LucideIcon,
 } from 'lucide-react'
-import { SlackMark } from '@/components/slack/slack-mark'
 import { Link } from '@/i18n/routing'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { useSidebar } from '@/components/ui/sidebar'
@@ -126,14 +125,13 @@ function MoreSheet({
 }) {
   const t = useTranslations('navigation')
   const { setOpenMobile } = useSidebar()
-  const items: Array<{ key: Section; icon: LucideIcon | typeof SlackMark }> = [
+  const items: Array<{ key: Section; icon: LucideIcon }> = [
     { key: 'analytics', icon: ChartColumn },
     { key: 'connections', icon: Share2 },
     { key: 'media', icon: ImageIcon },
     { key: 'support', icon: LifeBuoy },
     { key: 'api-keys', icon: KeyRound },
     { key: 'webhooks', icon: Webhook },
-    { key: 'slack', icon: SlackMark },
   ]
 
   return (

@@ -26,6 +26,7 @@ import {
 import { formatFileSize } from '@/lib/platforms/common/media-specs'
 import { DAILY_POST_CAPS, QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 import { PLATFORM_BRAND } from '@/components/socials/platform-brand'
+import { isGatedPlatform } from '@/lib/platforms/gated'
 
 /**
  * Limits, allowances and the post lifecycle.
@@ -122,7 +123,8 @@ export default async function LimitsDocsPage({
 
   // Read from the constant the publish path and `commitPost` both enforce, so
   // the table cannot promise a number the server does not give.
-  const dailyRows = (Object.keys(DAILY_POST_CAPS.free) as Array<keyof typeof DAILY_POST_CAPS.free>).map(
+  // A gated network (`platforms/gated.ts`) is never named on a public page.
+  const dailyRows = (Object.keys(DAILY_POST_CAPS.free) as Array<keyof typeof DAILY_POST_CAPS.free>).filter((platform) => !isGatedPlatform(platform)).map(
     (platform) => ({
       name: PLATFORM_BRAND[platform]?.name ?? platform,
       desc: t('daily.row', {

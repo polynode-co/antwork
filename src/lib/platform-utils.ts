@@ -33,6 +33,8 @@ export function getPlatformLogo(platform: string): string | null {
       return '/telegram-logo.svg'
     case 'google_business':
       return '/google-business-logo.png'
+    case 'slack':
+      return '/slack-logo.svg'
     default:
       return null
   }
@@ -76,6 +78,8 @@ export function getPlatformDisplayName(platform: string): string {
       return 'Telegram'
     case 'google_business':
       return 'Google Business Profile'
+    case 'slack':
+      return 'Slack'
     default:
       return platform
   }
@@ -122,6 +126,8 @@ export function getPlatformIconAsset(
       return { src: '/telegram-logo.svg' }
     case 'google_business':
       return { src: '/google-business-logo.png' }
+    case 'slack':
+      return { src: '/slack-logo.svg' }
     default:
       return { src: '' }
   }

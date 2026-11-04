@@ -23,7 +23,8 @@ export type Platform =
   | 'discord'
   | 'mastodon'
   | 'telegram'
-  | 'google_business';
+  | 'google_business'
+  | 'slack';
 
 /**
  * Maximum character limits for text content per platform.

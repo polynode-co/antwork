@@ -716,6 +716,57 @@
       "canMixImageAndVideo": false,
       "canMixDocumentWithMedia": false,
       "maxTotalItems": 1
+    },
+    "slack": {
+      "platform": "slack",
+      "displayName": "Slack",
+      "mediaTypes": {
+        "image": {
+          "extensions": [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".gif",
+            ".webp"
+          ],
+          "mimeTypes": [
+            "image/jpeg",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp"
+          ],
+          "maxSizeBytes": 1073741824,
+          "maxSizeHuman": "1 GB",
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "video"
+          ],
+          "required": false
+        },
+        "video": {
+          "extensions": [
+            ".mp4",
+            ".mov",
+            ".webm"
+          ],
+          "mimeTypes": [
+            "video/mp4",
+            "video/quicktime",
+            "video/webm"
+          ],
+          "maxSizeBytes": 1073741824,
+          "maxSizeHuman": "1 GB",
+          "maxItemsPerPost": 10,
+          "canMixWith": [
+            "image"
+          ],
+          "required": false
+        }
+      },
+      "canMixImageAndVideo": true,
+      "canMixDocumentWithMedia": false,
+      "maxTotalItems": 10
     }
   },
   "textLimits": {
@@ -731,7 +782,8 @@
     "discord": 2000,
     "mastodon": 500,
     "telegram": 4096,
-    "google_business": 1500
+    "google_business": 1500,
+    "slack": 4000
   },
   "captionLimits": {
     "telegram": 1024
@@ -800,7 +852,8 @@
       "discord": 50,
       "mastodon": 50,
       "telegram": 50,
-      "google_business": 15
+      "google_business": 15,
+      "slack": 50
     },
     "paid": {
       "x": 50,
@@ -815,7 +868,8 @@
       "discord": 150,
       "mastodon": 150,
       "telegram": 150,
-      "google_business": 25
+      "google_business": 25,
+      "slack": 150
     }
   },
   "connectRequirements": {
@@ -824,7 +878,8 @@
     "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles.",
     "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
     "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's.",
-    "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers)."
+    "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers).",
+    "slack": "Slack publishes to one channel of a Slack workspace, posting as the person who connects it (not as a bot): the connect link opens Slack's own consent screen, where the user allows Antwork to post messages and files as them and to list their channels, then Antwork lists the public and private channels that user is a member of and the user picks which to connect. Each channel is one account. A post is one message: text up to 4,000 characters and up to 10 images or videos, each at most 1 GB. Publishing stops if the user leaves the channel or loses the right to post in it."
   },
   "mentions": {
     "x": {
@@ -865,6 +920,9 @@
       "links": "handle"
     },
     "google_business": {
+      "links": "none"
+    },
+    "slack": {
       "links": "none"
     }
   },
@@ -1060,5 +1118,7 @@
       ]
     }
   },
-  "gatedPlatforms": []
+  "gatedPlatforms": [
+    "slack"
+  ]
 }

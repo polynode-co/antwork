@@ -1,0 +1,436 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { Timestamp } from 'firebase-admin/firestore';
+import { checkSocialAccountLimit } from '@/lib/quota-helpers';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
+import { pickerActorOrRespond } from '@/lib/client-links/picker-auth';
+import { canUsePlatformById } from '@/lib/platforms/gated-server';
+import { isClientActor } from '@/lib/client-links/actor';
+import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
+import { captureSocialConnected } from '@/lib/social-connect-analytics';
+import { nameWorkspaceAfterAccount } from '@/lib/workspace-naming';
+import {
+  isBillableAccount,
+  newAccountBillingFields,
+  parkedAccountBillingFields,
+  reconnectedAccountBillingFields,
+} from '@/lib/socials/account-billing';
+import { includedSlotsLeft, resolveSelectionBilling } from '@/lib/socials/provision-over-allowance';
+import { slackAccountFields, type SlackPickerChannel } from '@/lib/platforms/slack/connect';
+
+/**
+ * Connect the channels picked after a Slack consent, one social account each,
+ * all holding the same user token. Google Business Profile's location select,
+ * channel for location, including the over-allowance billing: picks past the
+ * included slots are parked `pending_payment` and answered 402 with a
+ * checkout or a `paywallUrl`.
+ */
+
+const adminDb = getAdminDb();
+
+interface SlackSessionData {
+  platform: string;
+  userId: string;
+  // The member who started the connect; `userId` is the workspace owner, who pays.
+  actorId?: string;
+  workspaceId: string;
+  // The person's user token (`xoxp-…`).
+  accessToken: string;
+  slackUserId: string;
+  slackTeamId: string;
+  slackTeamName: string;
+  slackTeamUrl: string;
+  // Channels, as the callback offered them.
+  accounts: SlackPickerChannel[];
+  onboarding?: boolean;
+  reauthAccountId?: string;
+  expiresAtTimestamp?: Timestamp;
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    // No subscription check (not verifyAuthAndSubscription)
+    // because users connect social accounts during onboarding BEFORE they have a subscription
+    // A signed-in member, or a client answering from their client link.
+    const authResult = await pickerActorOrRespond(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+    const authenticatedUserId = authResult;
+    // Gated (`platforms/gated.ts`): only an allowlisted tester answers this picker.
+    if (!(await canUsePlatformById('slack', authenticatedUserId))) {
+      return NextResponse.json({ error: 'Not available', code: 'platform_unavailable' }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const { sessionId, selectedAccountIds } = body;
+
+    if (!sessionId || !selectedAccountIds || !Array.isArray(selectedAccountIds)) {
+      return NextResponse.json(
+        { error: 'Missing sessionId or selectedAccountIds' },
+        { status: 400 }
+      );
+    }
+
+    // Fetch session data
+    const sessionDoc = await adminDb.collection('oauth_sessions').doc(sessionId).get();
+
+    if (!sessionDoc.exists) {
+      return NextResponse.json(
+        { error: 'Session not found or expired' },
+        { status: 404 }
+      );
+    }
+
+    const sessionData = sessionDoc.data() as SlackSessionData | undefined;
+
+    if (!sessionData) {
+      return NextResponse.json(
+        { error: 'Invalid session data' },
+        { status: 400 }
+      );
+    }
+
+    // Verify platform matches
+    if (sessionData.platform !== 'slack') {
+      return NextResponse.json(
+        { error: 'Invalid session platform' },
+        { status: 400 }
+      );
+    }
+
+    // Verify the authenticated user owns this session
+    if ((sessionData.actorId ?? sessionData.userId) !== authenticatedUserId) {
+      return NextResponse.json(
+        { error: 'Unauthorized - session does not belong to authenticated user', code: 'session_owner_mismatch' },
+        { status: 403 }
+      );
+    }
+    
+    // Check if session has expired
+    if (sessionData.expiresAtTimestamp) {
+      const expiresAt = sessionData.expiresAtTimestamp.toDate();
+      if (expiresAt < new Date()) {
+        await adminDb.collection('oauth_sessions').doc(sessionId).delete();
+        return NextResponse.json(
+          { error: 'Session expired. Please try connecting again.' },
+          { status: 410 }
+        );
+      }
+    }
+
+    const { userId, workspaceId, accessToken, accounts, onboarding } = sessionData;
+    const identity = {
+      userId: sessionData.slackUserId,
+      teamId: sessionData.slackTeamId,
+      teamName: sessionData.slackTeamName,
+      teamUrl: sessionData.slackTeamUrl,
+    };
+
+    if (!userId || !workspaceId || !accessToken || !accounts) {
+      return NextResponse.json(
+        { error: 'Invalid session data' },
+        { status: 400 }
+      );
+    }
+
+    // Filter accounts to only selected ones
+    const selectedAccounts = accounts.filter((acc: { id: string }) => 
+      selectedAccountIds.includes(acc.id)
+    );
+
+    if (selectedAccounts.length === 0) {
+      return NextResponse.json(
+        { error: 'No accounts selected' },
+        { status: 400 }
+      );
+    }
+
+    // Set when the selection crosses the included allowance. The accounts are
+    // still written — as `pending_payment` — and a checkout is returned below.
+    let pendingPayment = false;
+    const pendingAccountIds: string[] = [];
+    // Only the ids this request CREATED. The failure path deletes these; it must
+    // not delete a document that existed before the request, which posts and
+    // schedules already reference.
+    const createdAccountIds: string[] = [];
+
+    // Which accounts are already PAID FOR, by the same predicate
+    // `countBillableAccounts` applies. Not `isActive`: the two disagreed, and a
+    // paid account whose token had died read as an addition, so a reauth
+    // through the picker opened a checkout for something already billed.
+    //
+    // Hoisted out of the limit check because the write loop needs the same
+    // answer: a channel NOT in this set is an addition, and an addition past
+    // the allowance must be parked whether it lands on a new document or an
+    // old one.
+    const existingChannelAccounts = await adminDb.collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'slack')
+      .get();
+
+    const paidAccountIds = new Set(
+      existingChannelAccounts.docs
+        .filter(doc => isBillableAccount(doc.data()))
+        .map(doc => doc.data().accountId)
+    );
+
+    // Check social account limit before creating new accounts
+    try {
+      // Check if we're adding new accounts (not just reconnecting)
+      const newAccounts = selectedAccounts.filter((acc: { id: string }) => 
+        !paidAccountIds.has(acc.id)
+      );
+
+      // Check limit for each new account (the function checks total count)
+      // We need to verify we have enough slots for all new accounts
+      if (newAccounts.length > 0) {
+        await checkSocialAccountLimit(userId, newAccounts.length, 'slack', authenticatedUserId);
+      }
+    } catch (error) {
+      // Per-account billing: the selection is a purchase. The URL goes back as
+      // JSON rather than a redirect, because this route answers a fetch — the
+      // select page navigates.
+      const outcome = classifyAccountLimitError(error);
+
+      // The refusal: a product outcome, answered 403 with a stable code the UI
+      // translates. Not an `$exception`.
+      if (outcome.kind === 'refused') {
+        return NextResponse.json(
+          { error: outcome.message, code: 'social_account_limit_reached' },
+          { status: 403 }
+        );
+      }
+
+      // The check itself failed, which is not the user being over the line.
+      // Still refuse — failing closed is right when we cannot prove there is
+      // room — but report it, because this branch used to swallow real bugs
+      // under a `limit_check_failed` 403 that looked like a plan refusal.
+      if (outcome.kind === 'unknown') {
+        await reportServerError(error, 'socials.slack_select.account_limit_check', {
+          distinctId: userId,
+        });
+        return NextResponse.json(
+          {
+            error: 'Could not verify your account limit. Please try again.',
+            code: 'limit_check_failed',
+          },
+          { status: 403 }
+        );
+      }
+
+      // Per-account billing: the selection is a purchase, not a refusal. The
+      // accounts are written below as `pending_payment` so paying does not
+      // throw away the selection — the user picked these deliberately and
+      // should not have to pick them again after a card form. They are inert
+      // until activation: `accountUsable` excludes `pending_payment`.
+      //
+      // LAST, and the only branch that does not return. Every branch above it
+      // exits, so this can no longer be reached by falling off the end of
+      // another one — which is exactly how it broke.
+      pendingPayment = true;
+    }
+
+    // Re-auth target: when reconnecting a specific channel, update that exact
+    // doc even if a different channel is picked (so posts don't orphan).
+    const reauthTarget = await resolveReauthTargetDoc(adminDb, {
+      reauthAccountId: sessionData.reauthAccountId,
+      workspaceId,
+      userId,
+      platform: 'slack',
+    });
+    let reauthConsumed = false;
+
+    // Additions the allowance still covers go live now; only the rest are
+    // parked. Read once, before the loop, because the loop's own writes would
+    // move it.
+    let freeSlots = pendingPayment ? await includedSlotsLeft(userId) : 0;
+
+    // Sync selected accounts
+    for (const account of selectedAccounts) {
+      const accountId = account.id;
+
+      // Check if account already exists
+      const existingAccounts = await adminDb.collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('ownerId', '==', userId)
+        .where('platform', '==', 'slack')
+        .where('accountId', '==', accountId)
+        .limit(1)
+        .get();
+
+      const accountData = slackAccountFields({
+        workspaceId,
+        channel: { id: account.id, name: account.name },
+        identity,
+        accessToken,
+      });
+
+      // Pick the doc to update: exact id match, else the reauth target (once).
+      let updateDocId: string | null = null;
+      if (!existingAccounts.empty) {
+        updateDocId = existingAccounts.docs[0].id;
+      } else if (reauthTarget && !reauthConsumed) {
+        updateDocId = reauthTarget.id;
+        reauthConsumed = true;
+      }
+
+      // An addition, or a reconnect of one already live? Asked exactly as the
+      // limit check above asked it (see google_business/select).
+      let parking = pendingPayment && !paidAccountIds.has(accountId);
+      if (parking && freeSlots > 0) {
+        freeSlots -= 1;
+        parking = false;
+      }
+
+      if (updateDocId) {
+        // Update existing account
+        await adminDb.collection('social_accounts').doc(updateDocId).update({
+          ...accountData,
+          connectedAt: Timestamp.now(),
+          ...(parking ? parkedAccountBillingFields() : reconnectedAccountBillingFields()),
+        });
+        if (parking) pendingAccountIds.push(updateDocId);
+      } else {
+        // Create new account
+        const newAccountRef = await adminDb.collection('social_accounts').add({
+          ownerId: userId,
+          connectedBy: authenticatedUserId,
+          platform: 'slack',
+          ...accountData,
+          connectedAt: Timestamp.now(),
+          ...newAccountBillingFields(),
+          ...(parking ? parkedAccountBillingFields() : {}),
+        });
+        if (parking) {
+          pendingAccountIds.push(newAccountRef.id);
+          createdAccountIds.push(newAccountRef.id);
+        }
+      }
+    }
+
+    // Nothing is deactivated here, as in google_business/select: channels
+    // already connected are shown ticked and disabled and never sent back, so
+    // "offered and not selected" would switch them all off.
+
+    await adminDb.collection('workspaces').doc(workspaceId).update({
+      'settings.socialMediaConnections.slack': true,
+      connectionsModifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
+
+    // Clean up session data
+    await adminDb.collection('oauth_sessions').doc(sessionId).delete();
+
+    await captureSocialConnected({
+      // A client has no person of their own: the owner's, like the callbacks.
+      userId: isClientActor(authenticatedUserId) ? userId : authenticatedUserId,
+      workspaceId: sessionData.workspaceId,
+      platform: 'slack',
+      // The picker is only reachable from a fresh connect, never from
+      // the reconnect button, which auto-connects in the callback.
+      isReconnect: false,
+      via: 'account_select',
+      accountCount: selectedAccounts.length,
+    });
+    await nameWorkspaceAfterAccount(sessionData.workspaceId);
+
+    // The selection crossed the allowance. The accounts are written and inert;
+
+    // hand back a checkout that activates them, so paying does not cost the
+
+    // user their picks. A failure to create the session releases them rather
+
+    // than leaving accounts nobody will ever resolve.
+
+    if (pendingPayment && pendingAccountIds.length > 0) {
+
+      const billing = await resolveSelectionBilling({
+
+        userId,
+
+        workspaceId,
+
+        platform: 'slack',
+
+        pendingAccountIds,
+
+        trigger: 'account_select',
+
+        deferCheckout: true,
+
+      });
+
+      if (billing.outcome === 'failed') {
+
+        // Only what this request created. A parked document that already
+        // existed is left `pending_payment` rather than deleted: posts,
+        // schedules and metrics reference it by id, and the nightly
+        // `cron/billing-reconcile` drains it to `abandoned` if the user never
+        // comes back.
+
+        await Promise.all(
+
+          createdAccountIds.map((id) =>
+
+            adminDb.collection('social_accounts').doc(id).delete()
+
+          )
+
+        );
+
+        return NextResponse.json(
+
+          { error: 'Could not start checkout. Please try again.', code: 'account_billing_unavailable' },
+
+          { status: 503 }
+
+        );
+
+      }
+
+      // No card on file: the picker sends the user to the connections page,
+      // where `PaywallDialog` offers pay, swap or later for what was parked.
+      if (billing.outcome === 'paywall') {
+        const params = new URLSearchParams({ paywall: pendingAccountIds[0], platform: 'slack' });
+        return NextResponse.json(
+          {
+            code: 'account_payment_required',
+            paywallUrl: `/workspace/${workspaceId}/connections?${params.toString()}`,
+            pending: pendingAccountIds.length,
+          },
+          { status: 402 }
+        );
+      }
+      if (billing.outcome === 'checkout') {
+        return NextResponse.json(
+          {
+            code: 'account_payment_required',
+            checkoutUrl: billing.url,
+            pending: pendingAccountIds.length,
+          },
+          { status: 402 }
+        );
+      }
+      // Otherwise the user already had a card on file: the accounts are live
+      // and the quantity has moved. Falls through to the ordinary success
+      // response below, with no checkout in the way.
+
+    }
+
+
+    return NextResponse.json({
+      success: true,
+      connectedAccounts: selectedAccounts.length,
+      onboarding: onboarding || false,
+    });
+  } catch (error) {
+    return serverErrorResponse(error, 'api.socials.slack.select', {
+      body: { error: 'Failed to connect accounts' },
+    });
+  }
+}
+

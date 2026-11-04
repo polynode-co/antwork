@@ -1780,7 +1780,8 @@
         "discord": "Discord",
         "mastodon": "Mastodon",
         "telegram": "Telegram",
-        "google_business": "Google Business Profile"
+        "google_business": "Google Business Profile",
+        "slack": "Slack"
       },
       "statuses": {
         "published": "Published",
@@ -3650,7 +3651,8 @@
       "railOptionsNone": "Nothing to set for this account",
       "railOptions": "Options",
       "railTabsLabel": "Preview or options",
-      "railOptionsNeedAttention": "A setting is needed before this can publish"
+      "railOptionsNeedAttention": "A setting is needed before this can publish",
+      "previewYou": "You"
     },
     "aiChat": {
       "welcome": "Welcome to AI Chat",
@@ -4228,6 +4230,10 @@
       "google_business": {
         "description": "Connect a business location on Google",
         "requirement": "Requires a Google Business Profile location that your Google account owns or manages."
+      },
+      "slack": {
+        "description": "Connect a Slack channel you post in",
+        "requirement": "Posts as you in a channel you're a member of. Approve Antwork on Slack's screen, then pick the channel."
       }
     },
     "connectedAccounts": {
@@ -4339,7 +4345,8 @@
         "default": "Account connected",
         "addedToSubscription": "Account connected. It has been added to your subscription — no checkout needed.",
         "billingStarted": "Payment complete. Your accounts are being activated and will be ready in a moment.",
-        "google_business": "Google Business Profile connected"
+        "google_business": "Google Business Profile connected",
+        "slack": "Slack channel connected"
       },
       "connectionFailed": {
         "x": "X wasn't connected",
@@ -4355,13 +4362,15 @@
         "mastodon": "Mastodon wasn't connected",
         "telegram": "Telegram channel wasn't connected",
         "default": "The account wasn't connected",
-        "google_business": "Google Business Profile wasn't connected"
+        "google_business": "Google Business Profile wasn't connected",
+        "slack": "Slack channel wasn't connected"
       },
       "configMissing": {
         "youtube": "YouTube configuration is missing. Please contact support.",
         "tiktok": "TikTok configuration is missing. Please contact support.",
         "pinterest": "Pinterest configuration is missing. Please contact support.",
-        "google_business": "Google Business Profile is not configured on this server."
+        "google_business": "Google Business Profile is not configured on this server.",
+        "slack": "Slack is not configured on this server."
       },
       "errors": {
         "facebookInvalidScope": "Facebook refused the permissions Antwork asks for. That's a problem on our side, not yours. Try again later, or connect another platform in the meantime.",
@@ -4391,7 +4400,9 @@
         "tiktokComingSoon": "TikTok is coming soon. Connecting opens as soon as it is ready.",
         "noLocationsFound": "That Google account doesn't own or manage any Business Profile locations. Sign in with the account that manages your business on Google.",
         "locationsFetchFailed": "Couldn't read your business locations from Google. Try again in a moment.",
-        "platformUnavailable": "That network isn't available on your account yet."
+        "platformUnavailable": "That network isn't available on your account yet.",
+        "slackChannelsFetchFailed": "Couldn't read your channels from Slack. Try again in a moment.",
+        "noSlackChannelsFound": "You aren't a member of any channel in that Slack workspace. Join the channel in Slack first, then connect again."
       }
     },
     "accountDetail": {
@@ -4494,7 +4505,8 @@
         "linkedin": "LinkedIn keeps personal profiles and organization pages separate. Connect as many of each as you manage.",
         "youtube": "Channels come through your Google account. Pick the ones you want to publish to.",
         "facebook": "Pick the pages you want to manage from this workspace.",
-        "google_business": "Locations come through your Google account. Each one you pick is its own account here."
+        "google_business": "Locations come through your Google account. Each one you pick is its own account here.",
+        "slack": "These are the channels you are a member of. Each one you pick is its own account, and posts appear there as you."
       },
       "errors": {
         "sessionMissing": "That connection link has expired. Please connect again.",
@@ -4733,6 +4745,16 @@
         "step2Body": "On Google's screen, allow Antwork to manage your business profile.",
         "step3Title": "Choose the locations",
         "step3Body": "Back in Antwork, tick the locations this workspace posts to. Each one is its own account."
+      },
+      "slack": {
+        "need": "Posts as you in a channel you're a member of. Approve Antwork on Slack's screen, then pick the channel.",
+        "needBody": "Antwork lists only the public and private channels you are in. Your posts appear under your own name, not a bot's.",
+        "step1Title": "Connect",
+        "step1Body": "Press Connect Slack and pick the Slack workspace in the top right of Slack's screen.",
+        "step2Title": "Allow",
+        "step2Body": "On Slack's screen, allow Antwork to post messages and files as you and to see your channels.",
+        "step3Title": "Choose the channels",
+        "step3Body": "Back in Antwork, tick the channels this workspace posts to. Each one is its own account."
       }
     }
   },
@@ -4781,7 +4803,8 @@
       "discord": "Discord",
       "mastodon": "Mastodon",
       "telegram": "Telegram",
-      "google_business": "Google Business Profile"
+      "google_business": "Google Business Profile",
+      "slack": "Slack"
     },
     "toasts": {
       "cannotReschedulePast": "Cannot reschedule to a past time.",
@@ -4935,6 +4958,13 @@
         "noAccountsTitle": "No Locations Found",
         "noAccountsMessage": "We couldn't find any Google Business Profile locations on your account.",
         "selectAtLeastOne": "Please select at least one location to connect"
+      },
+      "slack": {
+        "accountLabel": "Channel",
+        "accountLabelPlural": "Channels",
+        "noAccountsTitle": "No Channels Found",
+        "noAccountsMessage": "We couldn't find any Slack channels you are a member of.",
+        "selectAtLeastOne": "Please select at least one channel to connect"
       }
     },
     "sections": {
@@ -8928,7 +8958,8 @@
     "networks": {
       "title": "Your networks",
       "sub": "Every profile Antwork posts to. Connect a network, or add another profile on one you have."
-    }
+    },
+    "slackNotifications": "Slack notifications"
   },
   "workspace": {
     "create": {
@@ -10856,6 +10887,10 @@
       "google_business": {
         "name": "Google Business Profile",
         "hint": "Your business"
+      },
+      "slack": {
+        "name": "Slack",
+        "hint": "Your channel"
       }
     },
     "handoff": {

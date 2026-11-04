@@ -34,6 +34,9 @@ export type MetricsFetcher = (
  * channel post (views, reactions and forwards are in the Telegram app only),
  * so its posts carry no metrics and nothing is fetched.
  *
+ * Slack is absent on purpose: Slack's Web API reports no views for a
+ * message, and reading its reactions and replies back was left out of v1.
+ *
  * Google Business Profile is absent on purpose: Google reports no metrics for
  * a single update, only location-wide daily series (Business Profile
  * Performance API), which do not fit a per-post table.

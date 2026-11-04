@@ -1780,7 +1780,8 @@
         "discord": "Discord",
         "mastodon": "Mastodon",
         "telegram": "Telegram",
-        "google_business": "Perfil de Empresa de Google"
+        "google_business": "Perfil de Empresa de Google",
+        "slack": "Slack"
       },
       "statuses": {
         "published": "Publicados",
@@ -3687,7 +3688,8 @@
       "railOptionsNone": "Esta cuenta no tiene opciones",
       "railOptions": "Opciones",
       "railTabsLabel": "Vista previa u opciones",
-      "railOptionsNeedAttention": "Falta un ajuste para poder publicar"
+      "railOptionsNeedAttention": "Falta un ajuste para poder publicar",
+      "previewYou": "Tú"
     },
     "validation": {
       "validated": "Listo para publicar",
@@ -4228,6 +4230,10 @@
       "google_business": {
         "description": "Conecta la ubicación de tu negocio en Google",
         "requirement": "Necesita una ubicación del Perfil de Empresa de Google que tu cuenta de Google posea o gestione."
+      },
+      "slack": {
+        "description": "Conecta un canal de Slack en el que publicas",
+        "requirement": "Publica como tú en un canal del que eres miembro. Autoriza Antwork en la pantalla de Slack y elige el canal."
       }
     },
     "connectedAccounts": {
@@ -4339,7 +4345,8 @@
         "default": "Cuenta conectada",
         "addedToSubscription": "Cuenta conectada. Se ha añadido a tu suscripción, sin pasar por el pago.",
         "billingStarted": "Pago completado. Tus cuentas se están activando y estarán listas en un momento.",
-        "google_business": "Perfil de Empresa de Google conectado"
+        "google_business": "Perfil de Empresa de Google conectado",
+        "slack": "Canal de Slack conectado"
       },
       "connectionFailed": {
         "x": "X no se conectó",
@@ -4355,13 +4362,15 @@
         "mastodon": "Mastodon no se conectó",
         "telegram": "El canal de Telegram no se conectó",
         "default": "La cuenta no se conectó",
-        "google_business": "No se ha conectado el Perfil de Empresa de Google"
+        "google_business": "No se ha conectado el Perfil de Empresa de Google",
+        "slack": "No se conectó el canal de Slack"
       },
       "configMissing": {
         "youtube": "Falta la configuración de YouTube. Por favor, contacta con soporte.",
         "tiktok": "Falta la configuración de TikTok. Por favor, contacta con soporte.",
         "pinterest": "Falta la configuración de Pinterest. Por favor, contacta con soporte.",
-        "google_business": "El Perfil de Empresa de Google no está configurado en este servidor."
+        "google_business": "El Perfil de Empresa de Google no está configurado en este servidor.",
+        "slack": "Slack no está configurado en este servidor."
       },
       "errors": {
         "facebookInvalidScope": "Facebook rechazó los permisos que pide Antwork. Es un problema nuestro, no tuyo. Inténtalo más tarde o conecta otra plataforma mientras tanto.",
@@ -4391,7 +4400,9 @@
         "tiktokComingSoon": "TikTok llegará pronto. Podrás conectarlo en cuanto esté listo.",
         "noLocationsFound": "Esa cuenta de Google no posee ni gestiona ninguna ubicación del Perfil de Empresa. Inicia sesión con la cuenta que gestiona tu negocio en Google.",
         "locationsFetchFailed": "No hemos podido leer las ubicaciones de tu negocio en Google. Vuelve a intentarlo en un momento.",
-        "platformUnavailable": "Esa red aún no está disponible en tu cuenta."
+        "platformUnavailable": "Esa red aún no está disponible en tu cuenta.",
+        "slackChannelsFetchFailed": "No pudimos leer tus canales de Slack. Inténtalo de nuevo en un momento.",
+        "noSlackChannelsFound": "No eres miembro de ningún canal en ese espacio de trabajo de Slack. Únete al canal en Slack y vuelve a conectar."
       }
     },
     "accountDetail": {
@@ -4494,7 +4505,8 @@
         "linkedin": "LinkedIn separa los perfiles personales de las páginas de empresa. Conecta todas las que gestiones.",
         "youtube": "Los canales llegan a través de tu cuenta de Google. Elige aquellos en los que quieras publicar.",
         "facebook": "Elige las páginas que quieres gestionar desde este espacio de trabajo.",
-        "google_business": "Las ubicaciones llegan desde tu cuenta de Google. Cada una que elijas es una cuenta aparte aquí."
+        "google_business": "Las ubicaciones llegan desde tu cuenta de Google. Cada una que elijas es una cuenta aparte aquí.",
+        "slack": "Estos son los canales de los que eres miembro. Cada uno que elijas es su propia cuenta, y las publicaciones aparecen ahí como tuyas."
       },
       "errors": {
         "sessionMissing": "Ese enlace de conexión ha caducado. Vuelve a conectar.",
@@ -4733,6 +4745,16 @@
         "step2Body": "En la pantalla de Google, permite que Antwork gestione tu perfil de empresa.",
         "step3Title": "Elige las ubicaciones",
         "step3Body": "De vuelta en Antwork, marca las ubicaciones en las que publica este espacio de trabajo. Cada una es una cuenta aparte."
+      },
+      "slack": {
+        "need": "Publica como tú en un canal del que eres miembro. Autoriza Antwork en la pantalla de Slack y elige el canal.",
+        "needBody": "Antwork lista solo los canales públicos y privados en los que estás. Tus publicaciones aparecen con tu nombre, no con el de un bot.",
+        "step1Title": "Conecta",
+        "step1Body": "Pulsa Conectar Slack y elige el espacio de trabajo arriba a la derecha de la pantalla de Slack.",
+        "step2Title": "Autoriza",
+        "step2Body": "En la pantalla de Slack, permite que Antwork publique mensajes y archivos como tú y vea tus canales.",
+        "step3Title": "Elige los canales",
+        "step3Body": "De vuelta en Antwork, marca los canales en los que publica este espacio de trabajo. Cada uno es su propia cuenta."
       }
     }
   },
@@ -4781,7 +4803,8 @@
       "discord": "Discord",
       "mastodon": "Mastodon",
       "telegram": "Telegram",
-      "google_business": "Perfil de Empresa de Google"
+      "google_business": "Perfil de Empresa de Google",
+      "slack": "Slack"
     },
     "status": {
       "scheduled": "Programado",
@@ -4935,6 +4958,13 @@
         "noAccountsTitle": "No se encontraron ubicaciones",
         "noAccountsMessage": "No hemos encontrado ninguna ubicación del Perfil de Empresa de Google en tu cuenta.",
         "selectAtLeastOne": "Selecciona al menos una ubicación para conectar"
+      },
+      "slack": {
+        "accountLabel": "Canal",
+        "accountLabelPlural": "Canales",
+        "noAccountsTitle": "No se Encontraron Canales",
+        "noAccountsMessage": "No encontramos ningún canal de Slack del que seas miembro.",
+        "selectAtLeastOne": "Por favor selecciona al menos un canal para conectar"
       }
     },
     "sections": {
@@ -8928,7 +8958,8 @@
     "networks": {
       "title": "Tus redes",
       "sub": "Cada perfil en el que publica Antwork. Conecta una red o añade otro perfil en una que ya tengas."
-    }
+    },
+    "slackNotifications": "Notificaciones de Slack"
   },
   "workspace": {
     "create": {
@@ -10856,6 +10887,10 @@
       "google_business": {
         "name": "Perfil de Empresa de Google",
         "hint": "Tu negocio"
+      },
+      "slack": {
+        "name": "Slack",
+        "hint": "Tu canal"
       }
     },
     "handoff": {

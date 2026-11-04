@@ -8,6 +8,8 @@ import { inScopeReview } from '@/lib/socials/scope-review';
  *
  * `gatedPlatforms` in `platform-rules.json`, so the MCP server (which reads
  * the generated copy) hides the same set from its instructions and platform
+ * lists. A platform whose OAuth app lets only its listed test users through,
+ * or that is not yet tested on real accounts, goes here.
  *
  * Gated means, for anyone not allowed:
  *  - no connect button (Connections, the first-account step, client links);

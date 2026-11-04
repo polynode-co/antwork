@@ -17,6 +17,7 @@ import {
   MastodonPreview,
   TelegramPreview,
   GoogleBusinessPreview,
+  SlackPreview,
   TikTokPreview
 } from '@/components/posts/previews/platform-previews'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -184,6 +185,8 @@ export function MobilePreviewDialog({
         return <TelegramPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'google_business':
         return <GoogleBusinessPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+      case 'slack':
+        return <SlackPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'tiktok':
         return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'instagram':

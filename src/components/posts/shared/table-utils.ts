@@ -110,6 +110,8 @@ export const getPlatformLogo = (platform: string): string | null => {
       return '/telegram-logo.svg'
     case 'google_business':
       return '/google-business-logo.png'
+    case 'slack':
+      return '/slack-logo.svg'
     default:
       return null
   }
@@ -144,6 +146,8 @@ export const getPlatformDisplayName = (platform: string): string => {
       return 'Telegram'
     case 'google_business':
       return 'Google Business Profile'
+    case 'slack':
+      return 'Slack'
     default:
       return platform
   }

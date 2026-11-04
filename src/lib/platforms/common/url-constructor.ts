@@ -3,6 +3,7 @@ import { tiktokVideoUrl } from '../tiktok/post-url';
 import { decodePostId, postWebUrl } from '../bluesky/post-uri';
 import { messageUrl } from '../discord/api';
 import { telegramPostUrl } from '../telegram/api';
+import { slackMessageUrl } from '../slack/api';
 
 /**
  * Construct platform-specific URLs from post IDs and account information
@@ -97,6 +98,11 @@ export function constructPlatformUrl(
       // The publisher stores Google's own `searchUrl`; a post name alone
       // (`accounts/…/localPosts/…`) has no public URL to build.
       return undefined;
+
+    case 'slack':
+      // https://{team}.slack.com/archives/{channel}/p{ts without the dot}.
+      // The publisher stores `chat.getPermalink`'s answer; this is the fallback.
+      return slackMessageUrl(account, postId) ?? undefined;
     
     default:
       return undefined;

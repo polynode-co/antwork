@@ -22,6 +22,7 @@ export const CONNECT_PLATFORMS = [
   'mastodon',
   'telegram',
   'google_business',
+  'slack',
 ] as const
 
 export type ConnectPlatform = (typeof CONNECT_PLATFORMS)[number]
