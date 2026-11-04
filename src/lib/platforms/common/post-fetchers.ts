@@ -45,6 +45,10 @@ export async function getRefreshFn(
       case 'mastodon':
         // Mastodon tokens do not expire and there is no refresh grant.
         return undefined;
+      case 'tiktok': {
+        const mod = await import('@/lib/platforms/tiktok/token');
+        return mod.refreshTikTokToken;
+      }
       case 'google_business': {
         const mod = await import('@/lib/platforms/google-business/token');
         return mod.refreshGoogleBusinessToken;
@@ -78,6 +82,7 @@ export async function getFetcher(platform: string): Promise<FetcherModule | null
       case 'pinterest': return await import('@/lib/platforms/pinterest/fetcher');
       case 'bluesky': return await import('@/lib/platforms/bluesky/fetcher');
       case 'mastodon': return await import('@/lib/platforms/mastodon/fetcher');
+      case 'tiktok': return await import('@/lib/platforms/tiktok/fetcher');
       default: return null;
     }
   } catch (error) {
