@@ -1,6 +1,6 @@
 /**
- * The Agent Ticker's snapshot: what `/api/public/agent-ticker` answers and
- * the landing's twin tapes draw. Client-safe: types and constants only.
+ * The live ticker's snapshot: what `/api/public/agent-ticker` answers and
+ * the landing's top bar draws. Client-safe: types and constants only.
  *
  * Anonymous by construction. Nothing here can name a person, a workspace,
  * an account or a post: an agent (an MCP client), a network, an action, a
@@ -8,17 +8,6 @@
  */
 
 export type TickerAction = 'drafted' | 'scheduled' | 'published'
-
-export interface TickerAgent {
-  /** MCP_CLIENTS id, e.g. `claude-code`. */
-  id: string
-  name: string
-  logo: string
-  /** Posts this agent created through Antwork in the last 24h. */
-  posts: number
-  /** % change vs the 24h before; null when either side is too small to mean anything. */
-  change: number | null
-}
 
 export interface TickerTrade {
   /** ISO time of the event. */
@@ -33,12 +22,8 @@ export interface TickerTrade {
 }
 
 export interface TickerSnapshot {
-  agents: TickerAgent[]
   trades: TickerTrade[]
   generatedAt: string
   /** True only in development without a PostHog key: made-up figures, labelled as such. */
   sample: boolean
 }
-
-/** Below this many posts on either day, a % change is noise and is not shown. */
-export const MIN_POSTS_FOR_CHANGE = 20

@@ -1,24 +1,16 @@
 import { MCP_CLIENTS } from '@/lib/mcp-install'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { log } from '@/lib/log'
-import {
-  MIN_POSTS_FOR_CHANGE,
-  type TickerAction,
-  type TickerAgent,
-  type TickerSnapshot,
-  type TickerTrade,
-} from './agent-ticker-types'
+import type { TickerAction, TickerSnapshot, TickerTrade } from './agent-ticker-types'
 import { SAMPLE_TICKER } from './agent-ticker-sample'
 
 /**
- * The landing's Agent Ticker: which AI agents are posting through Antwork,
- * how much, and where, read from PostHog's `$mcp_tool_call` events.
+ * The landing's live ticker: which AI agents are posting through Antwork,
+ * to which networks, and where, read from PostHog's `$mcp_tool_call` events.
  *
  * - **Agent**: `client_surface` (one label per client, `agent-service/app/
  *   analytics/client_surface.py`) mapped to an MCP_CLIENTS entry for its name
  *   and logo. Surfaces with no entry (`other`, internal tools) are left out.
- * - **Posts**: `result_summary.posts` of successful `create_post` calls, so a
- *   post drafted then scheduled then published counts once.
  * - **Trades**: the latest successful create/schedule/publish calls, with the
  *   networks from `result_summary.posts[].platform`.
  * - **Place**: the person's last browser geo (tool calls are server-side and
@@ -105,14 +97,6 @@ const HUMAN_OK =
   "event = '$mcp_tool_call' AND properties.$mcp_is_error != true AND (properties.is_internal IS NULL OR properties.is_internal != true)"
 const POSTS = "toInt(ifNull(JSONExtractInt(properties, 'result_summary', 'posts'), 0))"
 
-const AGENTS_QUERY = `
-SELECT properties.client_surface AS s,
-  sumIf(${POSTS}, timestamp > now() - INTERVAL 24 HOUR) AS cur,
-  sumIf(${POSTS}, timestamp <= now() - INTERVAL 24 HOUR) AS prev
-FROM events
-WHERE ${HUMAN_OK} AND properties.$mcp_tool_name = 'create_post' AND timestamp > now() - INTERVAL 48 HOUR
-GROUP BY s ORDER BY cur DESC LIMIT 30`
-
 const TRADES_QUERY = `
 SELECT timestamp, properties.client_surface, properties.$mcp_tool_name,
   JSONExtractKeys(properties, 'result_summary', 'posts[]', 'platform'), ${POSTS},
@@ -134,28 +118,6 @@ async function busyCities(config: QueryConfig): Promise<Set<string>> {
   const rows = await hogql(config, CITIES_QUERY)
   cities = { at: Date.now(), set: new Set(rows.map((r) => String(r[0]))) }
   return cities.set
-}
-
-export function percentChange(cur: number, prev: number): number | null {
-  if (cur < MIN_POSTS_FOR_CHANGE || prev < MIN_POSTS_FOR_CHANGE) return null
-  return Math.round(((cur - prev) / prev) * 1000) / 10
-}
-
-export function toAgents(rows: unknown[][]): TickerAgent[] {
-  // Two surfaces can be one client (Claude web and mobile): add them up.
-  const sums = new Map<string, { agent: { id: string; name: string; logo: string }; cur: number; prev: number }>()
-  for (const [s, cur, prev] of rows) {
-    const agent = agentFor(s)
-    if (!agent) continue
-    const sum = sums.get(agent.id) ?? { agent, cur: 0, prev: 0 }
-    sum.cur += Number(cur || 0)
-    sum.prev += Number(prev || 0)
-    sums.set(agent.id, sum)
-  }
-  return [...sums.values()]
-    .filter((x) => x.cur > 0)
-    .map(({ agent, cur, prev }) => ({ ...agent, posts: cur, change: percentChange(cur, prev) }))
-    .sort((a, b) => b.posts - a.posts)
 }
 
 /**
@@ -209,9 +171,8 @@ export async function getAgentTicker(): Promise<TickerSnapshot | null> {
   }
   inflight ??= (async () => {
     try {
-      const [agentRows, tradeRows, busy] = await Promise.all([hogql(config, AGENTS_QUERY), hogql(config, TRADES_QUERY), busyCities(config)])
+      const [tradeRows, busy] = await Promise.all([hogql(config, TRADES_QUERY), busyCities(config)])
       const snapshot: TickerSnapshot = {
-        agents: toAgents(agentRows),
         trades: toTrades(tradeRows, busy),
         generatedAt: new Date().toISOString(),
         sample: false,

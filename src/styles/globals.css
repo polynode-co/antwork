@@ -1235,18 +1235,13 @@ body:has([data-background-jobs-tracker]) [data-sonner-toaster][data-y-position="
 @keyframes who-bob { 50% { transform: translate(2px, -4px); } }
 @keyframes who-sway { 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }
 
-/* The landing's Agent Ticker (components/landing/v5/agent-ticker.tsx): each
+/* The landing's live ticker (components/landing/v5/live-ticker.tsx): the
    track holds its items twice, so sliding it by half loops seamlessly. */
-@keyframes ticker-left {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
 @keyframes ticker-right {
   from { transform: translateX(-50%); }
   to { transform: translateX(0); }
 }
 .ticker-track { animation: var(--ticker-duration, 60s) linear infinite; }
-.ticker-left { animation-name: ticker-left; }
 .ticker-right { animation-name: ticker-right; }
 .ticker:hover .ticker-track { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {

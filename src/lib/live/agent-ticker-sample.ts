@@ -9,8 +9,6 @@ const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString()
 const claude = { id: 'claude-desktop', name: 'Claude', logo: '/claude-logo.png' }
 const claudeCode = { id: 'claude-code', name: 'Claude Code', logo: '/claude-code-bot-icon.png' }
 const chatgpt = { id: 'chatgpt', name: 'ChatGPT', logo: '/mcp-clients/chatgpt-logo.png' }
-const codex = { id: 'codex', name: 'Codex', logo: '/mcp-clients/codex-logo.png' }
-const grok = { id: 'grok-bot', name: 'Grok', logo: '/mcp-clients/grok-bot-logo.png' }
 const net = (id: string, logo: string) => ({ id, logo })
 const ig = net('instagram', '/instagram-logo.svg')
 const fb = net('facebook', '/facebook-logo.svg')
@@ -21,13 +19,6 @@ const th = net('threads', '/threads-logo.webp')
 export const SAMPLE_TICKER: TickerSnapshot = {
   sample: true,
   generatedAt: new Date(0).toISOString(),
-  agents: [
-    { ...claudeCode, posts: 196, change: 154.5 },
-    { ...claude, posts: 179, change: 179.7 },
-    { ...chatgpt, posts: 37, change: null },
-    { ...codex, posts: 8, change: null },
-    { ...grok, posts: 4, change: null },
-  ],
   trades: [
     { at: ago(4), agent: chatgpt, action: 'scheduled', posts: 2, networks: [fb, ig], place: 'Montevideo' },
     { at: ago(40), agent: claudeCode, action: 'drafted', posts: 2, networks: [fb, ig], place: 'Dominican Republic' },
