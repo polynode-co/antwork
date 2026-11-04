@@ -9,6 +9,9 @@ import { DEMO_VIDEO_SRC } from '@/components/landing/ai-native/demo-video';
 import { HashScroll } from '@/components/landing/ai-native/hash-scroll';
 import { LandingFooter } from '@/components/landing/ai-native/landing-footer';
 import { LandingV5, landingFooterCta } from '@/components/landing/v5/landing-v5';
+import { LiveTicker } from '@/components/landing/v5/live-ticker';
+import { LANDING_V5 } from '@/components/landing/v5/landing-v5-content';
+import { getAgentTicker } from '@/lib/live/agent-ticker';
 import { IntlScope } from '@/i18n/intl-scope';
 
 // Prerendered like the other public pages. It was rendered per request while
@@ -37,6 +40,18 @@ export async function generateMetadata({
   })
 }
 
+/** The live ticker's words in this locale (LANDING_V5.ticker). */
+function tickerLabels(locale: string) {
+  const T = LANDING_V5.ticker
+  const t = (l: { en: string; es: string }) => (locale === 'es' ? l.es : l.en)
+  return {
+    live: t(T.live),
+    actions: { drafted: t(T.drafted), scheduled: t(T.scheduled), published: t(T.published) },
+    now: t(T.now),
+    sample: t(T.sample),
+  }
+}
+
 export default async function LandingPage({
   params,
 }: {
@@ -44,11 +59,15 @@ export default async function LandingPage({
 }) {
   const { locale } = await params
   setRequestLocale(locale);
+  // Never throws: null (no bar) when PostHog has nothing or is unreachable.
+  const ticker = await getAgentTicker();
 
   return (
     <IntlScope scope="home" locale={locale}>
       <div className="bg-[#FDFCF9] text-[#1A1A1A] min-h-screen">
         <HashScroll />
+        {/* Above the sticky header: it scrolls away, the header takes over. */}
+        <LiveTicker labels={tickerLabels(locale)} initial={ticker} />
         <LandingHeader />
         <main>
           <LandingV5 locale={locale} />

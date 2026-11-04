@@ -29,6 +29,16 @@ export const LANDING_V5 = {
   worksWith: { en: 'Works with', es: 'Funciona con' },
   anyClient: { en: '+ Any AI agent', es: '+ Cualquier agente de IA' },
 
+  /** The live ticker at the top of the page (live-ticker.tsx). */
+  ticker: {
+    live: { en: 'Live on Antwork', es: 'En directo en Antwork' },
+    drafted: { en: 'drafted', es: 'borrador' },
+    scheduled: { en: 'scheduled', es: 'programado' },
+    published: { en: 'published', es: 'publicado' },
+    now: { en: 'now', es: 'ahora' },
+    sample: { en: 'Sample data', es: 'Datos de ejemplo' },
+  },
+
   /** The hero's prompt chips, each with the prompt it types out. */
   prompts: [
     {
