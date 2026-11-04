@@ -721,10 +721,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
   }, [searchParams]);
 
-  // How many scheduled posts would be stranded by the disconnect. They stay
-  // bound to this account and fail at their slot, and a reconnect of a
-  // DIFFERENT account does not rescue them (2026-10-13: two scheduled posts
-  // lost that way after an X "use a different account" reconnect).
+  // How many scheduled posts the disconnect will move back to draft. The route
+  // does the move (`draftScheduledPostsForAccount`); this count only lets the
+  // dialog say so before the user confirms.
   const [strandedScheduled, setStrandedScheduled] = useState<number | null>(null);
 
   const handleDisconnectAccount = (accountId: string, accountName: string, platform: string) => {
@@ -770,6 +769,12 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       if (!response.ok) {
         throw await apiResponseError(response, 'Failed to disconnect account');
       }
+      const result = (await response.json().catch(() => {
+        // error-reporting: log-only — the disconnect already succeeded; an
+        // unreadable body only loses the drafted count in the toast.
+        return {};
+      })) as { movedToDraft?: number };
+      const movedToDraft = typeof result.movedToDraft === 'number' ? result.movedToDraft : 0;
 
       setAccounts(prev => prev.filter(acc => acc.id !== accountId));
       // A reconnect of this platform in the next few minutes most likely means
@@ -780,7 +785,11 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       // guessing at it is how the sidebar and this page drift apart again.
       refreshOwnerAccountCount();
 
-      toast.success(tToasts('disconnectSuccess', { accountName: pendingDisconnect.accountName }));
+      toast.success(
+        movedToDraft > 0
+          ? tToasts('disconnectSuccessDrafted', { accountName: pendingDisconnect.accountName, count: movedToDraft })
+          : tToasts('disconnectSuccess', { accountName: pendingDisconnect.accountName })
+      );
     } catch (error) {
       reportHandledError(error, 'socials_tab.confirm_disconnect');
       console.error('Error disconnecting account:', error);

@@ -324,6 +324,8 @@ export async function captureSocialAccountDisconnected(args: {
   billableAccounts?: number | null
   /** A repeat of a disconnect that already happened; not new churn. */
   alreadyReleased: boolean
+  /** Scheduled posts on the account moved back to draft by the disconnect. */
+  movedToDraft?: number
 }): Promise<void> {
   try {
     await captureServer(
@@ -336,6 +338,7 @@ export async function captureSocialAccountDisconnected(args: {
         quantity_from: args.quantityFrom ?? null,
         quantity_to: args.quantityTo ?? null,
         already_released: args.alreadyReleased,
+        moved_to_draft: args.movedToDraft ?? 0,
       },
       // Only when the count is known. A failed sync costs one property, never
       // the event — and writing a guessed seat count would be worse than
