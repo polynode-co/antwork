@@ -73,6 +73,9 @@ export type RejectionReason =
   | 'video_too_long'
   // A frame rate or resolution the platform refuses, read off the file.
   | 'video_unsupported'
+  // A file over the platform's size cap, or an Instagram feed image's aspect ratio.
+  | 'media_too_large'
+  | 'image_aspect_ratio'
   | 'text_empty'
   | 'text_too_long'
   | 'too_many_mentions'
@@ -101,6 +104,8 @@ const GUARD_REASONS: Record<string, RejectionReason> = {
   unsupported_media: 'unsupported_media',
   video_too_long: 'video_too_long',
   video_unsupported: 'video_unsupported',
+  media_too_large: 'media_too_large',
+  image_aspect_ratio: 'image_aspect_ratio',
   tiktok_privacy_required: 'tiktok_privacy_required',
 };
 

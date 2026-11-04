@@ -20,6 +20,7 @@ import { tiktokConfigProblems } from '@/lib/platforms/tiktok/post-settings'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
+import { formatFileSize } from '@/lib/platforms/common/media-specs'
 import { mentionLimitProblem } from '@/lib/platforms/common/mention-rules'
 import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
@@ -452,6 +453,22 @@ export function ValidationBar({
               ? t('tiktokBrandedNotPrivate')
               : t('tiktokPrivacyRequired')
         }
+      }
+
+      // A file the platform refuses for its size or shape, read off the file
+      // by the server. Only the publisher would refuse it otherwise, after the
+      // post is created, so it holds Post and Schedule too.
+      const mediaFile = send.mediaFile
+      if (mediaFile && configValid) {
+        configValid = false
+        sendBlock = true
+        configError = mediaFile.problem === 'too_large'
+          ? t('mediaTooLarge', {
+              platform: displayName,
+              max: formatFileSize(mediaFile.maxSizeBytes),
+              size: formatFileSize(mediaFile.sizeBytes),
+            })
+          : t('instagramAspectRatio', { width: mediaFile.width, height: mediaFile.height })
       }
 
       // Advisory only — deliberately not folded into overallValid.

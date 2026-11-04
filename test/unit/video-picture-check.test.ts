@@ -141,7 +141,7 @@ describe('schedule and publish refuse it first', () => {
   const lookups = (fps: number): MediaLookups => ({
     mediaTypes: async () => new Map(),
     mediaDurations: async () => new Map(),
-    videoTrackInfo: async (urls) => new Map(urls.map((u) => [u, { width: 1080, height: 1920, fps }])),
+    mediaFacts: async (urls: string[]) => new Map(urls.map((u) => [u, { sizeBytes: 5_000_000, width: 1080, height: 1920, fps }])),
   })
 
   it('refuses a 120 fps TikTok video with video_unsupported', async () => {
@@ -151,13 +151,13 @@ describe('schedule and publish refuse it first', () => {
 
   it('lets a 30 fps video through, and a post whose video could not be read', async () => {
     expect((await publishBlockers(post, lookups(30)))?.error).not.toBe('video_unsupported')
-    const unread: MediaLookups = { ...lookups(30), videoTrackInfo: async () => new Map() }
+    const unread: MediaLookups = { ...lookups(30), mediaFacts: async () => new Map() }
     expect((await publishBlockers(post, unread))?.error).not.toBe('video_unsupported')
   })
 
-  it('does not read the files for a platform without a picture rule', async () => {
+  it('does not read the files for a platform without a file rule', async () => {
     const read = jest.fn(async () => new Map())
-    await publishBlockers({ ...post, platform: 'instagram' }, { ...lookups(120), videoTrackInfo: read })
+    await publishBlockers({ ...post, platform: 'youtube' }, { ...lookups(120), mediaFacts: read })
     expect(read).not.toHaveBeenCalled()
   })
 

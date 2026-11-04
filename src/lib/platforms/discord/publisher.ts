@@ -36,7 +36,8 @@ export const DISCORD_MAX_ATTACHMENTS = 10;
  * server takes more, but the webhook cannot tell us which this is, so the
  * floor is the rule (and `platform-rules.json` says so).
  */
-export const DISCORD_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+export { DISCORD_ATTACHMENT_MAX_BYTES } from '../common/media-file-rules';
+import { DISCORD_ATTACHMENT_MAX_BYTES } from '../common/media-file-rules';
 
 /** The webhook id and token, from where the connect route stored them. */
 export function webhookCredentialsFor(account: Pick<SocialAccount, 'accountId' | 'accessToken'>): WebhookCredentials {
