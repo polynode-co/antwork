@@ -3,7 +3,7 @@ title: "Publica en redes sociales desde tu código o tu agente, sin crear las ap
 seoTitle: "Antwork para desarrolladores: API REST y MCP sin revisiones de apps | Antwork"
 description: "La API REST publica en las trece redes que admite Antwork, con una clave y un mismo formato de petición, igual que el servidor MCP y las skills de Antwork, incluidas Instagram, Threads y Pinterest, cuyas revisiones de publicación Antwork ya pasó. Sin app de plataforma ni cuenta de desarrollador tuya."
 date: "2026-10-13"
-updated: "2026-10-31"
+updated: "2026-11-04"
 author: "Iker G."
 tags: ["API de redes sociales", "API de LinkedIn", "API de Instagram", "API de X", "MCP", "Claude Code", "Codex"]
 shortTitle: "API REST"
@@ -27,17 +27,17 @@ shortAnswer:
 disclosure: "Las claves son tokens Bearer (ak_…), se muestran una sola vez y cada una tiene sus permisos. La referencia completa está en la documentación de la API."
 methodology:
   - "La documentación oficial para desarrolladores de cada plataforma, enlazada en cada fila"
-  - "Revisado el 13 de octubre de 2026; la fila de Bluesky, el 22 de octubre de 2026"
+  - "Revisado el 13 de octubre de 2026; la fila de Bluesky, el 22 de octubre de 2026; las de Mastodon, Discord, Telegram y Google Business Profile, el 4 de noviembre de 2026"
   - "En uso por clientes = clientes de Antwork ya han publicado ahí"
 tldr:
   - "Las revisiones de Meta y Pinterest: hechas. Los clientes de Antwork publican hoy en Instagram, Threads y Pinterest. Meta solo deja que personas sin rol en una app concedan la publicación en Threads después de la revisión de la app, y Pinterest muestra los Pines de las apps en Trial solo a quien los crea."
-  - "LinkedIn y X: sin app tuya. Ni app de LinkedIn, ni cuenta de desarrollador de X, ni créditos, ni renovar tokens. Inicias sesión una vez por cuenta. Las trece redes están en la API REST. En TikTok el usuario elige la audiencia y los ajustes de cada publicación: la API te da las opciones actuales de TikTok para preguntarle, y envía sus respuestas."
-  - "TikTok: auditoría hecha. TikTok aprobó a Antwork para Direct Post el 19 de octubre de 2026, así que las publicaciones pueden salir en público; todavía no hay publicaciones de clientes. YouTube no necesita proyecto de Google Cloud, y Páginas de Facebook todavía no tiene publicaciones de clientes."
+  - "LinkedIn y X: sin app tuya. Ni app de LinkedIn, ni cuenta de desarrollador de X, ni créditos, ni renovar tokens. Inicias sesión una vez por cuenta. Las {{platformCount}} redes están en la API REST. En TikTok el usuario elige la audiencia y los ajustes de cada publicación: la API te da las opciones actuales de TikTok para preguntarle, y envía sus respuestas."
+  - "TikTok: auditoría hecha. TikTok aprobó a Antwork para Direct Post el 19 de octubre de 2026, así que las publicaciones pueden salir en público, y los clientes ya publican ahí. YouTube no necesita proyecto de Google Cloud, y Google Business Profile no necesita que pidas acceso a su API."
 faqs:
   - question: "¿Necesito mi propia app de desarrollador de Meta, LinkedIn o X?"
     answer: "No. Antwork gestiona las apps de cada plataforma y el OAuth. Creas una clave de API de Antwork e inicias sesión una vez en cada cuenta social, desde la app de Antwork."
   - question: "¿En qué plataformas puedo publicar con la API?"
-    answer: "En las nueve: Instagram, Threads, Pinterest, Páginas de Facebook, TikTok, YouTube, Bluesky, LinkedIn y X, con la API REST o con el servidor MCP y las skills de Antwork, con las mismas cuentas conectadas. Una publicación de TikTok sale con las elecciones del propio usuario, como exige TikTok: la API devuelve las opciones actuales del creador (`tiktok_choices_needed`) para que tu interfaz pregunte, y recibe las respuestas como `tiktokSettings`. Los clientes de Antwork publican hoy en Instagram, Threads, perfiles de LinkedIn, X y Pinterest; Páginas de Facebook, TikTok, YouTube y Bluesky aún no tienen publicaciones de clientes."
+    answer: "En las {{platformCount}}: {{platformList}}, con la API REST o con el servidor MCP y las skills de Antwork, con las mismas cuentas conectadas. Una publicación de TikTok sale con las elecciones del propio usuario, como exige TikTok: la API devuelve las opciones actuales del creador (`tiktok_choices_needed`) para que tu interfaz pregunte, y recibe las respuestas como `tiktokSettings`. Los clientes de Antwork publican hoy en Instagram, Threads, X, Páginas de Facebook, YouTube, TikTok, perfiles de LinkedIn, Pinterest, Telegram y Google Business Profile; Bluesky, Mastodon y Discord aún no tienen publicaciones de clientes."
   - question: "¿Pueden ser públicas las publicaciones de TikTok?"
     answer: "Sí. La documentación de TikTok dice que el contenido que publican los clientes sin auditar queda restringido a visualización privada, y TikTok aprobó la auditoría de Direct Post de Antwork el 19 de octubre de 2026. Sigues eligiendo la audiencia de cada publicación entre las opciones que TikTok ofrece a tu cuenta."
   - question: "¿Cómo funciona la autenticación?"
@@ -51,7 +51,7 @@ faqs:
 published: true
 ---
 
-**Cada red tiene su propia puerta.** Meta pide una app y una revisión, LinkedIn separa los perfiles de las páginas de empresa, X vende créditos de API, Pinterest te empieza en el nivel Trial y TikTok deja en privado lo que no está auditado. Antwork ya ha pasado por esas puertas, así que la publicación sale desde la cuenta que conectaste, tanto si tu código llama a la API REST como si tu agente llama al servidor MCP (las nueve en los dos).
+**Cada red tiene su propia puerta.** Meta pide una app y una revisión, LinkedIn separa los perfiles de las páginas de empresa, X vende créditos de API, Pinterest te empieza en el nivel Trial y TikTok deja en privado lo que no está auditado. Antwork ya ha pasado por esas puertas, así que la publicación sale desde la cuenta que conectaste, tanto si tu código llama a la API REST como si tu agente llama al servidor MCP (las {{platformCount}} en los dos).
 
 ## Lo que necesitas por tu cuenta, y lo que te quita Antwork
 
@@ -62,12 +62,16 @@ published: true
 | [LinkedIn](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin) | App de LinkedIn con Share on LinkedIn | Autoservicio para perfiles; las páginas de empresa necesitan la [Community Management API](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview), que se revisa | 150 peticiones por miembro al día | Sin app ni renovación de tokens | Sí, perfiles | Sí |
 | [X](https://docs.x.com/x-api/getting-started/about-x-api) | Cuenta de desarrollador y app | Créditos de pago por uso | No consta | Sin cuenta de desarrollador ni créditos | Sí | Sí |
 | [Pinterest](https://developers.pinterest.com/docs/key-concepts/access-tiers/) | App de Pinterest | Revisión del acceso Standard; los Pines en Trial solo los ves tú | Por minuto, por usuario y por app | Acceso Standard | Sí | Sí |
-| [Páginas de Facebook](https://developers.facebook.com/docs/pages-api/posts) | App de Meta con Facebook Login | pages_manage_posts y la tarea CREATE_CONTENT de la página | No consta | Sin app de Meta que crear | Disponible, sin publicaciones de clientes todavía | Sí |
-| [TikTok](https://developers.tiktok.com/doc/content-posting-api-get-started) | App de TikTok con la Content Posting API | Auditoría; sin ella solo se publica en privado | No consta | Auditoría de Direct Post | Disponible, sin publicaciones de clientes todavía | Sale con las elecciones del usuario, preguntadas a partir de las opciones actuales de TikTok |
-| [YouTube](https://developers.google.com/youtube/v3/getting-started) | Proyecto de Google Cloud y cliente OAuth | Cuota por defecto: 10.000 unidades al día | 100 subidas al día por defecto | Sin proyecto ni cuota que gestionar | Disponible, sin subidas de clientes todavía | Sí |
+| [Páginas de Facebook](https://developers.facebook.com/docs/pages-api/posts) | App de Meta con Facebook Login | pages_manage_posts y la tarea CREATE_CONTENT de la página | No consta | Sin app de Meta que crear | Sí | Sí |
+| [TikTok](https://developers.tiktok.com/doc/content-posting-api-get-started) | App de TikTok con la Content Posting API | Auditoría; sin ella solo se publica en privado | No consta | Auditoría de Direct Post | Sí | Sale con las elecciones del usuario, preguntadas a partir de las opciones actuales de TikTok |
+| [YouTube](https://developers.google.com/youtube/v3/getting-started) | Proyecto de Google Cloud y cliente OAuth | Cuota por defecto: 10.000 unidades al día | 100 subidas al día por defecto | Sin proyecto ni cuota que gestionar | Sí | Sí |
 | [Bluesky](https://docs.bsky.app/docs/get-started) | Una contraseña de aplicación y un cliente de AT Protocol que mantenga viva la sesión | Ninguno: cualquier cuenta puede crear una contraseña de aplicación | [Límites de uso por cuenta](https://docs.bsky.app/docs/advanced-guides/rate-limits) | Sin sesión que renovar; la contraseña de aplicación nunca se guarda | Disponible, sin publicaciones de clientes todavía | Sí |
+| [Mastodon](https://docs.joinmastodon.org/methods/apps/) | Una app registrada en cada servidor donde estén tus usuarios | Ninguno: cualquier cliente puede registrar una app en un servidor | [300 peticiones cada 5 minutos por cuenta; subidas de medios, 30 cada 30 minutos](https://docs.joinmastodon.org/api/rate-limits/) | Antwork se registra en cualquier servidor la primera vez que alguien conecta una cuenta de él | Disponible, sin publicaciones de clientes todavía | Sí |
+| [Discord](https://docs.discord.com/developers/resources/webhook) | Una URL de webhook del canal, guardada en secreto: quien la tenga puede publicar | Ninguno: los webhooks no necesitan bot ni autenticación | [Por ruta, leído de las cabeceras de respuesta](https://docs.discord.com/developers/topics/rate-limits) | Pegas la URL del webhook una vez; nunca se vuelve a mostrar | Disponible, sin publicaciones de clientes todavía | Sí |
+| [Telegram](https://core.telegram.org/bots/api) | Un bot de @BotFather, añadido como administrador a cada canal, y un servidor que guarde su token | Ninguno | [Más o menos un mensaje por segundo por chat, 30 por segundo en envíos masivos](https://core.telegram.org/bots/faq) | Añades el bot de Antwork al canal como administrador; sin bot ni token tuyos | Sí | Sí |
+| [Google Business Profile](https://developers.google.com/my-business/content/prereqs) | Proyecto de Google Cloud y una solicitud de acceso a la API de Business Profile aprobada | Solicitud de Basic API Access; el perfil, verificado y activo desde hace más de 60 días, y la cuota a 0 hasta la aprobación | [Ediciones: 10 por minuto por perfil](https://developers.google.com/my-business/content/limits) | Inicio de sesión con Google en el proyecto aprobado de Antwork | Sí | Sí |
 
-Cada fila enlaza con la documentación oficial para desarrolladores de la plataforma, revisada el 13 de octubre de 2026 (Bluesky, el 22 de octubre de 2026). "En uso por clientes" significa que clientes de Antwork ya han publicado ahí. "API REST" es lo que acepta la API pública; todas las plataformas están disponibles también con el servidor MCP y las skills.
+Cada fila enlaza con la documentación oficial para desarrolladores de la plataforma, revisada el 13 de octubre de 2026 (Bluesky, el 22 de octubre de 2026; Mastodon, Discord, Telegram y Google Business Profile, el 4 de noviembre de 2026). "En uso por clientes" significa que clientes de Antwork ya han publicado ahí. "API REST" es lo que acepta la API pública; todas las plataformas están disponibles también con el servidor MCP y las skills.
 
 ## Tu primera publicación en dos peticiones
 

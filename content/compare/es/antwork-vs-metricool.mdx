@@ -3,7 +3,7 @@ title: "Metricool MCP en 2026: qué hace, qué es gratis y una alternativa"
 seoTitle: "Metricool MCP: qué hace y una alternativa (2026)"
 description: "Metricool tiene un servidor MCP oficial que funciona en todos sus planes. Esto es lo que hace, según su centro de ayuda, frente a Antwork punto por punto, con precios en EUR y USD y dónde Metricool es simplemente mejor."
 date: "2026-05-21"
-updated: "2026-10-28"
+updated: "2026-11-04"
 author: "Iker G."
 tags: ["comparativa", "metricool", "metricool mcp", "MCP", "herramientas de redes sociales"]
 image: /compare/antwork-vs-metricool.png
@@ -12,7 +12,7 @@ competitorLogo: "/compare/logos/metricool.jpg"
 tldr:
   - "Metricool tiene un servidor MCP remoto oficial en ai.metricool.com/mcp. Está en el directorio de conectores de Claude, con la marca Anthropic verified, y en las Apps de ChatGPT, se conecta con OAuth y, según Metricool, funciona en cualquier plan, también el gratuito."
   - "Con él, tu IA puede leer la analítica de tus marcas y de tus cuentas publicitarias y tus publicaciones por red, programar a una hora concreta o a la mejor hora que recomienda Metricool, y editar o enviar publicaciones a revisión."
-  - "Metricool es claramente mejor en analítica, estudio de competidores e informes de anuncios, y cubre Twitch y Google Business Profile. Antwork es más concreta: redactar a partir de las publicaciones recientes de cada cuenta, campañas por cuenta y borradores que revisas en el chat."
+  - "Metricool es claramente mejor en analítica, estudio de competidores e informes de anuncios, y cubre Twitch. Antwork es más concreta: redactar a partir de las publicaciones recientes de cada cuenta, campañas por cuenta y borradores que revisas en el chat."
   - "Metricool cobra por número de marcas, desde 16 € al mes para 5 marcas con pago anual (20 € con pago mensual). Antwork es gratis para 2 cuentas y 10 publicaciones al mes, Pro cuesta 19 $ al mes por 5 cuentas y Business 29 $ al mes por 10."
   - "Cada dato de Metricool enlaza a su propia web, verificado por última vez el 21 de octubre de 2026."
 faqs:
@@ -47,7 +47,7 @@ Lo de Metricool sale de su centro de ayuda: [preguntas frecuentes sobre el MCP d
 | :--- | :--- | :--- |
 | **Servidor** | Oficial, remoto: `https://ai.metricool.com/mcp`. También un paquete local de código abierto, `mcp-metricool`, que se ejecuta con `uvx` | Oficial, remoto: `https://api.antwork.io/mcp` |
 | **Acceso** | OAuth: inicias sesión en Metricool y concedes acceso. El paquete local usa un token de API y un ID de usuario de Metricool; n8n usa una cabecera con la clave de API | OAuth. Pegas la URL en tu app de IA e inicias sesión en Antwork. Sin clave de API |
-| **Redes** | Instagram, TikTok, LinkedIn, Facebook, X, YouTube, Pinterest, Threads, Bluesky, Twitch, más Meta, Google y TikTok Ads (solo analítica) | LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest, Bluesky. Sin anuncios |
+| **Redes** | Instagram, TikTok, LinkedIn, Facebook, X, YouTube, Pinterest, Threads, Bluesky, Twitch, más Meta, Google y TikTok Ads (solo analítica) | {{platformList}}. Sin anuncios |
 | **Redacción** | Tu IA escribe; puede leer tus publicaciones por red y, en el paquete local, las de tus competidores | Antes de redactar, una llamada le da a tu IA hasta 15 de las publicaciones más recientes de la cuenta con su engagement, así que los borradores parten de cómo escribe ya esa cuenta |
 | **Programación** | Programar a una fecha y hora o a "la mejor hora para publicar que recomienda Metricool"; crear publicaciones para revisión o enviarlas a revisión; editar las programadas | Redactar, programar, publicar ya, editar, borrar. Una campaña crea una publicación por cuenta, cada una con su texto. Cada borrador se enseña en el chat con un enlace al editor de Antwork |
 | **Analítica** | Analítica de marcas, de cuentas publicitarias y mejores horas; herramientas de competidores en el paquete local | Engagement por publicación e historial de engagement, devueltos al chat |
@@ -59,10 +59,10 @@ Lo de Metricool sale de su centro de ayuda: [preguntas frecuentes sobre el MCP d
 
 ### Cuándo es mejor el MCP de Metricool
 
-- **Analítica e informes.** Pregúntale a Claude cómo les fue a tus marcas el mes pasado, en todas las redes y cuentas publicitarias, y Metricool tiene los datos. Antwork solo conoce las publicaciones que ha publicado.
+- **Analítica e informes.** Pregúntale a Claude cómo les fue a tus marcas el mes pasado, en todas las redes y cuentas publicitarias, y Metricool tiene los datos. Antwork lee de la red las publicaciones recientes de cada cuenta conectada, también las hechas fuera de Antwork, con sus métricas (salvo perfiles personales de LinkedIn), pero no tiene cuentas publicitarias ni informes de largo plazo.
 - **Estudio de competidores.** Metricool sigue perfiles de competidores (5 en Free, hasta 100 en los planes de pago) y su paquete de código abierto le da a tu IA sus publicaciones.
 - **Informes de anuncios.** La analítica de Meta, Google y TikTok Ads va en la misma conexión. Antwork no tiene nada de eso.
-- **Twitch y Google Business Profile.** Antwork no publica ahí.
+- **Twitch.** Antwork no publica ahí.
 
 ### Cuándo es mejor Antwork
 
@@ -119,7 +119,7 @@ Metricool conecta Meta Ads, Google Ads y TikTok Ads, y su MCP lee su analítica 
 
 ### Cobertura de redes
 
-La [página de precios de Metricool](https://metricool.com/pricing/) incluye Instagram, TikTok, Facebook, YouTube, LinkedIn, X, Pinterest, Threads, Bluesky, Twitch y Google Business Profile. Antwork cubre LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest y Bluesky.
+La [página de precios de Metricool](https://metricool.com/pricing/) incluye Instagram, TikTok, Facebook, YouTube, LinkedIn, X, Pinterest, Threads, Bluesky, Twitch y Google Business Profile. Antwork cubre {{platformCount}}: {{platformList}}.
 
 ### Multimarca para agencias
 
@@ -136,7 +136,7 @@ El concepto de "marca" de Metricool está bien construido y es el centro de sus 
 ### Contras de Antwork
 - **Analítica más ligera**, sin análisis de competidores.
 - **Sin anuncios**, ni informes ni gestión.
-- **Menos redes** (sin Twitch ni Google Business Profile).
+- **Sin Twitch.**
 
 ### Pros de Metricool
 - **MCP oficial en todos los planes**, en el directorio de Claude y en las Apps de ChatGPT.
@@ -162,7 +162,7 @@ El concepto de "marca" de Metricool está bien construido y es el centro de sus 
 - Necesitas analítica fuerte, estudio de competidores o exportar informes.
 - Haces informes de anuncios (Meta, Google, TikTok) junto al orgánico.
 - Gestionas muchas marcas con varias redes cada una.
-- Publicas en Twitch o Google Business Profile.
+- Publicas en Twitch.
 
 ## Veredicto
 

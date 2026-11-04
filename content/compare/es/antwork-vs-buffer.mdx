@@ -3,7 +3,7 @@ title: "Buffer MCP en 2026: qué hace y Antwork como alternativa"
 seoTitle: "Buffer MCP: qué hace y una alternativa (2026)"
 description: "Buffer tiene un servidor MCP oficial. Esto es lo que hace, según la documentación de Buffer, frente a Antwork punto por punto: acceso, redes, redacción, programación, analítica y precio. Y la comparativa del programador."
 date: "2026-05-21"
-updated: "2026-10-28"
+updated: "2026-11-04"
 author: "Iker G."
 tags: ["comparativa", "buffer", "buffer mcp", "MCP", "herramientas de redes sociales"]
 image: /compare/antwork-vs-buffer.png
@@ -14,13 +14,13 @@ tldr:
   - "Buffer también tiene un servidor MCP oficial, en mcp.buffer.com/mcp, con OAuth y sin clave de API. En Claude eliges Buffer en la lista de conectores; en ChatGPT, la guía de Buffer te pide activar el modo desarrollador y añadirlo por URL. Buffer dice que el acceso MCP está incluido en todos los planes, también el gratuito."
   - "Con él, tu IA puede crear, programar, editar y borrar publicaciones, guardar ideas, gestionar plantillas y leer métricas, en las 12 redes que soporta Buffer."
   - "Antwork también es un servidor MCP, hecho solo para eso: tu IA lee las publicaciones recientes de cada cuenta antes de redactar, envía una campaña a varias cuentas con un texto distinto para cada una y enseña cada borrador en el chat con un enlace para abrirlo en Antwork."
-  - "Buffer es mejor opción si publicas en Substack o Google Business Profile, si necesitas bandeja de comentarios o si tu equipo quiere además una app de programación pulida. Antwork es mejor si trabajas en el chat y publicas mucho en pocas cuentas: Pro cuesta 19 $ al mes por 5 cuentas con publicaciones ilimitadas, y el plan gratis cubre 2 cuentas y 10 publicaciones al mes."
+  - "Buffer es mejor opción si publicas en Substack, si necesitas bandeja de comentarios o si tu equipo quiere además una app de programación pulida. Antwork es mejor si trabajas en el chat y publicas mucho en pocas cuentas: Pro cuesta 19 $ al mes por 5 cuentas con publicaciones ilimitadas, y el plan gratis cubre 2 cuentas y 10 publicaciones al mes."
   - "Cada dato de Buffer enlaza a su propia web, verificado por última vez el 22 de octubre de 2026."
 faqs:
   - question: "¿Tiene Buffer un servidor MCP?"
     answer: "Sí. Buffer tiene un servidor MCP remoto oficial en https://mcp.buffer.com/mcp. Claude, ChatGPT, Cursor, Perplexity y otros asistentes se conectan con una aprobación OAuth de un clic y sin clave de API; el centro de ayuda de Buffer dice que solo n8n y las herramientas que no lista necesitan una clave de API de Buffer. En Claude, Buffer está en la lista de conectores. En ChatGPT, la guía de Buffer te pide activar el modo desarrollador y añadir la URL del servidor. Buffer dice que el acceso MCP está incluido en todos los planes, también el gratuito."
   - question: "¿Hay una alternativa a Buffer que funcione con ChatGPT y Claude?"
-    answer: "Sí. Antwork es un servidor MCP hecho para ChatGPT y Claude: lo conectas con OAuth y sin clave de API, tu IA lee las publicaciones recientes de cada cuenta antes de redactar y programa o publica en LinkedIn, X, Instagram, páginas de Facebook, Threads, TikTok, YouTube, Pinterest y Bluesky. En ChatGPT es una app oficial del directorio, así que no hay que activar el modo desarrollador. En Claude lo añades como conector personalizado con su URL, también en el plan Free. El plan gratis cubre 2 cuentas y 10 publicaciones al mes; Pro cuesta 19 $ al mes por 5 cuentas con publicaciones ilimitadas."
+    answer: "Sí. Antwork es un servidor MCP hecho para ChatGPT y Claude: lo conectas con OAuth y sin clave de API, tu IA lee las publicaciones recientes de cada cuenta antes de redactar y programa o publica en {{platformList}}. En ChatGPT es una app oficial del directorio, así que no hay que activar el modo desarrollador. En Claude lo añades como conector personalizado con su URL, también en el plan Free. El plan gratis cubre 2 cuentas y 10 publicaciones al mes; Pro cuesta 19 $ al mes por 5 cuentas con publicaciones ilimitadas."
   - question: "¿Qué puede hacer el MCP de Buffer?"
     answer: "Según su documentación para desarrolladores: listar tus canales, crear, editar y borrar publicaciones (publicar ya o programar, un canal por publicación), listar y crear ideas, gestionar plantillas y leer métricas, incluidos totales de un rango de hasta 365 días. Las métricas se actualizan una vez al día. También expone la API GraphQL de Buffer para consultas avanzadas."
   - question: "¿Qué diferencia hay entre el MCP de Buffer y Antwork?"
@@ -64,9 +64,9 @@ Lo que hace el MCP de Buffer sale de las propias páginas de Buffer: la [página
 
 ### Cuándo es mejor el MCP de Buffer
 
-- **Publicas en Substack o Google Business Profile.** Antwork no.
+- **Publicas en Substack.** Antwork no.
 - **Tu equipo ya trabaja en Buffer.** Su MCP mueve la misma cola, ideas, plantillas y aprobaciones que tu equipo ve en la app, y el plan Team tiene niveles de acceso y flujos de aprobación.
-- **Necesitas una bandeja de comentarios.** Antwork no tiene.
+- **Necesitas una bandeja de comentarios.** Antwork no tiene. En los planes de pago lee y responde comentarios publicación a publicación, desde la publicación en Antwork o desde tu IA, en X, Mastodon, Bluesky y páginas de empresa de LinkedIn, y lee los comentarios de YouTube.
 - **Quieres la configuración más corta en Claude.** Buffer está en la lista de conectores de Claude: lo buscas y pulsas Connect. Antwork se añade como conector personalizado pegando su URL.
 - **Quieres control a nivel de GraphQL.** El MCP de Buffer expone consultas GraphQL (solo lectura) y mutaciones (escritura) sobre su API.
 
@@ -120,7 +120,7 @@ El programador de Antwork funciona por chat o desde la app web. Tiene menos puli
 
 ### Comunidad / bandeja
 
-La bandeja de Buffer reúne comentarios y respuestas de todas las redes, con sugerencias de respuesta por IA. Antwork no tiene bandeja. Si responder comentarios a escala es central en tu trabajo, Buffer gana esta categoría sin discusión.
+La bandeja de Buffer reúne comentarios y respuestas de todas las redes, con sugerencias de respuesta por IA. Antwork no tiene bandeja. En los planes de pago puedes leer y responder, tú o tu IA, los comentarios de una publicación cada vez en X, Mastodon, Bluesky o una página de empresa de LinkedIn, y leer los de YouTube, pero nada los reúne en una bandeja. Si responder comentarios a escala es central en tu trabajo, Buffer gana esta categoría sin discusión.
 
 ### Multi-workspace / agencias
 
@@ -135,8 +135,8 @@ Los canales de cada cliente se suman a la factura de Buffer. Antwork da a cada c
 - **Campañas en varias cuentas** con un texto distinto para cada una.
 
 ### Contras de Antwork
-- **{{platformCount}} redes**: sin Substack ni Google Business Profile.
-- **Sin bandeja de comunidad** para responder comentarios.
+- **{{platformCount}} redes**: sin Substack.
+- **Sin bandeja de comunidad**: los comentarios se responden publicación a publicación, en X, Mastodon, Bluesky y páginas de empresa de LinkedIn.
 - **Sin herramienta link-in-bio** como Start Page de Buffer.
 - **Producto más joven**, menos maduro que los 15 años del programador de Buffer.
 
@@ -160,7 +160,7 @@ Los canales de cada cliente se suman a la factura de Buffer. Antwork da a cada c
 - Llevas una agencia y lanzas campañas en muchas cuentas.
 
 **Elige Buffer si:**
-- Publicas en Substack o Google Business Profile.
+- Publicas en Substack.
 - Tu equipo ya trabaja en Buffer y quieres que la IA mueva esa misma cola.
 - Necesitas bandeja de comunidad o una herramienta link-in-bio.
 - Quieres primero una app de programación pulida y el MCP como extra.
