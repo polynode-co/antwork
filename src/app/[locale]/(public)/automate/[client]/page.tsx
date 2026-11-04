@@ -683,7 +683,7 @@ function promptVariant(client: string): 'chat' | 'terminal' {
   return MCP_CLIENTS.find((m) => m.id === client)?.sourceKind === 'chat' ? 'chat' : 'terminal'
 }
 
-/** ChatGPT and OpenAI dots: both reach Antwork through its official ChatGPT plugin. */
+/** ChatGPT and OpenAI dots: both reach Antwork through its official ChatGPT app. */
 function usesChatgptPlugin(client: string): boolean {
   return client === 'chatgpt' || client === 'openai-dots'
 }
@@ -762,6 +762,24 @@ function WorkflowProof({ t, appName }: { t: Labels; appName: string }) {
 
 type InstallKind = 'command' | 'paste' | 'deeplink'
 
+/**
+ * When a hub's copy last changed, as its context bar says. Every hub shares
+ * this template and lists `PUBLIC_PLATFORMS`, which last grew on 2026-10-31
+ * (Google Business Profile public); the Claude and ChatGPT hubs were
+ * re-checked against the product on 2026-11-04.
+ */
+const HUB_TEMPLATE_UPDATED = '2026-10-31'
+const HUB_UPDATED: Partial<Record<string, string>> = {
+  'claude-desktop': '2026-11-04',
+  chatgpt: '2026-11-04',
+}
+function hubUpdated(client: string, locale: 'en-GB' | 'es-ES'): string {
+  const iso = HUB_UPDATED[client] ?? HUB_TEMPLATE_UPDATED
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${iso}T00:00:00Z`)
+  )
+}
+
 // This cluster keeps its chrome strings local rather than in the message
 // catalogues, because every one of them is built around a client or platform
 // name that only this route knows.
@@ -776,14 +794,14 @@ const LABELS = {
         : `Yes, ${c} can post to social media. Connect Instagram, LinkedIn, X, Facebook, TikTok and ${PUBLIC_PLATFORMS.length - 5} more networks once, then draft, schedule and publish from ${c}. No API key; free for ${PLANS.free.accounts} accounts.`,
     h1: (c: string) => `Post to social media from ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Social media connector for ${c}` : `Social media MCP server for ${c}`),
-    contextNote: (client: string) =>
-      client === 'claude-desktop'
-        ? 'Updated 4 November 2026 · works in claude.ai, desktop and mobile'
+    contextNote: (client: string) => {
+      const updated = `Updated ${hubUpdated(client, 'en-GB')}`
+      return client === 'claude-desktop'
+        ? `${updated} · works in claude.ai, desktop and mobile`
         : client === 'claude-duet'
-          ? 'Updated 29 October 2026 · Duet is a research preview'
-          : client === 'chatgpt'
-            ? 'Updated 4 November 2026'
-            : 'Updated 9 October 2026',
+          ? `${updated} · Duet is a research preview`
+          : updated
+    },
     subhead: (client: string, c: string, list: string) =>
       isWorkflowTool(client)
         ? `Add Antwork to a ${c} workflow and every run saves a draft for ${list}, written in that account's voice. Workflows create drafts only; publishing stays your step in Antwork.`
@@ -804,7 +822,7 @@ const LABELS = {
     shortQuestion: (c: string) => `Can ${c} manage your social media?`,
     yesLine: (client: string) =>
       usesChatgptPlugin(client) ? 'Yes, through an app.' : isConnectorChatApp(client) ? 'Yes, through a connector.' : 'Yes, through an MCP server.',
-    chatgptListing: 'Antwork in the ChatGPT plugin directory',
+    chatgptListing: 'Antwork in the ChatGPT app directory',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} does not post to social media on its own. Antwork is a Model Context Protocol (MCP) ${
         usesChatgptPlugin(client) ? 'app' : isConnectorChatApp(client) ? 'connector' : 'server'
@@ -832,7 +850,7 @@ const LABELS = {
             : client === 'chatgpt'
             ? "from ChatGPT's app directory"
             : client === 'openai-dots'
-              ? "once in ChatGPT, from its plugin directory, and your dot uses it"
+              ? "once in ChatGPT, from its app directory, and your dot uses it"
             : kind === 'command'
               ? 'with one command'
               : kind === 'deeplink'
@@ -993,14 +1011,14 @@ const LABELS = {
         : `Sí, ${c} puede publicar en redes sociales. Conecta Instagram, LinkedIn, X, Facebook, TikTok y ${PUBLIC_PLATFORMS.length - 5} redes más una vez, y redacta, programa y publica desde ${c}. Sin clave de API; gratis para ${PLANS.free.accounts} cuentas.`,
     h1: (c: string) => `Publica en redes sociales desde ${c}`,
     heroEyebrow: (c: string, chatApp: boolean) => (chatApp ? `Conector de redes sociales para ${c}` : `Servidor MCP de redes sociales para ${c}`),
-    contextNote: (client: string) =>
-      client === 'claude-desktop'
-        ? 'Actualizado el 4 de noviembre de 2026 · funciona en claude.ai, escritorio y móvil'
+    contextNote: (client: string) => {
+      const updated = `Actualizado el ${hubUpdated(client, 'es-ES')}`
+      return client === 'claude-desktop'
+        ? `${updated} · funciona en claude.ai, escritorio y móvil`
         : client === 'claude-duet'
-          ? 'Actualizado el 29 de octubre de 2026 · Duet es una versión preliminar'
-          : client === 'chatgpt'
-            ? 'Actualizado el 4 de noviembre de 2026'
-            : 'Actualizado el 9 de octubre de 2026',
+          ? `${updated} · Duet es una versión preliminar`
+          : updated
+    },
     subhead: (client: string, c: string, list: string) =>
       isWorkflowTool(client)
         ? `Añade Antwork a un flujo de ${c} y cada ejecución guarda un borrador para ${list}, escrito con el tono de esa cuenta. Los flujos solo crean borradores; publicar sigue siendo un paso tuyo en Antwork.`
@@ -1021,7 +1039,7 @@ const LABELS = {
     shortQuestion: (c: string) => `¿Puede ${c} gestionar tus redes sociales?`,
     yesLine: (client: string) =>
       usesChatgptPlugin(client) ? 'Sí, mediante una app.' : isConnectorChatApp(client) ? 'Sí, mediante un conector.' : 'Sí, mediante un servidor MCP.',
-    chatgptListing: 'Antwork en el directorio de plugins de ChatGPT',
+    chatgptListing: 'Antwork en el directorio de apps de ChatGPT',
     answer: (client: string, c: string, kind: InstallKind, list: string, chatApp: boolean) =>
       `${c} no publica en redes sociales por sí solo. Antwork es ${
         usesChatgptPlugin(client) ? 'una app' : isConnectorChatApp(client) ? 'un conector' : 'un servidor'
@@ -1049,7 +1067,7 @@ const LABELS = {
             : client === 'chatgpt'
             ? 'desde el directorio de apps de ChatGPT'
             : client === 'openai-dots'
-              ? 'una vez en ChatGPT, desde su directorio de plugins, y tu dot la usa'
+              ? 'una vez en ChatGPT, desde su directorio de apps, y tu dot la usa'
             : kind === 'command'
               ? 'con un comando'
               : kind === 'deeplink'

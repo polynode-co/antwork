@@ -391,7 +391,7 @@ codex mcp add antwork --url https://api.antwork.io/mcp`,
         {
           question: '¿Necesito una cuenta de pago de Antwork?',
           answer:
-            `No. El acceso por MCP y las skills funcionan en todos los planes, también en Gratis, que incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes con espacios ilimitados. La excepción son las analíticas: antwork-analytics y antwork-audit leen las métricas con las herramientas de analíticas, que vienen con Pro (${PLANS.builder.monthlyUsd} $ al mes, ${PLANS.builder.accounts} cuentas) y Business (${PLANS.business.monthlyUsd} $ al mes, ${PLANS.business.accounts} cuentas). Los dos tienen publicaciones ilimitadas.`,
+            `No. El acceso por MCP y las skills funcionan en todos los planes, también en Gratis, que incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes en un espacio de trabajo. La excepción son las analíticas: antwork-analytics y antwork-audit leen las métricas con las herramientas de analíticas, que vienen con Pro (${PLANS.builder.monthlyUsd} $ al mes, ${PLANS.builder.accounts} cuentas) y Business (${PLANS.business.monthlyUsd} $ al mes, ${PLANS.business.accounts} cuentas). Los dos tienen publicaciones ilimitadas.`,
         },
         {
           question: '¿Qué asistentes pueden usarlo?',

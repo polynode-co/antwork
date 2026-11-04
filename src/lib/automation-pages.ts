@@ -2664,7 +2664,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Instagram needs a professional account (Business or Creator). Personal accounts cannot connect, but switching is free: in the Instagram app, Settings, then Account type and tools, then Switch to professional account, then Creator.',
       keyFacts: [
         { title: 'Business or Creator account', body: 'Instagram lets apps publish only to professional accounts. Switching is free.' },
-        { title: 'Posts, carousels and Reels', body: 'Photos and video, mixed in one carousel if you like.' },
+        { title: 'Posts, carousels, Reels and Stories', body: 'Photos and video, mixed in one carousel if you like.' },
       ],
       promptGroups: {
         create: [
@@ -2692,7 +2692,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Make or edit the photo or video for you',
         'Post anything you have not approved',
       ],
-      card: { who: 'Business or Creator account', posts: 'Posts, carousels and Reels' },
+      card: { who: 'Business or Creator account', posts: 'Posts, carousels, Reels and Stories' },
       prompts: [
         'Draft an Instagram caption for this photo in my voice, with three hashtags at the end.',
         'Turn this carousel of five images into an Instagram post and schedule it for Saturday.',
@@ -2728,7 +2728,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Instagram necesita una cuenta profesional (empresa o creador). Las cuentas personales no pueden conectarse, pero cambiar es gratis: en la app de Instagram, Configuración, luego Tipo de cuenta y herramientas, luego Cambiar a cuenta profesional, luego Creador.',
       keyFacts: [
         { title: 'Cuenta de Empresa o Creador', body: 'Instagram solo deja publicar a apps en cuentas profesionales. Cambiar es gratis.' },
-        { title: 'Posts, carruseles y Reels', body: 'Fotos y vídeo, mezclados en un mismo carrusel si quieres.' },
+        { title: 'Posts, carruseles, Reels e historias', body: 'Fotos y vídeo, mezclados en un mismo carrusel si quieres.' },
       ],
       promptGroups: {
         create: [
@@ -2756,7 +2756,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         'Crear o editar la foto o el vídeo por ti',
         'Publicar nada que no hayas aprobado',
       ],
-      card: { who: 'Cuenta de Empresa o Creador', posts: 'Posts, carruseles y Reels' },
+      card: { who: 'Cuenta de Empresa o Creador', posts: 'Posts, carruseles, Reels e historias' },
       prompts: [
         'Redacta un pie de foto de Instagram para esta imagen con mi voz y tres hashtags al final.',
         'Convierte este carrusel de cinco imágenes en una publicación de Instagram y prográmala para el sábado.',
@@ -2873,7 +2873,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         ],
         learn: [
           'Did my last TikTok go out? If not, tell me why.',
-          'Show me every TikTok I posted through Antwork this month.',
+          'Which of my recent TikToks got the most views?',
           'Here are two captions I like. Write the next three in that style.',
         ],
       },
@@ -2934,7 +2934,7 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
         ],
         learn: [
           '¿Salió mi último TikTok? Si no, dime por qué.',
-          'Enséñame todos los TikToks que publiqué con Antwork este mes.',
+          '¿Cuál de mis TikToks recientes tuvo más visualizaciones?',
           'Estos son dos textos que me gustan. Escribe los tres siguientes en ese estilo.',
         ],
       },
@@ -3436,35 +3436,32 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
 /* Leaf copy — what depends on both halves of a pair                          */
 /* -------------------------------------------------------------------------- */
 
-const LEAF_UPDATED = '2026-10-09'
-/** The Facebook and TikTok leaves, written and checked against the product 2026-10-09. */
-const LEAF_ADDED_UPDATED = '2026-10-09'
-/** The ChatGPT x Facebook, Claude x YouTube and Claude x X leaves, written and checked against the product 2026-10-10. */
-const LEAF_OCT10_UPDATED = '2026-10-10'
-/**
- * ChatGPT x Instagram and Claude x LinkedIn, rewritten 2026-10-12 against their SERPs.
- * Google's AI Overview for `connect chatgpt to instagram` answers with analytics
- * and inbox connectors (Windsor.ai, Supermetrics, Composio) and asks which job
- * the reader has; none of its sources publishes. `claude linkedin` asks "How to
- * connect Claude to LinkedIn for free?".
+/*
+ * Earlier passes, before every leaf was re-checked on 2026-11-04:
+ * - 2026-10-09: the first leaves, and Facebook and TikTok.
+ * - 2026-10-10: ChatGPT x Facebook, Claude x YouTube and Claude x X.
+ * - 2026-10-12: ChatGPT x Instagram and Claude x LinkedIn, against their SERPs.
+ *   Google's AI Overview for `connect chatgpt to instagram` answers with
+ *   analytics and inbox connectors (Windsor.ai, Supermetrics, Composio); none
+ *   of its sources publishes. `claude linkedin` asks "How to connect Claude to
+ *   LinkedIn for free?".
+ * - 2026-10-21: Claude x LinkedIn and Claude x TikTok deepened to the standard
+ *   of the Claude x YouTube leaf:
+ *   FAQ on the mechanics people ask about.
+ * - 2026-10-22: ChatGPT x TikTok added; ChatGPT x Instagram / X / Facebook and
+ *   Claude x YouTube rewritten around how the connect question is phrased,
+ *   each with a question that answers it.
+ * - 2026-10-23: Claude Code x LinkedIn and x Instagram.
  */
-const LEAF_OCT12_UPDATED = '2026-10-12'
 /**
- * Claude x LinkedIn and Claude x TikTok, deepened 2026-10-21 to the standard of
- * the Claude x YouTube leaf (the template for the
- * others): price-first snippet, the self-hosted alternative named in
- * the answer, and FAQ on the mechanics people ask about (formats, settings,
- * limits, what is not possible yet). Every number below is read from the
- * rules the publisher and the daily cap enforce.
- */
-const LEAF_OCT21_UPDATED = '2026-10-21'
-/**
- * ChatGPT x TikTok added, and ChatGPT x Instagram / X / Facebook and Claude x
- * YouTube rewritten so each has a question that answers it, including the
- * ones whose honest answer is no.
- */
-const LEAF_OCT22_UPDATED = '2026-10-22'
-/**
+ * Every leaf, re-checked against the product 2026-11-04, when AI assistants
+ * had started citing other tools' how-to pages dated late October for the
+ * questions these pages answer. What changed in the product since they were
+ * written: the Free/Pro plans (posts a month, the no-card trial, links on X),
+ * comments (read and replied to on X, Bluesky, Mastodon and LinkedIn Company
+ * Pages, read on YouTube, not yet on Instagram and Facebook),
+ * Instagram Stories, YouTube custom thumbnails and watch time, TikTok stats
+ * and past videos, and four more networks.
  */
 const LEAF_NOV4_UPDATED = '2026-11-04'
 /** "Pro", as the plan is sold. */
@@ -3906,7 +3903,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Yes. Connect both accounts, and Claude can draft one post per account from the same idea, each written for its platform, and schedule them together. Instagram is connected separately, with a Business or Creator account.',
         },
       ],
-      updated: LEAF_ADDED_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'Conector de Facebook para Claude: publica en tu Página de Facebook desde Claude | Antwork',
@@ -3943,7 +3940,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Sí. Conecta las dos cuentas y Claude puede redactar un post por cuenta a partir de la misma idea, cada uno escrito para su plataforma, y programarlos juntos. Instagram se conecta aparte, con una cuenta de Empresa o Creador.',
         },
       ],
-      updated: LEAF_ADDED_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'claude-desktop/tiktok': {
@@ -3981,7 +3978,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'What can I set on a TikTok post?',
           answer:
-            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. Claude asks you each one in the chat every time you post, and shows TikTok\'s music usage declaration for you to agree to; it cannot choose them for you. You can also set them in Antwork.',
+            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. Claude asks you each one in the chat every time you post, and shows TikTok\'s music usage declaration for you to agree to; it cannot choose them for you. After your first TikTok it can offer the settings you used last time in one question, and still waits for your yes. You can also set them in Antwork.',
         },
         {
           question: 'How long can a TikTok video be?',
@@ -4012,7 +4009,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Add Antwork as a custom connector in Claude (Customize, then Connectors, then Add custom connector, and paste the server URL), sign in to Antwork, then ask Claude to connect TikTok. TikTok\'s own login opens; approve it and Claude can draft and post from then on. The free Claude plan allows one custom connector.',
         },
       ],
-      updated: LEAF_OCT21_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'MCP de TikTok para Claude: en público y gratis | Antwork',
@@ -4046,7 +4043,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Qué puedo ajustar en una publicación de TikTok?',
           answer:
-            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. Claude te pregunta cada uno en el chat cada vez que publicas, y te muestra la declaración de uso de música de TikTok para que la aceptes; no puede elegirlos por ti. También puedes ajustarlos en Antwork.',
+            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. Claude te pregunta cada uno en el chat cada vez que publicas, y te muestra la declaración de uso de música de TikTok para que la aceptes; no puede elegirlos por ti. Después de tu primer TikTok puede ofrecerte en una sola pregunta los ajustes que usaste la última vez, y aun así espera tu sí. También puedes ajustarlos en Antwork.',
         },
         {
           question: '¿Cuánto puede durar un vídeo de TikTok?',
@@ -4077,7 +4074,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Añade Antwork como conector personalizado en Claude (Customize, luego Connectors, luego Add custom connector, y pega la URL del servidor), inicia sesión en Antwork y pídele a Claude que conecte TikTok. Se abre el propio inicio de sesión de TikTok; apruébalo y Claude podrá redactar y publicar desde entonces. El plan gratuito de Claude permite un conector personalizado.',
         },
       ],
-      updated: LEAF_OCT21_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'claude-desktop/youtube': {
@@ -4100,7 +4097,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Yes. Claude can upload videos to YouTube through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, connect your YouTube channel once on Google\'s own sign-in screen, and from then on Claude writes the title and description, then publishes or schedules your video from inside the conversation, as public, unlisted or private. There is no Google Cloud project to create, no YouTube Data API to enable and no OAuth client to configure, because Antwork runs the server.',
       boundary:
-        'Antwork uploads and schedules videos to your own YouTube channel and reads the views and likes on them. It does not make or edit the video, set custom thumbnails, manage playlists, reply to comments, or browse and scrape other channels.',
+        'Antwork uploads and schedules videos to your own YouTube channel, sets a custom thumbnail you provide, and reads the views, likes, comments, shares and watch time on them. It does not make or edit the video, manage playlists, reply to comments, or browse and scrape other channels.',
       native:
         'Claude does not upload to YouTube on its own. The YouTube MCP servers on GitHub are self-hosted: you run the server, create a Google Cloud project, enable the YouTube Data API and set up your own OAuth client. Antwork is hosted instead: you add it from Claude\'s connector settings, sign in with Google, and its tools appear like any other.',
       faq: [
@@ -4147,7 +4144,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude read my YouTube analytics?',
           answer:
-            'For your own channel, yes: Antwork reads the views and likes on your videos every few hours, so Claude can tell you which ones did best and what to post next. It is not a full YouTube Analytics export, and it does not read other channels.',
+            'For your own channel, yes: Antwork reads the views, likes, comments, shares, watch time and subscribers gained on each of your videos every few hours, so Claude can tell you which ones did best and what to post next. Watch time, shares and subscribers come from YouTube Analytics, a permission Antwork asks for since 20 October 2026: a channel connected before then reconnects once to allow it. It is not a full YouTube Analytics export, and it does not read other channels.',
         },
         {
           question: 'Does it work with Claude Code?',
@@ -4155,7 +4152,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `Yes, it is the same server. In a terminal, run ${getClientFacts('claude-code').install}, then /mcp to sign in, and connect YouTube the same way.`,
         },
       ],
-      updated: LEAF_OCT22_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'MCP y conector de YouTube para Claude, gratis | Antwork',
@@ -4167,7 +4164,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Sí. Claude puede subir vídeos a YouTube a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, conectas tu canal de YouTube una vez en la propia pantalla de inicio de sesión de Google, y a partir de ahí Claude escribe el título y la descripción y publica o programa tu vídeo desde la conversación, como público, oculto o privado. No hay que crear un proyecto de Google Cloud, ni activar la API de datos de YouTube, ni configurar un cliente OAuth, porque el servidor lo pone Antwork.',
       boundary:
-        'Antwork sube y programa vídeos en tu propio canal de YouTube y lee sus visualizaciones y me gusta. No crea ni edita el vídeo, no pone miniaturas personalizadas, no gestiona listas de reproducción, no responde comentarios y no navega ni extrae datos de otros canales.',
+        'Antwork sube y programa vídeos en tu propio canal de YouTube, pone la miniatura personalizada que le das y lee sus visualizaciones, me gusta, comentarios, veces compartidas y tiempo de visualización. No crea ni edita el vídeo, no gestiona listas de reproducción, no responde comentarios y no navega ni extrae datos de otros canales.',
       native:
         'Claude no sube vídeos a YouTube por sí solo. Los servidores MCP de YouTube que hay en GitHub son para alojar tú: ejecutas el servidor, creas un proyecto de Google Cloud, activas la API de datos de YouTube y configuras tu propio cliente OAuth. Antwork, en cambio, está alojado: lo añades desde los ajustes de conectores de Claude, inicias sesión con Google y sus herramientas aparecen como las demás.',
       faq: [
@@ -4214,7 +4211,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude leer mis estadísticas de YouTube?',
           answer:
-            'De tu propio canal, sí: Antwork lee las visualizaciones y los me gusta de tus vídeos cada pocas horas, así que Claude puede decirte cuáles funcionaron mejor y qué publicar después. No es una exportación completa de YouTube Analytics y no lee otros canales.',
+            'De tu propio canal, sí: Antwork lee las visualizaciones, los me gusta, los comentarios, las veces compartidas, el tiempo de visualización y los suscriptores ganados de cada vídeo cada pocas horas, así que Claude puede decirte cuáles funcionaron mejor y qué publicar después. El tiempo de visualización, las veces compartidas y los suscriptores vienen de YouTube Analytics, un permiso que Antwork pide desde el 20 de octubre de 2026: un canal conectado antes vuelve a conectarse una vez para permitirlo. No es una exportación completa de YouTube Analytics y no lee otros canales.',
         },
         {
           question: '¿Funciona con Claude Code?',
@@ -4222,7 +4219,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             `Sí, es el mismo servidor. En una terminal, ejecuta ${getClientFacts('claude-code').install}, luego /mcp para iniciar sesión, y conecta YouTube del mismo modo.`,
         },
       ],
-      updated: LEAF_OCT22_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'claude-desktop/x': {
@@ -4236,7 +4233,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Yes. Claude can post to X (formerly Twitter) through Antwork, a hosted Model Context Protocol (MCP) connector. You add Antwork\'s server URL as a custom connector in Claude, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on Claude reads your recent posts on X, drafts new ones in that voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. There is no X developer account to apply for, no API key to paste and no browser extension driving your logged-in x.com.',
       boundary:
-        'Antwork publishes and schedules single posts to your own X account and reads the engagement on your own posts. It does not post threads, follow, like, repost or reply on your behalf, read your direct messages, or search and scrape other accounts.',
+        'Antwork publishes and schedules single posts to your own X account, reads the engagement on your own posts, and replies to comments on them once you approve the reply. It does not post threads, follow, like or repost on your behalf, read your direct messages, or search and scrape other accounts.',
       native:
         'Claude does not post to X on its own, and Anthropic does not ship an X connector. Claude supports custom connectors over MCP, and Antwork is one built for publishing: you add it from Claude\'s connector settings and its tools appear like any other, with no developer account, no API key and no browser extension.',
       faq: [
@@ -4253,7 +4250,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post a thread on X?',
           answer:
-            'Not as a thread. Antwork publishes each post on its own, up to X\'s 280-character limit. Claude can turn a long idea into several separate posts and schedule them one after another, but they will not be linked as replies to each other.',
+            'Not as a thread. Antwork publishes each post on its own, up to X\'s ${PLATFORM_TEXT_LIMITS.x}-character limit. Claude can turn a long idea into several separate posts and schedule them one after another, but they will not be linked as replies to each other.',
         },
         {
           question: 'Is this an official Anthropic or X product?',
@@ -4261,7 +4258,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'No. Antwork is an independent product. It connects to Claude as a custom connector, the way Anthropic supports, and to X through X\'s official API with a token you approve on X\'s own consent screen. You can revoke it from X at any time.',
         },
       ],
-      updated: LEAF_OCT10_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'MCP de Twitter para Claude: publica en X (Twitter) desde Claude | Antwork',
@@ -4273,7 +4270,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Sí. Claude puede publicar en X (antes Twitter) a través de Antwork, un conector alojado sobre Model Context Protocol (MCP). Añades la URL del servidor de Antwork como conector personalizado en Claude, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí Claude lee tus publicaciones recientes en X, redacta nuevas con esa voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. No hay que pedir una cuenta de desarrollador de X, ni pegar una clave de API, ni dejar que una extensión de navegador maneje tu sesión de x.com.',
       boundary:
-        'Antwork publica y programa publicaciones sueltas en tu propia cuenta de X y lee el engagement de tus propias publicaciones. No publica hilos, no sigue, no da me gusta, no republica ni responde en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.',
+        'Antwork publica y programa publicaciones sueltas en tu propia cuenta de X, lee el engagement de tus propias publicaciones y responde a los comentarios en ellas cuando apruebas la respuesta. No publica hilos, no sigue, no da me gusta ni republica en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.',
       native:
         'Claude no publica en X por sí solo, y Anthropic no ofrece un conector de X. Claude admite conectores personalizados sobre MCP, y Antwork es uno pensado para publicar: lo añades desde los ajustes de conectores de Claude y sus herramientas aparecen como las demás, sin cuenta de desarrollador, sin clave de API y sin extensión de navegador.',
       faq: [
@@ -4290,7 +4287,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar un hilo en X?',
           answer:
-            'Como hilo, no. Antwork publica cada post por separado, hasta el límite de 280 caracteres de X. Claude puede convertir una idea larga en varias publicaciones y programarlas una detrás de otra, pero no quedarán enlazadas como respuestas entre sí.',
+            'Como hilo, no. Antwork publica cada post por separado, hasta el límite de ${PLATFORM_TEXT_LIMITS.x} caracteres de X. Claude puede convertir una idea larga en varias publicaciones y programarlas una detrás de otra, pero no quedarán enlazadas como respuestas entre sí.',
         },
         {
           question: '¿Es un producto oficial de Anthropic o de X?',
@@ -4298,7 +4295,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'No. Antwork es un producto independiente. Se conecta a Claude como conector personalizado, de la forma que admite Anthropic, y a X mediante la API oficial de X con un token que apruebas en la propia pantalla de consentimiento de X. Puedes revocarlo desde X cuando quieras.',
         },
       ],
-      updated: LEAF_OCT10_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'chatgpt/linkedin': {
@@ -4310,16 +4307,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT drafts your next LinkedIn post in the chat, shows it to you, and schedules or publishes it to your profile or a Page you manage once you approve.',
       answer:
-        'Yes. ChatGPT can post to LinkedIn through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and approve LinkedIn once on LinkedIn\'s own OAuth screen. From then on ChatGPT reads your recent LinkedIn posts, drafts new ones in that voice, and schedules or publishes them to your profile or a Page you manage from inside the conversation. Antwork calls LinkedIn\'s official API with the scopes you granted, so there is no API key, no browser extension and no copying drafts between tabs.',
+        'Yes. ChatGPT can post to LinkedIn through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and approve LinkedIn once on LinkedIn\'s own OAuth screen. From then on ChatGPT reads your recent posts (a Company Page\'s from LinkedIn, a profile\'s from the ones you published through Antwork), drafts new ones in that voice, and schedules or publishes them to your profile or a Page you manage from inside the conversation. Antwork calls LinkedIn\'s official API with the scopes you granted, so there is no API key, no browser extension and no copying drafts between tabs.',
       boundary:
-        'Antwork is a publishing app, not a prospecting one. It drafts, schedules and publishes posts, and reads the engagement on posts you own. It does not comment or reply, look up or scrape profiles, enrich leads, send connection requests, or send direct messages.',
+        'Antwork is a publishing app, not a prospecting one. It drafts, schedules and publishes posts, reads the engagement on posts you own, and replies to comments on a Company Page\'s posts once you approve the reply. It does not comment on other people\'s posts, read comments on a personal profile, look up or scrape profiles, enrich leads, send connection requests, or send direct messages.',
       native:
         'OpenAI\'s LinkedIn app for ChatGPT is for looking people up: title, company and follower count. Publishing is not part of it. ChatGPT\'s app directory also lists Antwork, an official app built for posting: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
         {
           question: 'Can I use ChatGPT for LinkedIn?',
           answer:
-            'Yes, for writing and, with an app connected, for posting. On its own ChatGPT drafts a post you then copy into LinkedIn yourself. With Antwork connected it reads your recent LinkedIn posts, writes in that voice, and schedules or publishes the result to your account, so nothing is pasted by hand.',
+            'Yes, for writing and, with an app connected, for posting. On its own ChatGPT drafts a post you then copy into LinkedIn yourself. With Antwork connected it reads your recent posts, writes in that voice, and schedules or publishes the result to your account, so nothing is pasted by hand.',
         },
         {
           question: 'Does ChatGPT have access to LinkedIn profiles?',
@@ -4332,7 +4329,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Connect it rather than paste it. Open Antwork in ChatGPT\'s app directory, click Connect and sign in to Antwork, then ask ChatGPT to connect LinkedIn. LinkedIn\'s own consent screen opens, and once you approve it ChatGPT can post to that profile. You can revoke the connection from LinkedIn at any time.',
         },
       ],
-      updated: LEAF_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'ChatGPT y LinkedIn: publica en LinkedIn desde ChatGPT | Antwork',
@@ -4342,16 +4339,16 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       subhead:
         'ChatGPT redacta tu próxima publicación de LinkedIn en el chat, te la enseña y la programa o publica en tu perfil o en una Página que gestionas cuando la apruebas.',
       answer:
-        'Sí. ChatGPT puede publicar en LinkedIn a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y apruebas LinkedIn una vez en la propia pantalla de OAuth de LinkedIn. A partir de ahí ChatGPT lee tus publicaciones recientes de LinkedIn, redacta nuevas con esa voz y las programa o publica en tu perfil o en una Página que gestiones, desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos que concediste, así que no hay clave de API, ni extensión de navegador, ni copiar borradores entre pestañas.',
+        'Sí. ChatGPT puede publicar en LinkedIn a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y apruebas LinkedIn una vez en la propia pantalla de OAuth de LinkedIn. A partir de ahí ChatGPT lee tus publicaciones recientes (las de una Página de empresa desde LinkedIn, las de un perfil entre las que publicaste con Antwork), redacta nuevas con esa voz y las programa o publica en tu perfil o en una Página que gestiones, desde la conversación. Antwork llama a la API oficial de LinkedIn con los permisos que concediste, así que no hay clave de API, ni extensión de navegador, ni copiar borradores entre pestañas.',
       boundary:
-        'Antwork es una app de publicación, no de prospección. Redacta, programa y publica, y lee el engagement de las publicaciones que son tuyas. No comenta ni responde, no busca ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.',
+        'Antwork es una app de publicación, no de prospección. Redacta, programa y publica, lee el engagement de las publicaciones que son tuyas y responde a comentarios en las publicaciones de una Página de empresa cuando apruebas la respuesta. No comenta en publicaciones de otras personas, no lee comentarios de un perfil personal, no busca ni extrae perfiles, no enriquece leads, no envía invitaciones y no manda mensajes directos.',
       native:
         'La app de LinkedIn de OpenAI para ChatGPT sirve para buscar personas: cargo, empresa y número de seguidores. Publicar no entra en lo que hace. El directorio de apps de ChatGPT también incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
         {
           question: '¿Puedo usar ChatGPT para LinkedIn?',
           answer:
-            'Sí, para escribir y, con una app conectada, para publicar. Por sí solo ChatGPT redacta un post que luego copias tú en LinkedIn. Con Antwork conectado lee tus publicaciones recientes de LinkedIn, escribe con esa voz y programa o publica el resultado en tu cuenta, sin pegar nada a mano.',
+            'Sí, para escribir y, con una app conectada, para publicar. Por sí solo ChatGPT redacta un post que luego copias tú en LinkedIn. Con Antwork conectado lee tus publicaciones recientes, escribe con esa voz y programa o publica el resultado en tu cuenta, sin pegar nada a mano.',
         },
         {
           question: '¿Tiene ChatGPT acceso a los perfiles de LinkedIn?',
@@ -4364,7 +4361,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Conéctalo en vez de pegarlo. Abre Antwork en el directorio de apps de ChatGPT, haz clic en Connect, inicia sesión en Antwork y pídele a ChatGPT que conecte LinkedIn. Se abre la propia pantalla de consentimiento de LinkedIn y, al aprobarla, ChatGPT puede publicar en ese perfil. Puedes revocar la conexión desde LinkedIn cuando quieras.',
         },
       ],
-      updated: LEAF_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'chatgpt/instagram': {
@@ -4376,7 +4373,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // allowance.
       title: 'Connect ChatGPT to Instagram: Post & Schedule Free | Antwork',
       description:
-        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts, posts and schedules your Instagram photos, carousels and Reels once you approve. No API key.`,
+        `Antwork is free for ${PLANS.free.accounts} social accounts, no card: ChatGPT drafts, posts and schedules your Instagram photos, carousels, Reels and Stories once you approve.`,
       h1: ['Post to Instagram from', 'ChatGPT', ''],
       subhead:
         'ChatGPT writes the caption in the voice of your recent posts, attaches your photos or video, and schedules or publishes to your Business or Creator account once you approve.',
@@ -4439,7 +4436,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'Conecta ChatGPT con Instagram: publica gratis | Antwork',
       description:
-        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT redacta, publica y programa tus fotos, carruseles y Reels de Instagram cuando lo apruebas.`,
+        `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: ChatGPT redacta, publica y programa tus fotos, carruseles, Reels e historias de Instagram cuando lo apruebas.`,
       h1: ['Publica en Instagram desde', 'ChatGPT', ''],
       subhead:
         'ChatGPT escribe el pie de foto con la voz de tus publicaciones recientes, adjunta tus fotos o tu vídeo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
@@ -4515,7 +4512,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Yes. ChatGPT can post to X (formerly Twitter) through Antwork, a Model Context Protocol (MCP) app. You connect Antwork from ChatGPT\'s app directory, sign in to Antwork, and approve X once on X\'s own OAuth screen. From then on ChatGPT drafts posts in your voice, counts them the way X does, and schedules or publishes them to your account from inside the conversation, through X\'s official API. No API key, no browser extension, no copying drafts into x.com.',
       boundary:
-        'Antwork publishes and schedules to your own X account and reads the engagement on your own posts. It does not follow, like, repost or reply on your behalf, read your direct messages, or search and scrape other accounts.',
+        'Antwork publishes and schedules to your own X account, reads the engagement on your own posts, and replies to comments on them once you approve the reply. It does not post threads, follow, like or repost on your behalf, read your direct messages, or search and scrape other accounts.',
       native:
         'ChatGPT does not post to X on its own. Its app directory lists Antwork, an official app built for publishing: you click Connect, sign in, and its drafting, scheduling and publishing tools appear in the composer, with no API key and no browser extension.',
       faq: [
@@ -4542,10 +4539,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Is there a free way to post to X from ChatGPT?',
           answer:
-            `Yes. Antwork is free for ${PLANS.free.accounts} connected social accounts with no card, and each X ` +
-            `account can publish up to ${DAILY_POST_CAPS.free.x} posts a day on the free plan, ` +
-            `${DAILY_POST_CAPS.paid.x} on a paid one. Each post can run to ${PLATFORM_TEXT_LIMITS.x} characters ` +
-            `as X counts them, and you do not pay for X API access yourself.`,
+            `Yes. ${PLAN_LINE.en} On the Free plan an X post with a link is refused, because X charges about 13 ` +
+            `times more for one: links on X need ${PRO} or its trial, and your profile bio is the usual home for one. ` +
+            `On ${PRO}, its trial and the plans above, each X account can publish up to ${DAILY_POST_CAPS.paid.x} ` +
+            `posts in any 24 hours. Each post can run to ${PLATFORM_TEXT_LIMITS.x} characters as X counts them, and ` +
+            `you do not pay for X API access yourself.`,
         },
         {
           question: 'Can ChatGPT read X posts?',
@@ -4553,7 +4551,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Only your own, through Antwork. Once your X account is connected, ChatGPT can read the engagement on the posts you published, to tell you which ones did best. Antwork does not search X, read other accounts\' posts or open X links, and it needs your own account connected to do anything.',
         },
       ],
-      updated: LEAF_OCT22_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'Conecta ChatGPT con X (Twitter): publica gratis | Antwork',
@@ -4565,7 +4563,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       answer:
         'Sí. ChatGPT puede publicar en X (antes Twitter) a través de Antwork, una app sobre Model Context Protocol (MCP). Conectas Antwork desde el directorio de apps de ChatGPT, inicias sesión en Antwork y apruebas X una vez en la propia pantalla de OAuth de X. A partir de ahí ChatGPT redacta publicaciones con tu voz, las cuenta como las cuenta X y las programa o publica en tu cuenta desde la conversación, mediante la API oficial de X. Sin clave de API, sin extensión de navegador y sin copiar borradores en x.com.',
       boundary:
-        'Antwork publica y programa en tu propia cuenta de X y lee el engagement de tus propias publicaciones. No sigue, no da me gusta, no republica ni responde en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.',
+        'Antwork publica y programa en tu propia cuenta de X, lee el engagement de tus propias publicaciones y responde a los comentarios en ellas cuando apruebas la respuesta. No publica hilos, no sigue, no da me gusta ni republica en tu nombre, no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.',
       native:
         'ChatGPT no publica en X por sí solo. Su directorio de apps incluye Antwork, una app oficial pensada para publicar: haces clic en Connect, inicias sesión y sus herramientas de redactar, programar y publicar aparecen en el compositor, sin clave de API ni extensión de navegador.',
       faq: [
@@ -4592,10 +4590,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Hay una forma gratuita de publicar en X desde ChatGPT?',
           answer:
-            `Sí. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales conectadas, sin tarjeta, y cada ` +
-            `cuenta de X puede publicar hasta ${DAILY_POST_CAPS.free.x} posts al día en el plan gratuito, ` +
-            `${DAILY_POST_CAPS.paid.x} en uno de pago. Cada post puede llegar a ${PLATFORM_TEXT_LIMITS.x} ` +
-            `caracteres tal como los cuenta X, y no pagas tú el acceso a la API de X.`,
+            `Sí. ${PLAN_LINE.es} En el plan Gratis se rechaza un post de X con enlace, porque X cobra unas 13 veces ` +
+            `más por él: los enlaces en X necesitan ${PRO} o su prueba, y la biografía del perfil es el sitio habitual ` +
+            `para uno. Con ${PRO}, su prueba y los planes superiores, cada cuenta de X puede publicar hasta ` +
+            `${DAILY_POST_CAPS.paid.x} posts en cualquier periodo de 24 horas. Cada post puede llegar a ` +
+            `${PLATFORM_TEXT_LIMITS.x} caracteres tal como los cuenta X, y no pagas tú el acceso a la API de X.`,
         },
         {
           question: '¿Puede ChatGPT leer posts de X?',
@@ -4603,7 +4602,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'Solo los tuyos, a través de Antwork. Con tu cuenta de X conectada, ChatGPT puede leer el engagement de los posts que publicaste para decirte cuáles funcionaron mejor. Antwork no busca en X, no lee posts de otras cuentas ni abre enlaces de X, y necesita tu propia cuenta conectada para hacer cualquier cosa.',
         },
       ],
-      updated: LEAF_OCT22_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'chatgpt/facebook': {
@@ -4784,7 +4783,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'What can I set on a TikTok post?',
           answer:
-            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. ChatGPT asks you each one in the chat every time you post, and shows TikTok\'s music usage declaration for you to agree to; it cannot choose them for you. You can also set them in Antwork.',
+            'The settings TikTok asks the creator to choose: who can see the video, from the options TikTok offers your account; whether comments, Duets and Stitches are allowed, all off until you turn them on, as TikTok requires; and whether the video promotes your own brand or a paid partnership. ChatGPT asks you each one in the chat every time you post, and shows TikTok\'s music usage declaration for you to agree to; it cannot choose them for you. After your first TikTok it can offer the settings you used last time in one question, and still waits for your yes. You can also set them in Antwork.',
         },
         {
           question: 'How long can a TikTok video be?',
@@ -4797,10 +4796,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'How many TikToks can ChatGPT post a day?',
           answer:
-            `On the free plan, each TikTok account can publish up to ${DAILY_POST_CAPS.free.tiktok} posts in any ` +
-            `24 hours through Antwork, ${DAILY_POST_CAPS.paid.tiktok} on a paid plan, with up to ` +
-            `${QUEUED_POST_CAPS.free} waiting on the calendar for free. TikTok also limits how many posts any app ` +
-            `can make to one creator account in 24 hours.`,
+            `On the Free plan, ${PLANS.free.postsPerMonth} posts a month across all your accounts. ${PRO}, its ` +
+            `trial and the plans above have no monthly limit, and each TikTok account can publish up to ` +
+            `${DAILY_POST_CAPS.paid.tiktok} posts in any 24 hours through Antwork, with up to ` +
+            `${QUEUED_POST_CAPS.paid} waiting on the calendar. TikTok also limits how many posts any app can make ` +
+            `to one creator account in 24 hours.`,
         },
         {
           question: 'Can ChatGPT see how my TikToks performed?',
@@ -4813,7 +4813,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'No. TikTok\'s API gives apps no way to delete a video, so a live TikTok is removed in the TikTok app. A draft or a scheduled post that has not gone out yet can be deleted from the chat.',
         },
       ],
-      updated: LEAF_OCT22_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'Programa TikToks desde ChatGPT, en público y gratis | Antwork',
@@ -4859,7 +4859,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Qué puedo ajustar en una publicación de TikTok?',
           answer:
-            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. ChatGPT te pregunta cada uno en el chat cada vez que publicas, y te muestra la declaración de uso de música de TikTok para que la aceptes; no puede elegirlos por ti. También puedes ajustarlos en Antwork.',
+            'Los ajustes que TikTok pide elegir al creador: quién puede ver el vídeo, entre las opciones que TikTok ofrece a tu cuenta; si se permiten comentarios, Dúos y Stitch, todos desactivados hasta que los actives, como exige TikTok; y si el vídeo promociona tu propia marca o una colaboración pagada. ChatGPT te pregunta cada uno en el chat cada vez que publicas, y te muestra la declaración de uso de música de TikTok para que la aceptes; no puede elegirlos por ti. Después de tu primer TikTok puede ofrecerte en una sola pregunta los ajustes que usaste la última vez, y aun así espera tu sí. También puedes ajustarlos en Antwork.',
         },
         {
           question: '¿Cuánto puede durar un vídeo de TikTok?',
@@ -4872,10 +4872,11 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Cuántos TikToks puede publicar ChatGPT al día?',
           answer:
-            `En el plan gratuito, cada cuenta de TikTok puede publicar hasta ${DAILY_POST_CAPS.free.tiktok} ` +
-            `publicaciones en cualquier periodo de 24 horas con Antwork, ${DAILY_POST_CAPS.paid.tiktok} en un plan ` +
-            `de pago, con hasta ${QUEUED_POST_CAPS.free} esperando en el calendario en el gratuito. TikTok también ` +
-            `limita cuántas publicaciones puede hacer cualquier app en una cuenta de creador en 24 horas.`,
+            `En el plan Gratis, ${PLANS.free.postsPerMonth} publicaciones al mes entre todas tus cuentas. ${PRO}, ` +
+            `su prueba y los planes superiores no tienen límite mensual, y cada cuenta de TikTok puede publicar hasta ` +
+            `${DAILY_POST_CAPS.paid.tiktok} publicaciones en cualquier periodo de 24 horas con Antwork, con hasta ` +
+            `${QUEUED_POST_CAPS.paid} esperando en el calendario. TikTok también limita cuántas publicaciones puede ` +
+            `hacer cualquier app en una cuenta de creador en 24 horas.`,
         },
         {
           question: '¿Puede ChatGPT ver qué tal han ido mis TikToks?',
@@ -4888,7 +4889,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
             'No. La API de TikTok no deja que las apps borren vídeos, así que un TikTok publicado se borra desde la app de TikTok. Un borrador o una publicación programada que aún no ha salido sí se puede borrar desde el chat.',
         },
       ],
-      updated: LEAF_OCT22_UPDATED,
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   // Claude Code x LinkedIn and x Instagram, 2026-10-23. `claude code linkedin`
@@ -4917,8 +4918,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `Page you manage, from the terminal. Antwork calls LinkedIn's official API with the scopes you granted, so there ` +
         `is no API key, no LinkedIn developer app to register and no session cookie to hand over.`,
       boundary:
-        `Antwork publishes, schedules and reads the engagement on your own LinkedIn posts. It does not comment or reply, ` +
-        `search or scrape profiles, enrich leads, send connection requests or send direct messages.`,
+        `Antwork publishes, schedules and reads the engagement on your own LinkedIn posts, and replies to comments on a ` +
+        `Company Page's posts once you approve the reply. It does not comment on other people's posts, read comments on ` +
+        `a personal profile, search or scrape profiles, enrich leads, send connection requests or send direct messages.`,
       native:
         `Claude Code has no LinkedIn access of its own, and neither Anthropic nor LinkedIn ships a LinkedIn MCP server for ` +
         `it. The open-source servers on GitHub ask you to register your own LinkedIn developer app and manage its token, ` +
@@ -4933,7 +4935,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude Code write a LinkedIn post from my repository?',
           answer:
-            'Yes. Claude Code already reads your README, commits and release notes; with Antwork connected it also reads your recent LinkedIn posts, so the draft sounds like you rather than like a changelog. It shows you the draft first and publishes or schedules it only when you ask, as a separate step.',
+            'Yes. Claude Code already reads your README, commits and release notes; with Antwork connected it also reads your recent posts (a Company Page\'s from LinkedIn; for a personal profile, the ones you published through Antwork), so the draft sounds like you rather than like a changelog. It shows you the draft first and publishes or schedules it only when you ask, as a separate step.',
         },
         {
           question: 'Do I need a LinkedIn API key or developer app?',
@@ -4943,10 +4945,10 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'What do I need to run Claude Code with Antwork?',
           answer:
-            `Claude Code itself, on a Claude Pro, Max or Team plan or with an Anthropic API key. Antwork is free for ${PLANS.free.accounts} social accounts with no card, so a LinkedIn profile and one more account cost nothing.`,
+            `Claude Code itself, on a Claude Pro, Max or Team plan or with an Anthropic API key. Antwork\'s Free plan covers ${PLANS.free.accounts} social accounts and ${PLANS.free.postsPerMonth} posts a month with no card, so a LinkedIn profile and one more account cost nothing.`,
         },
       ],
-      updated: '2026-10-23',
+      updated: LEAF_NOV4_UPDATED,
     },
     es: {
       title: 'Publica en LinkedIn desde Claude Code: configuración MCP sin clave de API | Antwork',
@@ -4963,8 +4965,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `página de empresa que gestionas, desde la terminal. Antwork usa la API oficial de LinkedIn con los permisos que concediste, ` +
         `así que no hay clave de API, ni app de desarrollador de LinkedIn que registrar, ni cookie de sesión que entregar.`,
       boundary:
-        `Antwork publica, programa y lee el engagement de tus propias publicaciones de LinkedIn. No comenta ni responde, no busca ` +
-        `ni extrae perfiles, no enriquece leads, no envía solicitudes de conexión ni mensajes directos.`,
+        `Antwork publica, programa y lee el engagement de tus propias publicaciones de LinkedIn, y responde a comentarios en las ` +
+        `publicaciones de una página de empresa cuando apruebas la respuesta. No comenta en publicaciones de otras personas, no lee ` +
+        `comentarios de un perfil personal, no busca ni extrae perfiles, no enriquece leads, no envía solicitudes de conexión ni mensajes directos.`,
       native:
         `Claude Code no tiene acceso propio a LinkedIn, y ni Anthropic ni LinkedIn ofrecen un servidor MCP de LinkedIn para él. ` +
         `Los servidores de código abierto de GitHub te piden registrar tu propia app de desarrollador de LinkedIn y gestionar su ` +
@@ -4979,7 +4982,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude Code escribir una publicación de LinkedIn a partir de mi repositorio?',
           answer:
-            'Sí. Claude Code ya lee tu README, tus commits y tus notas de versión; con Antwork conectado también lee tus publicaciones recientes de LinkedIn, así que el borrador suena a ti y no a un changelog. Primero te enseña el borrador y solo lo publica o programa cuando se lo pides, como un paso aparte.',
+            'Sí. Claude Code ya lee tu README, tus commits y tus notas de versión; con Antwork conectado también lee tus publicaciones recientes (las de una página de empresa desde LinkedIn; en un perfil personal, las que publicaste con Antwork), así que el borrador suena a ti y no a un changelog. Primero te enseña el borrador y solo lo publica o programa cuando se lo pides, como un paso aparte.',
         },
         {
           question: '¿Necesito una clave de API o una app de desarrollador de LinkedIn?',
@@ -4989,17 +4992,17 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Qué necesito para usar Claude Code con Antwork?',
           answer:
-            `Claude Code, con un plan Claude Pro, Max o Team o con una clave de API de Anthropic. Antwork es gratis para ${PLANS.free.accounts} cuentas sociales sin tarjeta, así que un perfil de LinkedIn y otra cuenta no cuestan nada.`,
+            `Claude Code, con un plan Claude Pro, Max o Team o con una clave de API de Anthropic. El plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales y ${PLANS.free.postsPerMonth} publicaciones al mes sin tarjeta, así que un perfil de LinkedIn y otra cuenta no cuestan nada.`,
         },
       ],
-      updated: '2026-10-23',
+      updated: LEAF_NOV4_UPDATED,
     },
   },
   'claude-code/instagram': {
     en: {
       title: 'Post to Instagram From Claude Code: MCP Setup, No Meta App | Antwork',
       description:
-        'Yes, Claude Code can post to Instagram. Add Antwork with one command, connect your Business or Creator account once, and Claude Code captions, schedules and publishes photos, carousels and Reels from the terminal.',
+        'Yes, Claude Code can post to Instagram. Add Antwork with one command, connect your Business or Creator account once, and Claude Code captions, schedules and publishes photos, carousels, Reels and Stories from the terminal.',
       h1: ['Post to Instagram from', 'Claude Code', ''],
       subhead:
         'Point Claude Code at an image or video in your project. It writes the caption in the voice of your recent posts, attaches the file, and schedules or publishes to your Business or Creator account once you approve.',
@@ -5008,7 +5011,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `claude mcp add antwork --transport http https://api.antwork.io/mcp, type /mcp in Claude Code to approve Antwork in ` +
         `the browser, then ask Claude Code to connect Instagram and approve it once on Instagram's own login screen with a ` +
         `professional account (Business or Creator). From then on Claude Code captions, schedules and publishes posts, ` +
-        `carousels and Reels, attaching images or video straight from files on your disk. Antwork uses Instagram's official ` +
+        `carousels, Reels and Stories, attaching images or video straight from files on your disk. Antwork uses Instagram's official ` +
         `publishing API, so there is no Meta developer app to create, no access token to generate and no public URL to host your media on.`,
       boundary:
         'Antwork publishes and schedules to your own Instagram professional account and reads the engagement on your own posts. It does not browse or scrape other accounts, send or read direct messages, follow or like on your behalf, delete a live post, or read and reply to comments where the permission is held.',
@@ -5056,7 +5059,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
     es: {
       title: 'Publica en Instagram desde Claude Code: configuración MCP sin app de Meta | Antwork',
       description:
-        'Sí, Claude Code puede publicar en Instagram. Añade Antwork con un comando, conecta tu cuenta de Empresa o Creador una vez y Claude Code escribe pies de foto, programa y publica fotos, carruseles y Reels desde la terminal.',
+        'Sí, Claude Code puede publicar en Instagram. Añade Antwork con un comando, conecta tu cuenta de Empresa o Creador una vez y Claude Code escribe pies de foto, programa y publica fotos, carruseles, Reels e historias desde la terminal.',
       h1: ['Publica en Instagram desde', 'Claude Code', ''],
       subhead:
         'Indica a Claude Code una imagen o un vídeo de tu proyecto. Escribe el pie de foto con la voz de tus publicaciones recientes, adjunta el archivo y programa o publica en tu cuenta de Empresa o Creador cuando lo apruebas.',
@@ -5065,7 +5068,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         `Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, escribe /mcp en Claude Code para aprobar ` +
         `Antwork en el navegador y después pide a Claude Code que conecte Instagram y apruébalo una vez en la propia pantalla de ` +
         `inicio de sesión de Instagram con una cuenta profesional (Empresa o Creador). A partir de ahí Claude Code escribe pies de ` +
-        `foto, programa y publica posts, carruseles y Reels, adjuntando imágenes o vídeos directamente desde archivos de tu disco. ` +
+        `foto, programa y publica posts, carruseles, Reels e historias, adjuntando imágenes o vídeos directamente desde archivos de tu disco. ` +
         `Antwork usa la API oficial de publicación de Instagram, así que no hay app de desarrollador de Meta que crear, ni token de ` +
         `acceso que generar, ni URL pública donde alojar tus archivos.`,
       boundary:

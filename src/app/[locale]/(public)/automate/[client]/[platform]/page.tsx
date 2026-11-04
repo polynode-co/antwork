@@ -900,7 +900,7 @@ const LABELS = {
         : `Updated ${date}`,
     fine: `Free for ${PLANS.free.accounts} social accounts. No card, no API key.`,
     yesLine: (client: string) => (client === 'chatgpt' ? 'Yes, through an app.' : 'Yes, through a connector.'),
-    chatgptListing: 'Antwork in the ChatGPT plugin directory',
+    chatgptListing: 'Antwork in the ChatGPT app directory',
     setupEyebrow: 'Set it up',
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
@@ -1082,7 +1082,7 @@ const LABELS = {
         : `Actualizado el ${date}`,
     fine: `Gratis para ${PLANS.free.accounts} cuentas sociales. Sin tarjeta y sin clave de API.`,
     yesLine: (client: string) => (client === 'chatgpt' ? 'Sí, mediante una app.' : 'Sí, mediante un conector.'),
-    chatgptListing: 'Antwork en el directorio de plugins de ChatGPT',
+    chatgptListing: 'Antwork en el directorio de apps de ChatGPT',
     setupEyebrow: 'Configúralo',
     setupSub: (client: string, c: string, prerequisite?: string) =>
       [
@@ -1318,7 +1318,7 @@ function baseFaq(
       {
         question: '¿Necesito una cuenta de pago?',
         answer:
-          `No. El plan Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes en un espacio de trabajo, y el acceso por MCP no está limitado por plan. Toda cuenta nueva empieza con una prueba de ${PLANS.trialDays} días de ${PAID_PLAN_NAMES.builder}, sin tarjeta.`,
+          `No. El plan Gratis incluye ${PLANS.free.accounts} cuentas conectadas y ${PLANS.free.postsPerMonth} publicaciones al mes en un espacio de trabajo, y la conexión por MCP funciona en todos los planes; solo las herramientas de analítica y de comentarios necesitan ${PAID_PLAN_NAMES.builder} o su prueba. Toda cuenta nueva empieza con una prueba de ${PLANS.trialDays} días de ${PAID_PLAN_NAMES.builder}, sin tarjeta.`,
       },
       {
         question: `¿Publica ${clientName} sin que yo lo vea?`,
@@ -1361,7 +1361,7 @@ function baseFaq(
     {
       question: 'Do I need a paid account?',
       answer:
-        `No. The Free plan covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month in one workspace, and there is no plan gate on MCP access. Every new account starts with a ${PLANS.trialDays}-day trial of ${PAID_PLAN_NAMES.builder}, no card needed.`,
+        `No. The Free plan covers ${PLANS.free.accounts} connected accounts and ${PLANS.free.postsPerMonth} posts a month in one workspace, and connecting over MCP works on every plan; only the analytics and comment tools need ${PAID_PLAN_NAMES.builder} or its trial. Every new account starts with a ${PLANS.trialDays}-day trial of ${PAID_PLAN_NAMES.builder}, no card needed.`,
     },
     {
       question: `Will ${clientName} post without showing me first?`,

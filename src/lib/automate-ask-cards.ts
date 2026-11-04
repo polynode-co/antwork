@@ -13,7 +13,9 @@ import type { AutomationLocale } from '@/lib/automation-pages'
  * - TikTok shares only public videos with apps (`video.list`), so its voice card reads recent public captions. Its fourth
  *   card stays the calendar. Its third card
  *   is TikTok's per-post privacy, which Antwork never presets
- *   (`src/lib/platforms/tiktok/post-settings.ts`).
+ *   (`src/lib/platforms/tiktok/post-settings.ts`): the assistant asks each
+ *   choice in the chat (`tiktok_choices_needed`), or the user sets them in
+ *   Antwork.
  * - A LinkedIn profile's history is closed to apps (r_member_social), so only a
  *   Company Page is read from LinkedIn.
  * - Media counts match `platform-rules.json`.
@@ -214,7 +216,7 @@ export const ASK_CARDS: Record<string, Record<AutomationLocale, AskCards>> = {
       third: {
         kind: 'privacy',
         ask: 'Send me the TikTok settings for this draft.',
-        caption: 'TikTok asks on every post who can view it and whether comments, duets and stitches are on. You choose in Antwork; nothing is preset.',
+        caption: 'TikTok asks on every post who can view it and whether comments, duets and stitches are on. You choose, in the chat or in Antwork; nothing is preset.',
         who: 'Who can view this video',
         choose: 'Choose…',
         toggles: ['Comments', 'Duet', 'Stitch'],
@@ -240,7 +242,7 @@ export const ASK_CARDS: Record<string, Record<AutomationLocale, AskCards>> = {
       third: {
         kind: 'privacy',
         ask: 'Pásame los ajustes de TikTok de este borrador.',
-        caption: 'TikTok pregunta en cada publicación quién puede verla y si los comentarios, dúos y stitches están activados. Lo eliges en Antwork; nada viene preestablecido.',
+        caption: 'TikTok pregunta en cada publicación quién puede verla y si los comentarios, dúos y stitches están activados. Lo eliges tú, en el chat o en Antwork; nada viene preestablecido.',
         who: 'Quién puede ver este vídeo',
         choose: 'Elige…',
         toggles: ['Comentarios', 'Dúo', 'Stitch'],
