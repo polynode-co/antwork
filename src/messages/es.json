@@ -2458,7 +2458,7 @@
         },
         "tiktokScope": {
           "title": "Datos de TikTok",
-          "body": "TikTok está revisando nuestro acceso. Reconecta cuando lo apruebe."
+          "body": "Reconecta TikTok y permite el acceso a tus vídeos y estadísticas para verlos."
         },
         "youtubeScope": {
           "title": "YouTube: {fields}",
