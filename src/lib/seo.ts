@@ -25,7 +25,9 @@ export const siteConfig = {
     twitter: "https://twitter.com/antwork_io",
   },
   en: {
-    // The category the way searchers and AI answers name it.
+    // The category the way searchers and AI answers name it: "AI social media
+    // manager", with the assistants it works inside. "Agentic social media
+    // scheduler" is not the lead, and Postiz titles its own page with it.
     // It stays in the description as the category name: ChatGPT answers "AI
     // agent that publishes to all my social media accounts" by
     // citing homepages that say that sentence about themselves, so this one
@@ -55,7 +57,7 @@ export const siteConfig = {
     ],
   },
   es: {
-    // Spanish demand is for scheduling, not "IA":
+    // Spanish searches name scheduling, not "IA":
     // "gestor de redes sociales", "programar publicaciones".
     title: "Gestor de redes sociales con IA: un agente que publica en todas tus cuentas | Antwork",
     description: `Antwork es el programador de redes sociales agéntico: tu agente de IA, como Claude, Claude Code o ChatGPT, prepara publicaciones con tu voz, las programa y las publica en todas tus cuentas de Instagram, TikTok, YouTube y ${MORE_NETWORKS} redes más. Tú apruebas cada post.`,

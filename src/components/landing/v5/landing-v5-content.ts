@@ -1,7 +1,7 @@
 /**
  * Copy for the landing (antwork.pen "Landing — agentic scheduler, ColdIQ-style").
  *
- * Written for one person whose AI runs one brand's
+ * Written for the ICP (the product notes): one person whose AI runs one brand's
  * or one page's social media. The lead is the outcome ("your AI runs your
  * social media"), the category is named the way searchers and AI answers name
  * it ("AI social media manager"), and Claude and Claude Code come before
