@@ -309,6 +309,23 @@ export function parsePlatformError(
   else if (platform === 'tiktok' && /tiktok upload failed: internal\b/.test(lowerError)) {
     actionableAdvice = 'TikTok had an internal error while processing this video. This is on TikTok\'s side and usually clears quickly: publish it again in a minute.';
   }
+  // TikTok's publish status answered FAILED because the video itself failed
+  // one of its checks (`fail_reason: *_check_failed`). The file is the cause,
+  // so publishing it again fails the same way; each reason names what to
+  // change. `frame_rate_check_failed` was filed as
+  // `publish:tiktok:unclassified` (2026-11-04).
+  else if (platform === 'tiktok' && /tiktok upload failed: frame_rate_check_failed\b/.test(lowerError)) {
+    actionableAdvice = 'TikTok refused this video because of its frame rate: it accepts 23 to 60 frames per second. Export the video again at 30 fps, then attach it and publish again.';
+  }
+  else if (platform === 'tiktok' && /tiktok upload failed: picture_size_check_failed\b/.test(lowerError)) {
+    actionableAdvice = 'TikTok refused this video because of its resolution: each side must be between 360 and 4096 pixels. Export it again at 1080 x 1920, then attach it and publish again.';
+  }
+  else if (platform === 'tiktok' && /tiktok upload failed: duration_check_failed\b/.test(lowerError)) {
+    actionableAdvice = 'TikTok refused this video because of its length: it is too short, or longer than TikTok allows this account to post. Trim it, then attach it and publish again.';
+  }
+  else if (platform === 'tiktok' && /tiktok upload failed: file_format_check_failed\b/.test(lowerError)) {
+    actionableAdvice = 'TikTok could not read this video file. Export it again as an MP4 (H.264), then attach it and publish again.';
+  }
   // Before the 401 auth branch: the token is valid, but the Google identity it
   // belongs to has no YouTube channel (2026-10-18). "Reconnect" alone sends the
   // user back to the same account chooser to pick the same identity.

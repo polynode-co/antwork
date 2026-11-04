@@ -22,6 +22,10 @@ describe('wasRecognised', () => {
     ['missing resource', 'pinterest', 'Board not found (404)'],
     ['duplicate content', 'x', 'duplicate content detected'],
     ['TikTok internal processing error', 'tiktok', 'TikTok upload failed: internal'],
+    ['TikTok frame rate check', 'tiktok', 'TikTok upload failed: frame_rate_check_failed'],
+    ['TikTok resolution check', 'tiktok', 'TikTok upload failed: picture_size_check_failed'],
+    ['TikTok duration check', 'tiktok', 'TikTok upload failed: duration_check_failed'],
+    ['TikTok file format check', 'tiktok', 'TikTok upload failed: file_format_check_failed'],
   ]
 
   it.each(recognised)('%s is recognised and stays a product event', (_label, platform, message) => {
@@ -41,7 +45,7 @@ describe('wasRecognised', () => {
   })
 
   it('another TikTok fail_reason stays unrecognised', () => {
-    // Only `internal` is TikTok's own fault; a reason we have no branch for is
+    // `internal` and the video checks have branches; a reason we have none for is
     // still the shape worth filing.
     const parsed = parsePlatformError(new Error('TikTok upload failed: internal_frobnicate'), 'tiktok')
     expect(wasRecognised(parsed)).toBe(false)
