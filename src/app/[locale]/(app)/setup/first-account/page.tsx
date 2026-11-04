@@ -362,7 +362,11 @@ function FirstAccountStep() {
                 {t('connected.addAnother')}
                 {freeLeft !== null && freeLeft > 0 && Number.isFinite(freeLeft) && (
                   <span className={`${EYEBROW} text-[9px] tracking-[0.1em] text-ok ml-1`}>
-                    {t('connected.freeLeft', { count: freeLeft })}
+                    {/* "free" reads oddly to someone who just paid: on a paid
+                        plan the same accounts are the plan's, so "included". */}
+                    {subscription?.plans && subscription.plans.tier !== 'free'
+                      ? t('connected.includedLeft', { count: freeLeft })
+                      : t('connected.freeLeft', { count: freeLeft })}
                   </span>
                 )}
               </button>

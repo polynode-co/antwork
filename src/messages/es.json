@@ -10610,6 +10610,7 @@
       "body": "{client} ya puede redactar y publicar en {handle}.",
       "addAnother": "Añadir otra cuenta",
       "freeLeft": "{count, plural, one {# gratis más} other {# gratis más}}",
+      "includedLeft": "{count, plural, one {# más incluida} other {# más incluidas}}",
       "close": "Ya puedes cerrar esta pestaña.",
       "workspace": {
         "label": "Espacio de trabajo",

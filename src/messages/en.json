@@ -10610,6 +10610,7 @@
       "body": "{client} can draft and post to {handle} now.",
       "addAnother": "Add another account",
       "freeLeft": "{count, plural, one {# more free} other {# more free}}",
+      "includedLeft": "{count, plural, one {# more included} other {# more included}}",
       "close": "You can close this tab.",
       "workspace": {
         "label": "Workspace",
