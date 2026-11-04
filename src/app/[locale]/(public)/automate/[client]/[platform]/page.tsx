@@ -774,12 +774,10 @@ const PROOF_HANDLE = (platform: string, platformName: string) =>
  * - `linkedin`: LinkedIn closes post history to apps for personal profiles
  *   (r_member_social), so a profile's voice comes from the posts published
  *   through Antwork; a Company Page is read from LinkedIn. Metrics work.
- * - `none`: TikTok's `video.list` and `user.info.stats` are not asked for
- *   (`src/lib/socials/tiktok-scopes.ts`), so there are no past videos and no
- *   metrics to read.
+ * - `none`: nothing to read back. No platform is here: TikTok reads back
+ *   through `video.list` and `user.info.stats`.
  */
 function readBack(platform: string): 'full' | 'linkedin' | 'none' {
-  if (platform === 'tiktok') return 'none'
   if (platform === 'linkedin') return 'linkedin'
   return 'full'
 }

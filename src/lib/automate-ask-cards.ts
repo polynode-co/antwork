@@ -10,9 +10,8 @@ import type { AutomationLocale } from '@/lib/automation-pages'
  * one-line captions; the prompts became the asks.
  *
  * Every caption is held to what the tools do on that platform:
- * - TikTok's past videos and metrics are behind a scope Antwork does not ask for
- *   (`src/lib/socials/tiktok-scopes.ts`), so its voice card asks for pasted
- *   captions and its fourth card is the calendar, not analytics. Its third card
+ * - TikTok shares only public videos with apps (`video.list`), so its voice card reads recent public captions. Its fourth
+ *   card stays the calendar. Its third card
  *   is TikTok's per-post privacy, which Antwork never presets
  *   (`src/lib/platforms/tiktok/post-settings.ts`).
  * - A LinkedIn profile's history is closed to apps (r_member_social), so only a
@@ -208,8 +207,8 @@ export const ASK_CARDS: Record<string, Record<AutomationLocale, AskCards>> = {
         media: { kind: 'video', poster: 'kitchen', vertical: true },
       },
       voice: {
-        ask: 'Here are two captions I like. Write it like those, and shorter.',
-        caption: "TikTok doesn't let Antwork read your past videos yet, so paste a caption or two you like and {c} writes to match.",
+        ask: 'Write it like my last few captions, and shorter.',
+        caption: '{c} reads the captions on your recent public videos first, so the draft keeps your tone, length and hashtags.',
         past: 'text',
       },
       third: {
@@ -234,8 +233,8 @@ export const ASK_CARDS: Record<string, Record<AutomationLocale, AskCards>> = {
         media: { kind: 'video', poster: 'kitchen', vertical: true },
       },
       voice: {
-        ask: 'Estos dos textos me gustan. Escríbelo así, y más corto.',
-        caption: 'TikTok aún no deja a Antwork leer tus vídeos anteriores, así que pega un texto o dos que te gusten y {c} escribe a juego.',
+        ask: 'Escríbelo como mis últimos textos, y más corto.',
+        caption: '{c} lee antes los textos de tus vídeos públicos recientes, así que el borrador mantiene tu tono, tu extensión y tus hashtags.',
         past: 'text',
       },
       third: {
