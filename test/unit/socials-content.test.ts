@@ -38,7 +38,7 @@ describe('socials landing copy', () => {
 
   // Neither has a post fetcher (src/lib/platforms/common/post-fetchers.ts) or
   // metrics, so the AI has no recent posts to read there: the example is the user's.
-  it.each(['discord', 'telegram'] as const)('%s does not claim the AI reads your recent posts', (slug) => {
+  it.each(['discord', 'telegram', 'slack'] as const)('%s does not claim the AI reads your recent posts', (slug) => {
     const text = strings(SOCIAL_CONTENT[slug]).map((l) => `${l.en} ${l.es}`).join(' ').toLowerCase()
     for (const banned of ['recent posts', 'últimos posts', 'posts recientes']) {
       expect(text).not.toContain(banned)

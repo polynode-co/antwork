@@ -164,7 +164,7 @@ describe('GET /api/v1/platforms', () => {
     expect(body.platforms.find((p: { id: string }) => p.id === 'mastodon').text.counting).toBe('weighted')
     expect(body.platforms.find((p: { id: string }) => p.id === 'telegram').text.limit).toBe(4096)
     expect(body.platforms.find((p: { id: string }) => p.id === 'google_business').text.limit).toBe(1500)
-    expect(body.platforms).toHaveLength(13)
+    expect(body.platforms).toHaveLength(14)
   })
 })
 

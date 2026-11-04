@@ -37,7 +37,7 @@ beforeEach(() => {
 describe('buildConnectLinks', () => {
   it('links every platform, TikTok, Bluesky, Telegram and Google Business Profile included, to /connect/<platform> with a token for this user and workspace', async () => {
     const links = await buildConnectLinks('u1', 'ws1')
-    expect(Object.keys(links.urls)).toEqual(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business'])
+    expect(Object.keys(links.urls)).toEqual(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business', 'slack'])
     const url = new URL(links.urls.tiktok)
     expect(url.origin + url.pathname).toBe('https://dev.antwork.io/connect/tiktok')
     expect(verifyMcpConnectToken(url.searchParams.get('mcpToken'))).toMatchObject({ uid: 'u1', wid: 'ws1' })
@@ -58,7 +58,7 @@ describe('buildConnectLinks', () => {
     accounts = [{ platform: 'tiktok' }, { platform: 'linkedin' }, { platform: 'linkedin' }]
     const links = await buildConnectLinks('u1', 'ws1')
     expect(links.alreadyConnected).toEqual(['linkedin', 'tiktok'])
-    expect(links.notConnected).toEqual(['bluesky', 'discord', 'facebook', 'google_business', 'instagram', 'mastodon', 'pinterest', 'telegram', 'threads', 'x', 'youtube'])
+    expect(links.notConnected).toEqual(['bluesky', 'discord', 'facebook', 'google_business', 'instagram', 'mastodon', 'pinterest', 'slack', 'telegram', 'threads', 'x', 'youtube'])
   })
 
   it('states each linked platform\'s account requirement as a fact', async () => {

@@ -97,7 +97,8 @@
           "discord": "https://antwork.io/connect/discord?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
           "mastodon": "https://antwork.io/connect/mastodon?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
           "telegram": "https://antwork.io/connect/telegram?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
-          "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A"
+          "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+          "slack": "https://antwork.io/connect/slack?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A"
         },
         "alreadyConnected": [
           "instagram",
@@ -110,6 +111,7 @@
           "google_business",
           "mastodon",
           "pinterest",
+          "slack",
           "telegram",
           "threads",
           "tiktok",
@@ -123,7 +125,8 @@
           "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles.",
           "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
           "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's.",
-          "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers)."
+          "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers).",
+          "slack": "Slack connects one Slack workspace, posting as the person who connects it (not as a bot): the connect link opens Slack's own consent screen, where the user allows Antwork to post messages and files as them and to list their channels. Each post then goes to one channel that person is a member of, public or private: pass it as slack_channel (a channel id or #name from slackChannels in get_post_context); without one the post goes to the account's last used channel, and with neither it cannot publish. A post is one message: text up to 4,000 characters and up to 10 images or videos, each at most 1 GB."
         },
         "expiresAt": "2026-10-24T10:15:00.000Z",
         "workspaceId": "ws-a",
@@ -180,7 +183,8 @@
             "discord": "https://antwork.io/connect/discord?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
             "mastodon": "https://antwork.io/connect/mastodon?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
             "telegram": "https://antwork.io/connect/telegram?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
-            "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A"
+            "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A",
+            "slack": "https://antwork.io/connect/slack?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A"
           },
           "alreadyConnected": [
             "instagram",
@@ -193,6 +197,7 @@
             "google_business",
             "mastodon",
             "pinterest",
+            "slack",
             "telegram",
             "threads",
             "tiktok",
@@ -206,7 +211,8 @@
             "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles.",
             "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
             "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's.",
-            "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers)."
+            "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers).",
+            "slack": "Slack connects one Slack workspace, posting as the person who connects it (not as a bot): the connect link opens Slack's own consent screen, where the user allows Antwork to post messages and files as them and to list their channels. Each post then goes to one channel that person is a member of, public or private: pass it as slack_channel (a channel id or #name from slackChannels in get_post_context); without one the post goes to the account's last used channel, and with neither it cannot publish. A post is one message: text up to 4,000 characters and up to 10 images or videos, each at most 1 GB."
           },
           "expiresAt": "2026-10-24T10:15:00.000Z",
           "accounts": [
@@ -265,7 +271,8 @@
           "discord": "https://antwork.io/connect/discord?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
           "mastodon": "https://antwork.io/connect/mastodon?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
           "telegram": "https://antwork.io/connect/telegram?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
-          "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w"
+          "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+          "slack": "https://antwork.io/connect/slack?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w"
         },
         "alreadyConnected": [
           "instagram",
@@ -278,6 +285,7 @@
           "google_business",
           "mastodon",
           "pinterest",
+          "slack",
           "telegram",
           "threads",
           "tiktok",
@@ -291,7 +299,8 @@
           "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles.",
           "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
           "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's.",
-          "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers)."
+          "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers).",
+          "slack": "Slack connects one Slack workspace, posting as the person who connects it (not as a bot): the connect link opens Slack's own consent screen, where the user allows Antwork to post messages and files as them and to list their channels. Each post then goes to one channel that person is a member of, public or private: pass it as slack_channel (a channel id or #name from slackChannels in get_post_context); without one the post goes to the account's last used channel, and with neither it cannot publish. A post is one message: text up to 4,000 characters and up to 10 images or videos, each at most 1 GB."
         },
         "expiresAt": "2026-10-24T10:15:00.000Z",
         "workspaceId": "ws-a",
@@ -348,7 +357,8 @@
             "discord": "https://antwork.io/connect/discord?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
             "mastodon": "https://antwork.io/connect/mastodon?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
             "telegram": "https://antwork.io/connect/telegram?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
-            "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w"
+            "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w",
+            "slack": "https://antwork.io/connect/slack?workspaceId=ws-a&userId=u2&mcpToken=eyJ1aWQiOiJ1MiIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.LdxLqEb8v8GZZgVxcdjFt3qcJ--cbmH6zWqRH9w4P5w"
           },
           "alreadyConnected": [
             "instagram",
@@ -361,6 +371,7 @@
             "google_business",
             "mastodon",
             "pinterest",
+            "slack",
             "telegram",
             "threads",
             "tiktok",
@@ -374,7 +385,8 @@
             "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles.",
             "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
             "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's.",
-            "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers)."
+            "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers).",
+            "slack": "Slack connects one Slack workspace, posting as the person who connects it (not as a bot): the connect link opens Slack's own consent screen, where the user allows Antwork to post messages and files as them and to list their channels. Each post then goes to one channel that person is a member of, public or private: pass it as slack_channel (a channel id or #name from slackChannels in get_post_context); without one the post goes to the account's last used channel, and with neither it cannot publish. A post is one message: text up to 4,000 characters and up to 10 images or videos, each at most 1 GB."
           },
           "expiresAt": "2026-10-24T10:15:00.000Z",
           "accounts": [
@@ -433,7 +445,8 @@
           "discord": "https://antwork.io/connect/discord?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
           "mastodon": "https://antwork.io/connect/mastodon?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
           "telegram": "https://antwork.io/connect/telegram?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
-          "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8"
+          "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+          "slack": "https://antwork.io/connect/slack?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8"
         },
         "alreadyConnected": [],
         "notConnected": [
@@ -445,6 +458,7 @@
           "linkedin",
           "mastodon",
           "pinterest",
+          "slack",
           "telegram",
           "threads",
           "tiktok",
@@ -458,7 +472,8 @@
           "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles.",
           "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
           "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's.",
-          "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers)."
+          "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers).",
+          "slack": "Slack connects one Slack workspace, posting as the person who connects it (not as a bot): the connect link opens Slack's own consent screen, where the user allows Antwork to post messages and files as them and to list their channels. Each post then goes to one channel that person is a member of, public or private: pass it as slack_channel (a channel id or #name from slackChannels in get_post_context); without one the post goes to the account's last used channel, and with neither it cannot publish. A post is one message: text up to 4,000 characters and up to 10 images or videos, each at most 1 GB."
         },
         "expiresAt": "2026-10-24T10:15:00.000Z",
         "workspaceId": "ws-empty",
@@ -481,7 +496,8 @@
             "discord": "https://antwork.io/connect/discord?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
             "mastodon": "https://antwork.io/connect/mastodon?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
             "telegram": "https://antwork.io/connect/telegram?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
-            "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8"
+            "google_business": "https://antwork.io/connect/google_business?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8",
+            "slack": "https://antwork.io/connect/slack?workspaceId=ws-empty&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWVtcHR5IiwiaW50ZW50Ijoic29jaWFsLWNvbm5lY3QiLCJleHAiOjE3OTI4MzY5MDB9.cypqS6DDq39-y92tTKs85kP0NG9Gxquv79IfmP9ZEZ8"
           },
           "alreadyConnected": [],
           "notConnected": [
@@ -493,6 +509,7 @@
             "linkedin",
             "mastodon",
             "pinterest",
+            "slack",
             "telegram",
             "threads",
             "tiktok",
@@ -506,7 +523,8 @@
             "discord": "Discord connects one channel through a webhook, not a login: in Discord, Server Settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL (needs the Manage Webhooks permission). The connect link opens an Antwork page where the user pastes that URL. Each attachment can be at most 10 MB (Discord's limit for servers without boosts). Posts never ping @everyone, @here or roles.",
             "mastodon": "Mastodon connects through the user's own server: the connect link opens an Antwork page that asks for the server (e.g. mastodon.social), then that server's own login and consent screen. Any Mastodon server works. The 500 character limit is Mastodon's default; a server can set its own, and Antwork publishes up to the lower of the two.",
             "telegram": "Telegram publishes to a channel the user administers, through Antwork's own bot: the user adds the Antwork bot to the channel as an administrator with the Post messages right (and Delete messages, so deleting a post here removes it there), then opens the connect link and types the channel's @username, or its numeric -100 id for a private channel. Groups and personal chats cannot be connected. Antwork stores no Telegram password or token of the user's.",
-            "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers)."
+            "google_business": "Google Business Profile connects with the Google account that owns or manages the business: the connect link opens Google's sign-in and consent screen, then Antwork lists that account's business locations and the user picks which to connect. Each location is one account. Antwork publishes standard updates (text up to 1500 characters and at most one photo; no video, events or offers).",
+            "slack": "Slack connects one Slack workspace, posting as the person who connects it (not as a bot): the connect link opens Slack's own consent screen, where the user allows Antwork to post messages and files as them and to list their channels. Each post then goes to one channel that person is a member of, public or private: pass it as slack_channel (a channel id or #name from slackChannels in get_post_context); without one the post goes to the account's last used channel, and with neither it cannot publish. A post is one message: text up to 4,000 characters and up to 10 images or videos, each at most 1 GB."
           },
           "expiresAt": "2026-10-24T10:15:00.000Z",
           "accounts": []

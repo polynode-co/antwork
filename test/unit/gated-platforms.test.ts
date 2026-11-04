@@ -5,7 +5,7 @@
  * empty now and stays for the next one.
  *
  * The mechanism is tested with Bluesky gated by a mocked rules file, so it
- * holds whatever the real gate happens to contain.
+ * cannot rot while nothing real is behind it.
  */
 const authUsers: Record<string, { email?: string }> = {
   tester: { email: 'iker.gonzalez@antwork.io' },
@@ -59,14 +59,14 @@ function withGate(gate: string[] | null): Modules {
   return modules
 }
 
-describe('the real gate: Slack, until it is tested', () => {
+describe('launched: nothing is gated', () => {
   const { gated, clientLinks, connectLinks, apiPlatforms } = withGate(null)
 
-  it('holds Slack only, so Google Business Profile is public', () => {
-    expect(gated.GATED_PLATFORMS).toEqual(['slack'])
-    expect(gated.PUBLIC_PLATFORMS).not.toContain('slack')
+  it('holds no platform, so Google Business Profile and Slack are public', () => {
+    expect(gated.GATED_PLATFORMS).toEqual([])
     expect(gated.PUBLIC_PLATFORMS).toContain('google_business')
-    expect(gated.PUBLIC_PLATFORMS).toHaveLength(13)
+    expect(gated.PUBLIC_PLATFORMS).toContain('slack')
+    expect(gated.PUBLIC_PLATFORMS).toHaveLength(14)
     expect(gated.canUsePlatform('google_business', null)).toBe(true)
   })
 
@@ -78,12 +78,12 @@ describe('the real gate: Slack, until it is tested', () => {
     expect(apiPlatforms.publicPlatforms().map((p) => p.id)).toContain('google_business')
   })
 
-  it('never names Slack to anyone but a tester', async () => {
-    expect(gated.canUsePlatform('slack', { uid: 'x', email: 'someone@example.com' })).toBe(false)
-    expect(clientLinks.isClientConnectPlatform('slack')).toBe(false)
-    expect(apiPlatforms.publicPlatforms().map((p) => p.id)).not.toContain('slack')
+  it('offers Slack to everyone: connect links, GET /api/v1/platforms', async () => {
+    expect(gated.canUsePlatform('slack', { uid: 'x', email: 'someone@example.com' })).toBe(true)
     const links = await connectLinks.buildConnectLinks('stranger', 'ws1')
-    expect(JSON.stringify({ ...links, accounts: [] })).not.toContain('slack')
+    expect(links.urls.slack).toMatch(/^https:\/\/antwork\.io\/connect\/slack\?/)
+    expect(links.requirements.slack).toContain('Slack workspace')
+    expect(apiPlatforms.publicPlatforms().map((p) => p.id)).toContain('slack')
   })
 })
 
@@ -93,7 +93,7 @@ describe('the mechanism, with Bluesky gated', () => {
   it('takes the gated platform out of every public list', () => {
     expect(gated.GATED_PLATFORMS).toEqual(['bluesky'])
     expect(gated.PUBLIC_PLATFORMS).not.toContain('bluesky')
-    // Thirteen live networks and Slack, less Bluesky.
+    // Fourteen live networks, less Bluesky.
     expect(gated.PUBLIC_PLATFORMS).toHaveLength(13)
   })
 

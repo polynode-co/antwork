@@ -27,6 +27,7 @@ export const ORBIT_PLATFORM_NAMES: Record<string, string> = {
   mastodon: 'Mastodon',
   telegram: 'Telegram',
   google_business: 'Google Business Profile',
+  slack: 'Slack',
 }
 
 /**

@@ -1118,7 +1118,5 @@
       ]
     }
   },
-  "gatedPlatforms": [
-    "slack"
-  ]
+  "gatedPlatforms": []
 }

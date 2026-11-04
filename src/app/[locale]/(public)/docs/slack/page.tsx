@@ -8,6 +8,9 @@ import { getMessages, createTranslator } from '@/lib/translations'
 import { DocsPageLayout, type DocsSection, P, Sub, List, Callout, ToolTable, renderInlineCode } from '@/components/docs/docs-page-layout'
 import { FaqAccordion } from '@/components/marketing/faq-section'
 import { DRAFT_DELAY_SECONDS, RECONNECT_REPEAT_MS, SLACK_SCOPES } from '@/lib/slack/types'
+import { SLACK_PUBLISH_USER_SCOPES } from '@/lib/platforms/slack/api'
+import { PLATFORM_TEXT_LIMITS } from '@/lib/platforms/common/text-validations'
+import { getPlatformSpecs } from '@/lib/platforms/common/media-specs'
 
 /**
  * How to connect Slack and what Antwork posts there (`src/lib/slack/`).
@@ -63,6 +66,12 @@ export default async function SlackDocsPage({ params }: { params: Promise<{ loca
   const minutes = String(Math.round(DRAFT_DELAY_SECONDS / 60))
   const hours = String(Math.round(RECONNECT_REPEAT_MS / 3_600_000))
 
+  const slackSpecs = getPlatformSpecs('slack')
+  const slackFacts = {
+    chars: PLATFORM_TEXT_LIMITS.slack.toLocaleString(isEs ? 'es-ES' : 'en-US'),
+    files: String(slackSpecs?.maxTotalItems ?? ''),
+    size: slackSpecs?.mediaTypes.image?.maxSizeHuman ?? '',
+  }
   const eventHeaders = { name: t('overview.headers.name'), desc: t('overview.headers.desc') }
   const eventRow = (key: string) => ({ name: t(`overview.events.${key}.name`), desc: t(`overview.events.${key}.desc`, { minutes, hours }) })
 
@@ -138,6 +147,31 @@ export default async function SlackDocsPage({ params }: { params: Promise<{ loca
       content: (
         <>
           <List items={['events', 'test', 'disconnect', 'off'].map((k) => rich(t(`manage.${k}`)))} />
+        </>
+      ),
+    },
+    // Slack as a publishing network: not the notifications above, and its
+    // own user-token scopes (src/lib/platforms/slack/). Numbers from the
+    // rules file the publisher reads.
+    {
+      id: 'publishing',
+      title: t('publishing.title'),
+      content: (
+        <>
+          <P>{t('publishing.body')}</P>
+          <Steps items={['step1', 'step2', 'step3'].map((k) => t(`publishing.${k}`))} />
+          <List items={['fact1', 'fact2', 'fact3', 'fact4'].map((k) => t(`publishing.${k}`, slackFacts))} />
+          <Sub>{t('publishing.scopesTitle')}</Sub>
+          <P>{t('publishing.scopesBody')}</P>
+          <ToolTable
+            headers={{ name: t('permissions.headers.name'), desc: t('permissions.headers.desc') }}
+            rows={SLACK_PUBLISH_USER_SCOPES.map((scope) => ({ name: scope, desc: t(`publishing.scopes.${scope.replace(/[:.]/g, '_')}`) }))}
+          />
+          <P>
+            <Link href="/socials/slack" className={linkClass}>
+              {t('publishing.more')}
+            </Link>
+          </P>
         </>
       ),
     },

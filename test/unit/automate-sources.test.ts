@@ -120,9 +120,9 @@ describe('/integrations', () => {
     expect(src).toContain('socialsPath(slug)')
   })
 
-  it('covers all thirteen destinations', () => {
+  it('covers all fourteen destinations', () => {
     expect(PUBLIC_PLATFORMS.sort()).toEqual(
-      ['bluesky', 'discord', 'facebook', 'google_business', 'instagram', 'linkedin', 'mastodon', 'pinterest', 'telegram', 'threads', 'tiktok', 'x', 'youtube']
+      ['bluesky', 'discord', 'facebook', 'google_business', 'instagram', 'linkedin', 'mastodon', 'pinterest', 'slack', 'telegram', 'threads', 'tiktok', 'x', 'youtube']
     )
   })
 
