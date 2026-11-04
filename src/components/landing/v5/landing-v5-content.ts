@@ -28,6 +28,12 @@ export const LANDING_V5 = {
   publishesTo: { en: 'Publishes to {count} networks', es: 'Publica en {count} redes' },
   worksWith: { en: 'Works with', es: 'Funciona con' },
   anyClient: { en: '+ Any AI agent', es: '+ Cualquier agente de IA' },
+  /** The quiet one-liner under the hero's prompt box; the prompt itself is `setupPagePrompt`. */
+  setup: {
+    lead: { en: 'To set it up, paste this into your AI agent:', es: 'Para configurarlo, pega esto en tu agente de IA:' },
+    copy: { en: 'Copy', es: 'Copiar' },
+    copied: { en: 'Copied, now paste it into your agent', es: 'Copiado, ahora pégalo en tu agente' },
+  },
 
 
   /** The hero's prompt chips, each with the prompt it types out. */

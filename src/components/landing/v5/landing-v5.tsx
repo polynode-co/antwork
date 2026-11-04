@@ -3,6 +3,8 @@ import Image from 'next/image'
 import { ArrowRight, ArrowUpRight, Minus, Plus, Sparkles } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { StartLink } from '@/components/marketing/start-link'
+import { CopySetupPrompt } from '@/components/setup/copy-setup-prompt'
+import { setupPagePrompt } from '@/lib/mcp-setup-prompt'
 import { SectionSeen } from '@/components/landing/section-seen'
 import { fill, type L } from '@/components/socials/socials-content'
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
@@ -243,7 +245,17 @@ export function LandingV5({ locale }: { locale: string }) {
                 platforms={ALL_NETWORKS.map((p) => ({ id: p, name: PLATFORM_NAMES[p], href: networkHref(p) }))}
               />
             </div>
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 sm:gap-x-6">
+            {/* How you start: one line the visitor pastes into their own agent, which reads /setup. */}
+            <div className="mt-6 flex max-w-full flex-col items-center gap-2.5 text-[14px] text-ink">
+              <span>{t(C.setup.lead)}</span>
+              <CopySetupPrompt
+                prompt={setupPagePrompt(locale)}
+                variant="inline"
+                copyLabel={t(C.setup.copy)}
+                copiedLabel={t(C.setup.copied)}
+              />
+            </div>
+            <div className="mt-11 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 sm:gap-x-6">
               <span className="w-full text-[13px] text-ink-soft sm:w-auto">{t(C.worksWith)}</span>
               {AGENTS.map((a) => (
                 <Link key={a.key} href={a.href as never} className="group flex items-center gap-[7px]">

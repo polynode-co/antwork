@@ -175,7 +175,7 @@ export const marketingAnalytics = {
   },
 }
 
-export type StartCtaPlacement = 'hero' | 'final' | 'nav' | 'nav_mobile'
+export type StartCtaPlacement = 'hero' | 'final' | 'nav' | 'nav_mobile' | 'hero_setup_prompt' | 'setup_page_prompt'
 
 export const activation = {
   socialAccountConnected: (platform: string, properties?: Record<string, unknown>) => {

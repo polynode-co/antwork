@@ -110,3 +110,29 @@ Adapt the template to the actual result:
   const language = LANGUAGE_LINE[locale]
   return language ? `${body}\n\n${language}` : body
 }
+
+
+/**
+ * The one line the landing hero and `/setup` offer to copy. It sends the agent
+ * to `/setup`, which shows `buildSetupPrompt` in full, so the line never has to
+ * change when the steps do. Agents that prefer plain text get the same
+ * instructions at `/setup.md`.
+ */
+export const SETUP_PAGE_PROMPT: Record<'en' | 'es', string> = {
+  en: 'Read antwork.io/setup and set up Antwork for me.',
+  es: 'Lee antwork.io/setup y configura Antwork por mí.',
+}
+
+export function setupPagePrompt(locale = 'en'): string {
+  return locale === 'es' ? SETUP_PAGE_PROMPT.es : SETUP_PAGE_PROMPT.en
+}
+
+/** `/setup.md`: the instructions as plain Markdown for agents that fetch it. */
+export function buildSetupMarkdown(locale = 'en'): string {
+  return `# Antwork setup instructions for AI agents
+
+The user asked you to set up Antwork (https://antwork.io), a social media scheduler that their AI drives over MCP. Follow these steps in order. The same instructions are shown to the user at https://antwork.io/setup.
+
+${buildSetupPrompt(locale)}
+`
+}

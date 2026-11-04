@@ -48,6 +48,10 @@ async function handleRequest(request: NextRequest) {
   // to `/en/manifest.webmanifest` and a 404.
   if (pathname === '/manifest.webmanifest') return NextResponse.next()
 
+  // `app/setup.md/route.ts`, the setup instructions agents fetch as text: the
+  // locale rewrite would send it to `/en/setup.md` and a 404.
+  if (pathname === '/setup.md') return NextResponse.next()
+
   // Downloadable workflow templates (`public/templates/`), JSON like the
   // above and for the same two reasons: `.json` is not a static extension
   // below, so `/templates/n8n/….json` was rewritten to `/en/templates/…` and
