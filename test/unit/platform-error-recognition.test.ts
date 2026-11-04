@@ -21,6 +21,7 @@ describe('wasRecognised', () => {
     ['network blip', 'instagram', 'fetch failed ECONNRESET'],
     ['missing resource', 'pinterest', 'Board not found (404)'],
     ['duplicate content', 'x', 'duplicate content detected'],
+    ['TikTok internal processing error', 'tiktok', 'TikTok upload failed: internal'],
   ]
 
   it.each(recognised)('%s is recognised and stays a product event', (_label, platform, message) => {
@@ -37,6 +38,13 @@ describe('wasRecognised', () => {
     )
     expect(wasRecognised(parsed)).toBe(false)
     expect(parsed.actionableAdvice).toBe(UNRECOGNISED_ADVICE)
+  })
+
+  it('another TikTok fail_reason stays unrecognised', () => {
+    // Only `internal` is TikTok's own fault; a reason we have no branch for is
+    // still the shape worth filing.
+    const parsed = parsePlatformError(new Error('TikTok upload failed: internal_frobnicate'), 'tiktok')
+    expect(wasRecognised(parsed)).toBe(false)
   })
 
   it('our own pre-flight refusal is recognised, not an unclassified defect', () => {
