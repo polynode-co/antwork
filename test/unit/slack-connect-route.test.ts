@@ -1,8 +1,10 @@
 /**
  * The Slack connect: the start (`slack/connect`, Slack's consent for the
  * person's own user scopes) and Slack's redirect (`slack/callback`), which
- * trades the code for their user token, lists the channels they are in and
- * hands them to the picker. Gated to testers (`platforms/gated.ts`).
+ * trades the code for their user token and writes ONE account per Slack
+ * workspace (team) in the Antwork workspace: created, or the token put on the
+ * one already there, legacy per-channel docs included. No channel picker:
+ * each post names its channel. Gated to testers (`platforms/gated.ts`).
  */
 const sessions: Record<string, Record<string, unknown>> = {}
 const added: Array<Record<string, unknown>> = []
@@ -23,7 +25,17 @@ jest.mock('@/lib/firebase-admin', () => ({
           }),
         }
       }
-      const query = { where: () => query, limit: () => query, get: async () => ({ empty: true, docs: [] }) }
+      const filters: Record<string, unknown> = {}
+      const query = {
+        where: (field: string, _op: string, value: unknown) => ((filters[field] = value), query),
+        limit: () => query,
+        get: async () => {
+          const docs = Object.entries(accountDocs)
+            .filter(([, d]) => Object.entries(filters).every(([k, v]) => d[k] === v))
+            .map(([id, d]) => ({ id, data: () => d }))
+          return { empty: docs.length === 0, docs }
+        },
+      }
       return {
         ...query,
         doc: (id: string) => ({
@@ -72,13 +84,10 @@ const allowed = new Set(['u1'])
 jest.mock('@/lib/platforms/gated-server', () => ({
   canUsePlatformById: async (_platform: string, uid: string) => allowed.has(uid),
 }))
-jest.mock('@/lib/client-links/picker-auth', () => ({ pickerActorOrRespond: async () => 'u2' }))
 
 import { NextRequest } from 'next/server'
 import { GET as connect } from '@/app/api/socials/slack/connect/route'
 import { GET as callback } from '@/app/api/socials/slack/callback/route'
-import { GET as accounts } from '@/app/api/socials/slack/accounts/route'
-import { POST as select } from '@/app/api/socials/slack/select/route'
 import { signConnectState, verifyConnectState } from '@/lib/socials/oauth-state'
 
 const fetchMock = jest.fn()
@@ -178,77 +187,74 @@ describe('GET /api/socials/slack/callback', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('lists the channels the person is in, by name, archived ones left out, and opens the picker', async () => {
-    const res = await callbackWith(state())
-    const location = new URL(res.headers.get('location')!)
-    expect(location.pathname).toBe('/workspace/ws1/connections')
-    expect(location.searchParams.get('select')).toBe('slack')
-    const session = sessions[location.searchParams.get('sessionId')!]
-    expect(session).toMatchObject({
-      platform: 'slack',
-      userId: 'u1',
-      accessToken: 'xoxp-1',
-      slackUserId: 'U1',
-      slackTeamId: 'T1',
-      slackTeamName: 'Acme',
-      slackTeamUrl: 'https://acme.slack.com/',
-    })
-    expect(session.accounts).toEqual([
-      { id: 'G1', name: '#launch', handle: 'Acme', type: 'page', profileImageUrl: null, isPrivate: true },
-      { id: 'C2', name: '#random', handle: 'Acme', type: 'page', profileImageUrl: null, isPrivate: false },
-    ])
+  it('answers slack_auth_failed when Slack refuses the code', async () => {
+    expect((await callbackWith(state(), 'bad-code')).headers.get('location')).toContain('error=slack_auth_failed')
     expect(added).toEqual([])
   })
 
-  it('answers no_slack_channels_found for someone in no channel', async () => {
-    channels = []
-    expect((await callbackWith(state())).headers.get('location')).toContain('error=no_slack_channels_found')
-  })
-
-  it('answers slack_channels_fetch_failed when Slack refuses the code', async () => {
-    expect((await callbackWith(state(), 'bad-code')).headers.get('location')).toContain('error=slack_channels_fetch_failed')
-  })
-
-  it('puts a reconnect straight onto its channel, as the person, without the picker', async () => {
-    accountDocs.acc1 = { platform: 'slack', workspaceId: 'ws1', accountId: 'C2', ownerId: 'u1' }
-    const res = await callbackWith(state({ reauthAccountId: 'acc1' }))
+  it('creates one account for the Slack workspace, named after it, with no channel and no picker', async () => {
+    const res = await callbackWith(state())
     expect(res.headers.get('location')).toBe('https://antwork.io/workspace/ws1/connections?success=slack_connected')
+    expect(sessions).toEqual({})
+    expect(added).toHaveLength(1)
+    expect(added[0]).toMatchObject({
+      platform: 'slack',
+      ownerId: 'u1',
+      accountId: 'T1',
+      accountName: 'Acme',
+      accountHandle: '',
+      slackTeamId: 'T1',
+      slackTeamUrl: 'https://acme.slack.com/',
+      accessToken: 'xoxp-1',
+      refreshToken: null,
+    })
+    expect(added[0]).not.toHaveProperty('defaultChannelId')
+    // No channel listing at connect.
+    expect(fetchMock.mock.calls.map(([u]) => String(u))).not.toContain('https://slack.com/api/users.conversations')
+    expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ platform: 'slack', isReconnect: false }))
+  })
+
+  it("reconnecting the same Slack workspace updates that team's account and keeps its default channel", async () => {
+    accountDocs.acc1 = {
+      platform: 'slack', workspaceId: 'ws1', ownerId: 'u1', slackTeamId: 'T1', accountId: 'T1',
+      accountName: 'Acme', defaultChannelId: 'C9', defaultChannelName: 'launch', accessToken: 'xoxp-old',
+    }
+    const res = await callbackWith(state({ reauthAccountId: 'acc1' }))
+    expect(res.headers.get('location')).toContain('success=slack_connected')
+    expect(added).toEqual([])
     expect(gateReconnect).toHaveBeenCalledWith(expect.objectContaining({ platform: 'slack', existingAccountId: 'acc1' }))
     expect(updated).toHaveLength(1)
-    expect(updated[0][1]).toMatchObject({
-      accountId: 'C2',
-      accountName: '#random · Acme',
-      accountHandle: '',
-      accessToken: 'xoxp-1',
-      slackChannelName: 'random',
-      slackTeamUrl: 'https://acme.slack.com/',
-      tokenHealthStatus: 'healthy',
-      billingState: 'billable',
-    })
-    expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ platform: 'slack', isReconnect: true }))
+    expect(updated[0][0]).toBe('acc1')
+    expect(updated[0][1]).toMatchObject({ accessToken: 'xoxp-1', accountName: 'Acme', billingState: 'billable' })
+    // The default is the last post's channel; a reconnect never clears it.
+    expect(updated[0][1]).not.toHaveProperty('defaultChannelId')
+    expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ isReconnect: true }))
   })
 
-  it('connects the only channel at once during onboarding', async () => {
-    channels = [{ id: 'C2', name: 'random' }]
-    const res = await callbackWith(state({ onboarding: true }))
-    expect(res.headers.get('location')).toContain('success=slack_connected')
-    expect(added).toHaveLength(1)
-    expect(added[0]).toMatchObject({ platform: 'slack', accountId: 'C2', accountName: '#random · Acme', ownerId: 'u1', refreshToken: null })
-  })
-})
-
-describe('the channel picker routes', () => {
-  it('refuse a signed-in user who is not a tester', async () => {
-    const list = await accounts(req('/api/socials/slack/accounts?sessionId=s1'))
-    expect(list.status).toBe(403)
-    expect(await list.json()).toMatchObject({ code: 'platform_unavailable' })
-    const pick = await select(
-      new NextRequest('https://antwork.io/api/socials/slack/select', {
-        method: 'POST',
-        body: JSON.stringify({ sessionId: 's1', selectedAccountIds: ['C2'] }),
-      })
-    )
-    expect(pick.status).toBe(403)
+  it('upgrades a legacy per-channel account in place: same id, workspace name, its channel the default', async () => {
+    // As on prd before 2026-11-05: accountId was the channel.
+    accountDocs.Ex4mpleSlackAcct0001 = {
+      platform: 'slack', workspaceId: 'ws1', ownerId: 'u1', slackTeamId: 'T1', accountId: 'C0EXAMPLE01',
+      accountName: '#new-channel · Acme', slackChannelName: 'new-channel', accessToken: 'xoxp-old',
+    }
+    await callbackWith(state())
     expect(added).toEqual([])
+    expect(updated).toHaveLength(1)
+    expect(updated[0][0]).toBe('Ex4mpleSlackAcct0001')
+    expect(updated[0][1]).toMatchObject({
+      accountId: 'T1',
+      accountName: 'Acme',
+      defaultChannelId: 'C0EXAMPLE01',
+      defaultChannelName: 'new-channel',
+      slackLegacyChannelId: 'C0EXAMPLE01',
+    })
+  })
+
+  it("a different Slack team is its own account, beside another team's", async () => {
+    accountDocs.other = { platform: 'slack', workspaceId: 'ws1', ownerId: 'u1', slackTeamId: 'T0EXAMPLE01', accountId: 'C1', slackChannelName: 'x' }
+    await callbackWith(state())
+    expect(updated).toEqual([])
+    expect(added).toHaveLength(1)
+    expect(added[0]).toMatchObject({ slackTeamId: 'T1' })
   })
 })

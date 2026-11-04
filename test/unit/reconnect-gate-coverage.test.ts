@@ -33,7 +33,7 @@ const CALLBACKS = readdirSync(join(process.cwd(), DIR), { withFileTypes: true })
   })
   .map(({ platform, path }) => [platform, read(path)] as const)
 
-const PICKERS = ['linkedin', 'facebook', 'youtube', 'google_business', 'slack'].map(
+const PICKERS = ['linkedin', 'facebook', 'youtube', 'google_business'].map(
   (p) => [p, read(`${DIR}/${p}/select/route.ts`)] as const
 )
 

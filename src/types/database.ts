@@ -575,11 +575,13 @@ export interface SocialAccount {
    */
   googleBusinessAddress?: string;
   /**
-   * Slack only. `accountId` is the channel id (`C…`, or `G…` for an old
-   * private channel); `accessToken` is the connecting person's user token
-   * (`xoxp-…`), so posts appear as them, not as a bot. `accountName` reads
-   * `#channel · Workspace`, so it needs no handle (`accountHandle` is empty).
+   * Slack only: one account is one Slack workspace. `accountId` is the team
+   * id (`T…`) and `accountName` the workspace's name; `accessToken` is the
+   * connecting person's user token (`xoxp-…`), so posts appear as them, not
+   * as a bot. The channel is chosen per post (`platformMetadata[id].channelId`).
    * The team's URL (`https://acme.slack.com/`) builds message links.
+   * `slackChannelName` is only on accounts connected before 2026-11-05, one
+   * channel each, whose `accountId` was that channel (`slack/channels.ts`).
    */
   slackTeamId?: string;
   slackTeamName?: string;
@@ -587,6 +589,15 @@ export interface SocialAccount {
   slackChannelName?: string;
   /** The Slack user the token belongs to (`U…`). */
   slackUserId?: string;
+  /**
+   * Slack only: the channel a post with no channel of its own goes to, the
+   * one this account's last published post went to (`slack/channels.ts`).
+   * Absent until a first post names one.
+   */
+  defaultChannelId?: string;
+  defaultChannelName?: string;
+  /** Slack only: a pre-2026-11-05 account's own channel, where its posts from then went. */
+  slackLegacyChannelId?: string;
   // The voice-profile fields (voiceAnalysis, voiceProfileStatus,
   // voicePostCount, lastVoiceSyncAt, voiceGenerationStartedAt) were dropped
   // from this type when the extraction pipeline was removed. The data is left

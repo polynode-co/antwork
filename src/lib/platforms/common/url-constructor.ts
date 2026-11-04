@@ -4,6 +4,7 @@ import { decodePostId, postWebUrl } from '../bluesky/post-uri';
 import { messageUrl } from '../discord/api';
 import { telegramPostUrl } from '../telegram/api';
 import { slackMessageUrl } from '../slack/api';
+import { slackLegacyChannelId } from '../slack/channels';
 
 /**
  * Construct platform-specific URLs from post IDs and account information
@@ -102,7 +103,7 @@ export function constructPlatformUrl(
     case 'slack':
       // https://{team}.slack.com/archives/{channel}/p{ts without the dot}.
       // The publisher stores `chat.getPermalink`'s answer; this is the fallback.
-      return slackMessageUrl(account, postId) ?? undefined;
+      return slackMessageUrl(account, postId, slackLegacyChannelId(account)) ?? undefined;
     
     default:
       return undefined;

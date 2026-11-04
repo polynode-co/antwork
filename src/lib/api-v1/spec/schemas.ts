@@ -129,7 +129,7 @@ export const schemas: { [name: string]: JsonSchema } = {
       options: {
         type: 'object',
         description:
-          "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`). For a TikTok post, the user's choices in the `TikTokSettings` shape.",
+          "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`, Pinterest `{boardId}`, Slack `{channel}`: a channel id or #name from the account's `slackChannels`). For a TikTok post, the user's choices in the `TikTokSettings` shape.",
       },
     },
   },
@@ -267,7 +267,7 @@ export const schemas: { [name: string]: JsonSchema } = {
       accountId: { type: 'string', description: 'Move the post to this account; its platform follows.' },
       options: {
         type: ['object', 'null'],
-        description: "Platform settings to set, unkeyed (`{privacyStatus: 'unlisted'}`, Pinterest `{boardId}`). A key given `null` is removed; `null` removes them all.",
+        description: "Platform settings to set, unkeyed (`{privacyStatus: 'unlisted'}`, Pinterest `{boardId}`, Slack `{channel}`: an id or #name). A key given `null` is removed; `null` removes them all.",
       },
       newBoardName: { type: 'string', description: 'Pinterest: create a board with this name on the account and pin to it.' },
       scheduledFor: { type: 'string', format: 'date-time', description: 'A scheduled post moves to this time; a draft only keeps it as a proposal.' },
@@ -564,6 +564,16 @@ export const schemas: { [name: string]: JsonSchema } = {
             items: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' } } },
           },
           boardsError: { type: 'string' },
+          slackChannels: {
+            type: ['array', 'null'],
+            description: 'Slack only: the channels the person who connected the account is a member of, as `{id, name}` (`#name`). Null when Slack could not be asked.',
+            items: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' } } },
+          },
+          defaultSlackChannel: {
+            type: ['object', 'null'],
+            description: 'Slack only: where a post with no `channel` goes, the channel of the last published post. Null until a post names one; a Slack post with neither is refused (`slack_channel_required`).',
+            properties: { id: { type: 'string' }, name: { type: ['string', 'null'] } },
+          },
           reconnect: { type: 'boolean' },
           dailyPostCap: {
             type: ['object', 'null'],

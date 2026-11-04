@@ -9,6 +9,7 @@ import { isWebhookAlive } from '@/lib/platforms/discord/api';
 import { instanceUrlFor, tokenFor, verifyCredentials } from '@/lib/platforms/mastodon/api';
 import { checkChannelAccess } from '@/lib/platforms/telegram/api';
 import { SLACK_DEAD_TOKEN_CODES, SlackPublishError, slackIdentity } from '@/lib/platforms/slack/api';
+import { legacySlackUpgrade } from '@/lib/platforms/slack/channels';
 import { BUSINESS_INFORMATION_BASE, GoogleBusinessApiError, googleBusinessAccountRequest } from '@/lib/platforms/google-business/api';
 
 const adminDb = getAdminDb();
@@ -387,6 +388,18 @@ async function judgeSlackHealth(account: SocialAccount, result: HealthCheckResul
       return result;
     }
     console.warn(`[health] Slack probe failed for ${account.id}:`, error instanceof Error ? error.message : error);
+  }
+  // A pre-2026-11-05 per-channel account takes the workspace shape (its
+  // channel becomes the default), keeping its id. Best effort: until it
+  // lands, `channels.ts` reads the old shape the same way.
+  const upgrade = legacySlackUpgrade(account);
+  if (upgrade && account.id) {
+    try {
+      await adminDb.collection('social_accounts').doc(account.id).update(upgrade);
+    } catch (error) {
+      // error-reporting: log-only — retried by the next night's check
+      console.warn(`[health] Slack account ${account.id} upgrade failed:`, error instanceof Error ? error.message : error);
+    }
   }
   result.isHealthy = true;
   result.tokenHealthStatus = 'healthy';

@@ -13,6 +13,8 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { parsePostingSettings } from '@/lib/posts/posting-settings';
 import { updateAccountPosting } from '@/lib/posts/posting-settings-store';
+import { slackChannelContext } from '@/lib/posts/slack-channel-input';
+import type { SocialAccount } from '@/types/database';
 
 /** What `include` may ask for: the parts of MCP `get_post_context` that cost a read. */
 const INCLUDES = ['recentPosts', 'bestTimes'] as const;
@@ -23,6 +25,8 @@ const INCLUDES = ['recentPosts', 'bestTimes'] as const;
  *
  * - `settings`: the platform's per-post fields (the composer's settings panel,
  *   from `postSettings` in `platform-rules.json`).
+ * - `slackChannels` / `defaultSlackChannel` on Slack: the channels the
+ *   connecting person is in, live, and where a post without one goes.
  * - `boards` on Pinterest: the live board list, through the same `fetchBoards`
  *   the MCP drafting path uses. A lookup Pinterest refuses does not fail the
  *   read; `boards` is null and `boardsError` says why, with `reconnect` when
@@ -91,6 +95,11 @@ async function handleGet(
         extra.boardsError = info.boardsError;
         extra.reconnect = Boolean(info.reconnect);
       }
+    }
+    if (account.platform === 'slack') {
+      const context = await slackChannelContext({ ...data, id: accountId } as unknown as SocialAccount);
+      extra.slackChannels = context.slackChannels;
+      extra.defaultSlackChannel = context.defaultSlackChannel;
     }
     const posting = parsePostingSettings(data.posting);
     extra.dailyPostCap = await dailyCapPosition(

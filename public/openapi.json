@@ -2403,7 +2403,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`, `invalid_hashtags`, `invalid_option`, `invalid_status`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `tiktok_settings_need_the_creator`, `unknown_pinterest_board`, `pinterest_board_create_failed`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `tiktok_privacy_required`, `pinterest_board_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`, `invalid_hashtags`, `invalid_option`, `invalid_status`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `tiktok_settings_need_the_creator`, `unknown_pinterest_board`, `unknown_slack_channel`, `pinterest_board_create_failed`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_text",
@@ -2416,6 +2416,7 @@
               "account_unresolved",
               "tiktok_settings_need_the_creator",
               "unknown_pinterest_board",
+              "unknown_slack_channel",
               "pinterest_board_create_failed",
               "text_too_long",
               "text_empty",
@@ -2428,7 +2429,8 @@
               "too_many_mentions",
               "too_many_cashtags",
               "tiktok_privacy_required",
-              "pinterest_board_required"
+              "pinterest_board_required",
+              "slack_channel_required"
             ],
             "content": {
               "application/json": {
@@ -3114,7 +3116,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`.",
+            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "account_unresolved",
               "text_too_long",
@@ -3131,7 +3133,8 @@
               "tiktok_choices_needed",
               "tiktok_creator_unavailable",
               "tiktok_privacy_required",
-              "pinterest_board_required"
+              "pinterest_board_required",
+              "slack_channel_required"
             ],
             "content": {
               "application/json": {
@@ -3301,7 +3304,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_scheduled_for",
@@ -3322,7 +3325,8 @@
               "tiktok_choices_needed",
               "tiktok_creator_unavailable",
               "tiktok_privacy_required",
-              "pinterest_board_required"
+              "pinterest_board_required",
+              "slack_channel_required"
             ],
             "content": {
               "application/json": {
@@ -5252,6 +5256,42 @@
               "boardsError": {
                 "type": "string"
               },
+              "slackChannels": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Slack only: the channels the person who connected the account is a member of, as `{id, name}` (`#name`). Null when Slack could not be asked.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "defaultSlackChannel": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Slack only: where a post with no `channel` goes, the channel of the last published post. Null until a post names one; a Slack post with neither is refused (`slack_channel_required`).",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
               "reconnect": {
                 "type": "boolean"
               },
@@ -6895,7 +6935,7 @@
           },
           "options": {
             "type": "object",
-            "description": "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`). For a TikTok post, the user's choices in the `TikTokSettings` shape."
+            "description": "This post's platform settings, unkeyed (`{privacyStatus: 'unlisted'}`, Pinterest `{boardId}`, Slack `{channel}`: a channel id or #name from the account's `slackChannels`). For a TikTok post, the user's choices in the `TikTokSettings` shape."
           }
         }
       },
@@ -7256,7 +7296,7 @@
               "object",
               "null"
             ],
-            "description": "Platform settings to set, unkeyed (`{privacyStatus: 'unlisted'}`, Pinterest `{boardId}`). A key given `null` is removed; `null` removes them all."
+            "description": "Platform settings to set, unkeyed (`{privacyStatus: 'unlisted'}`, Pinterest `{boardId}`, Slack `{channel}`: an id or #name). A key given `null` is removed; `null` removes them all."
           },
           "newBoardName": {
             "type": "string",

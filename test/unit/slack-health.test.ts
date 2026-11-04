@@ -3,7 +3,12 @@
  * does not expire but dies when they revoke the app, leave the Slack
  * workspace or are deactivated. Its health is `auth.test`, asked each night.
  */
-jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: () => ({}) }))
+const writes: Array<[string, Record<string, unknown>]> = []
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: () => ({ doc: (id: string) => ({ update: async (d: Record<string, unknown>) => void writes.push([id, d]) }) }),
+  }),
+}))
 
 import type { SocialAccount } from '@/types/database'
 import { checkAccountHealth } from '@/lib/services/connection-health-service'
@@ -11,8 +16,8 @@ import { checkAccountHealth } from '@/lib/services/connection-health-service'
 const account = {
   id: 'acc1',
   platform: 'slack',
-  accountId: 'C123',
-  accountName: '#launch · Acme',
+  accountId: 'T1',
+  accountName: 'Acme',
   accessToken: 'xoxp-user',
   // The placeholder the connect writes: a user token has no expiry.
   expiresAt: new Date(Date.now() + 10 * 365 * 24 * 3600 * 1000),
@@ -49,6 +54,19 @@ describe('Slack connection health', () => {
   it('needs reconnection with no token at all, without asking Slack', async () => {
     expect(await checkAccountHealth({ ...account, accessToken: '' })).toMatchObject({ tokenHealthStatus: 'needs_reconnection' })
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('upgrades a legacy per-channel account in place on a healthy check, and leaves a new one alone', async () => {
+    writes.length = 0
+    const legacy = { ...account, id: 'Ex4mpleSlackAcct0001', accountId: 'C0EXAMPLE01', slackChannelName: 'new-channel', slackTeamId: 'T1', slackTeamName: 'Polynode' } as unknown as SocialAccount
+    expect(await checkAccountHealth(legacy)).toMatchObject({ isHealthy: true })
+    expect(writes).toEqual([[
+      'Ex4mpleSlackAcct0001',
+      { defaultChannelId: 'C0EXAMPLE01', defaultChannelName: 'new-channel', slackLegacyChannelId: 'C0EXAMPLE01', accountId: 'T1', accountName: 'Polynode' },
+    ]])
+    writes.length = 0
+    await checkAccountHealth(account)
+    expect(writes).toEqual([])
   })
 
   it('does not condemn the channel when Slack cannot be reached or rate-limits', async () => {

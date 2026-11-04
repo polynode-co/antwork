@@ -31,6 +31,9 @@ import {
 } from './draft-input';
 import type { ContentChange, MetadataChange } from './update-post';
 import type { Platform } from '@/lib/platforms/common/text-validations';
+import type { SocialAccount } from '@/types/database';
+import { resolveSlackChannelChoice } from './slack-channel-input';
+import type { SlackChannelRef } from '@/lib/platforms/slack/channels';
 
 type Json = Record<string, unknown>;
 
@@ -44,6 +47,8 @@ export interface EditSpec {
   accountId?: string;
   /** MCP's `pinterest_board_id`. The API names the board as `options.boardId`. */
   pinterestBoardId?: string;
+  /** MCP's `slack_channel` (an id or #name). The API names it as `options.channel`. */
+  slackChannel?: string;
   /** The platform settings to set; a key given `null` is removed. `newBoardName` rides here. */
   options?: unknown;
 }
@@ -52,7 +57,7 @@ export interface EditSpec {
  * Which check refused, so each caller can answer in its own shape: the agent
  * adds `postId` (and `settingsUrl`) to some of them, as it always has.
  */
-export type EditRefusalKind = 'account' | 'board_platform' | 'board' | 'settings' | 'two_boards' | 'board_create';
+export type EditRefusalKind = 'account' | 'board_platform' | 'board' | 'settings' | 'two_boards' | 'board_create' | 'slack_channel';
 
 export interface PreparedEdit {
   ok: true;
@@ -66,6 +71,8 @@ export interface PreparedEdit {
   text?: string;
   hashtags?: string[];
   boardId?: string;
+  /** Slack: the channel the post now names. */
+  slackChannel?: SlackChannelRef;
   /** A board to create first (`createEditBoard`). */
   newBoardName?: string;
   /** The account the post is bound to after this edit, and the account's id. */
@@ -170,6 +177,28 @@ export async function prepareEdit(
     Object.assign(patch[targetAccountId], settings.patch);
   }
 
+  // The Slack channel, a destination like the board: MCP's own argument, the
+  // API's `options.channel`, checked against the person's channels.
+  const requestedChannel = api ? settings.channel : spec.slackChannel?.trim() || undefined;
+  let slackChannel: SlackChannelRef | undefined;
+  if (requestedChannel) {
+    if (targetPlatform !== 'slack') {
+      return refuse('slack_channel', api
+        ? { error: 'invalid_option', message: 'channel only applies to a Slack post.' }
+        : { error: 'slack_channel only applies to a Slack post.' });
+    }
+    const account = await target();
+    const resolved = await resolveSlackChannelChoice(
+      (account ?? { id: targetAccountId }) as unknown as SocialAccount,
+      requestedChannel,
+      caller,
+    );
+    if ('error' in resolved) return refuse('slack_channel', resolved);
+    slackChannel = resolved.channel;
+    patch ??= { [targetAccountId]: {} };
+    patch[targetAccountId] = { ...(patch[targetAccountId] ?? {}), channelId: slackChannel.id, channelName: slackChannel.name || null };
+  }
+
   return {
     ok: true,
     ...(text !== undefined || tags !== undefined
@@ -180,6 +209,7 @@ export async function prepareEdit(
     ...(text !== undefined ? { text } : {}),
     ...(tags !== undefined ? { hashtags: tags } : {}),
     ...(boardId ? { boardId } : {}),
+    ...(slackChannel ? { slackChannel } : {}),
     ...(settings.newBoardName ? { newBoardName: settings.newBoardName } : {}),
     targetAccountId,
     targetPlatform,

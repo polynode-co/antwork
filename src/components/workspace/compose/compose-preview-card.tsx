@@ -28,6 +28,7 @@ import { mediaDisplayUrl, resolveMediaKind, seekToPosterFrame } from '@/lib/medi
 import { useWorkspace } from '@/contexts/workspace-context'
 import { tagPostText } from '@/lib/social-utm'
 import { DERIVED_TITLE_LIMITS } from '@/lib/platforms/common/text-validations'
+import { slackDefaultChannel } from '@/lib/platforms/slack/channels'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
@@ -544,13 +545,15 @@ function TelegramCard({ account, name, text, media, t }: CardProps) {
  * author is "You"; the channel and its Slack workspace head the card. Files
  * sit under the text, as one message.
  */
-function SlackCard({ account, text, media, t }: CardProps) {
-  const channel = account.slackChannelName ? `#${account.slackChannelName}` : account.accountName
+function SlackCard({ account, text, media, t, channelName }: CardProps & { channelName?: string }) {
+  // The post's channel, else the account's default; the account is the Slack workspace.
+  const name = channelName || slackDefaultChannel(account)?.name
+  const channel = name ? `#${name}` : null
   return (
     <div className="flex flex-col bg-white text-[#1D1C1D]">
       <div className="flex items-center gap-1.5 border-b border-[#E8E8E8] px-3.5 py-2 font-sans text-[13px]">
-        <span className="truncate font-bold">{channel}</span>
-        {account.slackTeamName && <span className="truncate text-[#616061]">{account.slackTeamName}</span>}
+        {channel && <span className="truncate font-bold">{channel}</span>}
+        <span className="truncate text-[#616061]">{account.slackTeamName || account.accountName}</span>
       </div>
       <div className="flex gap-2.5 px-3.5 py-3">
         <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-[#F4EDE4]">
@@ -815,12 +818,15 @@ export function ComposePreviewCard({
   youtubeConfig,
   pinterestPinTitle,
   pinterestBoardId,
+  slackChannelName,
 }: {
   post: ScheduledPost
   account: SocialAccount
   youtubeConfig?: YouTubePostConfig
   pinterestPinTitle?: string
   pinterestBoardId?: string
+  /** Slack: the channel picked for this post; unset shows the account's default. */
+  slackChannelName?: string
 }) {
   const t = useTranslations('compose.sidebar')
   const { currentWorkspace } = useWorkspace()
@@ -895,7 +901,7 @@ export function ComposePreviewCard({
       card = <GoogleBusinessCard {...props} />
       break
     case 'slack':
-      card = <SlackCard {...props} />
+      card = <SlackCard {...props} channelName={slackChannelName} />
       break
     default:
       card = <LinkedInCard {...props} />

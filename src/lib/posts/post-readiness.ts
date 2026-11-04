@@ -46,6 +46,13 @@ import { weightedLength } from '@/lib/platforms/common/weighted-count';
 import { getDerivedTitleWarning, textLimitFor, type Platform } from '@/lib/platforms/common/text-validations';
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
+import { getAdminDb } from '@/lib/firebase-admin';
+import {
+  NO_SLACK_CHANNEL_MESSAGE,
+  SLACK_CHANNEL_REQUIRED,
+  chosenSlackChannel,
+  slackDefaultChannel,
+} from '@/lib/platforms/slack/channels';
 import { getMediaFactsByUrl } from '@/lib/media/media-facts';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
 import { HASHTAG_FIELD_PLATFORMS, foldHashtags } from './fold-hashtags';
@@ -94,13 +101,46 @@ export interface MediaLookups {
    * (`media-facts.ts`). Optional: a lookup set without it skips those checks.
    */
   mediaFacts?(urls: string[], options?: { imageSize?: boolean }): Promise<Map<string, MediaFacts>>;
+  /**
+   * Whether a Slack account has a channel a post without its own goes to
+   * (`slack/channels.ts`). Optional: defaults to a read of the account doc.
+   */
+  slackHasDefaultChannel?(accountId: string): Promise<boolean>;
+}
+
+/** A Slack account's default channel, read from its doc. An unreadable doc is let through: the publisher decides again. */
+async function readSlackHasDefaultChannel(accountId: string): Promise<boolean> {
+  try {
+    const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
+    return !snap.exists || slackDefaultChannel(snap.data() as Record<string, string>) !== null;
+  } catch (error) {
+    // error-reporting: log-only — an early courtesy check; the publisher refuses the same post with its own read
+    console.warn('[post-readiness] Slack account read failed:', error instanceof Error ? error.message : error);
+    return true;
+  }
 }
 
 const FIRESTORE_LOOKUPS: MediaLookups = {
   mediaTypes: getMediaTypesByUrl,
   mediaDurations: getMediaDurationsByUrl,
   mediaFacts: getMediaFactsByUrl,
+  slackHasDefaultChannel: readSlackHasDefaultChannel,
 };
+
+/**
+ * A Slack post needs a channel: its own, or the account's default (the last
+ * one used). Refused with `slack_channel_required` and the settings link that
+ * picks one, the way a Pinterest pin with no board is.
+ */
+async function slackChannelProblem(post: ReadinessPost, lookups: MediaLookups, settingsUrl?: string | null): Promise<Json | null> {
+  if ((post.platform || '').toLowerCase() !== 'slack' || !post.accountId) return null;
+  if (chosenSlackChannel(post.platformMetadata, post.accountId)) return null;
+  const hasDefault = await (lookups.slackHasDefaultChannel ?? readSlackHasDefaultChannel)(post.accountId);
+  if (hasDefault) return null;
+  const problem: Json = { error: SLACK_CHANNEL_REQUIRED, message: NO_SLACK_CHANNEL_MESSAGE, platform: 'slack', postId: post.id ?? null };
+  if (settingsUrl) problem.settingsUrl = settingsUrl;
+  return problem;
+}
 
 /**
  * The library reads for one request, memoised by URL: checking N posts that
@@ -655,11 +695,8 @@ export async function publishBlockers(
     return mediaProblem;
   }
 
-  return checkPlatformSettingsForPublish(
-    platform,
-    post,
-    composeUrl(post.workspaceId, post.id, 'settings', baseUrl)
-  );
+  const settingsUrl = composeUrl(post.workspaceId, post.id, 'settings', baseUrl);
+  return checkPlatformSettingsForPublish(platform, post, settingsUrl) ?? (await slackChannelProblem(post, lookups, settingsUrl));
 }
 
 export interface DraftAssessment {

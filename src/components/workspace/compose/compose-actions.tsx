@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
@@ -27,6 +28,7 @@ import { tomorrowISODate, type SuggestedTime } from '@/lib/compose/suggested-tim
 import { SocialAccount, UserTag } from '@/types/database'
 import { useTranslations } from 'next-intl'
 import { InstagramTagsField } from './instagram-tags-field'
+import { SlackChannelField } from './slack-channel-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -146,6 +148,9 @@ interface ComposeActionsProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig> // accountId -> config
   onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
+  /** Slack: the channel each Slack post goes to (unset = the account's default). */
+  slackChannels?: Record<string, SlackChannelChoice>
+  onSlackChannelChange?: (accountId: string, channel: SlackChannelChoice) => void
   // Callback to report which platforms are in reels section (for validation)
   isReadOnly?: boolean
 }
@@ -221,6 +226,8 @@ export function ComposeActions({
   // YouTube configuration props
   youtubeConfigs = {},
   onYoutubeConfigChange,
+  slackChannels = {},
+  onSlackChannelChange,
   // Reels platforms callback
   isReadOnly: isReadOnlyProp = false,
 }: ComposeActionsProps) {
@@ -389,6 +396,10 @@ export function ComposeActions({
     return socialAccounts.filter(account => {
       return account.platform.toLowerCase() === 'youtube' && optionAccountIds.includes(account.id)
     })
+  }, [socialAccounts, optionAccountIds])
+
+  const selectedSlackAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => account.platform.toLowerCase() === 'slack' && optionAccountIds.includes(account.id))
   }, [socialAccounts, optionAccountIds])
 
 
@@ -1448,6 +1459,27 @@ export function ComposeActions({
           )}
 
 
+          {/* Slack: the channel each post goes to. */}
+          {selectedSlackAccounts.length > 0 && workspaceId && (
+            <>
+              <div className="border-t border-rule"></div>
+              <div className="flex flex-col gap-4">
+                {selectedSlackAccounts.map(account => (
+                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
+                    <PlatformOptionHeader account={account} sectionLabel={t('publishingOptions')} />
+                    <SlackChannelField
+                      account={account}
+                      workspaceId={workspaceId}
+                      value={slackChannels[account.id]}
+                      onChange={(accountId, channel) => onSlackChannelChange?.(accountId, channel)}
+                      disabled={isReadOnly}
+                    />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
           {/* YouTube Configuration - Show when YouTube accounts are selected in reels section */}
           {selectedYoutubeAccounts.length > 0 && (
             <>
@@ -1594,7 +1626,7 @@ export function ComposeActions({
           )}
 
           {/* Separator before publish mode toggle - only show if there are platform configs */}
-          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0) && (
+          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedSlackAccounts.length > 0) && (
             <div className="border-t border-rule shrink-0"></div>
           )}
           

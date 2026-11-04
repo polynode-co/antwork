@@ -80,6 +80,8 @@ _EXPECTED_CODES = frozenset(
         "image_aspect_ratio",
         "too_many_cashtags",
         "tiktok_privacy_required",
+        # A Slack post with no channel and no default: the user picks one.
+        "slack_channel_required",
         # A TikTok post sent without the user's choices for it, or with
         # choices TikTok does not offer: the refusal carries the questions the
         # model asks the user (`tiktokChoices`), then it calls again. And
@@ -155,6 +157,7 @@ _EXPECTED_CODES = frozenset(
         # lists the account's boards and how to create one; the model retries
         # with a real one.
         "unknown_pinterest_board",
+        "unknown_slack_channel",
         # `attach_media` given a URL outside the workspace's library (#1864).
         # The refusal names add_media(url=...), which imports it.
         "media_not_in_library",

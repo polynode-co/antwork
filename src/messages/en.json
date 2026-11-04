@@ -3895,6 +3895,15 @@
       "yourGood": "One of your stronger hours",
       "antworkBest": "Across Antwork accounts on this network, posts do {lift}× better at this hour",
       "antworkTime": "A strong hour across Antwork accounts on this network"
+    },
+    "slackChannel": {
+      "label": "Slack channel",
+      "placeholder": "Choose a channel",
+      "loading": "Loading channels…",
+      "loadFailed": "Couldn't load your Slack channels. Try again in a moment.",
+      "none": "You aren't a member of any channel in this Slack workspace.",
+      "default": "Last used",
+      "required": "Pick a Slack channel for this post."
     }
   },
   "dataDeletion": {
@@ -4232,8 +4241,8 @@
         "requirement": "Requires a Google Business Profile location that your Google account owns or manages."
       },
       "slack": {
-        "description": "Connect a Slack channel you post in",
-        "requirement": "Posts as you in a channel you're a member of. Approve Antwork on Slack's screen, then pick the channel."
+        "description": "Connect a Slack workspace you post in",
+        "requirement": "Posts as you in your Slack workspace. Approve Antwork on Slack's screen, then pick a channel on each post."
       }
     },
     "connectedAccounts": {
@@ -4400,9 +4409,7 @@
         "tiktokComingSoon": "TikTok is coming soon. Connecting opens as soon as it is ready.",
         "noLocationsFound": "That Google account doesn't own or manage any Business Profile locations. Sign in with the account that manages your business on Google.",
         "locationsFetchFailed": "Couldn't read your business locations from Google. Try again in a moment.",
-        "platformUnavailable": "That network isn't available on your account yet.",
-        "slackChannelsFetchFailed": "Couldn't read your channels from Slack. Try again in a moment.",
-        "noSlackChannelsFound": "You aren't a member of any channel in that Slack workspace. Join the channel in Slack first, then connect again."
+        "platformUnavailable": "That network isn't available on your account yet."
       }
     },
     "accountDetail": {
@@ -4505,8 +4512,7 @@
         "linkedin": "LinkedIn keeps personal profiles and organization pages separate. Connect as many of each as you manage.",
         "youtube": "Channels come through your Google account. Pick the ones you want to publish to.",
         "facebook": "Pick the pages you want to manage from this workspace.",
-        "google_business": "Locations come through your Google account. Each one you pick is its own account here.",
-        "slack": "These are the channels you are a member of. Each one you pick is its own account, and posts appear there as you."
+        "google_business": "Locations come through your Google account. Each one you pick is its own account here."
       },
       "errors": {
         "sessionMissing": "That connection link has expired. Please connect again.",
@@ -4747,14 +4753,14 @@
         "step3Body": "Back in Antwork, tick the locations this workspace posts to. Each one is its own account."
       },
       "slack": {
-        "need": "Posts as you in a channel you're a member of. Approve Antwork on Slack's screen, then pick the channel.",
-        "needBody": "Antwork lists only the public and private channels you are in. Your posts appear under your own name, not a bot's.",
+        "need": "Posts as you in your Slack workspace. Approve Antwork on Slack's screen, then pick a channel on each post.",
+        "needBody": "Each post goes to a channel you are a member of, public or private, under your own name, not a bot's.",
         "step1Title": "Connect",
         "step1Body": "Press Connect Slack and pick the Slack workspace in the top right of Slack's screen.",
         "step2Title": "Allow",
         "step2Body": "On Slack's screen, allow Antwork to post messages and files as you and to see your channels.",
-        "step3Title": "Choose the channels",
-        "step3Body": "Back in Antwork, tick the channels this workspace posts to. Each one is its own account."
+        "step3Title": "Pick a channel per post",
+        "step3Body": "In the composer, choose the channel for each Slack post. Antwork remembers the last one."
       }
     }
   },
@@ -4958,13 +4964,6 @@
         "noAccountsTitle": "No Locations Found",
         "noAccountsMessage": "We couldn't find any Google Business Profile locations on your account.",
         "selectAtLeastOne": "Please select at least one location to connect"
-      },
-      "slack": {
-        "accountLabel": "Channel",
-        "accountLabelPlural": "Channels",
-        "noAccountsTitle": "No Channels Found",
-        "noAccountsMessage": "We couldn't find any Slack channels you are a member of.",
-        "selectAtLeastOne": "Please select at least one channel to connect"
       }
     },
     "sections": {
@@ -10113,7 +10112,9 @@
         "linkedin_company_invalid": "The company tag is not a LinkedIn Page URL or vanity name.",
         "linkedin_company_not_found": "LinkedIn has no Page at that address.",
         "linkedin_company_lookup_failed": "LinkedIn could not be asked about the Page right now, or the account needs reconnecting.",
-        "account_limit_reached": "A limit the account's owner set (`posting.maxPostsPerDay` or `posting.minGapMinutes`) is reached around the requested time. `nextFreeAt` is the earliest time it fits; the draft is kept."
+        "account_limit_reached": "A limit the account's owner set (`posting.maxPostsPerDay` or `posting.minGapMinutes`) is reached around the requested time. `nextFreeAt` is the earliest time it fits; the draft is kept.",
+        "slack_channel_required": "A Slack post was to publish with no channel, on an account with no default channel yet. Pass `channel` (an id or #name) in the Slack options.",
+        "unknown_slack_channel": "The Slack `channel` is not one the person who connected the account is a member of. GET /api/v1/accounts/{id} lists the channels as `slackChannels`."
       }
     },
     "toc": {
@@ -10890,7 +10891,7 @@
       },
       "slack": {
         "name": "Slack",
-        "hint": "Your channel"
+        "hint": "Your workspace"
       }
     },
     "handoff": {

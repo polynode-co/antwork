@@ -92,6 +92,8 @@ export type RejectionReason =
   | 'not_bound'
   | 'schedule_failed'
   | 'pinterest_board_required'
+  // A Slack post with no channel, on an account with no default one.
+  | 'slack_channel_required'
   // TikTok's per-post audience, which only the account owner may choose.
   | 'tiktok_privacy_required'
   // Platform-standing guards, see posting-guards.ts.
@@ -111,6 +113,7 @@ const GUARD_REASONS: Record<string, RejectionReason> = {
   media_too_large: 'media_too_large',
   image_aspect_ratio: 'image_aspect_ratio',
   tiktok_privacy_required: 'tiktok_privacy_required',
+  slack_channel_required: 'slack_channel_required',
 };
 
 export interface ResolvedTarget {

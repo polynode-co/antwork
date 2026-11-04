@@ -6,6 +6,7 @@ import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/comm
 import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards';
 import { recentInstagramTags } from '@/lib/platforms/instagram/tag-lookup';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
+import { slackChannelContext } from './slack-channel-input';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
 import { capTierFromUser, dailyCapForTier, queueStatus } from '@/lib/posts/daily-cap';
 import { parsePostingSettings } from '@/lib/posts/posting-settings';
@@ -441,6 +442,8 @@ function boardInstruction(boards: Doc[] | null): string {
 }
 
 async function boardContext(account: Doc): Promise<Doc> {
+  // Slack's destination is a channel, listed like Pinterest's boards.
+  if ((account.platform || '') === 'slack') return slackChannelContext(account as unknown as SocialAccount);
   if ((account.platform || '') !== 'pinterest') return {};
   let boards: Doc[] | null = null;
   let boardsError: string | undefined;

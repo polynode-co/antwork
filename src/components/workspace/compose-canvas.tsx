@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { reportHandledError } from '@/lib/error-reporting';
 import { reportClientFailure } from '@/lib/client-failure'
@@ -140,6 +141,9 @@ interface ComposeCanvasProps {
   // YouTube configuration props
   youtubeConfigs?: Record<string, YoutubeConfig>
   onYoutubeConfigChange?: (accountId: string, config: YoutubeConfig) => void
+  /** Slack: the channel each Slack post goes to (unset = the account's default). */
+  slackChannels?: Record<string, SlackChannelChoice>
+  onSlackChannelChange?: (accountId: string, channel: SlackChannelChoice) => void
   /**
    * Per-account copy, keyed by account ID.
    *
@@ -305,6 +309,8 @@ export function ComposeCanvas({
   // YouTube configuration props
   youtubeConfigs = EMPTY_YOUTUBE_CONFIGS,
   onYoutubeConfigChange,
+  slackChannels,
+  onSlackChannelChange,
   forkedTexts = EMPTY_FORKED_TEXTS,
   onPlatformTextsChange,
   onAccountsChange,
@@ -1738,6 +1744,8 @@ export function ComposeCanvas({
           onUserTagsChange={setEditUserTagsAndSave}
           youtubeConfigs={youtubeConfigs}
           onYoutubeConfigChange={onYoutubeConfigChange}
+          slackChannels={slackChannels}
+          onSlackChannelChange={onSlackChannelChange}
           isReadOnly={isReadOnly}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
@@ -1901,6 +1909,8 @@ export function ComposeCanvas({
                   onUserTagsChange={setEditUserTagsAndSave}
                   youtubeConfigs={youtubeConfigs}
                   onYoutubeConfigChange={onYoutubeConfigChange}
+                  slackChannels={slackChannels}
+                  onSlackChannelChange={onSlackChannelChange}
                   isReadOnly={isReadOnly}
                   onPlatformSelect={(platformId) => {
                     const postId = displayPost?.id || draftPost?.id || 'draft-preview'

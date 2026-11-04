@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import { getAdminStorage } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import {
   MEDIA_DELETED_MESSAGE,
@@ -9,9 +9,13 @@ import {
 import { extractFirebaseStorageUrl, isPathMediaType, resolveMediaContentType } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
 import { SlackPublishError, callSlack, encodeSlackPostId, slackMessageUrl, slackTokenFor } from './api';
+import { NO_SLACK_CHANNEL_MESSAGE, effectiveSlackChannel, legacySlackUpgrade, type SlackChannelRef } from './channels';
 
 /**
- * Publish one post to a Slack channel, as the person who connected it.
+ * Publish one post to a Slack channel, as the person who connected it. The
+ * channel is the post's own (`platformMetadata[accountId].channelId`), else
+ * the account's default (the last one used); with neither the post is
+ * refused (`channels.ts`). On success the channel becomes the default.
  *
  *   no media     `chat.postMessage` with the text
  *   1-10 files   `files.getUploadURLExternal` + the bytes + one
@@ -136,10 +140,10 @@ async function findShareTs(token: string, fileId: string, channelId: string): Pr
 }
 
 /** `chat.getPermalink`, or the link built from the team URL if that call fails. */
-async function permalinkFor(token: string, account: SocialAccount, ts: string): Promise<string | undefined> {
+async function permalinkFor(token: string, account: SocialAccount, channel: string, ts: string): Promise<string | undefined> {
   try {
     const res = await callSlack<{ ok: boolean; permalink?: string }>('chat.getPermalink', token, {
-      channel: account.accountId,
+      channel,
       message_ts: ts,
     });
     if (res.permalink) return res.permalink;
@@ -147,7 +151,29 @@ async function permalinkFor(token: string, account: SocialAccount, ts: string): 
     // error-reporting: log-only — the post is out; the link falls back to the one built below
     console.warn('[slack] chat.getPermalink failed:', error instanceof Error ? error.message : error);
   }
-  return slackMessageUrl(account, ts) ?? undefined;
+  return slackMessageUrl(account, encodeSlackPostId(channel, ts)) ?? undefined;
+}
+
+/**
+ * The channel just used becomes the account's default (and a legacy
+ * per-channel doc takes the workspace shape). Best effort: the post is out,
+ * and a missed write only means the next post without a channel goes to the
+ * previous default.
+ */
+async function rememberChannel(account: SocialAccount, channel: SlackChannelRef): Promise<void> {
+  if (!account.id) return;
+  const upgrade = legacySlackUpgrade(account) ?? {};
+  if (account.defaultChannelId === channel.id && !Object.keys(upgrade).length) return;
+  try {
+    await getAdminDb().collection('social_accounts').doc(account.id).update({
+      ...upgrade,
+      defaultChannelId: channel.id,
+      ...(channel.name ? { defaultChannelName: channel.name } : {}),
+    });
+  } catch (error) {
+    // error-reporting: log-only — best-effort default, recovers on the next publish
+    console.warn('[slack] could not record the default channel:', error instanceof Error ? error.message : error);
+  }
 }
 
 export async function publishToSlack(
@@ -169,8 +195,10 @@ export async function publishToSlack(
   }
   if (!text && mediaUrls.length === 0) throw new PreflightRejectionError('A Slack post needs text, an image or a video.');
 
+  const target = effectiveSlackChannel(account, post.platformMetadata, account.id);
+  if (!target) throw new PreflightRejectionError(NO_SLACK_CHANNEL_MESSAGE);
   const token = slackTokenFor(account);
-  const channel = account.accountId;
+  const channel = target.id;
 
   if (mediaUrls.length === 0) {
     const res = await callSlack<{ ok: boolean; ts?: string }>('chat.postMessage', token, {
@@ -178,7 +206,8 @@ export async function publishToSlack(
       text: escapeSlackText(text),
     });
     const ts = res.ts ?? '';
-    return { postId: encodeSlackPostId(ts), publishedUrl: ts ? await permalinkFor(token, account, ts) : undefined };
+    await rememberChannel(account, target);
+    return { postId: encodeSlackPostId(channel, ts), publishedUrl: ts ? await permalinkFor(token, account, channel, ts) : undefined };
   }
 
   const media = await locateMedia(mediaUrls);
@@ -192,8 +221,9 @@ export async function publishToSlack(
   });
 
   const ts = await findShareTs(token, fileIds[0], channel);
+  await rememberChannel(account, target);
   return {
-    postId: encodeSlackPostId(ts, fileIds),
-    publishedUrl: ts ? await permalinkFor(token, account, ts) : undefined,
+    postId: encodeSlackPostId(channel, ts, fileIds),
+    publishedUrl: ts ? await permalinkFor(token, account, channel, ts) : undefined,
   };
 }

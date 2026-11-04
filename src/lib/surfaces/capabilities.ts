@@ -891,9 +891,20 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Publish to a Slack channel, as the person who connected it',
     // Gated to testers (`gatedPlatforms`, src/lib/platforms/gated.ts) until
     // tested on real channels: everyone else is never offered it, on any surface.
-    web: okNote('Gated to testers. Text up to 4,000 characters and up to 10 files as one message (src/lib/platforms/slack/publisher.ts); no metrics or comments in v1.', 'POST /api/posts/create'),
+    web: okNote('Gated to testers. One account per Slack workspace; text up to 4,000 characters and up to 10 files as one message (src/lib/platforms/slack/publisher.ts); no metrics or comments in v1.', 'POST /api/posts/create'),
     mcp: okNote('Gated to testers, as on the web.', 'create_post'),
     api: okNote('Gated to testers, as on the web.', 'POST /api/v1/posts'),
+  },
+  {
+    id: 'slack_channel_per_post',
+    group: 'platforms',
+    label: 'Choose the Slack channel of each post',
+    // The Pinterest-board model (src/lib/platforms/slack/channels.ts): the
+    // post's own channel, else the account's default (its last published
+    // post's), else refused at dispatch (`slack_channel_required`).
+    web: okNote('The channel field in the composer\'s options, listed live (GET /api/socials/slack/channels).', 'src/components/workspace/compose/slack-channel-field.tsx'),
+    mcp: okNote('`slack_channel` (an id or #name) on create_post / update_post, checked against `slackChannels` in get_post_context (`unknown_slack_channel`).', 'create_post', 'update_post', 'get_post_context'),
+    api: okNote('`channel` in the Slack options, checked against `slackChannels` on GET /api/v1/accounts/{id} (`unknown_slack_channel`).', 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]', 'GET /api/v1/accounts/[accountId]'),
   },
   {
     id: 'google_business_post_types',
