@@ -25,13 +25,19 @@ export function queryConfig(): QueryConfig | null {
 
 const TIMEOUT_MS = 8_000
 
+/** `/live`'s ISR window, which the PostHog read follows. */
+export const LIVE_REVALIDATE_SECONDS = 300
+
 export async function hogql(config: QueryConfig, query: string, name: string): Promise<unknown[][]> {
   const res = await fetch(config.url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: { kind: 'HogQLQuery', query }, name }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
-    cache: 'no-store',
+    // Cached as long as `/live` itself (ISR, 300s). `no-store` here turns the
+    // static page dynamic at its first revalidation and throws
+    // "Page changed from static to dynamic at runtime".
+    next: { revalidate: LIVE_REVALIDATE_SECONDS },
   })
   if (!res.ok) throw new Error(`PostHog query HTTP ${res.status}`)
   const body = (await res.json()) as { results?: unknown[][] }
