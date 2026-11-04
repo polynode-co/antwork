@@ -14,6 +14,7 @@ import { enforcePlanAccountLimit } from '@/lib/billing/pro-subscription';
 import { workspaceAccess } from '@/lib/workspace-access';
 import { can } from '@/lib/workspace-roles';
 import { emitAccountEvent } from '@/lib/webhooks/emit';
+import { draftScheduledPostsForAccount } from '@/lib/socials/draft-stranded-posts';
 
 const adminDb = getAdminDb();
 
@@ -90,6 +91,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
     await accountRef.update(wasPending ? abandonedAccountFields() : releasedAccountFields());
     if (!alreadyReleased) await emitAccountEvent('account.disconnected', accountId, account?.workspaceId);
 
+    // Its scheduled posts can no longer publish; as drafts they wait for a
+    // reconnect instead of failing one by one at their slots. Runs on a repeat
+    // too, so a post left behind by an earlier failed pass is picked up.
+    let movedToDraft = 0;
+    try {
+      movedToDraft = await draftScheduledPostsForAccount(accountId, billingOwnerId);
+    } catch (error) {
+      await reportServerError(error, 'socials.disconnect.find_scheduled', { distinctId: billingOwnerId });
+    }
+
     // Host-memory caches key on this; a disconnected account must stop being
     // offered as a publish target.
     if (account?.workspaceId) {
@@ -135,6 +146,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       quantityTo: sync?.changed ? sync.to : null,
       billableAccounts: sync?.billable ?? null,
       alreadyReleased,
+      movedToDraft,
     });
 
     return NextResponse.json({
@@ -143,6 +155,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ acco
       quantitySynced,
       platform: account?.platform ?? null,
       alreadyReleased,
+      movedToDraft,
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.socials.disconnect', {

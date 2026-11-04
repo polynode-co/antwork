@@ -4294,12 +4294,13 @@
     "dialog": {
       "disconnectTitle": "Desconectar Cuenta",
       "disconnectDescription": "¿Estás seguro de que quieres desconectar {accountName}? Esto eliminará la conexión y necesitarás reconectar para usarla nuevamente.",
-      "disconnectScheduledWarning": "{count, plural, one {# publicación programada saldrá} other {# publicaciones programadas saldrán}} en {accountName}. Si la desconectas, no se publicarán. Si vuelves a conectar esta misma cuenta, se mantienen; si conectas otra, abre cada publicación y cámbiala a la nueva.",
+      "disconnectScheduledWarning": "{count, plural, one {# publicación programada para {accountName} pasará a borradores.} other {# publicaciones programadas para {accountName} pasarán a borradores.}} Conservan su texto, archivos y hora, así que podrás volver a programarlas cuando reconectes.",
       "cancel": "Cancelar"
     },
     "toasts": {
       "loadError": "Error al cargar las cuentas sociales",
       "disconnectSuccess": "{accountName} desconectada exitosamente",
+      "disconnectSuccessDrafted": "{accountName} desconectada. {count, plural, one {# publicación programada pasó} other {# publicaciones programadas pasaron}} a borradores.",
       "disconnectError": "Error al desconectar la cuenta",
       "refreshLoading": "Actualizando {accountName}...",
       "refreshSuccess": "Token de {accountName} actualizado exitosamente",

@@ -4294,12 +4294,13 @@
     "dialog": {
       "disconnectTitle": "Disconnect Account",
       "disconnectDescription": "Are you sure you want to disconnect {accountName}? This will remove the connection and you'll need to reconnect to use it again.",
-      "disconnectScheduledWarning": "{count, plural, one {# scheduled post is} other {# scheduled posts are}} set to go out on {accountName}. After you disconnect, they will not publish. Reconnecting this same account keeps them; if you connect a different one, open each post and switch it over.",
+      "disconnectScheduledWarning": "{count, plural, one {# post scheduled for {accountName} will move to drafts.} other {# posts scheduled for {accountName} will move to drafts.}} They keep their text, media and time, so you can schedule them again after you reconnect.",
       "cancel": "Cancel"
     },
     "toasts": {
       "loadError": "Failed to load social accounts",
       "disconnectSuccess": "{accountName} disconnected successfully",
+      "disconnectSuccessDrafted": "{accountName} disconnected. {count, plural, one {# scheduled post moved} other {# scheduled posts moved}} to drafts.",
       "disconnectError": "Failed to disconnect account",
       "refreshLoading": "Refreshing {accountName}...",
       "refreshSuccess": "{accountName} token refreshed successfully",
