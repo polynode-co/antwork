@@ -5,7 +5,7 @@ import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { getBillingModel } from '@/lib/billing/billing-model';
 import { AlreadyOnProError, CompedPlanError, createProCheckoutSession } from '@/lib/billing/pro-subscription';
 import { arePlansPricesConfigured, isPlanPriceConfigured } from '@/lib/billing/plans-price-ids';
-import { isPaidPlan } from '@/lib/billing/entitlements';
+import { parsePaidPlan } from '@/lib/billing/entitlements';
 
 /**
  * A Stripe card error (declined, insufficient funds, expired…). `rawType` is
@@ -20,7 +20,7 @@ function isCardDeclined(error: unknown): boolean {
 
 /**
  * Start a paid plan (Free / Pro / Business / Scale / Agency plans). Body: `{ plan:
- * 'builder' | 'business' | 'scale' | 'agency', interval: 'month' | 'year', returnPath?
+ * 'pro' | 'business' | 'scale' | 'agency' ('builder' still accepted), interval: 'month' | 'year', returnPath?
  * }`. Answers `{ url }` for the browser to follow: Stripe Checkout, or, for someone already paying,
  * the return page once their plan has been switched in place.
  */
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       () => null
     )) as { plan?: unknown; interval?: unknown; returnPath?: unknown } | null;
     // Pro is the default: it is the plan the trial gives.
-    const plan = isPaidPlan(body?.plan) ? body.plan : 'builder';
+    const plan = parsePaidPlan(body?.plan) ?? 'builder';
     const interval = body?.interval === 'year' ? 'year' : 'month';
     // Same-origin paths only, so the success URL cannot be pointed elsewhere.
     const returnPath =

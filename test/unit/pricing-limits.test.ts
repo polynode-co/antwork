@@ -234,9 +234,9 @@ describe('the advertised price is the charged price', () => {
   })
 
   it('sends the paid plans to the checkout starter the page mounts', () => {
-    // The cards build `/pricing?start=${plan}&interval=…` for each paid plan,
-    // Agency included: the four brand plans in a row, Agency below.
-    expect(CARDS).toContain('/pricing?start=${plan}&interval=${interval}')
+    // The cards build `/pricing?start=<public id>&interval=…` for each paid
+    // plan, Agency included: the four brand plans in a row, Agency below.
+    expect(CARDS).toContain('/pricing?start=${publicPlanId(plan)}&interval=${interval}')
     expect(GRID).toContain('BRAND_PLANS.map')
     expect(GRID).toContain("parts('agency')")
     expect(COPY).toContain("['free', 'builder', 'business', 'scale', 'agency']")

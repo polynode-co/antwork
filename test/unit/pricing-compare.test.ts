@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
-import { PLANS } from '@/lib/billing/entitlements'
+import { PLANS, parsePaidPlan, publicPlanId } from '@/lib/billing/entitlements'
 import { usd } from '@/lib/billing/plan-copy-vars'
 import { QUEUED_POST_CAPS } from '@/lib/posts/daily-cap-limits'
 import { PLATFORM_ORDER } from '@/components/socials/platform-brand'
@@ -152,9 +152,27 @@ describe('a card price', () => {
 describe('the link every plan prompt follows', () => {
   it('opens /billing on a plan, with the reason', () => {
     expect(billingHref({ plan: 'business', reason: 'builder_account_limit' })).toBe(
-      '/billing?plan=business&reason=builder_account_limit'
+      '/billing?plan=business&reason=pro_account_limit'
     )
     expect(billingHref()).toBe('/billing')
+  })
+
+  it('never puts the internal `builder` id in a link', () => {
+    expect(billingHref({ plan: 'builder', reason: 'post_limit' })).toBe('/billing?plan=pro&reason=post_limit')
+    const read = (query: string) => readBillingFocus(new URLSearchParams(query))
+    expect(read('plan=pro&reason=pro_account_limit')).toMatchObject({ plan: 'builder', reason: 'builder_account_limit' })
+    // Links sent before the public ids keep working.
+    expect(read('plan=builder&reason=builder_account_limit')).toMatchObject({ plan: 'builder', reason: 'builder_account_limit' })
+  })
+
+  it('names plans by their public id and reads either id back', () => {
+    expect(publicPlanId('builder')).toBe('pro')
+    expect(publicPlanId('business')).toBe('business')
+    expect(publicPlanId('free')).toBe('free')
+    expect(parsePaidPlan('pro')).toBe('builder')
+    expect(parsePaidPlan('builder')).toBe('builder')
+    expect(parsePaidPlan('agency')).toBe('agency')
+    expect(parsePaidPlan('free')).toBeNull()
   })
 
   it('is read back by /billing, dropping what it does not know', () => {

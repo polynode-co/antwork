@@ -672,7 +672,7 @@ const LABELS = {
       },
       {
         question: '¿Cuánto cuesta?',
-        answer: `El plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. Cada asistente tiene sus propias condiciones.`,
+        answer: `El plan Free de Antwork incluye ${PLANS.free.accounts} cuentas sociales y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. Cada asistente tiene sus propias condiciones.`,
       },
     ],
     linkTelegram: 'Publica desde Telegram',

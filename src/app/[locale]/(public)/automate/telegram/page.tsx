@@ -579,7 +579,7 @@ const LABELS = {
       },
       {
         question: '¿Cuánto cuesta?',
-        answer: `El plan Gratis de Antwork incluye ${PLANS.free.accounts} cuentas sociales y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. OpenClaw y Hermes Agent son de código abierto; los ejecutas en tu propia máquina.`,
+        answer: `El plan Free de Antwork incluye ${PLANS.free.accounts} cuentas sociales y ${PLANS.free.postsPerMonth} publicaciones al mes, sin tarjeta. OpenClaw y Hermes Agent son de código abierto; los ejecutas en tu propia máquina.`,
       },
     ],
     linkWhatsApp: 'Publica desde WhatsApp',

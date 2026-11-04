@@ -39,7 +39,9 @@ function reader(over: Partial<PlansSummary> | null, signedIn = true): Reader {
   }
 }
 
-const trialHref = (plan: string) => `/pricing?start=${plan}&interval=month&trial=1`
+// Links carry the public plan id: Pro is `pro`, never the internal `builder`.
+const slug = (plan: string) => (plan === 'builder' ? 'pro' : plan)
+const trialHref = (plan: string) => `/pricing?start=${slug(plan)}&interval=month&trial=1`
 
 describe('signed out', () => {
   it.each(['business', 'scale', 'agency'] as const)('%s starts its trial through sign-up', (plan) => {
@@ -82,7 +84,7 @@ describe('inside the trial', () => {
 describe('before any trial', () => {
   it.each(PAID_PLANS)('offers a fresh trial of %s', (plan) => {
     expect(planAction(plan, 'year', reader({ tier: 'free', canTrial: true }), copy)).toMatchObject({
-      href: `/pricing?start=${plan}&interval=year&trial=1`,
+      href: `/pricing?start=${slug(plan)}&interval=year&trial=1`,
       label: `${plan}.cta(trial=${PLANS.trialDays})`,
     })
   })
@@ -91,7 +93,7 @@ describe('before any trial', () => {
 describe('after the trial', () => {
   it.each(PAID_PLANS)('buys %s at checkout', (plan) => {
     const action = planAction(plan, 'month', reader({ tier: 'free', canTrial: false }), copy)
-    expect(action).toMatchObject({ href: `/pricing?start=${plan}&interval=month`, label: `current.upgrade(plan=${plan})` })
+    expect(action).toMatchObject({ href: `/pricing?start=${slug(plan)}&interval=month`, label: `current.upgrade(plan=${plan})` })
     expect(action).not.toHaveProperty('trial')
   })
 

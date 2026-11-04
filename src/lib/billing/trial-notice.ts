@@ -1,4 +1,4 @@
-import { PAID_PLAN_NAMES, PLANS, activeFoundingOfferEnd, trialEnd, trialPlanOf, trialStatus } from './entitlements';
+import { PAID_PLAN_NAMES, PLANS, activeFoundingOfferEnd, publicPlanId, trialEnd, trialPlanOf, trialStatus } from './entitlements';
 import { billingUrl } from './limit-reply';
 import { ENDING_NOTICE_DAYS } from './pro-trial-sweep';
 import { countBillableAccounts, countPausedAccounts } from '@/lib/quota-helpers';
@@ -51,8 +51,6 @@ const INSTRUCTION =
 const dateLabel = (ms: number) =>
   new Date(ms).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
-const publicName = (plan: string) => (plan === 'builder' ? 'pro' : plan);
-
 /**
  * The notice for `user`, or null. Reads Firestore (the account counts) only
  * when a notice applies, so callers can ask on every request.
@@ -96,7 +94,7 @@ export async function trialNotice(
         : '';
     return {
       state: 'ending',
-      plan: publicName(plan),
+      plan: publicPlanId(plan),
       endsAt: new Date(endMs).toISOString(),
       daysLeft,
       free,
@@ -117,7 +115,7 @@ export async function trialNotice(
       : '';
   return {
     state: 'ended',
-    plan: publicName(plan),
+    plan: publicPlanId(plan),
     endsAt: new Date(endMs).toISOString(),
     free,
     accountsPaused,

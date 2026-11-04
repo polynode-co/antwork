@@ -71,7 +71,7 @@ const COPY = {
     scale: `<strong>Scale: ${usdEs(firstYear(S.yearlyUsd) / 12)} $/mes</strong><br />Hasta ${S.accounts} cuentas para muchas marcas a la vez.`,
     agency: `<strong>Agency: ${usdEs(firstYear(A.yearlyUsd) / 12)} $/mes</strong><br />Hasta ${A.accounts} cuentas para las marcas que llevas para clientes, con aprobaciones del cliente, un enlace privado por cliente para revisar posts y conectar sus cuentas, un informe mensual por cliente y todos tus clientes en una sola vista.`,
     today: `Hoy no cambia nada para ti: hasta el ${OFFER_ENDS.es} mantienes tus ${F.accounts} cuentas sociales y publicaciones ilimitadas, como ahora. El descuento se aplica al pagar, sin código. Después del ${OFFER_ENDS.es}, Pro cuesta ${usdEs(B.monthlyUsd)} $ al mes o ${usdEs(B.yearlyUsd)} $ al año, Business ${usdEs(Z.monthlyUsd)} $ al mes o ${usdEs(Z.yearlyUsd)} $ al año, Scale ${usdEs(S.monthlyUsd)} $ al mes o ${usdEs(S.yearlyUsd)} $ al año y Agency ${usdEs(A.monthlyUsd)} $ al mes o ${usdEs(A.yearlyUsd)} $ al año.`,
-    free: `Y si te basta con el plan gratuito, perfecto. Después del ${OFFER_ENDS.es} mantienes tus ${F.accounts} cuentas sociales con ${F.postsPerMonth} posts al mes, redactados por tu propia IA, sin tarjeta.`,
+    free: `Y si te basta con el plan Free, perfecto. Después del ${OFFER_ENDS.es} mantienes tus ${F.accounts} cuentas sociales con ${F.postsPerMonth} posts al mes, redactados por tu propia IA, sin tarjeta.`,
     banner: `Oferta fundadora: ${OFF}% de descuento en tu primer año de Pro, ${usdEs(firstYear(B.yearlyUsd) / 12)} $ al mes con facturación anual`,
     cta: `Conseguir el ${OFF}% de descuento`,
     reply: '¿Dudas o un caso que no encaja? Responde, leo todos.',

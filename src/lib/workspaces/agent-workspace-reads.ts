@@ -3,7 +3,7 @@ import { parsePostingSettings } from '@/lib/posts/posting-settings';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { getPostQuotaSnapshot, getWorkspaceQuota } from '@/lib/quota-helpers';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
-import { resolvePlanEntitlements } from '@/lib/billing/entitlements';
+import { publicPlanId, resolvePlanEntitlements } from '@/lib/billing/entitlements';
 import { billingContext } from '@/lib/billing/billing-context';
 import { trialNotice } from '@/lib/billing/trial-notice';
 import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
@@ -58,15 +58,14 @@ async function accountSummary(userId: string, user: Doc, createdAtMs: number | n
   };
   // Under plans the stored `plan` is the legacy field (`free` for everyone), so
   // an Agency payer read as free to their AI. The tier comes from the same
-  // resolver the billing page uses; Pro is `builder` in code.
+  // resolver the billing page uses, as its public id (`publicPlanId`).
   if (resolveBillingModel(user.billingModel, createdAtMs) === 'plans') {
     const entitlements = resolvePlanEntitlements(user, Date.now(), createdAtMs);
-    const publicName = (tier: string) => (tier === 'builder' ? 'pro' : tier);
-    account.plan = publicName(entitlements.tier);
+    account.plan = publicPlanId(entitlements.tier);
     // Given, not paid for: the AI must not suggest upgrading or cancelling.
     if (entitlements.comped) account.comped = true;
     if (entitlements.tier === 'trial' && entitlements.trialPlan) {
-      account.trialPlan = publicName(entitlements.trialPlan);
+      account.trialPlan = publicPlanId(entitlements.trialPlan);
       account.trialEndsAt = new Date(entitlements.trialEndsAt as number).toISOString();
     }
     // The plan page, the founding offer, what ends when, what is scheduled.

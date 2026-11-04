@@ -4,8 +4,8 @@ import {
   activeGraceEnd,
   isPaidPlan,
   paidPlanOf,
+  publicPlanId,
   resolvePlanEntitlements,
-  type PaidPlan,
 } from './entitlements';
 import { billingUrl } from './limit-reply';
 
@@ -42,9 +42,6 @@ export interface BillingContext {
   postsPerMonthAfter?: number;
 }
 
-/** Pro is `builder` in code. */
-const publicName = (plan: PaidPlan) => (plan === 'builder' ? 'pro' : plan);
-
 const iso = (value: unknown): string | null => {
   if (value instanceof Date) return value.toISOString();
   const ms = (value as { toMillis?: () => number } | null)?.toMillis?.();
@@ -69,7 +66,7 @@ export function billingContext(
     const scheduled = user?.proScheduledPlan;
     const scheduledInterval = user?.proScheduledInterval;
     if (isPaidPlan(scheduled) && (scheduledInterval === 'month' || scheduledInterval === 'year')) {
-      context.scheduledChange = { plan: publicName(scheduled), interval: scheduledInterval, at: renews };
+      context.scheduledChange = { plan: publicPlanId(scheduled), interval: scheduledInterval, at: renews };
     }
   }
 

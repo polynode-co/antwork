@@ -177,7 +177,7 @@ const FREE_FAQ = (q: L, native?: L): FaqItem => ({
   q,
   a: {
     en: `${native ? native.en + ' ' : ''}Antwork's Free plan covers {free} connected accounts and {posts} posts a month, with no card; Pro is \${builderPrice} a month for {builder} accounts and unlimited posts.`,
-    es: `${native ? native.es + ' ' : ''}El plan Gratis de Antwork incluye {free} cuentas conectadas y {posts} posts al mes, sin tarjeta; Pro cuesta {builderPrice} $ al mes, con {builder} cuentas y posts ilimitados.`,
+    es: `${native ? native.es + ' ' : ''}El plan Free de Antwork incluye {free} cuentas conectadas y {posts} posts al mes, sin tarjeta; Pro cuesta {builderPrice} $ al mes, con {builder} cuentas y posts ilimitados.`,
   },
 })
 
@@ -418,7 +418,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         q: { en: 'Can I schedule posts for more than one LinkedIn account?', es: '¿Puedo programar posts en más de una cuenta de LinkedIn?' },
         a: {
           en: 'Yes. Each profile or Company Page you connect is its own account on the same calendar, and one request can send an idea to several of them with a different text for each. The Free plan covers {free} connected accounts.',
-          es: 'Sí. Cada perfil o página de empresa que conectas es una cuenta propia en el mismo calendario, y una sola petición puede llevar una idea a varias con un texto distinto para cada una. El plan Gratis incluye {free} cuentas conectadas.',
+          es: 'Sí. Cada perfil o página de empresa que conectas es una cuenta propia en el mismo calendario, y una sola petición puede llevar una idea a varias con un texto distinto para cada una. El plan Free incluye {free} cuentas conectadas.',
         },
       },
       {
@@ -603,7 +603,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         q: { en: 'Can I automate posts for more than one Instagram account?', es: '¿Puedo automatizar publicaciones en más de una cuenta de Instagram?' },
         a: {
           en: 'Yes. Each Instagram account you connect is its own account on the same calendar, and one request can send an idea to several of them with a different caption for each, drafted from that account\'s own recent posts. The Free plan covers {free} connected accounts.',
-          es: 'Sí. Cada cuenta de Instagram que conectas es una cuenta propia en el mismo calendario, y una sola petición puede llevar una idea a varias con un texto distinto para cada una, a partir de los posts recientes de esa cuenta. El plan Gratis incluye {free} cuentas conectadas.',
+          es: 'Sí. Cada cuenta de Instagram que conectas es una cuenta propia en el mismo calendario, y una sola petición puede llevar una idea a varias con un texto distinto para cada una, a partir de los posts recientes de esa cuenta. El plan Free incluye {free} cuentas conectadas.',
         },
       },
       {
@@ -762,7 +762,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         q: { en: 'How many tweets can I schedule a day?', es: '¿Cuántos tuits puedo programar al día?' },
         a: {
           en: 'With Antwork, each X account can publish up to {capFree} posts in any 24 hours on the Free plan, and {capPaid} on Pro or Business. Scheduled posts count toward it, so your AI hears the limit before it drafts.',
-          es: 'Con Antwork, cada cuenta de X puede publicar hasta {capFree} posts en 24 horas en el plan gratis, y {capPaid} en Pro o Business. Los posts programados cuentan, así que tu IA conoce el límite antes de redactar.',
+          es: 'Con Antwork, cada cuenta de X puede publicar hasta {capFree} posts en 24 horas en el plan Free, y {capPaid} en Pro o Business. Los posts programados cuentan, así que tu IA conoce el límite antes de redactar.',
         },
       },
       {
@@ -1185,7 +1185,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule pins on Pinterest?', es: '¿Se pueden programar pines en Pinterest?' },
-        a: { en: 'Yes. Business accounts can schedule up to 10 pins at a time, up to 30 days ahead. Antwork schedules up to {days} days ahead, and an account can hold 100 scheduled pins at a time on the free plan, 1,000 on a paid one.', es: 'Sí. Las cuentas de empresa pueden programar hasta 10 pines a la vez, con hasta 30 días. Antwork programa hasta con {days} días, y una cuenta puede tener 100 pines programados a la vez en el plan gratuito, 1.000 en uno de pago.' },
+        a: { en: 'Yes. Business accounts can schedule up to 10 pins at a time, up to 30 days ahead. Antwork schedules up to {days} days ahead, and an account can hold 100 scheduled pins at a time on the Free plan, 1,000 on a paid one.', es: 'Sí. Las cuentas de empresa pueden programar hasta 10 pines a la vez, con hasta 30 días. Antwork programa hasta con {days} días, y una cuenta puede tener 100 pines programados a la vez en el plan Free, 1.000 en uno de pago.' },
         source: { label: 'Pinterest Help', href: 'https://help.pinterest.com/en-gb/business/article/schedule-pins' },
       },
       FREE_FAQ(

@@ -72,18 +72,18 @@ const COPY = {
       'Tu prueba de Antwork termina en {{ ' + P + '.days_left }} días'
     ),
     preheader: offerBranch(
-      'Después, Antwork vuelve a su precio normal. Esto es lo que has usado y lo que mantiene el plan gratuito.',
-      'Esto es lo que has usado y lo que mantiene el plan gratuito.'
+      'Después, Antwork vuelve a su precio normal. Esto es lo que has usado y lo que mantiene el plan Free.',
+      'Esto es lo que has usado y lo que mantiene el plan Free.'
     ),
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     offer: `Última oportunidad: tu ${OFF}% de descuento en el primer año termina en {{ ${P}.founding_offer_days_left }} días. Elige cualquier plan anual antes y el descuento se aplica al pagar, sin código.`,
     lead: `Tu ${TRIAL.es} termina en {{ ` + P + '.days_left }} días.',
     used: 'Durante tu prueba has programado o publicado {{ ' + P + '.posts_in_trial }} posts, y tienes {{ ' + P + '.accounts }} cuentas conectadas.',
-    postsOver: `Son más de los ${F.postsPerMonth} posts al mes del plan gratuito. En el plan gratuito, cuando llegas a ${F.postsPerMonth} posts programados o publicados en un mes, los nuevos esperan al mes siguiente{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: este mes ya llevas {{ ${P}.posts_this_month }}, así que tu próximo post esperaría hasta el {{ ${P}.posts_reset_on_es }}{% endif %}.`,
-    free: `El plan gratuito mantiene ${F.accounts} cuentas y {{ ` + P + `.free_posts_per_month }} posts al mes, sin analíticas. ${planPricesLine('es')}`,
-    paused: '{% if ' + P + `.accounts_over_free > 0 %}En el plan gratuito, tus {{ ` + P + `.accounts_over_free }} cuentas más recientes se pausan: siguen conectadas pero dejan de publicar hasta que mejores el plan o elijas qué ${F.accounts} siguen activas.{% endif %}`,
+    postsOver: `Son más de los ${F.postsPerMonth} posts al mes del plan Free. En el plan Free, cuando llegas a ${F.postsPerMonth} posts programados o publicados en un mes, los nuevos esperan al mes siguiente{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: este mes ya llevas {{ ${P}.posts_this_month }}, así que tu próximo post esperaría hasta el {{ ${P}.posts_reset_on_es }}{% endif %}.`,
+    free: `El plan Free mantiene ${F.accounts} cuentas y {{ ` + P + `.free_posts_per_month }} posts al mes, sin analíticas. ${planPricesLine('es')}`,
+    paused: '{% if ' + P + `.accounts_over_free > 0 %}En el plan Free, tus {{ ` + P + `.accounts_over_free }} cuentas más recientes se pausan: siguen conectadas pero dejan de publicar hasta que mejores el plan o elijas qué ${F.accounts} siguen activas.{% endif %}`,
     cta: 'Mantener {{ ' + P + '.trial_plan_name }}',
-    alt: '¿Te basta el plan gratuito? No tienes que hacer nada.',
+    alt: '¿Te basta el plan Free? No tienes que hacer nada.',
     reason: 'Recibes esto porque tu prueba de Antwork está terminando.',
   },
 }
@@ -91,7 +91,7 @@ const COPY = {
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   // The plan they tried, ready on `/billing`.
-  const url = upgradeLink(locale, { campaign: CAMPAIGN, content: 'pick-plan' }, `{{ ${P}.trial_plan }}`)
+  const url = upgradeLink(locale, { campaign: CAMPAIGN, content: 'pick-plan' }, `{{ ${P}.trial_plan_id }}`)
   return {
     subject: c.subject,
     preheader: c.preheader,
