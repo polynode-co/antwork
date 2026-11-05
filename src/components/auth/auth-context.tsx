@@ -118,7 +118,8 @@ async function requestSignupRecord(user: User): Promise<void> {
       // every signup looked like a magic link — Google ones
       providerId: signupProviderId,
       surface: signupSurface,
-      // Channel and country for the admin signup email only.
+      // Channel and country for the admin signup email, and the `sign_up`
+      // event's source when the visitor said no to the analytics cookie.
       context: readSignupContext(),
       // So the server links this visitor to the uid before `sign_up`, which is
       // what puts first touch on the event's snapshot (`linkAnonymousVisitor`).

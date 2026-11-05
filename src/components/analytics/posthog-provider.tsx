@@ -7,6 +7,7 @@ import { getConfig } from '@/lib/config'
 import { surfaceFor } from '@/lib/surface'
 import { createBeforeSend } from '@/lib/posthog-before-send'
 import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/posthog-ready'
+import { captureFirstTouch } from '@/lib/signup-context'
 
 // Initialize PostHog component
 export function PostHog() {
@@ -17,6 +18,10 @@ export function PostHog() {
     if (!config.analytics.posthog.apiKey || typeof window === 'undefined') {
       return
     }
+
+    // The visit's source, in memory, for a signup by someone who said no to
+    // the cookie (PostHog keeps no `$initial_*` for them). See signup-context.ts.
+    captureFirstTouch()
 
     // Check if PostHog is already initialized
     if (posthog.__loaded) {
@@ -97,6 +102,15 @@ export function PostHog() {
       // doc. Anonymous events do stitch to the person on identify — person
       // PROPERTIES set before the profile exists do not.
       person_profiles: 'always',
+      // EU consent: until the visitor accepts the cookie banner
+      // (components/analytics/cookie-banner.tsx), PostHog stores nothing in the
+      // browser and counts visits with its server-side cookieless hash.
+      // Accepting turns on the cookie, identify and session replay; "No thanks"
+      // stays cookieless. Outside the consent countries the banner opts in
+      // without asking. Needs cookieless tracking enabled in the PostHog project
+      // settings, or the cookieless events are dropped.
+      cookieless_mode: 'on_reject',
+      opt_out_capturing_by_default: true,
       // Capture pageviews automatically
       capture_pageview: false, // We'll handle pageviews manually for Next.js App Router
       capture_pageleave: true,

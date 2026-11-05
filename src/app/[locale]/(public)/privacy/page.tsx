@@ -31,7 +31,7 @@ export async function generateMetadata({
  * page claimed a fresh revision every month whether or not anything changed.
  * Bump it with any edit to the policy's substance.
  */
-const LAST_UPDATED = new Date('2026-11-04T12:00:00Z');
+const LAST_UPDATED = new Date('2026-11-05T12:00:00Z');
 
 /** Plain https URLs in a message, as links. */
 function linkify(text: string): React.ReactNode[] {
@@ -226,6 +226,23 @@ export default async function PrivacyPolicyPage({
             );
           })} />
           <P>{tSections('thirdPartyServices.note')}</P>
+        </>
+      ),
+    },
+    // Linked from the cookie banner (`cookie-banner.tsx`) as /privacy#cookies.
+    // Item labels hold `<key>`, which ICU would read as a tag, so they are raw.
+    {
+      id: 'cookies',
+      title: tSections('cookies.title'),
+      content: (
+        <>
+          <P>{tSections('cookies.intro')}</P>
+          <List items={(tSections.raw('cookies.items') as Array<{label: string, text: string}>).map(item => (
+            <><strong className="font-jetbrains text-[#9CA3AF]">{item.label}</strong> {item.text}</>
+          ))} />
+          <P>{tSections('cookies.consent')}</P>
+          <P>{tSections('cookies.refuse')}</P>
+          <P>{tSections('cookies.change')}</P>
         </>
       ),
     },

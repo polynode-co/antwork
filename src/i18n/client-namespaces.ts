@@ -22,7 +22,9 @@
 
 export const INTL_SCOPES = {
   /** Everything under `[locale]`, including the 404. Keep this tiny. */
-  root: ['errors'],
+  // `cookieConsent`: the cookie banner, mounted in the locale layout so it can
+  // ask on whichever page a visitor lands on, the app included.
+  root: ['errors', 'cookieConsent'],
 
   // ── (public) ──────────────────────────────────────────────────────────────
   /** Marketing chrome: landing header + footer, One Tap, the error page. */

@@ -103,14 +103,23 @@ export const posthogAnalytics = {
           // Note the limitation — anything captured *before* sign-in this
           // session is already sent and cannot be recalled. The project-level
           // filter is what covers that half.
+          //
+          // Since the cookie banner, an opt-out is the "No thanks" state, and
+          // `cookieless_mode: 'on_reject'` keeps capturing it without a cookie
+          // or replay. Those events still carry `is_internal` only if the
+          // device flag (`internal-visitor.ts`) is armed.
           posthog.opt_out_capturing()
           return
         }
 
-        // A real user on a browser an internal account used earlier must not
-        // inherit that opt-out, or their whole session goes missing silently.
-        if (posthog.has_opted_out_capturing()) {
-          posthog.opt_in_capturing()
+        // Only with the analytics cookie accepted (cookie-banner.tsx). A
+        // cookieless visitor has no browser identity to tie to a person, and
+        // the server's `sign_up` already carries the uid. This used to opt a
+        // previously opted-out browser back in here, so a real user would not
+        // inherit an internal account's opt-out; an opt-out is now also the
+        // visitor's own "No thanks", which only they can undo.
+        if (posthog.get_explicit_consent_status() !== 'granted') {
+          return
         }
 
         posthog.identify(userId, properties)
@@ -123,16 +132,10 @@ export const posthogAnalytics = {
     const config = getConfig()
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
       whenPostHogReady(() => {
+        // Leaves the cookie choice alone: re-opting in here would override a
+        // visitor's "No thanks". An opted-out browser keeps capturing, only
+        // cookieless (`cookieless_mode: 'on_reject'`), so nothing goes missing.
         posthog.reset()
-
-        // Deliberately re-enabling on logout. The alternative — staying opted
-        // out — silently drops every later visitor on a shared or demo machine,
-        // and losing real data is the worse failure. An internal user browsing
-        // anonymously after logout is indistinguishable from any visitor, and
-        // gets filtered by nothing; that is the accepted cost.
-        if (posthog.has_opted_out_capturing()) {
-          posthog.opt_in_capturing()
-        }
       })
     }
   },
@@ -141,7 +144,10 @@ export const posthogAnalytics = {
   setPersonProperties: (properties: Record<string, unknown>) => {
     const config = getConfig()
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
-      whenPostHogReady(() => posthog.setPersonProperties(properties))
+      whenPostHogReady(() => {
+        // Person properties need the identified person, which needs the cookie.
+        if (posthog.get_explicit_consent_status() === 'granted') posthog.setPersonProperties(properties)
+      })
     }
   },
 

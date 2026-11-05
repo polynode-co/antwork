@@ -53,6 +53,12 @@ export function reportCrash(error: unknown, boundary: string): void {
         // funnel to enter — so minting a person for an anonymous crash would add
         // a record that exists solely because the app broke.
         person_profiles: 'identified_only',
+        // The same consent as the normal init (posthog-provider.tsx): nothing
+        // stored in the browser until the visitor has accepted the cookie
+        // banner, so a crash cannot be the thing that sets the cookie. A
+        // choice already made is read from its stored key and honoured.
+        cookieless_mode: 'on_reject',
+        opt_out_capturing_by_default: true,
         // Same filters and property stamps as the normal init. Without it, this
         // path files unactionable exceptions (ChunkLoadError, Script error) as
         // issues and sends them with no `$release` or automation tag.

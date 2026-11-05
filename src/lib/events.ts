@@ -18,6 +18,10 @@
 export const EVENTS = {
   // Acquisition
   SIGN_UP: 'sign_up',
+  // The cookie banner's answer (`cookie-banner.tsx`), `choice: 'accepted' |
+  // 'rejected'`. Captured after the switch, so a rejection is still counted
+  // (cookieless); the accept rate is this split.
+  COOKIE_CONSENT_CHOSEN: 'cookie_consent_chosen',
 
   // Contact form. Fired by the browser once the send is confirmed, not on
   // submit: an attempt that failed is not a lead. Browser-side deliberately —
