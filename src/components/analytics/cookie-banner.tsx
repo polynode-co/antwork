@@ -71,7 +71,7 @@ export function CookieBanner() {
       role="dialog"
       aria-labelledby="cookie-banner-title"
       aria-describedby="cookie-banner-body"
-      className="fixed inset-x-3 bottom-3 z-[60] flex flex-col gap-3 rounded-[6px] border-[1.5px] border-ink bg-paper p-5 text-ink shadow-[0_4px_0_0_theme(colors.lift)] sm:inset-x-auto sm:bottom-5 sm:left-5 sm:w-[400px]"
+      className="fixed inset-x-3 bottom-3 z-[60] flex flex-col gap-3 rounded-[6px] border-[1.5px] border-ink bg-paper p-5 text-ink shadow-[0_4px_0_0_theme(colors.lift)] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[400px]"
     >
       <p id="cookie-banner-title" className="font-mono text-[11px] font-semibold uppercase tracking-[1.4px] text-ink-warm">
         {t('title')}
