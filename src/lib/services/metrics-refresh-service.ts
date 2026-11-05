@@ -7,8 +7,7 @@ import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/me
 import { facebookPublishType, isFacebookStoryPost } from '@/lib/platforms/facebook/story';
 import { isLossyTikTokVideoId, isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
-import { REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
-import { capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits';
+import { MAX_X_READS_PER_RUN, REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured';
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs';
 
@@ -93,6 +92,8 @@ interface MetricsRefreshResult {
   truncated: boolean;
   /** Due posts not refreshed because RUN_BUDGET_MS ran out; the oldest of them. */
   deferred: number;
+  /** Due X posts left for the next tick by MAX_X_READS_PER_RUN; the oldest of them. */
+  xDeferred: number;
   /** Posts past the window kept because a field has never been measured. */
   unmeasuredTail: number;
   errors: Array<{ postId: string; platform: string; error: string }>;
@@ -899,6 +900,7 @@ export async function fetchAllPostMetrics(
     skipped: 0,
     truncated: false,
     deferred: 0,
+    xDeferred: 0,
     unmeasuredTail: 0,
     errors: [],
     skipReasons: {},
@@ -994,25 +996,6 @@ export async function fetchAllPostMetrics(
     }
     return accounts;
   };
-  // One user read per owner per run, and only for X posts: the plan decides
-  // whether an X post follows the free checkpoints (see refresh-cadence.ts).
-  const tierByOwner = new Map<string, CapTier>();
-  const ownerTier = async (ownerId: string | undefined): Promise<CapTier> => {
-    if (!ownerId) return 'free';
-    const known = tierByOwner.get(ownerId);
-    if (known) return known;
-    let tier: CapTier = 'free';
-    try {
-      tier = capTierFromUser((await adminDb.collection('users').doc(ownerId).get()).data());
-    } catch {
-      // error-reporting: log-only — an unreadable owner reads as free, which only
-      // means fewer metric reads for that post; the next tick tries again.
-      log.warn('owner tier unreadable; treating as free', { job: 'metrics_refresh' });
-    }
-    tierByOwner.set(ownerId, tier);
-    return tier;
-  };
-
   // Pass 1, serial and cheap: which posts are due on this tick.
   const due: PostWithRef[] = [];
   for (const post of posts) {
@@ -1037,10 +1020,7 @@ export async function fetchAllPostMetrics(
     // Skip posts whose tier does not want a refresh yet. Cheap check, and it is
     // what turns ~120 fetches per post lifetime into ~29.
     const platform = (post as ScheduledPost & { platform?: string }).platform;
-    const checkpoints =
-      platform === 'x' &&
-      usesCheckpoints(platform, await ownerTier((post as ScheduledPost & { ownerId?: string }).ownerId));
-    const isDue = checkpoints
+    const isDue = usesCheckpoints(platform)
       ? isCheckpointDue(post.publishedAt, post.metricsUpdatedAt, now)
       : isRefreshDue(post.publishedAt, post.metricsUpdatedAt, now);
     if (!isDue) {
@@ -1048,6 +1028,19 @@ export async function fetchAllPostMetrics(
       continue;
     }
     due.push(post);
+  }
+
+  // X bills every read: past MAX_X_READS_PER_RUN, the newest X posts go first
+  // and the rest wait for the next tick (see refresh-cadence.ts).
+  const dueX = due.filter((p) => (p as ScheduledPost & { platform?: string }).platform === 'x');
+  if (dueX.length > MAX_X_READS_PER_RUN) {
+    const published = (p: PostWithRef) => p.publishedAt?.getTime() ?? 0;
+    const keep = new Set(dueX.sort((a, b) => published(b) - published(a)).slice(0, MAX_X_READS_PER_RUN));
+    result.xDeferred = dueX.length - keep.size;
+    for (let i = due.length - 1; i >= 0; i--) {
+      if ((due[i] as ScheduledPost & { platform?: string }).platform === 'x' && !keep.has(due[i])) due.splice(i, 1);
+    }
+    log.info('x reads deferred to the next run', { job: 'metrics_refresh', deferred: result.xDeferred, cap: MAX_X_READS_PER_RUN });
   }
 
   // Pass 2: refresh the due posts concurrently. One post takes ~1.1s, almost

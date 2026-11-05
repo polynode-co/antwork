@@ -60,21 +60,24 @@ export const UNMEASURED_MAX_AGE_DAYS = 90
 export const UNMEASURED_RETRY_PLATFORMS: readonly string[] = ['instagram', 'threads']
 
 /**
- * Free accounts' X posts are read at these ages only, then never again.
+ * X posts are read at these ages only, then never again, on every plan.
  *
  * X bills every post a read returns ($0.005 each, deduplicated within a UTC
- * day), so the age ladder above cost about 15 billable reads per X post, the
- * same for a free account as a paid one. On a free account posting its daily
- * cap, that adds up. One read at three
- * days, when an X post has had nearly all the engagement it will get: three
- * reads (days 1, 3, 7) cost three times as much
- * (2026-11-02).
+ * day), so the age ladder above cost about 15 billable reads per X post. One
+ * read at three days, when an X post has had nearly all the engagement it will
+ * get, for free and paid accounts alike.
  */
-export const FREE_X_CHECKPOINT_DAYS: readonly number[] = [3]
+export const X_CHECKPOINT_DAYS: readonly number[] = [3]
 
-/** Whether a post's metrics follow the free-X checkpoints instead of the ladder. */
-export function usesCheckpoints(platform: string | undefined, tier: 'free' | 'paid'): boolean {
-  return platform === 'x' && tier === 'free'
+/**
+ * Most X posts one metrics run reads. A run after a pause or backlog can find
+ * every X post due at once; the newest are read first and the rest wait for the next run, 6 hours later.
+ */
+export const MAX_X_READS_PER_RUN = 60
+
+/** Whether a post's metrics follow the X checkpoints instead of the ladder. */
+export function usesCheckpoints(platform: string | undefined): boolean {
+  return platform === 'x'
 }
 
 /**
@@ -87,7 +90,7 @@ export function isCheckpointDue(
   now: Date = new Date(),
 ): boolean {
   if (!publishedAt) return false
-  for (const days of [...FREE_X_CHECKPOINT_DAYS].reverse()) {
+  for (const days of [...X_CHECKPOINT_DAYS].reverse()) {
     const at = publishedAt.getTime() + days * 86_400_000
     if (now.getTime() >= at) return !metricsUpdatedAt || metricsUpdatedAt.getTime() < at
   }
@@ -116,7 +119,7 @@ export function refreshCadence(
 
   const ageDays = (now.getTime() - publishedAt.getTime()) / 86_400_000
   if (opts.checkpoints) {
-    const last = FREE_X_CHECKPOINT_DAYS[FREE_X_CHECKPOINT_DAYS.length - 1]
+    const last = X_CHECKPOINT_DAYS[X_CHECKPOINT_DAYS.length - 1]
     return ageDays < last ? 'checkpoints' : 'checkpointsEnded'
   }
   if (ageDays >= METRICS_MAX_AGE_DAYS) {

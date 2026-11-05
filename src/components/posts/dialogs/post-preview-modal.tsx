@@ -17,7 +17,6 @@ import {
 import { seekToPosterFrame } from '@/lib/media/media-display'
 import { getImageUrl } from '@/lib/image-utils'
 import { refreshCadence, usesCheckpoints } from '@/lib/metrics/refresh-cadence'
-import { capTierFromUser } from '@/lib/posts/daily-cap-limits'
 import { getPlatformLogo, getPlatformDisplayName, platformLogoNeedsInvert } from '@/lib/platform-utils'
 import { MediaPreviewDialog } from './media-preview-dialog'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
@@ -157,7 +156,7 @@ export function PostPreviewModal({
   const params = useParams()
   const workspaceId = params.workspaceId as string
   const locale = useLocale()
-  const { user, userProfile } = useAuth()
+  const { user } = useAuth()
   const t = useTranslations('posts.errors')
   const tDetails = useTranslations('posts.details')
   const tDelete = useTranslations('posts.delete')
@@ -387,8 +386,7 @@ export function PostPreviewModal({
   // What the reader can expect next, from the cron's own age ladder.
   const cadence = refreshCadence(toDate(post.publishedAt), new Date(), {
     unmeasured: hasUnmeasuredField(post),
-    // The panel is the owner's own; their plan decides the X schedule.
-    checkpoints: usesCheckpoints(platform, capTierFromUser(userProfile as unknown as Record<string, unknown> | undefined)),
+    checkpoints: usesCheckpoints(platform),
   })
 
   // The dialog's accessible name is the post's first line, the hook the user wrote.

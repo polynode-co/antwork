@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-import { refreshCadence, REFRESH_TIERS, METRICS_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints, FREE_X_CHECKPOINT_DAYS } from '@/lib/metrics/refresh-cadence';
+import { refreshCadence, REFRESH_TIERS, METRICS_MAX_AGE_DAYS, isCheckpointDue, usesCheckpoints, X_CHECKPOINT_DAYS } from '@/lib/metrics/refresh-cadence';
 
 /**
  * What the Performance card promises has to be what the cron does.
@@ -67,21 +67,22 @@ describe('the tier ladder has exactly one home', () => {
   });
 });
 
-describe('free X posts follow checkpoints, not the ladder', () => {
-  // X bills every post a read returns, so a free account's X post is read at
-  // 1, 3 and 7 days and never again; the ladder would read it about 15 times.
+describe('X posts follow checkpoints, not the ladder, on every plan', () => {
+  // X bills every post a read returns, so an X post is read once, at 3 days,
+  // and never again; the ladder would read it about 15 times.
 
   const at = (days: number, from: Date) => new Date(from.getTime() + days * 86_400_000);
 
-  it('applies to free X only', () => {
-    expect(usesCheckpoints('x', 'free')).toBe(true);
-    expect(usesCheckpoints('x', 'paid')).toBe(false);
-    expect(usesCheckpoints('linkedin', 'free')).toBe(false);
+  it('applies to every X post and nothing else', () => {
+    // Every plan, paid included: X bills every read, whoever pays for the account.
+    expect(usesCheckpoints('x')).toBe(true);
+    expect(usesCheckpoints('linkedin')).toBe(false);
+    expect(usesCheckpoints(undefined)).toBe(false);
   });
 
-  it('reads a free X post once, at three days, and never again', () => {
+  it('reads an X post once, at three days, and never again', () => {
     // X bills every read, and the day 1/3/7 checkpoints are where free accounts spend it.
-    expect(FREE_X_CHECKPOINT_DAYS).toEqual([3]);
+    expect(X_CHECKPOINT_DAYS).toEqual([3]);
     const published = new Date('2026-10-01T00:00:00Z');
     expect(isCheckpointDue(published, undefined, at(1.01, published))).toBe(false);
     expect(isCheckpointDue(published, undefined, at(2.9, published))).toBe(false);

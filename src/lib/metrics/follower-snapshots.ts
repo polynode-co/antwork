@@ -17,7 +17,8 @@ import type { FollowerReading } from '@/lib/platforms/common/followers';
  * reader can say WHY there is no number (permission not granted, hidden by the
  * owner, token expired) instead of showing an empty chart.
  *
- * Taken by the daily-rollup cron, once a day. Two things keep it to one read
+ * Taken by the daily-rollup cron, once a day (X accounts once a week, see
+ * `xFollowerWeekday`). Two things keep it to one read
  * per account per day, which matters for X (billed per read) and for Firestore
  * (one query for the whole run, not one per account):
  *
@@ -38,8 +39,23 @@ export function followerSnapshotId(accountId: string, date: string): string {
 const DEAD_TOKEN_STATES = new Set(['expired', 'needs_reconnection']);
 
 /**
+ * The UTC weekday (0-6) an X account's follower count is read on.
+ *
+ * X bills a user read ($0.010), so a daily read cost $0.30 per X account per
+ * month whether it posted or not (every X account). Weekly is enough
+ * for a follower chart, which books a multi-day gap on the day it is observed
+ * (`account-series.ts`). Spread by account id, so a run reads about a seventh
+ * of the X accounts instead of all of them on one day.
+ */
+export function xFollowerWeekday(accountId: string): number {
+  let hash = 0;
+  for (let i = 0; i < accountId.length; i++) hash = (hash * 31 + accountId.charCodeAt(i)) >>> 0;
+  return hash % 7;
+}
+
+/**
  * The accounts to read today: active, with a token the health cron has not
- * given up on, and not snapshotted yet today.
+ * given up on, not snapshotted yet today, and for X only on its weekday.
  */
 export function accountsDueForSnapshot(
   accounts: SocialAccount[],
@@ -54,6 +70,7 @@ export function accountsDueForSnapshot(
     if (!account.isActive) skip('inactive');
     else if (account.tokenHealthStatus && DEAD_TOKEN_STATES.has(account.tokenHealthStatus)) skip('token_dead');
     else if (alreadyTaken.has(followerSnapshotId(account.id, date))) skip('already_taken');
+    else if (account.platform === 'x' && xFollowerWeekday(account.id) !== new Date(`${date}T00:00:00Z`).getUTCDay()) skip('x_weekly');
     else due.push(account);
   }
   return { due, skipped };
