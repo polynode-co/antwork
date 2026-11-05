@@ -232,7 +232,10 @@ describe('X in the comments service', () => {
     await listPostComments(POST_ID, actor, { limit: 50 })
     expect(fetchMock).toHaveBeenCalledTimes(3)
     const doc = col('comment_cache')[POST_ID] as Doc
-    doc.expireAt = { toMillis: () => Date.now() - 1 }
+    // A fixed past instant: `() => Date.now() - 1` is read after the cache
+    // takes its own `now` across an await, so a slow machine saw it as fresh.
+    const expired = Date.now() - 60_000
+    doc.expireAt = { toMillis: () => expired }
     await listPostComments(POST_ID, actor, { limit: 50 })
     expect(fetchMock).toHaveBeenCalledTimes(4)
   })
