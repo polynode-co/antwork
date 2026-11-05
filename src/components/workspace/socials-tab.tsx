@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { fetchConnectTicket } from '@/lib/socials/connect-ticket-client';
 import { CHAT_ORIGIN_PARAM, readMcpConnectOrigin } from '@/lib/socials/connect-origin';
 import { reportHandledError } from '@/lib/error-reporting';
@@ -51,7 +51,6 @@ import {
   type SocialPlatform,
 } from '@/components/socials/platform-brand';
 import { AddNetworkPanel } from '@/components/connections/add-network-panel';
-import { apiResponseError } from '@/lib/client-failure';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { PaywallDialog } from '@/components/connections/paywall-dialog';
 import { NextAccountDialog } from '@/components/connections/next-account-dialog';
@@ -253,8 +252,11 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       // after a change: on the first load the hook has just read it itself.
       if (fresh) refreshOwnerAccountCount();
     } catch (error) {
-      reportHandledError(error, 'socials_tab.load_accounts');
-      toast.error(tToasts('loadError'));
+      // A 404 is the workspace deleted under this open page (2026-11-05): the
+      // server's verdict, counted as `client_flow_failed`, and the redirect
+      // away is already on its way, so no toast.
+      reportClientFailure(error, 'socials_tab.load_accounts');
+      if (!(error instanceof ApiResponseError && error.status === 404)) toast.error(tToasts('loadError'));
     } finally {
       setAccountsLoading(false);
     }

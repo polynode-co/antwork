@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth'
 import type { SocialAccount } from '@/types/database'
+import { apiResponseError } from '@/lib/client-failure'
 
 /**
  * The browser's only reads of connected accounts, without credentials:
@@ -77,7 +78,9 @@ async function getJson<T>(user: User, path: string): Promise<T> {
     headers: { Authorization: `Bearer ${await user.getIdToken()}` },
     cache: 'no-store',
   })
-  if (!res.ok) throw new Error(`${path} ${res.status}`)
+  // A server verdict, so callers can tell a 404 (the workspace was just
+  // deleted under an open page) from a failure of ours.
+  if (!res.ok) throw await apiResponseError(res, `${path} ${res.status}`)
   return (await res.json()) as T
 }
 

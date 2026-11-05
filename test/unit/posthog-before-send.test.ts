@@ -83,6 +83,16 @@ describe('createBeforeSend', () => {
     expect(beforeSend(exception([{ type: 'TypeError', value }]))).not.toBeNull()
   })
 
+  it("drops Firebase Auth's popup race assertion", () => {
+    const value = 'INTERNAL ASSERTION FAILED: Pending promise was never set'
+    expect(beforeSend(exception([{ type: 'Error', value }]))).toBeNull()
+  })
+
+  it('keeps any other Firebase internal assertion', () => {
+    const value = 'INTERNAL ASSERTION FAILED: Expected a class definition'
+    expect(beforeSend(exception([{ type: 'Error', value }]))).not.toBeNull()
+  })
+
   it('drops the injected browser-extension rejection by value substring', () => {
     const value =
       'Non-Error promise rejection captured with value: Object Not Found Matching Id:10, MethodName:update, ParamCount:4'

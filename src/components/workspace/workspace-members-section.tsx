@@ -9,6 +9,7 @@ import { useRouter } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { reportHandledError } from '@/lib/error-reporting'
+import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { cn } from '@/lib/utils'
 import { can, type MemberRole, type WorkspaceRole } from '@/lib/workspace-roles'
 import {
@@ -94,7 +95,7 @@ export function WorkspaceMembersSection() {
     if (!workspaceId) return
     try {
       const res = await call(`/api/workspace/${workspaceId}/members`)
-      if (!res.ok) throw new Error(`members ${res.status}`)
+      if (!res.ok) throw await apiResponseError(res, `members ${res.status}`)
       const body = (await res.json()) as {
         members: Member[]
         invites: PendingInvite[]
@@ -106,8 +107,9 @@ export function WorkspaceMembersSection() {
       setRolesOn(body.rolesOn === true)
       setViewerRole(body.viewerRole ?? null)
     } catch (error) {
-      reportHandledError(error, 'workspace_members.load')
-      toast.error(t('loadError'))
+      // A 404 is the workspace deleted under this open page: not ours to fix.
+      reportClientFailure(error, 'workspace_members.load')
+      if (!(error instanceof ApiResponseError && error.status === 404)) toast.error(t('loadError'))
     }
   }, [call, workspaceId, t])
 
