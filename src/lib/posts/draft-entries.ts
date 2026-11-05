@@ -16,6 +16,7 @@
 
 import { randomBytes } from 'crypto';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { isDocumentId } from '@/lib/firestore-ids';
 import { SUPPORTED_PLATFORMS, type CreatePostEntry, type ResolvedTarget } from './create-posts';
 import { foldHashtagsForPlatform } from './fold-hashtags';
 import {
@@ -80,7 +81,9 @@ export function mintCampaignId(): string {
 /** The `social_accounts` docs a request names, read in one batch. */
 export async function loadDraftAccounts(accountIds: string[]): Promise<Map<string, DraftAccount>> {
   const accounts = new Map<string, DraftAccount>();
-  const ids = Array.from(new Set(accountIds.filter((id) => typeof id === 'string' && id.length > 0)));
+  // An id Firestore refuses (`__invalid__`, Grok Bot 2026-11-04) is a missing
+  // account, not a 500: `getAll` throws INVALID_ARGUMENT for the whole batch.
+  const ids = Array.from(new Set(accountIds.filter(isDocumentId)));
   if (!ids.length) return accounts;
   const db = getAdminDb();
   const snaps = await db.getAll(...ids.map((id) => db.collection('social_accounts').doc(id)));

@@ -418,6 +418,9 @@ class TestFailureClass:
             # add_media(url=...) past its rate limit, from Make.com (2026-10-25).
             "Too many URL uploads in a short time. Try again in 5 minute(s), "
             "or use `add_media(upload={})` for local files.",
+            # create_post given both shapes, from ChatGPT (2026-11-05).
+            "Pass either `posts` (several drafts) or `text` + `account_id` "
+            "(one draft), not both.",
         ):
             outcome = mcp_results.read_tool_outcome(
                 200, "application/json", _result({"error": message})

@@ -231,7 +231,8 @@ _EXPECTED_CODES = frozenset(
 # has not connected, and on 2026-10-25 the `add_media(url=...)` rate limit
 # ("Too many URL uploads in a short time"), which a Make.com scenario hit ten
 # times in two minutes, and on 2026-10-29 `get_post_context` given a stale
-# `account_id` ("No active account '<id>' in this workspace", Grok Bot). Do NOT add a pattern here
+# `account_id` ("No active account '<id>' in this workspace", Grok Bot), and on 2026-11-05 `create_post` given both `posts` and `text`
+# ("... not both.", ChatGPT). Do NOT add a pattern here
 # speculatively — a phrase nothing in prd has said is a phrase that will match
 # something we did not intend.
 _EXPECTED_MESSAGE = re.compile(
@@ -241,7 +242,7 @@ _EXPECTED_MESSAGE = re.compile(
     r"no antwork account found|no active (\w+ )?account|no connected \w+ account found|"
     r"unknown \w+ setting|"
     r"no longer exists|^multiple workspaces|^pass post_ids|is a web page, not a file|"
-    r"^too many url uploads)",
+    r"^too many url uploads|, not both\.$)",
     re.IGNORECASE,
 )
 

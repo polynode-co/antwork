@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin'
+import { isDocumentId } from '@/lib/firestore-ids'
 import type { SocialAccount } from '@/types/database'
 import { getFetcher, getRefreshFn } from '@/lib/platforms/common/post-fetchers'
 import { ensureValidToken } from '@/lib/platforms/common/token-utils'
@@ -75,6 +76,7 @@ export async function fetchPlatformPosts(input: {
   const { workspaceId, accountId, platform, maxPosts } = input
   const db = getAdminDb()
 
+  if (!isDocumentId(accountId)) return { ok: false, reason: 'account_not_found', message: 'Social account not found' }
   const accountDoc = await db.collection('social_accounts').doc(accountId).get()
   if (!accountDoc.exists) return { ok: false, reason: 'account_not_found', message: 'Social account not found' }
   const account = { id: accountDoc.id, ...accountDoc.data() } as SocialAccount
