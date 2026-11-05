@@ -4183,7 +4183,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       // query, as the ChatGPT leaves do.
       // 2026-11-20 (#3146): the query is asked as a question, so the
       // description now opens with the answer.
-      title: 'YouTube MCP & Connector for Claude, Upload Free | Antwork',
+      title: 'Connect YouTube to Claude: Upload Videos Free | Antwork',
       description:
         `Antwork is free for ${PLANS.free.accounts} social accounts, no card: Claude uploads and schedules videos to your YouTube channel. No Google Cloud project, no API key.`,
       h1: ['Post to YouTube from', 'Claude', ''],
@@ -4250,7 +4250,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_NOV4_UPDATED,
     },
     es: {
-      title: 'MCP y conector de YouTube para Claude, gratis | Antwork',
+      title: 'Conectar YouTube con Claude: sube vídeos gratis | Antwork',
       description:
         `Antwork es gratis para ${PLANS.free.accounts} cuentas, sin tarjeta: Claude sube y programa vídeos en tu canal de YouTube. Sin proyecto de Google Cloud ni clave de API.`,
       h1: ['Publica en YouTube desde', 'Claude', ''],
@@ -4395,7 +4395,9 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
   },
   'chatgpt/linkedin': {
     en: {
-      title: 'ChatGPT LinkedIn Integration: Post to LinkedIn From ChatGPT | Antwork',
+      // Retitled 2026-11-05 to "connect linkedin to chatgpt", the phrasing the
+      // other ChatGPT leaves are titled with.
+      title: 'Connect LinkedIn to ChatGPT: Post & Schedule Free | Antwork',
       description:
         'Yes, ChatGPT can post to LinkedIn. Connect Antwork from ChatGPT\'s app directory, approve LinkedIn once over OAuth, and ChatGPT drafts, schedules and publishes from the chat. No API key, no browser extension.',
       h1: ['Post to LinkedIn from', 'ChatGPT', ''],
@@ -4427,7 +4429,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
       updated: LEAF_NOV4_UPDATED,
     },
     es: {
-      title: 'ChatGPT y LinkedIn: publica en LinkedIn desde ChatGPT | Antwork',
+      title: 'Conectar LinkedIn con ChatGPT: publica gratis | Antwork',
       description:
         'Sí, ChatGPT puede publicar en LinkedIn. Conecta Antwork desde el directorio de apps de ChatGPT, aprueba LinkedIn una vez por OAuth y ChatGPT redacta, programa y publica desde el chat. Sin clave de API ni extensión.',
       h1: ['Publica en LinkedIn desde', 'ChatGPT', ''],

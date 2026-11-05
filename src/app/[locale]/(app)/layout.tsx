@@ -1,5 +1,12 @@
+import type { Metadata } from 'next'
 import { AppLayoutClient } from '@/components/layout/app-layout-client'
 import { IntlScope } from '@/i18n/intl-scope'
+
+// Signed-in pages are never search results. Without this they inherited the
+// root `index, follow`, and Google indexed /home from links alone.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+}
 
 // A server component so it can add the app's message scope around everything
 // signed-in. The client shell (auth guard, workspace + jobs providers) is

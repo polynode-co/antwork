@@ -36,8 +36,8 @@ export async function generateMetadata({
   };
 
   const descriptions = {
-    en: 'Hootsuite, Sprout Social, Buffer and Metricool compared side by side, each with its billing model taken from the vendor’s own pricing page — plus where an AI-native alternative fits.',
-    es: 'Hootsuite, Sprout Social, Buffer y Metricool comparados lado a lado, cada uno con su modelo de precios tomado de la página oficial del proveedor, y dónde encaja una alternativa nativa de IA.',
+    en: 'Free and paid alternatives to Hootsuite and Buffer, compared by how each one bills for multiple accounts. Every price links to the vendor’s own pricing page.',
+    es: 'Alternativas gratis y de pago a Hootsuite y Buffer, comparadas por cómo cobra cada una por varias cuentas. Cada precio enlaza a la página de precios del proveedor.',
   };
 
   return generatePageMetadata({
@@ -142,7 +142,7 @@ export default async function ComparePage({
   const copy = isEs
     ? {
         eyebrow: 'Comparativas',
-        title: '¿Cambias de herramienta? Empieza por la factura.',
+        title: 'Alternativas a Hootsuite y Buffer: empieza por la factura.',
         lead: 'Cómo cobra cada herramienta de gestión de redes sociales, en qué destaca y dónde encaja Antwork. Cada precio enlaza a la página de precios del propio proveedor.',
         jump: 'Ir a',
         switching: 'Si vienes de',
@@ -170,7 +170,7 @@ export default async function ComparePage({
       }
     : {
         eyebrow: 'Compare',
-        title: 'Switching tools? Start with the bill.',
+        title: 'Hootsuite and Buffer alternatives: start with the bill.',
         lead: 'How the main social media tools charge, what each one is good at, and where Antwork fits. Every price links to the vendor’s own pricing page.',
         jump: 'Jump to',
         switching: 'Switching from',
