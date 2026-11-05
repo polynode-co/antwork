@@ -3141,8 +3141,8 @@
         "sixHourly": "Updates every 6 hours",
         "daily": "Updates about once a day",
         "everyThreeDays": "Updates about every 3 days",
-        "checkpoints": "Updates at 1, 3 and 7 days",
-        "checkpointsEnded": "No longer updating — X posts on the Free plan stop refreshing after 7 days",
+        "checkpoints": "Updates once, 3 days after publishing",
+        "checkpointsEnded": "No longer updating. X posts are read once, 3 days after publishing",
         "ended": "No longer updating — posts stop refreshing after 30 days"
       },
       "statusNotPublished": "Not published",

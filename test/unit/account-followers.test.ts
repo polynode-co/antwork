@@ -12,7 +12,7 @@ import { fetchPinterestFollowers } from '@/lib/platforms/pinterest/followers';
 import { fetchLinkedInOrgFollowers } from '@/lib/platforms/linkedin/followers';
 import { readFollowers, staticFollowerReading } from '@/lib/platforms/followers';
 import { asCount } from '@/lib/platforms/common/followers';
-import { accountsDueForSnapshot, followerSnapshotId, snapshotDoc } from '@/lib/metrics/follower-snapshots';
+import { accountsDueForSnapshot, followerSnapshotId, snapshotDoc, xFollowerWeekday } from '@/lib/metrics/follower-snapshots';
 import { summariseFollowers, type FollowerSnapshotRow } from '@/lib/metrics/follower-series';
 import type { SocialAccount } from '@/types/database';
 
@@ -206,6 +206,24 @@ describe('daily snapshot', () => {
     const { due, skipped } = accountsDueForSnapshot(accounts, new Set([followerSnapshotId('done', day)]), day);
     expect(due.map((a) => a.id)).toEqual(['fresh']);
     expect(skipped).toEqual({ already_taken: 1, token_dead: 1, inactive: 1 });
+  });
+
+  it('reads an X account once a week, on its own weekday', () => {
+    // X bills $0.010 per user read: daily was $0.30 per X account per month (2026-11-05).
+    const x = account({ id: 'x-account-1', platform: 'x' });
+    const week = ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25'];
+    const dueOn = week.filter((d) => accountsDueForSnapshot([x], new Set(), d).due.length === 1);
+    expect(dueOn).toHaveLength(1);
+    expect(new Date(`${dueOn[0]}T00:00:00Z`).getUTCDay()).toBe(xFollowerWeekday('x-account-1'));
+    const other = week.find((d) => d !== dueOn[0])!;
+    expect(accountsDueForSnapshot([x], new Set(), other).skipped).toEqual({ x_weekly: 1 });
+  });
+
+  it('other platforms are still read every day', () => {
+    const li = account({ id: 'li', platform: 'linkedin' });
+    for (const d of ['2026-10-19', '2026-10-20', '2026-10-21']) {
+      expect(accountsDueForSnapshot([li], new Set(), d).due).toHaveLength(1);
+    }
   });
 
   it('a snapshot from yesterday does not count for today', () => {

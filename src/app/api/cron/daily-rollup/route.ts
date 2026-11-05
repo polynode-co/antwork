@@ -8,6 +8,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { CUMULATIVE_METRIC_FIELDS } from '@/lib/platforms/common/metrics-fetch';
 import { takeFollowerSnapshots, type FollowerSnapshotRun } from '@/lib/metrics/follower-snapshots';
+import { runXSpendEstimate, type XSpendEstimate } from '@/lib/platforms/x/spend-estimate';
 import { dailyDelta, OPTIONAL_METRIC_FIELDS } from '@/lib/metrics/daily-delta';
 import { computeAndStoreBenchmark, type BenchmarkRun } from '@/lib/best-times/server';
 
@@ -152,7 +153,11 @@ export async function GET(request: NextRequest) {
     let bestTimes: BenchmarkRun | { error: string } | undefined;
     if (!dateParam) bestTimes = await runBestTimeBenchmark();
 
-    return NextResponse.json({ success: true, ...result, followers, bestTimes });
+    // And the X spend estimate, which warns before the X spend cap is hit.
+    let xSpend: XSpendEstimate | { error: string } | undefined;
+    if (!dateParam) xSpend = await runXSpend();
+
+    return NextResponse.json({ success: true, ...result, followers, bestTimes, xSpend });
   } catch (error) {
     return serverErrorResponse(error, 'api.cron.daily_rollup', {
       body: {
@@ -184,6 +189,16 @@ async function runBestTimeBenchmark(): Promise<BenchmarkRun | { error: string }>
   } catch (error) {
     await reportServerError(error, 'cron.best_time_benchmark.failed', {});
     return { error: 'best-time benchmark failed' };
+  }
+}
+
+/** Same contract as the follower snapshots: never fails the rollup. */
+async function runXSpend(): Promise<XSpendEstimate | { error: string }> {
+  try {
+    return await runXSpendEstimate();
+  } catch (error) {
+    await reportServerError(error, 'cron.x_spend_estimate.failed', {});
+    return { error: 'x spend estimate failed' };
   }
 }
 
