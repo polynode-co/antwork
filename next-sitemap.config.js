@@ -170,7 +170,9 @@ module.exports = {
             '/test/*',
             '/_next/*',
             '/billing',
-            '/home',
+            // `/home` is NOT disallowed: the signed-in app layout serves
+            // `noindex, nofollow`, and a blocked URL never shows Google that
+            // tag, which leaves it eligible for link-only indexing.
             '/onboarding',
             '/workspace/*',
             '/brand-setup/*',
