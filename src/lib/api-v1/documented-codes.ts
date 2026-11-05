@@ -67,6 +67,7 @@ export const DOCUMENTED_ERROR_CODES = [
   'invalid_events',
   'invalid_description',
   'webhook_limit',
+  'webhooks_requires_upgrade',
   'remote_http_error',
   'not_a_file',
   'unsupported_type',

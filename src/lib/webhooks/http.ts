@@ -13,6 +13,8 @@ export function webhookAppRefusal(r: WebhookRefusal): NextResponse {
         ? 403
         : r.code === 'webhook_limit'
           ? 409
-          : 400;
+          : r.code === 'webhooks_requires_upgrade'
+            ? 402
+            : 400;
   return NextResponse.json({ error: r.message, code: r.code, param: r.param ?? null }, { status });
 }

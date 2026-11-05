@@ -2,6 +2,8 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { canInWorkspace, isWorkspaceMember } from '@/lib/workspace-access';
 import { assertPublicUrl } from '@/lib/ssrf-safe-fetch';
+import { ownerHasWebhooks } from '@/lib/billing/analytics-access';
+import { billingUrl } from '@/lib/billing/limit-reply';
 import { generateWebhookSecret, sealWebhookSecret } from './secret';
 import { buildWebhookEvent, enqueueWebhookEvent, forgetWebhookEndpoints } from './emit';
 import {
@@ -36,7 +38,8 @@ export type WebhookRefusalCode =
   | 'invalid_events'
   | 'invalid_description'
   | 'invalid_status'
-  | 'webhook_limit';
+  | 'webhook_limit'
+  | 'webhooks_requires_upgrade';
 
 export interface WebhookRefusal {
   ok: false;
@@ -141,6 +144,21 @@ function validDescription(raw: unknown): { ok: true; description: string | null 
   return { ok: true, description: raw.trim() || null };
 }
 
+/**
+ * Webhooks are a paid-plan feature (Free has none, `plans.json`); the
+ * workspace owner's plan decides, as for comments. Checked where a webhook is
+ * created or sent a test. Deliveries stop on Free too (`emit.ts`), so an
+ * endpoint made on a trial goes quiet after a downgrade and resumes on upgrade.
+ */
+async function planGate(workspaceId: string): Promise<WebhookRefusal | null> {
+  const owner = (await getAdminDb().collection('workspaces').doc(workspaceId).get()).get('ownerId') as string | undefined;
+  if (await ownerHasWebhooks(owner)) return null;
+  return refuse(
+    'webhooks_requires_upgrade',
+    `Webhooks are part of every paid plan, and this workspace's owner is on Free. Upgrade: ${billingUrl('webhooks')}`,
+  );
+}
+
 /** May `userId` manage the webhooks of `workspaceId`? A non-member reads as not found. */
 async function workspaceGate(userId: string, workspaceId: string): Promise<WebhookRefusal | null> {
   if (!(await isWorkspaceMember(userId, workspaceId))) {
@@ -181,6 +199,8 @@ export async function createWebhook(
 ) {
   const gate = await workspaceGate(userId, workspaceId);
   if (gate) return gate;
+  const plan = await planGate(workspaceId);
+  if (plan) return plan;
   const url = await validUrl(input.url);
   if (!url.ok) return url;
   const events = validEvents(input.events);
@@ -289,6 +309,8 @@ export async function rotateWebhookSecret(userId: string, endpointId: string) {
 export async function sendTestWebhook(userId: string, endpointId: string) {
   const owned = await loadOwned(userId, endpointId);
   if (!owned.ok) return owned;
+  const plan = await planGate(owned.doc.workspaceId);
+  if (plan) return plan;
   const event = buildWebhookEvent('ping', owned.doc.workspaceId, {
     message: 'A test event from Antwork. Verify its signature, then answer 2xx.',
     webhookId: endpointId,

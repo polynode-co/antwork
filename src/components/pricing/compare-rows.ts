@@ -30,6 +30,7 @@ export type CompareRowKey =
   | 'calendar'
   | 'comments'
   | 'api'
+  | 'webhooks'
   | 'teammates'
   | 'roles'
   | 'approvals'
@@ -62,7 +63,8 @@ const countOrUnlimited = (n: number | null): CompareCell =>
  * Grouped: limits first, then what every plan can do, then the Agency rows.
  * The REST API is on every plan: `api/user/api-keys` checks only the same
  * active subscription the web app needs. Comments are paid plans only
- * (`plans.json`, checked in `lib/comments/service.ts`).
+ * (`plans.json`, checked in `lib/comments/service.ts`), and so are webhooks
+ * (checked in `lib/webhooks/endpoints.ts` and `emit.ts`).
  */
 export function compareRows(): CompareRow[] {
   return [
@@ -93,6 +95,7 @@ export function compareRows(): CompareRow[] {
     { key: 'calendar', cells: each(() => YES) },
     { key: 'comments', cells: each((plan) => flag(PLANS[plan].comments)) },
     { key: 'api', cells: each(() => YES) },
+    { key: 'webhooks', cells: each((plan) => flag(PLANS[plan].webhooks)) },
     { key: 'teammates', cells: each((plan) => (PLANS[plan].teammates ? { kind: 'word', word: 'free' } : NO)) },
     // Agency
     { key: 'roles', cells: each((plan) => flag(PLANS[plan].features.roles)) },

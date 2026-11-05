@@ -25,5 +25,7 @@ export function webhookRefusal(r: WebhookRefusal, headers?: Record<string, strin
       return apiError(400, 'invalid_request_error', 'invalid_status', r.message, r.param, headers);
     case 'webhook_limit':
       return apiError(409, 'invalid_request_error', 'webhook_limit', r.message, r.param, headers);
+    case 'webhooks_requires_upgrade':
+      return apiError(402, 'permission_error', 'webhooks_requires_upgrade', r.message, r.param, headers);
   }
 }
