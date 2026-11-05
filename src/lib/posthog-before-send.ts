@@ -139,6 +139,21 @@ export function createBeforeSend() {
       const isResizeObserverLoop = list.some((e) => (e?.value ?? '').startsWith('ResizeObserver loop'))
       if (isResizeObserverLoop) return null
 
+      // Drop Firebase Auth's popup race. When the Google sign-in popup reports
+      // back after its operation has already settled (the popup answered twice,
+      // or was reopened), the SDK's own `onAuthEvent` asserts "INTERNAL
+      // ASSERTION FAILED: Pending promise was never set" as an unhandled
+      // rejection. The frames are Firebase's, the sign-in itself completes: on
+      // 2026-11-05 the user consented 2s later and signed up. None was followed by a failed
+      // sign-in.
+      //
+      // The exact message only: other INTERNAL ASSERTIONs are real (see
+      // `firebase.ts`, "Expected a class definition").
+      const isFirebasePopupRace = list.some(
+        (e) => (e?.value ?? '').trim() === 'INTERNAL ASSERTION FAILED: Pending promise was never set'
+      )
+      if (isFirebasePopupRace) return null
+
       // Drop the injected browser-extension rejection. A content script the
       // visitor's extension injects rejects a promise with a plain object, so
       // posthog-js wraps it as a non-Error rejection reading "Object Not Found
