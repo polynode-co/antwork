@@ -43,8 +43,8 @@ export const createWebhook: EndpointSpec = {
     },
   },
   responses: { '201': { description: 'Registered. `secret` is not shown again.', schema: { $ref: 'WebhookWithSecret' } } },
-  codes: ['invalid_body', 'workspace_required', 'workspace_not_found', 'role_forbidden', 'invalid_webhook_url', 'invalid_events', 'invalid_description', 'webhook_limit'],
-  statuses: { workspace_not_found: 404, role_forbidden: 403, webhook_limit: 409 },
+  codes: ['invalid_body', 'workspace_required', 'workspace_not_found', 'role_forbidden', 'invalid_webhook_url', 'invalid_events', 'invalid_description', 'webhook_limit', 'webhooks_requires_upgrade'],
+  statuses: { workspace_not_found: 404, role_forbidden: 403, webhook_limit: 409, webhooks_requires_upgrade: 402 },
 }
 
 export const getWebhook: EndpointSpec = {
@@ -100,7 +100,8 @@ export const testWebhook: EndpointSpec = {
   docs: DOCS,
   params: [ID],
   responses: { '202': { description: 'Queued. The outcome appears in the deliveries.', schema: { $ref: 'WebhookTest' } } },
-  codes: ['webhook_not_found'],
+  codes: ['webhook_not_found', 'webhooks_requires_upgrade'],
+  statuses: { webhooks_requires_upgrade: 402 },
 }
 
 export const listWebhookDeliveries: EndpointSpec = {

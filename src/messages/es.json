@@ -8783,6 +8783,10 @@
             "label": "API REST",
             "hint": "Claves de API para tus propios scripts y herramientas: crea, programa y publica publicaciones, sube medios y responde comentarios."
           },
+          "webhooks": {
+            "label": "Webhooks",
+            "hint": "Antwork llama a tu URL en cuanto una publicación se programa, se publica o falla, o una cuenta necesita reconectarse, con firma para que puedas verificarla."
+          },
           "teammates": {
             "label": "Compañeros",
             "hint": "Personas que invitas a tus espacios de trabajo. No hay usuarios que pagar."
@@ -10107,6 +10111,7 @@
         "invalid_events": "`400` — `events` no es una lista no vacía de `post.scheduled`, `post.published`, `post.failed`, `account.needs_reconnect`, `account.disconnected`.",
         "invalid_description": "`400` — `description` no es un texto de 200 caracteres como máximo.",
         "webhook_limit": "`409` — el espacio ya tiene 5 webhooks. Borra uno antes.",
+        "webhooks_requires_upgrade": "`402` — los webhooks están en todos los planes de pago y el dueño del espacio está en Free. El mensaje incluye el enlace para mejorar el plan.",
         "remote_http_error": "`400` — el servidor del enlace respondió con un error HTTP en vez del archivo.",
         "not_a_file": "`400` — el enlace es una página web, no un archivo.",
         "unsupported_type": "`400` — el archivo no es una imagen, un vídeo o un PDF admitido.",
@@ -10419,7 +10424,7 @@
         "subtitle": "Recibe en tu servidor un evento cuando una publicación se programa, se publica o falla, o cuando una cuenta necesita reconectarse, en vez de consultarlo.",
         "description": "Webhooks de Antwork: registra una URL https, recibe eventos firmados de publicaciones y cuentas, verifica la firma Standard Webhooks y cómo funcionan los reintentos.",
         "registerTitle": "Registrar un endpoint",
-        "registerBody": "Requiere una clave con el ámbito `write`. `workspaceId` es obligatorio si perteneces a varios espacios; un webhook pertenece a uno. El `secret` firma cada envío y solo se muestra una vez. Como máximo 5 webhooks por espacio. Los mismos webhooks están en la página Desarrollador de la app.",
+        "registerBody": "Requiere una clave con el ámbito `write`. `workspaceId` es obligatorio si perteneces a varios espacios; un webhook pertenece a uno. El `secret` firma cada envío y solo se muestra una vez. Como máximo 5 webhooks por espacio. Los webhooks están en todos los planes de pago: en Free, crear uno responde `402 webhooks_requires_upgrade` y no se envía nada. Los mismos webhooks están en la página Desarrollador de la app.",
         "routes": {
           "list": "`GET /v1/webhooks?workspaceId=` los lista, con `consecutiveFailures`, `lastStatus` y `lastDeliveryAt`.",
           "update": "`PATCH /v1/webhooks/{id}` cambia `url`, `events`, `description` o `status` (`active` | `disabled`).",

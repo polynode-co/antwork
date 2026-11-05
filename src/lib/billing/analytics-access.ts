@@ -40,7 +40,22 @@ export async function ownerHasComments(ownerId: string | undefined): Promise<boo
   }
 }
 
-async function ownerPlanIncludes(ownerId: string, feature: 'analytics' | 'comments'): Promise<boolean> {
+/**
+ * Whether a workspace owner's plan includes outbound webhooks: creating one,
+ * and having events delivered to the ones that exist. Free has none
+ * (`plans.json`). Fails open, like the two above.
+ */
+export async function ownerHasWebhooks(ownerId: string | undefined): Promise<boolean> {
+  if (!ownerId) return true;
+  try {
+    return await ownerPlanIncludes(ownerId, 'webhooks');
+  } catch (error) {
+    await reportServerError(error, 'billing.webhooks_access', { distinctId: ownerId });
+    return true;
+  }
+}
+
+async function ownerPlanIncludes(ownerId: string, feature: 'analytics' | 'comments' | 'webhooks'): Promise<boolean> {
   const snap = await getAdminDb().collection('users').doc(ownerId).get();
   const data = snap.data();
   const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;

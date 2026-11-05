@@ -3855,6 +3855,19 @@
               }
             }
           },
+          "402": {
+            "description": "Refused. Codes: `webhooks_requires_upgrade`.",
+            "x-error-codes": [
+              "webhooks_requires_upgrade"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The key cannot do this. Codes: `role_forbidden`, `insufficient_scope`, `subscription_inactive`.",
             "x-error-codes": [
@@ -4534,6 +4547,19 @@
               "api_key_malformed",
               "api_key_unknown",
               "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Refused. Codes: `webhooks_requires_upgrade`.",
+            "x-error-codes": [
+              "webhooks_requires_upgrade"
             ],
             "content": {
               "application/json": {

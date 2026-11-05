@@ -8783,6 +8783,10 @@
             "label": "REST API",
             "hint": "API keys for your own scripts and tools: create, schedule and publish posts, upload media and answer comments."
           },
+          "webhooks": {
+            "label": "Webhooks",
+            "hint": "Antwork calls your URL the moment a post is scheduled, published or fails, or an account needs reconnecting, signed so you can verify it."
+          },
           "teammates": {
             "label": "Teammates",
             "hint": "People you invite into your workspaces. There are no seats to pay for."
@@ -10107,6 +10111,7 @@
         "invalid_events": "`400` — `events` is not a non-empty array of `post.scheduled`, `post.published`, `post.failed`, `account.needs_reconnect`, `account.disconnected`.",
         "invalid_description": "`400` — `description` is not a string of at most 200 characters.",
         "webhook_limit": "`409` — the workspace already has 5 webhooks. Delete one first.",
+        "webhooks_requires_upgrade": "`402` — webhooks are part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link.",
         "remote_http_error": "`400` — the link's host answered with an HTTP error instead of the file.",
         "not_a_file": "`400` — the link is a web page, not a file.",
         "unsupported_type": "`400` — the file is not a supported image, video or PDF.",
@@ -10419,7 +10424,7 @@
         "subtitle": "Get an event POSTed to your server when a post is scheduled, published or fails, or when an account needs reconnecting, instead of polling for it.",
         "description": "Antwork webhooks: register an https URL, receive signed post and account events, verify the Standard Webhooks signature, and how retries work.",
         "registerTitle": "Register an endpoint",
-        "registerBody": "Needs a key with the `write` scope. `workspaceId` is required when you belong to several workspaces; a webhook belongs to one. The `secret` signs every delivery and is shown once. At most 5 webhooks per workspace. The same webhooks are on the Developer page in the app.",
+        "registerBody": "Needs a key with the `write` scope. `workspaceId` is required when you belong to several workspaces; a webhook belongs to one. The `secret` signs every delivery and is shown once. At most 5 webhooks per workspace. Webhooks are part of every paid plan: on Free, creating one answers `402 webhooks_requires_upgrade` and nothing is delivered. The same webhooks are on the Developer page in the app.",
         "routes": {
           "list": "`GET /v1/webhooks?workspaceId=` lists them, with `consecutiveFailures`, `lastStatus` and `lastDeliveryAt`.",
           "update": "`PATCH /v1/webhooks/{id}` changes `url`, `events`, `description`, or `status` (`active` | `disabled`).",

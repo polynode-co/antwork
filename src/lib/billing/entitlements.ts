@@ -133,6 +133,8 @@ export interface PlanEntitlements {
   analytics: boolean;
   /** Reading and replying to comments on published posts (web, MCP, API). */
   comments: boolean;
+  /** Outbound webhooks (web Developer page and `/v1/webhooks`). Paid plans only. */
+  webhooks: boolean;
   /** Workspaces the user may own. `null` = unlimited. */
   workspaceLimit: number | null;
   /** Whether the user's workspaces may have teammates (invites). */
@@ -304,6 +306,7 @@ function planLimits(plan: 'free' | PaidPlan) {
     postsPerMonth: p.postsPerMonth,
     analytics: p.analytics,
     comments: p.comments,
+    webhooks: p.webhooks,
     workspaceLimit: p.workspaces,
     teammates: p.teammates,
     mediaStorageGb: p.mediaStorageGb,
@@ -344,6 +347,7 @@ export function resolvePlanEntitlements(
       postsPerMonth: null,
       analytics: true,
       comments: true,
+      webhooks: true,
       workspaceLimit: null,
       teammates: true,
       mediaStorageGb: null,

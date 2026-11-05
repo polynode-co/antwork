@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { ownerHasWebhooks } from '@/lib/billing/analytics-access';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { serializeAccount, serializePost } from '@/lib/api-v1/serialize';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
@@ -46,7 +47,13 @@ async function activeEndpoints(workspaceId: string) {
     .where('workspaceId', '==', workspaceId)
     .where('status', '==', 'active')
     .get();
-  const endpoints = snap.docs.map((d) => ({ id: d.id, events: ((d.data() as WebhookEndpointDoc).events ?? []) as WebhookEventType[] }));
+  // Free has no webhooks (`plans.json`): an endpoint made on a trial or a paid
+  // plan stays, but nothing is delivered to it until the owner pays again.
+  // Cached with the endpoints, so it is one owner read a minute per workspace.
+  const owner = snap.empty ? undefined : (snap.docs[0].data() as WebhookEndpointDoc).ownerId;
+  const endpoints = snap.empty || !(await ownerHasWebhooks(owner))
+    ? []
+    : snap.docs.map((d) => ({ id: d.id, events: ((d.data() as WebhookEndpointDoc).events ?? []) as WebhookEventType[] }));
   cache.set(workspaceId, { at: Date.now(), endpoints });
   return endpoints;
 }
