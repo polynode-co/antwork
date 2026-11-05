@@ -63,3 +63,11 @@ describe('every caller-supplied post lookup checks the id first', () => {
     expect(read(file)).toContain('isDocumentId(postId)')
   })
 })
+
+describe('every caller-supplied account lookup checks the id first', () => {
+  // `__invalid__` as an account id made create_post a 500 (Grok Bot, 2026-11-04).
+  const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8')
+  it.each(['src/lib/posts/draft-entries.ts', 'src/lib/platforms/common/fetch-platform-posts.ts'])('%s', (file) => {
+    expect(read(file)).toContain('isDocumentId')
+  })
+})
