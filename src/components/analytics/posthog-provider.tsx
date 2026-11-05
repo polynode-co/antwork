@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import posthog from 'posthog-js'
+import { visitorRegion } from '@/lib/visitor-region'
 import { getConfig } from '@/lib/config'
 import { surfaceFor } from '@/lib/surface'
 import { createBeforeSend } from '@/lib/posthog-before-send'
@@ -30,8 +31,15 @@ export function PostHog() {
       return
     }
 
-    // Initialize PostHog
-    posthog.init(config.analytics.posthog.apiKey, {
+    // Initialize PostHog once the visitor's region is known (one small
+    // same-origin request), so the first pageview already carries `country`
+    // (posthog-before-send.ts). PostHog drops the IP of cookieless events
+    // before its own GeoIP runs, so without this, visitors who haven't accepted
+    // the cookie would have no country at all. Pageviews wait for ready.
+    const apiKey = config.analytics.posthog.apiKey
+    void visitorRegion().then(() => {
+      if (posthog.__loaded) return
+    posthog.init(apiKey, {
       api_host: config.analytics.posthog.host,
       // Required as soon as `api_host` is our own proxy domain. `api_host`
       // alone makes the SDK assume ingest and UI live together, so the toolbar
@@ -118,6 +126,7 @@ export function PostHog() {
       // live here silenced that traffic at capture, which also made it
       // impossible to check afterwards, and would have silenced a real visitor
       // on the same phone. It is now a tag — see automation-detection.ts.
+    })
     })
   }, [config.analytics.posthog.apiKey, config.analytics.posthog.host])
 

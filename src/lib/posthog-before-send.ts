@@ -2,6 +2,7 @@ import type { CaptureResult } from 'posthog-js'
 
 import { detectAutomation } from '@/lib/automation-detection'
 import { detectInternalVisitor } from '@/lib/internal-visitor'
+import { visitorCountry } from '@/lib/visitor-region'
 
 /**
  * Properties only injected scripts read. Add a name only after confirming it
@@ -325,6 +326,11 @@ export function createBeforeSend() {
         // better grouping; ours, stamped per event, read `internal` on every
         // in-site navigation.
         $release: process.env.NEXT_PUBLIC_COMMIT_SHA,
+        // The visitor's country from the load balancer (visitor-region.ts),
+        // cookie or not: PostHog drops the IP of cookieless events before its
+        // GeoIP, so this is the only location an EU visitor who hasn't accepted
+        // has. A country, read on our side, stored nowhere.
+        ...(visitorCountry() ? { country: visitorCountry() } : {}),
         // A bot gets events, never a person record.
         //
         // `person_profiles: 'always'` in the provider exists so PostHog stamps

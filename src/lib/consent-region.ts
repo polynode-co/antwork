@@ -16,7 +16,14 @@ const CONSENT_COUNTRIES = new Set([
  * `X-Client-Region` (the infrastructure repo's load balancer). An unknown country
  * asks: local runs, and anything the load balancer couldn't place.
  */
-export function consentRequired(region: string | null | undefined): boolean {
+/** The visitor's country as a two-letter code, or null when the load balancer didn't send one. */
+export function countryCode(region: string | null | undefined): string | null {
   const code = region?.trim().toUpperCase()
+  return code && /^[A-Z]{2}$/.test(code) ? code : null
+}
+
+export function consentRequired(region: string | null | undefined): boolean {
+  // Anything that isn't a country code asks too.
+  const code = countryCode(region)
   return !code || CONSENT_COUNTRIES.has(code)
 }
