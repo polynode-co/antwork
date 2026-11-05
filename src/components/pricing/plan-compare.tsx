@@ -313,6 +313,14 @@ function CellValue({ cell, accent }: { cell: CompareCell; accent: boolean }) {
       return <span className={text}>{t('gb', { value: new Intl.NumberFormat(locale).format(cell.value) })}</span>;
     case 'days':
       return <span className={text}>{t('days', { value: new Intl.NumberFormat(locale).format(cell.value) })}</span>;
+    case 'fairUse':
+      return <span className={text}>{t('fairUse', { value: new Intl.NumberFormat(locale).format(cell.value) })}</span>;
+    case 'xLinks':
+      return (
+        <span className={text}>
+          {t('xLinks', { included: new Intl.NumberFormat(locale).format(cell.included), pack: cell.pack, price: cell.price })}
+        </span>
+      );
     case 'word':
       return <span className={text}>{t(cell.word)}</span>;
   }

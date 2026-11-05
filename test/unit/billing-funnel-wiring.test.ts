@@ -100,7 +100,9 @@ describe('every checkout goes through one instrumented choke point', () => {
     const creators = files.filter((f) =>
       read(`src/lib/billing/${f}`).includes('checkout.sessions.create')
     )
-    expect(creators).toEqual(['account-subscription.ts', 'pro-subscription.ts'])
+    // `x-link-credits.ts` sells X link credit packs, a one-off payment with its
+    // own events (`x_link_credits_checkout_started`), never a per-account one.
+    expect(creators).toEqual(['account-subscription.ts', 'pro-subscription.ts', 'x-link-credits.ts'])
     expect(read('src/lib/billing/pro-subscription.ts')).not.toContain('getAccountPriceId')
   })
 })

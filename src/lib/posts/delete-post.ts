@@ -1,6 +1,6 @@
 import { canDeleteFromPlatform } from '@/lib/posts/platform-deletion';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import type { ScheduledPost } from '@/types/database';
@@ -188,6 +188,15 @@ export async function deletePostWithCascade(
       platformDeletionQueuedFor: queuedPlatforms,
       platformDeletionUnsupported: unsupportedPlatforms,
       updatedAt: Timestamp.now(),
+    });
+  } else if (!isPublished && (post as { xLinkCredit?: unknown }).xLinkCredit === true && typeof post.ownerId === 'string') {
+    // An X link post that spent a prepaid link credit (`commitPost`) and never
+    // went out: X billed nothing, so the credit goes back, with the delete.
+    await adminDb.runTransaction(async (tx) => {
+      tx.delete(postRef);
+      tx.update(adminDb.collection('users').doc(post.ownerId as string), {
+        xLinkCredits: FieldValue.increment(1),
+      });
     });
   } else {
     await postRef.delete();

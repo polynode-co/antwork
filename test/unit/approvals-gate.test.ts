@@ -59,7 +59,7 @@ jest.mock('@/lib/quota-helpers', () => ({
   recordQuotaOutcome: jest.fn(),
 }))
 jest.mock('@/lib/posts/posting-guards', () => ({
-  assertPostingAllowed: jest.fn(async () => undefined),
+  assertPostingAllowed: jest.fn(async () => ({})),
   isPostingGuardRefusal: () => false,
 }))
 jest.mock('@/lib/posts/daily-cap', () => ({

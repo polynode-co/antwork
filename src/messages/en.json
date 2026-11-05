@@ -4014,6 +4014,9 @@
       "tiktokVideoResolution": "This video is {width} x {height} pixels. TikTok accepts 360 to 4096 pixels on each side: export it again at 1080 x 1920 and attach the new file.",
       "mediaTooLarge": "{platform} takes files up to {max}, and one here is {size}. Use a smaller or shorter file.",
       "instagramAspectRatio": "This image is {width} x {height} pixels. Instagram feed posts take 4:5 to 1.91:1: crop it (for example to 1080 x 1350) or post it as a story.",
+      "xLinksNeedPaid": "Links in X posts are included on paid plans, because X charges about 13 times more for a post with a link. Remove the link or upgrade in Billing.",
+      "xFairUseReached": "Your plan includes {limit} X posts per billing cycle under fair use, and they are used. X posting resets with your cycle; your other networks are not affected.",
+      "xLinkCreditsNeeded": "The {limit} X posts with a link included in your plan this cycle are used. Buy X link credits in Billing, or remove the link.",
       "tooManyMentions": "Instagram allows {limit} @mentions per caption and this one has {count}. Remove {overBy}.",
       "tooManyCashtags": "X allows one cashtag ($SYMBOL) per post and this one has {count}. Remove {overBy}.",
       "mentionsOverLimit": "{platform} cannot publish this many @mentions. Remove some.",
@@ -9046,7 +9049,10 @@
           "notIncluded": "Not included",
           "moreInfo": "About {row}",
           "days": "{value} days",
-          "anytime": "Anytime"
+          "anytime": "Anytime",
+          "withinPosts": "Within your posts",
+          "fairUse": "Unlimited (fair use: {value}/mo)",
+          "xLinks": "{included}/mo, then {pack} for ${price}"
         },
         "rows": {
           "accounts": {
@@ -9064,6 +9070,14 @@
           "daily": {
             "label": "Daily limits",
             "hint": "How many posts each account can publish a day, per platform. The full table is on the Limits page."
+          },
+          "xPosts": {
+            "label": "X posts",
+            "hint": "X charges for every post sent through its API. Paid plans post to X without a set limit, under a monthly fair-use ceiling; on Free, X posts count toward your monthly posts."
+          },
+          "xLinks": {
+            "label": "X link posts",
+            "hint": "X charges about 13 times more for a post with a link. Paid plans include some each billing cycle; after that, X link credits are sold in packs on the Billing page. Posts without a link are not affected."
           },
           "drafts": {
             "label": "Drafts and campaigns",
@@ -10140,6 +10154,17 @@
       "queueBody": "One account can hold up to {free} scheduled posts at a time on Free, and {paid} on the paid plans. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
       "spacingTitle": "X and Threads",
       "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 30 minutes of another post on that account is refused with `posting_too_close`."
+    },
+    "x": {
+      "title": "X posts",
+      "meta": "Fair use and link posts",
+      "intro": "X charges Antwork for every post sent through its API, and about 13 times more for a post with a link. On Free, X posts count toward your monthly posts and links are not included. Paid plans post to X with no set limit under a monthly fair-use ceiling, and include some link posts each billing cycle.",
+      "colPlan": "Plan",
+      "colLimit": "Per billing cycle",
+      "row": "Up to {ceiling} X posts, {links} of them with a link",
+      "credits": "Past the included link posts, each X post with a link uses one X link credit. Credits come in packs of {pack} for ${price} on the Billing page, never expire, and come back if the post is deleted before it goes out.",
+      "refusedTitle": "When it is refused",
+      "refusedBody": "A post past the fair-use ceiling is refused with `x_fair_use_reached`, and a link post with no included post or credit left with `x_link_credits_needed`, when it is scheduled or published. Both reset with your billing cycle; your other networks are not affected."
     }
   },
   "docsInstagramProfessional": {
@@ -10519,6 +10544,8 @@
         "duplicate_post": "The text repeats a recent post on this X or Threads account, which both treat as spam.",
         "posting_too_close": "Another post goes out on this X or Threads account within 30 minutes. Space them further apart.",
         "x_link_requires_paid": "An X post with a link, from an account on the Free plan. Links in X posts are included on paid plans; remove the link or upgrade.",
+        "x_fair_use_reached": "The owner has reached their plan's fair-use limit of X posts for this billing cycle. X posting resets with the cycle; other networks are not affected.",
+        "x_link_credits_needed": "An X post with a link, past the link posts the plan includes this billing cycle, with no X link credits left. Buy credits on the billing page, or remove the link.",
         "schedule_failed": "The post was created but could not be queued (`failed`). It exists and will not go out.",
         "invalid_option": "A setting in `options` is unknown, has a value the platform does not take, or is for a platform not in the request. In the `accounts` form it refuses the whole request (`400`, with `param`); in `posts` it refuses that post.",
         "tiktok_settings_need_the_creator": "TikTok settings were sent where they would be shared or kept on a draft edit (`options.tiktok` on the `accounts` form, or `PATCH /posts/{id}`). TikTok requires the user to choose them for each post: send them in that post's `posts[].options`, or as `tiktokSettings` on /publish or /schedule.",
@@ -12502,7 +12529,18 @@
         "text": "{percent}% off your first year on yearly plans, until {date}",
         "applied": "Applied at checkout"
       },
-      "compareAll": "Compare all plans"
+      "compareAll": "Compare all plans",
+      "xLinks": {
+        "title": "X this billing cycle",
+        "posts": "{used} of {ceiling} X posts (fair use)",
+        "postsNoCeiling": "{used} X posts",
+        "links": "{used} of {included} X posts with a link included",
+        "credits": "{count, plural, =0 {No X link credits} one {# X link credit} other {# X link credits}}",
+        "why": "X charges about 13 times more for a post with a link. Past the included ones, each X post with a link uses one credit. Credits never expire.",
+        "buy": "Buy {pack} link credits for {price}",
+        "working": "Opening checkout...",
+        "failed": "The checkout could not be opened. Try again in a moment."
+      }
     },
     "switch": {
       "eyebrow": "Switch to {plan}",

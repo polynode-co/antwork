@@ -13,7 +13,17 @@
 import { billingHref, type UpgradeReason } from './billing-link';
 import type { PaidPlan } from './entitlements';
 
-export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments' | 'discovery' | 'storage' | 'x_links' | 'daily_cap';
+export type LimitKind =
+  | 'posts'
+  | 'workspaces'
+  | 'analytics'
+  | 'comments'
+  | 'discovery'
+  | 'storage'
+  | 'x_links'
+  | 'daily_cap'
+  | 'x_fair_use'
+  | 'x_link_credits';
 
 /**
  * The plan page, tagged with where the user came from (`ref`), and with the
@@ -30,7 +40,7 @@ export function billingUrl(ref?: string, focus: { plan?: PaidPlan | null; reason
 }
 
 /** The reason each AI limit shows on the plan page. */
-const LIMIT_REASON: Record<LimitKind, UpgradeReason> = {
+const LIMIT_REASON: Record<LimitKind, UpgradeReason | null> = {
   posts: 'post_limit',
   workspaces: 'workspaces',
   analytics: 'analytics',
@@ -39,6 +49,8 @@ const LIMIT_REASON: Record<LimitKind, UpgradeReason> = {
   storage: 'storage_limit',
   x_links: 'x_links',
   daily_cap: 'daily_cap',
+  x_fair_use: 'choose',
+  x_link_credits: null,
 };
 
 const SUPPORT_EMAIL = 'iker.gonzalez@antwork.io';
@@ -61,14 +73,21 @@ export function limitReply(
     platform?: string;
     /** `daily_cap`: when the post next fits, already worded for a person. */
     nextFreeLabel?: string;
+    /** `x_fair_use`: when the billing cycle restarts. */
+    resetsAt?: Date;
   } = {}
 ): { userMessage: string; upgradeUrl: string; instruction: string } {
   // Every limit here is answered by Pro, the cheapest paid plan, except a full
-  // media library, where the page works out the next plan up from the reader's.
-  const upgradeUrl = billingUrl(`mcp_${kind}`, {
-    plan: kind === 'storage' ? null : 'builder',
-    reason: LIMIT_REASON[kind],
-  });
+  // media library and the X fair-use ceiling, where the page works out the next
+  // plan up from the reader's. Link credits are bought on the plan page, in its
+  // X link credits section.
+  const upgradeUrl =
+    kind === 'x_link_credits'
+      ? `${billingUrl(`mcp_${kind}`)}#x-link-credits`
+      : billingUrl(`mcp_${kind}`, {
+          plan: kind === 'storage' || kind === 'x_fair_use' ? null : 'builder',
+          reason: LIMIT_REASON[kind],
+        });
   const plan = vars.plan ?? 'Free';
   let userMessage: string;
   if (kind === 'posts') {
@@ -105,6 +124,18 @@ export function limitReply(
     userMessage =
       `Your ${plan} plan posts up to ${vars.limit} times a day on this ${vars.platform ?? ''} account and that's reached, so I can't send this one right now. ` +
       `The draft is saved. ${when}or you can upgrade to post up to ${vars.paidLimit} a day: ${upgradeUrl}. ${CARRY_ON}`;
+  } else if (kind === 'x_fair_use') {
+    // A fair-use ceiling, not a sold quota: X bills every post, and this keeps
+    // one account from costing more than its plan. Other networks still post.
+    const when = vars.resetsAt ? ` on ${vars.resetsAt.toISOString().slice(0, 10)}` : '';
+    userMessage =
+      `You've reached the fair-use limit of ${vars.limit} X posts this month on your plan, so I can't schedule this X post right now. ` +
+      `Your other networks aren't affected, and X posting resets with your billing cycle${when}. For more X posts, a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`;
+  } else if (kind === 'x_link_credits') {
+    const included = vars.limit ? `${vars.limit} X link posts` : 'X link posts';
+    userMessage =
+      `X charges about 13 times more for a post with a link, and the ${included} included in your plan this month are used, so I can't post this one with its link right now. ` +
+      `I can post it without the link (your profile bio is the usual place for it), or you can buy X link credits here: ${upgradeUrl}. ${CARRY_ON}`;
   } else if (kind === 'comments') {
     userMessage =
       `Reading and replying to comments isn't included in the ${plan} plan, so I can't open this post's comments right now. ` +
@@ -126,7 +157,7 @@ export function limitReply(
         ? 'A plan limit, not an error: tell the user `userMessage` as written, and do not retry.'
         : kind === 'daily_cap'
         ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose. To schedule, call schedule_post on this same post at `nextFreeAt`. Do not create the post again.'
-        : kind === 'x_links'
+        : kind === 'x_links' || kind === 'x_link_credits'
         ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose. The same post again gets this same answer; without the link it publishes.'
         : 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and do not retry.',
   };

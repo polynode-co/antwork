@@ -35,6 +35,16 @@ export interface PublishVerdictView {
     | { problem: 'too_large'; sizeBytes: number; maxSizeBytes: number }
     | { problem: 'aspect_ratio'; width: number; height: number }
     | null
+  /**
+   * An X plan rule: a link on Free, the fair-use ceiling of X posts this
+   * billing cycle, or a link past the plan's included link posts with no
+   * credit left (`x-allowance.ts`).
+   */
+  x:
+    | { problem: 'links_need_paid' }
+    | { problem: 'fair_use'; limit: number; used: number }
+    | { problem: 'link_credits'; limit: number }
+    | null
   /** The server judged the TikTok video against this creator's cap. */
   tiktokVideoChecked: boolean
   /** The account's daily cap, as the limits route's figures are shown. */
@@ -47,6 +57,7 @@ const NOTHING: PublishVerdictView = {
   tiktok: null,
   videoUnsupported: null,
   mediaFile: null,
+  x: null,
   tiktokVideoChecked: false,
   dailyCap: null,
 }
@@ -87,7 +98,19 @@ export function publishVerdictView(verdict: PublishVerdict | null | undefined): 
       : aspectW > 0 && aspectH > 0
         ? { problem: 'aspect_ratio', width: aspectW, height: aspectH }
         : null,
+    x: xView(find('x_link_requires_paid'), find('x_fair_use_reached'), find('x_link_credits_needed')),
     tiktokVideoChecked: verdict.tiktokVideoChecked === true,
     dailyCap: dailyCapView(verdict.dailyCap),
   }
+}
+
+function xView(
+  linksNeedPaid: { code: string } | undefined,
+  fairUse: Record<string, string | number> | undefined,
+  linkCredits: Record<string, string | number> | undefined
+): PublishVerdictView['x'] {
+  if (linksNeedPaid) return { problem: 'links_need_paid' }
+  if (fairUse && Number(fairUse.limit) > 0) return { problem: 'fair_use', limit: Number(fairUse.limit), used: Number(fairUse.used) }
+  if (linkCredits) return { problem: 'link_credits', limit: Number(linkCredits.limit) || 0 }
+  return null
 }

@@ -831,6 +831,20 @@ export const schemas: { [name: string]: JsonSchema } = {
           postsPerMonthAfter: { type: 'integer' },
         },
       },
+      x: {
+        type: 'object',
+        description: "X this billing cycle: X charges Antwork per post, more with a link. Plain X posts run to a fair-use ceiling; link posts to the number the plan includes, then one prepaid link credit each. Present for accounts on the Free/Pro/Business/Scale/Agency plans.",
+        required: ['posts', 'fairUseCeiling', 'linksAllowed', 'linkPostsIncluded', 'linkPosts', 'linkCredits', 'cycleEnd'],
+        properties: {
+          posts: { type: 'integer', description: 'X posts committed this cycle.' },
+          fairUseCeiling: { type: ['integer', 'null'], description: 'Null: no ceiling (Free is bounded by its monthly posts instead).' },
+          linksAllowed: { type: 'boolean', description: 'False on Free: an X post with a link is refused with `x_link_requires_paid`.' },
+          linkPostsIncluded: { type: ['integer', 'null'] },
+          linkPosts: { type: 'integer', description: 'X posts with a link committed this cycle.' },
+          linkCredits: { type: 'integer', description: 'Prepaid X link credits left, spent past the included link posts.' },
+          cycleEnd: { type: 'string', format: 'date-time' },
+        },
+      },
       trialNotice: {
         type: 'object',
         description: "The trial's end: present in its last 2 days (`ending`) and the week after the move to Free (`ended`). `userMessage` is one sentence for the user, with the plan page link.",

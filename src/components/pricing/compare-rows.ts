@@ -15,13 +15,17 @@ export type CompareCell =
   | { kind: 'then'; accounts: number; extra: string }
   | { kind: 'gb'; value: number }
   | { kind: 'days'; value: number }
-  | { kind: 'word'; word: 'unlimited' | 'free' | 'standard' | 'higher' | 'anytime' };
+  | { kind: 'fairUse'; value: number }
+  | { kind: 'xLinks'; included: number; pack: number; price: string }
+  | { kind: 'word'; word: 'unlimited' | 'free' | 'standard' | 'higher' | 'anytime' | 'withinPosts' };
 
 export type CompareRowKey =
   | 'accounts'
   | 'posts'
   | 'queue'
   | 'daily'
+  | 'xPosts'
+  | 'xLinks'
   | 'drafts'
   | 'scheduleAhead'
   | 'storage'
@@ -88,6 +92,25 @@ export function compareRows(): CompareRow[] {
       cells: each((plan) => ({ kind: 'number', value: QUEUED_POST_CAPS[plan === 'free' ? 'free' : 'paid'] })),
     },
     { key: 'daily', cells: each((plan) => ({ kind: 'word', word: plan === 'free' ? 'standard' : 'higher' })) },
+    // X posts are metered (`x-allowance.ts`): plain X posts to a fair-use
+    // ceiling, then X post credits; Free's within its monthly posts; link
+    // posts to the included number, then X link credits (`x-credits.ts`).
+    {
+      key: 'xPosts',
+      cells: each((plan) => {
+        const ceiling = PLANS[plan].x.fairUsePostsPerMonth;
+        return ceiling === null ? { kind: 'word', word: 'withinPosts' } : { kind: 'fairUse', value: ceiling };
+      }),
+    },
+    {
+      key: 'xLinks',
+      cells: each((plan) => {
+        const included = PLANS[plan].x.linkPostsPerMonth;
+        return included === 0
+          ? NO
+          : { kind: 'xLinks', included, pack: PLANS.xLinkCredits.pack, price: usd(PLANS.xLinkCredits.usd) };
+      }),
+    },
     { key: 'drafts', cells: each(() => ({ kind: 'word', word: 'unlimited' })) },
     // Media storage per billing owner, across their workspaces (`storage-limit.ts`).
     { key: 'storage', cells: each((plan) => ({ kind: 'gb', value: PLANS[plan].mediaStorageGb })) },

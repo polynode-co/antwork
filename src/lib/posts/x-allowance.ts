@@ -1,0 +1,162 @@
+import { getAdminDb } from '@/lib/firebase-admin';
+import { resolveBillingModel } from '@/lib/billing/billing-model';
+import { resolvePlanEntitlements, type XLimits } from '@/lib/billing/entitlements';
+import { COMMITTED_STATUSES, cycleFromUser, isMissingIndex } from '@/lib/quota-helpers';
+import type { BillingCycle } from '@/lib/billing-cycle';
+import { reportServerError } from '@/lib/server-error-reporting';
+
+/**
+ * X posts a plan includes per billing cycle.
+ *
+ * X bills Antwork per post: $0.015, and $0.20 when the post carries a link
+ * (docs.x.com pricing, 2026-11-05). Paid plans post plain X posts without a
+ * visible limit, up to a fair-use ceiling per owner that keeps one account
+ * from costing more than its plan (`x.fairUsePostsPerMonth` in plans.json).
+ * Link posts are a small monthly allowance, then a prepaid credit each
+ * (`xLinkCredits` on the user, bought from /billing).
+ *
+ * Counted per billing owner across workspaces, on the cycle the post goes out
+ * in (`scheduledFor`), like the Free plan's post quota. Two `count()` reads:
+ * X posts committed in the cycle, and those stamped `xLink` when committed
+ * (`commitPost` writes it, so links never need re-reading).
+ */
+
+export interface XAllowanceCheck {
+  limits: XLimits;
+  cycle: BillingCycle;
+  /** X posts already committed in the cycle, this one excluded. */
+  posts: number;
+  /** Link posts already committed in the cycle, this one excluded (only counted for a link post). */
+  linkPosts: number | null;
+  /** Prepaid link credits on the owner. */
+  linkCredits: number;
+  /** This link post is past the included links and must spend a credit when committed. */
+  needsLinkCredit: boolean;
+  refusal: 'x_fair_use_reached' | 'x_link_credits_needed' | null;
+}
+
+/** The stored post, if it already holds an X slot in `cycle` (a reschedule must not count twice). */
+function heldSlot(stored: FirebaseFirestore.DocumentData | undefined, cycle: BillingCycle) {
+  if (!stored || stored.platform !== 'x') return { post: false, link: false, creditPaid: false };
+  const at: unknown = stored.scheduledFor?.toDate?.() ?? stored.scheduledFor;
+  const inCycle =
+    (COMMITTED_STATUSES as readonly string[]).includes(stored.status) &&
+    at instanceof Date &&
+    at >= cycle.start &&
+    at < cycle.end &&
+    !stored.deletedAt;
+  return { post: inCycle, link: inCycle && stored.xLink === true, creditPaid: stored.xLinkCredit === true };
+}
+
+async function countX(ownerId: string, cycle: BillingCycle, linksOnly: boolean): Promise<number> {
+  let query = getAdminDb()
+    .collection('posts')
+    .where('ownerId', '==', ownerId)
+    .where('platform', '==', 'x')
+    .where('status', 'in', COMMITTED_STATUSES as unknown as string[]);
+  if (linksOnly) query = query.where('xLink', '==', true);
+  const snap = await query
+    .where('scheduledFor', '>=', cycle.start)
+    .where('scheduledFor', '<', cycle.end)
+    .count()
+    .get();
+  return snap.data().count;
+}
+
+/**
+ * Whether this X post fits the owner's plan. Null for anyone the X allowance
+ * does not apply to: not on the plans billing model, or a plan with neither
+ * limit (a comp). Free's link rule stays `x_link_requires_paid`, checked by
+ * the caller.
+ */
+export async function checkXAllowance(input: {
+  owner: Record<string, unknown> | undefined;
+  ownerCreatedAtMs: number | null;
+  ownerId: string;
+  postId?: string;
+  link: boolean;
+  deliverAt: Date;
+  now?: Date;
+}): Promise<XAllowanceCheck | null> {
+  const { owner, ownerId, postId, link, deliverAt } = input;
+  const now = input.now ?? new Date();
+  if (resolveBillingModel(owner?.billingModel, input.ownerCreatedAtMs) !== 'plans') return null;
+  const limits = resolvePlanEntitlements(owner, now.getTime(), input.ownerCreatedAtMs).x;
+  const checksLinks = link && limits.linkPostsPerMonth !== null && limits.linkPostsPerMonth > 0;
+  if (limits.fairUsePostsPerMonth === null && !checksLinks) return null;
+
+  const cycle = cycleFromUser(owner, deliverAt);
+  const stored = postId ? (await getAdminDb().collection('posts').doc(postId).get()).data() : undefined;
+  const held = heldSlot(stored, cycle);
+  const linkCredits = Math.max(0, Number(owner?.xLinkCredits) || 0);
+
+  let posts = 0;
+  let linkPosts: number | null = null;
+  try {
+    [posts, linkPosts] = await Promise.all([
+      limits.fairUsePostsPerMonth === null ? Promise.resolve(0) : countX(ownerId, cycle, false),
+      checksLinks ? countX(ownerId, cycle, true) : Promise.resolve(null),
+    ]);
+  } catch (error) {
+    if (!isMissingIndex(error)) throw error;
+    // Same stance as the post quota: an index still building after a deploy
+    // must not stop every X post, so the allowance is briefly unenforced, and
+    // reported so a missing index never lasts longer than a deploy.
+    await reportServerError(error, 'x_allowance.count_index_unavailable', { distinctId: ownerId });
+    return null;
+  }
+  if (held.post) posts -= 1;
+  if (linkPosts !== null && held.link) linkPosts -= 1;
+
+  const result: XAllowanceCheck = { limits, cycle, posts, linkPosts, linkCredits, needsLinkCredit: false, refusal: null };
+  if (limits.fairUsePostsPerMonth !== null && posts + 1 > limits.fairUsePostsPerMonth) {
+    return { ...result, refusal: 'x_fair_use_reached' };
+  }
+  if (checksLinks && linkPosts !== null && linkPosts + 1 > (limits.linkPostsPerMonth as number) && !held.creditPaid) {
+    if (linkCredits < 1) return { ...result, refusal: 'x_link_credits_needed' };
+    return { ...result, needsLinkCredit: true };
+  }
+  return result;
+}
+
+/** Where an owner stands on X this billing cycle, for `get_post_context` and the billing page. */
+export interface XUsage {
+  /** X posts committed this cycle. */
+  posts: number;
+  /** The fair-use ceiling; null = none (Free, bounded by its post quota, or a comp). */
+  fairUseCeiling: number | null;
+  /** Whether links in X posts are allowed at all on this plan. */
+  linksAllowed: boolean;
+  /** Link posts included per cycle; null = unlimited (a comp). */
+  linkPostsIncluded: number | null;
+  linkPosts: number;
+  linkCredits: number;
+  cycleEnd: string;
+}
+
+/** Null when the owner is not on the plans, or the count cannot be read (an index still building). */
+export async function xUsageForOwner(ownerId: string, now: Date = new Date()): Promise<XUsage | null> {
+  const ownerDoc = await getAdminDb().collection('users').doc(ownerId).get();
+  const owner = ownerDoc.data();
+  const createdAtMs = ownerDoc.createTime ? ownerDoc.createTime.toMillis() : null;
+  if (resolveBillingModel(owner?.billingModel, createdAtMs) !== 'plans') return null;
+  const limits = resolvePlanEntitlements(owner, now.getTime(), createdAtMs).x;
+  const cycle = cycleFromUser(owner, now);
+  try {
+    const [posts, linkPosts] = await Promise.all([countX(ownerId, cycle, false), countX(ownerId, cycle, true)]);
+    return {
+      posts,
+      fairUseCeiling: limits.fairUsePostsPerMonth,
+      linksAllowed: limits.linkPostsPerMonth !== 0,
+      linkPostsIncluded: limits.linkPostsPerMonth,
+      linkPosts,
+      linkCredits: Math.max(0, Number(owner?.xLinkCredits) || 0),
+      cycleEnd: cycle.end.toISOString(),
+    };
+  } catch (error) {
+    // error-reporting: log-only — rethrown unless it is an index still
+    // building after a deploy, which the commit's own check reports.
+    if (!isMissingIndex(error)) throw error;
+    return null;
+  }
+}

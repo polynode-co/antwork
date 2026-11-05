@@ -7,6 +7,9 @@ import { dailyCapOutlook, type DailyCapOutlook } from './daily-cap';
 import { dispatchRefusal } from './dispatch-guards';
 import type { MediaLookups } from './post-readiness';
 import { PINTEREST_BOARD_REQUIRED, pinterestBoardBlocker } from './pinterest-board-gate';
+import { capTierFromUser } from './daily-cap-limits';
+import { hasLink } from './posting-guards';
+import { checkXAllowance } from './x-allowance';
 
 /**
  * "If this draft were sent now, what would stop it?" The publish-phase half of
@@ -28,6 +31,9 @@ import { PINTEREST_BOARD_REQUIRED, pinterestBoardBlocker } from './pinterest-boa
  *   an audience TikTok no longer offers, a video over this creator's cap.
  * - `dailyCapOutlook`, the reading the commit check enforces and the web's
  *   limits route reports.
+ * - For X, the plan rules `assertPostingAllowed` enforces at commit: a link on
+ *   Free (`x_link_requires_paid`), the fair-use ceiling and the included link
+ *   posts (`checkXAllowance`).
  *
  * Only codes and numbers go back: the bar words them itself, in the user's
  * language. Every part fails open, as the send's own checks do: an unanswered
@@ -134,6 +140,30 @@ async function tiktokPart(
   return { blockers, videoChecked: Boolean(videoSec && creator?.maxVideoPostDurationSec) };
 }
 
+/** The X plan rules this post would meet at commit (`assertPostingAllowed`). */
+async function xPart(postId: string | null, ownerId: string, post: Json): Promise<PublishBlocker[]> {
+  const content = isObject(post.content) ? post.content : {};
+  const link = hasLink(typeof content.text === 'string' ? content.text : '');
+  const ownerDoc = await getAdminDb().collection('users').doc(ownerId).get();
+  const owner = ownerDoc.data();
+  if (link && capTierFromUser(owner) === 'free') return [{ code: 'x_link_requires_paid' }];
+  const x = await checkXAllowance({
+    owner,
+    ownerCreatedAtMs: ownerDoc.createTime ? ownerDoc.createTime.toMillis() : null,
+    ownerId,
+    postId: postId ?? undefined,
+    link,
+    deliverAt: new Date(),
+  });
+  if (x?.refusal === 'x_fair_use_reached') {
+    return [{ code: x.refusal, limit: x.limits.fairUsePostsPerMonth ?? 0, used: x.posts }];
+  }
+  if (x?.refusal === 'x_link_credits_needed') {
+    return [{ code: x.refusal, limit: x.limits.linkPostsPerMonth ?? 0, used: x.linkPosts ?? 0 }];
+  }
+  return [];
+}
+
 /**
  * The verdict for a saved draft (`post` as stored: `content.*`, `accountId`,
  * `platform`, `platformMetadata`), or null for one bound to no account, which
@@ -153,18 +183,20 @@ export async function publishVerdict(input: {
   const platform = typeof post.platform === 'string' ? post.platform.toLowerCase() : '';
   if (!accountId || !platform) return null;
 
-  const [refusal, boardMessage, tiktok, dailyCap] = await Promise.all([
+  const [refusal, boardMessage, tiktok, dailyCap, x] = await Promise.all([
     orNull('dispatch guards', () => dispatchRefusal(postId, post, workspaceId, lookups)),
     platform === 'pinterest'
       ? orNull('pinterest board', () => pinterestBoardBlocker(accountId, post.platformMetadata))
       : Promise.resolve(null),
     platform === 'tiktok' ? orNull('tiktok settings', () => tiktokPart(accountId, post, workspaceId)) : Promise.resolve(null),
     orNull('daily cap', () => dailyCapOutlook({ id: accountId, platform, workspaceId }, ownerId)),
+    platform === 'x' && ownerId ? orNull('x plan rules', () => xPart(postId, ownerId, post)) : Promise.resolve(null),
   ]);
 
   const blockers: PublishBlocker[] = [];
   if (refusal) blockers.push(codeAndFigures(refusal));
   if (boardMessage) blockers.push({ code: PINTEREST_BOARD_REQUIRED });
   if (tiktok) blockers.push(...tiktok.blockers);
+  if (x) blockers.push(...x);
   return { blockers, dailyCap, tiktokVideoChecked: Boolean(tiktok?.videoChecked) };
 }
