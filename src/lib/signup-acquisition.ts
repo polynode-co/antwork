@@ -162,3 +162,25 @@ export function describeCountry(ctx: SignupContext): string {
   if (country) return `${country.name} (from browser time zone ${ctx.timeZone})`
   return ctx.timeZone ? `Unknown (browser time zone ${ctx.timeZone})` : 'Not captured'
 }
+
+/**
+ * The `sign_up` properties for a signup with no PostHog first touch: UTM tags,
+ * the referring site and the landing path (never its query, which can carry a
+ * one-time OAuth code).
+ */
+export function cookielessSource(source: SignupContext | undefined): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!source) return out
+  if (source.utmSource) out.utm_source = source.utmSource
+  if (source.utmMedium) out.utm_medium = source.utmMedium
+  if (source.utmCampaign) out.utm_campaign = source.utmCampaign
+  if (source.referringDomain) out.referring_domain = source.referringDomain
+  if (source.landingUrl) {
+    try {
+      out.landing_path = new URL(source.landingUrl).pathname
+    } catch {
+      // error-reporting: log-only — an unparseable landing URL is just no landing path.
+    }
+  }
+  return out
+}

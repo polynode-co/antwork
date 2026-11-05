@@ -79,6 +79,13 @@
       "viewBuildLogs": "View Build Logs"
     }
   },
+  "cookieConsent": {
+    "title": "One cookie, ours",
+    "body": "Antwork uses one first-party analytics cookie to see how people use the site and the app, so we can make them better. No ads, nothing sold. Say no and we still count your visit, just without the cookie.",
+    "learnMore": "What we collect",
+    "accept": "Accept",
+    "reject": "No thanks"
+  },
   "notFound": {
     "code": "404",
     "title": "Page not found",
@@ -235,7 +242,7 @@
             "Workspace and team collaboration data",
             "Media uploads and storage usage",
             "Product analytics events tied to your account identifier (PostHog)",
-            "Session recordings of your use of our website and app, with input fields masked (PostHog)"
+            "Session recordings of your use of our website and app, with input fields masked (PostHog; in the EU, EEA, UK and Switzerland only if you accept the analytics cookie)"
           ]
         }
       },
@@ -501,6 +508,27 @@
           }
         ],
         "note": "We use PostHog to understand how the platform is used. PostHog also records browsing sessions on our website and app so we can diagnose problems; input fields are masked and we do not record what you type into them. Analytics events are linked to your account identifier, and your email and name are attached to that identifier so we can support you. We do not sell this data or use it for advertising."
+      },
+      "cookies": {
+        "title": "Cookies",
+        "intro": "We use the cookies Antwork needs to work, and one analytics cookie from PostHog. No advertising cookies, and nothing is sold.",
+        "items": [
+          {
+            "label": "Needed to work:",
+            "text": "keeping a social account or AI connection flow on track across its redirect, remembering your language and whether the app sidebar is open. Signing in is kept in your browser storage by Firebase Authentication."
+          },
+          {
+            "label": "ph_<key>_posthog (1 year):",
+            "text": "PostHog analytics. Recognises the same browser across visits so we can see how people use Antwork, and enables session recordings with input fields masked. Also kept in local storage."
+          },
+          {
+            "label": "__ph_opt_in_out_<key> (1 year):",
+            "text": "Remembers your answer to the cookie banner, so we don’t ask again."
+          }
+        ],
+        "consent": "In the EU, the EEA, the UK and Switzerland we only set the analytics cookie if you accept it in the cookie banner. Elsewhere it is set on your first visit, and you can turn it off with “Cookie settings”.",
+        "refuse": "If you say no, PostHog still counts your visit without storing anything in your browser: it recognises the same visitor for one day from a hash of the IP address and browser, salted daily on PostHog’s servers. There are no session recordings and no link between visits on different days.",
+        "change": "You can change your choice at any time with “Cookie settings” at the bottom of every page."
       },
       "aiConnectors": {
         "title": "AI assistant connectors",
@@ -8253,7 +8281,8 @@
         "troubleshooting": "Troubleshooting",
         "allApps": "All AI agents",
         "allNetworks": "All networks",
-        "restApi": "REST API"
+        "restApi": "REST API",
+        "cookieSettings": "Cookie settings"
       },
       "tagline": "Your AI runs your social media.",
       "copyright": "© 2026 Antwork by Polynode Technologies",

@@ -9,6 +9,7 @@ import { ErrorBoundary } from '@/components/common/error-boundary'
 import { ErrorSuppression } from '@/components/common/error-suppression'
 import { Toaster } from '@/components/ui/sonner'
 import { PostHog, PostHogPageView } from '@/components/analytics/posthog-provider'
+import { CookieBanner } from '@/components/analytics/cookie-banner'
 import { LocaleRedirect } from '@/components/locale/locale-redirect'
 import { Suspense } from 'react'
 import { scopeMessages } from '@/i18n/intl-scope'
@@ -59,6 +60,7 @@ export default async function LocaleLayout({
                 position="bottom-right"
                 closeButton
               />
+              <CookieBanner />
             </SubscriptionProvider>
           </AuthProvider>
         </ErrorBoundary>

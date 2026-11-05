@@ -51,11 +51,14 @@ export async function POST(request: NextRequest) {
     // welcome email, and a third value would silently take neither side of it.
     // Anything unrecognised falls back to 'web', which is what every account
     // was before the caller started sending this.
+    const source = sanitizeSignupContext(context);
     const claimed = await captureSignUpOnce(authResult.userId, {
       providerId,
       surface: surface === 'mcp' ? 'mcp' : 'web',
       locale,
       anonDistinctId,
+      // Only used when there is no anonymous visitor to link (no analytics cookie).
+      source,
     });
 
     // The same latch, reused. `onAuthStateChanged` fires several times during an
@@ -70,7 +73,7 @@ export async function POST(request: NextRequest) {
 
     // The heads-up to Iker, through PostHog (`admin-notice.ts`). Prd only, as
     // it was: workflows exist only there.
-    const acquisition = acquisitionLines(sanitizeSignupContext(context));
+    const acquisition = acquisitionLines(source);
     await sendAdminNotice({
       kind: 'new_user',
       subject: `🎉 New user signup - ${displayName || email}`,

@@ -79,6 +79,13 @@
       "viewBuildLogs": "Ver Logs de Compilación"
     }
   },
+  "cookieConsent": {
+    "title": "Una cookie, la nuestra",
+    "body": "Antwork usa una única cookie de analítica propia para ver cómo se usan la web y la app, y así mejorarlas. Sin anuncios y sin vender nada. Si dices que no, seguimos contando tu visita, solo que sin la cookie.",
+    "learnMore": "Qué recopilamos",
+    "accept": "Aceptar",
+    "reject": "No, gracias"
+  },
   "notFound": {
     "code": "404",
     "title": "Página no encontrada",
@@ -235,7 +242,7 @@
             "Datos de colaboración de espacios de trabajo y equipos",
             "Cargas de medios y uso de almacenamiento",
             "Eventos de analítica de producto asociados al identificador de tu cuenta (PostHog)",
-            "Grabaciones de sesión de tu uso de la web y de la app, con los campos de formulario enmascarados (PostHog)"
+            "Grabaciones de sesión de tu uso de la web y de la app, con los campos de formulario enmascarados (PostHog; en la UE, el EEE, el Reino Unido y Suiza solo si aceptas la cookie de analítica)"
           ]
         }
       },
@@ -501,6 +508,27 @@
           }
         ],
         "note": "Usamos PostHog para entender cómo se usa la plataforma. PostHog además graba sesiones de navegación en nuestra web y en la app para poder diagnosticar problemas; los campos de formulario van enmascarados y no registramos lo que escribes en ellos. Los eventos de analítica se asocian al identificador de tu cuenta, y tu email y tu nombre se vinculan a ese identificador para poder darte soporte. No vendemos estos datos ni los usamos para publicidad."
+      },
+      "cookies": {
+        "title": "Cookies",
+        "intro": "Usamos las cookies que Antwork necesita para funcionar y una cookie de analítica de PostHog. Ninguna cookie publicitaria, y no vendemos nada.",
+        "items": [
+          {
+            "label": "Necesarias para funcionar:",
+            "text": "mantener en marcha la conexión de una cuenta social o de un asistente de IA a lo largo de su redirección, y recordar tu idioma y si la barra lateral de la app está abierta. La sesión iniciada la guarda Firebase Authentication en el almacenamiento de tu navegador."
+          },
+          {
+            "label": "ph_<key>_posthog (1 año):",
+            "text": "analítica de PostHog. Reconoce el mismo navegador entre visitas para que veamos cómo se usa Antwork, y permite las grabaciones de sesión con los campos de formulario enmascarados. También se guarda en el almacenamiento local."
+          },
+          {
+            "label": "__ph_opt_in_out_<key> (1 año):",
+            "text": "recuerda tu respuesta al aviso de cookies, para no volver a preguntarte."
+          }
+        ],
+        "consent": "En la UE, el EEE, el Reino Unido y Suiza solo usamos la cookie de analítica si la aceptas en el aviso de cookies. En el resto del mundo se activa en tu primera visita, y puedes desactivarla desde «Configuración de cookies».",
+        "refuse": "Si dices que no, PostHog sigue contando tu visita sin guardar nada en tu navegador: reconoce al mismo visitante durante un día a partir de un hash de la dirección IP y del navegador, con una sal que cambia cada día en los servidores de PostHog. No hay grabaciones de sesión ni vínculo entre visitas de días distintos.",
+        "change": "Puedes cambiar tu elección cuando quieras desde «Configuración de cookies», al pie de cada página."
       },
       "aiConnectors": {
         "title": "Conectores con asistentes de IA",
@@ -8253,7 +8281,8 @@
         "troubleshooting": "Errores comunes",
         "allApps": "Ver todos",
         "allNetworks": "Todas las redes",
-        "restApi": "API REST"
+        "restApi": "API REST",
+        "cookieSettings": "Configuración de cookies"
       },
       "tagline": "Tu IA lleva tus redes sociales.",
       "copyright": "© 2026 Antwork by Polynode Technologies",

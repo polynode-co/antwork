@@ -180,6 +180,9 @@ describe('sign_up is emitted exactly once, from the server', () => {
     // anonymous visitor a person, the SDK stamps $initial_referring_domain on
     // it, and `identify` merges it onto the user at signup. A server-side
     // setOnce here would race that merge and could pin a worse value first.
+    // The one exception is event-level, for a visitor without the analytics
+    // cookie, who has no anonymous person to merge (`cookielessSource`).
+    expect(HELPER).toContain('...(anonDistinctId ? {} : cookielessSource(options.source))')
     expect(HELPER).not.toContain('data?.attribution')
     expect(HELPER).not.toContain('signup_channel:')
     expect(HELPER).not.toContain('landing_path:')

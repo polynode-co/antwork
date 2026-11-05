@@ -10,6 +10,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
+import { CookieSettingsButton } from '@/components/analytics/cookie-banner'
 import { loginHrefFor } from '@/lib/connections/automate-intent'
 import { FOOTER_CELL_CONTENT, type FooterCell } from './footer-cell'
 
@@ -197,7 +198,7 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
         ]
       }
       navCols={navCols}
-      company={{ title: t('sections.company'), links: companyLinks }}
+      company={{ title: t('sections.company'), links: companyLinks, cookieSettings: t('links.cookieSettings') }}
       copyright={t('copyright')}
       builtBy={t('builtBy')}
       signIn={{ href: isAuthed ? '/home' : loginHref, label: isAuthed ? tHeader('goToApp') : t('signIn') }}
@@ -303,7 +304,7 @@ function GridFooter({
   cta?: { title: string; description?: string; action?: React.ReactNode; visual?: React.ReactNode }
   cells: FooterCell[]
   navCols: { title: string; links: FooterLink[] }[]
-  company: { title: string; links: FooterLink[] }
+  company: { title: string; links: FooterLink[]; cookieSettings: string }
   copyright: string
   builtBy: string
   signIn: { href: string; label: string }
@@ -404,6 +405,10 @@ function GridFooter({
                 {link.label}
               </Link>
             ))}
+            <CookieSettingsButton
+              label={company.cookieSettings}
+              className="cursor-pointer text-[12.5px] text-[#B8B2AA] transition-colors hover:text-white"
+            />
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <LanguageSwitcher tone="dark" />

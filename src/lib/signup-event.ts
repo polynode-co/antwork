@@ -5,6 +5,7 @@ import { normalizeAuthMethod } from '@/lib/auth-method'
 import { EVENTS } from '@/lib/events'
 import { getLocale } from '@/i18n/config'
 import { plansLaunchedAt } from '@/lib/billing/billing-model'
+import { cookielessSource, type SignupContext } from '@/lib/signup-acquisition'
 
 /**
  * Where the account came FROM.
@@ -71,6 +72,8 @@ export async function captureSignUpOnce(
     surface: SignupSurface
     locale?: unknown
     anonDistinctId?: unknown
+    /** The browser's first touch (`readSignupContext`), already sanitized. */
+    source?: SignupContext
   },
 ): Promise<boolean> {
   try {
@@ -120,6 +123,11 @@ export async function captureSignUpOnce(
         // has no browser session to attribute, so without this the two origins
         // are indistinguishable in the funnel.
         signup_surface: options.surface,
+        // A visitor who said no to the analytics cookie has no anonymous
+        // person to link, so PostHog holds no first touch for them. Their
+        // browser's in-memory one rides on the event instead. Event
+        // properties, not person ones: with nothing to merge there is no race.
+        ...(anonDistinctId ? {} : cookielessSource(options.source)),
       },
       {
         // Without these the person record has no email, which is exactly what
