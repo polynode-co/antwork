@@ -27,10 +27,12 @@ describe('consentRequired', () => {
 describe('GET /api/consent-region', () => {
   it('answers from X-Client-Region and is never cached', async () => {
     const us = GET(new Request('https://antwork.io/api/consent-region', { headers: { 'x-client-region': 'US' } }))
-    expect(await us.json()).toEqual({ consent: false })
+    expect(await us.json()).toEqual({ consent: false, country: 'US' })
     expect(us.headers.get('cache-control')).toBe('private, no-store')
     const none = GET(new Request('https://antwork.io/api/consent-region'))
-    expect(await none.json()).toEqual({ consent: true })
+    expect(await none.json()).toEqual({ consent: true, country: null })
+    const odd = GET(new Request('https://antwork.io/api/consent-region', { headers: { 'x-client-region': 'not-a-country' } }))
+    expect(await odd.json()).toEqual({ consent: true, country: null })
   })
 })
 

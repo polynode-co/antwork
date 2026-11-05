@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import posthog from 'posthog-js'
+import { visitorRegion } from '@/lib/visitor-region'
 import { Link } from '@/i18n/routing'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { EVENTS } from '@/lib/events'
@@ -33,13 +34,7 @@ export function CookieBanner() {
       if (posthog.get_explicit_consent_status() !== 'pending') return
       // Only where the law asks for consent (lib/consent-region.ts). If the
       // check fails, ask.
-      fetch('/api/consent-region', { cache: 'no-store' })
-        .then((r) => r.json() as Promise<{ consent: boolean }>)
-        .catch(() => {
-          // error-reporting: log-only — an unanswered region check asks, which is the safe side.
-          return { consent: true }
-        })
-        .then(({ consent }) => {
+      void visitorRegion().then(({ consent }) => {
           if (cancelled) return
           if (consent) setOpen(true)
           else posthog.opt_in_capturing({ captureEventName: false })
