@@ -88,17 +88,18 @@ export function postsToDraftsLine(locale: Locale, P: string, wrap: (s: string) =
   const cap = `${P}.posts_to_drafts_over_cap`
   const paused = `${P}.posts_to_drafts_paused`
   const kept = `${P}.posts_kept_after_trial`
-  // To the minute, on the reader's clock: the hourly sweep cuts the queue then.
+  // To the minute, on the reader's clock. "When your trial ends", not "On":
+  // the hourly sweep cuts the queue within the hour after, never before.
   const date = `{{ ${P}.trial_end_at_${locale} }}`
   const free = PLANS.free.postsPerMonth
   const body =
     locale === 'es'
-      ? `El ${date}, {% if ${n} == 1 %}1 de tus posts programados vuelve{% else %}{{ ${n} }} de tus posts programados vuelven{% endif %} a borradores` +
+      ? `Cuando tu prueba termine el ${date}, {% if ${n} == 1 %}1 de tus posts programados vuelve{% else %}{{ ${n} }} de tus posts programados vuelven{% endif %} a borradores` +
         `{% if ${cap} > 0 %}: {{ ${cap} }} porque superan los ${free} posts al mes del plan Free{% endif %}` +
         `{% if ${paused} > 0 %}{% if ${cap} > 0 %} y {% else %}: {% endif %}{{ ${paused} }} porque están en cuentas que se pausan{% endif %}. ` +
         `Conservan el texto, los archivos y la hora.{% if ${kept} > 0 %} {% if ${kept} == 1 %}1 sigue programado{% else %}{{ ${kept} }} siguen programados{% endif %}.{% endif %} ` +
         `Si mejoras el plan antes, no se mueve ninguno; si lo mejoras después, los que aún no han pasado vuelven a programarse.`
-      : `On ${date}, {% if ${n} == 1 %}1 of your scheduled posts goes{% else %}{{ ${n} }} of your scheduled posts go{% endif %} back to drafts` +
+      : `When your trial ends on ${date}, {% if ${n} == 1 %}1 of your scheduled posts goes{% else %}{{ ${n} }} of your scheduled posts go{% endif %} back to drafts` +
         `{% if ${cap} > 0 %}: {{ ${cap} }} because they are past Free's ${free} posts in their month{% endif %}` +
         `{% if ${paused} > 0 %}{% if ${cap} > 0 %}, and {% else %}: {% endif %}{{ ${paused} }} because they are on accounts that pause{% endif %}. ` +
         `They keep their text, media and time.{% if ${kept} > 0 %} {{ ${kept} }} stay scheduled.{% endif %} ` +

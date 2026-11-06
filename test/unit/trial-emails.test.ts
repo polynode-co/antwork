@@ -83,7 +83,8 @@ describe('pro-trial-ending email', () => {
       expect(body).not.toContain('event.properties.days_left')
       expect(body).toContain('ends on {{ event.properties.trial_end_at_en }}.')
       expect(body).toContain('termina el {{ event.properties.trial_end_at_es }}.')
-      expect(body).toContain('On {{ event.properties.trial_end_at_en }}, ')
+      expect(body).toContain('When your trial ends on {{ event.properties.trial_end_at_en }}, ')
+      expect(body).toContain('Cuando tu prueba termine el {{ event.properties.trial_end_at_es }}, ')
     }
     expect(proTrialEnding.subject).not.toContain('event.properties.days_left')
   })
