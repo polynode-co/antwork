@@ -116,8 +116,18 @@ export async function GET(request: NextRequest) {
     if (!token) throw new Error('No access token received');
 
     const grant = await readUnifiedTokenGrant(token, clientId, clientSecret);
-    const sharedIds = await listAssignedInstagramAccounts(token);
+    let sharedIds = await listAssignedInstagramAccounts(token);
+    if (sharedIds.length === 0 && grant.instagramIds.length > 0) {
+      // Seen on dev 2026-11-06: right after the dialog's "Connecting your
+      // account" step the system user's assignment list was still empty,
+      // while the token's grant already named the account.
+      console.warn(
+        `[instagram unified] assigned_instagram_accounts empty; using ${grant.instagramIds.length} id(s) from the token grant`,
+      );
+      sharedIds = grant.instagramIds;
+    }
     if (sharedIds.length === 0) {
+      console.warn(`[instagram unified] no Instagram account on the token (scopes: ${(grant.scopes ?? []).join(',')})`);
       // The person unticked every account in Meta's picker, or has none on a
       // business portfolio. Theirs to choose again, not a defect.
       return redirectWithConnectFailure({

@@ -22,6 +22,7 @@ import { checkAccountHealth } from '@/lib/services/connection-health-service'
 import { commentSupportFor } from '@/lib/comments/registry'
 import { instagramCommentsScopesFor } from '@/lib/socials/meta-comments-scopes'
 import {
+  instagramIdsFromGranularScopes,
   instagramUnifiedLoginFor,
   listAssignedInstagramAccounts,
   pickUnifiedTargetDoc,
@@ -168,5 +169,19 @@ describe('The tester gate', () => {
     expect(instagramUnifiedLoginFor('RedactedUid03000000000000000')).toBe(false)
     expect(instagramUnifiedLoginFor('RedactedUid05000000000000000', 'link1')).toBe(false)
     expect(instagramUnifiedLoginFor(null)).toBe(false)
+  })
+})
+
+describe('instagramIdsFromGranularScopes', () => {
+  it("reads instagram_basic's target ids, the fallback for an empty assignment list", () => {
+    expect(
+      instagramIdsFromGranularScopes([
+        { scope: 'instagram_basic', target_ids: ['178', 179] },
+        { scope: 'instagram_content_publish', target_ids: ['999'] },
+        { scope: 'instagram_basic', target_ids: ['178'] },
+      ]),
+    ).toEqual(['178', '179'])
+    expect(instagramIdsFromGranularScopes(undefined)).toEqual([])
+    expect(instagramIdsFromGranularScopes([{ scope: 'instagram_basic' }])).toEqual([])
   })
 })

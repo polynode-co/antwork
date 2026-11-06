@@ -146,6 +146,12 @@ export async function fetchUnifiedInstagramProfile(token: string, igUserId: stri
 
 export interface UnifiedTokenGrant {
   scopes: string[] | null;
+  /**
+   * The IG user ids the token was granted on, from `granular_scopes`
+   * (`instagram_basic` target ids). The fallback when
+   * `/me/assigned_instagram_accounts` is still empty right after the dialog.
+   */
+  instagramIds: string[];
   /** Null when the token never expires (`expires_at: 0`), or unknown. */
   expiresAt: Date | null;
 }
@@ -159,16 +165,36 @@ export async function readUnifiedTokenGrant(token: string, appId: string, appSec
     const res = await fetch(
       `${graph('/debug_token')}?input_token=${encodeURIComponent(token)}&access_token=${encodeURIComponent(`${appId}|${appSecret}`)}`,
     );
-    if (!res.ok) return { scopes: null, expiresAt: null };
-    const body = (await res.json()) as { data?: { scopes?: unknown; expires_at?: unknown } };
+    if (!res.ok) return { scopes: null, expiresAt: null, instagramIds: [] };
+    const body = (await res.json()) as {
+      data?: { scopes?: unknown; expires_at?: unknown; granular_scopes?: unknown };
+    };
     const scopes = Array.isArray(body.data?.scopes) ? body.data.scopes.map(String) : null;
     const at = Number(body.data?.expires_at);
-    return { scopes, expiresAt: Number.isFinite(at) && at > 0 ? new Date(at * 1000) : null };
+    return {
+      scopes,
+      expiresAt: Number.isFinite(at) && at > 0 ? new Date(at * 1000) : null,
+      instagramIds: instagramIdsFromGranularScopes(body.data?.granular_scopes),
+    };
   } catch (error) {
     // error-reporting: log-only — enriches the stored account; the connect works without it
     console.warn('[instagram unified] debug_token failed:', error instanceof Error ? error.message : error);
-    return { scopes: null, expiresAt: null };
+    return { scopes: null, expiresAt: null, instagramIds: [] };
   }
+}
+
+/** `instagram_basic`'s target ids in a `debug_token` `granular_scopes` list. */
+export function instagramIdsFromGranularScopes(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const ids: string[] = [];
+  for (const entry of raw as Array<{ scope?: unknown; target_ids?: unknown }>) {
+    if (entry?.scope !== 'instagram_basic' || !Array.isArray(entry.target_ids)) continue;
+    for (const id of entry.target_ids) {
+      const value = String(id);
+      if (value && !ids.includes(value)) ids.push(value);
+    }
+  }
+  return ids;
 }
 
 /**
