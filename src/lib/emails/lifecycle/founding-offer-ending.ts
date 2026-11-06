@@ -1,6 +1,6 @@
 import { emailButton, emailText } from '../../email-layout'
 import { PAID_PLANS, PLANS } from '../../billing/entitlements'
-import type { Locale } from './blocks'
+import { plural, type Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, withUtm, type LocalizedEmail } from './shell'
 import { OFFER_PERCENT, firstYearLine, plainText, scheduledOnPausedLine } from './trial-copy'
 import type { LifecycleEmail } from './types'
@@ -33,35 +33,35 @@ const ON_GRACE = `${P}.on_grace`
 const COPY = {
   en: {
     subject: `Your ${OFF}% off ends on {{ ${P}.offer_ends_on_en }}`,
-    preheader: `{{ ${P}.days_left }} days left to take a yearly plan at half price for the first year.`,
+    preheader: `${plural(`${P}.days_left`, '1 day', `{{ ${P}.days_left }} days`)} left to take a yearly plan at half price for the first year.`,
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     lead: either(
       PAYING,
-      `A quick reminder from me: your founding offer ends on {{ ${P}.offer_ends_on_en }}, in {{ ${P}.days_left }} days. You are on {{ ${P}.paid_plan_name }} monthly, and if you switch to yearly before then, your first year is ${OFF}% off. It is applied when you switch, no code needed.`,
-      `A quick reminder from me: your founding offer ends on {{ ${P}.offer_ends_on_en }}, in {{ ${P}.days_left }} days. Until then, any yearly plan is ${OFF}% off for the first year. It is applied at checkout, no code needed.`
+      `A quick reminder from me: your founding offer ends on {{ ${P}.offer_ends_on_en }}, in ${plural(`${P}.days_left`, '1 day', `{{ ${P}.days_left }} days`)}. You are on {{ ${P}.paid_plan_name }} monthly, and if you switch to yearly before then, your first year is ${OFF}% off. It is applied when you switch, no code needed.`,
+      `A quick reminder from me: your founding offer ends on {{ ${P}.offer_ends_on_en }}, in ${plural(`${P}.days_left`, '1 day', `{{ ${P}.days_left }} days`)}. Until then, any yearly plan is ${OFF}% off for the first year. It is applied at checkout, no code needed.`
     ),
     intro: 'Here is your first year at half price:',
     cta: `Claim ${OFF}% off`,
     free: `If you do nothing, that is fine too. On {{ ${P}.trial_ends_on_en }} your account moves to Free: ${F.accounts} accounts and ${F.postsPerMonth} posts a month, at no cost.`,
     grace: `If you do nothing, that is fine too. After {{ ${P}.offer_ends_on_en }} you stay on Free with your ${F.accounts} accounts, and posts go from unlimited to ${F.postsPerMonth} a month.`,
-    paused: `Your {{ ${P}.accounts_over_free }} newest accounts would pause then. They stay connected, but they stop publishing until you upgrade or choose which ${F.accounts} stay active.`,
+    paused: `${plural(`${P}.accounts_over_free`, 'Your newest account would pause then. It stays connected, but it stops publishing', `Your {{ ${P}.accounts_over_free }} newest accounts would pause then. They stay connected, but they stop publishing`)} until you upgrade or choose which ${F.accounts} stay active.`,
     reply: 'Questions, or not sure which plan fits? Reply, I read every one.',
     reason: 'You get this because your Antwork account has the founding offer, and it ends soon.',
   },
   es: {
     subject: `Tu ${OFF}% de descuento termina el {{ ${P}.offer_ends_on_es }}`,
-    preheader: `Quedan {{ ${P}.days_left }} días para elegir un plan anual con el primer año a mitad de precio.`,
+    preheader: `${plural(`${P}.days_left`, 'Queda 1 día', `Quedan {{ ${P}.days_left }} días`)} para elegir un plan anual con el primer año a mitad de precio.`,
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     lead: either(
       PAYING,
-      `Un recordatorio rápido: tu oferta fundadora termina el {{ ${P}.offer_ends_on_es }}, dentro de {{ ${P}.days_left }} días. Tienes {{ ${P}.paid_plan_name }} mensual, y si pasas a anual antes, tu primer año tiene un ${OFF}% de descuento. Se aplica al cambiar, sin código.`,
-      `Un recordatorio rápido: tu oferta fundadora termina el {{ ${P}.offer_ends_on_es }}, dentro de {{ ${P}.days_left }} días. Hasta entonces, cualquier plan anual tiene un ${OFF}% de descuento el primer año. Se aplica al pagar, sin código.`
+      `Un recordatorio rápido: tu oferta fundadora termina el {{ ${P}.offer_ends_on_es }}, dentro de ${plural(`${P}.days_left`, '1 día', `{{ ${P}.days_left }} días`)}. Tienes {{ ${P}.paid_plan_name }} mensual, y si pasas a anual antes, tu primer año tiene un ${OFF}% de descuento. Se aplica al cambiar, sin código.`,
+      `Un recordatorio rápido: tu oferta fundadora termina el {{ ${P}.offer_ends_on_es }}, dentro de ${plural(`${P}.days_left`, '1 día', `{{ ${P}.days_left }} días`)}. Hasta entonces, cualquier plan anual tiene un ${OFF}% de descuento el primer año. Se aplica al pagar, sin código.`
     ),
     intro: 'Así queda tu primer año a mitad de precio:',
     cta: `Conseguir el ${OFF}% de descuento`,
     free: `Si no haces nada, también está bien. El {{ ${P}.trial_ends_on_es }} tu cuenta pasa al plan Free: ${F.accounts} cuentas y ${F.postsPerMonth} posts al mes, sin coste.`,
     grace: `Si no haces nada, también está bien. Después del {{ ${P}.offer_ends_on_es }} sigues en el plan Free con tus ${F.accounts} cuentas, y las publicaciones pasan de ilimitadas a ${F.postsPerMonth} al mes.`,
-    paused: `Tus {{ ${P}.accounts_over_free }} cuentas más recientes se pausarían entonces. Siguen conectadas, pero dejan de publicar hasta que mejores el plan o elijas qué ${F.accounts} siguen activas.`,
+    paused: `${plural(`${P}.accounts_over_free`, 'Tu cuenta más reciente se pausaría entonces. Sigue conectada, pero deja de publicar', `Tus {{ ${P}.accounts_over_free }} cuentas más recientes se pausarían entonces. Siguen conectadas, pero dejan de publicar`)} hasta que mejores el plan o elijas qué ${F.accounts} siguen activas.`,
     reply: '¿Dudas, o no sabes qué plan te encaja? Responde, leo todos.',
     reason: 'Recibes esto porque tu cuenta de Antwork tiene la oferta fundadora y termina pronto.',
   },

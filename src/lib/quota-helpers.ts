@@ -60,7 +60,10 @@ export type QuotaSurface =
   | 'approval_app'
   | 'approval_client_link'
   // A button on one of Antwork's Slack messages (`src/lib/slack/interactions.ts`).
-  | 'slack';
+  | 'slack'
+  // An upgrade putting back the posts the drop to Free moved to draft
+  // (`billing/restore-held-posts.ts`).
+  | 'plan_restore';
 
 export interface QuotaSnapshot {
   plan: PlanType;

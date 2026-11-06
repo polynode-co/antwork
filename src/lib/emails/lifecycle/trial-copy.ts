@@ -96,12 +96,12 @@ export function postsToDraftsLine(locale: Locale, P: string, wrap: (s: string) =
         `{% if ${cap} > 0 %}: {{ ${cap} }} porque superan los ${free} posts al mes del plan Free{% endif %}` +
         `{% if ${paused} > 0 %}{% if ${cap} > 0 %} y {% else %}: {% endif %}{{ ${paused} }} porque están en cuentas que se pausan{% endif %}. ` +
         `Conservan el texto, los archivos y la hora.{% if ${kept} > 0 %} {% if ${kept} == 1 %}1 sigue programado{% else %}{{ ${kept} }} siguen programados{% endif %}.{% endif %} ` +
-        `Si mejoras el plan antes, no se mueve ninguno.`
+        `Si mejoras el plan antes, no se mueve ninguno; si lo mejoras después, los que aún no han pasado vuelven a programarse.`
       : `On ${date}, {% if ${n} == 1 %}1 of your scheduled posts goes{% else %}{{ ${n} }} of your scheduled posts go{% endif %} back to drafts` +
         `{% if ${cap} > 0 %}: {{ ${cap} }} because they are past Free's ${free} posts in their month{% endif %}` +
         `{% if ${paused} > 0 %}{% if ${cap} > 0 %}, and {% else %}: {% endif %}{{ ${paused} }} because they are on accounts that pause{% endif %}. ` +
         `They keep their text, media and time.{% if ${kept} > 0 %} {{ ${kept} }} stay scheduled.{% endif %} ` +
-        `Upgrade before then and none of them move.`
+        `Upgrade before then and none of them move; upgrade later and the ones still ahead go back on schedule.`
   return `{% if ${n} > 0 %}${wrap(body)}{% endif %}`
 }
 

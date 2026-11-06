@@ -24,7 +24,7 @@ const reconnectUrl = (locale: Locale) =>
 
 /** "expires in N days" or "has expired", decided per send. */
 const EXPIRY_CLAUSE: Record<Locale, string> = {
-  en: '{% if event.properties.days_left > 0 %}expires in {{ event.properties.days_left }} days{% else %}has expired{% endif %}',
+  en: '{% if event.properties.days_left == 1 %}expires in 1 day{% elsif event.properties.days_left > 0 %}expires in {{ event.properties.days_left }} days{% else %}has expired{% endif %}',
   es: '{% if event.properties.days_left == 1 %}caduca en 1 día{% elsif event.properties.days_left > 0 %}caduca en {{ event.properties.days_left }} días{% else %}ha caducado{% endif %}',
 }
 
