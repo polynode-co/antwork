@@ -10,7 +10,7 @@ import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel } from './plan-card';
 import { PlanHeaderAction, useFeaturedPlan } from './plan-cards';
 import { CARD_PLANS, usePlanCopy, planIndex } from './plan-copy';
-import { AGENCY_ROW_KEYS, NETWORK_COUNT, compareRows, type CompareCell, type CompareRow } from './compare-rows';
+import { AGENCY_ROW_KEYS, compareRows, networkCount, type CompareCell, type CompareRow } from './compare-rows';
 import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
 
 const ROWS = compareRows();
@@ -170,7 +170,7 @@ function CellCorner() {
 
 function CompareLine({ row, featured, band }: { row: CompareRow; featured: CardPlan | null; band: boolean }) {
   const t = useTranslations('aiNative.pricingPage.compare');
-  const label = t(`rows.${row.key}.label`, { count: NETWORK_COUNT });
+  const label = t(`rows.${row.key}.label`, { count: networkCount() });
   const hint = t(`rows.${row.key}.hint`);
   const accounts = row.key === 'accounts';
   const line = band ? 'border-[#EDE8DF]' : 'border-rule';
