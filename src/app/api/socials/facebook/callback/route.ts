@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { connectActorId } from '@/lib/client-links/actor';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
@@ -11,6 +12,7 @@ import { resolveReauthTargetDoc } from '@/lib/socials/reauth-target';
 import {
   captureSocialConnected,
   captureSocialConnectFailed,
+  captureSocialConnectStarted,
   redirectWithConnectFailure,
   reportSocialCallbackError,
 } from '@/lib/social-connect-analytics';
@@ -26,11 +28,80 @@ import { includedSlotsLeft, resolveSelectionBilling } from '@/lib/socials/provis
 import { classifyAccountLimitError } from '@/lib/socials/account-limit-outcome';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure';
 import { respondToProviderError } from '@/lib/socials/provider-error';
-import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import { FACEBOOK_AUTO_CONTINUE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { rememberFacebookNoPages } from '@/lib/socials/facebook-no-pages';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
+import { facebookDialogUrl, type FacebookConnectClaims } from '@/lib/socials/facebook-connect-dialog';
+import { CONNECT_ORIGIN_COOKIE, markConnectOrigin } from '@/lib/socials/connect-origin';
 
 const adminDb = getAdminDb();
+
+/** What the connect route signed, read loosely: a state minted before a field existed lacks it. */
+type FacebookCallbackState = Partial<Omit<FacebookConnectClaims, 'workspaceId' | 'userId'>> & {
+  workspaceId: string;
+  userId: string;
+};
+
+const SURFACES = ['web', 'mcp', 'client_link'] as const;
+
+/**
+ * The plain grant found no Pages: send the user straight back to Meta's
+ * dialog with business access, as the second leg of the same connect.
+ *
+ * The state carries every field the first leg signed, so the second callback
+ * writes for the same workspace, actor, client link, onboarding and reconnect
+ * target, and `autoContinued` makes this happen once per flow. No `auth_type`
+ * beyond the reconnect's `rerequest`: `reauthenticate` would put a password
+ * prompt in front of someone Meta just logged in (see the connect route). The
+ * origin cookie is renewed, so a connect that started in an AI's chat still
+ * ends on the "go back to your AI" screen.
+ *
+ * Not a failure. It counts as the second leg's `social_connect_started`
+ * (`from_recovery: facebook_auto_continue`, `business_access: true`, the
+ * first leg's `connect_flow_id`), never as `social_connect_failed`.
+ *
+ * Null when no dialog can be minted; the caller then shows today's panel.
+ */
+async function continueWithBusinessAccess(
+  request: NextRequest,
+  stateData: FacebookCallbackState
+): Promise<NextResponse | null> {
+  const fromChat = request.cookies.get(CONNECT_ORIGIN_COOKIE)?.value === 'mcp';
+  const surface = SURFACES.find((s) => s === stateData.surface)
+    ?? (typeof stateData.clientLinkId === 'string' ? 'client_link' : fromChat ? 'mcp' : 'web');
+  const flowId = typeof stateData.flowId === 'string' && stateData.flowId ? stateData.flowId : randomUUID();
+  const reauthAccountId = stateData.reauthAccountId || null;
+  const url = facebookDialogUrl(
+    {
+      clientLinkId: typeof stateData.clientLinkId === 'string' ? stateData.clientLinkId : undefined,
+      workspaceId: stateData.workspaceId,
+      userId: stateData.userId,
+      onboarding: !!stateData.onboarding,
+      reauthAccountId,
+      businessAccess: true,
+      surface,
+      flowId,
+      autoContinued: true,
+    },
+    { authType: reauthAccountId ? 'rerequest' : null }
+  );
+  if (!url) return null;
+
+  // Kept for the user who abandons the second leg: their next Connect starts
+  // with business access rather than the plain grant that found nothing.
+  await rememberFacebookNoPages(stateData.userId);
+  await captureSocialConnectStarted({
+    userId: stateData.userId,
+    workspaceId: stateData.workspaceId,
+    platform: 'facebook',
+    isReconnect: !!reauthAccountId,
+    surface,
+    businessAccess: true,
+    recovery: FACEBOOK_AUTO_CONTINUE,
+    flowId,
+  });
+  return markConnectOrigin(NextResponse.redirect(url), fromChat || surface === 'mcp' ? 'mcp' : 'web');
+}
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -143,13 +214,7 @@ export async function GET(request: NextRequest) {
 
   try {
     // Signed state we minted in /connect; forged or expired is refused here.
-    const stateData = verifyConnectState<{
-      workspaceId: string;
-      userId: string;
-      onboarding?: boolean;
-      businessAccess?: boolean;
-      reauthAccountId?: string;
-    }>(state);
+    const stateData = verifyConnectState<FacebookCallbackState>(state);
     if (!stateData || !stateData.workspaceId || !stateData.userId) {
       return respondToBadConnectState('facebook', state);
     }
@@ -321,21 +386,32 @@ export async function GET(request: NextRequest) {
     // Facebook handles page selection in their OAuth screen, so we save all returned pages directly
     const isOnboarding = stateData.onboarding || false;
     
-    // No pages came back. Two different situations wear the same shape here,
-    // and telling the user the wrong one is what made this a dead end:
+    // No pages came back. Two different situations wear the same shape here:
     //
     //   - We asked for the plain page scopes (the default) and this user's page
     //     is owned by a Business portfolio, so /me/accounts cannot see it. The
-    //     fix is to ask again WITH `business_management`, which is a link, not
-    //     a lecture.
+    //     fix is to ask again WITH `business_management`, so we do, straight
+    //     away: the user goes back to Meta's dialog instead of to an error. In
+    //     practice, people got this far on the plain grant
+    //     and an error, while asking with business access
+    //     connected. People whose personal Page the plain grant finds never
+    //     reach this branch, so their flow is unchanged.
     //   - We already asked with business access and still got nothing. This
-    //     user genuinely has no page, and "try again" would be a loop.
+    //     user genuinely has no page, and another round would be a loop: they
+    //     get the Page-recovery panel. `autoContinued` holds the line even if a
+    //     later change sent the second leg without business access.
     if (pages.length === 0) {
+      if (!stateData.businessAccess && !stateData.autoContinued) {
+        const continued = await continueWithBusinessAccess(request, stateData);
+        if (continued) return continued;
+      }
+      // Reached normally only with business access. The retry code is the
+      // fallback for a dialog we could not mint (no client id or state secret).
       const errorCode = stateData.businessAccess
         ? 'no_facebook_pages'
         : 'no_facebook_pages_retry_business';
       // The next connect asks for business access whichever button starts it.
-      if (!stateData.businessAccess) await rememberFacebookNoPages(userId);
+      if (!stateData.businessAccess) await rememberFacebookNoPages(stateData.userId);
       return redirectWithConnectFailure({
         userId,
         workspaceId,

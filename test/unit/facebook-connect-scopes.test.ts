@@ -21,9 +21,13 @@ describe('Facebook connect scopes', () => {
     expect(facebookConnectScopes({ businessAccess: true })).toEqual([...SCOPES, 'business_management'])
   })
 
-  it('is the only source of the scope list in the connect route', () => {
-    const route = readFileSync(join(process.cwd(), 'src/app/api/socials/facebook/connect/route.ts'), 'utf8')
-    expect(route).toContain('facebookConnectScopes(')
-    expect(route).not.toMatch(/'read_insights'/)
+  it('is the only source of the scope list for both routes that open the dialog', () => {
+    const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
+    expect(read('src/lib/socials/facebook-connect-dialog.ts')).toContain('facebookConnectScopes(')
+    for (const route of ['connect', 'callback']) {
+      const source = read(`src/app/api/socials/facebook/${route}/route.ts`)
+      expect(source).toContain('facebookDialogUrl(')
+      expect(source).not.toMatch(/'read_insights'/)
+    }
   })
 })
