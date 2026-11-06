@@ -2196,12 +2196,13 @@ export default function ComposePage() {
       return
     }
 
-    // Text is required per platform, and TikTok is not one of them.
+    // Text is required per platform; TikTok and stories need none.
     if (accountsMissingRequiredText({
       selectedAccountIds: selectedPlatforms || [],
       accounts: socialAccounts,
       sharedText: content,
       forkedTexts,
+      publishTypes: instagramFacebookPostConfigs,
     }).length > 0) {
       toast.error(tToasts('postTextRequired'))
       return
@@ -2388,12 +2389,13 @@ export default function ComposePage() {
       return
     }
 
-    // Text is required per platform, and TikTok is not one of them.
+    // Text is required per platform; TikTok and stories need none.
     if (accountsMissingRequiredText({
       selectedAccountIds: selectedPlatforms || [],
       accounts: socialAccounts,
       sharedText: content,
       forkedTexts,
+      publishTypes: instagramFacebookPostConfigs,
     }).length > 0) {
       toast.error(tToasts('postTextRequired'))
       return

@@ -572,7 +572,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       containerPayload.image_url = mediaItem.url;
     }
 
-    if (postText) {
+    // A story shows no caption and its container takes none, so text written
+    // for it stays in Antwork rather than being sent.
+    if (postText && publishType !== 'story') {
       containerPayload.caption = postText;
     }
 
