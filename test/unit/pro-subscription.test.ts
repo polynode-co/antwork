@@ -96,12 +96,22 @@ let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, c
 const previewCalls: Array<Record<string, unknown>> = []
 const checkoutCalls: Array<Record<string, unknown>> = []
 const itemCalls: Array<Record<string, unknown>> = []
+/** The user's existing Stripe customer, as `findStripeCustomer` answers. */
+let existingCustomer: string | null = 'cus_1'
+let checkoutCustomer: Record<string, unknown> = { id: 'cus_new', metadata: {} }
+const customerUpdates: Array<Record<string, unknown>> = []
 /** The renewal a waiting downgrade takes over at. */
 const PERIOD_END = Math.floor(Date.now() / 1000) + 10 * 86_400
 let scheduleUpdates: Array<Record<string, unknown>> = []
 let scheduleReleases = 0
 jest.mock('stripe', () =>
   jest.fn().mockImplementation(() => ({
+    customers: {
+      retrieve: async () => checkoutCustomer,
+      update: async (_id: string, params: Record<string, unknown>) => {
+        customerUpdates.push(params)
+      },
+    },
     checkout: {
       sessions: {
         create: async (params: Record<string, unknown>) => {
@@ -186,7 +196,7 @@ jest.mock('stripe', () =>
 )
 jest.mock('@/lib/stripe-retry', () => ({ retryStripeCall: (fn: () => unknown) => fn() }))
 jest.mock('@/services/stripe-customer-service', () => ({
-  StripeCustomerService: { getOrCreateStripeCustomer: async () => 'cus_1' },
+  StripeCustomerService: { findStripeCustomer: async () => existingCustomer },
 }))
 jest.mock('@/lib/billing/plans-price-ids', () => {
   // Only Agency bills extras. Business's old extra price (`price_extra_*`,
@@ -249,6 +259,9 @@ beforeEach(() => {
   listedSubscriptions = []
   previewInvoice = { amount_due: 1691, total: 1691, currency: 'usd' }
   checkoutCalls.length = 0
+  existingCustomer = 'cus_1'
+  checkoutCustomer = { id: 'cus_new', metadata: {} }
+  customerUpdates.length = 0
   itemCalls.length = 0
   scheduleUpdates = []
   scheduleReleases = 0
@@ -1079,5 +1092,62 @@ describe('scheduledPostsOnPausingAccounts', () => {
     seed(PLANS.free.accounts)
     expect(await scheduledPostsOnPausingAccounts('u1', 5_000)).toBe(0)
     expect(postQueries).toEqual([])
+  })
+})
+
+describe('createProCheckoutSession: the Stripe customer', () => {
+  const start = () =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval: 'month' })
+
+  it('creates no customer up front: Checkout gets the email and makes one only on payment', async () => {
+    existingCustomer = null
+    userDoc = {}
+    await start()
+    expect(checkoutCalls[0].customer).toBeUndefined()
+    expect(checkoutCalls[0].customer_update).toBeUndefined()
+    expect(checkoutCalls[0].customer_email).toBe('u1@example.com')
+    expect(checkoutCalls[0].client_reference_id).toBe('u1')
+  })
+
+  it('reuses a customer the user already has', async () => {
+    userDoc = {}
+    await start()
+    expect(checkoutCalls[0].customer).toBe('cus_1')
+    expect(checkoutCalls[0].customer_email).toBeUndefined()
+    expect(checkoutCalls[0].customer_update).toEqual({ address: 'auto', name: 'auto' })
+  })
+})
+
+describe('syncProSubscription: a customer Checkout created', () => {
+  const subscription = (status: string) =>
+    ({
+      id: 'sub_1',
+      status,
+      customer: 'cus_new',
+      metadata: { flow: 'pro_plan', firebase_uid: 'u1' },
+      items: { data: [{ price: { id: 'price_builder_m' }, current_period_end: 1_900_000_000 }] },
+    }) as never
+
+  it('records the customer on the user and stamps our ids on it', async () => {
+    userDoc = {}
+    await syncProSubscription(subscription('active'))
+    expect(userUpdates[0]).toMatchObject({ stripeCustomerId: 'cus_new' })
+    expect(customerUpdates).toEqual([
+      { metadata: { firebase_uid: 'u1', user_id: 'u1', posthog_person_distinct_id: 'u1' } },
+    ])
+  })
+
+  it('leaves a customer that already carries a uid alone', async () => {
+    userDoc = {}
+    checkoutCustomer = { id: 'cus_new', metadata: { firebase_uid: 'u1' } }
+    await syncProSubscription(subscription('active'))
+    expect(customerUpdates).toHaveLength(0)
+  })
+
+  it('records nothing for a payment that never went through', async () => {
+    userDoc = {}
+    await syncProSubscription(subscription('incomplete'))
+    expect(userUpdates[0]?.stripeCustomerId).toBeUndefined()
+    expect(customerUpdates).toHaveLength(0)
   })
 })

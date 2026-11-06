@@ -195,10 +195,18 @@ export async function createProCheckoutSession(input: {
   }
 
   const stripe = stripeClient();
-  const customer = await StripeCustomerService.getOrCreateStripeCustomer(stripe, {
-    userId: input.userId,
-    userEmail: input.userEmail,
-  });
+  // An existing customer is reused (an earlier plan, a past subscription).
+  // Without one, Checkout gets the email and Stripe creates the customer only
+  // when the payment completes; `syncProSubscription` then records it and
+  // stamps our ids on it. Creating it here made a customer for every visit to
+  // Checkout, paid or not.
+  const customer = await StripeCustomerService.findStripeCustomer(stripe, input.userId);
+  const buyer: Pick<
+    Stripe.Checkout.SessionCreateParams,
+    'customer' | 'customer_email' | 'customer_update'
+  > = customer
+    ? { customer, customer_update: { address: 'auto', name: 'auto' } }
+    : { customer_email: input.userEmail };
 
   const { live, paused } = await accountsByAge(input.userId);
   // Paused accounts come back when the plan starts, so they are billed from
@@ -225,7 +233,8 @@ export async function createProCheckoutSession(input: {
   const session = await retryStripeCall(() =>
     stripe.checkout.sessions.create({
       mode: 'subscription',
-      customer,
+      ...buyer,
+      client_reference_id: input.userId,
       line_items: lineItems,
       success_url: `${process.env.APP_URL}${returnTo}?success=pro_started`,
       cancel_url: `${process.env.APP_URL}${returnTo}?error=pro_cancelled`,
@@ -240,7 +249,6 @@ export async function createProCheckoutSession(input: {
       adaptive_pricing: { enabled: true },
       billing_address_collection: 'required',
       automatic_tax: { enabled: true },
-      customer_update: { address: 'auto', name: 'auto' },
       tax_id_collection: { enabled: true },
       payment_method_collection: 'always',
     })
@@ -729,6 +737,25 @@ export function isProPlanSubscription(subscription: Stripe.Subscription): boolea
  * subscription never overwrites a newer one: the stored id wins unless this
  * event is for it or nothing is stored.
  */
+/**
+ * Puts our ids on a customer Stripe Checkout created (`createProCheckoutSession`
+ * passes only the email), so the customer-keyed webhook handlers, the Stripe
+ * dashboard and PostHog's Stripe join all find the user. Existing keys win.
+ */
+async function claimCheckoutCustomer(customerId: string, userId: string): Promise<void> {
+  const stripe = stripeClient();
+  const customer = await stripe.customers.retrieve(customerId);
+  if (customer.deleted || customer.metadata?.firebase_uid) return;
+  await stripe.customers.update(customerId, {
+    metadata: {
+      firebase_uid: userId,
+      user_id: userId,
+      posthog_person_distinct_id: userId,
+      ...customer.metadata,
+    },
+  });
+}
+
 export async function syncProSubscription(subscription: Stripe.Subscription): Promise<void> {
   const userId = subscription.metadata?.firebase_uid;
   if (!userId) {
@@ -757,7 +784,14 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
   const scheduled = await scheduledPlanOf(subscription);
   const live = !ENDED_STATUSES.has(subscription.status) && subscription.status !== 'incomplete';
 
+  const customerId =
+    typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id;
+  if (customerId && user?.stripeCustomerId !== customerId && live) {
+    await claimCheckoutCustomer(customerId, userId);
+  }
+
   await userRef.update({
+    ...(customerId && live ? { stripeCustomerId: customerId } : {}),
     proSubscriptionId: subscription.id,
     proStatus: subscription.status,
     // What they pay per interval before tax, discounts included, so the plan

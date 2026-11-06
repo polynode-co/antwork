@@ -169,7 +169,7 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
         return;
       }
       customer = customerResponse as Stripe.Customer;
-      userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+      userId = customer.metadata?.firebase_uid || customer.metadata?.user_id || subscription.metadata?.firebase_uid;
     } catch (error) {
       // The worst of the swallows: a paying customer whose subscription is
       // never applied, indistinguishable from one who never subscribed.
@@ -402,7 +402,7 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
       return;
     }
 
-    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id || subscription.metadata?.firebase_uid;
 
     if (userId) {
       // Get previous subscription data first - we may need it for fallback plan
@@ -546,7 +546,7 @@ async function handleSubscriptionDeleted(stripe: Stripe, subscription: Stripe.Su
         return;
       }
       customer = customerResponse as Stripe.Customer;
-      userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+      userId = customer.metadata?.firebase_uid || customer.metadata?.user_id || subscription.metadata?.firebase_uid;
       console.log(`[Webhook] 🚨 User ID from customer metadata: ${userId}`);
     } catch (retrieveError) {
       // error-reporting: log-only — an advisory Stripe read inside a longer flow;
@@ -780,7 +780,7 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
       }
 
       const customer = customerResponse as Stripe.Customer;
-      const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+      const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id || subscription.metadata?.firebase_uid;
 
       if (userId) {
         // FIX: Check if subscription was previously past_due and clear the grace period timestamp
@@ -882,7 +882,7 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
       }
 
       const customer = customerResponse as Stripe.Customer;
-      const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+      const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id || subscription.metadata?.firebase_uid;
 
       if (userId) {
         // FIX: Track when subscription becomes past_due for grace period enforcement
@@ -969,7 +969,7 @@ async function handleInvoiceUpcoming(stripe: Stripe, invoice: Stripe.Invoice) {
     }
     
     const customer = customerResponse as Stripe.Customer;
-    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id || subscription.metadata?.firebase_uid;
     
     if (!userId) {
       return;
@@ -1004,7 +1004,7 @@ async function handleInvoiceCreated(stripe: Stripe, invoice: Stripe.Invoice) {
     }
     
     const customer = customerResponse as Stripe.Customer;
-    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id || subscription.metadata?.firebase_uid;
     
     if (!userId) {
       return;
