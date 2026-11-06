@@ -403,9 +403,19 @@ describe('the update between the notice and the end', () => {
     expect(events).toEqual([])
   })
 
-  it('compares a notice sent before the stakes were stored against zero', async () => {
+  it('stores a baseline and sends nothing for a notice without stored stakes', async () => {
     users = notified()
+    expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 0 })
+    expect(events).toEqual([])
+    expect(users[0].data.proTrialEndingStakes).toEqual({
+      accounts: 5,
+      scheduledAfterEnd: 12,
+      accountsOverFree: 3,
+      postsToDrafts: 0,
+    })
+    // Only growth past that baseline sends.
+    accounts = 6
     expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 1 })
-    expect(events[0].props).toMatchObject({ accounts_over_free: 3, accounts_over_free_before: 0 })
+    expect(events[0].props).toMatchObject({ accounts_over_free: 4, accounts_over_free_before: 3 })
   })
 })
