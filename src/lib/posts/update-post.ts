@@ -319,7 +319,16 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
     at = scheduledFor ?? asDate(post.scheduledFor) ?? new Date();
   }
 
-  if (commitTo && input.dispatchGuards) {
+  // An edit to a post already committed (scheduled, or held for approval) is
+  // checked as a schedule would be: it passed the guards with its old copy,
+  // and an edit that breaks them would otherwise fail at its time unsaid.
+  const editsCommitted =
+    !commitTo &&
+    !unschedule &&
+    !withdraw &&
+    (current === 'scheduled' || current === 'pending_approval') &&
+    Boolean(input.content || input.platformMetadata || input.account);
+  if ((commitTo || editsCommitted) && input.dispatchGuards) {
     const { refusal } = await assessPost(candidate(post, input, postId), {
       phase: 'dispatch',
       workspaceId,

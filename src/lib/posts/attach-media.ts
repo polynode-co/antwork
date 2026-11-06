@@ -32,7 +32,8 @@ import { pythonIsoformat } from '@/lib/mcp/python-format';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { detectMediaTypeFromUrl, getMediaTypesByUrl, unquote } from '@/lib/media/media-types';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { checkMediaForPublish } from './post-readiness';
+import { checkMediaForPublish, mediaFileBlocker } from './post-readiness';
+import { dispatchRefusal } from './dispatch-guards';
 import { isDocumentId } from '@/lib/firestore-ids';
 
 type Json = Record<string, unknown>;
@@ -50,8 +51,14 @@ export interface AttachMediaInput {
 
 export interface NotAttached {
   postId: string;
-  reason: 'post_not_found' | 'post_already_published' | 'attach_failed';
+  reason: 'post_not_found' | 'post_already_published' | 'attach_failed' | 'publish_blocked';
   message: string;
+  /**
+   * `publish_blocked`: the dispatch guard's refusal (`{error, message, …}`).
+   * The post is scheduled or awaiting approval, so a list it could not publish
+   * with is refused instead of saved: it would fail at its time instead.
+   */
+  refusal?: Json;
 }
 
 export interface OriginalityWarning {
@@ -104,6 +111,20 @@ const attachFailed = (postId: string): NotAttached => ({
   reason: 'attach_failed',
   message: 'Saving the attachment failed. `add_media(media_urls=[...])` can retry it.',
 });
+
+/** Posts already committed to go out: their media must stay publishable. */
+const COMMITTED_STATUSES = new Set(['scheduled', 'pending_approval']);
+
+const publishBlocked = (postId: string, refusal: Json): NotAttached => ({
+  postId,
+  reason: 'publish_blocked',
+  message: `${String(refusal.message ?? 'The platform would refuse this post with these files.')} The post is already scheduled or awaiting approval, so nothing was changed: it keeps its current media.`,
+  refusal,
+});
+
+function isRecord(value: unknown): value is Json {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 function storedMediaUrls(data: DocumentData): string[] {
   const urls = (data.content as { mediaUrls?: unknown } | undefined)?.mediaUrls;
@@ -254,6 +275,7 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
     }
 
     const current = storedMediaUrls(data);
+    const resulting = mode === 'append' ? [...current, ...urls.filter((u) => !current.includes(u))] : urls;
     if (mode === 'replace') {
       // An outside URL saved here only fails at publish: on 2026-10-16 five
       // CloudFront JPEGs went onto an Instagram post and every attempt failed
@@ -264,6 +286,23 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
           ok: false,
           refusal: { error: 'media_not_in_library', message: NOT_IN_LIBRARY_MESSAGE, notInLibrary: foreign },
         };
+      }
+    }
+
+    // A post already committed passed the dispatch guards with its old list;
+    // the new one must pass them too, or it fails at its time with nothing
+    // said now. On 2026-11-05 a 500 x 249 image appended to a scheduled
+    // Instagram carousel was refused by Instagram at 23:00 ("aspect ratio is
+    // not supported"). Nothing is written, so the post keeps its old media.
+    if (COMMITTED_STATUSES.has(String(data.status))) {
+      const refusal = await dispatchRefusal(
+        postId,
+        { ...data, content: { ...(isRecord(data.content) ? data.content : {}), mediaUrls: resulting } },
+        workspaceId
+      );
+      if (refusal) {
+        result.notAttached.push(publishBlocked(postId, refusal));
+        continue;
       }
     }
 
@@ -285,7 +324,6 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
     }
     result.attached.push(postId);
 
-    const resulting = mode === 'append' ? [...current, ...urls.filter((u) => !current.includes(u))] : urls;
     // Classified as the draft and dispatch checks classify: the extension,
     // else the library's recorded type.
     const unknown = resulting.filter((u) => detectMediaTypeFromUrl(u) === null && !looked.has(u));
@@ -293,7 +331,19 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
       for (const u of unknown) looked.add(u);
       for (const [u, type] of await getMediaTypesByUrl(workspaceId, unknown)) knownTypes.set(u, type);
     }
-    const blocker = checkMediaForPublish((data.platform as string) || '', resulting, knownTypes);
+    // The kind of media first, then the files themselves (a size, an
+    // Instagram feed image's aspect ratio), read only where a rule applies.
+    const blocker =
+      checkMediaForPublish((data.platform as string) || '', resulting, knownTypes) ??
+      (await mediaFileBlocker(
+        {
+          platform: (data.platform as string) || '',
+          accountId: (data.accountId as string | undefined) ?? null,
+          platformMetadata: data.platformMetadata,
+        },
+        resulting,
+        knownTypes
+      ));
     if (blocker) result.publishBlockers[postId] = blocker;
 
     // Non-blocking: reuse is sometimes deliberate, so the model hears it and
