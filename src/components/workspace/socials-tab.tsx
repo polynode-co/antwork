@@ -647,6 +647,11 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           case 'instagram_auth_failed':
             toast.error(tFailedToasts('instagram'), tryAgainOptions('instagram'));
             break;
+          // Unified Login (testers only): Meta's picker came back with no
+          // Instagram account ticked.
+          case 'instagram_no_accounts_shared':
+            toast.error(tErrorToasts('instagramNoAccountsShared'), tryAgainOptions('instagram'));
+            break;
           case 'instagram_insufficient_role':
             toast.error(tErrorToasts('instagramInsufficientRole'), { duration: 8000 });
             break;

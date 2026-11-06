@@ -2,6 +2,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import type { SocialAccount, UserTag } from '@/types/database';
 import { isInstagramTokenExpired, refreshInstagramToken } from './token';
 import { instagramMediaTags, normalizeInstagramUsername } from './user-tags';
+import { instagramGraphHost, usesInstagramGraph } from './graph-host';
 
 /**
  * Help with the people tagged on Instagram media, where the API offers no
@@ -41,6 +42,11 @@ export async function checkInstagramTag(account: SocialAccount, raw: string): Pr
   const username = normalizeInstagramUsername(raw) ?? raw.trim().replace(/^@/, '');
   const unchecked: InstagramTagCheck = { username, status: 'unchecked' };
   if (!normalizeInstagramUsername(raw) || !account.accountId) return unchecked;
+  // Business Discovery exists only on graph.facebook.com (Facebook Login and
+  // Unified Login). graph.instagram.com answers "nonexisting field
+  // (business_discovery)" for every handle (checked 2026-11), so an
+  // Instagram Login account is not asked: the call can only cost a request.
+  if (usesInstagramGraph(account)) return unchecked;
 
   const key = `${account.id}:${username}`;
   const hit = checks.get(key);
@@ -58,7 +64,7 @@ export async function checkInstagramTag(account: SocialAccount, raw: string): Pr
   }
   if (!token) return unchecked;
 
-  const host = account.loginType === 'instagram_business_login' ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+  const host = instagramGraphHost(account);
   const fields = `business_discovery.username(${username}){username,name,profile_picture_url}`;
   const url = `${host}/${IG_API_VERSION}/${account.accountId}?fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(token)}`;
 

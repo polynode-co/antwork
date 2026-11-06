@@ -2,6 +2,7 @@ import type { SocialAccount } from '@/types/database';
 import { unreadablePost, type CumulativeMetricField, type MetricsFetchResult } from '../common/metrics-fetch';
 import { refreshInstagramToken } from './token';
 import { isInstagramTokenExpired } from './token';
+import { instagramGraphHost } from './graph-host';
 
 /**
  * One version constant, used by both calls.
@@ -134,9 +135,7 @@ export async function fetchInstagramMetrics(
   }
 
   // Determine which API host to use based on login type
-  const apiHost = account.loginType === 'instagram_business_login'
-    ? 'https://graph.instagram.com'
-    : 'https://graph.facebook.com';
+  const apiHost = instagramGraphHost(account);
 
   // Fetch basic media fields. `media_product_type` and `media_type` come along
   // for free in the same request and decide which insights are even askable —

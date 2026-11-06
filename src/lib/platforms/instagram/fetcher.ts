@@ -1,6 +1,7 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { sleep } from '@/lib/utils';
+import { instagramGraphHost } from './graph-host';
 
 
 export async function fetchHistoricalPosts(
@@ -16,9 +17,7 @@ export async function fetchHistoricalPosts(
   }
 
   // Use the right API host based on login type
-  const apiHost = account.loginType === 'instagram_business_login'
-    ? 'https://graph.instagram.com'
-    : 'https://graph.facebook.com';
+  const apiHost = instagramGraphHost(account);
 
   const posts: PlatformPost[] = [];
   let afterCursor: string | undefined;

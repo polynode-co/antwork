@@ -4411,6 +4411,7 @@
         "facebookInvalidScope": "Facebook rechazó los permisos que pide Antwork. Es un problema nuestro, no tuyo. Inténtalo más tarde o conecta otra plataforma mientras tanto.",
         "facebookUserDenied": "La conexión de Facebook fue cancelada. Por favor, inténtalo de nuevo.",
         "channelFetchFailed": "Error al obtener la información del canal de YouTube. Por favor, inténtalo de nuevo.",
+        "instagramNoAccountsShared": "Meta no ha compartido ninguna cuenta de Instagram con Antwork. En la configuración de Meta Business, abre Cuentas de Instagram: si la tuya dice \"Inicio de sesión necesario\", inicia sesión en Instagram ahí una vez. Después vuelve a conectar y elige esa cuenta.",
         "instagramInsufficientRole": "Instagram todavía no deja que Antwork conecte esta cuenta. Escríbenos y lo resolvemos, o conecta otra plataforma mientras tanto.",
         "instagramPersonalAccount": "Instagram dice que es una cuenta personal, y solo se pueden conectar cuentas profesionales (creador o empresa). Cámbiala en la app de Instagram (es gratis y conservas tus seguidores) y vuelve a conectarla.",
         "instagramPersonalAccountGuide": "Cómo cambiarla",

@@ -6,6 +6,7 @@ import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { INSTAGRAM_COMMENTS_SCOPES, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
+import { instagramUnifiedLoginFor } from '@/lib/socials/instagram-unified-login';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -50,6 +51,13 @@ export async function GET(request: NextRequest) {
       console.error('Error checking account limit:', error);
       // Continue with OAuth flow if check fails (fail open)
     }
+  }
+
+  // Meta's Unified Login, for its testers only until it launches
+  // (`instagram-unified-login.ts`). Every entry point (Connections, MCP and
+  // REST connect links, reconnect) lands here, so this one redirect is the gate.
+  if (instagramUnifiedLoginFor(userId, clientLinkId)) {
+    return NextResponse.redirect(`${process.env.APP_URL}/api/socials/instagram/unified/connect?${searchParams}`);
   }
 
   // Use Instagram App ID if configured, otherwise fall back to Facebook Client ID

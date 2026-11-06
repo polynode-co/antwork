@@ -69,10 +69,14 @@ describe('checkInstagramTag', () => {
     expect(decodeURIComponent(url)).toContain('business_discovery.username(samplebusiness)')
   })
 
-  it('uses graph.instagram.com for Business Login accounts', async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 400 }) as unknown as typeof fetch
-    await checkInstagramTag({ ...account, loginType: 'instagram_business_login' } as SocialAccount, 'someone')
-    expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toMatch(/^https:\/\/graph\.instagram\.com\//)
+  // graph.instagram.com has no business_discovery ("nonexisting field"), so
+  // an Instagram Login account is never sent there.
+  it('does not look up a handle for Instagram Login accounts', async () => {
+    global.fetch = jest.fn() as unknown as typeof fetch
+    await expect(
+      checkInstagramTag({ ...account, loginType: 'instagram_business_login' } as SocialAccount, 'someone'),
+    ).resolves.toEqual({ username: 'someone', status: 'unchecked' })
+    expect(global.fetch).not.toHaveBeenCalled()
   })
 
   it('reads an error, a network failure and an invalid handle as unchecked', async () => {

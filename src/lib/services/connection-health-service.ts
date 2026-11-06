@@ -11,6 +11,8 @@ import { checkChannelAccess } from '@/lib/platforms/telegram/api';
 import { SLACK_DEAD_TOKEN_CODES, SlackPublishError, slackIdentity } from '@/lib/platforms/slack/api';
 import { legacySlackUpgrade } from '@/lib/platforms/slack/channels';
 import { BUSINESS_INFORMATION_BASE, GoogleBusinessApiError, googleBusinessAccountRequest } from '@/lib/platforms/google-business/api';
+import { FACEBOOK_GRAPH_HOST, INSTAGRAM_UNIFIED_GRAPH_VERSION, isUnifiedLogin } from '@/lib/platforms/instagram/graph-host';
+import { isInstagramCheckpoint } from '@/lib/platforms/common/error-parser';
 
 const adminDb = getAdminDb();
 
@@ -232,6 +234,7 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
 
   if (account.platform === 'telegram') return judgeTelegramHealth(account, result);
   if (account.platform === 'slack') return judgeSlackHealth(account, result);
+  if (account.platform === 'instagram' && isUnifiedLogin(account)) return judgeInstagramUnifiedHealth(account, result);
   
   // Check if account has access token
   if (!account.accessToken) {
@@ -357,6 +360,57 @@ async function judgeTelegramHealth(account: SocialAccount, result: HealthCheckRe
     // error-reporting: log-only — Telegram or our bot token failing says
     // nothing about this channel; the next publish finds out either way
     console.warn(`[health] Telegram probe failed for ${account.id}:`, error instanceof Error ? error.message : error);
+  }
+  result.isHealthy = true;
+  result.tokenHealthStatus = 'healthy';
+  result.lastSuccessfulCall = new Date();
+  return result;
+}
+
+/**
+ * Instagram on Unified Login: a Business Integration System User token, which
+ * never expires and has no refresh, so its `expiresAt` is a tracking value and
+ * the probe is the whole answer. The probe reads the IG account itself on
+ * graph.facebook.com (`/me` there is the system user, not the account).
+ *
+ * Dead, `needs_reconnection`: Meta's invalid-token answer (code 190, the user
+ * removed the app from their business portfolio or moved the account to
+ * another one) or "object does not exist" (100/33, the account is no longer
+ * shared with the app). Instagram's checkpoint is also a 190, but the token
+ * works again once the owner clears it, so it is left healthy, as on
+ * Instagram Login. Anything else (an outage, a rate limit) says nothing about
+ * the token.
+ */
+async function judgeInstagramUnifiedHealth(account: SocialAccount, result: HealthCheckResult): Promise<HealthCheckResult> {
+  if (!account.accessToken || !account.accountId) {
+    result.error = 'No access token found';
+    return result;
+  }
+  try {
+    const res = await fetch(
+      `${FACEBOOK_GRAPH_HOST}/${INSTAGRAM_UNIFIED_GRAPH_VERSION}/${encodeURIComponent(account.accountId)}?fields=id&access_token=${encodeURIComponent(account.accessToken)}`,
+    );
+    if (!res.ok) {
+      const body = await res.text();
+      let error: { code?: number; error_subcode?: number; message?: string } | undefined;
+      try {
+        error = (JSON.parse(body) as { error?: typeof error }).error;
+      } catch {
+        // error-reporting: log-only — a non-JSON body is not one of Meta's token answers
+        error = undefined;
+      }
+      const checkpoint = isInstagramCheckpoint(error?.message ?? '');
+      const dead = (error?.code === 190 && !checkpoint) || (error?.code === 100 && error.error_subcode === 33);
+      if (dead) {
+        result.error = `Instagram Unified Login token no longer works: ${error?.code}${error?.error_subcode ? `/${error.error_subcode}` : ''}`;
+        return result;
+      }
+      console.warn(`[health] Instagram Unified Login probe answered ${res.status} for ${account.id}`);
+    }
+  } catch (error) {
+    // error-reporting: log-only — Meta being unreachable says nothing about
+    // the token; the next publish finds out either way
+    console.warn(`[health] Instagram Unified Login probe failed for ${account.id}:`, error instanceof Error ? error.message : error);
   }
   result.isHealthy = true;
   result.tokenHealthStatus = 'healthy';

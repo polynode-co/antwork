@@ -8,6 +8,7 @@ import {
   type FollowerReading,
 } from '../common/followers';
 import { isInstagramTokenExpired, refreshInstagramToken } from './token';
+import { instagramGraphHost } from './graph-host';
 
 const IG_API_VERSION = 'v23.0';
 
@@ -32,7 +33,7 @@ export async function fetchInstagramFollowers(account: SocialAccount): Promise<F
   }
   if (!account.accessToken || !account.accountId) return unavailableFollowers('unreadable', 'token_expired');
 
-  const host = account.loginType === 'instagram_business_login' ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+  const host = instagramGraphHost(account);
   const res = await getJson(
     `${host}/${IG_API_VERSION}/${account.accountId}?fields=followers_count&access_token=${account.accessToken}`,
   );

@@ -7,7 +7,7 @@ import { X_COMMENTS_CACHE_TTL_MS, xComments } from '@/lib/platforms/x/comments';
 import { instagramComments } from '@/lib/platforms/instagram/comments';
 import { facebookComments } from '@/lib/platforms/facebook/comments';
 import { threadsComments } from '@/lib/platforms/threads/comments';
-import { INSTAGRAM_COMMENTS_SCOPES, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
+import { instagramCommentsScopesFor, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
 import { YOUTUBE_REPLY_SCOPES, youtubeRepliesRequestedFor } from '@/lib/socials/youtube-scopes';
 import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from './types';
 
@@ -71,7 +71,7 @@ function metaSupport(platform: 'instagram' | 'facebook' | 'threads', account: Re
   const adapter = platform === 'instagram' ? instagramComments : platform === 'facebook' ? facebookComments : threadsComments;
   if (platform === 'instagram' && Array.isArray(account?.grantedPermissions)) {
     const granted = new Set((account.grantedPermissions as unknown[]).map(String));
-    const lacking = INSTAGRAM_COMMENTS_SCOPES.filter((s) => !granted.has(s));
+    const lacking = instagramCommentsScopesFor(account).filter((s) => !granted.has(s));
     if (lacking.length) {
       const ability: CommentAbility = { ok: false, reconnect: true, message: RECONNECT_MESSAGE, scopes: lacking };
       return { read: ability, reply: ability, topLevelReply: true, adapter };

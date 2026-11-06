@@ -1,6 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
+import { isUnifiedLogin } from './graph-host';
 
 const adminDb = getAdminDb();
 
@@ -10,6 +11,10 @@ const adminDb = getAdminDb();
  * Returns true if token needs refresh
  */
 export function isInstagramTokenExpired(account: SocialAccount): boolean {
+  // A Unified Login token (Business Integration System User) never expires and
+  // has no refresh grant: `ig_refresh_token` is graph.instagram.com's. The
+  // health probe is what finds one revoked (`needs_reconnection`).
+  if (isUnifiedLogin(account)) return false;
   if (!account.expiresAt) {
     // No expiration date - assume valid but log warning
     console.warn(`Instagram account ${account.accountName} has no expiration date set`);
@@ -51,6 +56,10 @@ export async function refreshInstagramToken(account: SocialAccount): Promise<str
   if (!account.accessToken) {
     throw new Error('No access token available for Instagram account. Please reconnect your account.');
   }
+
+  // Nothing to refresh on Unified Login (see `isInstagramTokenExpired`), and
+  // sending its token to graph.instagram.com would only fail and flag it.
+  if (isUnifiedLogin(account)) return account.accessToken;
 
   const clientSecret = process.env.INSTAGRAM_CLIENT_SECRET || process.env.FACEBOOK_CLIENT_SECRET;
   if (!clientSecret) {
