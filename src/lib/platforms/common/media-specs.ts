@@ -125,10 +125,40 @@ export function shortsMaxDurationSeconds(platform: string): number | undefined {
  * audience chosen could not publish because the one thing left was a caption
  * TikTok never asked for.
  *
+ * A story is the other exception. Instagram and Facebook stories are one photo
+ * or one video and show no text: Instagram's `STORIES` container has no caption
+ * field and Facebook's story endpoints take none. Requiring copy there refused
+ * a story nobody could ever have seen the text of (`text_required`, 2026-11-06).
+ *
  * Unknown platforms stay required: refusing an empty post is the safe default.
  */
-export function isTextRequired(platform: string): boolean {
-  return !(rules.captionOptional as string[]).includes(platform.toLowerCase());
+export function isTextRequired(platform: string, options?: { publishType?: unknown }): boolean {
+  const id = platform.toLowerCase();
+  if (isStoryPublish(id, options?.publishType)) return false;
+  return !(rules.captionOptional as string[]).includes(id);
+}
+
+/** Platforms whose `publishType: 'story'` publishes a story, which carries no text. */
+const STORY_PLATFORMS = new Set(['instagram', 'facebook']);
+
+/** Whether this post goes out as an Instagram or Facebook story. */
+export function isStoryPublish(platform: string, publishType: unknown): boolean {
+  return publishType === 'story' && STORY_PLATFORMS.has(platform.toLowerCase());
+}
+
+/**
+ * The `publishType` a post's per-account settings ask for, if any. Settings are
+ * keyed by account id in `platformMetadata`; a lookup by any of `keys` (the
+ * account id, or a create request's account reference) finds them.
+ */
+export function publishTypeFor(platformMetadata: unknown, ...keys: Array<string | null | undefined>): unknown {
+  if (!platformMetadata || typeof platformMetadata !== 'object') return undefined;
+  for (const key of keys) {
+    if (!key) continue;
+    const own = (platformMetadata as Record<string, unknown>)[key];
+    if (own && typeof own === 'object') return (own as { publishType?: unknown }).publishType;
+  }
+  return undefined;
 }
 
 /**

@@ -6,6 +6,7 @@ import { CloudTasksService } from '@/services/cloud-tasks-service';
 import {
   isMediaRequired,
   isTextRequired,
+  publishTypeFor,
   findUnsupportedMediaForPlatform,
   findMediaMixProblemForUrls,
   mediaMixMessage,
@@ -625,10 +626,10 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       const displayName = target.label || platform;
       const postText = textFor(target).trim();
 
-      // A caption-optional platform (TikTok) takes an empty body as-is; there
-      // is no length to check either.
+      // A caption-optional platform (TikTok) or a story (Instagram, Facebook)
+      // takes an empty body as-is; there is no length to check either.
       if (!postText) {
-        if (!isTextRequired(platform)) continue;
+        if (!isTextRequired(platform, { publishType: publishTypeFor(metadataFor(target), target.ref, target.accountId) })) continue;
         diagnostics.emptyTextTargets.push(displayName);
         reject(target, 'text_empty', 'Post text is required for all social platforms');
         continue;

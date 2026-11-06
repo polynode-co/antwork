@@ -30,7 +30,9 @@ import rules from '@/lib/platforms/common/platform-rules.json';
 import {
   findMediaMixProblem,
   getPlatformSpecs,
+  isTextRequired,
   mediaMixMessage,
+  publishTypeFor,
   type MediaType,
 } from '@/lib/platforms/common/media-specs';
 import { findMentions, mentionLimitProblem as mentionLimit, mentionLinking } from '@/lib/platforms/common/mention-rules';
@@ -299,10 +301,19 @@ export function cashtagProblem(platform: string, text: string | null | undefined
   };
 }
 
-/** No copy on a platform that needs it, too many @mentions or cashtags. Null means OK. */
-export function checkTextForPublish(platform: string, text: string | null | undefined): Json | null {
+/**
+ * No copy on a platform that needs it, too many @mentions or cashtags. Null means OK.
+ *
+ * `publishType` is the post's own setting: a story (Instagram, Facebook) shows
+ * no text, so an empty one passes (`isTextRequired`).
+ */
+export function checkTextForPublish(
+  platform: string,
+  text: string | null | undefined,
+  options?: { publishType?: unknown }
+): Json | null {
   if (pyStrip(text || '')) return mentionLimitProblem(platform, text) ?? cashtagProblem(platform, text);
-  if ((rules.captionOptional as string[]).includes((platform || '').toLowerCase())) return null;
+  if (!isTextRequired(platform || '', options)) return null;
   return {
     error: 'text_required',
     message: textRequiredMessage(displayName(platform, 'The platform')),
@@ -513,10 +524,7 @@ export function checkMediaFilesForPublish(
 
 /** Whether this post goes to Instagram as a story, which takes any aspect ratio. */
 function isInstagramStory(post: ReadinessPost): boolean {
-  const meta = post.platformMetadata;
-  if (!meta || typeof meta !== 'object' || !post.accountId) return false;
-  const own = (meta as Record<string, unknown>)[post.accountId];
-  return Boolean(own && typeof own === 'object' && (own as { publishType?: unknown }).publishType === 'story');
+  return publishTypeFor(post.platformMetadata, post.accountId) === 'story';
 }
 
 /**
@@ -677,7 +685,9 @@ export async function publishBlockers(
   const workspaceId = post.workspaceId || '';
   // The text as it publishes: leftover hashtags folded in, so a post that is
   // only hashtags is not refused as empty.
-  const textProblem = checkTextForPublish(platform, dispatchText(post));
+  const textProblem = checkTextForPublish(platform, dispatchText(post), {
+    publishType: publishTypeFor(post.platformMetadata, post.accountId),
+  });
   if (textProblem) {
     const editUrl = composeUrl(post.workspaceId, post.id, null, baseUrl);
     if (editUrl) textProblem.editUrl = editUrl;

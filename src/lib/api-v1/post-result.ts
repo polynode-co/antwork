@@ -64,7 +64,7 @@ export async function postReadiness(input: ReadinessInput): Promise<PostReadines
   // then Pinterest's board (`createPosts` checks it last).
   const engineBlocker = draft.chars.overLimit
     ? 'over_character_limit'
-    : ((checkTextForPublish(platform, text)?.error as string | undefined) ??
+    : ((checkTextForPublish(platform, text, { publishType: own.publishType })?.error as string | undefined) ??
       (draft.mediaRequired ? 'media_required' : null) ??
       (draft.settingsRequired ? 'tiktok_privacy_required' : null) ??
       (platform === 'pinterest' && !own.boardId ? 'pinterest_board_required' : null));

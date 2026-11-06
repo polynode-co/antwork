@@ -1,7 +1,8 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import rules from '@/lib/platforms/common/platform-rules.json'
-import { isTextRequired } from '@/lib/platforms/common/media-specs'
+import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-specs'
+import { checkTextForPublish } from '@/lib/posts/post-readiness'
 import { accountsMissingRequiredText } from '@/lib/posts/text-requirement'
 
 /**
@@ -117,5 +118,68 @@ describe('the empty-text gates consult isTextRequired', () => {
 
   it('the TikTok publisher omits an empty title instead of sending ""', () => {
     expect(read('src/lib/platforms/tiktok/publisher.ts')).toContain('...(postText ? { title: postText } : {})')
+  })
+})
+
+/**
+ * A story shows no text. Instagram's `STORIES` container has no caption and
+ * Facebook's story endpoints take none, yet every surface refused an empty
+ * story as `text_required` (found 2026-11-06).
+ */
+describe('stories need no text', () => {
+  const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
+
+  it('Instagram and Facebook stories go out without text', () => {
+    expect(isTextRequired('instagram', { publishType: 'story' })).toBe(false)
+    expect(isTextRequired('facebook', { publishType: 'story' })).toBe(false)
+  })
+
+  it('feed posts and reels still need text', () => {
+    expect(isTextRequired('instagram', { publishType: 'timeline' })).toBe(true)
+    expect(isTextRequired('instagram', {})).toBe(true)
+    expect(isTextRequired('facebook', { publishType: 'timeline' })).toBe(true)
+  })
+
+  it('"story" means nothing on a platform without stories', () => {
+    expect(isTextRequired('linkedin', { publishType: 'story' })).toBe(true)
+  })
+
+  it('reads the setting from platformMetadata by account id or create reference', () => {
+    const meta = { acc1: { publishType: 'story' }, acc2: { publishType: 'timeline' } }
+    expect(publishTypeFor(meta, 'acc1')).toBe('story')
+    expect(publishTypeFor(meta, undefined, 'acc2')).toBe('timeline')
+    expect(publishTypeFor(meta, 'missing')).toBeUndefined()
+    expect(publishTypeFor(null, 'acc1')).toBeUndefined()
+  })
+
+  it('the dispatch check lets an empty story through and still refuses an empty feed post', () => {
+    expect(checkTextForPublish('instagram', '', { publishType: 'story' })).toBeNull()
+    expect(checkTextForPublish('instagram', '  ')).toMatchObject({ error: 'text_required' })
+  })
+
+  it('compose judges each account by its own story setting', () => {
+    const accounts = [
+      { id: 'ig', platform: 'instagram' },
+      { id: 'fb', platform: 'facebook' },
+    ]
+    expect(
+      accountsMissingRequiredText({
+        selectedAccountIds: ['ig', 'fb'],
+        accounts,
+        sharedText: '',
+        publishTypes: { ig: { publishType: 'story' } },
+      })
+    ).toEqual(['fb'])
+  })
+
+  it('the Instagram publisher sends no caption on a story', () => {
+    expect(read('src/lib/platforms/instagram/publisher.ts')).toContain("if (postText && publishType !== 'story')")
+  })
+
+  it('every dispatch path passes the post\'s publish type', () => {
+    expect(read('src/app/api/posts/publish/[platform]/route.ts')).toContain('isTextRequired(platform, { publishType })')
+    expect(read('src/lib/posts/create-posts.ts')).toContain('publishTypeFor(metadataFor(target)')
+    expect(read('src/lib/api-v1/post-result.ts')).toContain('{ publishType: own.publishType }')
+    expect(read('src/app/[locale]/(app)/workspace/[workspaceId]/compose/page.tsx')).toContain('publishTypes: instagramFacebookPostConfigs')
   })
 })

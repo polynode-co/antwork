@@ -35,7 +35,7 @@ import {
   isXAccountRestricted,
   isFacebookMissingPagePermission,
 } from '@/lib/platforms';
-import { isTextRequired } from '@/lib/platforms/common/media-specs';
+import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
 import { failureKind } from '@/lib/posts/failure-kind';
 import { isRecoverableOnOurSide } from '@/lib/posts/our-side-failure';
@@ -437,9 +437,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     }
 
     // Empty-text guard, for the platforms that need a body. TikTok's caption
-    // is optional (see `isTextRequired`), so an empty one goes through.
+    // is optional and a story shows no text (see `isTextRequired`), so an
+    // empty one goes through.
     const postText = post.content?.text?.trim() || '';
-    if (!postText && isTextRequired(platform)) {
+    const publishType = publishTypeFor(post.platformMetadata, post.accountId);
+    if (!postText && isTextRequired(platform, { publishType })) {
       const platformError: PlatformError = {
         status: 'failed',
         errorMessage: 'Post text is required',
