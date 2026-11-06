@@ -1,0 +1,257 @@
+/**
+ * Instagram through Meta's Unified Login (`instagram-unified-login.ts`): the
+ * tester gate on Connect Instagram, the dialog URL, and the callback that
+ * lists every shared IG account and lands each on its existing doc when there
+ * is one, so posts and schedules carry over.
+ */
+const TESTER = 'RedactedUid05000000000000000'
+
+type Doc = Record<string, unknown> & { id: string }
+const docs: Doc[] = []
+const updates: Array<[string, Record<string, unknown>]> = []
+const added: Array<Record<string, unknown>> = []
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: (name: string) => {
+      if (name === 'workspaces') return { doc: () => ({ update: jest.fn(async () => undefined) }) }
+      const filters: Record<string, unknown> = {}
+      const query = {
+        where: (field: string, _op: string, value: unknown) => {
+          filters[field] = value
+          return query
+        },
+        get: async () => {
+          const hits = docs.filter((d) => Object.entries(filters).every(([k, v]) => d[k] === v))
+          return { size: hits.length, docs: hits.map((d) => ({ id: d.id, get: (f: string) => d[f] })) }
+        },
+      }
+      return {
+        ...query,
+        doc: (id: string) => ({
+          update: async (d: Record<string, unknown>) => void updates.push([id, d]),
+          get: async () => {
+            const d = docs.find((x) => x.id === id)
+            return { id, exists: !!d, data: () => d }
+          },
+        }),
+        add: async (d: Record<string, unknown>) => {
+          added.push(d)
+          return { id: `new${added.length}` }
+        },
+      }
+    },
+  }),
+}))
+const captureFailed = jest.fn()
+const captureStarted = jest.fn()
+jest.mock('@/lib/social-connect-analytics', () => ({
+  captureSocialConnected: jest.fn(),
+  captureSocialConnectFailed: (...a: unknown[]) => captureFailed(...a),
+  captureSocialConnectStarted: (...a: unknown[]) => captureStarted(...a),
+  redirectWithConnectFailure: jest.fn(async (args: { redirectUrl: string; reason: string }) => {
+    captureFailed(args)
+    return Response.redirect(args.redirectUrl)
+  }),
+  reportSocialCallbackError: jest.fn(),
+}))
+let principalUser = TESTER
+let principalClientLink: string | undefined
+jest.mock('@/lib/socials/connect-auth', () => ({
+  resolveConnectPrincipal: async () => ({
+    ok: true,
+    principal: { userId: principalUser, workspaceId: 'ws1', surface: 'web', clientLinkId: principalClientLink },
+  }),
+  connectAuthFailureResponse: jest.fn(),
+}))
+jest.mock('@/lib/workspace-access', () => ({ workspaceBillingOwner: async (_ws: string, actor: string) => actor }))
+jest.mock('@/lib/workspace-naming', () => ({ nameWorkspaceAfterAccount: jest.fn() }))
+jest.mock('@/lib/quota-helpers', () => ({
+  checkSocialAccountLimit: jest.fn(async () => undefined),
+  isAccountPaymentRequired: () => false,
+  accountLimitErrorCode: () => 'account_limit_reached',
+}))
+const gateReconnect = jest.fn(async () => null)
+jest.mock('@/lib/socials/provision-over-allowance', () => ({
+  provisionPaidAccount: jest.fn(),
+  gateReconnect: (...a: unknown[]) => gateReconnect(...(a as [])),
+}))
+jest.mock('@/lib/storage-admin', () => ({
+  storeSocialProfileImage: jest.fn(async (_u: string, _w: string, _p: string, id: string) => `https://storage/profile-${id}.jpg`),
+}))
+
+import { NextRequest } from 'next/server'
+import { GET as instagramConnect } from '@/app/api/socials/instagram/connect/route'
+import { GET as unifiedConnect } from '@/app/api/socials/instagram/unified/connect/route'
+import { GET as unifiedCallback } from '@/app/api/socials/instagram/unified/callback/route'
+import { signConnectState, verifyConnectState } from '@/lib/socials/oauth-state'
+import { INSTAGRAM_UNIFIED_CONFIG_ID } from '@/lib/socials/instagram-unified-login'
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+const fetchMock = jest.fn()
+let shared: string[] = ['111', '222']
+
+beforeEach(() => {
+  docs.length = 0
+  updates.length = 0
+  added.length = 0
+  captureFailed.mockReset()
+  captureStarted.mockReset()
+  gateReconnect.mockClear()
+  principalUser = TESTER
+  principalClientLink = undefined
+  shared = ['111', '222']
+  process.env.APP_URL = 'https://antwork.io'
+  process.env.MCP_CONNECT_SECRET = 'test-secret'
+  process.env.FACEBOOK_CLIENT_ID = 'meta-app'
+  process.env.FACEBOOK_CLIENT_SECRET = 'meta-secret'
+  process.env.INSTAGRAM_CLIENT_ID = 'ig-app'
+  fetchMock.mockReset()
+  fetchMock.mockImplementation(async (input: string | URL, init?: RequestInit) => {
+    const url = new URL(String(input))
+    expect(url.hostname).toBe('graph.facebook.com')
+    if (url.pathname === '/v23.0/oauth/access_token') {
+      const form = new URLSearchParams(String(init?.body))
+      expect(form.get('client_id')).toBe('meta-app')
+      expect(form.get('client_secret')).toBe('meta-secret')
+      expect(form.get('redirect_uri')).toBe('https://antwork.io/api/socials/instagram/unified/callback')
+      return form.get('code') === 'good' ? json({ access_token: 'sys-token', token_type: 'bearer' }) : json({ error: {} }, 400)
+    }
+    if (url.pathname === '/v23.0/debug_token') {
+      expect(url.searchParams.get('access_token')).toBe('meta-app|meta-secret')
+      return json({ data: { type: 'SYSTEM_USER', expires_at: 0, scopes: ['instagram_basic', 'instagram_manage_comments'] } })
+    }
+    expect(url.searchParams.get('access_token')).toBe('sys-token')
+    if (url.pathname === '/v23.0/me/assigned_instagram_accounts') return json({ data: shared.map((id) => ({ id })) })
+    const id = url.pathname.split('/').pop()!
+    return json({ id, username: `user${id}`, profile_picture_url: `https://cdn/${id}.jpg`, followers_count: 10 })
+  })
+  global.fetch = fetchMock as unknown as typeof fetch
+})
+
+const req = (path: string) => new NextRequest(`https://antwork.io${path}`)
+const callbackWith = (code: string, extra: Record<string, unknown> = {}) =>
+  unifiedCallback(
+    req(
+      `/api/socials/instagram/unified/callback?code=${code}&state=${encodeURIComponent(
+        signConnectState({ userId: TESTER, workspaceId: 'ws1', ...extra })!,
+      )}`,
+    ),
+  )
+
+describe('Connect Instagram, tester gate', () => {
+  it('sends a tester to the Unified Login connect with the same parameters', async () => {
+    const res = await instagramConnect(req('/api/socials/instagram/connect?workspaceId=ws1&ticket=t'))
+    expect(res.headers.get('location')).toBe(
+      'https://antwork.io/api/socials/instagram/unified/connect?workspaceId=ws1&ticket=t',
+    )
+    expect(captureStarted).not.toHaveBeenCalled()
+  })
+
+  it('keeps everyone else, and any client link, on Instagram Login', async () => {
+    for (const [user, link] of [['someone', undefined], [TESTER, 'link1']] as const) {
+      principalUser = user
+      principalClientLink = link
+      const res = await instagramConnect(req('/api/socials/instagram/connect?workspaceId=ws1'))
+      expect(new URL(res.headers.get('location')!).origin).toBe('https://www.instagram.com')
+    }
+  })
+
+  it('opens the Facebook Login for Business dialog with the Unified Login config', async () => {
+    const res = await unifiedConnect(req('/api/socials/instagram/unified/connect?workspaceId=ws1'))
+    const location = new URL(res.headers.get('location')!)
+    expect(location.origin + location.pathname).toBe('https://www.facebook.com/dialog/oauth')
+    expect(location.searchParams.get('client_id')).toBe('meta-app')
+    expect(location.searchParams.get('config_id')).toBe(INSTAGRAM_UNIFIED_CONFIG_ID)
+    expect(location.searchParams.get('response_type')).toBe('code')
+    expect(location.searchParams.get('override_default_response_type')).toBe('true')
+    expect(location.searchParams.get('redirect_uri')).toBe('https://antwork.io/api/socials/instagram/unified/callback')
+    expect(location.searchParams.get('scope')).toBeNull()
+    expect(verifyConnectState(location.searchParams.get('state'))).toMatchObject({ userId: TESTER, workspaceId: 'ws1' })
+    expect(captureStarted).toHaveBeenCalledWith(expect.objectContaining({ platform: 'instagram' }))
+  })
+
+  it('sends a non-tester who lands on the unified connect back to Instagram Login', async () => {
+    principalUser = 'someone'
+    const res = await unifiedConnect(req('/api/socials/instagram/unified/connect?workspaceId=ws1'))
+    expect(res.headers.get('location')).toBe('https://antwork.io/api/socials/instagram/connect?workspaceId=ws1')
+  })
+})
+
+describe('GET /api/socials/instagram/unified/callback', () => {
+  it('connects every shared account, reading each by its IG user id, never /me', async () => {
+    const res = await callbackWith('good')
+    expect(res.headers.get('location')).toBe('https://antwork.io/workspace/ws1/connections?success=instagram_connected')
+    expect(added).toHaveLength(2)
+    expect(added[0]).toMatchObject({
+      platform: 'instagram',
+      accountId: '111',
+      accountName: 'user111',
+      accountHandle: '@user111',
+      accessToken: 'sys-token',
+      loginType: 'unified_login',
+      tokenHealthStatus: 'healthy',
+      ownerId: TESTER,
+      profileImageUrl: 'https://storage/profile-111.jpg',
+      grantedPermissions: ['instagram_basic', 'instagram_manage_comments'],
+    })
+    expect(added[1]).toMatchObject({ accountId: '222', accountName: 'user222' })
+    // `expires_at: 0` is "never": a year's tracking value, not the 60 days of Instagram Login.
+    const expiresAt = added[0].expiresAt as Date
+    expect(expiresAt.getTime() - Date.now()).toBeGreaterThan(300 * 24 * 3600 * 1000)
+    const paths = fetchMock.mock.calls.map(([u]) => new URL(String(u)).pathname)
+    expect(paths).not.toContain('/v23.0/me')
+    expect(paths).toEqual(expect.arrayContaining(['/v23.0/111', '/v23.0/222']))
+  })
+
+  it('updates an Instagram Login doc for the same account in place, and adds the other', async () => {
+    docs.push({
+      id: 'docA',
+      workspaceId: 'ws1',
+      ownerId: TESTER,
+      platform: 'instagram',
+      accountId: '111',
+      accountHandle: '@user111',
+      isActive: true,
+      loginType: 'instagram_business_login',
+      tokenHealthStatus: 'needs_reconnection',
+    })
+    const res = await callbackWith('good')
+    // A switch of login type is not "already connected".
+    expect(res.headers.get('location')).not.toContain('already=')
+    expect(updates).toHaveLength(1)
+    const [id, written] = updates[0]
+    expect(id).toBe('docA')
+    expect(written).toMatchObject({ accessToken: 'sys-token', loginType: 'unified_login', tokenHealthStatus: 'healthy', isActive: true })
+    expect(gateReconnect).toHaveBeenCalledWith(expect.objectContaining({ existingAccountId: 'docA' }))
+    expect(added.map((d) => d.accountId)).toEqual(['222'])
+  })
+
+  it('lands on the Instagram Login doc by username when Meta answers another id', async () => {
+    shared = ['999']
+    docs.push({ id: 'docB', workspaceId: 'ws1', ownerId: TESTER, platform: 'instagram', accountId: '555', accountHandle: '@user999', loginType: 'instagram_business_login' })
+    await callbackWith('good')
+    expect(updates.map(([id, d]) => [id, d.accountId])).toEqual([['docB', '999']])
+    expect(added).toHaveLength(0)
+  })
+
+  it('says "already connected" when the one account shared is already live on Unified Login', async () => {
+    shared = ['111']
+    docs.push({ id: 'docA', workspaceId: 'ws1', ownerId: TESTER, platform: 'instagram', accountId: '111', isActive: true, loginType: 'unified_login' })
+    const res = await callbackWith('good')
+    expect(res.headers.get('location')).toContain('already=user111')
+  })
+
+  it('names the case where no account was shared', async () => {
+    shared = []
+    const res = await callbackWith('good')
+    expect(res.headers.get('location')).toBe('https://antwork.io/workspace/ws1/connections?error=instagram_no_accounts_shared')
+    expect(added).toHaveLength(0)
+  })
+
+  it('answers a refused code through the token-exchange path, writing nothing', async () => {
+    const res = await callbackWith('bad')
+    expect(res.headers.get('location')).toContain('/workspace/ws1/connections?error=')
+    expect(added).toHaveLength(0)
+    expect(updates).toHaveLength(0)
+  })
+})
