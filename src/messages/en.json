@@ -442,7 +442,7 @@
           "Resolve disputes and enforce agreements",
           "Improve our services and user experience"
         ],
-        "content1": "When you delete your account, we will delete your personal information, workspaces, campaigns and scheduled posts within 30 days, except where retention is required by law. Published posts on social media platforms will remain on those platforms unless you delete them directly through the platform.",
+        "content1": "When you delete your account, we will delete your personal information, workspaces, campaigns and scheduled posts within 30 days, except where retention is required by law. Deleted data can remain in our encrypted backups for up to 14 weeks, which exist only to restore the service, and is then removed automatically. Published posts on social media platforms will remain on those platforms unless you delete them directly through the platform.",
         "content2": "Usage statistics may be retained in aggregated, anonymized form for platform improvement purposes, but will not be associated with your personal information.",
         "content3": "Social media platform data (including Google/YouTube user data) is never used for AI model training or improvement purposes."
       },
