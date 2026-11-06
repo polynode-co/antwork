@@ -163,7 +163,7 @@ describe('Connect Instagram, tester gate', () => {
     expect(location.searchParams.get('client_id')).toBe('meta-app')
     expect(location.searchParams.get('config_id')).toBe(INSTAGRAM_UNIFIED_CONFIG_ID)
     expect(location.searchParams.get('response_type')).toBe('code')
-    expect(location.searchParams.get('override_default_response_type')).toBe('true')
+    expect(location.searchParams.get('override_default_response_type')).toBeNull()
     expect(location.searchParams.get('redirect_uri')).toBe('https://antwork.io/api/socials/instagram/unified/callback')
     expect(location.searchParams.get('scope')).toBeNull()
     expect(verifyConnectState(location.searchParams.get('state'))).toMatchObject({ userId: TESTER, workspaceId: 'ws1' })

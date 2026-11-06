@@ -71,10 +71,11 @@ export function instagramUnifiedAuthUrl(input: {
     client_id: input.clientId,
     config_id: INSTAGRAM_UNIFIED_CONFIG_ID,
     redirect_uri: input.redirectUri,
+    // Exactly Meta's Unified Login format: `override_default_response_type`
+    // (kept from the Facebook connect) made Meta hand back a plain user token
+    // (public_profile, 60-day expiry) whose /me/assigned_instagram_accounts is
+    // always empty (dev test, 2026-11-06).
     response_type: 'code',
-    // A config's default response type is a token in the fragment; this
-    // makes the dialog send the code a server callback can exchange.
-    override_default_response_type: 'true',
     state: input.state,
   });
   if (input.authType) params.set('auth_type', input.authType);
@@ -114,7 +115,7 @@ export async function listAssignedInstagramAccountsWithRetry(
 
 export async function listAssignedInstagramAccounts(token: string): Promise<string[]> {
   const ids: string[] = [];
-  let url: string | null = `${graph('/me/assigned_instagram_accounts')}?limit=100&access_token=${encodeURIComponent(token)}`;
+  let url: string | null = `${graph('/me/assigned_instagram_accounts')}?fields=id,username&limit=100&access_token=${encodeURIComponent(token)}`;
   // A person shares a handful at most; the cap only bounds a paging loop.
   for (let page = 0; url && page < 10; page++) {
     const res: Response = await fetch(url);
@@ -193,7 +194,7 @@ export async function readUnifiedTokenGrant(token: string, appId: string, appSec
     };
     const scopes = Array.isArray(body.data?.scopes) ? body.data.scopes.map(String) : null;
     // Diagnostic while Unified Login is tester-only: the grant's shape, no token in it.
-    console.log(`[instagram unified] debug_token granular_scopes: ${JSON.stringify(body.data?.granular_scopes ?? null).slice(0, 800)}`);
+    console.warn(`[instagram unified] debug_token granular_scopes: ${JSON.stringify(body.data?.granular_scopes ?? null).slice(0, 800)}`);
     const at = Number(body.data?.expires_at);
     return {
       scopes,
