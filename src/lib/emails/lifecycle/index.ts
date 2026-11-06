@@ -12,6 +12,7 @@ import { foundingOfferEnding } from './founding-offer-ending'
 import { pricingChangeNotice } from './pricing-change-notice'
 import { proTrialEnded } from './pro-trial-ended'
 import { proTrialEnding } from './pro-trial-ending'
+import { proTrialEndingUpdate } from './pro-trial-ending-update'
 import { signedUpNeverConnected } from './signed-up-never-connected'
 import { socialConnectionExpiring } from './social-connection-expiring'
 import { welcomeEn, welcomeEs } from './welcome'
@@ -42,6 +43,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   socialConnectionExpiring,
   foundingOfferEnding,
   proTrialEnding,
+  proTrialEndingUpdate,
   proTrialEnded,
   pricingChangeNotice,
   postApproved,

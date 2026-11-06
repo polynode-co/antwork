@@ -110,6 +110,127 @@ function trialFacts(
 }
 
 /**
+ * No update this close to the end: the "you're on Free now" email follows
+ * within hours and says what actually happened.
+ */
+export const UPDATE_CUTOFF_MS = 3 * 60 * 60 * 1000;
+
+/** What the notice told the user, stored on `proTrialEndingStakes`. */
+export interface EndingStakes {
+  accounts: number;
+  scheduledAfterEnd: number;
+  accountsOverFree: number;
+  postsToDrafts: number;
+}
+
+/** Posts still scheduled for after the trial's end: one aggregation, read every hour. */
+async function countScheduledAfter(userId: string, endMs: number): Promise<number> {
+  const snapshot = await getAdminDb()
+    .collection('posts')
+    .where('ownerId', '==', userId)
+    .where('status', '==', 'scheduled')
+    .where('scheduledFor', '>=', Timestamp.fromMillis(endMs))
+    .count()
+    .get();
+  return snapshot.data().count;
+}
+
+/**
+ * Everything the notice (and its update) prints about this user's drop to
+ * Free, plus the stakes to compare a later run against.
+ */
+async function noticeFacts(
+  userId: string,
+  user: FirebaseFirestore.DocumentData,
+  endMs: number,
+  nowMs: number,
+  createdAtMs: number | null
+): Promise<{ props: Record<string, unknown>; stakes: EndingStakes }> {
+  const [accounts, posts, pausing, timeZone, scheduledAfterEnd] = await Promise.all([
+    countBillableAccounts(userId),
+    postFacts(userId, { startMs: trialStartMs(user, createdAtMs), endMs }),
+    accountIdsPausedOnFree(userId),
+    userTimeZone(user),
+    countScheduledAfter(userId, endMs),
+  ]);
+  // Exactly what the drop will do to this user's queue, so the email
+  // can name the number rather than describe the rule.
+  const hold = await planFreePostHold({ userId, user, fromMs: endMs, pausingAccountIds: new Set(pausing) });
+  const overFree = Math.max(0, accounts - PLANS.free.accounts);
+  const offerEnd = activeFoundingOfferEnd(user, nowMs);
+  return {
+    props: {
+      days_left: Math.ceil((endMs - nowMs) / DAY),
+      trial_ends_at: new Date(endMs).toISOString(),
+      ...emailDates('trial_ends_on', endMs),
+      // The exact end on the reader's clock: the sweep runs hourly, so
+      // the queue is cut within the hour after this.
+      ...localMomentFacts('trial_end', endMs, timeZone),
+      accounts,
+      accounts_over_free: overFree,
+      scheduled_on_paused: hold.onPausedAccounts,
+      posts_to_drafts: hold.hold.length,
+      posts_to_drafts_over_cap: hold.overCap,
+      posts_to_drafts_paused: hold.onPausedAccounts,
+      posts_kept_after_trial: hold.kept,
+      ...posts,
+      // The email leads with the offer's last call when it is still open.
+      founding_offer_active: offerEnd !== null,
+      founding_offer_days_left: offerEnd !== null ? Math.ceil((offerEnd - nowMs) / DAY) : null,
+    },
+    stakes: { accounts, scheduledAfterEnd, accountsOverFree: overFree, postsToDrafts: hold.hold.length },
+  };
+}
+
+/**
+ * After the notice: if more accounts would now pause, or more posts go back
+ * to drafts, than the notice said, fire `pro_trial_ending_updated` with the
+ * new numbers. Once per user (`proTrialEndingUpdatedAt`), never inside
+ * `UPDATE_CUTOFF_MS` of the end, never when things only got better.
+ *
+ * Cheap when nothing moved, which is nearly every run: one account count and
+ * one post aggregation. The full plan (every queued post) is read only when
+ * either changed. A notice sent before the stakes were stored compares
+ * against zero, so it can get one update restating where things stand.
+ */
+async function maybeSendUpdate(
+  doc: FirebaseFirestore.QueryDocumentSnapshot,
+  user: FirebaseFirestore.DocumentData,
+  endMs: number,
+  nowMs: number,
+  facts: Record<string, unknown>,
+  createdAtMs: number | null
+): Promise<boolean> {
+  if (user.proTrialEndingUpdatedAt) return false;
+  if (endMs - nowMs < UPDATE_CUTOFF_MS) return false;
+  const before = user.proTrialEndingStakes as EndingStakes | undefined;
+  if (before) {
+    const [accounts, scheduledAfterEnd] = await Promise.all([
+      countBillableAccounts(doc.id),
+      countScheduledAfter(doc.id, endMs),
+    ]);
+    if (accounts <= before.accounts && scheduledAfterEnd <= before.scheduledAfterEnd) return false;
+  }
+  const { props, stakes } = await noticeFacts(doc.id, user, endMs, nowMs, createdAtMs);
+  const was = before ?? { accounts: 0, scheduledAfterEnd: 0, accountsOverFree: 0, postsToDrafts: 0 };
+  const worse = stakes.accountsOverFree > was.accountsOverFree || stakes.postsToDrafts > was.postsToDrafts;
+  if (!worse) {
+    // More accounts or posts, but within what Free keeps: move the baseline
+    // so the next run compares against today.
+    await doc.ref.update({ proTrialEndingStakes: stakes });
+    return false;
+  }
+  await captureServer(doc.id, EVENTS.PRO_TRIAL_ENDING_UPDATED, {
+    ...facts,
+    ...props,
+    accounts_over_free_before: was.accountsOverFree,
+    posts_to_drafts_before: was.postsToDrafts,
+  });
+  await doc.ref.update({ proTrialEndingUpdatedAt: Timestamp.fromMillis(nowMs), proTrialEndingStakes: stakes });
+  return true;
+}
+
+/**
  * The hourly trial sweep (Free/Pro plans).
  *
  * The trial is a date on the user document, so nothing in Stripe marks its
@@ -128,10 +249,15 @@ function trialFacts(
  * drop to Free, so "your trial ends" and "you're on Free now" would both be
  * false. Latched by `proTrialEndingNotifiedAt` and
  * `proTrialEndedAt`, so a re-run sends nothing twice.
+ *
+ * Between the notice and the end, each run also checks whether the stakes
+ * grew (`maybeSendUpdate`): more accounts to pause or more posts to move than
+ * the notice said fires `pro_trial_ending_updated`, once.
  */
 export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
   ending: number;
   ended: number;
+  updated: number;
 }> {
   const db = getAdminDb();
   // One single-field range, so no composite index: trials ending from two
@@ -146,6 +272,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
 
   let ending = 0;
   let ended = 0;
+  let updated = 0;
   for (const doc of snapshot.docs) {
     const user = doc.data();
     // `none` is paying or comped: no trial to end.
@@ -155,44 +282,17 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
     const facts = trialFacts(user, endMs, createdAtMs);
     try {
       if (endMs > nowMs) {
-        if (user.proTrialEndingNotifiedAt) continue;
-        const [accounts, posts, pausing, timeZone] = await Promise.all([
-          countBillableAccounts(doc.id),
-          postFacts(doc.id, { startMs: trialStartMs(user, createdAtMs), endMs }),
-          accountIdsPausedOnFree(doc.id),
-          userTimeZone(user),
-        ]);
-        // Exactly what the drop will do to this user's queue, so the email
-        // can name the number rather than describe the rule.
-        const hold = await planFreePostHold({
-          userId: doc.id,
-          user,
-          fromMs: endMs,
-          pausingAccountIds: new Set(pausing),
+        if (user.proTrialEndingNotifiedAt) {
+          if (await maybeSendUpdate(doc, user, endMs, nowMs, facts, createdAtMs)) updated += 1;
+          continue;
+        }
+        const { props, stakes } = await noticeFacts(doc.id, user, endMs, nowMs, createdAtMs);
+        await captureServer(doc.id, EVENTS.PRO_TRIAL_ENDING, { ...facts, ...props });
+        await doc.ref.update({
+          proTrialEndingNotifiedAt: Timestamp.fromMillis(nowMs),
+          // What the notice told them, so a later sweep can tell whether it got worse.
+          proTrialEndingStakes: stakes,
         });
-        const overFree = Math.max(0, accounts - PLANS.free.accounts);
-        const offerEnd = activeFoundingOfferEnd(user, nowMs);
-        await captureServer(doc.id, EVENTS.PRO_TRIAL_ENDING, {
-          ...facts,
-          days_left: Math.ceil((endMs - nowMs) / DAY),
-          trial_ends_at: new Date(endMs).toISOString(),
-          ...emailDates('trial_ends_on', endMs),
-          // The exact end on the reader's clock: the sweep runs hourly, so
-          // the queue is cut within the hour after this.
-          ...localMomentFacts('trial_end', endMs, timeZone),
-          accounts,
-          accounts_over_free: overFree,
-          scheduled_on_paused: hold.onPausedAccounts,
-          posts_to_drafts: hold.hold.length,
-          posts_to_drafts_over_cap: hold.overCap,
-          posts_to_drafts_paused: hold.onPausedAccounts,
-          posts_kept_after_trial: hold.kept,
-          ...posts,
-          // The email leads with the offer's last call when it is still open.
-          founding_offer_active: offerEnd !== null,
-          founding_offer_days_left: offerEnd !== null ? Math.ceil((offerEnd - nowMs) / DAY) : null,
-        });
-        await doc.ref.update({ proTrialEndingNotifiedAt: Timestamp.fromMillis(nowMs) });
         ending += 1;
       } else {
         if (user.proTrialEndedAt) continue;
@@ -233,7 +333,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
       await reportServerError(error, 'billing.pro_trial_sweep', { distinctId: doc.id });
     }
   }
-  return { ending, ended };
+  return { ending, ended, updated };
 }
 
 /**

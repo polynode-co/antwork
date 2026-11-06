@@ -12,6 +12,7 @@ let users: Array<{ id: string; data: Record<string, unknown> }>
 let events: Array<{ id: string; event: string; props: Record<string, unknown> }>
 const enforced: string[] = []
 let accounts = 5
+let scheduledAfterEnd = 12
 let scheduledOnPausing = 0
 const scheduledCalls: Array<{ id: string; after: number }> = []
 
@@ -23,6 +24,7 @@ jest.mock('@/lib/firebase-admin', () => ({
     collection: () => {
       const query = {
         where: () => query,
+        count: () => ({ get: async () => ({ data: () => ({ count: scheduledAfterEnd }) }) }),
         get: async () => ({
           docs: users.map((u) => ({
             id: u.id,
@@ -91,6 +93,7 @@ beforeEach(() => {
   events = []
   enforced.length = 0
   accounts = 5
+  scheduledAfterEnd = 12
   scheduledOnPausing = 0
   scheduledCalls.length = 0
   postsInTrial = 14
@@ -109,7 +112,7 @@ it('sends the ending notice once, with what the user used and the trial it was',
     },
   ]
   expect(ENDING_NOTICE_DAYS).toBeLessThan(PLANS.trialDays)
-  expect(await sweepProTrials(NOW)).toEqual({ ending: 1, ended: 0 })
+  expect(await sweepProTrials(NOW)).toEqual({ ending: 1, ended: 0, updated: 0 })
   expect(events[0]).toMatchObject({
     event: 'pro_trial_ending',
     props: {
@@ -132,7 +135,7 @@ it('sends the ending notice once, with what the user used and the trial it was',
   })
   // Counted over the trial itself, not the calendar month it ends in.
   expect(trialWindows).toEqual([{ start: end - PLANS.trialDays * DAY, end }])
-  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
+  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 0 })
 })
 
 it('says nothing is over Free when the trial stayed under 10 posts', async () => {
@@ -145,7 +148,7 @@ it('says nothing is over Free when the trial stayed under 10 posts', async () =>
 
 it('moves an ended trial to Free once and reports what was paused', async () => {
   users = [{ id: 'ended', data: { proTrialEndsAt: ts(NOW - DAY) } }]
-  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 1 })
+  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 1, updated: 0 })
   expect(enforced).toEqual(['ended'])
   // The queue is cut to Free after the accounts are paused, from now.
   expect(heldCalls).toEqual([{ userId: 'ended', fromMs: NOW }])
@@ -168,14 +171,14 @@ it('moves an ended trial to Free once and reports what was paused', async () => 
       posts_reset_on_en: 'December 1',
     },
   })
-  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
+  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 0 })
 })
 
 it('skips a user who paid for Pro', async () => {
   users = [
     { id: 'paid', data: { proTrialEndsAt: ts(NOW - DAY), proSubscriptionId: 'sub_1', proStatus: 'active' } },
   ]
-  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
+  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 0 })
   expect(enforced).toEqual([])
 })
 
@@ -187,7 +190,7 @@ it('drops an Agency trial to Free a week after it started', async () => {
       data: { proTrialStartedAt: ts(started), proTrialEndsAt: ts(started + PLANS.trialDays * DAY), trialPlan: 'agency' },
     },
   ]
-  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 1 })
+  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 1, updated: 0 })
   expect(enforced).toEqual(['agency'])
   expect(events[0]).toMatchObject({
     event: 'pro_trial_ended',
@@ -209,7 +212,7 @@ it('skips a comped user, whom the migration also gave a trial date', async () =>
     { id: 'comp-plan-ended', data: { proTrialEndsAt: ts(NOW - DAY), compPlan: 'scale' } },
     { id: 'comp-plan-ending', data: { proTrialEndsAt: ts(NOW + DAY), compPlan: 'scale' } },
   ]
-  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0 })
+  expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 0 })
   expect(enforced).toEqual([])
   expect(events).toEqual([])
 })
@@ -336,5 +339,73 @@ describe('the founding offer reminder', () => {
     ]
     expect(await sweepFoundingOffers(NOW)).toEqual({ offersEnding: 0 })
     expect(events).toEqual([])
+  })
+})
+
+describe('the update between the notice and the end', () => {
+  const end = NOW + DAY
+  const notified = (stakes?: Record<string, number>) => [
+    {
+      id: 'grew',
+      data: {
+        proTrialEndsAt: ts(end),
+        proTrialStartedAt: ts(end - PLANS.trialDays * DAY),
+        proTrialEndingNotifiedAt: ts(NOW - DAY),
+        ...(stakes ? { proTrialEndingStakes: stakes } : {}),
+      },
+    },
+  ]
+
+  it('stays quiet, reading only two counts, when nothing changed since the notice', async () => {
+    users = notified({ accounts: 5, scheduledAfterEnd: 12, accountsOverFree: 3, postsToDrafts: 0 })
+    expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 0 })
+    expect(holdCalls).toEqual([])
+    expect(events).toEqual([])
+  })
+
+  it('sends one update when more accounts would pause than the notice said', async () => {
+    users = notified({ accounts: 2, scheduledAfterEnd: 12, accountsOverFree: 0, postsToDrafts: 0 })
+    expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 1 })
+    expect(events[0]).toMatchObject({
+      event: 'pro_trial_ending_updated',
+      props: { accounts: 5, accounts_over_free: 3, accounts_over_free_before: 0, posts_to_drafts_before: 0 },
+    })
+    expect(users[0].data.proTrialEndingStakes).toEqual({
+      accounts: 5,
+      scheduledAfterEnd: 12,
+      accountsOverFree: 3,
+      postsToDrafts: 0,
+    })
+    // Once.
+    accounts = 7
+    expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 0 })
+  })
+
+  it('sends one when more posts would go back to drafts', async () => {
+    users = notified({ accounts: 5, scheduledAfterEnd: 5, accountsOverFree: 3, postsToDrafts: 0 })
+    holdPlan = { overCap: 4, onPausedAccounts: 0, kept: 8, hold: [1, 2, 3, 4] }
+    expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 1 })
+    expect(events[0].props).toMatchObject({ posts_to_drafts: 4, posts_to_drafts_before: 0 })
+  })
+
+  it('moves the baseline, without an email, when more was added but within Free', async () => {
+    users = notified({ accounts: 5, scheduledAfterEnd: 5, accountsOverFree: 3, postsToDrafts: 0 })
+    expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 0 })
+    expect(events).toEqual([])
+    expect(users[0].data.proTrialEndingStakes).toMatchObject({ scheduledAfterEnd: 12 })
+    expect(users[0].data.proTrialEndingUpdatedAt).toBeUndefined()
+  })
+
+  it('never sends inside the last three hours', async () => {
+    users = notified({ accounts: 2, scheduledAfterEnd: 12, accountsOverFree: 0, postsToDrafts: 0 })
+    users[0].data.proTrialEndsAt = ts(NOW + 2 * 60 * 60 * 1000)
+    expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 0 })
+    expect(events).toEqual([])
+  })
+
+  it('compares a notice sent before the stakes were stored against zero', async () => {
+    users = notified()
+    expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 1 })
+    expect(events[0].props).toMatchObject({ accounts_over_free: 3, accounts_over_free_before: 0 })
   })
 })

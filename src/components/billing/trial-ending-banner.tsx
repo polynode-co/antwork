@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Clock, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
@@ -24,6 +25,32 @@ interface TrialBannerData {
 const CACHE_MS = 10 * 60_000
 const cacheKey = (uid: string) => `antwork:trial-banner:${uid}`
 const dismissKey = (uid: string, endsAt: string) => `antwork:trial-banner-dismissed:${uid}:${endsAt}`
+const CONNECTED_KEY = 'antwork:account-connected-at'
+const CONNECTED_EVENT = 'antwork:account-connected'
+
+/**
+ * An account was just connected: the banner recounts instead of reading its
+ * cache, and says so if the trial's end now pauses more accounts. Stored as
+ * well as dispatched, because after an OAuth redirect the page's effect runs
+ * before the layout's banner is listening.
+ */
+export function noteAccountConnected(): void {
+  try {
+    window.sessionStorage.setItem(CONNECTED_KEY, String(Date.now()))
+  } catch {
+    // error-reporting: log-only — storage blocked; the event below still reaches a mounted banner.
+  }
+  window.dispatchEvent(new Event(CONNECTED_EVENT))
+}
+
+function connectedAt(): number {
+  try {
+    return Number(window.sessionStorage.getItem(CONNECTED_KEY) ?? 0)
+  } catch {
+    // error-reporting: log-only — storage blocked; no connect is known.
+    return 0
+  }
+}
 
 /**
  * The trial's last days, on every workspace page: when it ends, to the
@@ -33,9 +60,21 @@ const dismissKey = (uid: string, endsAt: string) => `antwork:trial-banner-dismis
  * "trial ends soon" email prints, so all three agree.
  *
  * The request also sends this browser's timezone, which the server keeps so
- * the emails print the end on the same clock. Dismissed for the session.
+ * the emails print the end on the same clock. Dismissed for the session,
+ * until a connect adds an account the end will pause (`noteAccountConnected`).
  * Hidden on compose, where the user is mid-task.
  */
+/** The end to the minute, on this browser's clock. */
+function formatEnd(endsAt: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(endsAt))
+}
+
 export function TrialEndingBanner() {
   const t = useTranslations('plans.trialBanner')
   const locale = useLocale()
@@ -48,11 +87,16 @@ export function TrialEndingBanner() {
     if (!user) return
     let cancelled = false
     const load = async () => {
+      let previous: TrialBannerData | null = null
+      let fresh = false
       try {
         const cached = window.sessionStorage.getItem(cacheKey(user.uid))
         if (cached) {
           const { at, trial } = JSON.parse(cached) as { at: number; trial: TrialBannerData | null }
-          if (Date.now() - at < CACHE_MS) {
+          previous = trial
+          // A connect after the cache was written makes it stale.
+          fresh = Date.now() - at < CACHE_MS && connectedAt() <= at
+          if (fresh) {
             if (!cancelled) setData(trial)
             return
           }
@@ -69,8 +113,19 @@ export function TrialEndingBanner() {
         const { trial } = (await res.json()) as { trial: TrialBannerData | null }
         if (cancelled) return
         setData(trial)
+        // Connected an account the trial's end will pause: say it now, at the
+        // moment it happened, and bring back a banner they had dismissed.
+        const before = previous?.accountsToPause ?? 0
+        const after = trial?.accountsToPause ?? 0
+        if (trial?.showBanner && connectedAt() > 0 && after > before) {
+          setDismissed(false)
+          toast.warning(
+            t('connectPause', { count: after, when: formatEnd(trial.endsAt, locale), plan: trial.planName })
+          )
+        }
         try {
           window.sessionStorage.setItem(cacheKey(user.uid), JSON.stringify({ at: Date.now(), trial }))
+          window.sessionStorage.removeItem(CONNECTED_KEY)
         } catch {
           // error-reporting: log-only — storage blocked; the banner refetches next page.
         }
@@ -79,10 +134,12 @@ export function TrialEndingBanner() {
       }
     }
     void load()
+    window.addEventListener(CONNECTED_EVENT, load)
     return () => {
       cancelled = true
+      window.removeEventListener(CONNECTED_EVENT, load)
     }
-  }, [user])
+  }, [user, t, locale])
 
   useEffect(() => {
     if (!user || !data) return
@@ -96,13 +153,7 @@ export function TrialEndingBanner() {
   if (!user || !data?.showBanner || dismissed) return null
   if (pathname?.includes('/compose')) return null
 
-  const when = new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(data.endsAt))
+  const when = formatEnd(data.endsAt, locale)
 
   const posts = data.postsToDrafts ?? 0
   const accounts = data.accountsToPause ?? 0
