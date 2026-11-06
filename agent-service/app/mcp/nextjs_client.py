@@ -286,6 +286,19 @@ def platform_posts(workspace_id: str, *, actor_id: str, **selection: Any) -> dic
     return _call(url, {"actorId": actor_id, **selection}, timeout=25)
 
 
+def platform_discovery(workspace_id: str, *, actor_id: str, **selection: Any) -> dict[str, Any]:
+    """MCP `fetch_platform_posts` with `source` "search" or "account", served by Next.js.
+
+    `discoverPlatformPosts` in `src/lib/platforms/discovery/index.ts`:
+    *selection* is `platform`, `source`, `query?`, `handle?`, `accountId?`,
+    `sinceDays?`, `limit?`. Answers the ranked result; a plan, budget or
+    network refusal is an `InternalRefusal` whose payload the tool returns.
+    25s: one network read, sometimes three calls (YouTube).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/platform-discovery"
+    return _call(url, {"actorId": actor_id, **selection}, timeout=25)
+
+
 def create_workspace(
     user_id: str, *, name: str | None = None, provision: bool = False
 ) -> dict[str, Any]:

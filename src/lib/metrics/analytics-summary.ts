@@ -177,6 +177,13 @@ export function kpiDeltas(current: KpiTotals, previous: KpiTotals | null): KpiDe
 }
 
 /**
+ * The length buckets `sharedTraits` compares (performance-findings.ts); viral
+ * discovery (`platforms/discovery/rank.ts`) describes other people's posts by
+ * the same ones.
+ */
+export const lengthBucket = (n: number) => (n <= 100 ? 'short (≤100 characters)' : n <= 400 ? 'medium (101-400 characters)' : 'long (over 400 characters)');
+
+/**
  * Four-hour bands covering the whole clock.
  *
  * Uniform and complete on purpose. Bands drawn only across working hours would

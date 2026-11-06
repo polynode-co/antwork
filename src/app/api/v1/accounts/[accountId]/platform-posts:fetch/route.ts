@@ -7,6 +7,7 @@ import { PLATFORM_POSTS_DEFAULT, PLATFORM_POSTS_MAX, platformReadLimited } from 
 import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
+import { discoverPlatformPosts, type DiscoveryOutcome } from '@/lib/platforms/discovery';
 
 /** Token states the publisher refuses; the platform would refuse the read too. */
 const BROKEN_TOKEN = new Set(['expired', 'needs_reconnection']);
@@ -24,7 +25,35 @@ const BROKEN_TOKEN = new Set(['expired', 'needs_reconnection']);
  *
  * A LinkedIn personal profile cannot be read back (LinkedIn closed the API):
  * it answers 200 with `unsupported: true` and the reason, and spends nothing.
+ *
+ * `source: "search"` (with `query`) or `"account"` (with `handle`) reads other
+ * people's public posts instead, on this account's token, ranked by
+ * `outlierScore`: MCP `fetch_platform_posts` with the same `source`, through
+ * the same `discoverPlatformPosts` (`src/lib/platforms/discovery/`). Paid
+ * plans only; X searches have a weekly budget per workspace owner.
  */
+
+const SOURCES = new Set(['own', 'search', 'account']);
+const FIELDS = new Set(['maxPosts', 'source', 'query', 'handle', 'sinceDays']);
+
+/** A discovery refusal in the `/api/v1` envelope, one literal code per branch. */
+function discoveryRefusal(outcome: Extract<DiscoveryOutcome, { ok: false }>, headers: Record<string, string>) {
+  switch (outcome.code) {
+    case 'invalid_arguments':
+      return apiError(400, 'invalid_request_error', 'invalid_body', outcome.message, undefined, headers);
+    case 'discovery_requires_upgrade':
+      return apiError(402, 'permission_error', 'discovery_requires_upgrade', `Reading other people's posts is part of every paid plan, and this workspace's owner is on Free. Upgrade: ${outcome.upgradeUrl ?? ''}`.trim(), undefined, headers);
+    case 'discovery_x_weekly_limit':
+      return apiError(429, 'rate_limit_error', 'discovery_x_weekly_limit', outcome.message, undefined, { ...headers, ...(outcome.resetsAt ? { 'X-Discovery-Resets-At': outcome.resetsAt } : {}) });
+    case 'creator_not_found':
+      return apiError(404, 'invalid_request_error', 'creator_not_found', outcome.message, 'handle', headers);
+    case 'no_connected_account':
+    case 'reconnect_required':
+      return apiError(409, 'invalid_request_error', 'account_inactive', outcome.message, undefined, headers);
+    default:
+      return apiError(502, 'api_error', 'platform_error', outcome.message, undefined, headers);
+  }
+}
 async function handlePost(
   request: NextRequest,
   { params }: { params: Promise<{ accountId: string }> },
@@ -52,13 +81,29 @@ async function handlePost(
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return apiError(400, 'invalid_request_error', 'invalid_body', 'The body must be a JSON object.', undefined, headers);
     }
-    const unknown = Object.keys(body).find((k) => k !== 'maxPosts');
+    const unknown = Object.keys(body).find((k) => !FIELDS.has(k));
     if (unknown) {
       return apiError(400, 'invalid_request_error', 'invalid_body', `Unknown field \`${unknown}\`.`, unknown, headers);
     }
     const maxPosts = body.maxPosts ?? PLATFORM_POSTS_DEFAULT;
     if (typeof maxPosts !== 'number' || !Number.isInteger(maxPosts) || maxPosts < 1 || maxPosts > PLATFORM_POSTS_MAX) {
       return apiError(400, 'invalid_request_error', 'invalid_limit', `\`maxPosts\` must be an integer between 1 and ${PLATFORM_POSTS_MAX}.`, 'maxPosts', headers);
+    }
+    const source = body.source ?? 'own';
+    if (typeof source !== 'string' || !SOURCES.has(source)) {
+      return apiError(400, 'invalid_request_error', 'invalid_body', '`source` is "own", "search" or "account".', 'source', headers);
+    }
+    for (const field of ['query', 'handle'] as const) {
+      if (body[field] !== undefined && typeof body[field] !== 'string') {
+        return apiError(400, 'invalid_request_error', 'invalid_body', `\`${field}\` must be a string.`, field, headers);
+      }
+    }
+    if (source === 'own' && (body.query !== undefined || body.handle !== undefined || body.sinceDays !== undefined)) {
+      return apiError(400, 'invalid_request_error', 'invalid_body', '`query`, `handle` and `sinceDays` go with `source` "search" or "account".', 'source', headers);
+    }
+    const sinceDays = body.sinceDays;
+    if (sinceDays !== undefined && (typeof sinceDays !== 'number' || !Number.isInteger(sinceDays) || sinceDays < 1 || sinceDays > 30)) {
+      return apiError(400, 'invalid_request_error', 'invalid_body', '`sinceDays` must be an integer between 1 and 30.', 'sinceDays', headers);
     }
 
     const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
@@ -75,6 +120,26 @@ async function handlePost(
       accountName: String(data.accountName ?? ''),
       accountHandle: String(data.accountHandle ?? ''),
     };
+
+    if (source === 'search' || source === 'account') {
+      if (data.isActive === false || BROKEN_TOKEN.has(String(data.tokenHealthStatus ?? 'healthy'))) {
+        return apiError(409, 'invalid_request_error', 'account_inactive', 'This account cannot make reads right now. Reconnect it in Antwork.', undefined, headers);
+      }
+      const limitedRead = platformReadLimited(auth.principal.keyId, headers);
+      if (limitedRead) return limitedRead;
+      const outcome = await discoverPlatformPosts({
+        workspaceId: entry.workspaceId,
+        platform,
+        accountId,
+        source,
+        query: body.query as string | undefined,
+        handle: body.handle as string | undefined,
+        sinceDays: sinceDays as number | undefined,
+        limit: maxPosts,
+      });
+      if (!outcome.ok) return discoveryRefusal(outcome, headers);
+      return NextResponse.json({ ...entry, ...outcome.result, object: 'discovered_posts' as const }, { headers });
+    }
 
     const unsupported = fetchUnsupportedReason(data);
     if (unsupported) {

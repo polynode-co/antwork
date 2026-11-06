@@ -15,7 +15,7 @@ import { getBenchmark, loadPublishedPosts, workspaceTimezone } from '@/lib/best-
 import { dailyCapPosition, type DailyCapPosition } from '@/lib/posts/daily-cap';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { TIME_BANDS } from './analytics-summary';
+import { TIME_BANDS, lengthBucket } from './analytics-summary';
 import { previousWindowStart, type PerformanceRow, type PlatformSummary, type WorkspacePerformance } from './performance-core';
 
 /** Rated posts needed before naming a top and a bottom three that do not overlap. */
@@ -189,7 +189,6 @@ export function localSlot(iso: string | null, timeZone: string): { weekday: stri
   return { weekday: parts.find((p) => p.type === 'weekday')?.value ?? null, hour: Number.isFinite(hour) ? hour : null };
 }
 
-const lengthBucket = (n: number) => (n <= 100 ? 'short (≤100 characters)' : n <= 400 ? 'medium (101-400 characters)' : 'long (over 400 characters)');
 const bandOf = (hour: number | null) => {
   if (hour === null) return null;
   const band = TIME_BANDS.find((b) => hour >= b.startHour && hour < b.endHour);

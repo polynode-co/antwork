@@ -636,7 +636,81 @@ export const schemas: { [name: string]: JsonSchema } = {
   PlatformPostsFetch: {
     type: 'object',
     additionalProperties: false,
-    properties: { maxPosts: { type: 'integer', minimum: 1, maximum: 25, default: 10 } },
+    properties: {
+      maxPosts: { type: 'integer', minimum: 1, maximum: 25, default: 10, description: 'Posts to return.' },
+      source: {
+        enum: ['own', 'search', 'account'],
+        default: 'own',
+        description: '`own`: this account’s posts. `search` / `account`: other people’s public posts on this account’s network, read with its sign-in (paid plans).',
+      },
+      query: { type: 'string', maxLength: 200, description: 'With `source: "search"`: keywords or a `#hashtag`.' },
+      handle: { type: 'string', maxLength: 200, description: 'With `source: "account"`: the creator’s handle (`user@server` on Mastodon).' },
+      sinceDays: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 30,
+        description: 'How far back. Default 7 for a search, 30 for a creator; X search reaches back 7.',
+      },
+    },
+  },
+  DiscoveredPosts: {
+    type: 'object',
+    required: ['object', 'accountId', 'platform', 'source', 'posts', 'postCount'],
+    properties: {
+      object: { const: 'discovered_posts' },
+      accountId: { type: 'string', description: 'The account whose sign-in made the read.' },
+      workspaceId: { type: 'string' },
+      platform: { type: 'string' },
+      accountName: { type: 'string' },
+      accountHandle: { type: 'string' },
+      source: { enum: ['search', 'account'] },
+      query: { type: 'string' },
+      handle: { type: 'string' },
+      sinceDays: { type: 'integer' },
+      cached: { type: 'boolean', description: 'Served from the copy kept for a day.' },
+      scoreBasis: {
+        enum: ['followers', 'set', 'author', null],
+        description: 'What `outlierScore` compares against: engagement per follower across the results, the raw signal across them, or the creator’s own median.',
+      },
+      unsupported: { const: true, description: 'This network gives apps no way to read other people’s posts.' },
+      unsupportedReason: { type: 'string' },
+      note: { type: 'string', description: 'Something the read could not honour as asked.' },
+      posts: {
+        type: 'array',
+        description: 'Best `outlierScore` first.',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            text: { type: 'string' },
+            url: { type: ['string', 'null'] },
+            author: {
+              type: 'object',
+              properties: { handle: { type: 'string' }, name: { type: 'string' }, followers: { type: ['integer', 'null'] } },
+            },
+            publishedAt: { type: ['string', 'null'] },
+            format: { enum: ['text', 'image', 'carousel', 'video', 'link'] },
+            metrics: {
+              type: 'object',
+              description: 'The public counters the network shows: likes, comments, shares, quotes, bookmarks, views.',
+            },
+            signal: { type: 'number', description: 'Likes + comments + shares (+ quotes, bookmarks), or views on YouTube.' },
+            outlierScore: { type: 'number', description: 'How many times its usual the post did; 1 is typical.' },
+            traits: {
+              type: 'object',
+              properties: {
+                length: { type: 'string' },
+                firstLine: { type: 'string' },
+                hashtags: { type: 'integer' },
+                hasLink: { type: 'boolean' },
+                hasQuestion: { type: 'boolean' },
+              },
+            },
+          },
+        },
+      },
+      postCount: { type: 'integer' },
+    },
   },
   Usage: {
     type: 'object',

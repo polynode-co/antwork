@@ -10,7 +10,7 @@
  * `upgradeUrl` here, so the wording cannot drift between tools.
  */
 
-export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments' | 'storage' | 'x_links';
+export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments' | 'discovery' | 'storage' | 'x_links';
 
 /** The plan page, tagged with where the user came from. */
 export function billingUrl(ref?: string): string {
@@ -64,6 +64,10 @@ export function limitReply(
     userMessage =
       `Reading and replying to comments isn't included in the ${plan} plan, so I can't open this post's comments right now. ` +
       `To use it, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
+  } else if (kind === 'discovery') {
+    userMessage =
+      `Finding posts that went viral in your niche isn't included in the ${plan} plan, so I can't search other accounts' posts right now. ` +
+      `Your own posts still work, and you can paste a post you like into the chat for me to study. To search, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
   } else {
     userMessage =
       `Analytics aren't included in the ${plan} plan, so I can't read how these posts performed right now. ` +

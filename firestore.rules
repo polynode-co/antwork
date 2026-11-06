@@ -211,6 +211,18 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Viral discovery (`src/lib/platforms/discovery/store.ts`): a day's copy of
+    // other people's posts read for a search, and the weekly X budget per owner
+    match /discovery_cache/{key} {
+      // Server-only, both ways. Public posts, but read on a user's token and
+      // kept only as long as the networks allow; a client-writable budget
+      // would be a client-adjustable bill.
+      allow read, write: if false;
+    }
+    match /discovery_usage/{ownerWeek} {
+      allow read, write: if false;
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

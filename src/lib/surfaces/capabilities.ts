@@ -474,6 +474,20 @@ export const CAPABILITIES: readonly Capability[] = [
     mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API.', 'fetch_platform_posts'),
     api: okNote('One account per call; its own per-key limit (10 per 10 minutes) because it spends the platform quota.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
   },
+  {
+    id: 'viral_discovery',
+    group: 'reading',
+    label: "Find other people's posts that went viral, by search or by creator",
+    web: absent(
+      "The analysis is the user's AI's job (spot the pattern, write the variations), and the web app has no AI. Revisit with an Inspiration tab.",
+      'Plan "Viral-post discovery for the user\'s AI" (2026-11-06), approved by Iker',
+    ),
+    mcp: okNote(
+      '`source="search"` (`query`) or `"account"` (`handle`): `discoverPlatformPosts` (src/lib/platforms/discovery/) through the internal platform-discovery route. X, YouTube, Bluesky and Mastodon; every other network answers `unsupported` with the paste-it-in-chat hint. Paid plans; X has a weekly budget per owner; reads cached 24h in `discovery_cache`.',
+      'fetch_platform_posts',
+    ),
+    api: okNote('`source`, `query`, `handle`, `sinceDays` in the body, on that account\'s token; `maxPosts` is the limit. Same engine, same gates.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
+  },
 
   // ── Analytics ───────────────────────────────────────────────────────────
   {

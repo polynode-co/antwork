@@ -55,7 +55,23 @@ export async function ownerHasWebhooks(ownerId: string | undefined): Promise<boo
   }
 }
 
-async function ownerPlanIncludes(ownerId: string, feature: 'analytics' | 'comments' | 'webhooks'): Promise<boolean> {
+/**
+ * Whether a workspace owner's plan includes viral-post discovery (other
+ * people's public posts by search or creator). Free goes without, because
+ * X bills each post a read returns; the trial counts as its plan. Fails open,
+ * like the others: the weekly X budget still bounds the cost.
+ */
+export async function ownerHasDiscovery(ownerId: string | undefined): Promise<boolean> {
+  if (!ownerId) return true;
+  try {
+    return await ownerPlanIncludes(ownerId, 'discovery');
+  } catch (error) {
+    await reportServerError(error, 'billing.discovery_access', { distinctId: ownerId });
+    return true;
+  }
+}
+
+async function ownerPlanIncludes(ownerId: string, feature: 'analytics' | 'comments' | 'discovery' | 'webhooks'): Promise<boolean> {
   const snap = await getAdminDb().collection('users').doc(ownerId).get();
   const data = snap.data();
   const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;

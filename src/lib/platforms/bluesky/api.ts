@@ -62,6 +62,8 @@ interface XrpcOptions {
   body?: Buffer | Uint8Array;
   contentType?: string;
   timeoutMs?: number;
+  /** Extra request headers, e.g. `atproto-proxy` to name the AppView a PDS forwards to. */
+  headers?: Record<string, string>;
 }
 
 /** One XRPC call. Throws `BlueskyApiError` for any non-2xx. */
@@ -72,7 +74,7 @@ export async function xrpc<T>(service: string, nsid: string, opts: XrpcOptions =
     for (const v of Array.isArray(value) ? value : [value]) url.searchParams.append(key, v);
   }
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...(opts.headers ?? {}) };
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
   let body: BodyInit | undefined;
   if (opts.json !== undefined) {
