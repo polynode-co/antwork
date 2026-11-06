@@ -11791,7 +11791,8 @@
       "accounts": "Entonces {count, plural, one {# cuenta se pausa} other {# cuentas se pausan}} en el plan Free. Al mejorar el plan {count, plural, one {vuelve} other {vuelven}}.",
       "free": "Entonces pasas al plan Free: {accounts} cuentas y {posts} posts al mes.",
       "cta": "Mantener {plan}",
-      "dismiss": "Cerrar"
+      "dismiss": "Cerrar",
+      "connectPause": "Aviso: el {when}, cuando termine tu prueba de {plan}, {count, plural, one {# cuenta se pausa} other {# cuentas se pausan}} en el plan Free. Mantén {plan} y no se pausa nada."
     }
   },
   "agency": {

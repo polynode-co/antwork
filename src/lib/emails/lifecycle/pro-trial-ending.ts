@@ -2,7 +2,7 @@ import { emailButton, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, upgradeLink, type LocalizedEmail } from './shell'
-import { OFFER_PERCENT, plainText, planPricesLine, postsToDraftsLine } from './trial-copy'
+import { OFFER_PERCENT, pausedOnFreeLine, plainText, planPricesLine, postsToDraftsLine } from './trial-copy'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'pro-trial-ending'
@@ -69,7 +69,6 @@ const COPY = {
     offer: `<strong>Last call: ${OFF}% off your first year ends in ${plural(`${P}.founding_offer_days_left`, '1 day', `{{ ${P}.founding_offer_days_left }} days`)}.</strong> Pick any yearly plan before then and the discount is applied at checkout, no code needed.`,
     lead: `Your ${TRIAL.en} ends on <strong>{{ ${P}.trial_end_at_en }}</strong>.`,
     used: `{% if ${P}.accounts > 0 %}During your trial you have scheduled or published ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, and you have ${plural(`${P}.accounts`, '1 account', `{{ ${P}.accounts }} accounts`)} connected.{% else %}You have not connected a social account yet. Free covers ${F.accounts}, so you can still connect one and start posting without paying.{% endif %}`,
-    paused: '{% if ' + P + `.accounts_over_free > 0 %}On Free, <strong>${plural(`${P}.accounts_over_free`, 'your newest account is paused', `your {{ ${P}.accounts_over_free }} newest accounts are paused`)}</strong>: ${plural(`${P}.accounts_over_free`, 'it stays connected but stops', 'they stay connected but stop')} publishing until you upgrade or choose which ${F.accounts} stay active.{% endif %}`,
     postsOver: `You posted more than Free's ${F.postsPerMonth} a month during the trial. On Free, once ${F.postsPerMonth} posts are scheduled or published in a month, <strong>new ones wait for the next month</strong>{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: you have already used {{ ${P}.posts_this_month }} this month, so your next post would wait until {{ ${P}.posts_reset_on_en }}{% endif %}.`,
     nothing: `<strong>Nothing you have set up changes on Free</strong>: your accounts keep publishing and your scheduled posts stay scheduled.`,
     free: `Free keeps ${F.accounts} accounts and {{ ` + P + `.free_posts_per_month }} posts a month, without analytics. ${planPricesLine('en')}`,
@@ -90,7 +89,6 @@ const COPY = {
     offer: `<strong>Última oportunidad: tu ${OFF}% de descuento en el primer año termina en ${plural(`${P}.founding_offer_days_left`, '1 día', `{{ ${P}.founding_offer_days_left }} días`)}.</strong> Elige cualquier plan anual antes y el descuento se aplica al pagar, sin código.`,
     lead: `Tu ${TRIAL.es} termina el <strong>{{ ${P}.trial_end_at_es }}</strong>.`,
     used: `{% if ${P}.accounts > 0 %}Durante tu prueba has programado o publicado ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, y tienes ${plural(`${P}.accounts`, '1 cuenta conectada', `{{ ${P}.accounts }} cuentas conectadas`)}.{% else %}Todavía no has conectado ninguna red social. El plan Free incluye ${F.accounts}, así que puedes conectar una y empezar a publicar sin pagar.{% endif %}`,
-    paused: '{% if ' + P + `.accounts_over_free > 0 %}En el plan Free, <strong>${plural(`${P}.accounts_over_free`, 'tu cuenta más reciente se pausa', `tus {{ ${P}.accounts_over_free }} cuentas más recientes se pausan`)}</strong>: ${plural(`${P}.accounts_over_free`, 'sigue conectada pero deja', 'siguen conectadas pero dejan')} de publicar hasta que mejores el plan o elijas qué ${F.accounts} siguen activas.{% endif %}`,
     postsOver: `En la prueba publicaste más de los ${F.postsPerMonth} posts al mes del plan Free. En el plan Free, cuando llegas a ${F.postsPerMonth} posts programados o publicados en un mes, <strong>los nuevos esperan al mes siguiente</strong>{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: este mes ya llevas {{ ${P}.posts_this_month }}, así que tu próximo post esperaría hasta el {{ ${P}.posts_reset_on_es }}{% endif %}.`,
     nothing: `<strong>En el plan Free no cambia nada de lo que tienes</strong>: tus cuentas siguen publicando y tus posts programados siguen programados.`,
     free: `El plan Free mantiene ${F.accounts} cuentas y {{ ` + P + `.free_posts_per_month }} posts al mes, sin analíticas. ${planPricesLine('es')}`,
@@ -109,7 +107,7 @@ function render(locale: Locale): LocalizedEmail {
   // line already says what to do.
   const consequences = (wrap: (s: string) => string) =>
     `{% if ${CHANGES} %}` +
-    `{% if ${P}.accounts_over_free > 0 %}${wrap(c.paused)}{% endif %}` +
+    pausedOnFreeLine(locale, P, wrap) +
     postsToDraftsLine(locale, P, wrap) +
     `{% if ${P}.posts_over_free > 0 %}${wrap(c.postsOver)}{% endif %}` +
     `{% elsif ${P}.accounts > 0 %}${wrap(c.nothing)}{% endif %}`

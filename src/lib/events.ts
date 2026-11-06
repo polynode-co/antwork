@@ -285,6 +285,8 @@ export const EVENTS = {
   TRIAL_STARTED: 'trial_started',
   TRIAL_PLAN_SWITCHED: 'trial_plan_switched',
   PRO_TRIAL_ENDING: 'pro_trial_ending',
+  /** After the notice, the drop got worse: more accounts to pause or posts to move. Once. */
+  PRO_TRIAL_ENDING_UPDATED: 'pro_trial_ending_updated',
   PRO_TRIAL_ENDED: 'pro_trial_ended',
   // A paid plan went live and the posts the drop to Free moved to draft
   // (`trialHeldAt`) went back on schedule: `restored`, `past`, `still_paused`,

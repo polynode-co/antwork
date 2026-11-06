@@ -235,3 +235,31 @@ describe('what each trial email asks for, by situation', () => {
     expect(proTrialEnded.html).not.toContain('upgrading puts the ones still ahead back on schedule')
   })
 })
+
+describe('pro-trial-ending update email', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { proTrialEndingUpdate } = require('@/lib/emails/lifecycle/pro-trial-ending-update')
+
+  it('writes to its own draft workflow step', () => {
+    expect(proTrialEndingUpdate.target).toEqual({
+      kind: 'hog_flow_action',
+      id: '01a1b0ac-4732-0000-f4d7-7e5f1525239f',
+      actionId: 'email_trial_ending_update',
+    })
+  })
+
+  it('names the end and only the consequences that apply, in both languages', () => {
+    for (const body of bodies(proTrialEndingUpdate)) {
+      const plain = body.replace(/<\/?strong>/g, '')
+      expect(plain).toContain('ends on {{ event.properties.trial_end_at_en }}.')
+      expect(plain).toContain('termina el {{ event.properties.trial_end_at_es }}.')
+      expect(body).toContain('{% if event.properties.accounts_over_free > 0 %}')
+      expect(body).toContain('{% if event.properties.posts_to_drafts > 0 %}')
+      expect(body).toContain('/pricing?start={{ event.properties.trial_plan_id }}')
+      expect(body).not.toContain('—')
+      expect(body).not.toMatch(/\b1 (accounts|posts|days|cuentas|días)\b/)
+    }
+    expect(proTrialEndingUpdate.html).toContain('Keep {{ event.properties.trial_plan_name }}')
+    expect(proTrialEndingUpdate.html).toContain('Mantener {{ event.properties.trial_plan_name }}')
+  })
+})

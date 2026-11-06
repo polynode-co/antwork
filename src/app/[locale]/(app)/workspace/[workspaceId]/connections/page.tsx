@@ -40,6 +40,7 @@ import { matchMcpClient } from '@/lib/mcp-install'
 import { Link } from '@/i18n/routing'
 import { BookOpen, Plus } from 'lucide-react'
 import { SlackMark } from '@/components/slack/slack-mark'
+import { noteAccountConnected } from '@/components/billing/trial-ending-banner'
 
 /**
  * Connections — the two things a workspace has to wire up before content
@@ -298,6 +299,12 @@ export default function ConnectionsPage() {
   const successParam = searchParams.get('success') ?? arrival.success
   const errorParam = searchParams.get('error') ?? arrival.error
   const alreadyParam = searchParams.get('already') ?? arrival.already
+  // A new account changes what the trial's end pauses: tell the trial banner
+  // to recount now rather than from its ten-minute cache (`noteAccountConnected`).
+  useEffect(() => {
+    if (connectedPlatformFromSuccess(successParam) && !alreadyParam) noteAccountConnected()
+  }, [successParam, alreadyParam])
+
   useEffect(() => {
     if (!finishClient) return
     const platform = connectedPlatformFromSuccess(successParam)

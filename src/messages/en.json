@@ -11791,7 +11791,8 @@
       "accounts": "Then {count, plural, one {# account pauses} other {# accounts pause}} on Free. Upgrading brings {count, plural, one {it} other {them}} back.",
       "free": "Then you move to Free: {accounts} accounts and {posts} posts a month.",
       "cta": "Keep {plan}",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "connectPause": "Heads up: on {when}, when your {plan} trial ends, {count, plural, one {# account pauses} other {# accounts pause}} on Free. Keep {plan} and nothing pauses."
     }
   },
   "agency": {

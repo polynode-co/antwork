@@ -1,6 +1,6 @@
 import { PAID_PLANS, PAID_PLAN_NAMES, PLANS, type PaidPlan } from '../../billing/entitlements'
 import { usd } from '../../billing/plan-copy-vars'
-import type { Locale } from './blocks'
+import { plural, type Locale } from './blocks'
 
 /**
  * Copy the trial and founding-offer emails share, every figure from `PLANS`.
@@ -133,6 +133,20 @@ export function postsToDraftsLine(locale: Locale, P: string, wrap: (s: string) =
       : `When your trial ends on ${date}, <strong>{% if ${n} == 1 %}1 of your scheduled posts goes{% else %}{{ ${n} }} of your scheduled posts go{% endif %} back to drafts</strong>${why}. ` +
         `They keep their text, media and time.{% if ${kept} > 0 %} {{ ${kept} }} stay scheduled.{% endif %} ` +
         `Upgrade before then and none of them move; upgrade later and the ones still ahead go back on schedule.`
+  return `{% if ${n} > 0 %}${wrap(body)}{% endif %}`
+}
+
+/**
+ * Which accounts Free pauses at the end, in bold, from `accounts_over_free`
+ * on the notice and its update. Empty when none.
+ */
+export function pausedOnFreeLine(locale: Locale, P: string, wrap: (s: string) => string = (s) => s): string {
+  const n = `${P}.accounts_over_free`
+  const keep = PLANS.free.accounts
+  const body =
+    locale === 'es'
+      ? `En el plan Free, <strong>${plural(n, 'tu cuenta más reciente se pausa', `tus {{ ${n} }} cuentas más recientes se pausan`)}</strong>: ${plural(n, 'sigue conectada pero deja', 'siguen conectadas pero dejan')} de publicar hasta que mejores el plan o elijas qué ${keep} siguen activas.`
+      : `On Free, <strong>${plural(n, 'your newest account is paused', `your {{ ${n} }} newest accounts are paused`)}</strong>: ${plural(n, 'it stays connected but stops', 'they stay connected but stop')} publishing until you upgrade or choose which ${keep} stay active.`
   return `{% if ${n} > 0 %}${wrap(body)}{% endif %}`
 }
 
