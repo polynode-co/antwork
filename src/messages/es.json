@@ -11772,6 +11772,14 @@
       "pausedAtRenewal": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}} ese día, sin borrarse, para que sigan activas {limit}.",
       "working": "Un momento…",
       "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
+    },
+    "trialBanner": {
+      "title": "Tu prueba de {plan} termina el {when}.",
+      "posts": "Entonces {count, plural, one {# post programado vuelve} other {# posts programados vuelven}} a borradores{kept, plural, =0 {} one {, # sigue programado} other {, # siguen programados}}. Al mejorar el plan vuelven a programarse.",
+      "accounts": "Entonces {count, plural, one {# cuenta se pausa} other {# cuentas se pausan}} en el plan Free. Al mejorar el plan {count, plural, one {vuelve} other {vuelven}}.",
+      "free": "Entonces pasas al plan Free: {accounts} cuentas y {posts} posts al mes.",
+      "cta": "Mantener {plan}",
+      "dismiss": "Cerrar"
     }
   },
   "agency": {

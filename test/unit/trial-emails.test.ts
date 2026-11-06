@@ -68,7 +68,7 @@ describe('founding-offer-ending email', () => {
 describe('pro-trial-ending email', () => {
   it('leads with the last call when the founding offer is open, else the plain reminder', () => {
     expect(proTrialEnding.subject).toContain(
-      `{% if event.properties.founding_offer_active %}Last call: ${OFF}% off your first year ends in {% if event.properties.founding_offer_days_left == 1 %}1 day{% else %}{{ event.properties.founding_offer_days_left }} days{% endif %}{% else %}Your Antwork trial ends on {{ event.properties.trial_ends_on_en }}{% endif %}`
+      `{% if event.properties.founding_offer_active %}Last call: ${OFF}% off your first year ends in {% if event.properties.founding_offer_days_left == 1 %}1 day{% else %}{{ event.properties.founding_offer_days_left }} days{% endif %}{% else %}Your Antwork trial ends on {{ event.properties.trial_end_at_en }}{% endif %}`
     )
     for (const body of bodies(proTrialEnding)) {
       expect(body).toContain(`{% if event.properties.founding_offer_active %}`)
@@ -78,10 +78,12 @@ describe('pro-trial-ending email', () => {
 
   // The daily sweep sends it one to two days before the end, so a count of
   // days would be wrong by the time it is read; the date is not.
-  it('names the end date, never a count of days', () => {
+  it('names the end to the minute on the reader\'s clock, never a count of days', () => {
     for (const body of bodies(proTrialEnding)) {
       expect(body).not.toContain('event.properties.days_left')
-      expect(body).toMatch(/trial_ends_on_(en|es)/)
+      expect(body).toContain('ends on {{ event.properties.trial_end_at_en }}.')
+      expect(body).toContain('termina el {{ event.properties.trial_end_at_es }}.')
+      expect(body).toContain('On {{ event.properties.trial_end_at_en }}, ')
     }
     expect(proTrialEnding.subject).not.toContain('event.properties.days_left')
   })
@@ -174,5 +176,20 @@ describe('counts read right at 1', () => {
       'y tienes {% if event.properties.accounts == 1 %}1 cuenta conectada{% else %}{{ event.properties.accounts }} cuentas conectadas{% endif %}.'
     )
     expect(proTrialEnded.html).toContain('{% if event.properties.accounts_paused == 1 %}Your newest account is paused. It stays connected{% else %}')
+  })
+})
+
+describe('pro-trial-ended reactivate button', () => {
+  it('offers "Reactivate everything" on the plan they tried when something was paused or moved', () => {
+    const moved = '{% if event.properties.posts_moved_to_drafts > 0 or event.properties.accounts_paused > 0 %}'
+    for (const body of bodies(proTrialEnded)) {
+      expect(body).toContain(moved)
+      expect(body).toContain('Reactivate everything')
+      expect(body).toContain('Reactivar todo')
+      expect(body).toContain('/pricing?start={{ event.properties.trial_plan_id }}')
+      expect(body).toContain('utm_content=reactivate')
+    }
+    // Otherwise the plain "Pick a plan".
+    expect(proTrialEnded.html).toContain('Pick a plan')
   })
 })

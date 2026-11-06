@@ -25,6 +25,8 @@ const COPY = {
     posts: `You have already scheduled or published {{ ${P}.posts_this_month }} posts this month, Free's ${F.postsPerMonth}, so new posts wait until {{ ${P}.posts_reset_on_en }}. Upgrade to keep posting now.`,
     offer: 'Your founding offer ended with the trial. The plans are there at their usual price whenever you need more.',
     cta: 'Pick a plan',
+    reactivate: 'Reactivate everything',
+    reactivateLine: `Upgrade to {{ ${P}.trial_plan_name }} and everything comes back as it was: your paused accounts start publishing again and the posts still ahead go back on schedule at their times.`,
     manage: 'Choose your accounts',
     reason: 'You get this because your Antwork trial ended.',
   },
@@ -38,6 +40,8 @@ const COPY = {
     posts: `Este mes ya has programado o publicado {{ ${P}.posts_this_month }} posts, los ${F.postsPerMonth} del plan Free, así que los nuevos esperan hasta el {{ ${P}.posts_reset_on_es }}. Mejora el plan para seguir publicando ya.`,
     offer: 'Tu oferta fundadora terminó con la prueba. Los planes siguen ahí a su precio normal cuando necesites más.',
     cta: 'Elegir un plan',
+    reactivate: 'Reactivar todo',
+    reactivateLine: `Pasa a {{ ${P}.trial_plan_name }} y todo vuelve a estar como antes: tus cuentas en pausa vuelven a publicar y los posts que aún no han pasado se programan de nuevo a su hora.`,
     manage: 'Elegir tus cuentas',
     reason: 'Recibes esto porque terminó tu prueba de Antwork.',
   },
@@ -46,6 +50,10 @@ const COPY = {
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   const upgrade = upgradeLink(locale, { campaign: CAMPAIGN, content: 'upgrade' })
+  // Something was paused or moved: the button takes them back to the plan they
+  // tried, which holds every account the trial had, and says it undoes the drop.
+  const reactivateUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'reactivate' }, `{{ ${P}.trial_plan_id }}`)
+  const moved = `${P}.posts_moved_to_drafts > 0 or ${P}.accounts_paused > 0`
   const manage = homeLink(locale, 'connections', { campaign: CAMPAIGN, content: 'choose-accounts' })
   return {
     subject: c.subject,
@@ -58,12 +66,12 @@ function render(locale: Locale): LocalizedEmail {
       `{% if ${P}.posts_moved_to_drafts > 0 %}${emailText(c.drafts)}{% endif %}`,
       `{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}${emailText(c.posts)}{% endif %}`,
       `{% if ${OFFER_ENDED} %}${emailText(c.offer)}{% endif %}`,
-      emailButton(upgrade, c.cta),
+      `{% if ${moved} %}${emailText(c.reactivateLine)}${emailButton(reactivateUrl, c.reactivate)}{% else %}${emailButton(upgrade, c.cta)}{% endif %}`,
       emailText(`<a href="${manage}">${c.manage}</a>`, { last: true }),
     ].join('\n'),
     text: [
       c.greeting, '', c.lead, '', c.paused, '',
-      `{% if ${P}.posts_moved_to_drafts > 0 %}${c.drafts}\n\n{% endif %}{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}${c.posts}\n\n{% endif %}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}${c.cta}: ${upgrade}`,
+      `{% if ${P}.posts_moved_to_drafts > 0 %}${c.drafts}\n\n{% endif %}{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}${c.posts}\n\n{% endif %}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}{% if ${moved} %}${c.reactivateLine}\n\n${c.reactivate}: ${reactivateUrl}{% else %}${c.cta}: ${upgrade}{% endif %}`,
       `${c.manage}: ${manage}`,
     ].join('\n'),
   }

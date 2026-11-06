@@ -18,6 +18,7 @@ import {
 } from './entitlements';
 import { accountIdsPausedOnFree, enforcePlanAccountLimit, scheduledPostsOnPausingAccounts } from './pro-subscription';
 import { holdPostsOverFree, planFreePostHold } from './trial-end-posts';
+import { localMomentFacts, userTimeZone } from './trial-deadline';
 
 const DAY = 86_400_000;
 /**
@@ -109,7 +110,7 @@ function trialFacts(
 }
 
 /**
- * The daily trial sweep (Free/Pro plans).
+ * The hourly trial sweep (Free/Pro plans).
  *
  * The trial is a date on the user document, so nothing in Stripe marks its
  * end. This does, once per user:
@@ -133,11 +134,13 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
   ended: number;
 }> {
   const db = getAdminDb();
-  // One single-field range, so no composite index: trials ending from a week
-  // ago (a missed run) to the notice horizon.
+  // One single-field range, so no composite index: trials ending from two
+  // days ago (missed runs) to the notice horizon. Hourly, so the window is
+  // read 24 times a day; two days of lookback bounds those reads while still
+  // catching a day of missed runs.
   const snapshot = await db
     .collection('users')
-    .where('proTrialEndsAt', '>', Timestamp.fromMillis(nowMs - 7 * DAY))
+    .where('proTrialEndsAt', '>', Timestamp.fromMillis(nowMs - 2 * DAY))
     .where('proTrialEndsAt', '<=', Timestamp.fromMillis(nowMs + ENDING_NOTICE_DAYS * DAY))
     .get();
 
@@ -153,10 +156,11 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
     try {
       if (endMs > nowMs) {
         if (user.proTrialEndingNotifiedAt) continue;
-        const [accounts, posts, pausing] = await Promise.all([
+        const [accounts, posts, pausing, timeZone] = await Promise.all([
           countBillableAccounts(doc.id),
           postFacts(doc.id, { startMs: trialStartMs(user, createdAtMs), endMs }),
           accountIdsPausedOnFree(doc.id),
+          userTimeZone(user),
         ]);
         // Exactly what the drop will do to this user's queue, so the email
         // can name the number rather than describe the rule.
@@ -173,6 +177,9 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
           days_left: Math.ceil((endMs - nowMs) / DAY),
           trial_ends_at: new Date(endMs).toISOString(),
           ...emailDates('trial_ends_on', endMs),
+          // The exact end on the reader's clock: the sweep runs hourly, so
+          // the queue is cut within the hour after this.
+          ...localMomentFacts('trial_end', endMs, timeZone),
           accounts,
           accounts_over_free: overFree,
           scheduled_on_paused: hold.onPausedAccounts,
@@ -189,6 +196,8 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
         ending += 1;
       } else {
         if (user.proTrialEndedAt) continue;
+        // Hourly, so this runs within the hour after the end the notice
+        // printed to the minute.
         const moved = await enforcePlanAccountLimit(doc.id);
         // After the pause, so posts on the paused accounts go to draft too.
         const held = await holdPostsOverFree({ userId: doc.id, user, fromMs: nowMs });
