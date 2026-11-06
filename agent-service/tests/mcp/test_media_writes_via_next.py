@@ -269,6 +269,29 @@ async def test_a_transport_failure_keeps_its_exception(switched_on, monkeypatch,
     assert all(r.exc_info for r in records)
 
 
+async def test_a_scheduled_post_keeps_its_media_when_the_new_list_would_be_refused(switched_on, db, monkeypatch):
+    # The route refuses a list a committed post could not publish with
+    # (`publish_blocked`); the tool answers with the guard's refusal, not a
+    # generic failure, so the model can tell the user what to crop.
+    refusal = {"error": "image_aspect_ratio", "message": "This image is 500 x 249 pixels.", "width": 500, "height": 249}
+    answer = {
+        "attached": [],
+        "notAttached": [
+            {"postId": "p_x", "reason": "publish_blocked", "message": "This image is 500 x 249 pixels. Kept.", "refusal": refusal}
+        ],
+        "publishBlockers": {},
+    }
+    monkeypatch.setattr(nextjs_client, "attach_media", lambda *_a, **_k: answer)
+
+    result = await server.attach_media(post_id="p_x", media_urls=["https://x/a.jpg"])
+    assert result == {
+        **refusal,
+        "postId": "p_x",
+        "message": "This image is 500 x 249 pixels. Kept.",
+        "notAttached": True,
+    }
+
+
 async def test_no_targets_makes_no_call(switched_on, route):
     assert await server._attach_to_posts("ws1", ["https://x/a.jpg"], [], updated_by=ACTOR) == {
         "attached": [],

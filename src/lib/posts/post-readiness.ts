@@ -639,6 +639,28 @@ function postMediaUrls(post: ReadinessPost): string[] {
 }
 
 /**
+ * The file checks alone (`checkMediaFilesForPublish`) on `urls` as this post
+ * would carry them: sizes, an Instagram feed image's aspect ratio, a TikTok
+ * video's picture. Reads the files, and only where the platform has a rule.
+ * For callers that already ran the cheap media rule, like `attachMedia`.
+ */
+export async function mediaFileBlocker(
+  post: ReadinessPost,
+  urls: string[],
+  knownTypes: ReadonlyMap<string, string>,
+  lookups: MediaLookups = FIRESTORE_LOOKUPS
+): Promise<Json | null> {
+  const platform = post.platform || '';
+  if (!urls.length || !lookups.mediaFacts) return null;
+  const items: MediaFileItem[] = urls.map((url) => ({ url, type: classifyMedia(url, knownTypes) }));
+  const story = platform === 'instagram' && isInstagramStory(post);
+  const needed = mediaFactsNeeded(platform, items, { instagramStory: story });
+  if (!needed.any) return null;
+  const facts = await lookups.mediaFacts(urls, { imageSize: needed.imageSize });
+  return checkMediaFilesForPublish(platform, items, facts, story);
+}
+
+/**
  * The first platform rule the post breaks, as a ready-to-return refusal with
  * the composer link that fixes it. Null means it can be dispatched.
  *
@@ -676,15 +698,7 @@ export async function publishBlockers(
   let mediaProblem = checkMediaForPublish(platform, urls, knownTypes, durations);
   // The file checks read the files themselves, so they run only once
   // everything cheaper has passed, and only where the platform has a rule.
-  if (!mediaProblem && urls.length && lookups.mediaFacts) {
-    const items: MediaFileItem[] = urls.map((url) => ({ url, type: classifyMedia(url, knownTypes) }));
-    const story = platform === 'instagram' && isInstagramStory(post);
-    const needed = mediaFactsNeeded(platform, items, { instagramStory: story });
-    if (needed.any) {
-      const facts = await lookups.mediaFacts(urls, { imageSize: needed.imageSize });
-      mediaProblem = checkMediaFilesForPublish(platform, items, facts, story);
-    }
-  }
+  if (!mediaProblem) mediaProblem = await mediaFileBlocker(post, urls, knownTypes, lookups);
   if (mediaProblem) {
     // The composer with the panel that fixes it open; a too-long video is
     // fixed by replacing the file, so it gets the plain edit link.

@@ -320,6 +320,16 @@ describe('POST /api/internal/workspace/[workspaceId]/update-post', () => {
     expect(answer('unschedule').post).not.toHaveProperty('cloudTaskName')
   })
 
+  it('an edit that breaks a scheduled post is refused, and the post keeps its copy', async () => {
+    // Without a status or a time this edit commits nothing, but the post is
+    // already scheduled: saved, it would only fail at its time.
+    const before = dump(store.posts.p_x_sched)
+    const res = await call(WID, { actorId: 'u1', postId: 'p_x_sched', text: 'x'.repeat(400) })
+    expect(await res.json()).toMatchObject({ refused: { error: 'over_character_limit' } })
+    expect(dump(store.posts.p_x_sched)).toEqual(before)
+    expect(tasks).toEqual({ minted: [], cancelled: [] })
+  })
+
   it('the dispatch guards refuse before anything is written', async () => {
     const before = dump(store.posts.p_x_draft)
     const { body, post } = await run(byName.schedule_over_limit)

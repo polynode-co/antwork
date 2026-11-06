@@ -3633,6 +3633,15 @@ async def _attach_media_via_next(
             return {"error": "Post not found."}
         if reason == "post_already_published":
             return _published_post_refusal({"status": "published"}, post_id)
+        if reason == "publish_blocked":
+            # A scheduled post keeps its old media rather than taking a list
+            # the platform would refuse at its time; the guard's refusal says why.
+            return {
+                **(miss.get("refusal") or {}),
+                "postId": post_id,
+                "message": miss.get("message") or "",
+                "notAttached": True,
+            }
         return failed
 
     result: dict[str, Any] = {"success": True, "postId": post_id, "mediaCount": len(media_urls)}
