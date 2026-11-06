@@ -5,6 +5,7 @@ import { connectedAiNoAccount } from './connected-ai-no-account'
 import { connectedAiNoDraft } from './connected-ai-no-draft'
 import { draftedNeverPublished } from './drafted-never-published'
 import { exploredNoDraft } from './explored-no-draft'
+import { facebookNoPages } from './facebook-no-pages'
 import { firstPostPublished } from './first-post-published'
 import { firstPublishFailed } from './first-publish-failed'
 import { foundingOfferEnding } from './founding-offer-ending'
@@ -32,6 +33,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   signedUpNeverConnected,
   connectedAiNoAccount,
   connectAbandoned,
+  facebookNoPages,
   connectedAiNoDraft,
   exploredNoDraft,
   draftedNeverPublished,
