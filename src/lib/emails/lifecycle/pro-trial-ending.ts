@@ -2,7 +2,7 @@ import { emailButton, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
 import type { Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, upgradeLink, type LocalizedEmail } from './shell'
-import { OFFER_PERCENT, planPricesLine, scheduledOnPausedLine } from './trial-copy'
+import { OFFER_PERCENT, planPricesLine, postsToDraftsLine } from './trial-copy'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'pro-trial-ending'
@@ -40,8 +40,10 @@ const offerBranch = (offer: string, plain: string) => `{% if ${OFFER} %}${offer}
  * not the calendar month, and more than Free's monthly cap gets a line saying
  * new posts would wait, and until when if this month is already used up.
  * Accounts above Free's 2 get a line
- * saying exactly what happens to them, and the posts scheduled past the end
- * on those accounts another; without them, the lines are left out. With the
+ * saying exactly what happens to them. When the drop moves queued posts back
+ * to draft (over Free's monthly posts, or on an account that pauses), a line
+ * gives this reader's exact numbers (`postsToDraftsLine`); without any, the
+ * lines are left out. With the
  * founding offer still open, the subject and the first line are its last
  * call.
  *
@@ -108,7 +110,7 @@ function render(locale: Locale): LocalizedEmail {
       `{% if ${P}.posts_over_free > 0 %}${emailText(c.postsOver)}{% endif %}`,
       emailText(c.free),
       emailText(c.paused),
-      scheduledOnPausedLine(locale, P, (s) => emailText(s)),
+      postsToDraftsLine(locale, P, (s) => emailText(s)),
       emailButton(url, c.cta),
       emailText(c.alt, { last: true }),
     ].join('\n'),
@@ -116,7 +118,7 @@ function render(locale: Locale): LocalizedEmail {
       c.greeting, '',
       `{% if ${OFFER} %}${c.offer}\n\n{% endif %}${c.lead}`, '',
       c.used, '', `{% if ${P}.posts_over_free > 0 %}${c.postsOver}\n\n{% endif %}${c.free}`, '', c.paused, '',
-      `${scheduledOnPausedLine(locale, P, (s) => `${s}\n\n`)}${c.cta}: ${url}`, '',
+      `${postsToDraftsLine(locale, P, (s) => `${s}\n\n`)}${c.cta}: ${url}`, '',
       c.alt,
     ].join('\n'),
   }
