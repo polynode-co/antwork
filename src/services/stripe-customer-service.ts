@@ -24,6 +24,25 @@ export class StripeCustomerService {
   private static COLLECTION_NAME = 'users';
 
   /**
+   * The user's Stripe customer, if they already have a live one, or null.
+   * Never creates one: a plan checkout without a customer lets Stripe create
+   * it when the payment completes, so opening Checkout and leaving no longer
+   * leaves an empty customer behind.
+   */
+  static async findStripeCustomer(stripe: Stripe, userId: string): Promise<string | null> {
+    const userDoc = await adminDb.collection(this.COLLECTION_NAME).doc(userId).get();
+    const stored = userDoc.data()?.stripeCustomerId as string | undefined;
+    if (!stored) return null;
+    try {
+      const customer = await stripe.customers.retrieve(stored);
+      return customer.deleted ? null : stored;
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'resource_missing') return null;
+      throw error;
+    }
+  }
+
+  /**
    * Get or create a Stripe customer for a Firebase user
    * 
    * @param stripe - Initialized Stripe instance
