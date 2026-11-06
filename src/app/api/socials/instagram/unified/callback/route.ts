@@ -32,6 +32,10 @@ import {
   readUnifiedTokenGrant,
   unifiedAccountFields,
 } from '@/lib/socials/instagram-unified-login';
+import type { InstagramLoginType } from '@/lib/socials/instagram-login-type';
+
+/** This callback's flow, on every connect event it sends (`login_type`). */
+const LOGIN_TYPE: InstagramLoginType = 'unified';
 
 /**
  * Unified Login's return leg (`instagram-unified-login.ts`): exchange the
@@ -55,6 +59,7 @@ export async function GET(request: NextRequest) {
     const text = `${searchParams.get('error_description') ?? ''} ${searchParams.get('error_message') ?? ''}`.toLowerCase();
     return respondToProviderError({
       platform: 'instagram',
+      loginType: LOGIN_TYPE,
       state,
       error,
       errorReason,
@@ -108,6 +113,7 @@ export async function GET(request: NextRequest) {
         status: tokenResponse.status,
         body: await tokenResponse.text(),
         platform: 'instagram',
+        loginType: LOGIN_TYPE,
         userId,
         workspaceId,
       });
@@ -134,6 +140,7 @@ export async function GET(request: NextRequest) {
         userId: actorId,
         workspaceId,
         platform: 'instagram',
+        loginType: LOGIN_TYPE,
         reason: 'instagram_no_accounts_shared',
         redirectUrl: `${connectionsUrl}?error=instagram_no_accounts_shared`,
       });
@@ -151,6 +158,7 @@ export async function GET(request: NextRequest) {
               userId: actorId,
               workspaceId,
               platform: 'instagram',
+              loginType: LOGIN_TYPE,
               reason: 'instagram_personal_account',
               redirectUrl: `${connectionsUrl}?error=instagram_personal_account`,
             });
@@ -222,6 +230,7 @@ export async function GET(request: NextRequest) {
           actorId,
           workspaceId,
           platform: 'instagram',
+          loginType: LOGIN_TYPE,
           accountFields,
           existingAccountId: docId,
         });
@@ -248,10 +257,11 @@ export async function GET(request: NextRequest) {
             userId,
             workspaceId,
             platform: 'instagram',
+            loginType: LOGIN_TYPE,
             accountFields: { ...accountFields, accountType: 'business' },
           });
         }
-        await captureSocialConnectFailed({ userId, workspaceId, platform: 'instagram', reason: 'account_limit_reached' });
+        await captureSocialConnectFailed({ userId, workspaceId, platform: 'instagram', reason: 'account_limit_reached', loginType: LOGIN_TYPE });
         // Reconnections above are already written; say why the rest were not.
         return NextResponse.redirect(`${connectionsUrl}?error=${accountLimitErrorCode(limitError)}`);
       }
@@ -277,6 +287,7 @@ export async function GET(request: NextRequest) {
       userId,
       workspaceId,
       platform: 'instagram',
+      loginType: LOGIN_TYPE,
       isReconnect: !!stateData.reauthAccountId,
       via: 'oauth_callback',
     });
@@ -309,6 +320,7 @@ export async function GET(request: NextRequest) {
       userId: catchUserId,
       workspaceId: workspaceId || undefined,
       platform: 'instagram',
+      loginType: LOGIN_TYPE,
       reason: 'connection_failed',
       redirectUrl,
     });

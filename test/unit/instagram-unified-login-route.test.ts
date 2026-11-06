@@ -20,9 +20,14 @@ jest.mock('@/lib/firebase-admin', () => ({
           filters[field] = value
           return query
         },
+        limit: () => query,
         get: async () => {
           const hits = docs.filter((d) => Object.entries(filters).every(([k, v]) => d[k] === v))
-          return { size: hits.length, docs: hits.map((d) => ({ id: d.id, get: (f: string) => d[f] })) }
+          return {
+            size: hits.length,
+            empty: hits.length === 0,
+            docs: hits.map((d) => ({ id: d.id, get: (f: string) => d[f], data: () => d })),
+          }
         },
       }
       return {
@@ -44,15 +49,26 @@ jest.mock('@/lib/firebase-admin', () => ({
 }))
 const captureFailed = jest.fn()
 const captureStarted = jest.fn()
+const captureConnected = jest.fn()
 jest.mock('@/lib/social-connect-analytics', () => ({
-  captureSocialConnected: jest.fn(),
+  captureSocialConnected: (...a: unknown[]) => captureConnected(...a),
   captureSocialConnectFailed: (...a: unknown[]) => captureFailed(...a),
   captureSocialConnectStarted: (...a: unknown[]) => captureStarted(...a),
-  redirectWithConnectFailure: jest.fn(async (args: { redirectUrl: string; reason: string }) => {
+  redirectWithConnectFailure: jest.fn(async (args: { redirectUrl: string; reason: string; loginType?: string }) => {
     captureFailed(args)
     return Response.redirect(args.redirectUrl)
   }),
   reportSocialCallbackError: jest.fn(),
+}))
+// The `instagram-unified-login` flag; null is "could not evaluate".
+let flagOn: boolean | null = false
+jest.mock('@/lib/posthog-server-client', () => ({
+  getPostHogServerClient: () => ({
+    evaluateFlags: async () => {
+      if (flagOn === null) throw new Error('flags unavailable')
+      return { getFlag: () => flagOn }
+    },
+  }),
 }))
 let principalUser = TESTER
 let principalClientLink: string | undefined
@@ -96,7 +112,9 @@ beforeEach(() => {
   added.length = 0
   captureFailed.mockReset()
   captureStarted.mockReset()
+  captureConnected.mockReset()
   gateReconnect.mockClear()
+  flagOn = false
   principalUser = TESTER
   principalClientLink = undefined
   shared = ['111', '222']
@@ -139,11 +157,13 @@ const callbackWith = (code: string, extra: Record<string, unknown> = {}) =>
   )
 
 describe('Connect Instagram, tester gate', () => {
-  it('sends a tester to the Unified Login connect with the same parameters', async () => {
+  it('sends a tester to the Unified Login connect with the same parameters and a signed handoff', async () => {
     const res = await instagramConnect(req('/api/socials/instagram/connect?workspaceId=ws1&ticket=t'))
-    expect(res.headers.get('location')).toBe(
-      'https://antwork.io/api/socials/instagram/unified/connect?workspaceId=ws1&ticket=t',
-    )
+    const location = new URL(res.headers.get('location')!)
+    expect(location.origin + location.pathname).toBe('https://antwork.io/api/socials/instagram/unified/connect')
+    expect(location.searchParams.get('workspaceId')).toBe('ws1')
+    expect(location.searchParams.get('ticket')).toBe('t')
+    expect(location.searchParams.get('igLogin')).toBeTruthy()
     expect(captureStarted).not.toHaveBeenCalled()
   })
 
@@ -154,6 +174,57 @@ describe('Connect Instagram, tester gate', () => {
       const res = await instagramConnect(req('/api/socials/instagram/connect?workspaceId=ws1'))
       expect(new URL(res.headers.get('location')!).origin).toBe('https://www.instagram.com')
     }
+    expect(captureStarted).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ platform: 'instagram', loginType: 'instagram', loginVariantSource: 'flag' }),
+    )
+    expect(captureStarted).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ loginType: 'instagram', loginVariantSource: 'client_link' }),
+    )
+  })
+
+  it('sends a new connect with the flag on through Unified Login, deciding once', async () => {
+    principalUser = 'someone'
+    flagOn = true
+    const first = await instagramConnect(req('/api/socials/instagram/connect?workspaceId=ws1'))
+    const hop = new URL(first.headers.get('location')!)
+    expect(hop.pathname).toBe('/api/socials/instagram/unified/connect')
+    // A flag that fails on the second hop must not bounce the user back.
+    flagOn = null
+    const res = await unifiedConnect(req(`${hop.pathname}${hop.search}`))
+    expect(new URL(res.headers.get('location')!).origin).toBe('https://www.facebook.com')
+    expect(captureStarted).toHaveBeenCalledTimes(1)
+    expect(captureStarted).toHaveBeenCalledWith(
+      expect.objectContaining({ platform: 'instagram', loginType: 'unified', loginVariantSource: 'flag' }),
+    )
+  })
+
+  it('reconnects a Unified Login account through Unified Login, flag off, and an Instagram Login one through Instagram Login', async () => {
+    principalUser = 'someone'
+    docs.push({ id: 'uni', workspaceId: 'ws1', platform: 'instagram', loginType: 'unified_login' })
+    docs.push({ id: 'igl', workspaceId: 'ws1', platform: 'instagram', loginType: 'instagram_business_login' })
+    const uni = await instagramConnect(req('/api/socials/instagram/connect?workspaceId=ws1&reauthenticate=true&accountId=uni'))
+    expect(new URL(uni.headers.get('location')!).pathname).toBe('/api/socials/instagram/unified/connect')
+    flagOn = true
+    const igl = await instagramConnect(req('/api/socials/instagram/connect?workspaceId=ws1&reauthenticate=true&accountId=igl'))
+    expect(new URL(igl.headers.get('location')!).origin).toBe('https://www.instagram.com')
+    expect(captureStarted).toHaveBeenCalledWith(
+      expect.objectContaining({ isReconnect: true, loginType: 'instagram', loginVariantSource: 'reconnect' }),
+    )
+  })
+
+  it('does not honour a handoff minted for someone else', async () => {
+    principalUser = 'someone'
+    flagOn = true
+    const first = await instagramConnect(req('/api/socials/instagram/connect?workspaceId=ws1'))
+    const hop = new URL(first.headers.get('location')!)
+    principalUser = 'another'
+    flagOn = false
+    const res = await unifiedConnect(req(`${hop.pathname}${hop.search}`))
+    const back = new URL(res.headers.get('location')!)
+    expect(back.pathname).toBe('/api/socials/instagram/connect')
+    expect(back.searchParams.get('igLogin')).toBeNull()
   })
 
   it('opens the Facebook Login for Business dialog with the Unified Login config', async () => {
@@ -167,7 +238,9 @@ describe('Connect Instagram, tester gate', () => {
     expect(location.searchParams.get('redirect_uri')).toBe('https://antwork.io/api/socials/instagram/unified/callback')
     expect(location.searchParams.get('scope')).toBeNull()
     expect(verifyConnectState(location.searchParams.get('state'))).toMatchObject({ userId: TESTER, workspaceId: 'ws1' })
-    expect(captureStarted).toHaveBeenCalledWith(expect.objectContaining({ platform: 'instagram' }))
+    expect(captureStarted).toHaveBeenCalledWith(
+      expect.objectContaining({ platform: 'instagram', loginType: 'unified', loginVariantSource: 'tester' }),
+    )
   })
 
   it('sends a non-tester who lands on the unified connect back to Instagram Login', async () => {
@@ -195,6 +268,7 @@ describe('GET /api/socials/instagram/unified/callback', () => {
       grantedPermissions: ['instagram_basic', 'instagram_manage_comments'],
     })
     expect(added[1]).toMatchObject({ accountId: '222', accountName: 'user222' })
+    expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ platform: 'instagram', loginType: 'unified' }))
     // `expires_at: 0` is "never": a year's tracking value, not the 60 days of Instagram Login.
     const expiresAt = added[0].expiresAt as Date
     expect(expiresAt.getTime() - Date.now()).toBeGreaterThan(300 * 24 * 3600 * 1000)
@@ -246,6 +320,9 @@ describe('GET /api/socials/instagram/unified/callback', () => {
     const res = await callbackWith('good')
     expect(res.headers.get('location')).toBe('https://antwork.io/workspace/ws1/connections?error=instagram_no_accounts_shared')
     expect(added).toHaveLength(0)
+    expect(captureFailed).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'instagram_no_accounts_shared', loginType: 'unified' }),
+    )
   })
 
   it('answers a refused code through the token-exchange path, writing nothing', async () => {

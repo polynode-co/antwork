@@ -3,6 +3,7 @@ import {
   redirectWithConnectFailure,
   reportSocialCallbackError,
 } from '@/lib/social-connect-analytics'
+import type { InstagramLoginType } from '@/lib/socials/instagram-login-type'
 
 /**
  * What a provider's refusal at the token endpoint actually means.
@@ -157,6 +158,8 @@ export async function respondToTokenExchangeFailure(args: {
   platform: string
   userId?: string | null
   workspaceId: string
+  /** Instagram only: which Meta flow's callback this is. */
+  loginType?: InstagramLoginType
 }): Promise<NextResponse> {
   const verdict = classifyTokenExchangeFailure(args.status, args.body)
   const connections = `${process.env.APP_URL}/workspace/${args.workspaceId}/connections`
@@ -182,6 +185,7 @@ export async function respondToTokenExchangeFailure(args: {
     workspaceId: args.workspaceId,
     platform: args.platform,
     reason: 'token_exchange_failed',
+    loginType: args.loginType,
     // `platform` so the toast can name it. The code alone reads as "something
     // broke"; the likeliest cause on Google and LinkedIn is a code that expired
     // or was spent by an earlier delivery, and a retry fixes both.

@@ -279,6 +279,29 @@ describe('connect attempts', () => {
       }
     })
 
+    it("carries an Instagram attempt's login_type into its abandon, and nothing else's", async () => {
+      await recordConnectAttempt({
+        userId: 'u1',
+        workspaceId: 'w1',
+        platform: 'instagram',
+        isReconnect: false,
+        surface: 'web',
+        loginType: 'unified',
+      })
+      expect(state.added[0]).toMatchObject({ loginType: 'unified' })
+      const startedAt = { toMillis: () => NOW - 40 * 60 * 1000 }
+      state.docs = [
+        doc({ userId: 'u1', platform: 'instagram', status: 'open', loginType: 'unified', startedAt }),
+        doc({ userId: 'u2', platform: 'linkedin', status: 'open', loginType: 'unified', startedAt }),
+        doc({ userId: 'u3', platform: 'instagram', status: 'open', loginType: 'bogus', startedAt }),
+      ]
+      captured.length = 0
+      await sweepAbandonedConnectAttempts(NOW)
+      expect(captured[0].properties.login_type).toBe('unified')
+      expect(captured[1].properties).not.toHaveProperty('login_type')
+      expect(captured[2].properties).not.toHaveProperty('login_type')
+    })
+
     it('throws on a Firestore failure so the route can report it', async () => {
       state.failGet = true
       await expect(sweepAbandonedConnectAttempts(NOW)).rejects.toThrow('firestore down')

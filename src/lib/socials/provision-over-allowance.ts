@@ -12,6 +12,7 @@ import {
   pendingAccountBillingFields,
 } from '@/lib/socials/account-billing';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics';
+import type { InstagramLoginType } from '@/lib/socials/instagram-login-type';
 import {
   captureAccountBillingActivated,
   type AccountCheckoutTrigger,
@@ -91,6 +92,8 @@ export async function provisionPaidAccount(input: {
    * fresh document would orphan every one of them.
    */
   existingAccountId?: string;
+  /** Instagram only: which Meta flow's callback this is, for the connect events. */
+  loginType?: InstagramLoginType;
 }): Promise<NextResponse> {
   const connectionsUrl = `${process.env.APP_URL}/workspace/${input.workspaceId}/connections`;
   const refuse = async (reason: string, errorCode: string) => {
@@ -99,6 +102,7 @@ export async function provisionPaidAccount(input: {
       workspaceId: input.workspaceId,
       platform: input.platform,
       reason,
+      loginType: input.loginType,
     });
     return NextResponse.redirect(`${connectionsUrl}?error=${errorCode}`);
   };
@@ -120,6 +124,7 @@ export async function provisionPaidAccount(input: {
       platform: input.platform,
       isReconnect: false,
       via: 'oauth_callback',
+      loginType: input.loginType,
     });
 
   const adminDb = getAdminDb();
@@ -275,6 +280,8 @@ export async function gateReconnect(input: {
   platform: string;
   accountFields: Record<string, unknown>;
   existingAccountId: string;
+  /** Instagram only: which Meta flow's callback this is, for the connect events. */
+  loginType?: InstagramLoginType;
 }): Promise<NextResponse | null> {
   const connectionsUrl = `${process.env.APP_URL}/workspace/${input.workspaceId}/connections`;
 
@@ -292,6 +299,7 @@ export async function gateReconnect(input: {
         workspaceId: input.workspaceId,
         platform: input.platform,
         reason: 'account_limit_reached',
+        loginType: input.loginType,
       });
       return NextResponse.redirect(`${connectionsUrl}?error=${accountLimitErrorCode(error)}`);
     }
@@ -316,6 +324,7 @@ export async function gateReconnect(input: {
     platform: input.platform,
     accountFields: input.accountFields,
     existingAccountId: input.existingAccountId,
+    loginType: input.loginType,
   });
 }
 
