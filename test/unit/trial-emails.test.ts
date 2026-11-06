@@ -81,8 +81,10 @@ describe('pro-trial-ending email', () => {
   it('names the end to the minute on the reader\'s clock, never a count of days', () => {
     for (const body of bodies(proTrialEnding)) {
       expect(body).not.toContain('event.properties.days_left')
-      expect(body).toContain('ends on {{ event.properties.trial_end_at_en }}.')
-      expect(body).toContain('termina el {{ event.properties.trial_end_at_es }}.')
+      // Bold in the HTML, plain in the text version.
+      const plain = body.replace(/<\/?strong>/g, '')
+      expect(plain).toContain('ends on {{ event.properties.trial_end_at_en }}.')
+      expect(plain).toContain('termina el {{ event.properties.trial_end_at_es }}.')
       expect(body).toContain('When your trial ends on {{ event.properties.trial_end_at_en }}, ')
       expect(body).toContain('Cuando tu prueba termine el {{ event.properties.trial_end_at_es }}, ')
     }
@@ -104,8 +106,9 @@ describe('pro-trial-ending email', () => {
     expect(proTrialEnding.html).toContain('{% if event.properties.posts_to_drafts > 0 %}')
     for (const body of bodies(proTrialEnding)) {
       expect(body).toContain('{{ event.properties.posts_to_drafts }} of your scheduled posts go{% endif %} back to drafts')
-      expect(body).toContain("{{ event.properties.posts_to_drafts_over_cap }} because they are past Free's 10 posts in their month")
-      expect(body).toContain('{{ event.properties.posts_to_drafts_paused }} because they are on accounts that pause')
+      // Split by reason only when both apply; one reason is a clause, never "10: 10 because…".
+      expect(body).toContain("{% if event.properties.posts_to_drafts_over_cap > 0 and event.properties.posts_to_drafts_paused > 0 %}: {{ event.properties.posts_to_drafts_over_cap }} over Free's 10 posts a month and {{ event.properties.posts_to_drafts_paused }} on accounts that pause")
+      expect(body).toContain("{% elsif event.properties.posts_to_drafts_over_cap > 0 %} because {% if event.properties.posts_to_drafts == 1 %}it goes{% else %}they go{% endif %} over Free's 10 posts a month")
       expect(body).toContain('{{ event.properties.posts_kept_after_trial }} stay scheduled.')
       expect(body).toContain('Upgrade before then and none of them move; upgrade later and the ones still ahead go back on schedule.')
       expect(body).toContain('{{ event.properties.posts_to_drafts }} de tus posts programados vuelven')
@@ -114,8 +117,8 @@ describe('pro-trial-ending email', () => {
 
   it('tells a user on Free how many queued posts went back to drafts', () => {
     expect(proTrialEnded.html).toContain('{% if event.properties.posts_moved_to_drafts > 0 %}')
-    expect(proTrialEnded.html).toContain('{{ event.properties.posts_moved_to_drafts }} scheduled posts went{% endif %} back to drafts')
-    expect(proTrialEnded.html).toContain('upgrading puts the ones still ahead back on schedule automatically')
+    expect(proTrialEnded.html).toContain('{{ event.properties.posts_moved_to_drafts }} scheduled posts went{% endif %} back to drafts</strong>')
+    expect(proTrialEnded.html).toContain(': {{ event.properties.posts_moved_over_cap }} over Free\'s 10 posts a month and {{ event.properties.posts_moved_paused }} on paused accounts')
   })
 
   it('counts the trial, not the month, and spells out the post cap only to those past it', () => {
@@ -123,7 +126,7 @@ describe('pro-trial-ending email', () => {
       expect(body).toContain('{{ event.properties.posts_in_trial }} posts')
       expect(body).toContain('{% if event.properties.posts_over_free > 0 %}')
       expect(body).toContain('{% if event.properties.posts_this_month >= event.properties.free_posts_per_month %}')
-      expect(body).toContain("That is more than Free's 10 posts a month.")
+      expect(body).toContain("You posted more than Free's 10 a month during the trial.")
       expect(body).toContain('{{ event.properties.posts_reset_on_en }}')
       expect(body).toContain('{{ event.properties.posts_reset_on_es }}')
       expect(body).not.toContain('—')
@@ -143,8 +146,8 @@ describe('pro-trial-ended email', () => {
   it('says when posting resumes, only to those already at the cap this month', () => {
     for (const body of bodies(proTrialEnded)) {
       expect(body).toContain('{% if event.properties.posts_this_month >= event.properties.free_posts_per_month %}')
-      expect(body).toContain('so new posts wait until {{ event.properties.posts_reset_on_en }}')
-      expect(body).toContain('los nuevos esperan hasta el {{ event.properties.posts_reset_on_es }}')
+      expect(body.replace(/<\/?strong>/g, '')).toContain('so new posts wait until {{ event.properties.posts_reset_on_en }}')
+      expect(body.replace(/<\/?strong>/g, '')).toContain('los nuevos esperan hasta el {{ event.properties.posts_reset_on_es }}')
       expect(body).not.toContain('—')
     }
   })
@@ -176,7 +179,7 @@ describe('counts read right at 1', () => {
     expect(proTrialEnding.html).toContain(
       'y tienes {% if event.properties.accounts == 1 %}1 cuenta conectada{% else %}{{ event.properties.accounts }} cuentas conectadas{% endif %}.'
     )
-    expect(proTrialEnded.html).toContain('{% if event.properties.accounts_paused == 1 %}Your newest account is paused. It stays connected{% else %}')
+    expect(proTrialEnded.html).toContain('{% if event.properties.accounts_paused == 1 %}Your newest account is paused.{% else %}')
   })
 })
 
@@ -192,5 +195,43 @@ describe('pro-trial-ended reactivate button', () => {
     }
     // Otherwise the plain "Pick a plan".
     expect(proTrialEnded.html).toContain('Pick a plan')
+  })
+})
+
+describe('what each trial email asks for, by situation', () => {
+  it('ending: says what Free changes right after the usage, before the prices', () => {
+    for (const body of bodies(proTrialEnding)) {
+      const used = body.indexOf('During your trial you have')
+      const paused = body.indexOf('newest account is paused')
+      const nothing = body.indexOf('Nothing you have set up changes on Free')
+      const prices = body.indexOf('Free keeps 2 accounts')
+      expect(used).toBeGreaterThan(-1)
+      expect(paused).toBeGreaterThan(used)
+      expect(nothing).toBeGreaterThan(paused)
+      expect(prices).toBeGreaterThan(nothing)
+    }
+  })
+
+  it('ending: asks someone with no account to connect one, and never says "0 accounts connected"', () => {
+    expect(proTrialEnding.html).toContain('{% if event.properties.accounts > 0 %}During your trial')
+    expect(proTrialEnding.html).toContain('You have not connected a social account yet.')
+    expect(proTrialEnding.html).toContain('{% elsif event.properties.accounts > 0 %}')
+  })
+
+  it('ended: with no account, the button is to connect one; "Choose your accounts" only when one was paused', () => {
+    for (const body of bodies(proTrialEnded)) {
+      expect(body).toContain('{% elsif event.properties.accounts != blank and event.properties.accounts == 0 %}')
+      expect(body).toContain('utm_content=connect')
+      expect(body).toContain('{% if event.properties.accounts_paused > 0 %}')
+    }
+    expect(proTrialEnded.html).toContain('Connect your first account')
+    expect(proTrialEnded.html).toContain('Conectar tu primera cuenta')
+  })
+
+  it('ended: the reactivate line names only what was actually paused or moved, and says it once', () => {
+    expect(proTrialEnded.html).toContain(
+      'everything comes back as it was: {% if event.properties.accounts_paused > 0 %}'
+    )
+    expect(proTrialEnded.html).not.toContain('upgrading puts the ones still ahead back on schedule')
   })
 })
