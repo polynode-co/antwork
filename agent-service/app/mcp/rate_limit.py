@@ -67,7 +67,9 @@ class SlidingWindowLimiter:
 # 10 minutes. A fetch that stored a file, or a reused link, does not count.
 url_fetch_limiter = SlidingWindowLimiter(limit=20, window_seconds=600)
 
-# 30 direct uploads (`PUT /uploads/{token}`) per user per 10 minutes. Each one
+# 120 direct uploads (`PUT /uploads/{token}`) per user per 10 minutes. Each one
 # needs a ticket from `add_media(upload=...)`, so this only slows a client
-# replaying fresh tickets as fast as it can mint them.
-upload_limiter = SlidingWindowLimiter(limit=30, window_seconds=600)
+# replaying fresh tickets as fast as it can mint them; the plan's media storage
+# (`checkMediaStorage`) is what bounds the bytes. It was 30 until 2026-11-06:
+# Real users hit that uploading carousels and week-long plans.
+upload_limiter = SlidingWindowLimiter(limit=120, window_seconds=600)
