@@ -49,18 +49,38 @@ describe('outlierScore', () => {
     expect(posts[1].outlierScore).toBe(1)
   })
 
-  it('falls back to the raw signal when an author has no follower count (Bluesky)', () => {
+  it("gives a hidden follower count the set's median, so one hidden channel does not switch a search to raw views", () => {
     const { posts, scoreBasis } = rankDiscovered(
       'bluesky',
       [post('a', null, { likes: 10 }), post('b', 50, { likes: 40 }), post('c', 80, { likes: 20 })],
       'search',
     )
-    expect(scoreBasis).toBe('set')
+    expect(scoreBasis).toBe('followers')
+    // a is read as 65 followers (median of 50 and 80): 10/65; b 40/50; c 20/80.
     expect(posts.map((p) => [p.id, p.outlierScore])).toEqual([
-      ['b', 2],
+      ['b', 3.2],
       ['c', 1],
-      ['a', 0.5],
+      ['a', 0.62],
     ])
+  })
+
+  it('falls back to the raw signal when most follower counts are unknown', () => {
+    const { posts, scoreBasis } = rankDiscovered(
+      'bluesky',
+      [post('a', null, { likes: 10 }), post('b', null, { likes: 40 }), post('c', 80, { likes: 20 })],
+      'search',
+    )
+    expect(scoreBasis).toBe('set')
+    expect(posts.map((p) => p.id)).toEqual(['b', 'c', 'a'])
+  })
+
+  it('ranks a tiny channel that beat its size above a big one with more raw views (YouTube)', () => {
+    const { posts } = rankDiscovered(
+      'youtube',
+      [post('big', 217000, { views: 23731 }), post('tiny', 19, { views: 1261 }), post('hidden', null, { views: 3086 })],
+      'search',
+    )
+    expect(posts[0].id).toBe('tiny')
   })
 
   it('compares a creator with their own median (YouTube views)', () => {

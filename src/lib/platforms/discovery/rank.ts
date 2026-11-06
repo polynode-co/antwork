@@ -53,9 +53,13 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 
 /**
  * Score and sort. A `handle` read compares the author with themself; a search
- * compares engagement per follower when every author's followers are known,
- * and the raw signal otherwise. A zero median (a set where most posts got
- * nothing) falls back to the mean, so a post with any traction still stands out.
+ * compares engagement per follower when at least half the authors' follower
+ * counts are known (a hidden count, e.g. a YouTube channel that hides its
+ * subscribers, is given the set's median count), and the raw signal otherwise.
+ * Requiring every count let one hidden channel switch a whole YouTube search
+ * back to raw views, so big channels won (dev test, 2026-11-06). A zero median
+ * (a set where most posts got nothing) falls back to the mean, so a post with
+ * any traction still stands out.
  */
 export function rankDiscovered(
   platform: string,
@@ -63,9 +67,13 @@ export function rankDiscovered(
   source: 'search' | 'account',
 ): { posts: DiscoveredPost[]; scoreBasis: ScoreBasis } {
   const signals = posts.map((p) => signalOf(platform, p))
-  const byFollowers = source === 'search' && posts.length > 0 && posts.every((p) => (p.author.followers ?? 0) > 0)
+  const known = posts.map((p) => p.author.followers ?? 0).filter((f) => f > 0)
+  const byFollowers = source === 'search' && posts.length > 0 && known.length * 2 >= posts.length
   const scoreBasis: ScoreBasis = source === 'account' ? 'author' : byFollowers ? 'followers' : 'set'
-  const values = byFollowers ? signals.map((s, i) => s / (posts[i].author.followers as number)) : signals
+  const typicalFollowers = median(known) || 1
+  const values = byFollowers
+    ? signals.map((s, i) => s / ((posts[i].author.followers ?? 0) > 0 ? (posts[i].author.followers as number) : typicalFollowers))
+    : signals
   const mean = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0
   const baseline = median(values) || mean || 1
 
