@@ -44,9 +44,18 @@ describe('Facebook no-Pages recovery', () => {
     // A plain retry re-sends the grant Meta already holds and comes back with
     // the same zero Pages, so it would only loop.
     const panel = read('src/components/socials/facebook-page-recovery.tsx')
-    const primary = panel.slice(panel.indexOf("raisedButtonClass('primary'"))
-    expect(primary.slice(0, 200)).toContain('onRetry({ businessAccess: true })')
+    expect(panel.match(/onRetry\(\{ businessAccess: true \}\)/g)?.length).toBe(2)
     expect(panel).not.toContain('businessAccess: false')
+  })
+
+  it('leads with making a Page once business access already found none', () => {
+    // After business access found none, a plain retry finds none again.
+    const panel = read('src/components/socials/facebook-page-recovery.tsx')
+    const stillNone = panel.slice(panel.indexOf("if (reason === 'no_facebook_pages')"), panel.indexOf('return (\n    <ConnectRecoveryPanel', panel.indexOf("if (reason === 'no_facebook_pages')") + 60))
+    const primary = stillNone.slice(stillNone.indexOf("raisedButtonClass('primary'") - 60)
+    expect(primary.slice(0, 120)).toContain('createPageLink(')
+    expect(stillNone).toContain('className={recoverySecondaryClass} onClick={() => onRetry({ businessAccess: true })}')
+    for (const step of ['step1', 'step2', 'step3']) expect(stillNone).toContain(`t('stillNone.${step}')`)
   })
 
   it('records business access on the connect-started event', () => {
@@ -77,6 +86,13 @@ describe('Facebook no-Pages recovery', () => {
         r.business.body,
         r.retry,
         r.dismiss,
+        r.stillNone.title,
+        r.stillNone.body,
+        r.stillNone.step1,
+        r.stillNone.step2,
+        r.stillNone.step3,
+        r.stillNone.someoneElse,
+        r.stillNone.retry,
         messages.socials.networkGuide.facebook.need,
       ]) {
         expect(typeof value).toBe('string')

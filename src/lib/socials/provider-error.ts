@@ -153,6 +153,8 @@ export async function respondToConnectFailure(args: {
   workspaceId?: string | null
   userId?: string | null
   state?: string | null
+  /** The recovery panel Connections answers this code with, when it has one. */
+  recoveryShown?: string
 }): Promise<NextResponse> {
   const fromState = args.workspaceId && args.userId ? {} : readConnectState(args.state)
   const workspaceId = args.workspaceId || fromState.workspaceId
@@ -164,6 +166,7 @@ export async function respondToConnectFailure(args: {
     workspaceId: workspaceId || undefined,
     platform: args.platform,
     reason: args.code,
+    recoveryShown: args.recoveryShown,
     redirectUrl: workspaceId
       ? `${process.env.APP_URL}/workspace/${workspaceId}/connections?${query}`
       : `${process.env.APP_URL}/home?${query}`,

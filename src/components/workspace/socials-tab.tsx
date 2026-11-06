@@ -45,6 +45,8 @@ import {
   type FacebookNoPagesReason,
 } from '@/components/socials/facebook-page-recovery';
 import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
+import { YouTubeChannelRecovery } from '@/components/socials/youtube-channel-recovery';
+import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
 import {
   PLATFORM_BRAND,
   PLATFORM_ORDER,
@@ -219,6 +221,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // Facebook returned no Pages. A panel rather than a toast: see
   // `FacebookPageRecovery` for why this one outcome needs room to explain.
   const [facebookNoPages, setFacebookNoPages] = useState<FacebookNoPagesReason | null>(null);
+  // YouTube found no channel on the Google account picked: the same kind of
+  // panel (`YouTubeChannelRecovery`).
+  const [youtubeNoChannel, setYoutubeNoChannel] = useState(false);
   // The Professional-account question shown before an Instagram connect.
   const [instagramCheckOpen, setInstagramCheckOpen] = useState(false);
   // Opened by a return from Instagram with no account, not by a click.
@@ -590,8 +595,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           case 'channel_fetch_failed':
             toast.error(tErrorToasts('channelFetchFailed'));
             break;
+          // No channel on the Google account picked: the wrong account of
+          // several, or none made yet. A panel with both ways out, not a toast.
           case 'no_channel_found':
-            toast.error(tErrorToasts('noChannelFound'));
+            setYoutubeNoChannel(true);
             break;
           case 'google_business_auth_failed':
             toast.error(tFailedToasts('google_business'), tryAgainOptions('google_business'));
@@ -1254,6 +1261,13 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           onRetry={({ businessAccess }) =>
             handleConnect('facebook', { businessAccess, recovery: FACEBOOK_PAGE_RECOVERY })
           }
+        />
+      )}
+
+      {youtubeNoChannel && (
+        <YouTubeChannelRecovery
+          onDismiss={() => setYoutubeNoChannel(false)}
+          onRetry={() => handleConnect('youtube', { recovery: YOUTUBE_CHANNEL_RECOVERY })}
         />
       )}
 

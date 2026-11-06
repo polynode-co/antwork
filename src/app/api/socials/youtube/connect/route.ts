@@ -5,6 +5,7 @@ import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { youtubeConnectScope } from '@/lib/socials/youtube-scopes';
+import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -92,6 +93,9 @@ export async function GET(request: NextRequest) {
     platform: 'youtube',
     isReconnect: reauthenticate,
     surface,
+    // A retry from the no-channel panel. Allowlisted: the value lands in an
+    // event property and nothing else may put arbitrary text there.
+    recovery: searchParams.get('recovery') === YOUTUBE_CHANNEL_RECOVERY ? YOUTUBE_CHANNEL_RECOVERY : undefined,
   });
 
   return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));
