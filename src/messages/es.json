@@ -4422,7 +4422,6 @@
         "facebookInvalidScope": "Facebook rechazó los permisos que pide Antwork. Es un problema nuestro, no tuyo. Inténtalo más tarde o conecta otra plataforma mientras tanto.",
         "facebookUserDenied": "La conexión de Facebook fue cancelada. Por favor, inténtalo de nuevo.",
         "channelFetchFailed": "Error al obtener la información del canal de YouTube. Por favor, inténtalo de nuevo.",
-        "noChannelFound": "No se encontró ningún canal de YouTube. Por favor, asegúrate de tener un canal de YouTube.",
         "instagramInsufficientRole": "Instagram todavía no deja que Antwork conecte esta cuenta. Escríbenos y lo resolvemos, o conecta otra plataforma mientras tanto.",
         "instagramPersonalAccount": "Instagram dice que es una cuenta personal, y solo se pueden conectar cuentas profesionales (creador o empresa). Cámbiala en la app de Instagram (es gratis y conservas tus seguidores) y vuelve a conectarla.",
         "instagramPersonalAccountGuide": "Cómo cambiarla",
@@ -4587,6 +4586,30 @@
         "body": "Al volver a conectar pedimos a Facebook acceso empresarial, que nos permite verla."
       },
       "retry": "Volver a conectar Facebook",
+      "dismiss": "Cerrar",
+      "stillNone": {
+        "title": "Facebook sigue sin mostrar ninguna Página que administres",
+        "body": "Antwork también pidió acceso empresarial y Facebook no mostró ninguna Página para esta cuenta. Volver a conectar no lo cambiará: primero necesitas una Página de Facebook. Ni Antwork ni ninguna otra herramienta puede publicar en perfiles personales.",
+        "step1": "Crea una Página. Es gratis y lleva un par de minutos.",
+        "step2": "Vuelve aquí cuando Facebook la haya publicado.",
+        "step3": "Vuelve a conectar y, cuando Facebook pregunte qué Páginas puede usar Antwork, marca la nueva Página.",
+        "someoneElse": "¿La Página la creó otra persona? Pídele que te dé control total desde la configuración de la Página y vuelve a conectar.",
+        "retry": "Ya he creado una Página, volver a conectar"
+      }
+    },
+    "youtubeRecovery": {
+      "title": "Esta cuenta de Google no tiene canal de YouTube",
+      "body": "Las publicaciones de YouTube van a un canal, y la cuenta de Google que elegiste no tiene ninguno. Muchas veces es solo la cuenta equivocada.",
+      "otherAccount": {
+        "title": "¿Elegiste la cuenta equivocada?",
+        "body": "Vuelve a conectar y elige otra en la lista de Google. Un canal de una cuenta de marca aparece ahí como una entrada propia."
+      },
+      "noChannel": {
+        "title": "¿Aún no tienes canal?",
+        "body": "Crear uno es gratis y lleva un minuto. Después vuelve a conectar con la misma cuenta de Google.",
+        "link": "Crear un canal de YouTube"
+      },
+      "retry": "Volver a conectar YouTube",
       "dismiss": "Cerrar"
     },
     "instagramCheck": {

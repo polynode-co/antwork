@@ -4422,7 +4422,6 @@
         "facebookInvalidScope": "Facebook refused the permissions Antwork asks for. That's a problem on our side, not yours. Try again later, or connect another platform in the meantime.",
         "facebookUserDenied": "Facebook connection was cancelled. Please try again.",
         "channelFetchFailed": "Failed to fetch YouTube channel information. Please try again.",
-        "noChannelFound": "No YouTube channel found. Please ensure you have a YouTube channel.",
         "instagramInsufficientRole": "Instagram isn't letting Antwork connect this account yet. Write to us and we'll sort it out, or connect another platform in the meantime.",
         "instagramPersonalAccount": "Instagram says this is a Personal account, and only Professional accounts (Creator or Business) can be connected. Switch it in the Instagram app (it's free and keeps your followers), then connect again.",
         "instagramPersonalAccountGuide": "How to switch",
@@ -4587,6 +4586,30 @@
         "body": "Connecting again asks Facebook for business access, which lets us see it."
       },
       "retry": "Connect Facebook again",
+      "dismiss": "Dismiss",
+      "stillNone": {
+        "title": "Facebook still shows no Page you manage",
+        "body": "Antwork asked with business access too, and Facebook listed no Page for this login. Connecting again won't change that: you need a Facebook Page first. Personal profiles can't be posted to by Antwork or any other tool.",
+        "step1": "Create a Page. It's free and takes a couple of minutes.",
+        "step2": "Come back here once Facebook has published it.",
+        "step3": "Connect again and, when Facebook asks which Pages Antwork can use, tick the new Page.",
+        "someoneElse": "Someone else made the Page? Ask them to give you full control of it in the Page's settings, then connect again.",
+        "retry": "I've created a Page, connect again"
+      }
+    },
+    "youtubeRecovery": {
+      "title": "This Google account has no YouTube channel",
+      "body": "YouTube posts go to a channel, and the Google account you picked doesn't have one. Often it's just the wrong account.",
+      "otherAccount": {
+        "title": "Picked the wrong account?",
+        "body": "Connect again and choose another one in Google's list. A channel on a Brand Account shows up there as its own entry."
+      },
+      "noChannel": {
+        "title": "No channel yet?",
+        "body": "Creating one is free and takes a minute. Then connect again with the same Google account.",
+        "link": "Create a YouTube channel"
+      },
+      "retry": "Connect YouTube again",
       "dismiss": "Dismiss"
     },
     "instagramCheck": {

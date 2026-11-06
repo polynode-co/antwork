@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectActorId } from '@/lib/client-links/actor';
 import { verifyConnectState } from '@/lib/socials/oauth-state';
+import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery';
 import { respondToBadConnectState } from '@/lib/socials/bad-connect-state';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -115,7 +116,15 @@ export async function GET(request: NextRequest) {
     const channelData = await channelResponse.json();
     
     if (!channelData.items || channelData.items.length === 0) {
-      return respondToConnectFailure({ platform: 'youtube', workspaceId, userId, code: 'no_channel_found' });
+      // A Google account with no channel, or the wrong one of several.
+      // Connections answers it with the channel-recovery panel, not a toast.
+      return respondToConnectFailure({
+        platform: 'youtube',
+        workspaceId,
+        userId,
+        code: 'no_channel_found',
+        recoveryShown: YOUTUBE_CHANNEL_RECOVERY,
+      });
     }
 
     // YouTube access tokens expire in 1 hour, but refresh tokens don't expire
