@@ -52,11 +52,11 @@ describe('outlierScore', () => {
   it("gives a hidden follower count the set's median, so one hidden channel does not switch a search to raw views", () => {
     const { posts, scoreBasis } = rankDiscovered(
       'bluesky',
-      [post('a', null, { likes: 10 }), post('b', 50, { likes: 40 }), post('c', 80, { likes: 20 })],
+      [post('a', null, { likes: 100 }), post('b', 500, { likes: 400 }), post('c', 800, { likes: 200 })],
       'search',
     )
     expect(scoreBasis).toBe('followers')
-    // a is read as 65 followers (median of 50 and 80): 10/65; b 40/50; c 20/80.
+    // a is read as 650 followers (median of 500 and 800): 100/650; b 400/500; c 200/800.
     expect(posts.map((p) => [p.id, p.outlierScore])).toEqual([
       ['b', 3.2],
       ['c', 1],
@@ -135,5 +135,15 @@ describe('traits', () => {
     expect([...posts[0].text].length).toBe(601)
     expect(posts[0].text.endsWith('…')).toBe(true)
     expect(posts[0].traits.hasLink).toBe(true)
+  })
+
+  it('measures a tiny account against a floor, so 23 views on a 3-subscriber channel is not viral', () => {
+    const { posts } = rankDiscovered(
+      'youtube',
+      [post('micro', 3, { views: 23 }), post('real', 5000, { views: 60000 }), post('mid', 20000, { views: 20000 })],
+      'search',
+    )
+    expect(posts[0].id).toBe('real')
+    expect(posts.at(-1)?.id).toBe('micro')
   })
 })

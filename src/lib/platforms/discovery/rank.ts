@@ -52,6 +52,20 @@ function median(values: number[]): number {
 const round2 = (n: number) => Math.round(n * 100) / 100
 
 /**
+ * The smallest audience a post is measured against. Without it a 3-subscriber
+ * YouTube channel's 23 views scored 74x the set (dev test, 2026-11-06): per
+ * follower, any tiny account "goes viral" on numbers nobody would study. A
+ * post has to beat what an account of at least this size would get.
+ */
+export const FOLLOWER_FLOOR: Record<string, number> = {
+  youtube: 1000,
+  x: 500,
+  bluesky: 200,
+  mastodon: 100,
+}
+const DEFAULT_FOLLOWER_FLOOR = 200
+
+/**
  * The longest text a discovered post carries back, like `get_post_context`'s
  * recent posts: a YouTube description runs to thousands of characters of
  * links and chapters, which cost the assistant tokens and teach it nothing
@@ -84,9 +98,10 @@ export function rankDiscovered(
   const byFollowers = source === 'search' && posts.length > 0 && known.length * 2 >= posts.length
   const scoreBasis: ScoreBasis = source === 'account' ? 'author' : byFollowers ? 'followers' : 'set'
   const typicalFollowers = median(known) || 1
-  const values = byFollowers
-    ? signals.map((s, i) => s / ((posts[i].author.followers ?? 0) > 0 ? (posts[i].author.followers as number) : typicalFollowers))
-    : signals
+  const floor = FOLLOWER_FLOOR[platform] ?? DEFAULT_FOLLOWER_FLOOR
+  const audience = (followers: number | null | undefined) =>
+    Math.max((followers ?? 0) > 0 ? (followers as number) : typicalFollowers, floor)
+  const values = byFollowers ? signals.map((s, i) => s / audience(posts[i].author.followers)) : signals
   const mean = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0
   const baseline = median(values) || mean || 1
 
