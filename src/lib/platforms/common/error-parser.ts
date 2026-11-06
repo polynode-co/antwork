@@ -219,6 +219,23 @@ export function isXContentRefusal(message: string): boolean {
   return message.toLowerCase().includes('maximum of one cashtag');
 }
 
+/**
+ * X restricting the user's own account, not the token: 403, "Your account is
+ * not permitted to access this feature." or "You are not permitted to perform
+ * this action." (prd 2026-11-05, ten failures on one account). It read as an
+ * expired token and told the user to reconnect, which grants the same
+ * restricted account the same token. The account is locked, unverified or has
+ * features suspended, and the user clears that in X. Read before any auth
+ * branch, like the other X 403s.
+ */
+export function isXAccountRestricted(message: string): boolean {
+  const lower = message.toLowerCase()
+  return (
+    lower.includes('your account is not permitted to access this feature') ||
+    lower.includes('you are not permitted to perform this action')
+  )
+}
+
 export function isXSpendCap(message: string): boolean {
   const lower = message.toLowerCase()
   return (
@@ -295,6 +312,10 @@ export function parsePlatformError(
   // Before the 403 auth branch, for the reason on `isXSpendCap`.
   else if ((platform === 'x' || platform === 'twitter') && isXSpendCap(errorMessage)) {
     actionableAdvice = "Antwork has reached its X posting limit for this month. This is on our side: your X connection is fine, so reconnecting will not help. We're on it; publish this post again later.";
+  }
+  // Before the 403 auth branch, for the reason on `isXAccountRestricted`.
+  else if ((platform === 'x' || platform === 'twitter') && isXAccountRestricted(errorMessage)) {
+    actionableAdvice = "X has restricted what this account can do through apps, so it refused the post. This is not your connection, so reconnecting will not help. Open X and check for a lock, a verification prompt (email or phone) or a notice about limited features, clear it, then publish again.";
   }
   // Before the 403 auth branch, for the reason on `isInstagramActionBlocked`.
   else if (platform === 'instagram' && isInstagramActionBlocked(errorMessage)) {

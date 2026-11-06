@@ -32,6 +32,7 @@ import {
   isInstagramActionBlocked,
   isXSpendCap,
   isXContentRefusal,
+  isXAccountRestricted,
   isFacebookMissingPagePermission,
 } from '@/lib/platforms';
 import { isTextRequired } from '@/lib/platforms/common/media-specs';
@@ -802,12 +803,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const isXCapped = platform === 'x' && isXSpendCap(publishError.message);
       // X refusing the content (`isXContentRefusal`): a 403 the user fixes in the post, never a reconnect.
       const isXContent = platform === 'x' && isXContentRefusal(publishError.message);
+      // X restricting the user's account (`isXAccountRestricted`): a 403 the
+      // user clears in X. Not the token (no reconnect, no health flag), and
+      // permanent for this attempt: retrying before it is cleared fails the same way.
+      const isXRestricted = platform === 'x' && isXAccountRestricted(publishError.message);
       // A Page permission switched off at connect (`isFacebookMissingPagePermission`):
       // a 400, but the fix is a reconnect, and no retry can succeed.
       const isFacebookPermission = platform === 'facebook' && isFacebookMissingPagePermission(publishError.message);
       const isAuthError =
         (parsed.statusCode === 401 || parsed.statusCode === 403) &&
-        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null && !isXContent;
+        !isValidation && !isTikTokRateLimit && !isTikTokUnaudited && !isInstagramBlocked && !isXCapped && quotaKind === null && !isXContent && !isXRestricted;
       const isSandboxTokenMismatch =
         errMsgLower.includes('sandbox-compatible') || errMsgLower.includes('authorization grant is invalid');
       // Our own pre-flight refusal (e.g. video too long). Deterministic: it
@@ -817,7 +822,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
 
       const isPermanent =
         isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission ||
-        isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isXContent ||
+        isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isXContent || isXRestricted ||
         isQuotaDaily;
 
       // Retrying is only worth anything while attempts remain. On the last one
@@ -860,7 +865,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         updatedAt: Timestamp.now(),
       });
 
-      const reconnectRequired = (isInvalidToken && !isXContent) || isAuthError || isSandboxTokenMismatch || isFacebookPermission;
+      const reconnectRequired = (isInvalidToken && !isXContent && !isXRestricted) || isAuthError || isSandboxTokenMismatch || isFacebookPermission;
 
       // A hold on the account, not this post (`platform-hold.ts`): marked on
       // the account so the banner, MCP and the next post all say so.
