@@ -68,7 +68,7 @@ describe('founding-offer-ending email', () => {
 describe('pro-trial-ending email', () => {
   it('leads with the last call when the founding offer is open, else the plain reminder', () => {
     expect(proTrialEnding.subject).toContain(
-      `{% if event.properties.founding_offer_active %}Last call: ${OFF}% off your first year ends in {{ event.properties.founding_offer_days_left }} days{% else %}Your Antwork trial ends on {{ event.properties.trial_ends_on_en }}{% endif %}`
+      `{% if event.properties.founding_offer_active %}Last call: ${OFF}% off your first year ends in {% if event.properties.founding_offer_days_left == 1 %}1 day{% else %}{{ event.properties.founding_offer_days_left }} days{% endif %}{% else %}Your Antwork trial ends on {{ event.properties.trial_ends_on_en }}{% endif %}`
     )
     for (const body of bodies(proTrialEnding)) {
       expect(body).toContain(`{% if event.properties.founding_offer_active %}`)
@@ -104,7 +104,7 @@ describe('pro-trial-ending email', () => {
       expect(body).toContain("{{ event.properties.posts_to_drafts_over_cap }} because they are past Free's 10 posts in their month")
       expect(body).toContain('{{ event.properties.posts_to_drafts_paused }} because they are on accounts that pause')
       expect(body).toContain('{{ event.properties.posts_kept_after_trial }} stay scheduled.')
-      expect(body).toContain('Upgrade before then and none of them move.')
+      expect(body).toContain('Upgrade before then and none of them move; upgrade later and the ones still ahead go back on schedule.')
       expect(body).toContain('{{ event.properties.posts_to_drafts }} de tus posts programados vuelven')
     }
   })
@@ -112,6 +112,7 @@ describe('pro-trial-ending email', () => {
   it('tells a user on Free how many queued posts went back to drafts', () => {
     expect(proTrialEnded.html).toContain('{% if event.properties.posts_moved_to_drafts > 0 %}')
     expect(proTrialEnded.html).toContain('{{ event.properties.posts_moved_to_drafts }} scheduled posts went{% endif %} back to drafts')
+    expect(proTrialEnded.html).toContain('upgrading puts the ones still ahead back on schedule automatically')
   })
 
   it('counts the trial, not the month, and spells out the post cap only to those past it', () => {
@@ -153,5 +154,25 @@ describe('where the trial emails send from', () => {
     [proTrialEnded, '01a188ae-a350-0000-26b3-20052cdf8a66', 'email_trial_ended'],
   ])('%#: writes to its draft workflow step', (email, id, actionId) => {
     expect(email.target).toEqual({ kind: 'hog_flow_action', id, actionId })
+  })
+})
+
+describe('counts read right at 1', () => {
+  it('never says "1 accounts", "1 posts" or "1 days"', () => {
+    for (const email of [proTrialEnding, proTrialEnded, foundingOfferEnding]) {
+      for (const body of [...bodies(email), email.subject]) {
+        expect(body).not.toMatch(/\b1 (accounts|posts|days|cuentas|días)\b/)
+      }
+    }
+    expect(proTrialEnding.html).toContain(
+      'and you have {% if event.properties.accounts == 1 %}1 account{% else %}{{ event.properties.accounts }} accounts{% endif %} connected.'
+    )
+    expect(proTrialEnding.html).toContain(
+      '{% if event.properties.posts_in_trial == 1 %}1 post{% else %}{{ event.properties.posts_in_trial }} posts{% endif %}'
+    )
+    expect(proTrialEnding.html).toContain(
+      'y tienes {% if event.properties.accounts == 1 %}1 cuenta conectada{% else %}{{ event.properties.accounts }} cuentas conectadas{% endif %}.'
+    )
+    expect(proTrialEnded.html).toContain('{% if event.properties.accounts_paused == 1 %}Your newest account is paused. It stays connected{% else %}')
   })
 })

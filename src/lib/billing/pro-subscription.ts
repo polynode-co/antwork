@@ -810,6 +810,14 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
   }
 
   await enforcePlanAccountLimit(userId, subscription);
+  // After the unpause, so posts on the accounts the plan now holds come back.
+  // Dynamic: the schedule engine imports billing in turn.
+  if (live) {
+    const { restoreTrialHeldPosts } = await import('./restore-held-posts');
+    await restoreTrialHeldPosts(userId).catch((error) =>
+      reportServerError(error, 'billing.pro_sync.restore_held_posts', { distinctId: userId })
+    );
+  }
 }
 
 /**

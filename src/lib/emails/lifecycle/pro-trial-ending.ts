@@ -1,6 +1,6 @@
 import { emailButton, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
-import type { Locale } from './blocks'
+import { plural, type Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, upgradeLink, type LocalizedEmail } from './shell'
 import { OFFER_PERCENT, planPricesLine, postsToDraftsLine } from './trial-copy'
 import type { LifecycleEmail } from './types'
@@ -54,7 +54,7 @@ const offerBranch = (offer: string, plain: string) => `{% if ${OFFER} %}${offer}
 const COPY = {
   en: {
     subject: offerBranch(
-      `Last call: ${OFF}% off your first year ends in {{ ${P}.founding_offer_days_left }} days`,
+      `Last call: ${OFF}% off your first year ends in ${plural(`${P}.founding_offer_days_left`, '1 day', `{{ ${P}.founding_offer_days_left }} days`)}`,
       'Your Antwork trial ends on {{ ' + P + '.trial_ends_on_en }}'
     ),
     preheader: offerBranch(
@@ -62,19 +62,19 @@ const COPY = {
       'Here is what you used, and what Free keeps.'
     ),
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    offer: `Last call: ${OFF}% off your first year ends in {{ ${P}.founding_offer_days_left }} days. Pick any yearly plan before then and the discount is applied at checkout, no code needed.`,
+    offer: `Last call: ${OFF}% off your first year ends in ${plural(`${P}.founding_offer_days_left`, '1 day', `{{ ${P}.founding_offer_days_left }} days`)}. Pick any yearly plan before then and the discount is applied at checkout, no code needed.`,
     lead: `Your ${TRIAL.en} ends on {{ ` + P + '.trial_ends_on_en }}.',
-    used: 'During your trial you have scheduled or published {{ ' + P + '.posts_in_trial }} posts, and you have {{ ' + P + '.accounts }} accounts connected.',
+    used: `During your trial you have scheduled or published ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, and you have ${plural(`${P}.accounts`, '1 account', `{{ ${P}.accounts }} accounts`)} connected.`,
     postsOver: `That is more than Free's ${F.postsPerMonth} posts a month. On Free, once ${F.postsPerMonth} posts are scheduled or published in a month, new ones have to wait for the next month{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: you have already used {{ ${P}.posts_this_month }} this month, so your next post would wait until {{ ${P}.posts_reset_on_en }}{% endif %}.`,
     free: `Free keeps ${F.accounts} accounts and {{ ` + P + `.free_posts_per_month }} posts a month, without analytics. ${planPricesLine('en')}`,
-    paused: '{% if ' + P + `.accounts_over_free > 0 %}On Free, your {{ ` + P + `.accounts_over_free }} newest accounts are paused: they stay connected but stop publishing until you upgrade or choose which ${F.accounts} stay active.{% endif %}`,
+    paused: '{% if ' + P + `.accounts_over_free > 0 %}On Free, ${plural(`${P}.accounts_over_free`, 'your newest account is paused: it stays connected but stops publishing', `your {{ ${P}.accounts_over_free }} newest accounts are paused: they stay connected but stop publishing`)} until you upgrade or choose which ${F.accounts} stay active.{% endif %}`,
     cta: 'Keep {{ ' + P + '.trial_plan_name }}',
     alt: 'Happy on Free? You do not need to do anything.',
     reason: 'You get this because your Antwork trial is ending.',
   },
   es: {
     subject: offerBranch(
-      `Última oportunidad: tu ${OFF}% de descuento en el primer año termina en {{ ${P}.founding_offer_days_left }} días`,
+      `Última oportunidad: tu ${OFF}% de descuento en el primer año termina en ${plural(`${P}.founding_offer_days_left`, '1 día', `{{ ${P}.founding_offer_days_left }} días`)}`,
       'Tu prueba de Antwork termina el {{ ' + P + '.trial_ends_on_es }}'
     ),
     preheader: offerBranch(
@@ -82,12 +82,12 @@ const COPY = {
       'Esto es lo que has usado y lo que mantiene el plan Free.'
     ),
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    offer: `Última oportunidad: tu ${OFF}% de descuento en el primer año termina en {{ ${P}.founding_offer_days_left }} días. Elige cualquier plan anual antes y el descuento se aplica al pagar, sin código.`,
+    offer: `Última oportunidad: tu ${OFF}% de descuento en el primer año termina en ${plural(`${P}.founding_offer_days_left`, '1 día', `{{ ${P}.founding_offer_days_left }} días`)}. Elige cualquier plan anual antes y el descuento se aplica al pagar, sin código.`,
     lead: `Tu ${TRIAL.es} termina el {{ ` + P + '.trial_ends_on_es }}.',
-    used: 'Durante tu prueba has programado o publicado {{ ' + P + '.posts_in_trial }} posts, y tienes {{ ' + P + '.accounts }} cuentas conectadas.',
+    used: `Durante tu prueba has programado o publicado ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, y tienes ${plural(`${P}.accounts`, '1 cuenta conectada', `{{ ${P}.accounts }} cuentas conectadas`)}.`,
     postsOver: `Son más de los ${F.postsPerMonth} posts al mes del plan Free. En el plan Free, cuando llegas a ${F.postsPerMonth} posts programados o publicados en un mes, los nuevos esperan al mes siguiente{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: este mes ya llevas {{ ${P}.posts_this_month }}, así que tu próximo post esperaría hasta el {{ ${P}.posts_reset_on_es }}{% endif %}.`,
     free: `El plan Free mantiene ${F.accounts} cuentas y {{ ` + P + `.free_posts_per_month }} posts al mes, sin analíticas. ${planPricesLine('es')}`,
-    paused: '{% if ' + P + `.accounts_over_free > 0 %}En el plan Free, tus {{ ` + P + `.accounts_over_free }} cuentas más recientes se pausan: siguen conectadas pero dejan de publicar hasta que mejores el plan o elijas qué ${F.accounts} siguen activas.{% endif %}`,
+    paused: '{% if ' + P + `.accounts_over_free > 0 %}En el plan Free, ${plural(`${P}.accounts_over_free`, 'tu cuenta más reciente se pausa: sigue conectada pero deja de publicar', `tus {{ ${P}.accounts_over_free }} cuentas más recientes se pausan: siguen conectadas pero dejan de publicar`)} hasta que mejores el plan o elijas qué ${F.accounts} siguen activas.{% endif %}`,
     cta: 'Mantener {{ ' + P + '.trial_plan_name }}',
     alt: '¿Te basta el plan Free? No tienes que hacer nada.',
     reason: 'Recibes esto porque tu prueba de Antwork está terminando.',

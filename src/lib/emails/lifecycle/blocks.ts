@@ -18,6 +18,14 @@ const SANS =
 
 export type Locale = 'en' | 'es'
 
+/**
+ * One wording for a count of 1 and another for the rest, decided per send:
+ * "1 account connected", never "1 accounts". `n` is the Liquid expression
+ * (`event.properties.accounts`); `one` and `many` may contain Liquid.
+ */
+export const plural = (n: string, one: string, many: string): string =>
+  `{% if ${n} == 1 %}${one}{% else %}${many}{% endif %}`
+
 export interface LinkRow {
   label: string
   logo: string
