@@ -101,6 +101,19 @@ async function accountsByAge(userId: string) {
 }
 
 /**
+ * The accounts Free leaves paused: those already paused by the plan, and the
+ * live ones past the oldest `keep`, in `enforcePlanAccountLimit`'s order.
+ * Before a drop that is what it would pause; after it, what it paused.
+ */
+export async function accountIdsPausedOnFree(
+  userId: string,
+  keep: number = PLANS.free.accounts
+): Promise<string[]> {
+  const { live, paused } = await accountsByAge(userId);
+  return [...paused, ...live.slice(keep)].map((doc) => doc.id);
+}
+
+/**
  * Posts still scheduled after `afterMs` on the accounts a drop to Free would
  * pause: the live ones past the oldest `keep` (`PLANS.free.accounts`), in the
  * order `enforcePlanAccountLimit` pauses them. The trial emails warn with it.

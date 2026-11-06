@@ -96,9 +96,22 @@ describe('pro-trial-ending email', () => {
     }
   })
 
-  it('keeps the plan they tried as the button, and warns about scheduled posts', () => {
+  it('keeps the plan they tried as the button, and names the posts that go back to drafts', () => {
     expect(proTrialEnding.html).toContain('Keep {{ event.properties.trial_plan_name }}')
-    expect(proTrialEnding.html).toContain('{% if event.properties.scheduled_on_paused > 0 %}')
+    expect(proTrialEnding.html).toContain('{% if event.properties.posts_to_drafts > 0 %}')
+    for (const body of bodies(proTrialEnding)) {
+      expect(body).toContain('{{ event.properties.posts_to_drafts }} of your scheduled posts go{% endif %} back to drafts')
+      expect(body).toContain("{{ event.properties.posts_to_drafts_over_cap }} because they are past Free's 10 posts in their month")
+      expect(body).toContain('{{ event.properties.posts_to_drafts_paused }} because they are on accounts that pause')
+      expect(body).toContain('{{ event.properties.posts_kept_after_trial }} stay scheduled.')
+      expect(body).toContain('Upgrade before then and none of them move.')
+      expect(body).toContain('{{ event.properties.posts_to_drafts }} de tus posts programados vuelven')
+    }
+  })
+
+  it('tells a user on Free how many queued posts went back to drafts', () => {
+    expect(proTrialEnded.html).toContain('{% if event.properties.posts_moved_to_drafts > 0 %}')
+    expect(proTrialEnded.html).toContain('{{ event.properties.posts_moved_to_drafts }} scheduled posts went{% endif %} back to drafts')
   })
 
   it('counts the trial, not the month, and spells out the post cap only to those past it', () => {

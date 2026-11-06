@@ -21,6 +21,7 @@ const COPY = {
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
     lead: `Your {{ ` + P + `.trial_plan_name }} trial has ended and your account is on Free: ${F.accounts} accounts and ${F.postsPerMonth} posts a month, at no cost. Analytics are on every paid plan.`,
     paused: '{% if ' + P + '.accounts_paused > 0 %}{{ ' + P + `.accounts_paused }} of your newest accounts are paused. They stay connected; choose which ${F.accounts} stay active on the Connections page, or upgrade to bring them back.{% endif %}`,
+    drafts: `{% if ${P}.posts_moved_to_drafts == 1 %}1 scheduled post went{% else %}{{ ${P}.posts_moved_to_drafts }} scheduled posts went{% endif %} back to drafts{% if ${P}.posts_moved_over_cap > 0 %}: {{ ${P}.posts_moved_over_cap }} past Free's ${F.postsPerMonth} posts in their month{% endif %}{% if ${P}.posts_moved_paused > 0 %}{% if ${P}.posts_moved_over_cap > 0 %}, and {% else %}: {% endif %}{{ ${P}.posts_moved_paused }} on paused accounts{% endif %}. They keep their text, media and time; upgrade and schedule them again whenever you like.`,
     posts: `You have already scheduled or published {{ ${P}.posts_this_month }} posts this month, Free's ${F.postsPerMonth}, so new posts wait until {{ ${P}.posts_reset_on_en }}. Upgrade to keep posting now.`,
     offer: 'Your founding offer ended with the trial. The plans are there at their usual price whenever you need more.',
     cta: 'Pick a plan',
@@ -33,6 +34,7 @@ const COPY = {
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     lead: `Tu prueba de {{ ` + P + `.trial_plan_name }} ha terminado y tu cuenta está en el plan Free: ${F.accounts} cuentas y ${F.postsPerMonth} posts al mes, sin coste. Las analíticas están en todos los planes de pago.`,
     paused: '{% if ' + P + '.accounts_paused > 0 %}{{ ' + P + `.accounts_paused }} de tus cuentas más recientes están en pausa. Siguen conectadas; elige qué ${F.accounts} siguen activas en la página de Conexiones, o mejora el plan para recuperarlas.{% endif %}`,
+    drafts: `{% if ${P}.posts_moved_to_drafts == 1 %}1 post programado volvió{% else %}{{ ${P}.posts_moved_to_drafts }} posts programados volvieron{% endif %} a borradores{% if ${P}.posts_moved_over_cap > 0 %}: {{ ${P}.posts_moved_over_cap }} por superar los ${F.postsPerMonth} posts al mes del plan Free{% endif %}{% if ${P}.posts_moved_paused > 0 %}{% if ${P}.posts_moved_over_cap > 0 %} y {% else %}: {% endif %}{{ ${P}.posts_moved_paused }} por estar en cuentas en pausa{% endif %}. Conservan el texto, los archivos y la hora; mejora el plan y vuelve a programarlos cuando quieras.`,
     posts: `Este mes ya has programado o publicado {{ ${P}.posts_this_month }} posts, los ${F.postsPerMonth} del plan Free, así que los nuevos esperan hasta el {{ ${P}.posts_reset_on_es }}. Mejora el plan para seguir publicando ya.`,
     offer: 'Tu oferta fundadora terminó con la prueba. Los planes siguen ahí a su precio normal cuando necesites más.',
     cta: 'Elegir un plan',
@@ -53,6 +55,7 @@ function render(locale: Locale): LocalizedEmail {
       emailText(c.greeting),
       emailText(c.lead),
       emailText(c.paused),
+      `{% if ${P}.posts_moved_to_drafts > 0 %}${emailText(c.drafts)}{% endif %}`,
       `{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}${emailText(c.posts)}{% endif %}`,
       `{% if ${OFFER_ENDED} %}${emailText(c.offer)}{% endif %}`,
       emailButton(upgrade, c.cta),
@@ -60,7 +63,7 @@ function render(locale: Locale): LocalizedEmail {
     ].join('\n'),
     text: [
       c.greeting, '', c.lead, '', c.paused, '',
-      `{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}${c.posts}\n\n{% endif %}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}${c.cta}: ${upgrade}`,
+      `{% if ${P}.posts_moved_to_drafts > 0 %}${c.drafts}\n\n{% endif %}{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}${c.posts}\n\n{% endif %}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}${c.cta}: ${upgrade}`,
       `${c.manage}: ${manage}`,
     ].join('\n'),
   }

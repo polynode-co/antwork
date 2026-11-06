@@ -77,5 +77,33 @@ export function scheduledOnPausedLine(locale: Locale, P: string, wrap: (s: strin
   return `{% if ${n} > 0 %}${wrap(body)}{% endif %}`
 }
 
+/**
+ * Exactly what the drop to Free does to this reader's queue: how many
+ * scheduled posts go back to draft, split by why, and how many stay. From
+ * `planFreePostHold` (`posts_to_drafts*`, `posts_kept_after_trial` on
+ * `pro_trial_ending`). Left out when nothing moves.
+ */
+export function postsToDraftsLine(locale: Locale, P: string, wrap: (s: string) => string = (s) => s): string {
+  const n = `${P}.posts_to_drafts`
+  const cap = `${P}.posts_to_drafts_over_cap`
+  const paused = `${P}.posts_to_drafts_paused`
+  const kept = `${P}.posts_kept_after_trial`
+  const date = `{{ ${P}.trial_ends_on_${locale} }}`
+  const free = PLANS.free.postsPerMonth
+  const body =
+    locale === 'es'
+      ? `El ${date}, {% if ${n} == 1 %}1 de tus posts programados vuelve{% else %}{{ ${n} }} de tus posts programados vuelven{% endif %} a borradores` +
+        `{% if ${cap} > 0 %}: {{ ${cap} }} porque superan los ${free} posts al mes del plan Free{% endif %}` +
+        `{% if ${paused} > 0 %}{% if ${cap} > 0 %} y {% else %}: {% endif %}{{ ${paused} }} porque están en cuentas que se pausan{% endif %}. ` +
+        `Conservan el texto, los archivos y la hora.{% if ${kept} > 0 %} {% if ${kept} == 1 %}1 sigue programado{% else %}{{ ${kept} }} siguen programados{% endif %}.{% endif %} ` +
+        `Si mejoras el plan antes, no se mueve ninguno.`
+      : `On ${date}, {% if ${n} == 1 %}1 of your scheduled posts goes{% else %}{{ ${n} }} of your scheduled posts go{% endif %} back to drafts` +
+        `{% if ${cap} > 0 %}: {{ ${cap} }} because they are past Free's ${free} posts in their month{% endif %}` +
+        `{% if ${paused} > 0 %}{% if ${cap} > 0 %}, and {% else %}: {% endif %}{{ ${paused} }} because they are on accounts that pause{% endif %}. ` +
+        `They keep their text, media and time.{% if ${kept} > 0 %} {{ ${kept} }} stay scheduled.{% endif %} ` +
+        `Upgrade before then and none of them move.`
+  return `{% if ${n} > 0 %}${wrap(body)}{% endif %}`
+}
+
 /** A line's plain-text twin: `<strong>` and `<br />` go. */
 export const plainText = (html: string) => html.replace(/<br \/>/g, '\n').replace(/<[^>]+>/g, '')

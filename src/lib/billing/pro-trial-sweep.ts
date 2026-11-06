@@ -16,7 +16,8 @@ import {
   trialPlanOf,
   trialStatus,
 } from './entitlements';
-import { enforcePlanAccountLimit, scheduledPostsOnPausingAccounts } from './pro-subscription';
+import { accountIdsPausedOnFree, enforcePlanAccountLimit, scheduledPostsOnPausingAccounts } from './pro-subscription';
+import { holdPostsOverFree, planFreePostHold } from './trial-end-posts';
 
 const DAY = 86_400_000;
 /**
@@ -114,11 +115,12 @@ function trialFacts(
  * end. This does, once per user:
  *   - `ENDING_NOTICE_DAYS` before the end, `pro_trial_ending` with what the
  *     user used, which triggers the "your trial ends soon" email;
- *   - once it has ended, the accounts above Free's are paused and
+ *   - once it has ended, the accounts above Free's are paused, the queued
+ *     posts Free would not allow go back to draft (`holdPostsOverFree`), and
  *     `pro_trial_ended` triggers the "you're on Free now" email.
  * Both carry the trial's plan and length (`trialFacts`), which the emails name;
- * the notice also counts the posts scheduled past the end on accounts Free
- * would pause (`scheduled_on_paused`) and says whether the founding offer is
+ * the notice also counts exactly which queued posts the drop will move to
+ * draft (`posts_to_drafts`, from `planFreePostHold`) and says whether the founding offer is
  * still open, and the move says whether it ran out with the trial.
  * A user who paid is skipped, and so is a comp (`accountAllowance: null`):
  * the migration stamps its 30-day trial on comped users too, and they never
@@ -151,10 +153,19 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
     try {
       if (endMs > nowMs) {
         if (user.proTrialEndingNotifiedAt) continue;
-        const [accounts, posts] = await Promise.all([
+        const [accounts, posts, pausing] = await Promise.all([
           countBillableAccounts(doc.id),
           postFacts(doc.id, { startMs: trialStartMs(user, createdAtMs), endMs }),
+          accountIdsPausedOnFree(doc.id),
         ]);
+        // Exactly what the drop will do to this user's queue, so the email
+        // can name the number rather than describe the rule.
+        const hold = await planFreePostHold({
+          userId: doc.id,
+          user,
+          fromMs: endMs,
+          pausingAccountIds: new Set(pausing),
+        });
         const overFree = Math.max(0, accounts - PLANS.free.accounts);
         const offerEnd = activeFoundingOfferEnd(user, nowMs);
         await captureServer(doc.id, EVENTS.PRO_TRIAL_ENDING, {
@@ -164,7 +175,11 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
           ...emailDates('trial_ends_on', endMs),
           accounts,
           accounts_over_free: overFree,
-          scheduled_on_paused: await scheduledOnPaused(doc.id, overFree, endMs),
+          scheduled_on_paused: hold.onPausedAccounts,
+          posts_to_drafts: hold.hold.length,
+          posts_to_drafts_over_cap: hold.overCap,
+          posts_to_drafts_paused: hold.onPausedAccounts,
+          posts_kept_after_trial: hold.kept,
           ...posts,
           // The email leads with the offer's last call when it is still open.
           founding_offer_active: offerEnd !== null,
@@ -175,6 +190,8 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
       } else {
         if (user.proTrialEndedAt) continue;
         const moved = await enforcePlanAccountLimit(doc.id);
+        // After the pause, so posts on the paused accounts go to draft too.
+        const held = await holdPostsOverFree({ userId: doc.id, user, fromMs: nowMs });
         // Read after the move, so the count is against Free's cap: the email
         // says when posting resumes for someone already past it this month.
         const posts = await getPostQuotaSnapshot(doc.id);
@@ -187,6 +204,10 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
             free_posts_per_month: PLANS.free.postsPerMonth,
             ...(posts.cycle ? emailDates('posts_reset_on', posts.cycle.end.getTime()) : {}),
             accounts_paused: moved.paused,
+            posts_moved_to_drafts: held.moved,
+            posts_moved_over_cap: held.overCap,
+            posts_moved_paused: held.onPausedAccounts,
+            posts_kept_scheduled: held.kept,
             // Had the founding offer, and it has run out (it ends with the
             // migration's trial): the email says so in one line.
             founding_offer_ended: Boolean(user.foundingOfferEndsAt) && activeFoundingOfferEnd(user, nowMs) === null,

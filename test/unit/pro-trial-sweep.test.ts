@@ -63,6 +63,20 @@ jest.mock('@/lib/billing/pro-subscription', () => ({
     scheduledCalls.push({ id, after })
     return scheduledOnPausing
   },
+  accountIdsPausedOnFree: async () => ['acc-3'],
+}))
+let holdPlan = { overCap: 0, onPausedAccounts: 0, kept: 0, hold: [] as unknown[] }
+const holdCalls: Array<{ userId: string; fromMs: number; pausing: string[] }> = []
+const heldCalls: Array<{ userId: string; fromMs: number }> = []
+jest.mock('@/lib/billing/trial-end-posts', () => ({
+  planFreePostHold: async (input: { userId: string; fromMs: number; pausingAccountIds: Set<string> }) => {
+    holdCalls.push({ userId: input.userId, fromMs: input.fromMs, pausing: [...input.pausingAccountIds] })
+    return holdPlan
+  },
+  holdPostsOverFree: async (input: { userId: string; fromMs: number }) => {
+    heldCalls.push({ userId: input.userId, fromMs: input.fromMs })
+    return { moved: 7, overCap: 5, onPausedAccounts: 2, kept: 10 }
+  },
 }))
 
 import {
@@ -81,6 +95,9 @@ beforeEach(() => {
   scheduledCalls.length = 0
   postsInTrial = 14
   trialWindows.length = 0
+  holdPlan = { overCap: 0, onPausedAccounts: 0, kept: 0, hold: [] }
+  holdCalls.length = 0
+  heldCalls.length = 0
 })
 
 it('sends the ending notice once, with what the user used and the trial it was', async () => {
@@ -127,11 +144,17 @@ it('moves an ended trial to Free once and reports what was paused', async () => 
   users = [{ id: 'ended', data: { proTrialEndsAt: ts(NOW - DAY) } }]
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 1 })
   expect(enforced).toEqual(['ended'])
+  // The queue is cut to Free after the accounts are paused, from now.
+  expect(heldCalls).toEqual([{ userId: 'ended', fromMs: NOW }])
   // A trial from before the plan was stored is Pro; with no start known, no length.
   expect(events[0]).toMatchObject({
     event: 'pro_trial_ended',
     props: {
       accounts_paused: 2,
+      posts_moved_to_drafts: 7,
+      posts_moved_over_cap: 5,
+      posts_moved_paused: 2,
+      posts_kept_scheduled: 10,
       trial_plan: 'builder',
       trial_plan_name: 'Pro',
       trial_days: null,
@@ -189,7 +212,7 @@ it('skips a comped user, whom the migration also gave a trial date', async () =>
 describe('the ending notice and the founding offer', () => {
   it('leads with the offer while it is open, and counts posts that would not go out', async () => {
     const end = NOW + ENDING_NOTICE_DAYS * DAY - 60_000
-    scheduledOnPausing = 4
+    holdPlan = { overCap: 0, onPausedAccounts: 4, kept: 3, hold: [1, 2, 3, 4] }
     users = [{ id: 'moved', data: { proTrialEndsAt: ts(end), foundingOfferEndsAt: ts(end) } }]
     await sweepProTrials(NOW)
     expect(events[0].props).toMatchObject({
@@ -197,7 +220,8 @@ describe('the ending notice and the founding offer', () => {
       founding_offer_days_left: ENDING_NOTICE_DAYS,
       scheduled_on_paused: 4,
     })
-    expect(scheduledCalls).toEqual([{ id: 'moved', after: end }])
+    // From the trial's end, against the accounts the drop would pause.
+    expect(holdCalls).toEqual([{ userId: 'moved', fromMs: end, pausing: ['acc-3'] }])
   })
 
   it('sends the plain reminder without an offer, and reads no posts under Free', async () => {
@@ -211,6 +235,19 @@ describe('the ending notice and the founding offer', () => {
       scheduled_on_paused: 0,
     })
     expect(scheduledCalls).toEqual([])
+  })
+
+  it('names exactly how many queued posts the drop moves to draft, and why', async () => {
+    const end = NOW + ENDING_NOTICE_DAYS * DAY - 60_000
+    holdPlan = { overCap: 57, onPausedAccounts: 3, kept: 10, hold: new Array(60).fill(0) }
+    users = [{ id: 'heavy', data: { proTrialEndsAt: ts(end) } }]
+    await sweepProTrials(NOW)
+    expect(events[0].props).toMatchObject({
+      posts_to_drafts: 60,
+      posts_to_drafts_over_cap: 57,
+      posts_to_drafts_paused: 3,
+      posts_kept_after_trial: 10,
+    })
   })
 
   it('says the offer ended when the trial ended with it', async () => {
