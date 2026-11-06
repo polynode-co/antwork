@@ -6,8 +6,9 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RaisedButton } from '@/components/ui/raised-button';
+import { RaisedButton, raisedButtonClass } from '@/components/ui/raised-button';
 import { reportClientFailure } from '@/lib/client-failure';
+import { addBotToChannelUrl, channelInputShape, normalizeChannelRef } from '@/lib/platforms/telegram/channel-ref';
 
 const KNOWN_ERRORS = new Set([
   'invalid_request',
@@ -31,6 +32,12 @@ const KNOWN_ERRORS = new Set([
  * URL. The user adds Antwork's bot to their channel as an administrator, then
  * names the channel here; `/api/socials/telegram/callback` verifies the state
  * and asks Telegram whether the bot can post there.
+ *
+ * Adding the bot by hand takes several screens in Telegram, so it is one button: Telegram's `startchannel` link opens
+ * a channel picker with the rights already ticked. The by-hand steps stay
+ * behind a disclosure for clients that don't follow the link. The channel
+ * input reads the same rules as the server as the user types, so a pasted
+ * invite link or channel name is explained before they submit.
  */
 export function TelegramChannelForm() {
   const t = useTranslations('connectHandoff.telegram');
@@ -52,6 +59,13 @@ export function TelegramChannelForm() {
   }
 
   const botName = bot ?? t('botFallback');
+  const addBotUrl = botParam ? addBotToChannelUrl(botParam) : null;
+  const typed = channel.trim();
+  const channelRef = typed ? normalizeChannelRef(typed) : null;
+  // A refusal the server would give for this input, shown before submitting.
+  const typedShape = typed && !channelRef ? channelInputShape(typed) : null;
+  const earlyHint =
+    typedShape === 'invite_link' || typedShape === 'channel_title' ? t(`errors.${typedShape}`, { bot: botName }) : null;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -89,9 +103,36 @@ export function TelegramChannelForm() {
         </div>
         <p className="font-sans text-[15px] leading-[1.5] text-ink-soft">{t('intro', { bot: botName })}</p>
 
-        <ol className="flex flex-col gap-2.5 list-decimal pl-5 font-sans text-[15px] leading-[1.5] text-ink">
-          <li>{t('step1')}</li>
-          <li>{t('step2', { bot: botName })}</li>
+        <ol className="flex flex-col gap-4 list-decimal pl-5 font-sans text-[15px] leading-[1.5] text-ink">
+          {addBotUrl ? (
+            <li>
+              <div className="flex flex-col items-start gap-2.5">
+              <span>{t('addBotStep', { bot: botName })}</span>
+              <a
+                href={addBotUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={raisedButtonClass('neutral', 'md')}
+              >
+                <Image src="/telegram-logo.svg" alt="" width={18} height={18} />
+                {t('addBotButton', { bot: botName })}
+              </a>
+              <span className="text-[13px] text-ink-soft">{t('addBotHint')}</span>
+              <details className="text-[13px] text-ink-soft">
+                <summary className="cursor-pointer select-none underline underline-offset-2">{t('manualSummary')}</summary>
+                <ol className="mt-2 flex flex-col gap-1.5 list-[lower-alpha] pl-5">
+                  <li>{t('step1')}</li>
+                  <li>{t('step2', { bot: botName })}</li>
+                </ol>
+              </details>
+              </div>
+            </li>
+          ) : (
+            <>
+              <li>{t('step1')}</li>
+              <li>{t('step2', { bot: botName })}</li>
+            </>
+          )}
           <li>{t('step3')}</li>
         </ol>
 
@@ -107,10 +148,19 @@ export function TelegramChannelForm() {
             spellCheck={false}
             placeholder={t('channelPlaceholder')}
             value={channel}
-            onChange={(e) => setChannel(e.target.value)}
+            onChange={(e) => {
+              setChannel(e.target.value);
+              setError(null);
+            }}
+            aria-describedby="telegram-channel-hint"
             required
           />
-          <p className="font-sans text-[12px] leading-[1.5] text-ink-muted">{t('channelHint')}</p>
+          <p id="telegram-channel-hint" className="font-sans text-[12px] leading-[1.5] text-ink-muted">
+            {channelRef ? t('willCheck', { channel: channelRef }) : t('channelHint')}
+          </p>
+          {earlyHint && !error && (
+            <p className="font-sans text-[13px] leading-[1.5] text-amber-800">{earlyHint}</p>
+          )}
         </div>
 
         {error && (

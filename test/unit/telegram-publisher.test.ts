@@ -21,6 +21,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { publishToTelegram } from '@/lib/platforms/telegram/publisher'
 import { deleteFromTelegram } from '@/lib/platforms/telegram/deleter'
 import { channelInputShape, decodeMessageIds, normalizeChannelRef, telegramPostUrl } from '@/lib/platforms/telegram/api'
+import { addBotToChannelUrl } from '@/lib/platforms/telegram/channel-ref'
 import { isPreflightRejection, parsePlatformError, wasRecognised } from '@/lib/platforms/common/error-parser'
 import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor'
 
@@ -233,6 +234,17 @@ describe('channel refs and post URLs', () => {
     expect(channelInputShape('Noticias Ñandú')).toBe('channel_title')
     expect(channelInputShape('https://instagram.com/acme')).toBe('other_link')
     expect(channelInputShape('ab')).toBe('other')
+  })
+
+  it('links to Telegram\'s add-to-channel picker with only the rights Antwork uses', () => {
+    expect(addBotToChannelUrl('@antwork_bot')).toBe(
+      'https://t.me/antwork_bot?startchannel&admin=post_messages+delete_messages',
+    )
+    expect(addBotToChannelUrl('antwork_bot')).toBe(
+      'https://t.me/antwork_bot?startchannel&admin=post_messages+delete_messages',
+    )
+    expect(addBotToChannelUrl('bad name')).toBeNull()
+    expect(addBotToChannelUrl('x')).toBeNull()
   })
 
   it('links a public channel by username and a private one through t.me/c', () => {
