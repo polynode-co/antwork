@@ -125,6 +125,9 @@ it('sends the ending notice once, with what the user used and the trial it was',
       trial_plan: 'business',
       trial_plan_name: 'Business',
       trial_days: PLANS.trialDays,
+      // To the minute; no zone known for this user, so UTC, named.
+      trial_end_at_en: expect.stringMatching(/ at \d\d:\d\d \(UTC\)$/),
+      trial_end_time_zone: 'UTC',
     },
   })
   // Counted over the trial itself, not the calendar month it ends in.

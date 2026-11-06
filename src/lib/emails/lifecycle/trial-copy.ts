@@ -88,7 +88,8 @@ export function postsToDraftsLine(locale: Locale, P: string, wrap: (s: string) =
   const cap = `${P}.posts_to_drafts_over_cap`
   const paused = `${P}.posts_to_drafts_paused`
   const kept = `${P}.posts_kept_after_trial`
-  const date = `{{ ${P}.trial_ends_on_${locale} }}`
+  // To the minute, on the reader's clock: the hourly sweep cuts the queue then.
+  const date = `{{ ${P}.trial_end_at_${locale} }}`
   const free = PLANS.free.postsPerMonth
   const body =
     locale === 'es'
