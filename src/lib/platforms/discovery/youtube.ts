@@ -5,8 +5,11 @@ import { DiscoveryPlatformError, kindForStatus, type DiscoveryFetchInput, type R
 /**
  * YouTube Data API v3 on the connected channel's token (`youtube.readonly`,
  * asked at connect):
- * - a query is `search.list` (`type=video`, `order=viewCount`,
- *   `publishedAfter`), 100 quota units, the one expensive call;
+ * - a query is `search.list` (`type=video`, `order=relevance`,
+ *   `publishedAfter`), 100 quota units, the one expensive call. Relevance,
+ *   not viewCount: viewCount pulled any popular video that merely mentions a
+ *   word ("social media" in a fashion channel's title) and the outlier
+ *   ranking already sorts by performance;
  * - a handle is `channels.list` with `forHandle`, then its uploads playlist
  *   (`playlistItems.list`), 1 unit each.
  * Either way the videos' counters come from `videos.list` and the channels'
@@ -97,7 +100,7 @@ export async function discoverYouTube(account: SocialAccount, input: DiscoveryFe
     const found = await ytGet<{ items?: Array<{ id?: { videoId?: string } }> }>(account, 'search', {
       part: 'id',
       type: 'video',
-      order: 'viewCount',
+      order: 'relevance',
       q: input.query ?? '',
       publishedAfter: input.since.toISOString(),
       maxResults: String(pool),

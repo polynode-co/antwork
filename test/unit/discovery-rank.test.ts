@@ -128,4 +128,12 @@ describe('traits', () => {
     expect(traitsOf('a'.repeat(401)).length).toBe('long (over 400 characters)')
     expect(traitsOf('a'.repeat(150)).length).toBe('medium (101-400 characters)')
   })
+
+  it('clips long text to DISCOVERED_TEXT_MAX but reads traits from the full text', () => {
+    const long = `Hook line\n${'x'.repeat(2000)} https://example.com`
+    const { posts } = rankDiscovered('youtube', [post('a', 10, { views: 5 }, long)], 'account')
+    expect([...posts[0].text].length).toBe(601)
+    expect(posts[0].text.endsWith('…')).toBe(true)
+    expect(posts[0].traits.hasLink).toBe(true)
+  })
 })

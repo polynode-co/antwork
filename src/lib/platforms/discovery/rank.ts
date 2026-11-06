@@ -52,6 +52,19 @@ function median(values: number[]): number {
 const round2 = (n: number) => Math.round(n * 100) / 100
 
 /**
+ * The longest text a discovered post carries back, like `get_post_context`'s
+ * recent posts: a YouTube description runs to thousands of characters of
+ * links and chapters, which cost the assistant tokens and teach it nothing
+ * about the hook. Traits are read from the full text first.
+ */
+export const DISCOVERED_TEXT_MAX = 600
+
+function clipText(text: string): string {
+  const chars = [...text]
+  return chars.length <= DISCOVERED_TEXT_MAX ? text : `${chars.slice(0, DISCOVERED_TEXT_MAX).join('').trimEnd()}…`
+}
+
+/**
  * Score and sort. A `handle` read compares the author with themself; a search
  * compares engagement per follower when at least half the authors' follower
  * counts are known (a hidden count, e.g. a YouTube channel that hides its
@@ -80,6 +93,7 @@ export function rankDiscovered(
   const ranked = posts
     .map((p, i) => ({
       ...p,
+      text: clipText(p.text),
       signal: signals[i],
       outlierScore: round2(values[i] / baseline),
       traits: traitsOf(p.text),
