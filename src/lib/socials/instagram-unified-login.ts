@@ -44,6 +44,8 @@ export const INSTAGRAM_UNIFIED_TESTER_IDS: ReadonlySet<string> = new Set([
   'RedactedUid07000000000000000', // tester-1@example.com (dev)
   'RedactedUid04000000000000000', // iker.gonzalez@antwork.io (dev)
   'RedactedUid02000000000000000', // the founder's dev account
+  // prd: a customer account owner who can't log in to Instagram (2026-11-06)
+  'RedactedUid01000000000000000',
 ]);
 
 /**
