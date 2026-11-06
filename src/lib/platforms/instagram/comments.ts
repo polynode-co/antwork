@@ -1,8 +1,9 @@
 import type { SocialAccount } from '@/types/database';
 import { CommentsPlatformError, type Comment, type CommentPage, type CommentsAdapter } from '@/lib/comments/types';
 import { isoOf, metaGraphCall } from '@/lib/platforms/common/meta-comments';
-import { INSTAGRAM_COMMENTS_SCOPES } from '@/lib/socials/meta-comments-scopes';
+import { instagramCommentsScopesFor } from '@/lib/socials/meta-comments-scopes';
 import { isInstagramTokenExpired, refreshInstagramToken } from './token';
+import { instagramGraphHost } from './graph-host';
 
 /**
  * Comments on an Instagram post (Instagram Login, graph.instagram.com):
@@ -23,8 +24,8 @@ import { isInstagramTokenExpired, refreshInstagramToken } from './token';
  * `username` can be missing, hence `from`) and again as a top-level comment.
  * A top-level entry that is also some comment's reply is dropped, and lends
  * the reply its username.
- * Accounts on the old Facebook Login read the same edges from
- * graph.facebook.com.
+ * Accounts on the old Facebook Login, and on Unified Login (its permission is
+ * `instagram_manage_comments`), read the same edges from graph.facebook.com.
  */
 
 const IG_API_VERSION = 'v23.0';
@@ -48,7 +49,7 @@ const FIELDS =
   'id,text,username,from{id,username},timestamp,like_count,replies{id,text,username,from{id,username},timestamp,like_count}';
 
 function hostFor(account: SocialAccount): string {
-  return account.loginType === 'instagram_business_login' ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+  return instagramGraphHost(account);
 }
 
 async function tokenFor(account: SocialAccount): Promise<string> {
@@ -98,7 +99,7 @@ async function listComments(
   const page = await metaGraphCall<IgPage>(
     'instagram',
     `${hostFor(account)}/${IG_API_VERSION}/${encodeURIComponent(platformPostId)}/comments?${params}`,
-    INSTAGRAM_COMMENTS_SCOPES,
+    instagramCommentsScopesFor(account),
   );
   const own = ownUsername(account);
   const oldestFirst = (a: Comment, b: Comment) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
@@ -128,7 +129,7 @@ async function replyToComment(
   const res = await metaGraphCall<{ id?: string }>(
     'instagram',
     `${hostFor(account)}/${IG_API_VERSION}/${edge}`,
-    INSTAGRAM_COMMENTS_SCOPES,
+    instagramCommentsScopesFor(account),
     { method: 'POST', body: new URLSearchParams({ message: text, access_token: token }) },
   );
   if (!res.id) throw new CommentsPlatformError('instagram', 'unavailable', 502, 'reply created without an id');

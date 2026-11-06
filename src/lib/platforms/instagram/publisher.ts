@@ -8,6 +8,7 @@ import { refreshInstagramToken, isInstagramTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { buildInstagramUserTags } from './user-tags';
+import { instagramGraphHost } from './graph-host';
 
 const adminDb = getAdminDb();
 
@@ -292,8 +293,9 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   // Business Login for Instagram uses graph.instagram.com
   // Facebook Login for Business uses graph.facebook.com
   // Reference: https://developers.facebook.com/docs/instagram-platform/content-publishing/
-  const isBusinessLogin = account.loginType === 'instagram_business_login';
-  const apiHost = isBusinessLogin ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+  // Unified Login (a system-user token) is graph.facebook.com too, and already
+  // names the IG user id (`instagramAccountId`) on every edge below, never /me.
+  const apiHost = instagramGraphHost(account);
 
   let creationId: string;
   const isCarousel = mediaItems.length > 1; // Carousels support mixed images and videos
@@ -595,7 +597,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       hasCaption: !!postText,
       shareToFeed: containerPayload.share_to_feed === 'true',
       accountId: instagramAccountId,
-      loginType: isBusinessLogin ? 'Business Login for Instagram' : 'Facebook Login for Business',
+      loginType: account.loginType ?? 'facebook_login',
       apiHost
     });
 

@@ -21,6 +21,15 @@ import { inScopeReview } from './scope-review';
 export const META_COMMENTS_LIVE = false;
 
 export const INSTAGRAM_COMMENTS_SCOPES = ['instagram_business_manage_comments'] as const;
+/** The same permission under Unified Login (graph.facebook.com), named the Facebook Login way. */
+export const INSTAGRAM_UNIFIED_COMMENTS_SCOPES = ['instagram_manage_comments'] as const;
+
+/** The comment permission an Instagram account's token carries, by how it was connected. */
+export function instagramCommentsScopesFor(
+  account: { loginType?: string | null } | null | undefined,
+): readonly string[] {
+  return account?.loginType === 'unified_login' ? INSTAGRAM_UNIFIED_COMMENTS_SCOPES : INSTAGRAM_COMMENTS_SCOPES;
+}
 export const FACEBOOK_COMMENTS_SCOPES = ['pages_manage_engagement', 'pages_read_user_content'] as const;
 export const THREADS_COMMENTS_SCOPES = ['threads_read_replies', 'threads_manage_replies'] as const;
 

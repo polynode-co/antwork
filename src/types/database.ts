@@ -527,7 +527,14 @@ export interface SocialAccount {
    */
   instagramActionBlockedAt?: Date;
   webhookUrl?: string; // Webhook URL for platforms that support webhooks
-  loginType?: 'instagram_business_login' | 'facebook_login'; // Login method used (for Instagram: Business Login vs Facebook Login)
+  /**
+   * Instagram only: how it was connected, which decides the Graph host
+   * (`platforms/instagram/graph-host.ts`). `instagram_business_login` is
+   * Instagram Login (graph.instagram.com, 60-day token refreshed in place);
+   * `unified_login` is Meta's Unified Login (graph.facebook.com, a system-user
+   * token that never expires); `facebook_login` the old Page-linked connect.
+   */
+  loginType?: 'instagram_business_login' | 'unified_login' | 'facebook_login';
   facebookPageId?: string; // Facebook Page ID (for Instagram accounts connected via Facebook)
   facebookPageName?: string; // Facebook Page name (for Instagram accounts connected via Facebook)
   mainAccessToken?: string; // Main access token (for Instagram accounts connected via Facebook Pages)

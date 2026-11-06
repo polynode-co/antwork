@@ -2,6 +2,7 @@ import type { SocialAccount } from '@/types/database';
 import { MetricsUnavailableError } from '../common/metrics-fetch';
 import { addDays, dayChunks, metaDayKey, type PlatformDaily } from '../common/daily';
 import { isInstagramTokenExpired, refreshInstagramToken } from './token';
+import { instagramGraphHost } from './graph-host';
 
 const IG_API_VERSION = 'v23.0';
 
@@ -31,7 +32,7 @@ export async function fetchInstagramDailyReach(
   if (!account.accessToken || !account.accountId) {
     throw new MetricsUnavailableError('instagram', 401, 'no access token');
   }
-  const host = account.loginType === 'instagram_business_login' ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+  const host = instagramGraphHost(account);
 
   const series = new Map<string, number>();
   for (const [from, to] of dayChunks(window.fromKey, window.toKey, 27)) {
