@@ -190,8 +190,11 @@ async function noticeFacts(
  *
  * Cheap when nothing moved, which is nearly every run: one account count and
  * one post aggregation. The full plan (every queued post) is read only when
- * either changed. A notice sent before the stakes were stored compares
- * against zero, so it can get one update restating where things stand.
+ * either changed.
+ *
+ * No stored stakes means no baseline: store today's and send nothing.
+ * Comparing against zero would send each notice an "update" that only
+ * restated it, under a "you have added to your setup" line that was not true.
  */
 async function maybeSendUpdate(
   doc: FirebaseFirestore.QueryDocumentSnapshot,
@@ -203,16 +206,18 @@ async function maybeSendUpdate(
 ): Promise<boolean> {
   if (user.proTrialEndingUpdatedAt) return false;
   if (endMs - nowMs < UPDATE_CUTOFF_MS) return false;
-  const before = user.proTrialEndingStakes as EndingStakes | undefined;
-  if (before) {
-    const [accounts, scheduledAfterEnd] = await Promise.all([
-      countBillableAccounts(doc.id),
-      countScheduledAfter(doc.id, endMs),
-    ]);
-    if (accounts <= before.accounts && scheduledAfterEnd <= before.scheduledAfterEnd) return false;
+  const was = user.proTrialEndingStakes as EndingStakes | undefined;
+  if (!was) {
+    const { stakes } = await noticeFacts(doc.id, user, endMs, nowMs, createdAtMs);
+    await doc.ref.update({ proTrialEndingStakes: stakes });
+    return false;
   }
+  const [accounts, scheduledAfterEnd] = await Promise.all([
+    countBillableAccounts(doc.id),
+    countScheduledAfter(doc.id, endMs),
+  ]);
+  if (accounts <= was.accounts && scheduledAfterEnd <= was.scheduledAfterEnd) return false;
   const { props, stakes } = await noticeFacts(doc.id, user, endMs, nowMs, createdAtMs);
-  const was = before ?? { accounts: 0, scheduledAfterEnd: 0, accountsOverFree: 0, postsToDrafts: 0 };
   const worse = stakes.accountsOverFree > was.accountsOverFree || stakes.postsToDrafts > was.postsToDrafts;
   if (!worse) {
     // More accounts or posts, but within what Free keeps: move the baseline
