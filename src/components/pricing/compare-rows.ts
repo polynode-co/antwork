@@ -109,5 +109,14 @@ export function compareRows(): CompareRow[] {
 /** The rows only Agency has, drawn as their own shaded band at the foot of the table. */
 export const AGENCY_ROW_KEYS: readonly CompareRowKey[] = ['roles', 'approvals', 'clientLink', 'reports', 'allClients'];
 
-/** How many networks every plan publishes to. */
-export const NETWORK_COUNT = PUBLIC_PLATFORM_ORDER.length;
+/**
+ * How many networks every plan publishes to. A function, not a module-level
+ * constant: read at render, never while this module is first evaluated. On
+ * 2026-11-06 a client-side navigation to /billing evaluated this module while
+ * `platform-brand`'s exports were still undefined in that tab, and the
+ * constant threw ("reading 'length'") before the page could render, twice.
+ * It did not reproduce on any other path, so the guard is the fix.
+ */
+export function networkCount(): number {
+  return PUBLIC_PLATFORM_ORDER?.length ?? 0;
+}
