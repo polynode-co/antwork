@@ -35,10 +35,10 @@ it('names the environment outside prd', async () => {
   expect((captureServer as jest.Mock).mock.calls[0][2].subject).toBe('Held (dev)')
 })
 
-it("escapes everything the event carries in the workflow's email", () => {
-  // A stranger's name or testimonial goes into our inbox: never raw.
-  expect(adminNotice.html).toContain('{{ line.value | escape }}')
-  expect(adminNotice.html).toContain('{{ event.properties.body | escape }}')
-  expect(adminNotice.html).not.toMatch(/\{\{ line\.value \}\}/)
-  expect(adminNotice.html).not.toContain('{{ event.properties.subject }}')
+it("leaves escaping to PostHog's renderer, so text is escaped once", () => {
+  // PostHog escapes every Liquid output; an extra `| escape` showed an
+  // apostrophe as &#39; in the inbox (2026-11-06).
+  expect(adminNotice.html).toContain('{{ line.value }}')
+  expect(adminNotice.html).toContain('{{ event.properties.body }}')
+  expect(adminNotice.html).not.toContain('| escape')
 })

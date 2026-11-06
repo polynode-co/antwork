@@ -8,21 +8,23 @@ import type { LifecycleEmail } from './types'
  * subject, label/value `lines` and an optional preformatted `body`, so a new
  * kind of notice needs no new template or workflow.
  *
- * Everything from the event is `| escape`d: names, emails and testimonial text
- * are a stranger's words going into our inbox. No signature, no unsubscribe:
+ * Event values carry no Liquid escape filter: PostHog's email renderer already
+ * escapes every Liquid output, so the filter escaped twice and an apostrophe
+ * arrived as `&#39;` (MCP report, 2026-11-06). A stranger's name or text is
+ * still escaped, once, by PostHog. No signature, no unsubscribe:
  * it is addressed to the person who wrote it.
  */
 const SUBJECT = '{{ event.properties.subject }}'
-/** The subject inside markup: it carries a name or an email, a stranger's own. */
-const SUBJECT_HTML = '{{ event.properties.subject | escape }}'
+/** The subject inside markup; PostHog escapes it (see above). */
+const SUBJECT_HTML = '{{ event.properties.subject }}'
 
 const LINES_HTML = `{% for line in event.properties.lines %}${emailMetaRow(
-  '{{ line.label | escape }}',
-  '{{ line.value | escape }}'
+  '{{ line.label }}',
+  '{{ line.value }}'
 )}{% endfor %}`
 
 const BODY_HTML = `{% if event.properties.body %}${emailCode(
-  '<span style="white-space:pre-wrap;">{{ event.properties.body | escape }}</span>'
+  '<span style="white-space:pre-wrap;">{{ event.properties.body }}</span>'
 )}{% endif %}`
 
 const html = fillSlots(
