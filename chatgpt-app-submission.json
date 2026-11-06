@@ -87,7 +87,7 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Only reads the account's own already-published posts from the social platform's API and stores nothing.",
+        "read_only_justification": "Only reads posts from the social platform's API: the account's own published posts, or public posts matching a search or a named creator. It publishes, edits and deletes nothing.",
         "open_world_justification": "Calls third-party social platform APIs to read public post data, but sends, publishes, or changes nothing there.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
       }

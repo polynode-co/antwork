@@ -374,7 +374,7 @@
       "post": {
         "operationId": "fetchPlatformPosts",
         "summary": "The account’s recent posts read back from the platform itself, with metrics and permalinks.",
-        "description": "MCP fetch_platform_posts for one account. A POST because it spends the account’s platform API quota; at most 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back and answers `unsupported: true`.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/platform-posts",
+        "description": "MCP fetch_platform_posts for one account. A POST because it spends the account’s platform API quota; at most 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back and answers `unsupported: true`. With `source` \"search\" (`query`) or \"account\" (`handle`) it reads other people’s public posts on this account’s network instead (X, YouTube, Bluesky, Mastodon; paid plans), ranked by `outlierScore`, and answers `DiscoveredPosts`.\n\nScope: `read`.\n\nDocs: https://antwork.io/docs/api/platform-posts",
         "x-antwork-scope": "read",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/platform-posts"
@@ -402,11 +402,18 @@
         },
         "responses": {
           "200": {
-            "description": "The posts.",
+            "description": "The posts: `PlatformPosts`, or `DiscoveredPosts` with `source` \"search\" or \"account\".",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlatformPosts"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PlatformPosts"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DiscoveredPosts"
+                    }
+                  ]
                 }
               }
             }
@@ -441,6 +448,19 @@
               }
             }
           },
+          "402": {
+            "description": "Refused. Codes: `discovery_requires_upgrade`.",
+            "x-error-codes": [
+              "discovery_requires_upgrade"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
             "x-error-codes": [
@@ -456,9 +476,10 @@
             }
           },
           "404": {
-            "description": "Not found on this account. Codes: `account_not_found`.",
+            "description": "Not found on this account. Codes: `account_not_found`, `creator_not_found`.",
             "x-error-codes": [
-              "account_not_found"
+              "account_not_found",
+              "creator_not_found"
             ],
             "content": {
               "application/json": {
@@ -483,9 +504,10 @@
             }
           },
           "429": {
-            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `platform_read_rate_limited`, `rate_limit_burst`, `rate_limit_daily`.",
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `platform_read_rate_limited`, `discovery_x_weekly_limit`, `rate_limit_burst`, `rate_limit_daily`.",
             "x-error-codes": [
               "platform_read_rate_limited",
+              "discovery_x_weekly_limit",
               "rate_limit_burst",
               "rate_limit_daily"
             ],
@@ -501,6 +523,19 @@
             "description": "Something went wrong on our end. Codes: `internal_error`.",
             "x-error-codes": [
               "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Refused. Codes: `platform_error`.",
+            "x-error-codes": [
+              "platform_error"
             ],
             "content": {
               "application/json": {
@@ -5749,6 +5784,165 @@
           }
         }
       },
+      "DiscoveredPosts": {
+        "type": "object",
+        "required": [
+          "object",
+          "accountId",
+          "platform",
+          "source",
+          "posts",
+          "postCount"
+        ],
+        "properties": {
+          "object": {
+            "const": "discovered_posts"
+          },
+          "accountId": {
+            "type": "string",
+            "description": "The account whose sign-in made the read."
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "accountHandle": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "search",
+              "account"
+            ]
+          },
+          "query": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "sinceDays": {
+            "type": "integer"
+          },
+          "cached": {
+            "type": "boolean",
+            "description": "Served from the copy kept for a day."
+          },
+          "scoreBasis": {
+            "enum": [
+              "followers",
+              "set",
+              "author",
+              null
+            ],
+            "description": "What `outlierScore` compares against: engagement per follower across the results, the raw signal across them, or the creator’s own median."
+          },
+          "unsupported": {
+            "const": true,
+            "description": "This network gives apps no way to read other people’s posts."
+          },
+          "unsupportedReason": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "Something the read could not honour as asked."
+          },
+          "posts": {
+            "type": "array",
+            "description": "Best `outlierScore` first.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "author": {
+                  "type": "object",
+                  "properties": {
+                    "handle": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "followers": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "publishedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "format": {
+                  "enum": [
+                    "text",
+                    "image",
+                    "carousel",
+                    "video",
+                    "link"
+                  ]
+                },
+                "metrics": {
+                  "type": "object",
+                  "description": "The public counters the network shows: likes, comments, shares, quotes, bookmarks, views."
+                },
+                "signal": {
+                  "type": "number",
+                  "description": "Likes + comments + shares (+ quotes, bookmarks), or views on YouTube."
+                },
+                "outlierScore": {
+                  "type": "number",
+                  "description": "How many times its usual the post did; 1 is typical."
+                },
+                "traits": {
+                  "type": "object",
+                  "properties": {
+                    "length": {
+                      "type": "string"
+                    },
+                    "firstLine": {
+                      "type": "string"
+                    },
+                    "hashtags": {
+                      "type": "integer"
+                    },
+                    "hasLink": {
+                      "type": "boolean"
+                    },
+                    "hasQuestion": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "postCount": {
+            "type": "integer"
+          }
+        }
+      },
       "EngagementHistory": {
         "type": "object",
         "required": [
@@ -6648,7 +6842,33 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 25,
-            "default": 10
+            "default": 10,
+            "description": "Posts to return."
+          },
+          "source": {
+            "enum": [
+              "own",
+              "search",
+              "account"
+            ],
+            "default": "own",
+            "description": "`own`: this account’s posts. `search` / `account`: other people’s public posts on this account’s network, read with its sign-in (paid plans)."
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "With `source: \"search\"`: keywords or a `#hashtag`."
+          },
+          "handle": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "With `source: \"account\"`: the creator’s handle (`user@server` on Mastodon)."
+          },
+          "sinceDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "How far back. Default 7 for a search, 30 for a creator; X search reaches back 7."
           }
         }
       },

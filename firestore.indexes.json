@@ -759,6 +759,18 @@
       "indexes": []
     },
     {
+      "collectionGroup": "discovery_cache",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "discovery_usage",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "webhook_deliveries",
       "fieldPath": "expireAt",
       "ttl": true,

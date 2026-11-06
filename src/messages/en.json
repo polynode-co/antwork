@@ -860,6 +860,7 @@
         "Schedule or publish to LinkedIn, X, Instagram, Threads, Facebook, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile and Slack.",
         "Read lifetime metrics for any published post, and its day-by-day engagement history.",
         "Read the comments on a published post and reply to them on X, Mastodon, Bluesky and LinkedIn company pages, and read them on YouTube (paid plans).",
+        "Find posts that went viral in your niche on X, YouTube, Bluesky and Mastodon, by keyword, hashtag or creator, so your AI can study what worked and write its own take in your voice (paid plans).",
         "Manage drafts, scheduled posts, and the media library.",
         "Connect social accounts and check their health (disconnecting is done in the web app)."
       ],
@@ -986,7 +987,7 @@
             {
               "name": "fetch_platform_posts",
               "kind": "read",
-              "desc": "Read an account's recent posts straight from the platform, with their engagement."
+              "desc": "Read an account's recent posts straight from the platform, with their engagement, or find other people's posts that went viral by search or creator on X, YouTube, Bluesky and Mastodon (paid plans), ranked by how far each beat its usual."
             }
           ],
           "tab": "Social"
@@ -10125,6 +10126,9 @@
         "invalid_description": "`400` — `description` is not a string of at most 200 characters.",
         "webhook_limit": "`409` — the workspace already has 5 webhooks. Delete one first.",
         "webhooks_requires_upgrade": "`402` — webhooks are part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link.",
+        "discovery_requires_upgrade": "`402`: reading other people's posts (`platform-posts:fetch` with `source`) is part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link.",
+        "discovery_x_weekly_limit": "`429`: the workspace owner has used this week's uncached X searches. Searches already made are kept for a day and still answer; new ones open on Monday (UTC), named in `X-Discovery-Resets-At`.",
+        "creator_not_found": "`404`: the network has no account with that `handle`.",
         "remote_http_error": "`400` — the link's host answered with an HTTP error instead of the file.",
         "not_a_file": "`400` — the link is a web page, not a file.",
         "unsupported_type": "`400` — the file is not a supported image, video or PDF.",
@@ -10330,6 +10334,7 @@
         "description": "POST /api/v1/accounts/{id}/platform-posts:fetch: an account's recent posts read back from LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, Pinterest, Bluesky or Mastodon, with engagement metrics and permalinks.",
         "body": "The same read as the MCP `fetch_platform_posts` tool, for one account. `maxPosts` is 1 to {max}, default {default}. Needs the `read` scope.",
         "costBody": "It is a POST because it is not free: every call spends the account's API quota on the platform, and X bills per post returned. X reads are kept for a week and served from there. Each key may make {limit} of these reads per 10 minutes (`429 platform_read_rate_limited`), beside the general limits.",
+        "discoveryBody": "With `source: \"search\"` and a `query` (keywords or a `#hashtag`), or `source: \"account\"` and a creator's `handle`, it reads other people's public posts on this account's network instead, with this account's sign-in: X, YouTube, Bluesky and Mastodon. `sinceDays` is 1 to 30 (default 7 for a search, 30 for a creator; X search reaches back 7) and `maxPosts` is how many come back. The answer is `object: \"discovered_posts\"`: each post has `text`, `url`, `author`, `format`, `metrics`, `traits` and `outlierScore`, how many times its usual it did, sorted best first. Other networks answer `unsupported: true`. Part of every paid plan (`402 discovery_requires_upgrade` on Free); uncached X searches are limited per workspace owner per week (`429 discovery_x_weekly_limit`), and every read is kept for a day.",
         "unsupportedBody": "LinkedIn does not let a personal profile list its own posts, so one answers `200` with `unsupported: true`, the reason, and no posts, without reading anything. A disconnected account answers `409 account_inactive`; one whose token the platform no longer accepts, `409 token_invalid`."
       },
       "performance": {

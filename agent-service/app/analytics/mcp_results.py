@@ -95,6 +95,16 @@ _EXPECTED_CODES = frozenset(
         "workspace_limit_reached",
         "analytics_requires_upgrade",
         "comments_requires_upgrade",
+        # Viral discovery (`fetch_platform_posts` with `source`): Free has
+        # none, X searches have a weekly budget per owner, and a network can
+        # refuse a creator handle that does not exist.
+        "discovery_requires_upgrade",
+        "discovery_x_weekly_limit",
+        "creator_not_found",
+        "reconnect_required",
+        "platform_rate_limited",
+        "platform_rejected",
+        "platform_unavailable",
         # `add_media` past the owner's media storage (`storage-limit.ts`).
         "storage_limit_reached",
         # `get_post_context` declining to guess which of several accounts on a

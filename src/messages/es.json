@@ -860,6 +860,7 @@
         "Programar o publicar en LinkedIn, X, Instagram, Threads, Facebook, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile y Slack.",
         "Leer las métricas acumuladas de cualquier post publicado y su historial de engagement día a día.",
         "Leer los comentarios de un post publicado y responderlos en X, Mastodon, Bluesky y páginas de empresa de LinkedIn, y leerlos en YouTube (planes de pago).",
+        "Encontrar posts que se hicieron virales en tu nicho en X, YouTube, Bluesky y Mastodon, por palabra clave, hashtag o creador, para que tu IA estudie qué funcionó y escriba su propia versión con tu voz (planes de pago).",
         "Gestionar borradores, posts programados y la biblioteca de medios.",
         "Conectar cuentas sociales y revisar su estado (desconectar se hace en la web)."
       ],
@@ -986,7 +987,7 @@
             {
               "name": "fetch_platform_posts",
               "kind": "read",
-              "desc": "Lee los posts recientes de una cuenta directamente de la plataforma, con su engagement."
+              "desc": "Lee los posts recientes de una cuenta directamente de la plataforma, con su engagement, o encuentra posts de otras personas que se hicieron virales, por búsqueda o por creador, en X, YouTube, Bluesky y Mastodon (planes de pago), ordenados por cuánto superaron lo habitual."
             }
           ],
           "tab": "Sociales"
@@ -10125,6 +10126,9 @@
         "invalid_description": "`400` — `description` no es un texto de 200 caracteres como máximo.",
         "webhook_limit": "`409` — el espacio ya tiene 5 webhooks. Borra uno antes.",
         "webhooks_requires_upgrade": "`402` — los webhooks están en todos los planes de pago y el dueño del espacio está en Free. El mensaje incluye el enlace para mejorar el plan.",
+        "discovery_requires_upgrade": "`402`: leer publicaciones de otras personas (`platform-posts:fetch` con `source`) está en todos los planes de pago, y el dueño del espacio está en Free. El mensaje incluye el enlace para mejorar el plan.",
+        "discovery_x_weekly_limit": "`429`: el dueño del espacio ya usó las búsquedas de X sin caché de esta semana. Las que ya hizo se guardan un día y siguen respondiendo; las nuevas se abren el lunes (UTC), indicado en `X-Discovery-Resets-At`.",
+        "creator_not_found": "`404`: la red no tiene ninguna cuenta con ese `handle`.",
         "remote_http_error": "`400` — el servidor del enlace respondió con un error HTTP en vez del archivo.",
         "not_a_file": "`400` — el enlace es una página web, no un archivo.",
         "unsupported_type": "`400` — el archivo no es una imagen, un vídeo o un PDF admitido.",
@@ -10330,6 +10334,7 @@
         "description": "POST /api/v1/accounts/{id}/platform-posts:fetch: las publicaciones recientes de una cuenta leídas de LinkedIn, X, Instagram, Facebook, Threads, YouTube, TikTok, Pinterest, Bluesky o Mastodon, con métricas y enlaces permanentes.",
         "body": "La misma lectura que la herramienta MCP `fetch_platform_posts`, para una cuenta. `maxPosts` va de 1 a {max}, {default} por defecto. Requiere el permiso `read`.",
         "costBody": "Es un POST porque no es gratis: cada llamada gasta la cuota de API de la cuenta en la plataforma, y X cobra por publicación devuelta. Las lecturas de X se guardan una semana y se sirven desde ahí. Cada clave puede hacer {limit} de estas lecturas cada 10 minutos (`429 platform_read_rate_limited`), además de los límites generales.",
+        "discoveryBody": "Con `source: \"search\"` y una `query` (palabras clave o un `#hashtag`), o `source: \"account\"` y el `handle` de un creador, lee en su lugar publicaciones públicas de otras personas en la red de esta cuenta, con el inicio de sesión de esta cuenta: X, YouTube, Bluesky y Mastodon. `sinceDays` va de 1 a 30 (por defecto 7 en una búsqueda y 30 en un creador; la búsqueda de X llega a 7) y `maxPosts` es cuántas vuelven. La respuesta es `object: \"discovered_posts\"`: cada publicación trae `text`, `url`, `author`, `format`, `metrics`, `traits` y `outlierScore`, que dice cuántas veces rindió lo habitual, ordenadas de mejor a peor. Las demás redes responden `unsupported: true`. Está en todos los planes de pago (`402 discovery_requires_upgrade` en Free); las búsquedas de X sin caché tienen un límite semanal por dueño del espacio (`429 discovery_x_weekly_limit`), y cada lectura se guarda un día.",
         "unsupportedBody": "LinkedIn no deja que un perfil personal liste sus propias publicaciones, así que uno responde `200` con `unsupported: true`, el motivo y ninguna publicación, sin leer nada. Una cuenta desconectada responde `409 account_inactive`; una cuyo token la plataforma ya no acepta, `409 token_invalid`."
       },
       "performance": {

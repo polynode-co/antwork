@@ -1278,22 +1278,50 @@ async def fetch_platform_posts(
     account_id: str | None = None,
     max_posts: int = 10,
     workspace_id: str | None = None,
+    source: str = "own",
+    query: str | None = None,
+    handle: str | None = None,
+    since_days: int | None = None,
+    limit: int = 10,
 ) -> dict[str, Any]:
-    """Recent posts read back from the platforms themselves (not only Antwork's), with metrics and permalinks.
+    """Posts read straight from a platform, with metrics and permalinks: the account's own, or other people's public posts.
 
-    One entry per account in `accounts`, so two LinkedIn accounts come back
-    side by side. It includes posts made on the platform directly, which
+    `source="own"` (default): the connected accounts' own posts, Antwork's or
+    not, one entry per account in `accounts`, so two LinkedIn accounts come
+    back side by side. It includes posts made on the platform directly, which
     get_performance (Antwork-published posts only) does not; a duplicate check
     before drafting is create_post's `similarRecent`. LinkedIn personal profiles cannot be read this way (LinkedIn
     closed that API): they come back `unsupported: true` with a reason.
     Antwork-published posts on them still have metrics in get_performance
     and get_post.
 
+    `source="search"` (`query`) or `"account"` (`handle`): public posts by
+    anyone on `platform`, read with a connected account's sign-in and sorted
+    by `outlierScore`, how many times its usual a post did (1 is typical;
+    `scoreBasis` says against what: engagement per follower across the
+    results, or a creator against their own median). Each post has `text`,
+    `url`, `author`, `format`, `metrics` and `traits` (length bucket, first
+    line, hashtag count, link, question). X, YouTube, Bluesky and Mastodon
+    only; any other platform answers `unsupported` with the way around it.
+    Paid plans; X searches have a weekly limit. A read is reused for a day.
+
+    Studying what went viral, in order: get_post_context for the user's
+    account (the voice to write in); this tool for the outliers; the 2 or 3
+    patterns they share (hook, format, length, angle) named for the user,
+    rather than their topics; a plan of variations on the user's own
+    business, agreed before any create_post. A variation takes the
+    structure, never the source's wording, and a quote names its creator.
+
     Args:
-        platform: One platform, e.g. "linkedin". Omitted = every connected one.
-        account_id: One connected account.
-        max_posts: Maximum posts per account (1-25, default 10).
+        platform: One platform, e.g. "linkedin". Omitted = every connected one (own only; required otherwise).
+        account_id: One connected account; with search/account, whose sign-in makes the read.
+        max_posts: Own posts per account (1-25, default 10).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        source: "own" (default), "search" or "account".
+        query: Keywords or a #hashtag, with source="search".
+        handle: A creator's handle, with source="account" (on Mastodon user@server).
+        since_days: How far back, 1-30 (default 7 for search, 30 for account; X search reaches 7).
+        limit: Posts returned with search/account (1-25, default 10).
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -1304,6 +1332,21 @@ async def fetch_platform_posts(
         err = _validate_platforms([platform])
         if err:
             return {"error": err}
+
+    invalid = _discovery_args_error(source, platform, query, handle, since_days)
+    if invalid:
+        return {"error": "invalid_arguments", "message": invalid}
+    if source != "own":
+        return await _discover_platform_posts(
+            wid,
+            platform=platform or "",
+            source=source,
+            query=query,
+            handle=handle,
+            account_id=account_id,
+            since_days=since_days,
+            limit=min(max(1, limit), 25),
+        )
 
     max_posts = min(max(1, max_posts), 25)
 
@@ -1337,6 +1380,70 @@ async def fetch_platform_posts(
         wid,
     )
     return await _with_first_draft_hint(payload, wid)
+
+
+_DISCOVERY_SOURCES = ("own", "search", "account")
+_DISCOVERY_TERM_MAX = 200
+
+
+def _discovery_args_error(
+    source: str,
+    platform: str | None,
+    query: str | None,
+    handle: str | None,
+    since_days: int | None,
+) -> str | None:
+    """Why a `fetch_platform_posts` call's discovery arguments cannot run, or None."""
+    if source not in _DISCOVERY_SOURCES:
+        return 'source is "own", "search" or "account".'
+    if source == "own":
+        if query is not None or handle is not None or since_days is not None:
+            return 'query, handle and since_days go with source="search" or "account".'
+        return None
+    if not platform:
+        return f'platform is required with source="{source}" (x, youtube, bluesky or mastodon).'
+    term, name = (query, "query") if source == "search" else (handle, "handle")
+    if not (term or "").strip():
+        return f'{name} is required with source="{source}".'
+    if len(term or "") > _DISCOVERY_TERM_MAX:
+        return f"{name} is at most {_DISCOVERY_TERM_MAX} characters."
+    if since_days is not None and not 1 <= since_days <= 30:
+        return "since_days is between 1 and 30."
+    return None
+
+
+async def _discover_platform_posts(wid: str, **selection: Any) -> dict[str, Any]:
+    """Other people's posts, read and ranked by Next.js (`discoverPlatformPosts`)."""
+    body = {
+        "platform": selection["platform"],
+        "source": selection["source"],
+        "query": selection.get("query"),
+        "handle": selection.get("handle"),
+        "accountId": selection.get("account_id"),
+        "sinceDays": selection.get("since_days"),
+        "limit": selection["limit"],
+    }
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.platform_discovery,
+            wid,
+            actor_id=get_user_id(),
+            **{k: v for k, v in body.items() if v is not None},
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a plan, budget or network refusal; the model relays it.
+        payload = {k: v for k, v in refusal.payload.items() if v is not None}
+        if payload.get("error") == "discovery_requires_upgrade":
+            return {"upgradeUrl": _build_upgrade_url("mcp_discovery"), **payload}
+        return payload
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP fetch_platform_posts] discovery route failed: %s", e)
+        return {"error": "Failed to search platform posts."}
+    except Exception:
+        logger.exception("[MCP fetch_platform_posts] discovery failed for workspace %s", wid)
+        return {"error": "Failed to search platform posts."}
+    return await _stamp_connections({**answer, "workspaceId": wid}, wid)
 
 
 async def _post_context_via_next(wid: str, *, single_platform: str | None, **selection: Any) -> dict[str, Any]:

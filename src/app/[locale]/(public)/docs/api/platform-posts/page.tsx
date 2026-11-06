@@ -33,6 +33,7 @@ export default async function PlatformPostsPage({ params }: { params: Promise<{ 
           <CodeTabs samples={bodySamples('POST', '/accounts/acc_x/platform-posts:fetch', { maxPosts: PLATFORM_POSTS_DEFAULT }, 'posts')} />
           <P>{renderInlineCode(t('pages.platformPosts.body', { max: String(PLATFORM_POSTS_MAX), default: String(PLATFORM_POSTS_DEFAULT) }))}</P>
           <Callout>{renderInlineCode(t('pages.platformPosts.costBody', { limit: String(PLATFORM_READS_PER_WINDOW) }))}</Callout>
+          <P>{renderInlineCode(t('pages.platformPosts.discoveryBody'))}</P>
         </>
       ),
     },
