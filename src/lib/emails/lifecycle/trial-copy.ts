@@ -78,30 +78,59 @@ export function scheduledOnPausedLine(locale: Locale, P: string, wrap: (s: strin
 }
 
 /**
+ * Why queued posts go back to drafts, after the count: one reason as a
+ * clause, two as a split ("12 over Free's 10 posts a month and 10 on accounts
+ * that pause"). A split that repeats the total ("10: 10 because…") reads as
+ * noise, so it only appears when both reasons apply. `when` is the notice
+ * (accounts that will pause) or the drop (accounts now paused).
+ */
+export function draftReasons(
+  locale: Locale,
+  n: string,
+  cap: string,
+  paused: string,
+  when: 'notice' | 'drop'
+): string {
+  const free = PLANS.free.postsPerMonth
+  const onPaused =
+    locale === 'es'
+      ? when === 'notice' ? 'en cuentas que se pausan' : 'en cuentas en pausa'
+      : when === 'notice' ? 'on accounts that pause' : 'on paused accounts'
+  const both =
+    locale === 'es'
+      ? `: {{ ${cap} }} por superar los ${free} posts al mes del plan Free y {{ ${paused} }} por estar ${onPaused}`
+      : `: {{ ${cap} }} over Free's ${free} posts a month and {{ ${paused} }} ${onPaused}`
+  const capOnly =
+    locale === 'es'
+      ? ` por superar los ${free} posts al mes del plan Free`
+      : ` because {% if ${n} == 1 %}it goes{% else %}they go{% endif %} over Free's ${free} posts a month`
+  const pausedOnly =
+    locale === 'es'
+      ? ` por estar ${onPaused}`
+      : ` because {% if ${n} == 1 %}it is{% else %}they are{% endif %} ${onPaused}`
+  return `{% if ${cap} > 0 and ${paused} > 0 %}${both}{% elsif ${cap} > 0 %}${capOnly}{% elsif ${paused} > 0 %}${pausedOnly}{% endif %}`
+}
+
+/**
  * Exactly what the drop to Free does to this reader's queue: how many
- * scheduled posts go back to draft, split by why, and how many stay. From
+ * scheduled posts go back to draft, why, and how many stay. From
  * `planFreePostHold` (`posts_to_drafts*`, `posts_kept_after_trial` on
- * `pro_trial_ending`). Left out when nothing moves.
+ * `pro_trial_ending`). Left out when nothing moves. The count is bold: it is
+ * the one number in the email that costs the reader something.
  */
 export function postsToDraftsLine(locale: Locale, P: string, wrap: (s: string) => string = (s) => s): string {
   const n = `${P}.posts_to_drafts`
-  const cap = `${P}.posts_to_drafts_over_cap`
-  const paused = `${P}.posts_to_drafts_paused`
   const kept = `${P}.posts_kept_after_trial`
   // To the minute, on the reader's clock. "When your trial ends", not "On":
   // the hourly sweep cuts the queue within the hour after, never before.
   const date = `{{ ${P}.trial_end_at_${locale} }}`
-  const free = PLANS.free.postsPerMonth
+  const why = draftReasons(locale, n, `${P}.posts_to_drafts_over_cap`, `${P}.posts_to_drafts_paused`, 'notice')
   const body =
     locale === 'es'
-      ? `Cuando tu prueba termine el ${date}, {% if ${n} == 1 %}1 de tus posts programados vuelve{% else %}{{ ${n} }} de tus posts programados vuelven{% endif %} a borradores` +
-        `{% if ${cap} > 0 %}: {{ ${cap} }} porque superan los ${free} posts al mes del plan Free{% endif %}` +
-        `{% if ${paused} > 0 %}{% if ${cap} > 0 %} y {% else %}: {% endif %}{{ ${paused} }} porque están en cuentas que se pausan{% endif %}. ` +
+      ? `Cuando tu prueba termine el ${date}, <strong>{% if ${n} == 1 %}1 de tus posts programados vuelve{% else %}{{ ${n} }} de tus posts programados vuelven{% endif %} a borradores</strong>${why}. ` +
         `Conservan el texto, los archivos y la hora.{% if ${kept} > 0 %} {% if ${kept} == 1 %}1 sigue programado{% else %}{{ ${kept} }} siguen programados{% endif %}.{% endif %} ` +
         `Si mejoras el plan antes, no se mueve ninguno; si lo mejoras después, los que aún no han pasado vuelven a programarse.`
-      : `When your trial ends on ${date}, {% if ${n} == 1 %}1 of your scheduled posts goes{% else %}{{ ${n} }} of your scheduled posts go{% endif %} back to drafts` +
-        `{% if ${cap} > 0 %}: {{ ${cap} }} because they are past Free's ${free} posts in their month{% endif %}` +
-        `{% if ${paused} > 0 %}{% if ${cap} > 0 %}, and {% else %}: {% endif %}{{ ${paused} }} because they are on accounts that pause{% endif %}. ` +
+      : `When your trial ends on ${date}, <strong>{% if ${n} == 1 %}1 of your scheduled posts goes{% else %}{{ ${n} }} of your scheduled posts go{% endif %} back to drafts</strong>${why}. ` +
         `They keep their text, media and time.{% if ${kept} > 0 %} {{ ${kept} }} stay scheduled.{% endif %} ` +
         `Upgrade before then and none of them move; upgrade later and the ones still ahead go back on schedule.`
   return `{% if ${n} > 0 %}${wrap(body)}{% endif %}`

@@ -153,6 +153,8 @@ it('moves an ended trial to Free once and reports what was paused', async () => 
   expect(events[0]).toMatchObject({
     event: 'pro_trial_ended',
     props: {
+      // Every connected account: the active ones counted after the pause, plus the paused.
+      accounts: accounts + 2,
       accounts_paused: 2,
       posts_moved_to_drafts: 7,
       posts_moved_over_cap: 5,

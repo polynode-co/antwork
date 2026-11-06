@@ -203,7 +203,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
         const held = await holdPostsOverFree({ userId: doc.id, user, fromMs: nowMs });
         // Read after the move, so the count is against Free's cap: the email
         // says when posting resumes for someone already past it this month.
-        const posts = await getPostQuotaSnapshot(doc.id);
+        const [posts, active] = await Promise.all([getPostQuotaSnapshot(doc.id), countBillableAccounts(doc.id)]);
         await captureServer(
           doc.id,
           EVENTS.PRO_TRIAL_ENDED,
@@ -212,6 +212,9 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
             posts_this_month: posts.used,
             free_posts_per_month: PLANS.free.postsPerMonth,
             ...(posts.cycle ? emailDates('posts_reset_on', posts.cycle.end.getTime()) : {}),
+            // Every connected account, active or paused: zero means the email
+            // asks them to connect one rather than to pick a plan.
+            accounts: active + moved.paused,
             accounts_paused: moved.paused,
             posts_moved_to_drafts: held.moved,
             posts_moved_over_cap: held.overCap,
