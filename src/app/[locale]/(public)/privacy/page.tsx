@@ -31,7 +31,7 @@ export async function generateMetadata({
  * page claimed a fresh revision every month whether or not anything changed.
  * Bump it with any edit to the policy's substance.
  */
-const LAST_UPDATED = new Date('2026-11-05T12:00:00Z');
+const LAST_UPDATED = new Date('2026-11-06T12:00:00Z');
 
 /** Plain https URLs in a message, as links. */
 function linkify(text: string): React.ReactNode[] {
