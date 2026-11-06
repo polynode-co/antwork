@@ -10,6 +10,7 @@ still serves HTTP/1.1, so the image runs the same before and after that switch.
 import logging
 
 import app.h2_patch  # noqa: F401  (data for closed HTTP/2 streams must not wedge the connection)
+import app.h2_watchdog  # noqa: F401  (a failed connection reader aborts the connection instead of leaving it unread)
 
 bind = ["0.0.0.0:8080"]
 
