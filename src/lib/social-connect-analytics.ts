@@ -9,6 +9,11 @@ import { isPayingForAccounts } from '@/lib/billing/account-allowance'
 import { getAccountAllowance } from '@/lib/billing/account-allowance-server'
 import { countBillableAccounts } from '@/lib/quota-helpers'
 import { closeConnectAttempts, recordConnectAttempt } from '@/lib/socials/connect-attempts'
+import {
+  instagramLoginProps,
+  type InstagramLoginType,
+  type InstagramLoginVariantSource,
+} from '@/lib/socials/instagram-login-type'
 
 /**
  * Activation step 2, emitted where the truth is.
@@ -53,6 +58,8 @@ type SocialConnectContext = {
   via: 'oauth_callback' | 'account_select'
   /** Only set by the picker, where the user connects several at once. */
   accountCount?: number
+  /** Instagram only: which Meta flow completed it (`login_type`). */
+  loginType?: InstagramLoginType
 }
 
 /**
@@ -157,6 +164,13 @@ export async function captureSocialConnectStarted(args: {
    * Pages, so a funnel can join the two.
    */
   flowId?: string
+  /**
+   * Instagram only: the flow this attempt was sent through (`login_type`), and
+   * why (`login_variant_source`), for the Instagram Login vs Unified Login
+   * split (`instagram-login-variant.ts`).
+   */
+  loginType?: InstagramLoginType
+  loginVariantSource?: InstagramLoginVariantSource
 }): Promise<void> {
   // The server-side half of abandonment: the sweep in /api/cron/connect-sweep
   // reads this document. Fail-soft on its own, so it never costs the event.
@@ -166,6 +180,7 @@ export async function captureSocialConnectStarted(args: {
     platform: args.platform,
     isReconnect: args.isReconnect,
     surface: args.surface,
+    loginType: args.platform === 'instagram' ? args.loginType : undefined,
   })
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_STARTED, {
@@ -177,6 +192,7 @@ export async function captureSocialConnectStarted(args: {
       ...(args.recovery ? { from_recovery: args.recovery } : {}),
       ...(args.businessAccess ? { business_access: true } : {}),
       ...(args.flowId ? { connect_flow_id: args.flowId } : {}),
+      ...instagramLoginProps(args.platform, args.loginType, args.loginVariantSource),
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;
@@ -206,6 +222,7 @@ export async function captureSocialConnected(ctx: SocialConnectContext): Promise
         is_reconnect: ctx.isReconnect,
         ...(ctx.accountCount !== undefined ? { account_count: ctx.accountCount } : {}),
         ...(socialCount !== null ? { social_count_after: socialCount } : {}),
+        ...instagramLoginProps(ctx.platform, ctx.loginType),
       },
       {
         set: {
@@ -250,6 +267,8 @@ export async function captureSocialConnectFailed(args: {
   recoveryShown?: string
   /** For a refused typed input: what it looked like, never the text (Telegram's `channelInputShape`). */
   inputShape?: string
+  /** Instagram only: which Meta flow failed (`login_type`). */
+  loginType?: InstagramLoginType
 }): Promise<void> {
   if (args.userId) {
     await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed' })
@@ -261,6 +280,7 @@ export async function captureSocialConnectFailed(args: {
       reason: args.reason,
       ...(args.recoveryShown ? { recovery_shown: args.recoveryShown } : {}),
       ...(args.inputShape ? { input_shape: args.inputShape } : {}),
+      ...instagramLoginProps(args.platform, args.loginType),
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;
@@ -394,6 +414,8 @@ export async function redirectWithConnectFailure(args: {
   reason: string
   redirectUrl: string
   recoveryShown?: string
+  /** Instagram only: which Meta flow failed (`login_type`). */
+  loginType?: InstagramLoginType
 }): Promise<NextResponse> {
   if (args.userId) {
     await captureSocialConnectFailed({
@@ -402,6 +424,7 @@ export async function redirectWithConnectFailure(args: {
       platform: args.platform,
       reason: args.reason,
       recoveryShown: args.recoveryShown,
+      loginType: args.loginType,
     })
   }
   return NextResponse.redirect(args.redirectUrl)

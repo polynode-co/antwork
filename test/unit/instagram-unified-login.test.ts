@@ -23,7 +23,7 @@ import { commentSupportFor } from '@/lib/comments/registry'
 import { instagramCommentsScopesFor } from '@/lib/socials/meta-comments-scopes'
 import {
   instagramIdsFromGranularScopes,
-  instagramUnifiedLoginFor,
+  isInstagramUnifiedTester,
   listAssignedInstagramAccounts,
   pickUnifiedTargetDoc,
 } from '@/lib/socials/instagram-unified-login'
@@ -162,13 +162,12 @@ describe('Shared accounts and their docs', () => {
   })
 })
 
-describe('The tester gate', () => {
-  it('lets in only the allowlisted ids, never a client link', () => {
-    expect(instagramUnifiedLoginFor('RedactedUid05000000000000000')).toBe(true)
-    expect(instagramUnifiedLoginFor('RedactedUid06000000000000000')).toBe(true)
-    expect(instagramUnifiedLoginFor('RedactedUid03000000000000000')).toBe(false)
-    expect(instagramUnifiedLoginFor('RedactedUid05000000000000000', 'link1')).toBe(false)
-    expect(instagramUnifiedLoginFor(null)).toBe(false)
+describe('The tester list', () => {
+  it('holds only the allowlisted ids', () => {
+    expect(isInstagramUnifiedTester('RedactedUid05000000000000000')).toBe(true)
+    expect(isInstagramUnifiedTester('RedactedUid06000000000000000')).toBe(true)
+    expect(isInstagramUnifiedTester('RedactedUid03000000000000000')).toBe(false)
+    expect(isInstagramUnifiedTester(null)).toBe(false)
   })
 })
 

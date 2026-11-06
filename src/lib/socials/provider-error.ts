@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { readConnectStateOwner } from './oauth-state'
 import { redirectWithConnectFailure } from '@/lib/social-connect-analytics'
+import type { InstagramLoginType } from '@/lib/socials/instagram-login-type'
 
 /**
  * The provider came back with `?error=` instead of a code.
@@ -102,6 +103,8 @@ export async function respondToProviderError(args: {
   error: string | null
   errorReason?: string | null
   failureCode: string
+  /** Instagram only: which Meta flow's callback this is. */
+  loginType?: InstagramLoginType
 }): Promise<NextResponse> {
   const { workspaceId, userId } = readConnectState(args.state)
   const denied = isUserDenial(args.error, args.errorReason)
@@ -130,6 +133,7 @@ export async function respondToProviderError(args: {
     platform: args.platform,
     reason,
     redirectUrl,
+    loginType: args.loginType,
   })
 }
 

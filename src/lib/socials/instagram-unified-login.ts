@@ -28,15 +28,13 @@ export const INSTAGRAM_UNIFIED_CONFIG_ID = '3458484477663011';
 export const INSTAGRAM_UNIFIED_CALLBACK_PATH = '/api/socials/instagram/unified/callback';
 
 /**
- * THE SWITCH. While false, only the people below are sent to Unified Login
- * when they press Connect Instagram; everyone else keeps Instagram Login,
- * unchanged. Launching is setting it to true.
+ * Always sent to Unified Login, whatever the split says. Who else goes there
+ * is `instagram-login-variant.ts`: the `instagram-unified-login` PostHog flag
+ * for new connections, the account's own flow for reconnects.
  *
  * Its own list, not `scope-review.ts`: the accounts there keep the Instagram
  * connect they have.
  */
-export const INSTAGRAM_UNIFIED_LIVE = false;
-
 export const INSTAGRAM_UNIFIED_TESTER_IDS: ReadonlySet<string> = new Set([
   'RedactedUid05000000000000000', // tester-1@example.com
   'RedactedUid06000000000000000', // iker.gonzalez@antwork.io
@@ -48,17 +46,9 @@ export const INSTAGRAM_UNIFIED_TESTER_IDS: ReadonlySet<string> = new Set([
   'RedactedUid01000000000000000',
 ]);
 
-/**
- * Whether this connect goes through Unified Login. A client link's connect is
- * never a tester's, whoever owns the link.
- */
-export function instagramUnifiedLoginFor(
-  userId: string | null | undefined,
-  clientLinkId?: string | null,
-): boolean {
-  if (clientLinkId) return false;
-  if (!userId || userId.startsWith('client:')) return false;
-  return INSTAGRAM_UNIFIED_LIVE || INSTAGRAM_UNIFIED_TESTER_IDS.has(userId);
+/** On the tester list. Client links are excluded by the caller (`instagramLoginVariant`). */
+export function isInstagramUnifiedTester(userId: string | null | undefined): boolean {
+  return !!userId && INSTAGRAM_UNIFIED_TESTER_IDS.has(userId);
 }
 
 /** The Facebook Login for Business dialog for the Unified Login config. */
@@ -125,7 +115,7 @@ export async function listAssignedInstagramAccounts(token: string): Promise<stri
     const raw = await res.text();
     const body = JSON.parse(raw) as { data?: Array<{ id?: unknown }>; paging?: { next?: string } };
     if (page === 0 && !(body.data ?? []).length) {
-      // Diagnostic while Unified Login is tester-only: Meta's answer, never the token.
+      // Diagnostic while Unified Login is in its split: Meta's answer, never the token.
       console.warn(`[instagram unified] assigned_instagram_accounts body: ${raw.slice(0, 500)}`);
     }
     for (const entry of body.data ?? []) {
@@ -195,7 +185,7 @@ export async function readUnifiedTokenGrant(token: string, appId: string, appSec
       data?: { scopes?: unknown; expires_at?: unknown; granular_scopes?: unknown };
     };
     const scopes = Array.isArray(body.data?.scopes) ? body.data.scopes.map(String) : null;
-    // Diagnostic while Unified Login is tester-only: the grant's shape, no token in it.
+    // Diagnostic while Unified Login is in its split: the grant's shape, no token in it.
     console.warn(`[instagram unified] debug_token granular_scopes: ${JSON.stringify(body.data?.granular_scopes ?? null).slice(0, 800)}`);
     const at = Number(body.data?.expires_at);
     return {

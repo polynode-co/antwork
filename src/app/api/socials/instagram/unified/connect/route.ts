@@ -4,17 +4,20 @@ import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { INSTAGRAM_UNIFIED_CALLBACK_PATH, instagramUnifiedAuthUrl } from '@/lib/socials/instagram-unified-login';
 import {
-  INSTAGRAM_UNIFIED_CALLBACK_PATH,
-  instagramUnifiedAuthUrl,
-  instagramUnifiedLoginFor,
-} from '@/lib/socials/instagram-unified-login';
+  INSTAGRAM_UNIFIED_HANDOFF_PARAM,
+  instagramLoginVariant,
+  readUnifiedHandoff,
+} from '@/lib/socials/instagram-login-variant';
 
 /**
  * Connect Instagram through Unified Login (`instagram-unified-login.ts`).
- * Reached from `/api/socials/instagram/connect`, which sends only the
- * allowlisted testers here; anyone else who lands here directly is sent back
- * to the ordinary Instagram Login connect with the same parameters.
+ * Reached from `/api/socials/instagram/connect`, which decides the flow
+ * (`instagram-login-variant.ts`) and hands the decision over in a signed
+ * `igLogin` parameter. Anyone who lands here without one is decided here the
+ * same way, and sent back to the ordinary Instagram Login connect with the
+ * same parameters when the answer is Instagram Login.
  */
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -24,13 +27,26 @@ export async function GET(request: NextRequest) {
   }
   const { userId, workspaceId, surface, clientLinkId } = auth.principal;
 
-  if (!instagramUnifiedLoginFor(userId, clientLinkId)) {
-    return NextResponse.redirect(`${process.env.APP_URL}/api/socials/instagram/connect?${searchParams}`);
-  }
-
   const onboarding = searchParams.get('onboarding') === 'true';
   const reauthenticate = searchParams.get('reauthenticate') === 'true';
   const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
+
+  // A client link is never on Unified Login, whatever a handoff says.
+  let source = clientLinkId ? null : readUnifiedHandoff(searchParams.get(INSTAGRAM_UNIFIED_HANDOFF_PARAM), userId);
+  if (!source) {
+    const decision = await instagramLoginVariant(userId, {
+      workspaceId,
+      clientLinkId,
+      isReconnect: reauthenticate,
+      reauthAccountId,
+    });
+    if (decision.variant !== 'unified') {
+      const back = new URLSearchParams(searchParams);
+      back.delete(INSTAGRAM_UNIFIED_HANDOFF_PARAM);
+      return NextResponse.redirect(`${process.env.APP_URL}/api/socials/instagram/connect?${back}`);
+    }
+    source = decision.source;
+  }
   // "Use a different account": the Facebook login screen, since this dialog
   // is Facebook's. See src/lib/socials/switch-account.ts.
   const switchAccount = searchParams.get('switchAccount') === 'true';
@@ -71,6 +87,8 @@ export async function GET(request: NextRequest) {
     isReconnect: reauthenticate,
     surface,
     switchAccount,
+    loginType: 'unified',
+    loginVariantSource: source,
   });
 
   return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));

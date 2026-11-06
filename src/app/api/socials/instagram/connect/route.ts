@@ -6,7 +6,11 @@ import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { INSTAGRAM_COMMENTS_SCOPES, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
-import { instagramUnifiedLoginFor } from '@/lib/socials/instagram-unified-login';
+import {
+  INSTAGRAM_UNIFIED_HANDOFF_PARAM,
+  instagramLoginVariant,
+  signUnifiedHandoff,
+} from '@/lib/socials/instagram-login-variant';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -53,11 +57,26 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Meta's Unified Login, for its testers only until it launches
-  // (`instagram-unified-login.ts`). Every entry point (Connections, MCP and
-  // REST connect links, reconnect) lands here, so this one redirect is the gate.
-  if (instagramUnifiedLoginFor(userId, clientLinkId)) {
-    return NextResponse.redirect(`${process.env.APP_URL}/api/socials/instagram/unified/connect?${searchParams}`);
+  // Instagram Login or Meta's Unified Login (`instagram-login-variant.ts`):
+  // testers, a reconnect's own flow, or the 50/50 flag for a new connect.
+  // Every entry point (Connections, MCP and REST connect links, reconnect)
+  // lands here, so this is the one place it is decided. The Unified Login
+  // connect takes the decision from the signed handoff rather than deciding
+  // again, so a second evaluation can never bounce the user back.
+  const decision = await instagramLoginVariant(userId, {
+    workspaceId,
+    clientLinkId,
+    isReconnect: reauthenticate,
+    reauthAccountId,
+  });
+  if (decision.variant === 'unified') {
+    const handoff = signUnifiedHandoff(userId, decision.source);
+    if (!handoff) {
+      return NextResponse.json({ error: 'Server not configured' }, { status: 500 });
+    }
+    const forward = new URLSearchParams(searchParams);
+    forward.set(INSTAGRAM_UNIFIED_HANDOFF_PARAM, handoff);
+    return NextResponse.redirect(`${process.env.APP_URL}/api/socials/instagram/unified/connect?${forward}`);
   }
 
   // Use Instagram App ID if configured, otherwise fall back to Facebook Client ID
@@ -131,6 +150,8 @@ export async function GET(request: NextRequest) {
     isReconnect: reauthenticate,
     surface,
     switchAccount,
+    loginType: 'instagram',
+    loginVariantSource: decision.source,
   });
 
   return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));

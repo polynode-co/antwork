@@ -21,6 +21,10 @@ import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-fail
 import { respondToProviderError } from '@/lib/socials/provider-error';
 import { isInstagramPersonalAccountError } from '@/lib/socials/instagram-errors';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
+import type { InstagramLoginType } from '@/lib/socials/instagram-login-type';
+
+/** This callback's flow, on every connect event it sends (`login_type`). */
+const LOGIN_TYPE: InstagramLoginType = 'instagram';
 
 const adminDb = getAdminDb();
 
@@ -47,6 +51,7 @@ export async function GET(request: NextRequest) {
 
     return respondToProviderError({
       platform: 'instagram',
+      loginType: LOGIN_TYPE,
       state,
       error,
       errorReason,
@@ -110,6 +115,7 @@ export async function GET(request: NextRequest) {
         status: tokenResponse.status,
         body: await tokenResponse.text(),
         platform: 'instagram',
+        loginType: LOGIN_TYPE,
         userId,
         workspaceId,
       });
@@ -212,6 +218,7 @@ export async function GET(request: NextRequest) {
           userId: actorId,
           workspaceId,
           platform: 'instagram',
+          loginType: LOGIN_TYPE,
           reason: 'instagram_personal_account',
           redirectUrl: `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=instagram_personal_account`,
         });
@@ -358,6 +365,7 @@ export async function GET(request: NextRequest) {
           actorId,
           workspaceId,
           platform: 'instagram',
+          loginType: LOGIN_TYPE,
           accountFields: accountData,
           existingAccountId: updateDocId,
         });
@@ -385,6 +393,7 @@ export async function GET(request: NextRequest) {
             userId,
             workspaceId,
             platform: 'instagram',
+            loginType: LOGIN_TYPE,
             accountFields: accountData,
           });
         }
@@ -397,6 +406,7 @@ export async function GET(request: NextRequest) {
             userId,
             workspaceId,
             platform: 'instagram',
+            loginType: LOGIN_TYPE,
             reason: 'account_limit_reached',
           });
           return NextResponse.redirect(
@@ -438,6 +448,7 @@ export async function GET(request: NextRequest) {
       userId,
       workspaceId,
       platform: 'instagram',
+      loginType: LOGIN_TYPE,
       isReconnect: !!stateData.reauthAccountId,
       via: 'oauth_callback',
     })
@@ -478,6 +489,7 @@ export async function GET(request: NextRequest) {
       userId: catchUserId,
       workspaceId: workspaceId || undefined,
       platform: 'instagram',
+      loginType: LOGIN_TYPE,
       reason: 'connection_failed',
       redirectUrl,
     });
