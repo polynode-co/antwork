@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     // the empty object feeds the message fallback below
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
-      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid JSON body', code: 'invalid_body' }, { status: 400 });
     }
 
     const { workspaceId, fileName, contentType, size, kind } = body as {
@@ -58,18 +58,20 @@ export async function POST(request: NextRequest) {
 
     if (!workspaceId || !fileName || !contentType) {
       return NextResponse.json(
-        { error: 'workspaceId, fileName and contentType are required' },
+        { error: 'workspaceId, fileName and contentType are required', code: 'invalid_body' },
         { status: 400 }
       );
     }
 
     if (typeof size !== 'number' || !Number.isFinite(size) || size <= 0) {
-      return NextResponse.json({ error: 'A positive size is required' }, { status: 400 });
+      return NextResponse.json({ error: 'A positive size is required', code: 'size_invalid' }, { status: 400 });
     }
 
     if (!isAllowedContentType(uploadKind, contentType)) {
       return NextResponse.json(
-        { error: `Content type ${contentType} is not allowed for ${uploadKind}` },
+        // `contentType` too: a file the browser could not type (often HEIC)
+        // arrives as application/octet-stream (`storage-service.ts`).
+        { error: `Content type ${contentType} is not allowed for ${uploadKind}`, code: 'content_type_not_allowed', contentType },
         { status: 400 }
       );
     }
@@ -80,6 +82,7 @@ export async function POST(request: NextRequest) {
         {
           error: `File exceeds the ${formatUploadCap(sizeLimit)} limit for ${contentType}`,
           limitBytes: sizeLimit,
+          code: 'file_too_large',
         },
         { status: 413 }
       );
@@ -88,7 +91,7 @@ export async function POST(request: NextRequest) {
     // The check Storage Rules could not reliably perform.
     if (!(await isWorkspaceMember(authResult.userId, workspaceId))) {
       return NextResponse.json(
-        { error: 'Forbidden - not a member of this workspace' },
+        { error: 'Forbidden - not a member of this workspace', code: 'workspace_forbidden' },
         { status: 403 }
       );
     }
