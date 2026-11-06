@@ -1,13 +1,13 @@
+import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socials/connect-auth';
-import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { FACEBOOK_AUTO_BUSINESS, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { recentlyFoundNoFacebookPages } from '@/lib/socials/facebook-no-pages';
-import { facebookConnectScopes } from '@/lib/socials/facebook-scopes';
+import { facebookDialogUrl } from '@/lib/socials/facebook-connect-dialog';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -47,10 +47,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const clientId = process.env.FACEBOOK_CLIENT_ID;
-    const redirectUri = `${process.env.APP_URL}/api/socials/facebook/callback`;
-  
-  if (!clientId) {
+  if (!process.env.FACEBOOK_CLIENT_ID) {
     return NextResponse.json(
       { error: 'Facebook client ID not configured' },
       { status: 500 }
@@ -64,23 +61,7 @@ export async function GET(request: NextRequest) {
   const autoBusiness = !askedForBusiness && (await recentlyFoundNoFacebookPages(userId));
   const businessAccess = askedForBusiness || autoBusiness;
 
-  // Store state in query params for verification in callback.
-  // `businessAccess` rides along so the callback can tell "no pages, and we
-  // never asked for business access" (escalate) from "no pages even with it"
-  // (the user really has no page).
-  const state = signConnectState({
-    clientLinkId,
-    workspaceId,
-    userId,
-    onboarding,
-    reauthAccountId,
-    businessAccess,
-  })
-  if (!state) {
-    return NextResponse.json({ error: 'Server not configured' }, { status: 500 })
-  }
-
-  // Facebook permissions for page management
+  // Facebook permissions for page management (facebookConnectScopes):
   // pages_show_list: Required to retrieve pages via /me/accounts endpoint
   // pages_manage_posts: Required to post to pages
   // pages_read_engagement: Required to read post reactions, comments, shares, and insights
@@ -88,7 +69,7 @@ export async function GET(request: NextRequest) {
   // pages_manage_engagement + pages_read_user_content: comments, asked only
   // for the accounts meta-comments-scopes.ts allows.
   //
-  // business_management is NOT here by default, and that is the point. It is
+  // business_management is NOT asked for by default, and that is the point. It is
   // genuinely required for pages owned by a Business portfolio — without it
   // /me/accounts returns 0 of them — but asking for it flips Meta into Business
   // Login (`is_business_login=1` comes back on the dialog), which adds a
@@ -97,9 +78,8 @@ export async function GET(request: NextRequest) {
   // abandoned there before facebook/callback is ever reached. So:
   // facebook/callback was not reached:
   // connect attempts, no returns. So: ask for the plain page scopes
-  // first, and let `no_facebook_pages` escalate to business access for the
-  // users who actually need it (see the callback).
-  const scope = facebookConnectScopes({ businessAccess, userId }).join(',');
+  // first, and when they come back with no Pages the callback goes straight on
+  // to the dialog again with business access (see the callback).
 
   // No `auth_type`. It used to be pinned to `reauthenticate`, which forces a
   // password re-entry on every attempt even for a user already logged into
@@ -113,13 +93,21 @@ export async function GET(request: NextRequest) {
   const authType = switchAccount
     ? forceLoginParams('facebook').auth_type
     : reauthenticate ? 'rerequest' : null;
-  const authUrl = `https://www.facebook.com/v22.0/dialog/oauth?` +
-    `response_type=code&` +
-    `client_id=${clientId}&` +
-    `redirect_uri=${encodeURIComponent(redirectUri)}&` +
-    `state=${state}&` +
-    `scope=${encodeURIComponent(scope)}` +
-    (authType ? `&auth_type=${authType}` : '');
+
+  // One id for the whole connect, so the plain leg and the business leg the
+  // callback may add read as one attempt in the funnel.
+  const flowId = randomUUID();
+
+  // The signed state. `businessAccess` rides along so the callback can tell
+  // "no pages, and we never asked for business access" (go on to it) from "no
+  // pages even with it" (the user really has no page).
+  const authUrl = facebookDialogUrl(
+    { clientLinkId, workspaceId, userId, onboarding, reauthAccountId, businessAccess, surface, flowId },
+    { authType }
+  );
+  if (!authUrl) {
+    return NextResponse.json({ error: 'Server not configured' }, { status: 500 })
+  }
 
   // Intent, recorded before we hand off to facebook. Without this the
   // consent-screen drop-off is invisible: a user who never clicked and a
@@ -140,6 +128,7 @@ export async function GET(request: NextRequest) {
     recovery: autoBusiness
       ? FACEBOOK_AUTO_BUSINESS
       : searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY ? FACEBOOK_PAGE_RECOVERY : undefined,
+    flowId,
   });
 
   return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));

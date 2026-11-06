@@ -151,6 +151,12 @@ export async function captureSocialConnectStarted(args: {
   recovery?: string
   /** Facebook only: the attempt asked Meta for `business_management`. */
   businessAccess?: boolean
+  /**
+   * Facebook only: one id per connect, shared by the plain leg and the
+   * business leg the callback continues into when the plain one found no
+   * Pages, so a funnel can join the two.
+   */
+  flowId?: string
 }): Promise<void> {
   // The server-side half of abandonment: the sweep in /api/cron/connect-sweep
   // reads this document. Fail-soft on its own, so it never costs the event.
@@ -170,6 +176,7 @@ export async function captureSocialConnectStarted(args: {
       ...(args.switchAccount ? { switch_account: true } : {}),
       ...(args.recovery ? { from_recovery: args.recovery } : {}),
       ...(args.businessAccess ? { business_access: true } : {}),
+      ...(args.flowId ? { connect_flow_id: args.flowId } : {}),
     })
   } catch (error) {
     // error-reporting: log-only — reporting an analytics failure needs analytics;

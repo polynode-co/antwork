@@ -294,7 +294,7 @@ describe('the comments gate (META_COMMENTS_LIVE)', () => {
       const route = readFileSync(`src/app/api/socials/${p}/connect/route.ts`, 'utf8')
       expect(route).toContain('metaCommentsRequestedFor(userId)')
     }
-    expect(readFileSync('src/app/api/socials/facebook/connect/route.ts', 'utf8')).toContain('facebookConnectScopes({ businessAccess, userId })')
+    expect(readFileSync('src/lib/socials/facebook-connect-dialog.ts', 'utf8')).toContain('facebookConnectScopes({ businessAccess: claims.businessAccess, userId: claims.userId })')
   })
 })
 

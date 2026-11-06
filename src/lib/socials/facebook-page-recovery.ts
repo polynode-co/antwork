@@ -17,5 +17,13 @@ export const FACEBOOK_PAGE_RECOVERY = 'facebook_page_guide'
  */
 export const FACEBOOK_AUTO_BUSINESS = 'facebook_auto_business'
 
+/**
+ * The second leg of one connect: the plain grant came back with no Pages, and
+ * the callback sent the user straight back to Meta's dialog with business
+ * access instead of to an error. Stamped as `recovery` on that leg's
+ * `social_connect_started`, beside the `connect_flow_id` both legs share.
+ */
+export const FACEBOOK_AUTO_CONTINUE = 'facebook_auto_continue'
+
 /** Meta's own "create a Page" flow. */
 export const FACEBOOK_CREATE_PAGE_URL = 'https://www.facebook.com/pages/create'

@@ -672,7 +672,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           // recovery panel above the picker says which and links the way out;
           // `no_facebook_pages_retry_business` additionally offers business
           // access, for a Page owned by a Meta Business portfolio that
-          // `/me/accounts` cannot see without `business_management`.
+          // `/me/accounts` cannot see without `business_management`. The
+          // callback now goes on to business access by itself, so that code
+          // only arrives from old links and states minted before 2026-11-06.
           case 'no_facebook_pages':
           case 'no_facebook_pages_retry_business':
             setFacebookNoPages(error);

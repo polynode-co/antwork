@@ -92,6 +92,10 @@ function render(locale: Locale): LocalizedEmail {
  * workflow). Masked to one per person per 30 days: the same person often hits
  * this several times in a row.
  *
+ * Since 2026-11-06 a plain connect with no Pages continues into business
+ * access instead of failing, so in practice only `no_facebook_pages` (none
+ * even with business access) triggers it.
+ *
  * The workflow was created as a draft on 2026-11-06 and sends nothing until it
  * is enabled in PostHog.
  */

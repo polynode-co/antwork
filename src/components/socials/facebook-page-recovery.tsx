@@ -33,6 +33,8 @@ export type FacebookNoPagesReason = 'no_facebook_pages' | 'no_facebook_pages_ret
  *   Page owned by a Meta Business portfolio is invisible to `/me/accounts`
  *   without `business_management`, so the retry, with business access, is the
  *   main control.
+ *   Since 2026-11-06 the callback continues into business access by itself
+ *   instead, so this shape is for old links and in-flight states only.
  * - `no_facebook_pages`: business access was already granted and Facebook still
  *   So the panel
  *   leads with making a Page, as three steps, and the retry is a quiet "I've

@@ -29,10 +29,13 @@ describe('Facebook no-Pages recovery', () => {
   it('still counts the failure as a product event, stamped with the panel', () => {
     // `redirectWithConnectFailure` emits `social_connect_failed`, never an
     // `$exception`: a user with no Page is not a line of our code to change.
-    const branch = callback.slice(callback.indexOf('if (pages.length === 0)'))
-    expect(branch.slice(0, 900)).toContain('redirectWithConnectFailure({')
-    expect(branch.slice(0, 900)).toContain('recoveryShown: FACEBOOK_PAGE_RECOVERY')
-    expect(branch.slice(0, 900)).not.toContain('reportServerError')
+    // The branch first tries the automatic business leg (facebook-auto-business.test.ts).
+    const start = callback.indexOf('if (pages.length === 0)')
+    const branch = callback.slice(start, callback.indexOf('// Check account limit before saving', start))
+    expect(branch).toContain('continueWithBusinessAccess(request, stateData)')
+    expect(branch).toContain('redirectWithConnectFailure({')
+    expect(branch).toContain('recoveryShown: FACEBOOK_PAGE_RECOVERY')
+    expect(branch).not.toContain('reportServerError')
   })
 
   it('tags a retry from the panel, allowlisted', () => {

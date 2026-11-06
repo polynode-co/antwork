@@ -55,8 +55,12 @@ describe('Facebook: a no-Pages connect escalates the next one', () => {
   })
 
   it('is set by the callback only when the plain connect came back empty', () => {
+    // Keyed on the user who started the connect, the same id the connect
+    // route reads it back with. Set on the way into the business leg too, for
+    // the user who abandons it.
     const callback = read('src/app/api/socials/facebook/callback/route.ts')
-    expect(callback).toContain('if (!stateData.businessAccess) await rememberFacebookNoPages(userId)')
+    expect(callback).toContain('if (!stateData.businessAccess) await rememberFacebookNoPages(stateData.userId)')
+    expect(callback).toContain('await rememberFacebookNoPages(stateData.userId);')
   })
 })
 
