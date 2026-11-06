@@ -40,6 +40,10 @@ export const INSTAGRAM_UNIFIED_LIVE = false;
 export const INSTAGRAM_UNIFIED_TESTER_IDS: ReadonlySet<string> = new Set([
   'RedactedUid05000000000000000', // tester-1@example.com
   'RedactedUid06000000000000000', // iker.gonzalez@antwork.io
+  // dev (antwork-app-dev-01): the same two people, to test before prd
+  'RedactedUid07000000000000000', // tester-1@example.com (dev)
+  'RedactedUid04000000000000000', // iker.gonzalez@antwork.io (dev)
+  'RedactedUid02000000000000000', // the founder's dev account
 ]);
 
 /**
