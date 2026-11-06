@@ -95,6 +95,23 @@ export class UnifiedGraphError extends Error {
  * The IG user ids the person shared with the app, every page of them. Meta's
  * guide documents only `id` on each entry.
  */
+/**
+ * `listAssignedInstagramAccounts`, asked again a few times: on dev the list
+ * was empty right after Meta's "Connecting your account" step.
+ */
+export async function listAssignedInstagramAccountsWithRetry(
+  token: string,
+  attempts = 3,
+  delayMs = 1500,
+): Promise<string[]> {
+  for (let i = 0; i < attempts; i++) {
+    const ids = await listAssignedInstagramAccounts(token);
+    if (ids.length || i === attempts - 1) return ids;
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  return [];
+}
+
 export async function listAssignedInstagramAccounts(token: string): Promise<string[]> {
   const ids: string[] = [];
   let url: string | null = `${graph('/me/assigned_instagram_accounts')}?limit=100&access_token=${encodeURIComponent(token)}`;
@@ -102,7 +119,12 @@ export async function listAssignedInstagramAccounts(token: string): Promise<stri
   for (let page = 0; url && page < 10; page++) {
     const res: Response = await fetch(url);
     if (!res.ok) throw new UnifiedGraphError('assigned_instagram_accounts', res.status, await res.text());
-    const body = (await res.json()) as { data?: Array<{ id?: unknown }>; paging?: { next?: string } };
+    const raw = await res.text();
+    const body = JSON.parse(raw) as { data?: Array<{ id?: unknown }>; paging?: { next?: string } };
+    if (page === 0 && !(body.data ?? []).length) {
+      // Diagnostic while Unified Login is tester-only: Meta's answer, never the token.
+      console.warn(`[instagram unified] assigned_instagram_accounts body: ${raw.slice(0, 500)}`);
+    }
     for (const entry of body.data ?? []) {
       const id = typeof entry.id === 'string' || typeof entry.id === 'number' ? String(entry.id) : '';
       if (id && !ids.includes(id)) ids.push(id);
@@ -170,6 +192,8 @@ export async function readUnifiedTokenGrant(token: string, appId: string, appSec
       data?: { scopes?: unknown; expires_at?: unknown; granular_scopes?: unknown };
     };
     const scopes = Array.isArray(body.data?.scopes) ? body.data.scopes.map(String) : null;
+    // Diagnostic while Unified Login is tester-only: the grant's shape, no token in it.
+    console.log(`[instagram unified] debug_token granular_scopes: ${JSON.stringify(body.data?.granular_scopes ?? null).slice(0, 800)}`);
     const at = Number(body.data?.expires_at);
     return {
       scopes,
@@ -188,7 +212,8 @@ export function instagramIdsFromGranularScopes(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const ids: string[] = [];
   for (const entry of raw as Array<{ scope?: unknown; target_ids?: unknown }>) {
-    if (entry?.scope !== 'instagram_basic' || !Array.isArray(entry.target_ids)) continue;
+    // Any instagram_* scope: which one Meta attaches the target ids to is not documented.
+    if (typeof entry?.scope !== 'string' || !entry.scope.startsWith('instagram_') || !Array.isArray(entry.target_ids)) continue;
     for (const id of entry.target_ids) {
       const value = String(id);
       if (value && !ids.includes(value)) ids.push(value);

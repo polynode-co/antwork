@@ -27,7 +27,7 @@ import {
   type UnifiedInstagramProfile,
   UnifiedGraphError,
   fetchUnifiedInstagramProfile,
-  listAssignedInstagramAccounts,
+  listAssignedInstagramAccountsWithRetry,
   pickUnifiedTargetDoc,
   readUnifiedTokenGrant,
   unifiedAccountFields,
@@ -116,7 +116,7 @@ export async function GET(request: NextRequest) {
     if (!token) throw new Error('No access token received');
 
     const grant = await readUnifiedTokenGrant(token, clientId, clientSecret);
-    let sharedIds = await listAssignedInstagramAccounts(token);
+    let sharedIds = await listAssignedInstagramAccountsWithRetry(token);
     if (sharedIds.length === 0 && grant.instagramIds.length > 0) {
       // Seen on dev 2026-11-06: right after the dialog's "Connecting your
       // account" step the system user's assignment list was still empty,

@@ -173,14 +173,15 @@ describe('The tester gate', () => {
 })
 
 describe('instagramIdsFromGranularScopes', () => {
-  it("reads instagram_basic's target ids, the fallback for an empty assignment list", () => {
+  it("reads any instagram_* scope's target ids, the fallback for an empty assignment list", () => {
     expect(
       instagramIdsFromGranularScopes([
         { scope: 'instagram_basic', target_ids: ['178', 179] },
         { scope: 'instagram_content_publish', target_ids: ['999'] },
+        { scope: 'business_management', target_ids: ['555'] },
         { scope: 'instagram_basic', target_ids: ['178'] },
       ]),
-    ).toEqual(['178', '179'])
+    ).toEqual(['178', '179', '999'])
     expect(instagramIdsFromGranularScopes(undefined)).toEqual([])
     expect(instagramIdsFromGranularScopes([{ scope: 'instagram_basic' }])).toEqual([])
   })
