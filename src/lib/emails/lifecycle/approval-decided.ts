@@ -16,14 +16,14 @@ import type { LifecycleEmail } from './types'
  * The two workflows were created in PostHog on 2026-10-28 as drafts (not
  * enabled); the prd deploy's sync fills in their copy from here.
  *
- * The note is the reviewer's own text, so it goes through Liquid's `escape`
- * before it reaches the HTML. No unsubscribe link: it answers something the
+ * The note is the reviewer's own text. PostHog's email renderer escapes every
+ * Liquid output, so it takes no escape filter (one escaped it twice). No unsubscribe link: it answers something the
  * author asked for, like the failed-post email; the switch turns it off.
  */
 
 const P = LIQUID_PLATFORM_NAME
 const FROM_CLIENT = "event.properties.via == 'client_link'"
-const NOTE = '{{ event.properties.note | escape }}'
+const NOTE = '{{ event.properties.note }}'
 
 const WHO = {
   en: `{% if ${FROM_CLIENT} %}Your client{% else %}An admin{% endif %}`,
