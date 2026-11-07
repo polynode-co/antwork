@@ -152,7 +152,7 @@ export function Sparkline({
   )
   if (!interactive) return svg
   return (
-    <div className="relative w-full" onMouseMove={(e) => setHover(indexAt(e, n))} onMouseLeave={() => setHover(null)}>
+    <div className="relative w-full cursor-pointer" onMouseMove={(e) => setHover(indexAt(e, n))} onMouseLeave={() => setHover(null)}>
       {svg}
       {hover !== null && (
         <>
@@ -225,7 +225,7 @@ export function LineChart({
         ))}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="relative w-full" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+        <div className="relative w-full cursor-pointer" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
           <svg viewBox={`0 0 ${VIEW_W} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
             <defs>
               <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
@@ -415,7 +415,7 @@ export function StackedBars({
             key={i}
             onMouseEnter={() => setHover(i)}
             className={cn(
-              'flex h-full min-w-0 flex-1 cursor-default flex-col justify-end gap-[2px] transition-opacity',
+              'flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end gap-[2px] transition-opacity',
               col.partial && 'opacity-45',
               hover !== null && hover !== i && 'opacity-35',
             )}

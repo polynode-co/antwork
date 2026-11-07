@@ -64,7 +64,7 @@ function daysIn(range: DateRange): number {
 
 /** The trigger for the custom-range menu. */
 const toolbarTriggerClass = cn(
-  'inline-flex items-center gap-2 px-3 py-[9px] rounded-[4px]',
+  'inline-flex cursor-pointer items-center gap-2 px-3 py-[9px] rounded-[4px]',
   'bg-paper border-[1.5px] border-[#D8D3C9] hover:border-ink transition-colors',
   'font-sans text-[13px] text-ink-soft max-w-[15rem]',
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
@@ -73,7 +73,7 @@ const toolbarTriggerClass = cn(
 /** The windows the segmented control shows outright; the rest sit behind "More". */
 const QUICK = [7, 30, 90] as const
 
-const segmentLabelClass = 'rounded-md px-3 py-1 font-sans text-[13px] font-medium transition-colors'
+const segmentLabelClass = 'cursor-pointer rounded-md px-3 py-1 font-sans text-[13px] font-medium transition-colors'
 
 /** One segment of the pill group: white and raised when it is the current window. */
 function segmentClass(active: boolean, className?: string) {
@@ -174,6 +174,7 @@ export function RangePicker({
                 onChange(rangeForDays(days))
               }}
               className={cn(
+'cursor-pointer',
                 'w-full text-left px-2.5 py-2 rounded-[3px] font-sans text-[13px] transition-colors',
                 selected ? 'bg-flame-tint font-semibold text-ink' : 'text-ink-soft hover:bg-band'
               )}
@@ -187,6 +188,7 @@ export function RangePicker({
           type="button"
           onClick={() => setCustom((v) => !v)}
           className={cn(
+'cursor-pointer',
             'w-full text-left px-2.5 py-2 rounded-[3px] font-sans text-[13px] transition-colors',
             !activePreset ? 'bg-flame-tint font-semibold text-ink' : 'text-ink-soft hover:bg-band'
           )}

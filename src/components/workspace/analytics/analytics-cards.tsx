@@ -98,6 +98,7 @@ export function KpiCards({
             onClick={() => onSelect(k.key)}
             aria-pressed={on}
             className={cn(
+'cursor-pointer',
               'flex min-w-0 flex-col gap-2.5 rounded-xl border bg-white p-5 text-left transition-colors',
               on ? 'border-flame ring-1 ring-flame' : 'border-rule hover:border-[#D8D3C9]',
             )}
@@ -144,6 +145,7 @@ export function Segments<T extends string>({
           aria-selected={it.key === value}
           onClick={() => onChange(it.key)}
           className={cn(
+'cursor-pointer',
             'rounded-md px-2.5 py-1 font-sans text-[12px] font-medium transition-colors',
             it.key === value ? 'border border-rule bg-white font-semibold text-ink' : 'text-ink-soft hover:text-ink',
           )}
@@ -223,7 +225,7 @@ export function HeatmapCard({ heatmap, className }: { heatmap: SlotHeatmap; clas
                     setHover({ wd, band: b.key, left: ((col + 0.5) / TIME_BANDS.length) * 100, top: 20 + row * 28 })
                   }
                   className={cn(
-                    'h-6 flex-1 cursor-default rounded transition-transform',
+                    'h-6 flex-1 cursor-pointer rounded transition-transform',
                     best && 'ring-2 ring-ink ring-offset-1',
                     on && 'scale-110 ring-2 ring-flame ring-offset-1',
                   )}

@@ -252,7 +252,7 @@ export default function AnalyticsPage() {
       {account ? (
         <header className="flex flex-col gap-4">
           <nav className="flex items-center gap-1.5 font-sans text-[13px]">
-            <button type="button" onClick={() => selectAccount(null)} className="text-ink-soft hover:text-ink">
+            <button type="button" onClick={() => selectAccount(null)} className="cursor-pointer text-ink-soft hover:text-ink">
               {t('title')}
             </button>
             <ChevronRight size={14} className="text-ink-faint" aria-hidden />
@@ -293,7 +293,7 @@ export default function AnalyticsPage() {
               <button
                 type="button"
                 onClick={() => exportCsv('all')}
-                className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-sans text-[13px] font-medium text-ink-soft hover:bg-band hover:text-ink"
+                className="cursor-pointer flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-sans text-[13px] font-medium text-ink-soft hover:bg-band hover:text-ink"
               >
                 <Download size={14} aria-hidden />
                 {tv('c.export')}
@@ -406,7 +406,7 @@ function AccountSwitcher({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-2 rounded-lg border border-rule bg-white px-3 py-1.5 font-sans text-[13px] font-medium text-ink hover:border-[#D8D3C9]"
+          className="cursor-pointer flex items-center gap-2 rounded-lg border border-rule bg-white px-3 py-1.5 font-sans text-[13px] font-medium text-ink hover:border-[#D8D3C9]"
         >
           {selected && <PlatformLogo platform={selected.platform} size={14} />}
           <span className="max-w-[180px] truncate">{selected ? accountTabLabel(selected) : allLabel}</span>

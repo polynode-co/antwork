@@ -130,7 +130,7 @@ export function AccountAnalytics({
                     onMouseEnter={() => setBarHover(i)}
                     onClick={() => preview.open(r.postId, r.platform)}
                     aria-label={postTitle(r, t('untitled'))}
-                    className={cn('min-w-[4px] max-w-[40px] flex-1 rounded-t-[3px] transition-opacity', barHover !== null && barHover !== i && 'opacity-40')}
+                    className={cn('cursor-pointer min-w-[4px] max-w-[40px] flex-1 rounded-t-[3px] transition-opacity', barHover !== null && barHover !== i && 'opacity-40')}
                     style={{
                       height: r.engagement === null ? 3 : `${Math.max(2, (r.engagement / maxEngagement) * 100)}%`,
                       background: r.engagement === null ? '#EDE8DF' : colorOf(r.format),
@@ -156,7 +156,7 @@ export function AccountAnalytics({
                   key={a.format}
                   onMouseEnter={() => setFormatHover(a.format)}
                   onMouseLeave={() => setFormatHover(null)}
-                  className={cn('flex cursor-default flex-col gap-1.5 transition-opacity', formatHover && formatHover !== a.format && 'opacity-40')}
+                  className={cn('flex cursor-pointer flex-col gap-1.5 transition-opacity', formatHover && formatHover !== a.format && 'opacity-40')}
                 >
                   <span className="flex justify-between font-sans text-[13px]">
                     <span className="text-ink">
@@ -183,12 +183,12 @@ export function AccountAnalytics({
         title={t('postsTitle')}
         actions={
           <>
-            <label className="flex items-center gap-1.5 rounded-lg border border-rule px-2.5 py-1.5 font-sans text-[12px] text-ink">
+            <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-rule px-2.5 py-1.5 font-sans text-[12px] text-ink">
               <span className="text-ink-soft">{t('sortBy')}</span>
               <select
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as KeyMetric | 'date')}
-                className="bg-transparent font-medium outline-none"
+                className="cursor-pointer bg-transparent font-medium outline-none"
               >
                 {columns.map((c) => (
                   <option key={c.key} value={c.key}>
@@ -202,7 +202,7 @@ export function AccountAnalytics({
               <button
                 type="button"
                 onClick={onExport}
-                className="flex items-center gap-1.5 rounded-lg border border-rule px-2.5 py-1.5 font-sans text-[12px] font-medium text-ink hover:bg-band"
+                className="cursor-pointer flex items-center gap-1.5 rounded-lg border border-rule px-2.5 py-1.5 font-sans text-[12px] font-medium text-ink hover:bg-band"
               >
                 <Download size={13} aria-hidden />
                 {t('export')}
@@ -230,7 +230,7 @@ export function AccountAnalytics({
                 type="button"
                 onClick={() => preview.open(r.postId, r.platform)}
                 disabled={preview.pendingId === r.postId}
-                className="grid items-center gap-4 border-b border-rule py-2.5 text-left last:border-b-0 hover:bg-band"
+                className="cursor-pointer grid items-center gap-4 border-b border-rule py-2.5 text-left last:border-b-0 hover:bg-band"
                 style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${columns.length}, minmax(120px,200px))` }}
               >
                 <span className="flex min-w-0 items-center gap-3">
@@ -259,7 +259,7 @@ export function AccountAnalytics({
               <button
                 type="button"
                 onClick={() => setShowAll((v) => !v)}
-                className="flex items-center gap-1 pt-3 font-sans text-[13px] font-semibold text-[#C2410C]"
+                className="cursor-pointer flex items-center gap-1 pt-3 font-sans text-[13px] font-semibold text-[#C2410C]"
               >
                 {showAll ? t('showFewer') : t('showAll', { count: rows.length })}
                 <ChevronDown size={14} className={cn('transition-transform', showAll && 'rotate-180')} aria-hidden />
