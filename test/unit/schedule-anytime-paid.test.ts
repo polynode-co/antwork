@@ -79,6 +79,9 @@ beforeAll(() => {
   process.env.CLOUD_TASKS_POSTS_SCHEDULER_QUEUE = 'q'
   process.env.CLOUD_TASKS_SERVICE_ACCOUNT = 'sa@p.iam.gserviceaccount.com'
   process.env.CLOUD_TASKS_TARGET_URL = 'https://app.example'
+  // CloudTasksService reads its config when the module loads, before this
+  // runs. Locally `.env` hides that; the deploy's verify step has no `.env`.
+  Object.assign(CloudTasksService as unknown as Record<string, string>, { projectId: 'p', location: 'l', queue: 'q' })
 })
 
 beforeEach(() => {
