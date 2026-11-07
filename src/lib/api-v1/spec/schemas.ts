@@ -309,7 +309,7 @@ export const schemas: { [name: string]: JsonSchema } = {
     type: 'object',
     required: ['scheduledFor'],
     properties: {
-      scheduledFor: { type: 'string', description: 'When to publish: an ISO 8601 date-time in the future, at most 30 days ahead, or `"next_slot"` for the account’s next free posting slot (`posting.slots`; the answer names it in `slot`).' },
+      scheduledFor: { type: 'string', description: 'When to publish: an ISO 8601 date-time in the future (Free: at most 30 days ahead; paid plans: any time), or `"next_slot"` for the account’s next free posting slot (`posting.slots`; the answer names it in `slot`).' },
       tiktokSettings: { $ref: 'TikTokSettings' },
     },
   },
@@ -333,7 +333,7 @@ export const schemas: { [name: string]: JsonSchema } = {
     type: 'object',
     required: ['scheduledFor'],
     properties: {
-      scheduledFor: { type: 'string', format: 'date-time', description: 'When to publish: in the future, at most 30 days ahead.' },
+      scheduledFor: { type: 'string', format: 'date-time', description: 'When to publish: in the future (Free: at most 30 days ahead; paid plans: any time).' },
       tiktokSettings: {
         type: 'object',
         additionalProperties: { $ref: 'TikTokSettings' },

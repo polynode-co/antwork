@@ -11,7 +11,7 @@ import { accountRefusal, commitRefusal, guardRefusal, sendRefusalBody } from '@/
 import { accountIssues } from '@/lib/posts/account-guard';
 import { hasScope } from '@/lib/api-keys/types';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
+import { scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import { createDraftContext, NEW_BOARD_KEY, type DraftAccount } from '@/lib/posts/draft-input';
 import { createEditBoard, prepareEdit } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost } from '@/lib/posts/update-post';
@@ -401,7 +401,7 @@ async function handlePatch(
             400,
             'invalid_request_error',
             'scheduled_for_too_far',
-            `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead.`,
+            `${scheduleTooFarDetails().message} Upgrade to schedule any time: ${scheduleTooFarDetails().upgradeUrl}`,
             board,
             'scheduledFor',
           );

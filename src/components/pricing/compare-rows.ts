@@ -14,7 +14,8 @@ export type CompareCell =
   | { kind: 'number'; value: number }
   | { kind: 'then'; accounts: number; extra: string }
   | { kind: 'gb'; value: number }
-  | { kind: 'word'; word: 'unlimited' | 'free' | 'standard' | 'higher' };
+  | { kind: 'days'; value: number }
+  | { kind: 'word'; word: 'unlimited' | 'free' | 'standard' | 'higher' | 'anytime' };
 
 export type CompareRowKey =
   | 'accounts'
@@ -22,6 +23,7 @@ export type CompareRowKey =
   | 'queue'
   | 'daily'
   | 'drafts'
+  | 'scheduleAhead'
   | 'storage'
   | 'workspaces'
   | 'analytics'
@@ -88,6 +90,15 @@ export function compareRows(): CompareRow[] {
     // Media storage per billing owner, across their workspaces (`storage-limit.ts`).
     { key: 'storage', cells: each((plan) => ({ kind: 'gb', value: PLANS[plan].mediaStorageGb })) },
     { key: 'workspaces', cells: each((plan) => countOrUnlimited(PLANS[plan].workspaces)) },
+    // How far ahead a post can be scheduled (`scheduleAheadDays`, enforced by
+    // `isBeyondOwnerHorizon`): Free 30 days, paid plans any time.
+    {
+      key: 'scheduleAhead',
+      cells: each((plan) => {
+        const days = PLANS[plan].scheduleAheadDays;
+        return days === null ? { kind: 'word', word: 'anytime' } : { kind: 'days', value: days };
+      }),
+    },
     // Capabilities
     { key: 'analytics', cells: each((plan) => flag(PLANS[plan].analytics)) },
     { key: 'agents', cells: each(() => YES) },

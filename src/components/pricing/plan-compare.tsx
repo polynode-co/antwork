@@ -311,6 +311,8 @@ function CellValue({ cell, accent }: { cell: CompareCell; accent: boolean }) {
       return <span className={text}>{new Intl.NumberFormat(locale).format(cell.accounts)}</span>;
     case 'gb':
       return <span className={text}>{t('gb', { value: new Intl.NumberFormat(locale).format(cell.value) })}</span>;
+    case 'days':
+      return <span className={text}>{t('days', { value: new Intl.NumberFormat(locale).format(cell.value) })}</span>;
     case 'word':
       return <span className={text}>{t(cell.word)}</span>;
   }

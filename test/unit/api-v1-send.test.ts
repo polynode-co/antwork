@@ -27,6 +27,11 @@ import { accountIssues } from '@/lib/posts/account-guard'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 import { reportServerError } from '@/lib/server-error-reporting'
 
+// These tests are about Free's window: the owner's plan schedules up to 30 days ahead.
+jest.mock('@/lib/billing/analytics-access', () => ({
+  ...jest.requireActual('@/lib/billing/analytics-access'),
+  ownerScheduleAheadDays: jest.fn(async () => 30),
+}))
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
 jest.mock('@/lib/posts/publish-post', () => ({ publishPostById: jest.fn(), scheduleStoredPost: jest.fn() }))

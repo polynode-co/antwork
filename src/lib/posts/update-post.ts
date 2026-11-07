@@ -43,7 +43,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { pinterestBoardBlocker } from './pinterest-board-gate';
-import { isBeyondScheduleHorizon } from './create-posts';
+import { isBeyondOwnerHorizon } from './schedule-horizon';
 import { PostQuotaExceededError } from './commit-post';
 import { isDailyCapRefusal, type DailyCapRefusal } from './daily-cap';
 import { isPostingGuardRefusal, type PostingGuardRefusal } from './posting-guards';
@@ -284,7 +284,7 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
     mintTask = Boolean(scheduledFor) || !(current === 'scheduled' && existingTask);
     if (scheduledFor) {
       if (scheduledFor <= new Date()) return { ok: false, refusal: { kind: 'schedule_in_past', at: scheduledFor } };
-      if (isBeyondScheduleHorizon(scheduledFor)) return { ok: false, refusal: { kind: 'schedule_too_far' } };
+      if (await isBeyondOwnerHorizon(scheduledFor, post.ownerId as string | undefined)) return { ok: false, refusal: { kind: 'schedule_too_far' } };
       at = scheduledFor;
     } else {
       // Scheduling at the time already stored on the post: the Posts list
@@ -293,7 +293,7 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
       if (mintTask && (!stored || stored <= new Date())) {
         return { ok: false, refusal: { kind: 'scheduled_for_required' } };
       }
-      if (mintTask && stored && isBeyondScheduleHorizon(stored)) return { ok: false, refusal: { kind: 'schedule_too_far' } };
+      if (mintTask && stored && (await isBeyondOwnerHorizon(stored, post.ownerId as string | undefined))) return { ok: false, refusal: { kind: 'schedule_too_far' } };
       at = stored ?? new Date();
     }
 

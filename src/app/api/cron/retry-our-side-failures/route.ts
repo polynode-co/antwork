@@ -7,6 +7,7 @@ import { log } from '@/lib/log';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
 import { OUR_SIDE_RETRY_WINDOW_MS } from '@/lib/posts/our-side-failure';
 import { isPostingGuardRefusal } from '@/lib/posts/posting-guards';
+import { mintDueDeferredTasks, type DeferredMintRun } from '@/lib/posts/deferred-tasks';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,9 @@ const BATCH = 50;
 const MAX_SLOT_HOPS = 12;
 
 /**
- * Retry posts that failed on our side. Called by Cloud Scheduler hourly.
+ * Retry posts that failed on our side, and mint the Cloud Tasks of posts
+ * scheduled further out than Cloud Tasks accepts (`mintDueDeferredTasks`).
+ * Called by Cloud Scheduler hourly.
  *
  * A post the publish route marked `ourSideFailure` (`isRecoverableOnOurSide`,
  * e.g. our X app's spend cap) did nothing wrong and its account is
@@ -100,6 +103,17 @@ export async function GET() {
       }
     }
 
+    // Posts scheduled further out than Cloud Tasks accepts (paid plans
+    // schedule any time) get their task here once within range. Same hourly
+    // job, so no new scheduler; its own catch so a failure here never hides
+    // the retries above.
+    let deferred: DeferredMintRun | null = null;
+    try {
+      deferred = await mintDueDeferredTasks();
+    } catch (error) {
+      await reportServerError(error, 'cron.mint_deferred_tasks');
+    }
+
     // Without `attempted` / `updated` / `failed`, like connect-sweep: an hour
     // with nothing to retry is the healthy case, not a dead run.
     log.info('cron run completed', {
@@ -108,9 +122,10 @@ export async function GET() {
       marked: snap.size,
       requeued,
       skipped,
+      deferredMinted: deferred?.minted ?? null,
     });
 
-    return NextResponse.json({ success: true, marked: snap.size, requeued, skipped });
+    return NextResponse.json({ success: true, marked: snap.size, requeued, skipped, deferred });
   } catch (error) {
     await reportServerError(error, 'cron.retry_our_side_failures');
     return NextResponse.json({ error: 'Failed to retry our-side failures' }, { status: 500 });
