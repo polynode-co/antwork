@@ -304,66 +304,6 @@ export function LineChart({
   )
 }
 
-export interface DonutPart {
-  id: string
-  label: string
-  value: number
-  color: string
-}
-
-/** A ring, one arc per part, with a 2px gap between arcs. */
-export function Donut({
-  parts,
-  size = 140,
-  hovered,
-  onHover,
-  children,
-}: {
-  parts: DonutPart[]
-  size?: number
-  /** The part under the pointer, here or in the legend beside it; the rest dim. */
-  hovered?: string | null
-  onHover?: (id: string | null) => void
-  children?: React.ReactNode
-}) {
-  const total = parts.reduce((s, p) => s + p.value, 0)
-  const r = 40
-  const c = 2 * Math.PI * r
-  let offset = 0
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
-        <circle cx={50} cy={50} r={r} fill="none" stroke="#F1EDE5" strokeWidth={14} />
-        {total > 0 &&
-          parts.map((p) => {
-            const len = (p.value / total) * c
-            const gap = parts.length > 1 ? Math.min(1.2, len / 2) : 0
-            const el = (
-              <circle
-                key={p.id}
-                cx={50}
-                cy={50}
-                r={r}
-                fill="none"
-                stroke={p.color}
-                strokeWidth={14}
-                strokeDasharray={`${Math.max(0, len - gap)} ${c}`}
-                strokeDashoffset={-offset}
-                opacity={hovered && hovered !== p.id ? 0.25 : 1}
-                className="cursor-pointer transition-opacity"
-                onMouseEnter={() => onHover?.(p.id)}
-                onMouseLeave={() => onHover?.(null)}
-              />
-            )
-            offset += len
-            return el
-          })}
-      </svg>
-      {children && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">{children}</div>}
-    </div>
-  )
-}
-
 export interface StackColumn {
   label: string
   /** Fewer days than the others (the window's first week): drawn lighter. */
