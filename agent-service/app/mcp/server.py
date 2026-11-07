@@ -1571,8 +1571,10 @@ async def get_performance(
     own posts, else labelled fallbacks), `followers` (change over the
     window), `postAgainToday` (the last and next 24 hours against the
     account's usual count and daily cap), `growth` (the posts that brought
-    followers, what they share, and the platforms that do not report follows
-    per post) and `digest`: the window as a report, with `lines` ready to
+    followers where the platform reports follows per post; `growth.days` on
+    every platform: the stretches between follower counts that grew most, the
+    posts in them, and growth with posts vs without, quoting its `basis`) and
+    `digest`: the window as a report, with `lines` ready to
     show. A weekly or monthly report is `days=7` or `days=30` and its
     `digest`.
 

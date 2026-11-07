@@ -507,6 +507,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('The `{schema, rows, rowCount}` tables of MCP get_performance\'s `daily` and `followers` (`src/lib/metrics/engagement-history.ts`); `postId` for one post.', 'GET /api/v1/analytics/daily'),
   },
   {
+    id: 'follower_growth',
+    group: 'analytics',
+    label: 'What brought followers (per post, and per stretch between follower counts)',
+    web: okNote('"What brought followers" on the analytics page, computed in the browser from the page\'s posts and follower series by the same `growth-drivers.ts` as the findings.', 'src/components/workspace/analytics/growth-panel.tsx', ANALYTICS_PAGE),
+    mcp: okNote('`findings.growth` (per-post follows) and `findings.growth.days` (stretches between daily follower counts, growth with posts vs without), plus the digest line.', 'get_performance'),
+    api: okNote('`findings=true` returns the same `growth` block.', 'GET /api/v1/analytics/performance'),
+  },
+  {
     id: 'best_times',
     group: 'analytics',
     label: 'Best times to post',
