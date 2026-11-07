@@ -1,6 +1,6 @@
 import type { DocumentSnapshot } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
+import { isBeyondOwnerHorizon, scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import { dispatchRefusal } from '@/lib/posts/dispatch-guards';
 import { publishPostById, scheduleStoredPost } from '@/lib/posts/publish-post';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
@@ -110,10 +110,14 @@ export async function sendStoredPost(snap: DocumentSnapshot, mode: SendMode): Pr
   return { ok: true, retried: false, ...(outcome.pendingApproval ? { pendingApproval: true } : {}) };
 }
 
-/** `scheduledFor` from a schedule body: a future ISO 8601 time inside the window. */
-export function parseScheduledFor(
+/**
+ * `scheduledFor` from a schedule body: a future ISO 8601 time inside the
+ * window of `ownerId`'s plan (Free: 30 days; paid plans: any time).
+ */
+export async function parseScheduledFor(
   body: unknown,
-): { ok: true; at: Date } | { ok: false; code: string; message: string } {
+  ownerId: string,
+): Promise<{ ok: true; at: Date } | { ok: false; code: string; message: string }> {
   const raw = body && typeof body === 'object' && !Array.isArray(body) ? (body as Json).scheduledFor : undefined;
   const at = typeof raw === 'string' ? new Date(raw) : null;
   if (!at || Number.isNaN(at.getTime())) {
@@ -122,11 +126,12 @@ export function parseScheduledFor(
   if (at <= new Date()) {
     return { ok: false, code: 'scheduled_for_in_past', message: '`scheduledFor` must be in the future. Use /publish to send it now.' };
   }
-  if (isBeyondScheduleHorizon(at)) {
+  if (await isBeyondOwnerHorizon(at, ownerId)) {
+    const tooFar = scheduleTooFarDetails();
     return {
       ok: false,
       code: 'scheduled_for_too_far',
-      message: `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead.`,
+      message: `${tooFar.message} Upgrade to schedule any time: ${tooFar.upgradeUrl}`,
     };
   }
   return { ok: true, at };

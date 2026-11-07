@@ -140,6 +140,11 @@ export interface PlanEntitlements {
   discovery: boolean;
   /** Outbound webhooks (web Developer page and `/v1/webhooks`). Paid plans only. */
   webhooks: boolean;
+  /**
+   * How many days ahead a post can be scheduled. `null` = any time (every
+   * paid plan); Free is 30 (`src/lib/posts/schedule-window.ts`).
+   */
+  scheduleAheadDays: number | null;
   /** Workspaces the user may own. `null` = unlimited. */
   workspaceLimit: number | null;
   /** Whether the user's workspaces may have teammates (invites). */
@@ -313,6 +318,7 @@ function planLimits(plan: 'free' | PaidPlan) {
     comments: p.comments,
     discovery: p.discovery,
     webhooks: p.webhooks,
+    scheduleAheadDays: p.scheduleAheadDays,
     workspaceLimit: p.workspaces,
     teammates: p.teammates,
     mediaStorageGb: p.mediaStorageGb,
@@ -355,6 +361,7 @@ export function resolvePlanEntitlements(
       comments: true,
       discovery: true,
       webhooks: true,
+      scheduleAheadDays: null,
       workspaceLimit: null,
       teammates: true,
       mediaStorageGb: null,

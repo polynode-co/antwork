@@ -39,7 +39,7 @@ async function handlePost(
       return apiError(400, 'invalid_request_error', 'invalid_body', 'Body must be a JSON object: `{"scheduledFor": "..."}`.', undefined, headers);
     }
     const nextSlot = isNextSlot(body.scheduledFor);
-    const when = nextSlot ? null : parseScheduledFor(body);
+    const when = nextSlot ? null : await parseScheduledFor(body, ownerId);
     if (when && !when.ok) return apiError(400, 'invalid_request_error', when.code, when.message, 'scheduledFor', headers);
     const tiktok = readTikTokSettings(body, 'post');
     if (!tiktok.ok) return apiError(400, 'invalid_request_error', 'invalid_option', tiktok.message, 'tiktokSettings', headers);
