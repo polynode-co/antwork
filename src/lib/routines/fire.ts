@@ -9,6 +9,7 @@ import { nextDueAfter } from './cadence';
 import { claudeFireText, fireClaudeRoutine } from './claude-fire';
 import { isAntworkStarted, TRIGGER_TOKEN_LABEL, type RoutineTriggerKind } from './trigger';
 import { deliverRoutineDueEvents } from './mcp-events';
+import { emitRoutineDueWebhook } from './routine-webhook';
 import type { RoutineDoc, RoutineRun } from './routines';
 
 /**
@@ -179,7 +180,9 @@ async function send(kind: RoutineTriggerKind, routineId: string, doc: RoutineDoc
     if (r.subscriptions === 0) return { ok: false, retry: false, reason: 'no_subscriptions' };
     return { ok: false, retry: r.retryable, reason: 'delivery_failed' };
   }
-  return { ok: false, retry: false, reason: 'unsupported_trigger' };
+  const r = await emitRoutineDueWebhook({ routineId, doc, dueAt });
+  // `enqueue_failed` is ours and transient: retried; the rest need the user.
+  return r.queued > 0 ? { ok: true, delivered: r.queued } : { ok: false, retry: r.reason === 'enqueue_failed', reason: r.reason };
 }
 
 /** The Cloud Task's work for one due time. */

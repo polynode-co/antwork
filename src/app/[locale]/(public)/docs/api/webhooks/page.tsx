@@ -9,7 +9,7 @@ export const revalidate = 3600
 
 const HREF = '/docs/api/webhooks'
 
-const EVENTS = ['post.scheduled', 'post.published', 'post.failed', 'account.needs_reconnect', 'account.disconnected'] as const
+const EVENTS = ['post.scheduled', 'post.published', 'post.failed', 'account.needs_reconnect', 'account.disconnected', 'routine.due'] as const
 
 export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return docsPageMetadata(params, {

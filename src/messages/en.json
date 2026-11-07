@@ -10388,7 +10388,7 @@
         "media_in_use": "`409` — the file is still attached to a post; `usedInPosts` lists them.",
         "webhook_not_found": "`404` — no such webhook in a workspace whose settings you can change.",
         "invalid_webhook_url": "`400` — `url` is not an https URL on the default port that resolves to a public address.",
-        "invalid_events": "`400` — `events` is not a non-empty array of `post.scheduled`, `post.published`, `post.failed`, `account.needs_reconnect`, `account.disconnected`.",
+        "invalid_events": "`400` — `events` is not a non-empty array of `post.scheduled`, `post.published`, `post.failed`, `account.needs_reconnect`, `account.disconnected`, `routine.due`.",
         "invalid_description": "`400` — `description` is not a string of at most 200 characters.",
         "webhook_limit": "`409` — the workspace already has 5 webhooks. Delete one first.",
         "webhooks_requires_upgrade": "`402` — webhooks are part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link.",
@@ -10734,7 +10734,8 @@
           "post_published": "a post went out; `publishedUrl` links to it.",
           "post_failed": "a post will not publish without you; `error.message` and `error.advice` say why. Sent once, after Antwork's own retries, not per attempt.",
           "account_needs_reconnect": "a social account's connection broke; posts on it fail until it is reconnected.",
-          "account_disconnected": "someone disconnected a social account in Antwork."
+          "account_disconnected": "someone disconnected a social account in Antwork.",
+          "routine_due": "a routine whose trigger is a webhook is due: `data.routine` has its `id`, `name`, `brief`, `accountIds` and `mode`, and `data.dueAt` the time. Have your automation call Antwork with `routine_id` (MCP `get_post_context`) to run it."
         },
         "payloadBody": "`data.post` is the post exactly as `GET /v1/posts/{id}` returns it, and `data.account` the account as `GET /v1/accounts/{id}` does, read the moment the event happened.",
         "verifyTitle": "Verify the signature",
@@ -10818,7 +10819,8 @@
       "post_failed": "A post stopped retrying",
       "post_scheduled": "A post was queued",
       "account_needs_reconnect": "An account's sign-in expired",
-      "account_disconnected": "An account was removed"
+      "account_disconnected": "An account was removed",
+      "routine_due": "A routine run is due"
     },
     "deliveries": {
       "event": "Event",
@@ -10922,7 +10924,56 @@
       "via": "via {client}"
     },
     "limitReached": "Upgrade to keep more routines.",
-    "upgrade": "See plans"
+    "upgrade": "See plans",
+    "triggers": {
+      "label": "Runs from",
+      "own_scheduler": "My AI's own schedule",
+      "claude_routine": "Antwork starts it: Claude routine",
+      "chatgpt_events": "Antwork starts it: ChatGPT",
+      "webhook": "Antwork starts it: webhook",
+      "hints": {
+        "own_scheduler": "You set a recurring task in Claude, ChatGPT or Codex. Antwork checks each run and tells you when one is missed.",
+        "claude_routine": "At each run time Antwork starts your Claude routine through its API trigger, so a task switched off in Claude can't fail silently. Needs Claude Pro or higher.",
+        "chatgpt_events": "At each run time Antwork sends a ChatGPT task it subscribed to. Needs a ChatGPT plan with event-triggered tasks (Plus or higher).",
+        "webhook": "At each run time Antwork sends a routine.due webhook to your endpoints, for n8n, Make, Zapier or your own code. Part of every paid plan."
+      },
+      "fireUrl": "API trigger URL",
+      "fireUrlPlaceholder": "https://api.anthropic.com/v1/claude_code/routines/trig_…/fire",
+      "token": "API trigger token",
+      "tokenPlaceholder": "sk-ant-oat01-…",
+      "tokenKept": "Saved token ending in {last4}. Leave empty to keep it.",
+      "claudeSteps": "In Claude, open claude.ai/code/routines and create a routine with the Antwork connector (any short prompt, for example \"Run the Antwork routine you are given\"). Under Select a trigger, choose Add another trigger → API → Generate token. Paste the URL and the token here: Antwork stores the token encrypted and never shows it again."
+    },
+    "triggerSetup": {
+      "title": "How it runs",
+      "claude_routine": "Antwork starts your Claude routine at each run time and tells it which Antwork routine to run. Nothing to paste in Claude beyond the API trigger. If Claude refuses the token, the run shows it here: generate a new token in Claude and save it on this routine.",
+      "chatgpt_events": "In a ChatGPT Work chat with the Antwork plugin on, ask ChatGPT to subscribe to the event and run it, with the text below. Antwork sends the event at each run time; ChatGPT runs the task you described.",
+      "webhook": "Add a webhook endpoint subscribed to routine.due (Developer → Webhooks). At each run time Antwork sends it, signed, with the routine and its brief; have your automation call Antwork with routine_id.",
+      "chatgptPrompt": "Subscribe to Antwork's routine.due event for routine_id \"{id}\". Each time it arrives, call Antwork's get_post_context with routine_id=\"{id}\", follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post.",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "runsExtra": {
+      "firing": "Starting",
+      "fired": "Started",
+      "fire_failed": "Couldn't start",
+      "no_callback": "No answer",
+      "watch": "Watch in Claude",
+      "reasons": {
+        "token_invalid": "Claude refused the token: generate a new one in the routine's API trigger and save it here.",
+        "routine_paused_or_bad_request": "Claude refused the start: check the routine is not paused in Claude.",
+        "no_access": "Your Claude account cannot use routine API triggers.",
+        "routine_not_found": "Claude has no routine at that URL any more.",
+        "no_subscriptions": "No ChatGPT subscription for this routine yet.",
+        "no_endpoints": "No webhook endpoint is subscribed to routine.due.",
+        "delivery_failed": "The event could not be delivered.",
+        "expired": "Could not start it within two hours of its time.",
+        "gave_up": "Gave up after several tries.",
+        "not_sent": "Antwork did not start it in time.",
+        "no_callback": "Your AI got the start but never called Antwork.",
+        "other": "Something went wrong starting it."
+      }
+    }
   },
   "apiKeys": {
     "title": "API keys",

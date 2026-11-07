@@ -36,7 +36,7 @@ export const createWebhook: EndpointSpec = {
         events: {
           type: 'array',
           minItems: 1,
-          items: { enum: ['post.scheduled', 'post.published', 'post.failed', 'account.needs_reconnect', 'account.disconnected'] },
+          items: { enum: ['post.scheduled', 'post.published', 'post.failed', 'account.needs_reconnect', 'account.disconnected', 'routine.due'] },
         },
         description: { type: 'string', maxLength: 200 },
       },

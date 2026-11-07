@@ -10388,7 +10388,7 @@
         "media_in_use": "`409` — el archivo sigue adjunto a una publicación; `usedInPosts` las enumera.",
         "webhook_not_found": "`404` — no hay ningún webhook así en un espacio cuyos ajustes puedas cambiar.",
         "invalid_webhook_url": "`400` — `url` no es una URL https en el puerto por defecto que apunte a una dirección pública.",
-        "invalid_events": "`400` — `events` no es una lista no vacía de `post.scheduled`, `post.published`, `post.failed`, `account.needs_reconnect`, `account.disconnected`.",
+        "invalid_events": "`400` — `events` no es una lista no vacía de `post.scheduled`, `post.published`, `post.failed`, `account.needs_reconnect`, `account.disconnected`, `routine.due`.",
         "invalid_description": "`400` — `description` no es un texto de 200 caracteres como máximo.",
         "webhook_limit": "`409` — el espacio ya tiene 5 webhooks. Borra uno antes.",
         "webhooks_requires_upgrade": "`402` — los webhooks están en todos los planes de pago y el dueño del espacio está en Free. El mensaje incluye el enlace para mejorar el plan.",
@@ -10734,7 +10734,8 @@
           "post_published": "una publicación salió; `publishedUrl` enlaza a ella.",
           "post_failed": "una publicación no saldrá sin ti; `error.message` y `error.advice` dicen por qué. Se envía una vez, tras los reintentos de Antwork, no por intento.",
           "account_needs_reconnect": "la conexión de una cuenta social se rompió; sus publicaciones fallan hasta que se reconecte.",
-          "account_disconnected": "alguien desconectó una cuenta social en Antwork."
+          "account_disconnected": "alguien desconectó una cuenta social en Antwork.",
+          "routine_due": "toca ejecutar una rutina que se inicia por webhook: `data.routine` trae su `id`, `name`, `brief`, `accountIds` y `mode`, y `data.dueAt` la hora. Haz que tu automatización llame a Antwork con `routine_id` (`get_post_context` por MCP) para ejecutarla."
         },
         "payloadBody": "`data.post` es la publicación tal como la devuelve `GET /v1/posts/{id}`, y `data.account` la cuenta como `GET /v1/accounts/{id}`, leídas en el momento del evento.",
         "verifyTitle": "Verificar la firma",
@@ -10818,7 +10819,8 @@
       "post_failed": "Una publicación dejó de reintentarse",
       "post_scheduled": "Una publicación se programó",
       "account_needs_reconnect": "El acceso de una cuenta caducó",
-      "account_disconnected": "Se quitó una cuenta"
+      "account_disconnected": "Se quitó una cuenta",
+      "routine_due": "Toca ejecutar una rutina"
     },
     "deliveries": {
       "event": "Evento",
@@ -10922,7 +10924,56 @@
       "via": "con {client}"
     },
     "limitReached": "Mejora tu plan para tener más rutinas.",
-    "upgrade": "Ver planes"
+    "upgrade": "Ver planes",
+    "triggers": {
+      "label": "Quién la inicia",
+      "own_scheduler": "La programación de mi IA",
+      "claude_routine": "La inicia Antwork: rutina de Claude",
+      "chatgpt_events": "La inicia Antwork: ChatGPT",
+      "webhook": "La inicia Antwork: webhook",
+      "hints": {
+        "own_scheduler": "Creas una tarea recurrente en Claude, ChatGPT o Codex. Antwork revisa cada ejecución y te avisa si falta alguna.",
+        "claude_routine": "A cada hora prevista Antwork inicia tu rutina de Claude con su activador por API, así una tarea desactivada en Claude no falla en silencio. Requiere Claude Pro o superior.",
+        "chatgpt_events": "A cada hora prevista Antwork envía un evento a la tarea de ChatGPT suscrita. Requiere un plan de ChatGPT con tareas activadas por eventos (Plus o superior).",
+        "webhook": "A cada hora prevista Antwork envía un webhook routine.due a tus endpoints, para n8n, Make, Zapier o tu propio código. Incluido en todos los planes de pago."
+      },
+      "fireUrl": "URL del activador por API",
+      "fireUrlPlaceholder": "https://api.anthropic.com/v1/claude_code/routines/trig_…/fire",
+      "token": "Token del activador por API",
+      "tokenPlaceholder": "sk-ant-oat01-…",
+      "tokenKept": "Token guardado que termina en {last4}. Déjalo vacío para mantenerlo.",
+      "claudeSteps": "En Claude, abre claude.ai/code/routines y crea una rutina con el conector de Antwork (vale un prompt corto, por ejemplo \"Ejecuta la rutina de Antwork que se te indique\"). En Select a trigger, elige Add another trigger → API → Generate token. Pega aquí la URL y el token: Antwork guarda el token cifrado y no vuelve a mostrarlo."
+    },
+    "triggerSetup": {
+      "title": "Cómo se ejecuta",
+      "claude_routine": "Antwork inicia tu rutina de Claude a cada hora prevista y le dice qué rutina de Antwork ejecutar. No hay nada que pegar en Claude aparte del activador por API. Si Claude rechaza el token, lo verás aquí: genera uno nuevo en Claude y guárdalo en esta rutina.",
+      "chatgpt_events": "En un chat de Work de ChatGPT con el plugin de Antwork activo, pide a ChatGPT que se suscriba al evento y lo ejecute, con el texto de abajo. Antwork envía el evento a cada hora prevista; ChatGPT ejecuta la tarea que describiste.",
+      "webhook": "Añade un endpoint de webhook suscrito a routine.due (Desarrolladores → Webhooks). A cada hora prevista Antwork lo envía, firmado, con la rutina y sus indicaciones; haz que tu automatización llame a Antwork con routine_id.",
+      "chatgptPrompt": "Suscríbete al evento routine.due de Antwork para routine_id \"{id}\". Cada vez que llegue, llama a get_post_context de Antwork con routine_id=\"{id}\", sigue routine.instructions al pie de la letra y pasa routine_id=\"{id}\" a cada create_post, schedule_post y publish_post.",
+      "copy": "Copiar",
+      "copied": "Copiado"
+    },
+    "runsExtra": {
+      "firing": "Iniciando",
+      "fired": "Iniciada",
+      "fire_failed": "No se pudo iniciar",
+      "no_callback": "Sin respuesta",
+      "watch": "Ver en Claude",
+      "reasons": {
+        "token_invalid": "Claude rechazó el token: genera uno nuevo en el activador por API de la rutina y guárdalo aquí.",
+        "routine_paused_or_bad_request": "Claude rechazó el inicio: comprueba que la rutina no esté en pausa en Claude.",
+        "no_access": "Tu cuenta de Claude no puede usar activadores por API de rutinas.",
+        "routine_not_found": "Claude ya no tiene una rutina en esa URL.",
+        "no_subscriptions": "Aún no hay ninguna suscripción de ChatGPT para esta rutina.",
+        "no_endpoints": "Ningún endpoint de webhook está suscrito a routine.due.",
+        "delivery_failed": "No se pudo entregar el evento.",
+        "expired": "No se pudo iniciar en las dos horas siguientes a su hora.",
+        "gave_up": "Se abandonó tras varios intentos.",
+        "not_sent": "Antwork no la inició a tiempo.",
+        "no_callback": "Tu IA recibió el inicio pero nunca llamó a Antwork.",
+        "other": "Algo falló al iniciarla."
+      }
+    }
   },
   "apiKeys": {
     "title": "Claves de API",
