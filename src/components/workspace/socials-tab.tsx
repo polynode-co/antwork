@@ -125,6 +125,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const searchParams = useSearchParams();
 
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const hasInstagram = accounts.some((a) => a.platform === 'instagram');
   // The post quota and each account's daily cap, refetched when the account
   // list changes (a connect or a disconnect adds or drops a row).
   const limits = useWorkspaceLimits(workspaceId, accounts.length);
@@ -1034,10 +1035,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     cleanParams.delete(CONNECT_PARAM);
     const cleanSearch = cleanParams.toString();
     window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ''));
-    if (
-      platform === 'instagram' &&
-      instagramCheckNeeded(accounts.some((a) => a.platform === 'instagram'))
-    ) {
+    if (platform === 'instagram' && (hasInstagram || instagramCheckNeeded(false))) {
       setInstagramCheckOpen(true);
       setPickedPlatform('instagram');
       return;
@@ -1159,8 +1157,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
   // Instagram first asks whether the account is a professional one; every
   // other network goes straight to its sign-in.
+  // A second Instagram always gets the check (its "another" version): Instagram
+  // would otherwise hand back the account already connected.
   const startConnect = (platform: SocialPlatform) => {
-    if (platform === 'instagram' && instagramCheckNeeded(accounts.some((a) => a.platform === 'instagram'))) {
+    if (platform === 'instagram' && (hasInstagram || instagramCheckNeeded(false))) {
       setInstagramCheckOpen(true);
       setPickedPlatform('instagram');
       return;
@@ -1404,10 +1404,13 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
                   <InstagramAccountCheck
                     surface="connections"
                     returned={instagramReturned}
+                    another={hasInstagram}
                     onContinue={() => {
                       setInstagramCheckOpen(false);
                       setInstagramReturned(false);
-                      void handleConnect('instagram');
+                      // A second account needs the login screen, not the
+                      // session already logged in (`switch-account.ts`).
+                      void handleConnect('instagram', hasInstagram ? { switchAccount: true } : undefined);
                     }}
                     onCancel={() => {
                       setInstagramCheckOpen(false);

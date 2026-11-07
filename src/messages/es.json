@@ -4614,7 +4614,13 @@
       "returnedTitle": "Instagram te ha devuelto sin conectar",
       "returnedBody": "Casi siempre significa que la cuenta es personal, e Instagram solo deja conectar cuentas profesionales a las apps.",
       "retry": "Ya la he cambiado, conectar de nuevo",
-      "notNow": "Ahora no"
+      "notNow": "Ahora no",
+      "anotherTitle": "¿Conectas otra cuenta de Instagram?",
+      "anotherBody": "Instagram conecta la cuenta con la que este navegador tiene la sesión iniciada, que es la que ya tienes aquí. En la siguiente pantalla, inicia sesión con la otra cuenta. Si se abre la pantalla de Facebook, elige Editar acceso (o Editar configuración anterior) y marca la cuenta nueva.",
+      "anotherReturnedBody": "Instagram mantuvo la cuenta que ya tenía la sesión iniciada aquí. Cierra sesión en Instagram en este navegador, o cambia a la otra cuenta en instagram.com, y vuelve a intentarlo. Si se abrió la pantalla de Facebook, elige Editar acceso y marca la cuenta nueva.",
+      "anotherProfessional": "La cuenta nueva también tiene que ser profesional.",
+      "anotherContinue": "Continuar a Instagram",
+      "anotherRetry": "Volver a intentarlo"
     },
     "nextAccount": {
       "eyebrow": "Cuenta {count}",

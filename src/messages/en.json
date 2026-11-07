@@ -4614,7 +4614,13 @@
       "returnedTitle": "Instagram sent you back without connecting",
       "returnedBody": "That almost always means the account is personal, and Instagram only lets apps connect Professional accounts.",
       "retry": "I've switched, connect again",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "anotherTitle": "Connecting another Instagram account?",
+      "anotherBody": "Instagram connects the account this browser is logged into, which is the one you already have here. On the next screen, log in with the other account. If Facebook's screen opens instead, choose Edit access (or Edit previous settings) and tick the new account.",
+      "anotherReturnedBody": "Instagram kept the account already logged in here. Log out of Instagram in this browser, or switch to the other account on instagram.com, then try again. If Facebook's screen opened, choose Edit access and tick the new account.",
+      "anotherProfessional": "The new account has to be a Professional account too.",
+      "anotherContinue": "Continue to Instagram",
+      "anotherRetry": "Try again"
     },
     "nextAccount": {
       "eyebrow": "Account {count}",
