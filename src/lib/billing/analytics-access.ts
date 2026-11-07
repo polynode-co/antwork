@@ -94,6 +94,26 @@ export async function ownerScheduleAheadDays(ownerId: string | undefined): Promi
   }
 }
 
+/**
+ * How many routines a workspace owner's plan keeps (`src/lib/routines/`):
+ * Free 1, every paid plan (trial and comps included) `null`, unlimited.
+ * Accounts not on plans billing are not limited. Fails open, like the checks
+ * above: a lookup that breaks should not stop a paying user saving a routine.
+ */
+export async function ownerRoutineLimit(ownerId: string | undefined): Promise<number | null> {
+  if (!ownerId) return null;
+  try {
+    const snap = await getAdminDb().collection('users').doc(ownerId).get();
+    const data = snap.data();
+    const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;
+    if (resolveBillingModel(data?.billingModel, createdAtMs) !== 'plans') return null;
+    return resolvePlanEntitlements(data, Date.now(), createdAtMs).routines;
+  } catch (error) {
+    await reportServerError(error, 'billing.routines_access', { distinctId: ownerId });
+    return null;
+  }
+}
+
 async function ownerPlanIncludes(ownerId: string, feature: 'analytics' | 'comments' | 'discovery' | 'webhooks'): Promise<boolean> {
   const snap = await getAdminDb().collection('users').doc(ownerId).get();
   const data = snap.data();

@@ -33,6 +33,7 @@ export type CompareRowKey =
   | 'comments'
   | 'api'
   | 'webhooks'
+  | 'routines'
   | 'teammates'
   | 'roles'
   | 'approvals'
@@ -107,6 +108,8 @@ export function compareRows(): CompareRow[] {
     { key: 'comments', cells: each((plan) => flag(PLANS[plan].comments)) },
     { key: 'api', cells: each(() => YES) },
     { key: 'webhooks', cells: each((plan) => flag(PLANS[plan].webhooks)) },
+    // Routines your AI runs on a schedule (`src/lib/routines/`): Free keeps one.
+    { key: 'routines', cells: each((plan) => countOrUnlimited(PLANS[plan].routines)) },
     { key: 'teammates', cells: each((plan) => (PLANS[plan].teammates ? { kind: 'word', word: 'free' } : NO)) },
     // Agency
     { key: 'roles', cells: each((plan) => flag(PLANS[plan].features.roles)) },

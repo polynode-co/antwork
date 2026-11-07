@@ -110,6 +110,7 @@
     "signOut": "Cerrar Sesión",
     "pricing": "Precios",
     "analytics": "Analítica",
+    "routines": "Rutinas",
     "brandDna": "ADN de Marca",
     "calendar": "Calendario",
     "topics": "Temas",
@@ -8990,6 +8991,10 @@
             "label": "Webhooks",
             "hint": "Antwork llama a tu URL en cuanto una publicación se programa, se publica o falla, o una cuenta necesita reconectarse, con firma para que puedas verificarla."
           },
+          "routines": {
+            "label": "Rutinas",
+            "hint": "Una cadencia y unas instrucciones que tu propia IA sigue en su horario (Claude, ChatGPT, Codex): Antwork guarda el plan, comprueba cada ejecución y te avisa si alguna no se hace."
+          },
           "teammates": {
             "label": "Compañeros",
             "hint": "Personas que invitas a tus espacios de trabajo. No hay usuarios que pagar."
@@ -10748,6 +10753,98 @@
       "attemptOf": "{n} de {max}",
       "retryNote": "Un envío fallido se intenta hasta {max} veces"
     }
+  },
+  "routines": {
+    "title": "Rutinas",
+    "eyebrow": "Tu IA, con horario",
+    "subtitle": "Una rutina es un plan que tu propia IA sigue en su horario: qué cuentas, cada cuánto, qué publicar y si puede publicar sola. Antwork guarda el plan, ajusta cada ejecución a él y te avisa cuando una no se hace.",
+    "new": "Nueva rutina",
+    "empty": {
+      "title": "Aún no hay rutinas",
+      "description": "Guarda un plan una vez (cuentas, frecuencia, instrucciones) y pon tu IA a ejecutarlo: una tarea programada en Claude, ChatGPT o Codex."
+    },
+    "loadFailed": "No se pudieron cargar tus rutinas.",
+    "actionFailed": "Algo salió mal. Inténtalo de nuevo.",
+    "saved": "Rutina guardada.",
+    "deleted": "Rutina eliminada.",
+    "status": {
+      "active": "Activa",
+      "paused": "En pausa"
+    },
+    "missedBadge": "{count, plural, one {# ejecución perdida} other {# ejecuciones perdidas}}",
+    "nextDue": "Próxima {when}",
+    "noNextDue": "Sin programar",
+    "lastRun": "Última {when}: {posts, plural, =0 {ningún post} one {# post} other {# posts}}",
+    "neverRan": "Aún no se ha ejecutado",
+    "modes": {
+      "draft": "Borradores para mi aprobación",
+      "schedule": "Programar los posts",
+      "publish": "Programar o publicar sin preguntar"
+    },
+    "modeHints": {
+      "draft": "Tu IA escribe borradores; tú los apruebas en Antwork.",
+      "schedule": "Tu IA programa lo que escribe, nunca publica al momento.",
+      "publish": "Tu IA puede publicar o programar sin preguntarte antes."
+    },
+    "form": {
+      "createTitle": "Nueva rutina",
+      "editTitle": "Editar rutina",
+      "name": "Nombre",
+      "namePlaceholder": "Novedades del producto cada semana",
+      "accounts": "Cuentas",
+      "noAccounts": "Conecta primero una cuenta, en Conexiones.",
+      "cadence": "Cada cuánto",
+      "weekly": "Estos días",
+      "interval": "Cada pocos días",
+      "everyDays": "Cada {count} días",
+      "everyDaysLabel": "Días entre ejecuciones",
+      "time": "A las",
+      "timezone": "Zona horaria",
+      "brief": "Instrucciones",
+      "briefPlaceholder": "3 posts en X a la semana sobre lo que hemos lanzado, uno en LinkedIn los jueves. Tono cercano, sin hashtags. Enlaza el changelog.",
+      "briefHint": "Lo que tu IA debe publicar en cada ejecución: temas, cuántos, tono, enlaces. Lee los posts anteriores de cada cuenta para la voz.",
+      "mode": "En cada ejecución puede",
+      "maxPosts": "Máximo de posts por ejecución",
+      "save": "Guardar rutina",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "delete": "Eliminar",
+      "confirmDelete": "¿Eliminar esta rutina? La tarea programada de tu IA dejará de funcionar."
+    },
+    "setup": {
+      "title": "Configúrala en tu IA",
+      "body": "Antwork no ejecuta tu IA. Crea una tarea recurrente en tu IA con el conector de Antwork activado, con este horario, y pega el prompt.",
+      "schedule": "Horario",
+      "prompt": "Prompt",
+      "copy": "Copiar prompt",
+      "copied": "Copiado",
+      "tabs": {
+        "claude": "Claude",
+        "chatgpt": "ChatGPT",
+        "codex": "Codex / Claude Code"
+      },
+      "steps": {
+        "claude": "En Claude, abre claude.ai/code/routines (tareas programadas), crea una tarea con el conector de Antwork, pon el horario de abajo y pega el prompt. Se ejecuta en la nube, así que tu ordenador puede estar apagado.",
+        "chatgpt": "En ChatGPT, pídele que programe una tarea recurrente a la hora de abajo con la app de Antwork activada, y pega el prompt. Comprueba que las tareas programadas de tu plan pueden usar apps.",
+        "codex": "En la app de Codex, crea una automatización con el servidor MCP de Antwork añadido, o en Claude Code ejecuta /schedule. Pon el horario de abajo y pega el prompt. Codex solo se ejecuta en local mientras la app está abierta."
+      },
+      "promptText": "Ejecuta mi rutina de Antwork \"{name}\". Llama a get_post_context de Antwork con routine_id=\"{id}\", sigue routine.instructions al pie de la letra y pasa routine_id=\"{id}\" en cada create_post, schedule_post y publish_post. No me preguntes nada; si algo bloquea un post, sáltalo y explícalo al final."
+    },
+    "runs": {
+      "title": "Ejecuciones recientes",
+      "empty": "Aún no hay ejecuciones. La primera aparece aquí cuando tu IA ejecute la tarea.",
+      "ran": "Ejecutada",
+      "missed": "Perdida",
+      "offSchedule": "Fuera de horario",
+      "posts": "{count, plural, one {# borrador} other {# borradores}}",
+      "scheduled": "{count} programados",
+      "published": "{count} publicados",
+      "via": "con {client}"
+    },
+    "limitReached": "Mejora tu plan para tener más rutinas.",
+    "upgrade": "Ver planes"
   },
   "apiKeys": {
     "title": "Claves de API",

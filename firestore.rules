@@ -160,6 +160,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Routines (src/lib/routines/): plans the user's AI runs on a schedule,
+    // with their run history. Managed through the app's routes and read by
+    // the agent's internal routes only; the catch-all would deny it anyway.
+    match /routines/{routineId} {
+      allow read, write: if false;
+    }
+
     // API keys
     match /api_keys/{keyId} {
       // Server-only, both ways, and the catch-all below would already deny it.

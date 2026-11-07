@@ -1453,6 +1453,20 @@ async def _discover_platform_posts(wid: str, **selection: Any) -> dict[str, Any]
     return await _stamp_connections({**answer, "workspaceId": wid}, wid)
 
 
+def _enter_routine(routine_id: str | None) -> None:
+    """Set (or clear) the routine this tool call runs for; `nextjs_client` carries it to Next.js.
+
+    Set at the entry of every tool that takes `routine_id`, to a value or to
+    None, so a scope can never outlive the call that set it.
+    """
+    if isinstance(routine_id, str) and routine_id.strip():
+        nextjs_client.routine_scope.set(
+            {"routineId": routine_id.strip(), "client": client_surface(get_client_name())}
+        )
+    else:
+        nextjs_client.routine_scope.set(None)
+
+
 async def _post_context_via_next(wid: str, *, single_platform: str | None, **selection: Any) -> dict[str, Any]:
     body = {k: v for k, v in selection.items() if v is not None}
     try:
@@ -1486,6 +1500,7 @@ async def get_post_context(
     account_id: str | None = None,
     account_ids: list[str] | None = None,
     workspace_id: str | None = None,
+    routine_id: str | None = None,
 ) -> dict[str, Any]:
     """The drafting bundle for one account, or several: workspace, account, and the account's recent posts.
 
@@ -1519,7 +1534,12 @@ async def get_post_context(
             otherwise `error: "account_ambiguous"` lists them.
         workspace_id: Workspace ID or name. Optional if user has only one
             workspace.
+        routine_id: Run a routine the user saved in Antwork (a scheduled
+            task's prompt names it). Adds `routine`: its brief, mode, post
+            limit, what is already queued and `instructions` to follow. With no
+            account named, reads the routine's accounts.
     """
+    _enter_routine(routine_id)
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -2077,6 +2097,7 @@ async def create_post(
     workspace_id: str | None = None,
     media_urls: list[str] | None = None,
     posts: list[dict] | None = None,
+    routine_id: str | None = None,
 ) -> dict[str, Any]:
     """Save drafts. Nothing is sent: schedule_post or publish_post does that.
 
@@ -2109,7 +2130,9 @@ async def create_post(
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
         posts: Several drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
+        routine_id: The routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
     """
+    _enter_routine(routine_id)
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -3202,6 +3225,7 @@ async def publish_post(
     post_id: str | None = None,
     workspace_id: str | None = None,
     tiktok_settings: dict[str, Any] | None = None,
+    routine_id: str | None = None,
 ) -> dict[str, Any]:
     """Publish one post, several, or every version of one now, and wait for the platforms to answer (about half a minute).
 
@@ -3227,7 +3251,9 @@ async def publish_post(
             settings offered. Keyed by post id for several posts; a flat
             useLast applies to every TikTok post in the call. Only the user's
             own answers for this post.
+        routine_id: The routine this run is for: its mode decides whether it may schedule or publish.
     """
+    _enter_routine(routine_id)
     ids = _dispatch_ids(post_ids, post_id)
     if len(ids) == 1 and not campaign_id:
         target = await _single_target(ids[0], workspace_id)
@@ -3422,6 +3448,7 @@ async def schedule_post(
     post_id: str | None = None,
     workspace_id: str | None = None,
     tiktok_settings: dict[str, Any] | None = None,
+    routine_id: str | None = None,
 ) -> dict[str, Any]:
     """Schedule one post, several, or every version of one to publish automatically at `scheduled_for`.
 
@@ -3438,7 +3465,9 @@ async def schedule_post(
         post_id: One post; the same as `post_ids=[post_id]`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         tiktok_settings: As publish_post's.
+        routine_id: The routine this run is for: its mode decides whether it may schedule or publish.
     """
+    _enter_routine(routine_id)
     ids = _dispatch_ids(post_ids, post_id)
     if len(ids) == 1 and not campaign_id:
         target = await _single_target(ids[0], workspace_id)

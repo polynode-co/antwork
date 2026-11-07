@@ -145,6 +145,12 @@ export interface PlanEntitlements {
    * paid plan); Free is 30 (`src/lib/posts/schedule-window.ts`).
    */
   scheduleAheadDays: number | null;
+  /**
+   * Routines the owner may keep (`src/lib/routines/`): a cadence and a brief
+   * the user's own AI follows on a schedule. `null` = unlimited (every paid
+   * plan); Free keeps one.
+   */
+  routines: number | null;
   /** Workspaces the user may own. `null` = unlimited. */
   workspaceLimit: number | null;
   /** Whether the user's workspaces may have teammates (invites). */
@@ -319,6 +325,7 @@ function planLimits(plan: 'free' | PaidPlan) {
     discovery: p.discovery,
     webhooks: p.webhooks,
     scheduleAheadDays: p.scheduleAheadDays,
+    routines: p.routines,
     workspaceLimit: p.workspaces,
     teammates: p.teammates,
     mediaStorageGb: p.mediaStorageGb,
@@ -362,6 +369,7 @@ export function resolvePlanEntitlements(
       discovery: true,
       webhooks: true,
       scheduleAheadDays: null,
+      routines: null,
       workspaceLimit: null,
       teammates: true,
       mediaStorageGb: null,

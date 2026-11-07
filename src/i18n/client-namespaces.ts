@@ -95,6 +95,7 @@ export const INTL_SCOPES = {
     'analytics',
     'apiKeys',
     'webhooks',
+    'routines',
     'slack',
     'billing',
     'calendarPage',
