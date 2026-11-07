@@ -356,8 +356,8 @@ export const LANDING_V5 = {
     {
       q: { en: 'Does it post on its own, or only draft?', es: '¿Publica solo o solo prepara borradores?' },
       a: {
-        en: 'Both, and you decide. Your agent saves drafts first; once you approve, Antwork publishes at the time you pick, up to {days} days ahead, from our servers, even with your laptop closed.',
-        es: 'Las dos cosas, y decides tú. Tu agente guarda primero borradores; cuando los apruebas, Antwork los publica a la hora que elijas, hasta {days} días vista, desde nuestros servidores, aunque cierres el portátil.',
+        en: 'Both, and you decide. Your agent saves drafts first; once you approve, Antwork publishes at the time you pick, up to {days} days ahead on Free (any time on a paid plan), from our servers, even with your laptop closed.',
+        es: 'Las dos cosas, y decides tú. Tu agente guarda primero borradores; cuando los apruebas, Antwork los publica a la hora que elijas, hasta {days} días vista en Free (sin límite en un plan de pago), desde nuestros servidores, aunque cierres el portátil.',
       },
     },
     {
