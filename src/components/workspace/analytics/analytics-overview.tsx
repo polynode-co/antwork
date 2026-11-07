@@ -46,6 +46,8 @@ export function AnalyticsOverview({
   const shortDate = useShortDate()
   const preview = usePostPreview(workspaceId)
   const [tileKey, setTileKey] = React.useState<TileKey>('followers')
+  const [donutHover, setDonutHover] = React.useState<string | null>(null)
+  const dayLabels = React.useMemo(() => days.map((d) => shortDate(d)), [days, shortDate])
 
   // Followers across accounts, from each account's latest count.
   const followersNow = React.useMemo(() => {
@@ -87,7 +89,7 @@ export function AnalyticsOverview({
       label,
       parts,
       partial,
-      title: [label, ...parts.filter((p) => p.value !== null).map((p) => `${nameOf(p.id)}: ${fmt(p.value)}`)].join('\n'),
+      title: end - start > 1 ? `${label} – ${shortDate(days[end - 1])}` : label,
     })
   }
   const engagementAccounts = (engagement?.parts ?? []).map((p) => p.accountId)
@@ -100,7 +102,7 @@ export function AnalyticsOverview({
 
   return (
     <div className="flex w-full flex-col gap-6">
-      <KpiCards kpis={kpis} selected={tileKey} onSelect={(k) => setTileKey(k as TileKey)} />
+      <KpiCards kpis={kpis} selected={tileKey} onSelect={(k) => setTileKey(k as TileKey)} days={days} />
 
       <MetricChartCard tiles={tiles} selected={tileKey} onSelect={setTileKey} followersNow={followersNow} days={days} own={false} />
 
@@ -108,13 +110,30 @@ export function AnalyticsOverview({
         <ChartCard title={t('followersByAccount')}>
           {followerTotal > 0 ? (
             <div className="flex items-center gap-5">
-              <Donut parts={followerParts}>
-                <span className="font-sans text-[18px] font-semibold tabular-nums text-ink">{fmt(followerTotal)}</span>
-                <span className="font-sans text-[11px] text-ink-faint">{t('followersLower')}</span>
+              <Donut parts={followerParts} hovered={donutHover} onHover={setDonutHover}>
+                {(() => {
+                  const h = followerParts.find((p) => p.id === donutHover)
+                  return (
+                    <>
+                      <span className="font-sans text-[18px] font-semibold tabular-nums text-ink">{fmt(h ? h.value : followerTotal)}</span>
+                      <span className="max-w-[88px] truncate text-center font-sans text-[11px] text-ink-faint">
+                        {h ? `${Math.round((h.value / followerTotal) * 100)}% · ${h.label}` : t('followersLower')}
+                      </span>
+                    </>
+                  )
+                })()}
               </Donut>
               <ul className="flex min-w-0 flex-1 flex-col gap-2.5">
                 {followerParts.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-2 font-sans text-[12.5px]">
+                  <li
+                    key={p.id}
+                    onMouseEnter={() => setDonutHover(p.id)}
+                    onMouseLeave={() => setDonutHover(null)}
+                    className={cn(
+                      'flex cursor-default items-center justify-between gap-2 font-sans text-[12.5px] transition-opacity',
+                      donutHover && donutHover !== p.id && 'opacity-40',
+                    )}
+                  >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: p.color }} />
                       <PlatformLogo platform={p.platform} size={12} />
@@ -144,7 +163,23 @@ export function AnalyticsOverview({
           }
         >
           {engagementAccounts.length ? (
-            <StackedBars columns={columns} colorOf={colorOf} />
+            <StackedBars
+              columns={columns}
+              colorOf={colorOf}
+              format={(v) => fmt(v)}
+              totalLabel={t('total')}
+              nameOf={(id) => {
+                const a = accounts.find((x) => x.id === id)
+                return a ? (
+                  <span className="flex min-w-0 items-center gap-1">
+                    <PlatformLogo platform={a.platform} size={11} />
+                    <span className="truncate">{accountTabLabel(a)}</span>
+                  </span>
+                ) : (
+                  id
+                )
+              }}
+            />
           ) : (
             <p className="font-sans text-[13px] text-ink-soft">{t('chartEmpty')}</p>
           )}
@@ -183,7 +218,7 @@ export function AnalyticsOverview({
                   {t('reconnect')}
                 </Link>
               ) : spark.some((v) => v !== null) ? (
-                <Sparkline values={spark} />
+                <Sparkline values={spark} labels={dayLabels} format={(v) => fmt(v)} />
               ) : (
                 <span className="flex h-11 items-end font-sans text-[12px] text-ink-faint">{t('notMeasured')}</span>
               )}

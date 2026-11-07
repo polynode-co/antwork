@@ -25,7 +25,6 @@ import { StatusChip, useAccountKind } from '@/components/workspace/analytics/ana
 import { PlatformLogo } from '@/components/workspace/analytics/analytics-ui'
 import { AnalyticsOverview } from '@/components/workspace/analytics/analytics-overview'
 import { AccountAnalytics } from '@/components/workspace/analytics/account-analytics'
-import { GrowthPanel } from '@/components/workspace/analytics/growth-panel'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
 import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
 import { accountStatus, outcomeTiles, rowsByAccount } from '@/lib/metrics/analytics-overview'
@@ -359,7 +358,6 @@ export default function AnalyticsPage() {
               onExport={() => exportCsv('account')}
             />
           ) : null}
-          {account && perf && series.data && <GrowthPanel rows={accountRows} series={seriesById} accounts={[account]} />}
           {!account && (
             <>
               {nothingYet && (
@@ -381,9 +379,6 @@ export default function AnalyticsPage() {
                 workspaceId={workspaceId ?? ''}
                 onSelect={selectAccount}
               />
-              {perf && series.data && (
-                <GrowthPanel rows={rows} series={seriesById} accounts={tabAccounts} onSelect={selectAccount} />
-              )}
             </>
           )}
 

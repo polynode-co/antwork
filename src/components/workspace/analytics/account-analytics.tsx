@@ -12,7 +12,7 @@ import type { PerformanceRow } from '@/lib/metrics/performance'
 import type { PostFormat } from '@/lib/metrics/post-format'
 import { ChartCard, HeatmapCard, KpiCards, Legend } from './analytics-cards'
 import { DASH, keyMetricBasis, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
-import { FLAME, RankBar } from './charts'
+import { ChartTip, FLAME, RankBar, TipRow } from './charts'
 import { MetricChartCard, useKpis } from './metric-chart'
 import { PostThumb, postTitle } from './post-thumb'
 import { usePostPreview } from './use-post-preview'
@@ -54,6 +54,8 @@ export function AccountAnalytics({
   const label = useMetricLabel()
   const shortDate = useShortDate()
   const preview = usePostPreview(workspaceId)
+  const [barHover, setBarHover] = React.useState<number | null>(null)
+  const [formatHover, setFormatHover] = React.useState<PostFormat | null>(null)
 
   const tiles = React.useMemo(
     () => (series ? outcomeTiles([series], { current: days.length, previous: previousLength }) : []),
@@ -98,7 +100,7 @@ export function AccountAnalytics({
 
   return (
     <div className="flex w-full flex-col gap-6">
-      <KpiCards kpis={kpis} selected={tileKey} onSelect={(k) => setTileKey(k as TileKey)} />
+      <KpiCards kpis={kpis} selected={tileKey} onSelect={(k) => setTileKey(k as TileKey)} days={days} />
 
       <MetricChartCard tiles={tiles} selected={tileKey} onSelect={setTileKey} followersNow={followersNow} days={days} own />
 
@@ -109,12 +111,26 @@ export function AccountAnalytics({
         >
           {maxEngagement > 0 ? (
             <div className="flex flex-col gap-2">
-              <div className="flex h-[190px] w-full items-end gap-1.5">
-                {byDate.map((r) => (
-                  <span
+              <div className="relative flex h-[190px] w-full items-end justify-around gap-1.5" onMouseLeave={() => setBarHover(null)}>
+                {barHover !== null && byDate[barHover] && (
+                  <ChartTip left={((barHover + 0.5) / byDate.length) * 100}>
+                    <span className="line-clamp-2 font-semibold text-ink">{postTitle(byDate[barHover], t('untitled'))}</span>
+                    <span className="text-ink-soft">
+                      {[byDate[barHover].format ? tf(byDate[barHover].format as PostFormat) : null, byDate[barHover].publishedAt ? shortDate(byDate[barHover].publishedAt as string) : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                    <TipRow label={label('engagement')} value={fmt(byDate[barHover].engagement)} />
+                  </ChartTip>
+                )}
+                {byDate.map((r, i) => (
+                  <button
                     key={r.postId}
-                    title={`${postTitle(r, t('untitled'))}\n${r.publishedAt ? shortDate(r.publishedAt) : ''} · ${fmt(r.engagement)}`}
-                    className="min-w-[4px] flex-1 rounded-t-[3px]"
+                    type="button"
+                    onMouseEnter={() => setBarHover(i)}
+                    onClick={() => preview.open(r.postId, r.platform)}
+                    aria-label={postTitle(r, t('untitled'))}
+                    className={cn('min-w-[4px] max-w-[40px] flex-1 rounded-t-[3px] transition-opacity', barHover !== null && barHover !== i && 'opacity-40')}
                     style={{
                       height: r.engagement === null ? 3 : `${Math.max(2, (r.engagement / maxEngagement) * 100)}%`,
                       background: r.engagement === null ? '#EDE8DF' : colorOf(r.format),
@@ -136,10 +152,18 @@ export function AccountAnalytics({
           {averages.length ? (
             <ul className="flex flex-col gap-4">
               {averages.map((a) => (
-                <li key={a.format} className="flex flex-col gap-1.5">
+                <li
+                  key={a.format}
+                  onMouseEnter={() => setFormatHover(a.format)}
+                  onMouseLeave={() => setFormatHover(null)}
+                  className={cn('flex cursor-default flex-col gap-1.5 transition-opacity', formatHover && formatHover !== a.format && 'opacity-40')}
+                >
                   <span className="flex justify-between font-sans text-[13px]">
-                    <span className="text-ink">{tf(a.format)}</span>
-                    <span className="font-semibold tabular-nums text-ink">{fmt(a.average)}</span>
+                    <span className="text-ink">
+                      {tf(a.format)}
+                      {formatHover === a.format && <span className="text-ink-soft"> · {t('postsCount', { count: a.posts })}</span>}
+                    </span>
+                    <span className="font-semibold tabular-nums text-ink">{fmt(a.average >= 10 ? Math.round(a.average) : a.average)}</span>
                   </span>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F1EDE5]">
                     <div className="h-full rounded-full" style={{ width: `${avgMax > 0 ? (a.average / avgMax) * 100 : 0}%`, background: colorOf(a.format) }} />

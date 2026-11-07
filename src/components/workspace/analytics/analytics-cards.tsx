@@ -8,8 +8,8 @@ import { getPlatformDisplayName } from '@/lib/platform-utils'
 import type { AccountStatus } from '@/lib/metrics/analytics-overview'
 import type { PerformanceAccount } from '@/lib/metrics/performance'
 import { formatRate, TIME_BANDS, WEEKDAYS, type SlotHeatmap } from '@/lib/metrics/analytics-summary'
-import { Sparkline } from './charts'
-import { PlatformLogo, useShortDate } from './analytics-ui'
+import { ChartTip, Sparkline, TipRow } from './charts'
+import { PlatformLogo, useCompact, useShortDate } from './analytics-ui'
 
 /** The white card every analytics section sits in. */
 export function ChartCard({
@@ -72,7 +72,21 @@ export interface Kpi {
 }
 
 /** The four scorecards; a click charts that metric below. */
-export function KpiCards({ kpis, selected, onSelect }: { kpis: Kpi[]; selected: string; onSelect: (key: string) => void }) {
+export function KpiCards({
+  kpis,
+  selected,
+  onSelect,
+  days,
+}: {
+  kpis: Kpi[]
+  selected: string
+  onSelect: (key: string) => void
+  /** The window's days, so hovering a trend line names the day and its value. */
+  days: readonly string[]
+}) {
+  const fmt = useCompact()
+  const shortDate = useShortDate()
+  const labels = React.useMemo(() => days.map((d) => shortDate(d)), [days, shortDate])
   return (
     <div className="grid w-full grid-cols-2 gap-4 lg:grid-cols-4">
       {kpis.map((k) => {
@@ -96,7 +110,12 @@ export function KpiCards({ kpis, selected, onSelect }: { kpis: Kpi[]; selected: 
             {k.note ? (
               <span className="flex h-11 items-end font-sans text-[12px] text-ink-faint">{k.note}</span>
             ) : (
-              <Sparkline values={k.spark} color={k.delta?.tone === 'down' ? '#B3261E' : undefined} />
+              <Sparkline
+                values={k.spark}
+                color={k.delta?.tone === 'down' ? '#B3261E' : undefined}
+                labels={labels}
+                format={(v) => fmt(v)}
+              />
             )}
           </button>
         )
@@ -161,9 +180,27 @@ export function HeatmapCard({ heatmap, className }: { heatmap: SlotHeatmap; clas
     new Date(2024, 0, 1 + ((weekday + 6) % 7)).toLocaleDateString(locale, { weekday: 'short' })
   const slot = (weekday: number, band: string) => heatmap.slots.find((s) => s.weekday === weekday && s.bandKey === band)
   const peak = heatmap.peak ?? 0
+  const [hover, setHover] = React.useState<{ wd: number; band: string; left: number; top: number } | null>(null)
+  const hovered = hover ? slot(hover.wd, hover.band) : undefined
+  const hoverWhere = hover
+    ? `${day(hover.wd)} ${TIME_BANDS.find((b) => b.key === hover.band)?.startHour}:00–${TIME_BANDS.find((b) => b.key === hover.band)?.endHour}:00`
+    : ''
   return (
     <ChartCard title={t('timing.cTitle')} className={className}>
-      <div className="flex w-full flex-col gap-1">
+      <div className="relative flex w-full flex-col gap-1" onMouseLeave={() => setHover(null)}>
+        {hover && (
+          <ChartTip left={hover.left} top={hover.top}>
+            <span className="font-semibold text-ink">{hoverWhere}</span>
+            {hovered && hovered.rate !== null ? (
+              <>
+                <TipRow label={t('timing.cRate')} value={formatRate(hovered.rate)} />
+                <TipRow label={t('timing.cPosts')} value={hovered.posts} />
+              </>
+            ) : (
+              <span className="text-ink-soft">{t('timing.cEmpty')}</span>
+            )}
+          </ChartTip>
+        )}
         <div className="flex w-full gap-1 pl-9">
           {TIME_BANDS.map((b) => (
             <span key={b.key} className="flex-1 text-center font-sans text-[10.5px] text-ink-faint">
@@ -171,23 +208,25 @@ export function HeatmapCard({ heatmap, className }: { heatmap: SlotHeatmap; clas
             </span>
           ))}
         </div>
-        {WEEKDAYS.map((wd) => (
+        {WEEKDAYS.map((wd, row) => (
           <div key={wd} className="flex w-full items-center gap-1">
             <span className="w-8 shrink-0 font-sans text-[11px] text-ink-faint">{day(wd)}</span>
-            {TIME_BANDS.map((b) => {
+            {TIME_BANDS.map((b, col) => {
               const s = slot(wd, b.key)
               const best = heatmap.best && heatmap.best.weekday === wd && heatmap.best.bandKey === b.key
               const level = s?.rate != null && peak > 0 ? s.rate / peak : null
-              const where = `${day(wd)} ${b.startHour}:00–${b.endHour}:00`
+              const on = hover?.wd === wd && hover.band === b.key
               return (
                 <span
                   key={b.key}
-                  title={
-                    s && s.rate !== null
-                      ? t('timing.cellInfo', { where, rate: formatRate(s.rate), count: s.posts })
-                      : t('timing.cellInfoEmpty', { where })
+                  onMouseEnter={() =>
+                    setHover({ wd, band: b.key, left: ((col + 0.5) / TIME_BANDS.length) * 100, top: 20 + row * 28 })
                   }
-                  className={cn('h-6 flex-1 rounded', best && 'ring-2 ring-ink ring-offset-1')}
+                  className={cn(
+                    'h-6 flex-1 cursor-default rounded transition-transform',
+                    best && 'ring-2 ring-ink ring-offset-1',
+                    on && 'scale-110 ring-2 ring-flame ring-offset-1',
+                  )}
                   style={{
                     background: level === null ? '#F6F2EC' : `rgba(255, 109, 31, ${(0.15 + level * 0.85).toFixed(2)})`,
                   }}

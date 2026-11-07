@@ -2488,7 +2488,10 @@
         "legendHigh": "Higher engagement",
         "legendEmpty": "No posts yet",
         "legendPick": "Suggested time",
-        "cTitle": "When posts did best"
+        "cTitle": "When posts did best",
+        "cRate": "Engagement rate",
+        "cPosts": "Posts",
+        "cEmpty": "You haven't posted here yet."
       },
       "gaps": {
         "title": "Not measured yet",
@@ -2610,28 +2613,6 @@
         "body": "What to do more of now lives on Home, beside your week.",
         "cta": "Open Home"
       },
-      "growth": {
-        "title": "What brought followers",
-        "sub": "Follower counts are taken once a day (X once a week). Growth between two counts is credited to the posts published in between: it shows what came with growth, not proof of what caused it.",
-        "thin": "Not enough history yet. Growth is compared once an account has {needed} days of follower counts in this range.",
-        "perPost": "Posts that brought followers",
-        "follows": "{count, plural, one {+# follower} other {+# followers}}",
-        "untitled": "(no text)",
-        "split": "{withPosts} a day with posts, {withoutPosts} without",
-        "onDay": "followers on {date}",
-        "between": "followers {from} to {to}",
-        "noPosts": "No posts in this stretch",
-        "more": "{count, plural, one {and # more} other {and # more}}",
-        "traits": "Posts in the best stretches tend to be: {traits}.",
-        "notMeasuredOn": "{networks} don't report followers per post, so they appear only in the stretches above.",
-        "length": {
-          "short": "short",
-          "medium": "medium length",
-          "long": "long"
-        },
-        "hashtagsWith": "with hashtags",
-        "hashtagsWithout": "without hashtags"
-      },
       "c": {
         "notMeasured": "Not measured yet",
         "totalFollowers": "Total followers",
@@ -2659,7 +2640,9 @@
         "showFewer": "Show fewer",
         "showAll": "Show all {count} posts",
         "accountMeta": "{kind} · {count, plural, =0 {no posts} one {# post} other {# posts}} in this period",
-        "footnote": "Counts posts published through Antwork, compared with the {days} days before. A dash means not measured yet, never zero."
+        "footnote": "Counts posts published through Antwork, compared with the {days} days before. A dash means not measured yet, never zero.",
+        "total": "Total",
+        "postsCount": "{count, plural, one {# post} other {# posts}}"
       }
     }
   },
