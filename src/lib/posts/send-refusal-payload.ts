@@ -29,6 +29,19 @@ export function agentPendingApprovalBody(postId: string, platform: string | unde
 }
 
 /**
+ * The agent's next step on a dispatch refusal, where the refusal's own words
+ * (shared with Compose and the REST API) leave it implied. Over the limit:
+ * without a next step, a conversation can end without sending the post.
+ */
+export const OVER_LIMIT_NEXT_STEP =
+  'Shorten the text with update_post on this same post, keeping what the user meant (ask them if a cut changes it), ' +
+  'then send it again. Do not create a new post.';
+
+function dispatchNextStep(refusal: Record<string, unknown>): { nextStep?: string } {
+  return refusal.error === 'over_character_limit' ? { nextStep: OVER_LIMIT_NEXT_STEP } : {};
+}
+
+/**
  * A `publishPostById` / `scheduleStoredPost` refusal as the agent's internal
  * routes answer it: the coded payloads and statuses the tools relay, which
  * `nextjs_client` raises as `InternalRefusal` (a coded 4xx). Unchanged from
@@ -47,7 +60,7 @@ export function agentSendRefusal(refusal: SendRefusalKind, postId: string, publi
     case 'dispatch':
       // error-reporting: log-only — the post breaks a platform rule (over the
       // limit, media missing or wrong): a product refusal the model relays.
-      return NextResponse.json({ ...refusal.refusal, postId }, { status: 400 });
+      return NextResponse.json({ ...refusal.refusal, ...dispatchNextStep(refusal.refusal), postId }, { status: 400 });
     case 'pinterest_board':
       return NextResponse.json({ error: refusal.message, code: PINTEREST_BOARD_REQUIRED, postId }, { status: 400 });
     case 'commit': {

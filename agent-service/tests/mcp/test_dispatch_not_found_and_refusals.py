@@ -96,3 +96,40 @@ async def test_schedule_keeps_the_generic_answer_for_a_5xx(monkeypatch):
     monkeypatch.setattr(server, "_queue_schedule", queue)
     out = await server._schedule_single({"id": "p1"}, "ws-a", "2026-11-01T10:00:00Z")
     assert out == {"error": "Failed to schedule post p1 for 2026-11-01T10:00:00Z."}
+
+
+# The next step on a published post (MCP intent review: a conversation that met
+# `post_already_published` could end there).
+
+
+def test_a_published_post_refusal_names_the_live_post_and_the_next_step():
+    post = {
+        "status": "published",
+        "platformStatus": {"x": {"status": "success", "publishedUrl": "https://x.com/a/status/1"}},
+    }
+    out = server._published_post_refusal(post, "p9")
+    assert out["error"] == "post_already_published"
+    assert out["liveUrl"] == "https://x.com/a/status/1"
+    assert "create a new post" in out["nextStep"]
+    assert "delete_from_platforms" in out["nextStep"]
+
+
+def test_a_published_post_refusal_without_a_recorded_url_still_answers():
+    out = server._published_post_refusal({"status": "published"}, "p9")
+    assert "liveUrl" not in out
+    assert out["nextStep"]
+
+
+def test_a_draft_is_not_refused_as_published():
+    assert server._published_post_refusal({"status": "draft"}, "p9") is None
+
+
+async def test_delete_post_on_an_unknown_id_points_at_list_posts(two_workspaces):
+    out = await server.delete_post_tool(post_id="nope")
+    assert out["error"] == "Post not found."
+    assert "list_posts" in out["hint"]
+
+
+async def test_delete_post_names_the_workspace_holding_the_post(two_workspaces):
+    out = await server.delete_post_tool(post_id="p1")
+    assert out["error"] == "post_in_other_workspace"

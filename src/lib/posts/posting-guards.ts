@@ -94,13 +94,27 @@ export function postingGuardMessage(refusal: PostingGuardRefusal): string {
   return `Another post goes out on this ${name} account within 30 minutes of this one. ${name} limits accounts that post in bursts, so space them at least 30 minutes apart.${when}`;
 }
 
+/**
+ * What the agent does next on a burst refusal. Named rather than implied: a conversation that
+ * met this refusal could send nothing after it, though the post could have gone out half an
+ * hour later.
+ */
+export const POSTING_TOO_CLOSE_NEXT_STEP =
+  'Offer the user to send this same post at `nextAvailableAt`: schedule_post with scheduled_for set to it. ' +
+  'Sending it now again gets this same answer. ' +
+  'Do not create the post again: that leaves a duplicate draft.';
+
 /** Refusal body for the internal routes, which the agent service dispatches on by `error`. */
 export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
   // The one guard a plan lifts: worded and linked like every plan limit.
   const plan = refusal.code === 'x_link_requires_paid' ? limitReply('x_links') : null;
   return {
     error: refusal.code,
-    message: plan ? `${plan.instruction} ${postingGuardMessage(refusal)}` : postingGuardMessage(refusal),
+    message: plan
+      ? `${plan.instruction} ${postingGuardMessage(refusal)}`
+      : refusal.code === 'posting_too_close'
+        ? `${postingGuardMessage(refusal)} ${POSTING_TOO_CLOSE_NEXT_STEP}`
+        : postingGuardMessage(refusal),
     ...(plan ? { userMessage: plan.userMessage, upgradeUrl: plan.upgradeUrl } : {}),
     platform: refusal.platform,
     ...(refusal.nextAvailableAt ? { nextAvailableAt: refusal.nextAvailableAt.toISOString() } : {}),

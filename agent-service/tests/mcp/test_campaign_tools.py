@@ -114,7 +114,12 @@ class TestResolveTargets:
             )
         assert [p["id"] for p in resolved] == ["post-1"]
         assert failures == [
-            {"postId": "post-missing", "status": "not_found", "error": "Post not found."}
+            {
+                "postId": "post-missing",
+                "status": "not_found",
+                "error": "Post not found.",
+                "hint": server._NOT_FOUND["hint"],
+            }
         ]
 
     def test_a_post_in_another_workspace_is_not_found(self):

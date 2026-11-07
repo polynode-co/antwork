@@ -4,6 +4,7 @@ import { reportServerError } from '@/lib/server-error-reporting'
 import type { SocialAccount } from '@/types/database'
 import { DAILY_POST_CAPS, LOWERED_DAILY_CAPS, QUEUED_POST_CAPS, capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits'
 import { parsePostingSettings, slotInstants, type PostingSettings, type PostingSlot } from '@/lib/posts/posting-settings'
+import { limitReply } from '@/lib/billing/limit-reply'
 
 type Platform = SocialAccount['platform']
 
@@ -174,15 +175,36 @@ export function dailyCapMessage(refusal: DailyCapRefusal): string {
   return `${why}${next}${upgrade}`
 }
 
+/**
+ * For a Free account at the platform's daily cap: the upgrade the AI offers
+ * next to the next free time. Only `day`: a full queue clears on its own and
+ * an owner's own limit is not a plan's.
+ */
+function dailyCapUpgrade(refusal: DailyCapRefusal) {
+  if (refusal.kind !== 'day' || refusal.tier !== 'free' || !(refusal.paidCap > refusal.cap)) return null
+  const reply = limitReply('daily_cap', {
+    limit: refusal.cap,
+    paidLimit: refusal.paidCap,
+    platform: PLATFORM_LABEL[refusal.platform] ?? refusal.platform,
+    nextFreeLabel: refusal.nextFreeAt ? utcLabel(refusal.nextFreeAt) : undefined,
+  })
+  return { userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl, instruction: reply.instruction }
+}
+
+const PLATFORM_LABEL: Record<string, string> = { x: 'X', threads: 'Threads', instagram: 'Instagram', linkedin: 'LinkedIn', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', bluesky: 'Bluesky', pinterest: 'Pinterest', mastodon: 'Mastodon' }
+
 /** Refusal body for the internal routes, which the agent service dispatches on by `error`. */
 export function dailyCapRefusalPayload(refusal: DailyCapRefusal) {
+  const upgrade = dailyCapUpgrade(refusal)
   return {
     error: dailyCapCode(refusal),
+    ...(upgrade ? { userMessage: upgrade.userMessage, upgradeUrl: upgrade.upgradeUrl } : {}),
     // Agents retried the same time, nightly, until told: name the field to use.
     // And name the post: one prd agent (2026-11-01) answered every refusal by
     // creating the post again, leaving a duplicate draft each time.
-    message:
-      refusal.kind !== 'queue' && refusal.nextFreeAt
+    message: upgrade
+      ? `${upgrade.instruction} ${dailyCapMessage(refusal)}`
+      : refusal.kind !== 'queue' && refusal.nextFreeAt
         ? `${dailyCapMessage(refusal)} The same time again gets this same answer; schedule this same post at \`nextFreeAt\`. ` +
           'Do not create the post again: that leaves a duplicate draft.'
         : dailyCapMessage(refusal),

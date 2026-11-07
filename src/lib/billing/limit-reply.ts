@@ -10,7 +10,7 @@
  * `upgradeUrl` here, so the wording cannot drift between tools.
  */
 
-export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments' | 'discovery' | 'storage' | 'x_links';
+export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments' | 'discovery' | 'storage' | 'x_links' | 'daily_cap';
 
 /** The plan page, tagged with where the user came from. */
 export function billingUrl(ref?: string): string {
@@ -28,7 +28,17 @@ const CARRY_ON = "Once you've upgraded, let me know and I'll pick up from here."
  */
 export function limitReply(
   kind: LimitKind,
-  vars: { limit?: number; plan?: string; topPlan?: boolean } = {}
+  vars: {
+    limit?: number;
+    plan?: string;
+    topPlan?: boolean;
+    /** `daily_cap`: the paid plans' daily posts on this account. */
+    paidLimit?: number;
+    /** `daily_cap`: the network, as the user knows it ("X", "Threads"). */
+    platform?: string;
+    /** `daily_cap`: when the post next fits, already worded for a person. */
+    nextFreeLabel?: string;
+  } = {}
 ): { userMessage: string; upgradeUrl: string; instruction: string } {
   const upgradeUrl = billingUrl(`mcp_${kind}`);
   const plan = vars.plan ?? 'Free';
@@ -60,6 +70,13 @@ export function limitReply(
     userMessage =
       `Links in X posts are included on paid plans, because X charges about 13 times more for a post with one, so I can't post this one with its link on your ${plan} plan. ` +
       `I can post it without the link (your profile bio is the usual place for it), or you can upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
+  } else if (kind === 'daily_cap') {
+    // Two ways forward, and the user picks: wait for the next free time, or
+    // upgrade. A conversation that met this cap could end there, without either being offered.
+    const when = vars.nextFreeLabel ? `I can schedule it for ${vars.nextFreeLabel}, the next time it fits, ` : 'I can schedule it for later, ';
+    userMessage =
+      `Your ${plan} plan posts up to ${vars.limit} times a day on this ${vars.platform ?? ''} account and that's reached, so I can't send this one right now. ` +
+      `The draft is saved. ${when}or you can upgrade to post up to ${vars.paidLimit} a day: ${upgradeUrl}. ${CARRY_ON}`;
   } else if (kind === 'comments') {
     userMessage =
       `Reading and replying to comments isn't included in the ${plan} plan, so I can't open this post's comments right now. ` +
@@ -79,6 +96,8 @@ export function limitReply(
     instruction:
       kind === 'storage' && vars.topPlan
         ? 'A plan limit, not an error: tell the user `userMessage` as written, and do not retry.'
+        : kind === 'daily_cap'
+        ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose. To schedule, call schedule_post on this same post at `nextFreeAt`. Do not create the post again.'
         : kind === 'x_links'
         ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose. The same post again gets this same answer; without the link it publishes.'
         : 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and do not retry.',
