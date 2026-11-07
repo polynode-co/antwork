@@ -157,6 +157,12 @@ export function classifyClientFailure(error: unknown): ClientFailure {
     // decided — either it filed an `$exception` through `serverErrorResponse`,
     // or it deliberately did not. Reporting here can only duplicate or override
     // that decision, and the status tells us which it was for the funnel.
+    //
+    // A 2xx here is a send whose every target was refused: `/api/posts/create`
+    // answers 200 with `success: false` and per-target reasons (fan-out, a
+    // target fails alone). `api_200` read as "an OK response treated as a
+    // failure" on 2026-11-07; it was two posting_too_close refusals.
+    if (error.status >= 200 && error.status < 300) return { reason: 'targets_refused', report: false }
     return { reason: `api_${error.status}`, report: false }
   }
 
