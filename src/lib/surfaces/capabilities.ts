@@ -347,6 +347,24 @@ export const CAPABILITIES: readonly Capability[] = [
       'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
     ),
   },
+  {
+    id: 'routine_trigger',
+    group: 'drafting',
+    label: 'Antwork starts a routine at its due time (Claude routine API trigger, ChatGPT MCP event, webhook)',
+    web: okNote(
+      'Chosen on the Routines page ("Runs from"); the Claude trigger URL and token are pasted there, the token sealed and never shown again. Each run records whether the start went out and why not (src/lib/routines/fire.ts).',
+      'PATCH /api/workspace/[workspaceId]/routines/[routineId]',
+      'src/components/routines/routines-page.tsx',
+    ),
+    mcp: okNote(
+      'ChatGPT subscribes through MCP Events (`events/list`, `events/subscribe`, `events/unsubscribe`, answered in agent-service/app/mcp/events.py behind MCP_EVENTS_ENABLED) to `routine.due`; the run itself is routine_run. Choosing the trigger stays on the web page, like routine_manage.',
+      'get_post_context',
+    ),
+    api: okNote(
+      'The `routine.due` webhook event, sent to endpoints subscribed to it when a routine started by webhook is due (src/lib/routines/routine-webhook.ts).',
+      'POST /api/v1/webhooks',
+    ),
+  },
 
   // ── Media ───────────────────────────────────────────────────────────────
   {

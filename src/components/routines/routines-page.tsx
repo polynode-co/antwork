@@ -23,7 +23,8 @@ import {
   type RoutineCadence,
   type RoutineMode,
 } from '@/lib/routines/cadence'
-import type { PublicRoutine } from '@/lib/routines/routines'
+import type { PublicRoutine, PublicRoutineRun } from '@/lib/routines/routines'
+import { ROUTINE_TRIGGER_KINDS, type RoutineTriggerKind } from '@/lib/routines/trigger'
 
 /**
  * Routines: plans the user's own AI follows on its schedule
@@ -31,7 +32,10 @@ import type { PublicRoutine } from '@/lib/routines/routines'
  * form) on the right, with the prompt to paste into Claude, ChatGPT or Codex
  * and the recent runs, missed ones included.
  *
- * Antwork never runs the AI: the "Set it up" panel is the whole hand-off.
+ * By default the user's AI runs it on its own schedule and the "Set it up"
+ * panel is the whole hand-off. A routine can instead be started by Antwork at
+ * each due time (`src/lib/routines/fire.ts`): a Claude routine's API trigger,
+ * a ChatGPT event subscription, or a webhook.
  */
 
 type Draft = {
@@ -45,6 +49,11 @@ type Draft = {
   timezone: string
   mode: RoutineMode
   maxPostsPerRun: number
+  triggerKind: RoutineTriggerKind
+  fireUrl: string
+  /** Only what the user types; empty on an edit keeps the saved token. */
+  token: string
+  tokenLast4: string | null
 }
 
 type SetupTab = 'claude' | 'chatgpt' | 'codex'
@@ -62,7 +71,7 @@ function browserZone(): string {
 
 function draftFrom(r: PublicRoutine | null, zone: string): Draft {
   if (!r) {
-    return { name: '', brief: '', accountIds: [], cadenceKind: 'weekly', days: [1, 3, 5], everyDays: 2, time: '09:00', timezone: zone, mode: 'draft', maxPostsPerRun: 3 }
+    return { name: '', brief: '', accountIds: [], cadenceKind: 'weekly', days: [1, 3, 5], everyDays: 2, time: '09:00', timezone: zone, mode: 'draft', maxPostsPerRun: 3, triggerKind: 'own_scheduler', fireUrl: '', token: '', tokenLast4: null }
   }
   const c = r.cadence
   return {
@@ -76,7 +85,16 @@ function draftFrom(r: PublicRoutine | null, zone: string): Draft {
     timezone: c.timezone,
     mode: r.mode,
     maxPostsPerRun: r.maxPostsPerRun,
+    triggerKind: r.trigger?.kind ?? 'own_scheduler',
+    fireUrl: r.trigger?.fireUrl ?? '',
+    token: '',
+    tokenLast4: r.trigger?.tokenLast4 ?? null,
   }
+}
+
+function triggerOf(d: Draft) {
+  if (d.triggerKind !== 'claude_routine') return { kind: d.triggerKind }
+  return { kind: d.triggerKind, fireUrl: d.fireUrl.trim(), ...(d.token.trim() ? { token: d.token.trim() } : {}) }
 }
 
 function cadenceOf(d: Draft): RoutineCadence {
@@ -183,6 +201,7 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
       cadence: cadenceOf(draft),
       mode: draft.mode,
       maxPostsPerRun: draft.maxPostsPerRun,
+      trigger: triggerOf(draft),
     })
     try {
       const data = editing === 'edit' && current
@@ -341,9 +360,14 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
                       <Row label={t('form.accounts')}>{current.accountIds.map(accountLabel).join(', ')}</Row>
                       <Row label={t('form.mode')}>{t(`modes.${current.mode}`)} · {t('form.maxPosts')}: {current.maxPostsPerRun}</Row>
                       <Row label={t('form.brief')}><span className="whitespace-pre-wrap">{current.brief}</span></Row>
+                      <Row label={t('triggers.label')}>{t(`triggers.${current.trigger?.kind ?? 'own_scheduler'}`)}</Row>
                     </div>
                   </Panel>
-                  <SetupPanel routine={current} cadence={cadenceText(current.cadence)} t={t} />
+                  {(current.trigger?.kind ?? 'own_scheduler') === 'own_scheduler' ? (
+                    <SetupPanel routine={current} cadence={cadenceText(current.cadence)} t={t} />
+                  ) : (
+                    <TriggerSetupPanel routine={current} t={t} />
+                  )}
                   <RunsPanel routine={current} fmt={fmt} t={t} />
                 </div>
               ) : null}
@@ -384,8 +408,9 @@ function RoutineForm(props: {
     const list = draft[key] as (string | number)[]
     set({ [key]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value] } as Partial<Draft>)
   }
+  const triggerReady = draft.triggerKind !== 'claude_routine' || (draft.fireUrl.trim() && (draft.token.trim() || draft.tokenLast4))
   const valid =
-    draft.name.trim() && draft.brief.trim() && draft.accountIds.length > 0 && (draft.cadenceKind === 'interval' || draft.days.length > 0)
+    draft.name.trim() && draft.brief.trim() && draft.accountIds.length > 0 && (draft.cadenceKind === 'interval' || draft.days.length > 0) && triggerReady
 
   return (
     <Panel className="self-start">
@@ -480,6 +505,46 @@ function RoutineForm(props: {
         </div>
 
         <div className="flex flex-col gap-1.5">
+          <span className={labelClass}>{t('triggers.label')}</span>
+          <div className="flex flex-col gap-1.5">
+            {ROUTINE_TRIGGER_KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => set({ triggerKind: k })}
+                className={cn(
+                  'text-left px-3 py-2 rounded-[4px] border transition-colors',
+                  draft.triggerKind === k ? 'border-ink bg-band' : 'border-rule hover:border-ink',
+                )}
+              >
+                <span className="block font-sans text-[13px] font-semibold text-ink">{t(`triggers.${k}`)}</span>
+                <span className="block font-sans text-[11.5px] text-ink-muted">{t(`triggers.hints.${k}`)}</span>
+              </button>
+            ))}
+          </div>
+          {draft.triggerKind === 'claude_routine' && (
+            <div className="flex flex-col gap-2 pt-1">
+              <p className="font-sans text-[12px] leading-[1.55] text-ink-soft">{t('triggers.claudeSteps')}</p>
+              <label htmlFor="routine-fire-url" className="font-sans text-[12px] text-ink-soft">{t('triggers.fireUrl')}</label>
+              <input id="routine-fire-url" className={inputClass} value={draft.fireUrl} placeholder={t('triggers.fireUrlPlaceholder')} onChange={(e) => set({ fireUrl: e.target.value })} />
+              <label htmlFor="routine-token" className="font-sans text-[12px] text-ink-soft">{t('triggers.token')}</label>
+              <input
+                id="routine-token"
+                type="password"
+                autoComplete="off"
+                className={inputClass}
+                value={draft.token}
+                placeholder={t('triggers.tokenPlaceholder')}
+                onChange={(e) => set({ token: e.target.value })}
+              />
+              {draft.tokenLast4 && !draft.token && (
+                <span className="font-sans text-[11.5px] text-ink-muted">{t('triggers.tokenKept', { last4: draft.tokenLast4 })}</span>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
           <span className={labelClass}>{t('form.mode')}</span>
           <div className="flex flex-col gap-1.5">
             {ROUTINE_MODES.map((m) => (
@@ -571,10 +636,16 @@ function RunsPanel({ routine, fmt, t }: { routine: PublicRoutine; fmt: (iso: str
         {routine.runs.length === 0 && <p className="p-4 font-sans text-[12.5px] text-ink-muted">{t('runs.empty')}</p>}
         {routine.runs.map((run) => (
           <div key={run.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
-            <span className={cn(mono, run.outcome === 'missed' ? 'text-[#B4471B]' : 'text-[#2F7D4F]')}>
-              {run.outcome === 'missed' ? t('runs.missed') : run.dueAt ? t('runs.ran') : t('runs.offSchedule')}
-            </span>
-            <span className="font-sans text-[12.5px] text-ink">{fmt(run.startedAt ?? run.dueAt)}</span>
+            <span className={cn(mono, RUN_TONE[run.outcome])}>{runLabel(run, t)}</span>
+            <span className="font-sans text-[12.5px] text-ink">{fmt(run.startedAt ?? run.firedAt ?? run.dueAt)}</span>
+            {(run.outcome === 'fire_failed' || run.outcome === 'no_callback' || (run.outcome === 'missed' && run.fireError)) && (
+              <span className="font-sans text-[12px] text-[#B4471B]">{failureReason(run, t)}</span>
+            )}
+            {run.sessionUrl && (
+              <a href={run.sessionUrl} target="_blank" rel="noreferrer" className="font-sans text-[12px] font-semibold text-flame hover:underline">
+                {t('runsExtra.watch')}
+              </a>
+            )}
             {run.outcome === 'ran' && (
               <span className="font-sans text-[12px] text-ink-soft">
                 {t('runs.posts', { count: run.posts })}
@@ -585,6 +656,74 @@ function RunsPanel({ routine, fmt, t }: { routine: PublicRoutine; fmt: (iso: str
             )}
           </div>
         ))}
+      </div>
+    </Panel>
+  )
+}
+
+const RUN_TONE: Record<PublicRoutineRun['outcome'], string> = {
+  ran: 'text-[#2F7D4F]',
+  fired: 'text-[#2F7D4F]',
+  firing: 'text-ink-muted',
+  missed: 'text-[#B4471B]',
+  fire_failed: 'text-[#B4471B]',
+  no_callback: 'text-[#B4471B]',
+}
+
+function runLabel(run: PublicRoutineRun, t: T): string {
+  if (run.outcome === 'ran') return run.dueAt ? t('runs.ran') : t('runs.offSchedule')
+  if (run.outcome === 'missed') return t('runs.missed')
+  return t(`runsExtra.${run.outcome}`)
+}
+
+const KNOWN_REASONS = new Set([
+  'token_invalid',
+  'routine_paused_or_bad_request',
+  'no_access',
+  'routine_not_found',
+  'no_subscriptions',
+  'no_endpoints',
+  'delivery_failed',
+  'expired',
+  'gave_up',
+  'not_sent',
+])
+
+function failureReason(run: PublicRoutineRun, t: T): string {
+  if (run.outcome === 'no_callback') return t('runsExtra.reasons.no_callback')
+  return t(`runsExtra.reasons.${run.fireError && KNOWN_REASONS.has(run.fireError) ? run.fireError : 'other'}`)
+}
+
+/** For a routine Antwork starts: what happens at each run time, and what (if anything) to set up on the AI side. */
+function TriggerSetupPanel({ routine, t }: { routine: PublicRoutine; t: T }) {
+  const [copied, setCopied] = useState(false)
+  const kind = routine.trigger.kind as Exclude<RoutineTriggerKind, 'own_scheduler'>
+  const prompt = kind === 'chatgpt_events' ? t('triggerSetup.chatgptPrompt', { id: routine.id }) : null
+  const copy = async () => {
+    if (!prompt) return
+    await navigator.clipboard.writeText(prompt)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+  return (
+    <Panel>
+      <PanelHeader title={t('triggerSetup.title')} />
+      <div className="flex flex-col gap-3 p-4">
+        <p className="font-sans text-[13px] leading-[1.55] text-ink">{t(`triggerSetup.${kind}`)}</p>
+        {routine.trigger.tokenLast4 && (
+          <span className="font-sans text-[12px] text-ink-muted">{t('triggers.tokenKept', { last4: routine.trigger.tokenLast4 })}</span>
+        )}
+        {prompt && (
+          <div className="flex flex-col gap-1.5">
+            <code className={readoutClass('bg-paper font-mono text-[12px] leading-[1.55] whitespace-pre-wrap break-words')}>{prompt}</code>
+            <div>
+              <RaisedButton onClick={copy} variant="primary" className="gap-2">
+                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copied ? t('triggerSetup.copied') : t('triggerSetup.copy')}
+              </RaisedButton>
+            </div>
+          </div>
+        )}
       </div>
     </Panel>
   )
