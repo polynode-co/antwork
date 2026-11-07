@@ -1075,7 +1075,7 @@ export const schemas: { [name: string]: JsonSchema } = {
         description: 'The top and bottom three posts by engagement rate, and the traits most of the top ones share and fewer bottom ones do; `enoughData: false` under six rated posts.',
       },
       bestWindows: { type: 'array', items: { type: 'object' }, description: "Per account: windows from its own posts, or labelled fallbacks when it has too few." },
-      followers: { type: 'array', items: { type: 'object' }, description: 'Per account: first and last measured follower count in the window.' },
+      followers: { type: 'array', items: { type: 'object' }, description: 'Per account: first and last measured follower count in the window, the `change` and `changePct` (null from zero).' },
       postAgainToday: {
         type: 'array',
         items: { type: 'object' },
@@ -1084,12 +1084,12 @@ export const schemas: { [name: string]: JsonSchema } = {
       growth: {
         type: 'object',
         description:
-          'Which posts brought followers: `measuredPosts`, `follows` (summed), up to three `topPosts` with `follows` and `profileVisits`, `sharedTraits` they have and the rest lack, and `notMeasuredOn` (platforms that report no per-post follows).',
+          'Which posts brought followers: `measuredPosts`, `follows` (summed), up to three `topPosts` with `follows` and `profileVisits`, `sharedTraits` they have and the rest lack, and `notMeasuredOn` (platforms that report no per-post follows). `days`: on every platform with a follower count, per account the stretches between two counts with the most growth per day and the posts published in each (`best`), followers per day over stretches with posts and without (`withPosts`, `withoutPosts`), the `sharedTraits` of the posts in the best stretches, `enoughData` (from `needed` stretches) and `basis`: what coincided with growth, not proof of cause.',
       },
       digest: {
         type: 'object',
         description:
-          'The window as a report: `published` (total, per platform), `engagement` against the previous window, `topPost`, net `followers`, `failed`, `scheduledNext7Days`, and `lines`, the same in sentences.',
+          'The window as a report: `published` (total, per platform), `engagement` against the previous window, `topPost`, net `followers` (with `changePct`), `failed`, `scheduledNext7Days`, and `lines`, the same in sentences.',
       },
     },
   },

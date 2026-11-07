@@ -22,6 +22,7 @@ import { AccountBreakdown } from '@/components/workspace/analytics/account-break
 import { AccountsTable, StatusChip, useAccountKind } from '@/components/workspace/analytics/accounts-table'
 import { NetworkTrends } from '@/components/workspace/analytics/network-trends'
 import { BestPosts } from '@/components/workspace/analytics/best-posts'
+import { GrowthPanel } from '@/components/workspace/analytics/growth-panel'
 import { TimingHeatmap } from '@/components/workspace/analytics/timing-heatmap'
 import { NotMeasuredPanel } from '@/components/workspace/analytics/not-measured-panel'
 import { AccountView } from '@/components/workspace/analytics/account-view'
@@ -448,6 +449,7 @@ export default function AnalyticsPage() {
                 workspaceId={workspaceId ?? ''}
                 onExport={() => exportCsv('account')}
               />
+              {perf && series.data && <GrowthPanel rows={accountRows} series={seriesById} accounts={[account]} />}
             </>
           ) : (
             <>
@@ -537,6 +539,10 @@ export default function AnalyticsPage() {
               )}
 
               {perf && <BestPosts posts={best} workspaceId={workspaceId ?? ''} />}
+
+              {perf && series.data && (
+                <GrowthPanel rows={rows} series={seriesById} accounts={tabAccounts} onSelect={selectAccount} />
+              )}
 
               {perf && (
                 <div className="flex w-full flex-col gap-5 lg:flex-row">

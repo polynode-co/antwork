@@ -6579,7 +6579,7 @@
             "items": {
               "type": "object"
             },
-            "description": "Per account: first and last measured follower count in the window."
+            "description": "Per account: first and last measured follower count in the window, the `change` and `changePct` (null from zero)."
           },
           "postAgainToday": {
             "type": "array",
@@ -6590,11 +6590,11 @@
           },
           "growth": {
             "type": "object",
-            "description": "Which posts brought followers: `measuredPosts`, `follows` (summed), up to three `topPosts` with `follows` and `profileVisits`, `sharedTraits` they have and the rest lack, and `notMeasuredOn` (platforms that report no per-post follows)."
+            "description": "Which posts brought followers: `measuredPosts`, `follows` (summed), up to three `topPosts` with `follows` and `profileVisits`, `sharedTraits` they have and the rest lack, and `notMeasuredOn` (platforms that report no per-post follows). `days`: on every platform with a follower count, per account the stretches between two counts with the most growth per day and the posts published in each (`best`), followers per day over stretches with posts and without (`withPosts`, `withoutPosts`), the `sharedTraits` of the posts in the best stretches, `enoughData` (from `needed` stretches) and `basis`: what coincided with growth, not proof of cause."
           },
           "digest": {
             "type": "object",
-            "description": "The window as a report: `published` (total, per platform), `engagement` against the previous window, `topPost`, net `followers`, `failed`, `scheduledNext7Days`, and `lines`, the same in sentences."
+            "description": "The window as a report: `published` (total, per platform), `engagement` against the previous window, `topPost`, net `followers` (with `changePct`), `failed`, `scheduledNext7Days`, and `lines`, the same in sentences."
           }
         }
       },

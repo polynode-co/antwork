@@ -137,7 +137,7 @@ describe('followerChanges', () => {
       { date: '2026-10-02', accountId: 'a2', platform: 'x', followers: 7 },
     ]
     expect(followerChanges(rows)).toEqual([
-      { accountId: 'a1', accountName: 'Acme', platform: 'x', startDate: '2026-10-01', endDate: '2026-10-02', start: 100, end: 120, change: 20 },
+      { accountId: 'a1', accountName: 'Acme', platform: 'x', startDate: '2026-10-01', endDate: '2026-10-02', start: 100, end: 120, change: 20, changePct: 20 },
     ])
   })
 })
@@ -208,7 +208,7 @@ describe('buildDigest', () => {
       ...base,
       rows: [row(1, { platform: 'x', engagement: 30, text: 'best one' }), row(2, { platform: 'x', engagement: 5 }), row(3, { platform: 'linkedin', engagement: 1 })],
       comparison: compareWindows([summary({ platform: 'x', engagement: 35 }), summary({ engagement: 1 })], [summary({ platform: 'x', engagement: 24 }), summary({ engagement: 1 })]),
-      followers: [{ accountId: 'a1', accountName: null, platform: 'x', startDate: 'a', endDate: 'b', start: 10, end: 14, change: 4 }],
+      followers: [{ accountId: 'a1', accountName: null, platform: 'x', startDate: 'a', endDate: 'b', start: 10, end: 14, change: 4, changePct: 40 }],
       failed: 2,
       scheduledNext7Days: 9,
     })
@@ -219,7 +219,7 @@ describe('buildDigest', () => {
       '3 posts published in the last 7 days (2 on x, 1 on linkedin).',
       '36 likes, comments and shares, up 44% on the 7 days before.',
       'Top post (x, 30 engagements): "best one".',
-      'Followers +4 across 1 account.',
+      'Followers +4 (+40%) across 1 account.',
       '2 posts failed to publish in this window.',
       '9 posts scheduled for the next 7 days.',
     ])

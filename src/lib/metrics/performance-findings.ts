@@ -15,7 +15,12 @@ import { getBenchmark, loadPublishedPosts, workspaceTimezone } from '@/lib/best-
 import { dailyCapPosition, type DailyCapPosition } from '@/lib/posts/daily-cap';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { TIME_BANDS, lengthBucket } from './analytics-summary';
+import { rankedPost, sharedTraits, type RankedPost, type SharedTrait } from './post-traits';
+export { localSlot, sharedTraits, rankedPost } from './post-traits';
+export type { RankedPost, SharedTrait } from './post-traits';
+export { followerGrowth, growthDrivers, followerChangePct } from './growth-drivers';
+export type { FollowerGrowth, GrowthDrivers, GrowthInterval, AccountGrowthDays } from './growth-drivers';
+import { followerGrowth, followerChangePct, growthDrivers, type FollowerCount, type FollowerGrowth, type GrowthDrivers } from './growth-drivers';
 import { previousWindowStart, type PerformanceRow, type PlatformSummary, type WorkspacePerformance } from './performance-core';
 
 /** Rated posts needed before naming a top and a bottom three that do not overlap. */
@@ -35,29 +40,6 @@ export interface PlatformComparison {
   reach: Change & { basis: string | null };
   /** Engagement rate in percent; `changePoints` is the difference in percentage points. */
   rate: { current: number | null; previous: number | null; changePoints: number | null };
-}
-
-export interface RankedPost {
-  postId: string;
-  platform: string;
-  accountId: string | null;
-  publishedAt: string | null;
-  rate: number;
-  engagement: number | null;
-  format: string | null;
-  characters: number;
-  hashtags: number;
-  weekday: string | null;
-  hour: number | null;
-  excerpt: string;
-}
-
-export interface SharedTrait {
-  trait: 'platform' | 'format' | 'weekday' | 'timeOfDay' | 'length' | 'hashtags';
-  value: string;
-  /** How many of the top posts have it, and how many of the bottom posts. */
-  top: number;
-  bottom: number;
 }
 
 export interface BestWindows {
@@ -81,6 +63,8 @@ export interface FollowerChange {
   start: number;
   end: number;
   change: number;
+  /** `change` as a percent of `start`; null from a start of zero. */
+  changePct: number | null;
 }
 
 export interface PostAgainToday {
@@ -97,23 +81,6 @@ export interface PostAgainToday {
 }
 
 /**
- * Which posts brought followers. Per-post `follows` is reported by Instagram
- * (feed and stories, not Reels), LinkedIn company pages and Pinterest (not
- */
-export interface FollowerGrowth {
-  /** Posts in the window whose `follows` was measured. */
-  measuredPosts: number;
-  /** Follows those posts brought, summed. */
-  follows: number;
-  /** Up to three posts that brought the most, each with at least one. */
-  topPosts: Array<RankedPost & { follows: number; profileVisits: number | null }>;
-  /** Traits most follow-bringing posts share and fewer of the rest do. */
-  sharedTraits: SharedTrait[];
-  /** Platforms with posts in the window that do not report follows per post. */
-  notMeasuredOn: string[];
-}
-
-/**
  * The window as a report, so a weekly or monthly summary is one call:
  * `get_performance(days=7)` or `(days=30)`. Built from the rest of the
  * findings plus two counts, instead of a report assembled from four or five
@@ -127,8 +94,8 @@ export interface PerformanceDigest {
   /** likes+comments+shares across platforms, against the previous window of equal length. */
   engagement: { current: number | null; previous: number | null; change: number | null };
   topPost: RankedPost | null;
-  /** Net follower change over the window, across the accounts with two measured days. */
-  followers: { net: number; accounts: number } | null;
+  /** Net follower change over the window, across the accounts with two measured days, and as a percent of their start. */
+  followers: { net: number; accounts: number; changePct: number | null } | null;
   /** Posts due in the window that failed to publish. Null when unreadable. */
   failed: number | null;
   /** Posts scheduled for the next 7 days. Null when unreadable. */
@@ -146,7 +113,8 @@ export interface PerformanceFindings {
   bestWindows: BestWindows[];
   followers: FollowerChange[];
   postAgainToday: PostAgainToday[];
-  growth: FollowerGrowth;
+  /** Per post where the platform reports follows, and per stretch between follower counts (`days`) everywhere. */
+  growth: FollowerGrowth & { days: GrowthDrivers };
   digest: PerformanceDigest;
 }
 
@@ -177,71 +145,6 @@ export function compareWindows(current: PlatformSummary[], previous: PlatformSum
       },
     };
   });
-}
-
-/** Weekday name and hour of `iso` in `timeZone`. */
-export function localSlot(iso: string | null, timeZone: string): { weekday: string | null; hour: number | null } {
-  if (!iso) return { weekday: null, hour: null };
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return { weekday: null, hour: null };
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long', hour: 'numeric', hourCycle: 'h23' }).formatToParts(at);
-  const hour = Number(parts.find((p) => p.type === 'hour')?.value);
-  return { weekday: parts.find((p) => p.type === 'weekday')?.value ?? null, hour: Number.isFinite(hour) ? hour : null };
-}
-
-const bandOf = (hour: number | null) => {
-  if (hour === null) return null;
-  const band = TIME_BANDS.find((b) => hour >= b.startHour && hour < b.endHour);
-  return band ? `${String(band.startHour).padStart(2, '0')}:00-${String(band.endHour).padStart(2, '0')}:00` : null;
-};
-
-function rankedPost(row: PerformanceRow, timeZone: string): RankedPost {
-  const text = row.text ?? '';
-  const { weekday, hour } = localSlot(row.publishedAt, timeZone);
-  return {
-    postId: row.postId,
-    platform: row.platform,
-    accountId: row.accountId ?? null,
-    publishedAt: row.publishedAt,
-    rate: row.rate as number,
-    engagement: row.engagement,
-    format: row.format ?? null,
-    characters: [...text].length,
-    hashtags: (text.match(/#[\p{L}\p{N}_]+/gu) ?? []).length,
-    weekday,
-    hour,
-    excerpt: [...text].slice(0, 80).join(''),
-  };
-}
-
-function traitsOf(p: RankedPost): Array<[SharedTrait['trait'], string]> {
-  const out: Array<[SharedTrait['trait'], string]> = [['platform', p.platform], ['length', lengthBucket(p.characters)]];
-  if (p.format) out.push(['format', p.format]);
-  if (p.weekday) out.push(['weekday', p.weekday]);
-  const band = bandOf(p.hour);
-  if (band) out.push(['timeOfDay', band]);
-  out.push(['hashtags', p.hashtags ? 'with hashtags' : 'no hashtags']);
-  return out;
-}
-
-/** Traits most of the top posts share and fewer of the bottom ones do. */
-export function sharedTraits(top: RankedPost[], bottom: RankedPost[]): SharedTrait[] {
-  const count = (posts: RankedPost[]) => {
-    const m = new Map<string, number>();
-    for (const p of posts) for (const [t, v] of traitsOf(p)) m.set(`${t}\u0000${v}`, (m.get(`${t}\u0000${v}`) ?? 0) + 1);
-    return m;
-  };
-  const topCounts = count(top);
-  const bottomCounts = count(bottom);
-  const out: SharedTrait[] = [];
-  for (const [key, n] of topCounts) {
-    const b = bottomCounts.get(key) ?? 0;
-    if (n * 2 > top.length && n > b) {
-      const [trait, value] = key.split('\u0000') as [SharedTrait['trait'], string];
-      out.push({ trait, value, top: n, bottom: b });
-    }
-  }
-  return out.sort((a, b) => b.top - b.bottom - (a.top - a.bottom));
 }
 
 export function rankPosts(rows: PerformanceRow[], timeZone: string): PerformanceFindings['ranking'] {
@@ -296,6 +199,7 @@ export function followerChanges(rows: Row[]): FollowerChange[] {
       start: first.followers as number,
       end: last.followers as number,
       change: (last.followers as number) - (first.followers as number),
+      changePct: followerChangePct(first.followers as number, (last.followers as number) - (first.followers as number)),
     });
   }
   return out;
@@ -352,32 +256,6 @@ export function postAgainToday(
   };
 }
 
-const measuredValue = (row: PerformanceRow, field: 'follows' | 'profileVisits'): number | null => {
-  const cell = row.metrics?.[field];
-  return cell && cell.state === 'measured' && typeof cell.value === 'number' ? cell.value : null;
-};
-
-export function followerGrowth(rows: PerformanceRow[], timeZone: string): FollowerGrowth {
-  const measured = rows.filter((r) => measuredValue(r, 'follows') !== null);
-  const asPost = (r: PerformanceRow) => ({
-    ...rankedPost({ ...r, rate: r.rate ?? 0 }, timeZone),
-    follows: measuredValue(r, 'follows') as number,
-    profileVisits: measuredValue(r, 'profileVisits'),
-  });
-  const brought = measured
-    .filter((r) => (measuredValue(r, 'follows') as number) > 0)
-    .sort((a, b) => (measuredValue(b, 'follows') as number) - (measuredValue(a, 'follows') as number));
-  const none = measured.filter((r) => measuredValue(r, 'follows') === 0);
-  const measuredPlatforms = new Set(measured.map((r) => r.platform));
-  return {
-    measuredPosts: measured.length,
-    follows: measured.reduce((n, r) => n + (measuredValue(r, 'follows') as number), 0),
-    topPosts: brought.slice(0, RANKED).map(asPost),
-    sharedTraits: brought.length >= 2 && none.length >= 2 ? sharedTraits(brought.map(asPost), none.map(asPost)) : [],
-    notMeasuredOn: [...new Set(rows.map((r) => r.platform))].filter((p) => !measuredPlatforms.has(p)).sort(),
-  };
-}
-
 export function buildDigest(input: {
   from: string;
   to: string;
@@ -389,6 +267,8 @@ export function buildDigest(input: {
   failed: number | null;
   scheduledNext7Days: number | null;
   timeZone: string;
+  /** Growth per stretch between follower counts, for the line on posting vs quiet stretches. */
+  growthDays?: GrowthDrivers;
 }): PerformanceDigest {
   const byPlatform: Record<string, number> = {};
   for (const r of input.rows) byPlatform[r.platform] = (byPlatform[r.platform] ?? 0) + 1;
@@ -404,7 +284,14 @@ export function buildDigest(input: {
           return best ? rankedPost({ ...best, rate: best.rate ?? 0 }, input.timeZone) : null;
         })();
   const followers = input.followers.length
-    ? { net: input.followers.reduce((n, f) => n + f.change, 0), accounts: input.followers.length }
+    ? {
+        net: input.followers.reduce((n, f) => n + f.change, 0),
+        accounts: input.followers.length,
+        changePct: followerChangePct(
+          input.followers.reduce((n, f) => n + f.start, 0),
+          input.followers.reduce((n, f) => n + f.change, 0),
+        ),
+      }
     : null;
 
   const total = input.rows.length;
@@ -416,7 +303,19 @@ export function buildDigest(input: {
     lines.push(`${current} likes, comments and shares${vs}.`);
   }
   if (topPost) lines.push(`Top post (${topPost.platform}${topPost.engagement !== null ? `, ${topPost.engagement} engagements` : ''}): "${topPost.excerpt}".`);
-  if (followers) lines.push(`Followers ${followers.net >= 0 ? '+' : ''}${followers.net} across ${followers.accounts} account${followers.accounts === 1 ? '' : 's'}.`);
+  if (followers) {
+    const pct = followers.changePct !== null ? ` (${followers.changePct >= 0 ? '+' : ''}${followers.changePct}%)` : '';
+    lines.push(`Followers ${followers.net >= 0 ? '+' : ''}${followers.net}${pct} across ${followers.accounts} account${followers.accounts === 1 ? '' : 's'}.`);
+  }
+  const split = input.growthDays?.accounts.find(
+    (a) => a.intervals >= input.growthDays!.needed && a.withPosts.perDay !== null && a.withoutPosts.perDay !== null,
+  );
+  if (split) {
+    const name = split.accountName ?? split.platform ?? 'One account';
+    lines.push(
+      `${name} gained ${split.withPosts.perDay} followers a day over stretches with posts and ${split.withoutPosts.perDay} over stretches without.`,
+    );
+  }
   if (input.failed) lines.push(`${input.failed} post${input.failed === 1 ? '' : 's'} failed to publish in this window.`);
   if (input.scheduledNext7Days !== null) lines.push(`${input.scheduledNext7Days} post${input.scheduledNext7Days === 1 ? '' : 's'} scheduled for the next 7 days.`);
   return {
@@ -453,6 +352,10 @@ export function computeFindings(input: FindingsInput): PerformanceFindings {
   const ranking = rankPosts(report.rows, timezone);
   const followers = followerChanges(input.followerRows).filter((f) => input.accounts.some((a) => a.id === f.accountId));
   const window = input.window ?? { from: input.previousWindow?.to ?? '', to: '', days: 0 };
+  const growth = {
+    ...followerGrowth(report.rows, timezone),
+    days: growthDrivers(input.followerRows as unknown as FollowerCount[], report.rows, timezone),
+  };
   return {
     timezone,
     comparison: {
@@ -467,7 +370,7 @@ export function computeFindings(input: FindingsInput): PerformanceFindings {
     }),
     followers,
     postAgainToday: input.accounts.map((a) => postAgainToday(a, input.caps.get(a.id) ?? null, report.rows, timezone)),
-    growth: followerGrowth(report.rows, timezone),
+    growth,
     digest: buildDigest({
       ...window,
       rows: report.rows,
@@ -477,6 +380,7 @@ export function computeFindings(input: FindingsInput): PerformanceFindings {
       failed: input.failed ?? null,
       scheduledNext7Days: input.scheduledNext7Days ?? null,
       timeZone: timezone,
+      growthDays: growth.days,
     }),
   };
 }

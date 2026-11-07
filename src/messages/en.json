@@ -2608,6 +2608,28 @@
       "toHome": {
         "body": "What to do more of now lives on Home, beside your week.",
         "cta": "Open Home"
+      },
+      "growth": {
+        "title": "What brought followers",
+        "sub": "Follower counts are taken once a day (X once a week). Growth between two counts is credited to the posts published in between: it shows what came with growth, not proof of what caused it.",
+        "thin": "Not enough history yet. Growth is compared once an account has {needed} days of follower counts in this range.",
+        "perPost": "Posts that brought followers",
+        "follows": "{count, plural, one {+# follower} other {+# followers}}",
+        "untitled": "(no text)",
+        "split": "{withPosts} a day with posts, {withoutPosts} without",
+        "onDay": "followers on {date}",
+        "between": "followers {from} to {to}",
+        "noPosts": "No posts in this stretch",
+        "more": "{count, plural, one {and # more} other {and # more}}",
+        "traits": "Posts in the best stretches tend to be: {traits}.",
+        "notMeasuredOn": "{networks} don't report followers per post, so they appear only in the stretches above.",
+        "length": {
+          "short": "short",
+          "medium": "medium length",
+          "long": "long"
+        },
+        "hashtagsWith": "with hashtags",
+        "hashtagsWithout": "without hashtags"
       }
     }
   },
