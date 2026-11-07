@@ -263,16 +263,16 @@ export default function PostsPage() {
           description={t('lede')}
           actions={
             <>
-              <button
-                type="button"
+              {/* Raised like the actions beside it, icon only. */}
+              <RaisedButton
                 onClick={handleRefresh}
                 disabled={isRefreshing}
                 aria-label={t('refresh')}
                 title={t('refresh')}
-                className="w-10 h-10 flex items-center justify-center bg-paper border border-rule rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
+                className="flex cursor-pointer items-center justify-center px-3 py-2.5"
               >
-                <RefreshCw className={cn('w-[15px] h-[15px]', isRefreshing && 'animate-spin')} />
-              </button>
+                <RefreshCw className={cn('w-3.5 h-3.5', isRefreshing && 'animate-spin')} />
+              </RaisedButton>
               <RaisedButton
                 onClick={() => router.push(`/workspace/${workspaceId}/posts/recurring`)}
                 className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
