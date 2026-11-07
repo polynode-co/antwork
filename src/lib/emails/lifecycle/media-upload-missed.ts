@@ -102,13 +102,20 @@ function render(locale: Locale): LocalizedEmail {
 }
 
 /**
- * Not wired yet: the workflow "Activation — media upload missed" (trigger
- * `media_upload_missed`, one email step) is created in PostHog once this copy
- * is approved, and its step id replaces `unpublished` here.
+ * Sent once per person per 7 days on `media_upload_missed` (workflow
+ * "Activation — media upload missed", one email step). No wait or exit: the
+ * event is only captured when the post still has no media twenty minutes on.
+ *
+ * The workflow was created as a draft on 2026-11-07 and sends nothing until it
+ * is enabled in PostHog.
  */
 export const mediaUploadMissed: LifecycleEmail = {
   key: 'media-upload-missed',
   name: 'Activation — media upload missed',
-  target: { kind: 'unpublished' },
+  target: {
+    kind: 'hog_flow_action',
+    id: '01a1b62e-d43a-0000-c49f-d8640ef96286',
+    actionId: 'email_media_upload_missed',
+  },
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

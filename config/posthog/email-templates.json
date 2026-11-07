@@ -113,7 +113,9 @@
       "key": "media-upload-missed",
       "name": "Activation — media upload missed",
       "target": {
-        "kind": "unpublished"
+        "kind": "hog_flow_action",
+        "id": "01a1b62e-d43a-0000-c49f-d8640ef96286",
+        "actionId": "email_media_upload_missed"
       },
       "subject": "{% if person.properties.locale == 'es' %}Tu archivo no llegó a Antwork{% else %}Your file did not reach Antwork{% endif %}",
       "preheader": "{% if person.properties.locale == 'es' %}Tu texto está guardado. Añade el archivo desde cualquier navegador, también el móvil.{% else %}Your caption is saved. Add the file from any browser, phone included.{% endif %}",
