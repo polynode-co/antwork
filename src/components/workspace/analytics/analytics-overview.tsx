@@ -130,7 +130,7 @@ export function AnalyticsOverview({
                     onMouseEnter={() => setDonutHover(p.id)}
                     onMouseLeave={() => setDonutHover(null)}
                     className={cn(
-                      'flex cursor-default items-center justify-between gap-2 font-sans text-[12.5px] transition-opacity',
+                      'flex cursor-pointer items-center justify-between gap-2 font-sans text-[12.5px] transition-opacity',
                       donutHover && donutHover !== p.id && 'opacity-40',
                     )}
                   >
@@ -198,7 +198,7 @@ export function AnalyticsOverview({
           const spark = days.map((d) => byDay.get(d) ?? null)
           return (
             <div key={a.id} className="relative flex min-w-0 flex-col gap-2 rounded-xl border border-rule bg-white p-4 transition-colors hover:border-[#D8D3C9]">
-              <button type="button" onClick={() => onSelect(a.id)} className="absolute inset-0 rounded-xl" aria-label={accountTabLabel(a)} />
+              <button type="button" onClick={() => onSelect(a.id)} className="cursor-pointer absolute inset-0 rounded-xl" aria-label={accountTabLabel(a)} />
               <span className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <PlatformLogo platform={a.platform} size={14} />
@@ -236,7 +236,7 @@ export function AnalyticsOverview({
                   type="button"
                   onClick={() => preview.open(row.postId, row.platform)}
                   disabled={preview.pendingId === row.postId}
-                  className="grid w-full grid-cols-[40px_minmax(0,280px)_minmax(0,1fr)_56px] items-center gap-4 rounded-lg text-left hover:bg-band"
+                  className="cursor-pointer grid w-full grid-cols-[40px_minmax(0,280px)_minmax(0,1fr)_56px] items-center gap-4 rounded-lg text-left hover:bg-band"
                 >
                   <PostThumb row={row} size={36} />
                   <span className="flex min-w-0 items-center gap-2">
