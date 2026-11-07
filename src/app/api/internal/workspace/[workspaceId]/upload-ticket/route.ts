@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { MAX_TICKET_POSTS, mintUploadTicket } from '@/lib/media/upload-ticket';
+import { queueUploadMissCheck } from '@/lib/media/upload-miss';
 import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-limit';
 
 /**
@@ -17,6 +18,10 @@ import { checkMediaStorage, storageRefusalForAgent } from '@/lib/media/storage-l
  * Body: { actorId, postIds?, size? } — the posts the file attaches to (the agent
  *       checked them), and the file's size when the model gave one.
  * 200:  { ticketId, expiresAt }
+ * An address for posts also queues `queueUploadMissCheck`: if no file arrives
+ * and the post is still without media once it expires, the user is emailed a
+ * link to add it themselves (`src/lib/media/upload-miss.ts`).
+ *
  * 402:  { error: 'storage_limit_reached', userMessage, upgradeUrl, ... } — the
  *       owner's media storage is full, or `size` would overfill it. The
  *       upload endpoint checks the real bytes again before it stores them.
@@ -52,6 +57,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json(storageRefusalForAgent(storage.refusal), { status: 402 });
     }
     const ticket = await mintUploadTicket({ userId: actorId, workspaceId, postIds: postIds as string[] });
+    await queueUploadMissCheck({ ticketId: ticket.ticketId, userId: actorId, workspaceId, postIds: ticket.postIds });
     return NextResponse.json({ ticketId: ticket.ticketId, expiresAt: ticket.expiresAt.toISOString() });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.upload_ticket', {

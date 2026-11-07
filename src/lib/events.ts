@@ -139,6 +139,10 @@ export const EVENTS = {
   // `<tool>:<error code>`; `emailed` false means a throttle held the admin
   // notice, so count reports here, not in the inbox.
   MCP_ISSUE_REPORTED: 'mcp_issue_reported',
+  // An AI's upload address for a post expired with no file, and the post still
+  // has no media (`src/lib/media/upload-miss.ts`). Once per post. The PostHog
+  // workflow "Activation — media upload missed" emails a link to add it.
+  MEDIA_UPLOAD_MISSED: 'media_upload_missed',
   // The intent half of the pair below, emitted by the connect route just before
   // it hands the user to the provider's consent screen.
   //
