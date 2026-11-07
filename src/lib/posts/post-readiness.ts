@@ -56,6 +56,8 @@ import {
   slackDefaultChannel,
 } from '@/lib/platforms/slack/channels';
 import { getMediaFactsByUrl } from '@/lib/media/media-facts';
+import { TIKTOK_LAST_SETTINGS_FIELD } from '@/lib/platforms/tiktok/last-settings';
+import { tiktokLastUsed, tiktokLastUsedSummary } from '@/lib/platforms/tiktok/post-settings';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
 import { HASHTAG_FIELD_PLATFORMS, foldHashtags } from './fold-hashtags';
 import {
@@ -108,6 +110,12 @@ export interface MediaLookups {
    * (`slack/channels.ts`). Optional: defaults to a read of the account doc.
    */
   slackHasDefaultChannel?(accountId: string): Promise<boolean>;
+  /**
+   * A TikTok account's last answers (`tiktokLastSettings`), so a new draft can
+   * offer them before the first send. Optional: defaults to a read of the
+   * account doc.
+   */
+  tiktokLastSettings?(accountId: string): Promise<unknown>;
 }
 
 /** A Slack account's default channel, read from its doc. An unreadable doc is let through: the publisher decides again. */
@@ -122,12 +130,50 @@ async function readSlackHasDefaultChannel(accountId: string): Promise<boolean> {
   }
 }
 
+/** A TikTok account's last answers, read from its doc. Unreadable: none, and the first send asks each choice. */
+async function readTikTokLastSettings(accountId: string): Promise<unknown> {
+  try {
+    const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
+    return snap.exists ? (snap.data() as Record<string, unknown>)[TIKTOK_LAST_SETTINGS_FIELD] ?? null : null;
+  } catch (error) {
+    // error-reporting: log-only — a convenience offer on a draft; the send asks each choice without it
+    console.warn('[post-readiness] TikTok account read failed:', error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
 const FIRESTORE_LOOKUPS: MediaLookups = {
   mediaTypes: getMediaTypesByUrl,
   mediaDurations: getMediaDurationsByUrl,
   mediaFacts: getMediaFactsByUrl,
   slackHasDefaultChannel: readSlackHasDefaultChannel,
+  tiktokLastSettings: readTikTokLastSettings,
 };
+
+/**
+ * What a TikTok draft tells the AI to do with the settings, so the user is
+ * asked while they review the caption instead of at the first send
+ * (otherwise every first send is a `tiktok_choices_needed` round trip).
+ * The choice stays the user's, per post: the offer is a question, and only
+ * their yes for this post becomes `useLast` (TikTok's sharing guidelines: no
+ * default privacy, consent before each upload).
+ */
+export function tiktokDraftNextStep(lastUsedSummary: string | null, settingsUrl?: string | null): string {
+  const link = settingsUrl ? ` They can also choose them at ${settingsUrl}.` : '';
+  if (lastUsedSummary) {
+    return (
+      'When you show this draft and offer to publish or schedule it, ask in the same message whether to post it ' +
+      `with their usual TikTok settings (${lastUsedSummary}). If they say yes to sending it with those, pass ` +
+      '`tiktok_settings: {"useLast": true, "userConsented": true}` in that publish_post or schedule_post call. ' +
+      'Never assume the yes; if they want changes, the first send returns each choice to ask.' + link
+    );
+  }
+  return (
+    'When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post ' +
+    '(who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post ' +
+    'answers `tiktok_choices_needed` with the exact options to ask. Never choose for them.' + link
+  );
+}
 
 /**
  * A Slack post needs a channel: its own, or the account's default (the last
@@ -793,6 +839,14 @@ export async function assessPost(
     { accountId: post.accountId, platformMetadata: post.platformMetadata },
     links.settingsUrl
   );
+  if (settingsRequired && platform.toLowerCase() === 'tiktok' && post.accountId) {
+    const read = (options.lookups ?? FIRESTORE_LOOKUPS).tiktokLastSettings ?? readTikTokLastSettings;
+    // Checked against no creator info here: the send re-checks them against TikTok's current options.
+    const last = tiktokLastUsed(await read(post.accountId), null);
+    const summary = last ? tiktokLastUsedSummary(last) : null;
+    if (summary) settingsRequired.lastUsed = { summary };
+    settingsRequired.nextStep = tiktokDraftNextStep(summary, links.settingsUrl);
+  }
   const metadata = isObject(post.platformMetadata) ? post.platformMetadata : {};
   const entry = post.accountId && isObject(metadata[post.accountId]) ? (metadata[post.accountId] as Json) : {};
   const hasExplicitTitle = options.hasExplicitTitle ?? Boolean(entry.title);

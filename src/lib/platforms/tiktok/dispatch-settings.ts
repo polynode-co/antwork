@@ -1,4 +1,6 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { EVENTS } from '@/lib/events';
+import { captureServer } from '@/lib/server-analytics';
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { detectMediaTypeFromUrl } from '@/lib/media/media-types';
@@ -137,6 +139,12 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
   const choices = tiktokChoices(creator, { mediaKind: 'video', videoDurationSec, preview: { text, mediaUrls }, caller, lastUsed });
   const nickname = creator.nickname ? ` as ${creator.nickname}` : '';
   const askAgain = `Calling again without \`${param}\` returns this same answer; stop and ask the user.`;
+  // An unattended run (an automation, a scheduled job) has no one to ask: a
+  // Make.com scenario retried the refusal instead of handing the post to its
+  // owner.
+  const unattended = settingsUrl
+    ? ` With no person in this conversation to answer (an automation), stop retrying: the owner chooses them at ${settingsUrl} and the post waits as it is.`
+    : ' With no person in this conversation to answer (an automation), stop retrying: the owner chooses them in Antwork and the post waits as it is.';
 
   if (!hasSettings) {
     return {
@@ -146,9 +154,9 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
         message: lastUsed
           ? `TikTok needs the account owner's yes for this post (posting${nickname}). Ask ONE question: post with their usual ` +
             `TikTok settings (${(choices.lastUsed as { summary: string }).summary})? On yes, call again with ` +
-            `\`${param}: {"useLast": true, "userConsented": true}\`; on no, ask each choice in \`tiktokChoices\`. ${askAgain}`
+            `\`${param}: {"useLast": true, "userConsented": true}\`; on no, ask each choice in \`tiktokChoices\`. ${askAgain}${unattended}`
           : `TikTok needs the account owner's own choices for this post (posting${nickname}). ` +
-            `Ask the user each one in \`tiktokChoices\` and call again with \`${param}\`. Never choose for them. ${askAgain}`,
+            `Ask the user each one in \`tiktokChoices\` and call again with \`${param}\`. Never choose for them. ${askAgain}${unattended}`,
         ...base,
         tiktokChoices: choices,
       },
@@ -156,7 +164,8 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
   }
 
   let answers: unknown = settings;
-  if (isObject(settings) && settings.useLast === true) {
+  const reused = isObject(settings) && settings.useLast === true;
+  if (reused) {
     const extra = Object.keys(settings).filter((k) => k !== 'useLast' && k !== 'userConsented');
     if (settings.userConsented !== true || extra.length || !lastUsed) {
       const why = extra.length
@@ -199,6 +208,13 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
   const metadata = isObject(post.platformMetadata) ? { ...post.platformMetadata } : {};
   metadata[accountId] = parsed.config;
   await rememberTikTokSettings(accountId, parsed.config);
+  const actor = typeof post.createdBy === 'string' ? post.createdBy : typeof post.ownerId === 'string' ? post.ownerId : null;
+  void captureServer(actor, EVENTS.TIKTOK_SETTINGS_CONFIRMED, {
+    via: reused ? 'reuse' : 'answered',
+    caller,
+    post_id: postId,
+    workspace_id: workspaceId,
+  });
   return { ok: true, post: { ...post, platformMetadata: metadata }, platformMetadata: metadata };
 }
 

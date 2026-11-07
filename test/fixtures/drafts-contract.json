@@ -1602,7 +1602,8 @@
                 "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
                 "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
                 "blocksPublish": true,
-                "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=85cf450f6ab783d00f90&focus=settings"
+                "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=85cf450f6ab783d00f90&focus=settings",
+                "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws1/compose?postId=85cf450f6ab783d00f90&focus=settings."
               },
               "platformMediaRules": {
                 "platform": "tiktok",
@@ -4867,7 +4868,8 @@
                 "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
                 "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
                 "blocksPublish": true,
-                "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=bb28373d45c1142bc681&focus=settings"
+                "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=bb28373d45c1142bc681&focus=settings",
+                "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws1/compose?postId=bb28373d45c1142bc681&focus=settings."
               },
               "platformMediaRules": {
                 "platform": "tiktok",
@@ -5269,7 +5271,8 @@
                 "message": "TikTok will not accept this post without an audience setting, and it has to be chosen by the account owner rather than picked for them — TikTok's rules require the choice to be made per post, from the options TikTok returns for that specific account.",
                 "howToFix": "Ask the user before sending: publish_post and schedule_post answer `tiktok_choices_needed` with the creator's options, and take the user's answers as `tiktok_settings`. The user can also choose them at `settingsUrl`, this post in the Antwork composer.",
                 "blocksPublish": true,
-                "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=9d4763ade1ca7051718d&focus=settings"
+                "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=9d4763ade1ca7051718d&focus=settings",
+                "nextStep": "When you offer to publish or schedule it, tell the user TikTok needs their own choices for this post (who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post answers `tiktok_choices_needed` with the exact options to ask. Never choose for them. They can also choose them at https://antwork.io/workspace/ws1/compose?postId=9d4763ade1ca7051718d&focus=settings."
               },
               "platformMediaRules": {
                 "platform": "tiktok",
