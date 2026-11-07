@@ -1,0 +1,248 @@
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { ChevronDown, Download } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import type { AccountSeries } from '@/lib/metrics/account-series'
+import { formatAverages, outcomeTiles, type TileKey } from '@/lib/metrics/analytics-overview'
+import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
+import { keyMetricFor, rowMetricValue, type KeyMetric } from '@/lib/metrics/key-metric'
+import type { PerformanceRow } from '@/lib/metrics/performance'
+import type { PostFormat } from '@/lib/metrics/post-format'
+import { ChartCard, HeatmapCard, KpiCards, Legend } from './analytics-cards'
+import { DASH, keyMetricBasis, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
+import { FLAME, RankBar } from './charts'
+import { MetricChartCard, useKpis } from './metric-chart'
+import { PostThumb, postTitle } from './post-thumb'
+import { usePostPreview } from './use-post-preview'
+
+/** One colour per format, the same in every chart on the page. */
+const FORMAT_COLOR: Record<PostFormat, string> = {
+  carousel: FLAME,
+  video: '#F3A26B',
+  image: '#2A2723',
+  text: '#C9A88E',
+}
+const FORMATS: PostFormat[] = ['carousel', 'video', 'image', 'text']
+
+/**
+ * One account, design C (2026-11-07): its four outcomes as scorecards and a
+ * switchable chart, engagement per post by format, what each format earns,
+ * when posts did best, and every post with its numbers as bars.
+ */
+export function AccountAnalytics({
+  platform,
+  rows,
+  series,
+  days,
+  previousLength,
+  workspaceId,
+  onExport,
+}: {
+  platform: string
+  rows: PerformanceRow[]
+  series: AccountSeries | undefined
+  days: string[]
+  previousLength: number
+  workspaceId: string
+  onExport: () => void
+}) {
+  const t = useTranslations('analytics.v2.c')
+  const tf = useTranslations('analytics.v2.format')
+  const fmt = useCompact()
+  const label = useMetricLabel()
+  const shortDate = useShortDate()
+  const preview = usePostPreview(workspaceId)
+
+  const tiles = React.useMemo(
+    () => (series ? outcomeTiles([series], { current: days.length, previous: previousLength }) : []),
+    [series, days.length, previousLength],
+  )
+  const followersNow = series?.followers?.current ?? null
+  const kpis = useKpis(tiles, followersNow, true)
+  const [tileKey, setTileKey] = React.useState<TileKey>('followers')
+
+  const byDate = React.useMemo(
+    () => [...rows].sort((a, b) => (a.publishedAt ?? '').localeCompare(b.publishedAt ?? '')),
+    [rows],
+  )
+  const formats = FORMATS.filter((f) => rows.some((r) => r.format === f))
+  const maxEngagement = Math.max(0, ...rows.map((r) => r.engagement ?? 0))
+
+  // Saves where the network counts them, else the account's own key metric.
+  const formatMetric: KeyMetric =
+    rows.some((r) => rowMetricValue(r, 'saves') !== null) ? 'saves' : (keyMetricFor(platform, rows) ?? 'engagement')
+  const averages = formatAverages(rows, formatMetric)
+  const avgMax = averages[0]?.average ?? 0
+  const heatmap = React.useMemo(() => buildSlotHeatmap(rows), [rows])
+
+  // The posts table: views or impressions, engagement, saves, where measured.
+  const reachField = (['impressions', 'reach'] as const).find((f) => rows.some((r) => rowMetricValue(r, f) !== null))
+  const columns: Array<{ key: KeyMetric; label: string }> = [
+    ...(reachField ? [{ key: reachField as KeyMetric, label: label(reachField, keyMetricBasis(platform, reachField)) }] : []),
+    { key: 'engagement', label: label('engagement') },
+    ...(rows.some((r) => rowMetricValue(r, 'saves') !== null) ? [{ key: 'saves' as KeyMetric, label: label('saves') }] : []),
+  ]
+  const [sortKey, setSortKey] = React.useState<KeyMetric | 'date'>('engagement')
+  const [showAll, setShowAll] = React.useState(false)
+  const sorted = [...rows].sort((a, b) =>
+    sortKey === 'date'
+      ? (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '')
+      : (rowMetricValue(b, sortKey) ?? -1) - (rowMetricValue(a, sortKey) ?? -1),
+  )
+  const shown = showAll ? sorted : sorted.slice(0, 5)
+  const maxOf = (key: KeyMetric) => Math.max(0, ...rows.map((r) => rowMetricValue(r, key) ?? 0))
+
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <KpiCards kpis={kpis} selected={tileKey} onSelect={(k) => setTileKey(k as TileKey)} />
+
+      <MetricChartCard tiles={tiles} selected={tileKey} onSelect={setTileKey} followersNow={followersNow} days={days} own />
+
+      <div className="grid w-full gap-4 xl:grid-cols-[minmax(0,1fr)_340px_340px]">
+        <ChartCard
+          title={t('engagementPerPost')}
+          actions={<Legend items={formats.map((f) => ({ label: tf(f), color: FORMAT_COLOR[f] }))} />}
+        >
+          {maxEngagement > 0 ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex h-[190px] w-full items-end gap-1.5">
+                {byDate.map((r) => (
+                  <span
+                    key={r.postId}
+                    title={`${postTitle(r, t('untitled'))}\n${r.publishedAt ? shortDate(r.publishedAt) : ''} · ${fmt(r.engagement)}`}
+                    className="min-w-[4px] flex-1 rounded-t-[3px]"
+                    style={{
+                      height: r.engagement === null ? 3 : `${Math.max(2, (r.engagement / maxEngagement) * 100)}%`,
+                      background: r.engagement === null ? '#EDE8DF' : r.format ? FORMAT_COLOR[r.format] : '#C9A88E',
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="flex justify-between font-sans text-[12px] text-ink-faint">
+                <span>{days[0] ? shortDate(days[0]) : ''}</span>
+                <span>{days.length ? shortDate(days[days.length - 1]) : ''}</span>
+              </div>
+            </div>
+          ) : (
+            <p className="font-sans text-[13px] text-ink-soft">{t('noPosts')}</p>
+          )}
+        </ChartCard>
+
+        <ChartCard title={t('perFormat', { metric: label(formatMetric, keyMetricBasis(platform, formatMetric)) })}>
+          {averages.length ? (
+            <ul className="flex flex-col gap-4">
+              {averages.map((a) => (
+                <li key={a.format} className="flex flex-col gap-1.5">
+                  <span className="flex justify-between font-sans text-[13px]">
+                    <span className="text-ink">{tf(a.format)}</span>
+                    <span className="font-semibold tabular-nums text-ink">{fmt(a.average)}</span>
+                  </span>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F1EDE5]">
+                    <div className="h-full rounded-full" style={{ width: `${avgMax > 0 ? (a.average / avgMax) * 100 : 0}%`, background: FORMAT_COLOR[a.format] }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="font-sans text-[13px] text-ink-soft">{t('noPosts')}</p>
+          )}
+        </ChartCard>
+
+        <HeatmapCard heatmap={heatmap} />
+      </div>
+
+      <ChartCard
+        title={t('postsTitle')}
+        actions={
+          <>
+            <label className="flex items-center gap-1.5 rounded-lg border border-rule px-2.5 py-1.5 font-sans text-[12px] text-ink">
+              <span className="text-ink-soft">{t('sortBy')}</span>
+              <select
+                value={sortKey}
+                onChange={(e) => setSortKey(e.target.value as KeyMetric | 'date')}
+                className="bg-transparent font-medium outline-none"
+              >
+                {columns.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                  </option>
+                ))}
+                <option value="date">{t('sortDate')}</option>
+              </select>
+            </label>
+            {rows.length > 0 && (
+              <button
+                type="button"
+                onClick={onExport}
+                className="flex items-center gap-1.5 rounded-lg border border-rule px-2.5 py-1.5 font-sans text-[12px] font-medium text-ink hover:bg-band"
+              >
+                <Download size={13} aria-hidden />
+                {t('export')}
+              </button>
+            )}
+          </>
+        }
+      >
+        {rows.length === 0 ? (
+          <p className="font-sans text-[13px] text-ink-soft">{t('noPosts')}</p>
+        ) : (
+          <div className="flex w-full flex-col">
+            <div
+              className="grid items-center gap-4 border-b border-rule pb-2 font-sans text-[12px] text-ink-faint"
+              style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${columns.length}, minmax(120px,200px))` }}
+            >
+              <span>{t('post')}</span>
+              {columns.map((c) => (
+                <span key={c.key}>{c.label}</span>
+              ))}
+            </div>
+            {shown.map((r) => (
+              <button
+                key={r.postId}
+                type="button"
+                onClick={() => preview.open(r.postId, r.platform)}
+                disabled={preview.pendingId === r.postId}
+                className="grid items-center gap-4 border-b border-rule py-2.5 text-left last:border-b-0 hover:bg-band"
+                style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${columns.length}, minmax(120px,200px))` }}
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <PostThumb row={r} />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-sans text-[13px] font-semibold text-ink">{postTitle(r, t('untitled'))}</span>
+                    <span className="font-sans text-[12px] text-ink-soft">
+                      {[r.format ? tf(r.format) : null, r.publishedAt ? shortDate(r.publishedAt) : null].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                </span>
+                {columns.map((c) => {
+                  const v = rowMetricValue(r, c.key)
+                  return (
+                    <span key={c.key} className="flex items-center gap-2.5">
+                      <RankBar value={v} max={maxOf(c.key)} highlight className="h-2" />
+                      <span className={cn('w-10 shrink-0 text-right font-sans text-[12px] font-semibold tabular-nums', v === null ? 'text-ink-faint' : 'text-ink')}>
+                        {v === null ? DASH : fmt(v, c.key)}
+                      </span>
+                    </span>
+                  )
+                })}
+              </button>
+            ))}
+            {rows.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAll((v) => !v)}
+                className="flex items-center gap-1 pt-3 font-sans text-[13px] font-semibold text-[#C2410C]"
+              >
+                {showAll ? t('showFewer') : t('showAll', { count: rows.length })}
+                <ChevronDown size={14} className={cn('transition-transform', showAll && 'rotate-180')} aria-hidden />
+              </button>
+            )}
+          </div>
+        )}
+      </ChartCard>
+      {preview.modal}
+    </div>
+  )
+}

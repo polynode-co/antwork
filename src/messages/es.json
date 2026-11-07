@@ -2312,7 +2312,7 @@
       },
       "tiles": {
         "followers": {
-          "label": "Nuevos seguidores",
+          "label": "Seguidores",
           "question": "¿Crece mi audiencia?"
         },
         "visits": {
@@ -2320,7 +2320,7 @@
           "question": "¿Hacen clic en mis enlaces?"
         },
         "reach": {
-          "label": "Personas alcanzadas",
+          "label": "Alcance",
           "question": "¿Cuánta gente vio mis publicaciones?"
         },
         "engagement": {
@@ -2487,7 +2487,8 @@
         "legendLow": "Menos",
         "legendHigh": "Más interacción",
         "legendEmpty": "Sin publicaciones",
-        "legendPick": "Momento sugerido"
+        "legendPick": "Momento sugerido",
+        "cTitle": "Cuándo funcionan mejor tus publicaciones"
       },
       "gaps": {
         "title": "Aún sin medir",
@@ -2630,6 +2631,35 @@
         },
         "hashtagsWith": "con hashtags",
         "hashtagsWithout": "sin hashtags"
+      },
+      "c": {
+        "notMeasured": "Aún sin medir",
+        "totalFollowers": "Seguidores en total",
+        "thisPeriod": "Últimos {days} días",
+        "previousPeriod": "{days} días anteriores",
+        "thisPeriodShort": "Este periodo",
+        "previousShort": "Antes",
+        "chartEmpty": "Todavía no hay nada medido en este periodo.",
+        "followersByAccount": "Seguidores por cuenta",
+        "followersLower": "seguidores",
+        "noFollowerCounts": "Todavía no hay recuentos de seguidores.",
+        "engagementPerDay": "Interacción por día",
+        "engagementPerWeek": "Interacción por semana",
+        "reconnect": "Reconectar",
+        "topPosts": "Publicaciones con más interacción",
+        "untitled": "(sin texto)",
+        "engagementPerPost": "Interacción por publicación",
+        "noPosts": "No se publicó nada desde esta cuenta en este periodo.",
+        "perFormat": "{metric} por publicación, por formato",
+        "postsTitle": "Publicaciones del periodo",
+        "sortBy": "Ordenar:",
+        "sortDate": "Más recientes",
+        "export": "Exportar CSV",
+        "post": "Publicación",
+        "showFewer": "Ver menos",
+        "showAll": "Ver las {count} publicaciones",
+        "accountMeta": "{kind} · {count, plural, =0 {sin publicaciones} one {# publicación} other {# publicaciones}} en este periodo",
+        "footnote": "Cuenta las publicaciones hechas con Antwork, frente a los {days} días anteriores. Un guion significa que aún no se ha medido, nunca cero."
       }
     }
   },

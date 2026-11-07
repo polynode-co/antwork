@@ -2312,7 +2312,7 @@
       },
       "tiles": {
         "followers": {
-          "label": "New followers",
+          "label": "Followers",
           "question": "Is my audience growing?"
         },
         "visits": {
@@ -2320,7 +2320,7 @@
           "question": "Do people click my links?"
         },
         "reach": {
-          "label": "People reached",
+          "label": "Reach",
           "question": "How many saw my posts?"
         },
         "engagement": {
@@ -2487,7 +2487,8 @@
         "legendLow": "Lower",
         "legendHigh": "Higher engagement",
         "legendEmpty": "No posts yet",
-        "legendPick": "Suggested time"
+        "legendPick": "Suggested time",
+        "cTitle": "When posts did best"
       },
       "gaps": {
         "title": "Not measured yet",
@@ -2630,6 +2631,35 @@
         },
         "hashtagsWith": "with hashtags",
         "hashtagsWithout": "without hashtags"
+      },
+      "c": {
+        "notMeasured": "Not measured yet",
+        "totalFollowers": "Total followers",
+        "thisPeriod": "Last {days} days",
+        "previousPeriod": "{days} days before",
+        "thisPeriodShort": "This period",
+        "previousShort": "Before",
+        "chartEmpty": "Nothing measured in this window yet.",
+        "followersByAccount": "Followers by account",
+        "followersLower": "followers",
+        "noFollowerCounts": "No follower counts yet.",
+        "engagementPerDay": "Engagement per day",
+        "engagementPerWeek": "Engagement per week",
+        "reconnect": "Reconnect",
+        "topPosts": "Top posts by engagement",
+        "untitled": "(no text)",
+        "engagementPerPost": "Engagement per post",
+        "noPosts": "Nothing published from this account in this window.",
+        "perFormat": "{metric} per post, by format",
+        "postsTitle": "Posts in this period",
+        "sortBy": "Sort:",
+        "sortDate": "Newest",
+        "export": "Export CSV",
+        "post": "Post",
+        "showFewer": "Show fewer",
+        "showAll": "Show all {count} posts",
+        "accountMeta": "{kind} · {count, plural, =0 {no posts} one {# post} other {# posts}} in this period",
+        "footnote": "Counts posts published through Antwork, compared with the {days} days before. A dash means not measured yet, never zero."
       }
     }
   },
