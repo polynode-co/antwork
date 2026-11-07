@@ -7,11 +7,16 @@ const ingestUrl = jest.fn()
 const createPosts = jest.fn()
 const listPinterestBoards = jest.fn()
 const reportServerError = jest.fn(async () => {})
+// The owner's plan window: Free's 30 days unless a test says paid (null).
+let ownerWindowDays: number | null = 30
 
 jest.mock('@/lib/media/ingest-url', () => ({ ingestUrl: (...a: unknown[]) => ingestUrl(...a) }))
 jest.mock('@/lib/posts/create-posts', () => ({
   createPosts: (...a: unknown[]) => createPosts(...a),
-  isBeyondScheduleHorizon: (d: Date, now: Date) => d.getTime() - now.getTime() > 30 * 86_400_000,
+}))
+jest.mock('@/lib/posts/schedule-horizon', () => ({
+  isBeyondWorkspaceHorizon: async (d: Date, _ws: string, _actor: string, now: Date) =>
+    ownerWindowDays !== null && d.getTime() - now.getTime() > ownerWindowDays * 86_400_000,
 }))
 jest.mock('@/lib/platforms/pinterest/boards', () => ({ listPinterestBoards: (...a: unknown[]) => listPinterestBoards(...a) }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: (...a: unknown[]) => reportServerError(...(a as [])) }))
@@ -103,7 +108,19 @@ describe('importRows', () => {
     expect(result).toMatchObject({ status: 'created', warnings: ['pinterest_board_not_found'] })
   })
 
-  it('a time past the window is refused; a time already past becomes a draft', async () => {
+  it('a paid plan imports a time months ahead as scheduled', async () => {
+    ownerWindowDays = null
+    try {
+      createPosts.mockResolvedValue(queued(['x1']))
+      const [far] = await run([row({ scheduledFor: '2027-06-01T09:00:00.000Z' })])
+      expect(far).toMatchObject({ status: 'created' })
+      expect(createPosts.mock.calls[0][0]).toMatchObject({ isDraft: false, status: 'scheduled' })
+    } finally {
+      ownerWindowDays = 30
+    }
+  })
+
+  it('a time past the Free window is refused; a time already past becomes a draft', async () => {
     createPosts.mockResolvedValue(queued(['x1']))
     const [far] = await run([row({ scheduledFor: '2027-06-01T09:00:00.000Z' })])
     expect(far).toMatchObject({ status: 'failed', code: 'schedule_too_far' })

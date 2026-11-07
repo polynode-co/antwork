@@ -4,7 +4,8 @@ import { ingestUrl, type IngestFailureCode } from '@/lib/media/ingest-url'
 import { isPinterestLink } from '@/lib/platforms/pinterest/link'
 import { listPinterestBoards } from '@/lib/platforms/pinterest/boards'
 import type { Platform } from '@/lib/platforms/common/text-validations'
-import { createPosts, isBeyondScheduleHorizon, type CreatePostEntry } from '@/lib/posts/create-posts'
+import { createPosts, type CreatePostEntry } from '@/lib/posts/create-posts'
+import { isBeyondWorkspaceHorizon } from '@/lib/posts/schedule-horizon'
 import { MAX_MEDIA_PER_ROW, type PlannedTarget } from './plan'
 
 /**
@@ -161,7 +162,8 @@ export async function importRow(input: {
   // The planner already turned a past time into a draft; a clock between the
   // preview and this request can still cross it, and a draft is the safe side.
   const asDraft = row.asDraft || scheduledDate <= now
-  if (!asDraft && isBeyondScheduleHorizon(scheduledDate, now)) {
+  // The billing owner's plan decides: Free 30 days ahead, paid any time.
+  if (!asDraft && (await isBeyondWorkspaceHorizon(scheduledDate, workspaceId, ownerId, now))) {
     return { ...base, status: 'failed', code: 'schedule_too_far' }
   }
 
