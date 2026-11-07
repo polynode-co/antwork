@@ -9,7 +9,7 @@ import type { AccountStatus } from '@/lib/metrics/analytics-overview'
 import type { PerformanceAccount } from '@/lib/metrics/performance'
 import { formatRate, TIME_BANDS, WEEKDAYS, type SlotHeatmap } from '@/lib/metrics/analytics-summary'
 import { Sparkline } from './charts'
-import { useShortDate } from './analytics-ui'
+import { PlatformLogo, useShortDate } from './analytics-ui'
 
 /** The white card every analytics section sits in. */
 export function ChartCard({
@@ -136,12 +136,13 @@ export function Segments<T extends string>({
   )
 }
 
-export function Legend({ items }: { items: Array<{ label: string; color: string; line?: boolean }> }) {
+export function Legend({ items }: { items: Array<{ id?: string; label: string; color: string; line?: boolean; platform?: string }> }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       {items.map((it) => (
-        <span key={it.label} className="flex items-center gap-1.5 font-sans text-[12px] text-ink-soft">
+        <span key={it.id ?? it.label} className="flex items-center gap-1.5 font-sans text-[12px] text-ink-soft">
           <span className={it.line ? 'h-[3px] w-3.5 rounded-full' : 'h-2 w-2 rounded-sm'} style={{ background: it.color }} />
+          {it.platform && <PlatformLogo platform={it.platform} size={12} />}
           {it.label}
         </span>
       ))}

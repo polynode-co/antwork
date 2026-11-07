@@ -68,6 +68,8 @@ export function AccountAnalytics({
     [rows],
   )
   const formats = FORMATS.filter((f) => rows.some((r) => r.format === f))
+  // One format only: no comparison to colour, so every bar is the accent.
+  const colorOf = (f: PostFormat | undefined) => (formats.length <= 1 ? FLAME : f ? FORMAT_COLOR[f] : '#C9A88E')
   const maxEngagement = Math.max(0, ...rows.map((r) => r.engagement ?? 0))
 
   // Saves where the network counts them, else the account's own key metric.
@@ -103,7 +105,7 @@ export function AccountAnalytics({
       <div className="grid w-full gap-4 xl:grid-cols-[minmax(0,1fr)_340px_340px]">
         <ChartCard
           title={t('engagementPerPost')}
-          actions={<Legend items={formats.map((f) => ({ label: tf(f), color: FORMAT_COLOR[f] }))} />}
+          actions={formats.length > 1 ? <Legend items={formats.map((f) => ({ label: tf(f), color: FORMAT_COLOR[f] }))} /> : undefined}
         >
           {maxEngagement > 0 ? (
             <div className="flex flex-col gap-2">
@@ -115,7 +117,7 @@ export function AccountAnalytics({
                     className="min-w-[4px] flex-1 rounded-t-[3px]"
                     style={{
                       height: r.engagement === null ? 3 : `${Math.max(2, (r.engagement / maxEngagement) * 100)}%`,
-                      background: r.engagement === null ? '#EDE8DF' : r.format ? FORMAT_COLOR[r.format] : '#C9A88E',
+                      background: r.engagement === null ? '#EDE8DF' : colorOf(r.format),
                     }}
                   />
                 ))}
@@ -140,7 +142,7 @@ export function AccountAnalytics({
                     <span className="font-semibold tabular-nums text-ink">{fmt(a.average)}</span>
                   </span>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F1EDE5]">
-                    <div className="h-full rounded-full" style={{ width: `${avgMax > 0 ? (a.average / avgMax) * 100 : 0}%`, background: FORMAT_COLOR[a.format] }} />
+                    <div className="h-full rounded-full" style={{ width: `${avgMax > 0 ? (a.average / avgMax) * 100 : 0}%`, background: colorOf(a.format) }} />
                   </div>
                 </li>
               ))}

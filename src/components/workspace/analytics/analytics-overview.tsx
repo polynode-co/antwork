@@ -65,7 +65,7 @@ export function AnalyticsOverview({
   }
 
   const followerParts = accounts
-    .map((a) => ({ id: a.id, label: accountTabLabel(a), value: seriesById.get(a.id)?.followers?.current ?? 0, color: colorOf(a.id) }))
+    .map((a) => ({ id: a.id, platform: a.platform, label: accountTabLabel(a), value: seriesById.get(a.id)?.followers?.current ?? 0, color: colorOf(a.id) }))
     .filter((p) => p.value > 0)
   const followerTotal = followerParts.reduce((s, p) => s + p.value, 0)
 
@@ -73,16 +73,20 @@ export function AnalyticsOverview({
   const engagement = tiles.find((x) => x.key === 'engagement')
   const step = days.length <= 7 ? 1 : 7
   const columns: StackColumn[] = []
-  for (let start = 0; start < days.length; start += step) {
+  const starts: number[] = []
+  for (let end = days.length; end > 0; end -= step) starts.unshift(Math.max(0, end - step))
+  for (const start of starts) {
     const end = Math.min(days.length, start + step)
     const parts = (engagement?.parts ?? []).map((p) => {
       const slice = p.pair.current.slice(start, end).filter((v): v is number => v !== null)
       return { id: p.accountId, value: slice.length ? slice.reduce((s, v) => s + v, 0) : null }
     })
+    const partial = step > 1 && end - start < step
     const label = shortDate(days[start])
     columns.push({
       label,
       parts,
+      partial,
       title: [label, ...parts.filter((p) => p.value !== null).map((p) => `${nameOf(p.id)}: ${fmt(p.value)}`)].join('\n'),
     })
   }
@@ -113,6 +117,7 @@ export function AnalyticsOverview({
                   <li key={p.id} className="flex items-center justify-between gap-2 font-sans text-[12.5px]">
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: p.color }} />
+                      <PlatformLogo platform={p.platform} size={12} />
                       <span className="truncate text-ink">{p.label}</span>
                     </span>
                     <span className="font-semibold tabular-nums text-ink">{Math.round((p.value / followerTotal) * 100)}%</span>
@@ -127,7 +132,16 @@ export function AnalyticsOverview({
 
         <ChartCard
           title={step === 1 ? t('engagementPerDay') : t('engagementPerWeek')}
-          actions={<Legend items={engagementAccounts.map((id) => ({ label: nameOf(id), color: colorOf(id) }))} />}
+          actions={
+            <Legend
+              items={engagementAccounts.map((id) => ({
+                id,
+                label: nameOf(id),
+                color: colorOf(id),
+                platform: accounts.find((a) => a.id === id)?.platform,
+              }))}
+            />
+          }
         >
           {engagementAccounts.length ? (
             <StackedBars columns={columns} colorOf={colorOf} />

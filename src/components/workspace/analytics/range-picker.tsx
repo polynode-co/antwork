@@ -4,7 +4,6 @@ import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { CalendarRange, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { segmentInGroup } from '@/components/ui/app-page'
 import { Calendar } from '@/components/ui/calendar'
 import {
   DropdownMenu,
@@ -74,7 +73,12 @@ const toolbarTriggerClass = cn(
 /** The windows the segmented control shows outright; the rest sit behind "More". */
 const QUICK = [7, 30, 90] as const
 
-const segmentLabelClass = 'font-mono text-[11px] uppercase tracking-[0.12em] px-3.5 py-2'
+const segmentLabelClass = 'rounded-md px-3 py-1 font-sans text-[13px] font-medium transition-colors'
+
+/** One segment of the pill group: white and raised when it is the current window. */
+function segmentClass(active: boolean, className?: string) {
+  return cn(segmentLabelClass, active ? 'border border-rule bg-white font-semibold text-ink' : 'border border-transparent text-ink-soft hover:text-ink', className)
+}
 
 /**
  * The range as a connected control: the three common windows as segments, and
@@ -93,14 +97,14 @@ export function RangeSegments({
   const span = daysIn(range)
 
   return (
-    <div role="group" aria-label={t('range.label')} className="flex">
-      {QUICK.map((days, i) => (
+    <div role="group" aria-label={t('range.label')} className="inline-flex rounded-lg bg-[#F1EDE5] p-[3px]">
+      {QUICK.map((days) => (
         <button
           key={days}
           type="button"
           aria-pressed={span === days}
           onClick={() => onChange(rangeForDays(days))}
-          className={segmentInGroup(span === days, i, segmentLabelClass)}
+          className={segmentClass(span === days)}
         >
           {t('range.days', { days })}
         </button>
@@ -144,11 +148,7 @@ export function RangePicker({
         {asSegment ? (
           <button
             type="button"
-            className={segmentInGroup(
-              !inQuick,
-              segmentIndex ?? 0,
-              cn(segmentLabelClass, 'inline-flex items-center gap-1.5 max-w-[12rem]')
-            )}
+            className={segmentClass(!inQuick, 'inline-flex max-w-[12rem] items-center gap-1.5')}
           >
             <span className="truncate">{inQuick ? t('range.more') : label}</span>
             <ChevronDown size={12} className="shrink-0" />
@@ -227,7 +227,7 @@ export function RangePicker({
               disabled={{ after: new Date() }}
               autoFocus
             />
-            <div className="flex items-center justify-between gap-2 border-t border-rule px-2.5 py-2 font-mono text-[10px] tabular-nums text-ink-faint">
+            <div className="flex items-center justify-between gap-2 border-t border-rule px-2.5 py-2 font-sans text-[11px] tabular-nums text-ink-faint">
               <span>
                 {t('range.from')} {range.from}
               </span>
