@@ -63,7 +63,10 @@ export type QuotaSurface =
   | 'slack'
   // An upgrade putting back the posts the drop to Free moved to draft
   // (`billing/restore-held-posts.ts`).
-  | 'plan_restore';
+  | 'plan_restore'
+  // The hourly cron making the next post of a repeat or evergreen queue
+  // (`posts/recurrence/run.ts`).
+  | 'recurrence';
 
 export interface QuotaSnapshot {
   plan: PlanType;

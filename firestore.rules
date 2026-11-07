@@ -167,6 +167,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Repeating posts and the evergreen queue (src/lib/posts/recurrence/):
+    // set through the app's, MCP's and the API's routes, run by the hourly
+    // cron. A client writing one would schedule posts no route checked.
+    match /recurrences/{recurrenceId} {
+      allow read, write: if false;
+    }
+
     // API keys
     match /api_keys/{keyId} {
       // Server-only, both ways, and the catch-all below would already deny it.

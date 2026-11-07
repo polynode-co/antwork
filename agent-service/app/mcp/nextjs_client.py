@@ -405,6 +405,24 @@ def account_posting(workspace_id: str, *, actor_id: str, account_id: str, postin
     return _call(url, {"actorId": actor_id, "accountId": account_id, "posting": posting})
 
 
+def recurrence(workspace_id: str, *, actor_id: str, op: str, post_id: str | None = None, **fields: Any) -> dict[str, Any]:
+    """Recurring posts and the evergreen queue through Next.js.
+
+    `src/lib/posts/recurrence/store.ts` behind the internal `recurrence` route,
+    the store the web and `/api/v1/posts/{id}/recurrence` share. *op* is
+    ``set`` (with ``repeat`` / ``evergreen`` / ``evergreenPerWeek`` /
+    ``variants``), ``pause``, ``resume``, ``stop`` or ``list``. Returns
+    ``{recurrence}`` or ``{recurrences}``; a refusal raises `InternalRefusal`
+    (``recurring_requires_upgrade`` with ``upgradeUrl``, ``invalid_recurrence``,
+    ``repeat_needs_scheduled_post``, ``recurrence_unsupported_platform``, …).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/recurrence"
+    body: dict[str, Any] = {"actorId": actor_id, "op": op, **fields}
+    if post_id:
+        body["postId"] = post_id
+    return _call(url, body)
+
+
 def ingest_media(workspace_id: str, source_url: str, *, actor_id: str, reuse_only: bool = False) -> dict[str, Any]:
     """Fetch a public URL into the workspace's media library through Next.js.
 

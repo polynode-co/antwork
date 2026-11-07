@@ -496,6 +496,27 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('`text` alone on a published post; needs `publish`. Other platforms answer `edit_not_supported_on_platform`.', 'PATCH /api/v1/posts/[postId]'),
   },
   {
+    id: 'recurring_posts',
+    group: 'sending',
+    label: 'Repeat a post, or keep it in an evergreen queue that fills empty posting slots',
+    web: okNote(
+      '"Repeat" and "Evergreen" in the post details dialog; the "Recurring & evergreen" list on Posts. Paid plans; not on TikTok.',
+      'PUT /api/posts/[postId]/recurrence',
+      'GET /api/workspace/[workspaceId]/recurrences',
+      'PATCH /api/recurrences/[recurrenceId]',
+      'src/components/posts/recurrence/recurrence-panel.tsx',
+    ),
+    mcp: okNote('`repeat` / `evergreen` / `variants` on update_post; `list_posts(recurring=true)` lists them. Through the internal recurrence route.', 'update_post', 'list_posts'),
+    api: okNote(
+      'Paid plans (402 `recurring_requires_upgrade`). Each post made is a normal post, through every scheduling check.',
+      'GET /api/v1/posts/[postId]/recurrence',
+      'PUT /api/v1/posts/[postId]/recurrence',
+      'DELETE /api/v1/posts/[postId]/recurrence',
+      'GET /api/v1/recurrences',
+      'PATCH /api/v1/recurrences/[recurrenceId]',
+    ),
+  },
+  {
     id: 'delete_from_platform',
     group: 'sending',
     label: 'Also delete the live post from the platform',

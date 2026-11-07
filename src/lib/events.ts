@@ -222,6 +222,18 @@ export const EVENTS = {
   // `tiktok_choices_needed` round trip resolves.
   TIKTOK_SETTINGS_CONFIRMED: 'tiktok_settings_confirmed',
 
+  // Recurring posts and the evergreen queue (`src/lib/posts/recurrence/`).
+  // `recurrence_created` when a post is set to repeat or marked evergreen
+  // (`kind`, `platform`, `set_surface`); the hourly cron then records each post
+  // it makes (`recurrence_occurrence_created` for a repeat,
+  // `evergreen_slot_filled` for the evergreen queue) and each one it could not
+  // (`recurrence_occurrence_skipped`, `reason`: duplicate_post, daily_cap_reached,
+  // no_posting_slots, missed, plan, source_deleted, …).
+  RECURRENCE_CREATED: 'recurrence_created',
+  RECURRENCE_OCCURRENCE_CREATED: 'recurrence_occurrence_created',
+  RECURRENCE_OCCURRENCE_SKIPPED: 'recurrence_occurrence_skipped',
+  EVERGREEN_SLOT_FILLED: 'evergreen_slot_filled',
+
   // Revenue. All emitted by the Stripe webhook, which is the only place these
   // are true and does not need the user to have a browser open.
   //

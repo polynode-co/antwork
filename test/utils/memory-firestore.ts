@@ -1,0 +1,95 @@
+import { Timestamp } from 'firebase-admin/firestore'
+
+/**
+ * A small in-memory stand-in for the Admin SDK's Firestore: collections of
+ * documents with get / set (merge) / update / delete, and queries with
+ * `where` (==, <, <=, >, >=), `orderBy` and `limit`. Enough for unit tests of
+ * code that reads and writes a few collections; not a full emulator.
+ */
+
+type Json = Record<string, unknown>
+
+const comparable = (v: unknown): unknown => (v instanceof Timestamp ? v.toMillis() : v instanceof Date ? v.getTime() : v)
+
+function matches(value: unknown, op: string, target: unknown): boolean {
+  const a = comparable(value) as number | string
+  const b = comparable(target) as number | string
+  switch (op) {
+    case '==':
+      return a === b
+    case '<':
+      return a !== undefined && a !== null && a < b
+    case '<=':
+      return a !== undefined && a !== null && a <= b
+    case '>':
+      return a !== undefined && a !== null && a > b
+    case '>=':
+      return a !== undefined && a !== null && a >= b
+    default:
+      throw new Error(`memory-firestore: unsupported operator ${op}`)
+  }
+}
+
+export class MemoryFirestore {
+  readonly data = new Map<string, Map<string, Json>>()
+
+  private col(name: string): Map<string, Json> {
+    if (!this.data.has(name)) this.data.set(name, new Map())
+    return this.data.get(name)!
+  }
+
+  seed(collection: string, id: string, doc: Json): void {
+    this.col(collection).set(id, { ...doc })
+  }
+
+  read(collection: string, id: string): Json | undefined {
+    return this.col(collection).get(id)
+  }
+
+  collection(name: string) {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const db = this
+    const docRef = (id: string) => {
+      const ref = {
+        id,
+        async get() {
+          const d = db.col(name).get(id)
+          return { id, exists: !!d, ref, data: () => (d ? { ...d } : undefined), get: (k: string) => d?.[k] }
+        },
+        async set(doc: Json, opts?: { merge?: boolean }) {
+          const prev = db.col(name).get(id)
+          db.col(name).set(id, opts?.merge && prev ? { ...prev, ...doc } : { ...doc })
+        },
+        async update(patch: Json) {
+          const prev = db.col(name).get(id)
+          if (!prev) throw new Error(`memory-firestore: no document ${name}/${id}`)
+          db.col(name).set(id, { ...prev, ...patch })
+        },
+        async delete() {
+          db.col(name).delete(id)
+        },
+      }
+      return ref
+    }
+    const query = (filters: Array<[string, string, unknown]>, order: [string, 'asc' | 'desc'] | null, max: number | null) => ({
+      where: (field: string, op: string, value: unknown) => query([...filters, [field, op, value]], order, max),
+      orderBy: (field: string, dir: 'asc' | 'desc' = 'asc') => query(filters, [field, dir], max),
+      limit: (n: number) => query(filters, order, n),
+      async get() {
+        let rows = [...db.col(name).entries()].filter(([, d]) => filters.every(([f, op, v]) => matches(d[f], op, v)))
+        if (order) {
+          const [f, dir] = order
+          rows.sort((x, y) => {
+            const a = comparable(x[1][f]) as number
+            const b = comparable(y[1][f]) as number
+            return dir === 'asc' ? a - b : b - a
+          })
+        }
+        if (max !== null) rows = rows.slice(0, max)
+        const docs = rows.map(([id, d]) => ({ id, ref: docRef(id), data: () => ({ ...d }) }))
+        return { docs, size: docs.length, empty: docs.length === 0 }
+      },
+    })
+    return { doc: docRef, ...query([], null, null) }
+  }
+}

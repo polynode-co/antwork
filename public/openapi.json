@@ -3306,6 +3306,395 @@
         }
       }
     },
+    "/posts/{postId}/recurrence": {
+      "delete": {
+        "operationId": "deletePostRecurrence",
+        "summary": "Stop a repeat or take the post out of the evergreen queue. Posts already made stay scheduled.",
+        "description": "Scope: `publish`.\n\nDocs: https://antwork.io/docs/api/update-post",
+        "x-antwork-scope": "publish",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/update-post"
+        },
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "description": "A post id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stopped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrenceDeleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `recurrence_not_found`.",
+            "x-error-codes": [
+              "recurrence_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getPostRecurrence",
+        "summary": "A post's repeat or evergreen setting.",
+        "description": "Scope: `read`.\n\nDocs: https://antwork.io/docs/api/update-post",
+        "x-antwork-scope": "read",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/update-post"
+        },
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "description": "A post id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The recurrence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recurrence"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`, `recurrence_not_found`.",
+            "x-error-codes": [
+              "post_not_found",
+              "recurrence_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setPostRecurrence",
+        "summary": "Make a post repeat, or put it in its account's evergreen queue.",
+        "description": "`repeat` ({every, unit: \"day\" | \"week\", until?, count?}) makes the post again on that rhythm, from its own time; only a scheduled or published post can repeat. `evergreen: true` re-sends it into the account's empty posting slots, least recently sent first, at `evergreenPerWeek` (default 3, shared by the account's evergreen posts). `variants` are alternate texts rotated per post. `repeat: null` or `evergreen: false` stops it. Each post made is a normal post with every check a scheduled one gets: one the plan, the account's cap or the duplicate rule refuses is skipped with its reason in `lastSkip`, and the rhythm carries on. Not on TikTok, which has the user confirm every post. Paid plans only.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/update-post",
+        "x-antwork-scope": "publish",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/update-post"
+        },
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "description": "A post id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "repeat": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/RepeatRule"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "evergreen": {
+                    "type": "boolean"
+                  },
+                  "evergreenPerWeek": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 21
+                  },
+                  "variants": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The recurrence as it is now, or `recurrence_deleted` when this stopped it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recurrence"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_recurrence`.",
+            "x-error-codes": [
+              "invalid_body",
+              "invalid_recurrence"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Refused. Codes: `recurring_requires_upgrade`.",
+            "x-error-codes": [
+              "recurring_requires_upgrade"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`, `recurrence_not_found`.",
+            "x-error-codes": [
+              "post_not_found",
+              "recurrence_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `recurrence_unsupported_platform`, `post_not_bound`, `repeat_needs_scheduled_post`.",
+            "x-error-codes": [
+              "recurrence_unsupported_platform",
+              "post_not_bound",
+              "repeat_needs_scheduled_post"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/posts/{postId}/schedule": {
       "post": {
         "operationId": "schedulePost",
@@ -3578,6 +3967,274 @@
             "description": "Conflict. Codes: `post_already_published`.",
             "x-error-codes": [
               "post_already_published"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recurrences": {
+      "get": {
+        "operationId": "listRecurrences",
+        "summary": "A workspace's repeating and evergreen posts.",
+        "description": "Scope: `read`.\n\nDocs: https://antwork.io/docs/api/update-post",
+        "x-antwork-scope": "read",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/update-post"
+        },
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "description": "Required when you belong to several workspaces.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active first, then paused, then ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrenceList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `workspace_required`.",
+            "x-error-codes": [
+              "workspace_required"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `workspace_not_found`.",
+            "x-error-codes": [
+              "workspace_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recurrences/{recurrenceId}": {
+      "patch": {
+        "operationId": "updateRecurrence",
+        "summary": "Pause or resume a repeat or evergreen post.",
+        "description": "Scope: `publish`.\n\nDocs: https://antwork.io/docs/api/update-post",
+        "x-antwork-scope": "publish",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/update-post"
+        },
+        "parameters": [
+          {
+            "name": "recurrenceId",
+            "in": "path",
+            "required": true,
+            "description": "A recurrence id (its source post's id).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "active",
+                      "paused"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The recurrence as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recurrence"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`.",
+            "x-error-codes": [
+              "invalid_body"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Refused. Codes: `recurring_requires_upgrade`.",
+            "x-error-codes": [
+              "recurring_requires_upgrade"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `recurrence_not_found`.",
+            "x-error-codes": [
+              "recurrence_not_found"
             ],
             "content": {
               "application/json": {
@@ -7586,6 +8243,180 @@
         "properties": {
           "tiktokSettings": {
             "$ref": "#/components/schemas/TikTokSettings"
+          }
+        }
+      },
+      "Recurrence": {
+        "type": "object",
+        "description": "A post set to repeat, or in its account's evergreen queue. The id is the source post's.",
+        "required": [
+          "object",
+          "id",
+          "sourcePostId",
+          "workspaceId",
+          "kind",
+          "status",
+          "platform",
+          "accountId",
+          "made",
+          "variants"
+        ],
+        "properties": {
+          "object": {
+            "const": "recurrence"
+          },
+          "id": {
+            "type": "string"
+          },
+          "sourcePostId": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "repeat",
+              "evergreen"
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "paused",
+              "ended"
+            ]
+          },
+          "statusReason": {
+            "type": "string",
+            "description": "Why Antwork paused or ended it: `plan`, `source_deleted`, `finished`, `unsupported_platform`."
+          },
+          "platform": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "repeat": {
+            "$ref": "#/components/schemas/RepeatRule"
+          },
+          "nextAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "A repeat's next post time."
+          },
+          "evergreenPerWeek": {
+            "type": "integer",
+            "description": "Evergreen posts per week on this account."
+          },
+          "made": {
+            "type": "integer",
+            "description": "Posts made so far."
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lastScheduledFor": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastPostId": {
+            "type": "string"
+          },
+          "lastSkip": {
+            "type": "object",
+            "description": "The last occurrence that was not made, and why (`duplicate_post`, `daily_cap_reached`, `no_posting_slots`, `missed`, …).",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RecurrenceDeleted": {
+        "type": "object",
+        "required": [
+          "object",
+          "id",
+          "deleted"
+        ],
+        "properties": {
+          "object": {
+            "const": "recurrence_deleted"
+          },
+          "id": {
+            "type": "string"
+          },
+          "deleted": {
+            "const": true
+          }
+        }
+      },
+      "RecurrenceList": {
+        "type": "object",
+        "required": [
+          "object",
+          "recurrences"
+        ],
+        "properties": {
+          "object": {
+            "const": "list"
+          },
+          "recurrences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recurrence"
+            }
+          }
+        }
+      },
+      "RepeatRule": {
+        "type": "object",
+        "required": [
+          "every",
+          "unit"
+        ],
+        "properties": {
+          "every": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1–365 days or 1–52 weeks."
+          },
+          "unit": {
+            "enum": [
+              "day",
+              "week"
+            ]
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "No post after this time."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "How many more posts, the original not counted."
+          },
+          "description": {
+            "type": "string",
+            "readOnly": true
           }
         }
       },

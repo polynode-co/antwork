@@ -9,6 +9,7 @@ import { OUR_SIDE_RETRY_WINDOW_MS } from '@/lib/posts/our-side-failure';
 import { isPostingGuardRefusal } from '@/lib/posts/posting-guards';
 import { mintDueDeferredTasks, type DeferredMintRun } from '@/lib/posts/deferred-tasks';
 import { markMissedRoutineRuns } from '@/lib/routines/routines';
+import { runRecurrences, type RecurrenceRun } from '@/lib/posts/recurrence/run';
 
 export const dynamic = 'force-dynamic';
 
@@ -126,6 +127,15 @@ export async function GET() {
       await reportServerError(error, 'cron.routine_missed_runs');
     }
 
+    // Repeating posts and the evergreen queue make their next posts here too
+    // (`runRecurrences`): same hourly job, its own catch.
+    let recurrences: RecurrenceRun | null = null;
+    try {
+      recurrences = await runRecurrences();
+    } catch (error) {
+      await reportServerError(error, 'cron.run_recurrences');
+    }
+
     // Without `attempted` / `updated` / `failed`, like connect-sweep: an hour
     // with nothing to retry is the healthy case, not a dead run.
     log.info('cron run completed', {
@@ -136,9 +146,10 @@ export async function GET() {
       skipped,
       deferredMinted: deferred?.minted ?? null,
       routinesMissed: routines?.missed ?? null,
+      recurrencePosts: recurrences ? recurrences.repeatPosts + recurrences.evergreenPosts : null,
     });
 
-    return NextResponse.json({ success: true, marked: snap.size, requeued, skipped, deferred, routines });
+    return NextResponse.json({ success: true, marked: snap.size, requeued, skipped, deferred, routines, recurrences });
   } catch (error) {
     await reportServerError(error, 'cron.retry_our_side_failures');
     return NextResponse.json({ error: 'Failed to retry our-side failures' }, { status: 500 });

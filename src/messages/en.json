@@ -3315,6 +3315,58 @@
         "cancel": "Cancel",
         "saved": "Updated on {platform}",
         "failed": "Couldn't update the post on {platform}."
+      },
+      "recurrence": {
+        "openRepeat": "Repeat",
+        "openEvergreen": "Make evergreen",
+        "repeatTitle": "Repeats",
+        "evergreenTitle": "Evergreen",
+        "repeatSummary": "Every {every, plural, =1 {{unit, select, day {day} other {week}}} other {# {unit, select, day {days} other {weeks}}}}. Next: {next}. {made, plural, =0 {None made yet.} =1 {1 made so far.} other {# made so far.}}",
+        "evergreenSummary": "Re-sent into this account's empty posting slots, up to {perWeek} a week. {made, plural, =0 {Not sent again yet.} =1 {Sent again once.} other {Sent again # times.}}",
+        "versionsCount": "{count} versions, rotated each time.",
+        "lastSkip": "Last time one was skipped: {reason}",
+        "skip": {
+          "duplicate_post": "the network refuses the same text twice in 14 days. Add another version.",
+          "posting_too_close": "another post on this account was within 30 minutes.",
+          "daily_cap_reached": "this account reached its daily limit.",
+          "quota_exceeded": "the plan's monthly posts ran out.",
+          "no_posting_slots": "this account has no posting slots. Set them in its posting settings.",
+          "no_free_slot": "no free posting slot in the next days.",
+          "missed": "its time passed while Antwork was not running.",
+          "plan": "the workspace owner is on Free.",
+          "source_deleted": "the original post was deleted.",
+          "other": "the post could not be scheduled."
+        },
+        "status": {
+          "paused": "paused",
+          "ended": "ended"
+        },
+        "pause": "Pause",
+        "resume": "Resume",
+        "stop": "Stop",
+        "every": "Every",
+        "unitLabel": "Unit",
+        "unit": {
+          "day": "{count, plural, =1 {day} other {days}}",
+          "week": "{count, plural, =1 {week} other {weeks}}"
+        },
+        "ends": "Ends",
+        "endNever": "Never",
+        "endCount": "After a number of times",
+        "endUntil": "On a date",
+        "evergreenNote": "Antwork re-sends this post into the account's empty posting slots, the least recently sent evergreen post first.",
+        "perWeek": "evergreen posts a week on this account",
+        "versions": "Other versions (optional, separate them with a line holding ---)",
+        "versionsPlaceholder": "Same idea, new words.\n---\nAnother take.",
+        "duplicateNote": "X and Threads refuse the same text twice within 14 days, so a repeat sooner than that needs other versions or it is skipped.",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved.",
+        "stopped": "Stopped. Posts already scheduled stay scheduled.",
+        "saveFailed": "Couldn't save it.",
+        "loadFailed": "Couldn't load the repeat.",
+        "upgrade": "Recurring posts are on every paid plan. See plans"
       }
     },
     "metrics": {
@@ -3539,7 +3591,31 @@
         }
       }
     },
-    "importCsv": "Import CSV"
+    "importCsv": "Import CSV",
+    "recurringLink": "Recurring",
+    "recurring": {
+      "eyebrow": "Posts",
+      "title": "Recurring & evergreen",
+      "lede": "Posts that repeat on a rhythm, and evergreen posts Antwork re-sends into your empty posting slots. Set one up from the post itself.",
+      "back": "Back to posts",
+      "loading": "Loading…",
+      "empty": "Nothing repeats yet. Open a scheduled or published post and choose Repeat or Make evergreen.",
+      "repeat": "Repeats {rule}",
+      "evergreen": "Evergreen, up to {perWeek} a week",
+      "next": "Next: {at}",
+      "lastSent": "Last sent: {at}",
+      "made": "{count, plural, =0 {none made yet} =1 {1 made} other {# made}}",
+      "skipped": "last skipped: {reason}",
+      "status": {
+        "paused": "Paused",
+        "ended": "Ended"
+      },
+      "pause": "Pause",
+      "resume": "Resume",
+      "stop": "Stop",
+      "loadFailed": "Couldn't load your recurring posts.",
+      "actionFailed": "Couldn't update it."
+    }
   },
   "compose": {
     "postsPanel": {
@@ -8979,6 +9055,10 @@
             "label": "Web app",
             "hint": "A calendar and composer to plan, write and schedule in the browser when you would rather not use an AI."
           },
+          "recurring": {
+            "label": "Recurring & evergreen posts",
+            "hint": "Repeat a post every few days or weeks, or keep a queue of evergreen posts that fills your empty posting slots, each sent like any other post."
+          },
           "comments": {
             "label": "Reply to comments",
             "hint": "Read and answer comments on published posts, from the web or your AI. X, LinkedIn pages, Bluesky and Mastodon today, and reading on YouTube; more as networks approve it."
@@ -10320,6 +10400,12 @@
         "invalid_description": "`400` — `description` is not a string of at most 200 characters.",
         "webhook_limit": "`409` — the workspace already has 5 webhooks. Delete one first.",
         "webhooks_requires_upgrade": "`402` — webhooks are part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link.",
+        "recurring_requires_upgrade": "`402` — recurring and evergreen posts are part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link.",
+        "recurrence_not_found": "`404` — the post does not repeat and is not in the evergreen queue, or the recurrence is not in a workspace you belong to.",
+        "invalid_recurrence": "`400` — `repeat`, `evergreenPerWeek` or `variants` is malformed, or the body asks for a repeat and evergreen at once. The message names what to fix.",
+        "recurrence_unsupported_platform": "`409` — this network's posts cannot repeat. TikTok has the user confirm the settings of every post themselves.",
+        "post_not_bound": "`409` — the post is not bound to one connected account, so Antwork cannot make more of it.",
+        "repeat_needs_scheduled_post": "`409` — only a scheduled or published post can repeat: its time is where the repeats start. Schedule it first.",
         "discovery_requires_upgrade": "`402`: reading other people's posts (`platform-posts:fetch` with `source`) is part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link.",
         "discovery_x_weekly_limit": "`429`: the workspace owner has used this week's uncached X searches. Searches already made are kept for a day and still answer; new ones open on Monday (UTC), named in `X-Discovery-Resets-At`.",
         "creator_not_found": "`404`: the network has no account with that `handle` (on Instagram, no public Business or Creator account).",

@@ -141,6 +141,11 @@ export interface PlanEntitlements {
   /** Outbound webhooks (web Developer page and `/v1/webhooks`). Paid plans only. */
   webhooks: boolean;
   /**
+   * Recurring posts and the evergreen queue (`src/lib/posts/recurrence/`):
+   * setting one up, and the hourly cron making its posts. Paid plans only.
+   */
+  recurring: boolean;
+  /**
    * How many days ahead a post can be scheduled. `null` = any time (every
    * paid plan); Free is 30 (`src/lib/posts/schedule-window.ts`).
    */
@@ -324,6 +329,7 @@ function planLimits(plan: 'free' | PaidPlan) {
     comments: p.comments,
     discovery: p.discovery,
     webhooks: p.webhooks,
+    recurring: p.recurring,
     scheduleAheadDays: p.scheduleAheadDays,
     routines: p.routines,
     workspaceLimit: p.workspaces,
@@ -368,6 +374,7 @@ export function resolvePlanEntitlements(
       comments: true,
       discovery: true,
       webhooks: true,
+      recurring: true,
       scheduleAheadDays: null,
       routines: null,
       workspaceLimit: null,

@@ -30,6 +30,7 @@ export type CompareRowKey =
   | 'agents'
   | 'networks'
   | 'calendar'
+  | 'recurring'
   | 'comments'
   | 'api'
   | 'webhooks'
@@ -105,6 +106,8 @@ export function compareRows(): CompareRow[] {
     { key: 'agents', cells: each(() => YES) },
     { key: 'networks', cells: each(() => YES) },
     { key: 'calendar', cells: each(() => YES) },
+    // Repeating posts and the evergreen queue (`lib/posts/recurrence/`).
+    { key: 'recurring', cells: each((plan) => flag(PLANS[plan].recurring)) },
     { key: 'comments', cells: each((plan) => flag(PLANS[plan].comments)) },
     { key: 'api', cells: each(() => YES) },
     { key: 'webhooks', cells: each((plan) => flag(PLANS[plan].webhooks)) },
