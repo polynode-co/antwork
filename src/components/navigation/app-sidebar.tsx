@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, PanelLeftClose, PanelLeftOpen, Plug, Plus, Settings, TriangleAlert, Webhook } from 'lucide-react'
+import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, PanelLeftClose, PanelLeftOpen, Plug, Plus, Repeat, Settings, TriangleAlert, Webhook } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -519,6 +519,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },
     { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
     { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: ChartColumn },
+    // Routines: the plans the user's own AI runs on its schedule (`src/lib/routines/`).
+    { key: "routines", labelKey: "routines", href: `/workspace/${wsId}/routines`, match: "/routines", icon: Repeat },
     // Connections: your AI and your networks, both setup. One row instead of
     // two lists; the badge is the part of it that cannot wait.
     { key: "connections", labelKey: "connections", href: `/workspace/${wsId}/connections`, match: "/connections", icon: Plug },

@@ -495,6 +495,16 @@ export const EVENTS = {
   QUEUE_IMPORT_STARTED: 'queue_import_started',
   QUEUE_IMPORT_COMPLETED: 'queue_import_completed',
 
+  // Routines (`src/lib/routines/`): a cadence and a brief the user's own AI
+  // follows on its schedule. Server-side. `routine_created` with `mode`,
+  // `cadence_kind`, `accounts`, `max_posts_per_run`; `routine_run_recorded`
+  // with `phase` (started|drafted|scheduled|published), `client`, `posts`,
+  // `scheduled`, `published`; `routine_run_missed` when a due time passed its
+  // grace window with no run (hourly cron), with `due_at` and `mode`.
+  ROUTINE_CREATED: 'routine_created',
+  ROUTINE_RUN_RECORDED: 'routine_run_recorded',
+  ROUTINE_RUN_MISSED: 'routine_run_missed',
+
   // Marketing free tools
   TOOL_VIEWED: 'tool_viewed',
   TOOL_USED: 'tool_used',

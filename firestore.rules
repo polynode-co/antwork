@@ -160,6 +160,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Routines (src/lib/routines/): plans the user's AI runs on a schedule,
+    // with their run history. Managed through the app's routes and read by
+    // the agent's internal routes only; the catch-all would deny it anyway.
+    match /routines/{routineId} {
+      allow read, write: if false;
+    }
+
     // Repeating posts and the evergreen queue (src/lib/posts/recurrence/):
     // set through the app's, MCP's and the API's routes, run by the hourly
     // cron. A client writing one would schedule posts no route checked.

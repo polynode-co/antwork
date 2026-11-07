@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
+from contextvars import ContextVar
 from typing import Any
 
 import httpx
@@ -69,6 +70,18 @@ class InternalServerError(RuntimeError):
     def __init__(self, message: str, status_code: int):
         super().__init__(message)
         self.status_code = status_code
+
+
+# The routine a tool call runs for (`routine_id` on get_post_context,
+# create_post, schedule_post, publish_post), with the client running it. Set by
+# the tool at entry (`server._enter_routine`), read by the four calls below
+# that carry it to Next.js, so the draft-writing paths need no new argument.
+routine_scope: ContextVar[dict[str, str] | None] = ContextVar("routine_scope", default=None)
+
+
+def _with_routine(payload: dict[str, Any]) -> dict[str, Any]:
+    scope = routine_scope.get()
+    return {**payload, **scope} if scope else payload
 
 
 def _call(url: str, payload: dict[str, Any], *, timeout: float = 30) -> dict[str, Any]:
@@ -151,7 +164,7 @@ def publish_post(
         payload["actorId"] = actor_id
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
-    return _call(url, payload)
+    return _call(url, _with_routine(payload))
 
 
 def schedule_post(
@@ -169,7 +182,7 @@ def schedule_post(
         payload["actorId"] = actor_id
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
-    return _call(url, payload)
+    return _call(url, _with_routine(payload))
 
 
 def attach_media(
@@ -257,7 +270,7 @@ def create_drafts(
         payload["firstMustSucceed"] = True
     if allow_duplicate:
         payload["allowDuplicate"] = True
-    return _call(url, payload, timeout=20)
+    return _call(url, _with_routine(payload), timeout=20)
 
 
 def update_post(workspace_id: str, post_id: str, *, actor_id: str, **fields: Any) -> dict[str, Any]:
@@ -700,4 +713,4 @@ def post_context(workspace_id: str, *, actor_id: str, **selection: Any) -> dict[
     `{result}`: the bundle, or the error the tool returns as it is.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-context"
-    return _call(url, {"actorId": actor_id, **selection}, timeout=25)
+    return _call(url, _with_routine({"actorId": actor_id, **selection}), timeout=25)
