@@ -438,9 +438,9 @@ describe('outcome tiles', () => {
     expect(tiles.find((t) => t.key === 'engagement')).toMatchObject({ value: 10, networks: ['linkedin', 'x'] })
   });
 
-  it('draws views, engagement, followers, then saves and shares; visits stay computed', () => {
+  it('draws followers, reach, engagement, then saves and shares; link clicks stay computed', () => {
     const tiles = outcomeTiles([series({})], length)
-    expect(SHOWN_TILES).toEqual(['reach', 'engagement', 'followers', 'savesShares'])
+    expect(SHOWN_TILES).toEqual(['followers', 'reach', 'engagement', 'savesShares'])
     expect(tiles.map((t) => t.key)).toEqual(expect.arrayContaining([...SHOWN_TILES, 'visits']))
   });
 

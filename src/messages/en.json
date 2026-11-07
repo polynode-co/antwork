@@ -2302,9 +2302,9 @@
         "all": "All accounts"
       },
       "summary": {
-        "followersAndVisits": "{direction, select, up {You gained} other {You lost}} {count, plural, one {# follower} other {# followers}} and sent {visits, plural, one {# person} other {# people}} to your site.",
+        "followersAndVisits": "{direction, select, up {You gained} other {You lost}} {count, plural, one {# follower} other {# followers}} and got {visits, plural, one {# link click} other {# link clicks}}.",
         "followersOnly": "{direction, select, up {You gained} other {You lost}} {count, plural, one {# follower} other {# followers}}.",
-        "visitsOnly": "You sent {visits, plural, one {# person} other {# people}} to your site.",
+        "visitsOnly": "Your posts got {visits, plural, one {# link click} other {# link clicks}}.",
         "accountFollowers": "{direction, select, up {Up} other {Down}} {count, plural, one {# follower} other {# followers}} in {days} days.",
         "format": "{network} {format} did best: they get {multiple}× more {metric} than your other posts.",
         "trend": "{metric} {direction, select, up {up} other {down}} {pct}% on the previous {days} days.",
@@ -2316,8 +2316,8 @@
           "question": "Is my audience growing?"
         },
         "visits": {
-          "label": "Visits to your site",
-          "question": "Do posts send people to me?"
+          "label": "Link clicks",
+          "question": "Do people click my links?"
         },
         "reach": {
           "label": "People reached",
