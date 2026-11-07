@@ -35,6 +35,16 @@ describe('classifyClientFailure', () => {
 
       expect(failure.report).toBe(false)
     })
+
+    it('names a 200 whose every target was refused targets_refused, not api_200', () => {
+      // `/api/posts/create` answers 200 + `success: false` when no target was
+      // accepted (posting_too_close, no_targets_accepted…).
+      const failure = classifyClientFailure(
+        new ApiResponseError('Too close to your last post', 200, undefined, 'posting_too_close'),
+      )
+
+      expect(failure).toEqual({ reason: 'targets_refused', report: false })
+    })
   })
 
   describe('the request never got a verdict', () => {

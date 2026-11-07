@@ -95,6 +95,13 @@ _EXPECTED_CODES = frozenset(
         "workspace_limit_reached",
         "analytics_requires_upgrade",
         "comments_requires_upgrade",
+        # `reply_to_comment` / comment reads on a network Antwork cannot read
+        # yet or at all (`CommentsUnsupportedReason`: a comment scope the
+        # app does not hold yet, LinkedIn personal, a Discord webhook…), and an
+        # account connected before its comment scopes were asked for. The
+        # answer is the feature.
+        "comments_unsupported",
+        "reconnect_for_comments",
         # Viral discovery (`fetch_platform_posts` with `source`): Free has
         # none, X searches have a weekly budget per owner, and a network can
         # refuse a creator handle that does not exist.
