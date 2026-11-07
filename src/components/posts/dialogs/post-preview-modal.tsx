@@ -44,6 +44,8 @@ import { SupportNote } from './post-details/support-note'
 import { CommentsPanel } from './post-details/comments-panel'
 import { LiveEditPanel } from './post-details/live-edit'
 import { canEditLive } from '@/lib/posts/live-edit-platforms'
+import { RecurrencePanel } from '@/components/posts/recurrence/recurrence-panel'
+import { recurrenceAllowedOn } from '@/lib/posts/recurrence/rule'
 import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
 import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
 import { useWorkspaceMemberNames } from '@/hooks/use-workspace-member-names'
@@ -694,6 +696,9 @@ export function PostPreviewModal({
                       if (onUpdate) await onUpdate()
                     }}
                   />
+                )}
+                {isBoundPlatform && post.status !== 'failed' && recurrenceAllowedOn(platform) && (
+                  <RecurrencePanel postId={post.id} postStatus={String(post.status ?? '')} platform={platform} user={user} />
                 )}
 
                 {((post.content.hashtags && post.content.hashtags.length > 0) ||

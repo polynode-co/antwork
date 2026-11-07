@@ -56,6 +56,22 @@ export async function ownerHasWebhooks(ownerId: string | undefined): Promise<boo
 }
 
 /**
+ * Whether a workspace owner's plan includes recurring posts and the evergreen
+ * queue: setting one up, and the hourly cron making its next post. Free has
+ * none (`plans.json`). Fails open, like the others: every post it makes still
+ * goes through the plan's post limit and the account's caps.
+ */
+export async function ownerHasRecurring(ownerId: string | undefined): Promise<boolean> {
+  if (!ownerId) return true;
+  try {
+    return await ownerPlanIncludes(ownerId, 'recurring');
+  } catch (error) {
+    await reportServerError(error, 'billing.recurring_access', { distinctId: ownerId });
+    return true;
+  }
+}
+
+/**
  * Whether a workspace owner's plan includes viral-post discovery (other
  * people's public posts by search or creator). Free goes without, because
  * X bills each post a read returns; the trial counts as its plan. Fails open,
@@ -114,7 +130,7 @@ export async function ownerRoutineLimit(ownerId: string | undefined): Promise<nu
   }
 }
 
-async function ownerPlanIncludes(ownerId: string, feature: 'analytics' | 'comments' | 'discovery' | 'webhooks'): Promise<boolean> {
+async function ownerPlanIncludes(ownerId: string, feature: 'analytics' | 'comments' | 'discovery' | 'webhooks' | 'recurring'): Promise<boolean> {
   const snap = await getAdminDb().collection('users').doc(ownerId).get();
   const data = snap.data();
   const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;

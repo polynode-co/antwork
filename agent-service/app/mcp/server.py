@@ -1085,6 +1085,7 @@ async def list_posts(
     limit: int = 50,
     group_by_day: bool = False,
     workspace_id: str | None = None,
+    recurring: bool = False,
 ) -> dict[str, Any]:
     """List the workspace's posts, optionally filtered, or laid out by day.
 
@@ -1106,6 +1107,7 @@ async def list_posts(
         limit: Max posts to return (default 50, max 50). Ignored by group_by_day.
         group_by_day: Group the posts by date instead of listing them.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        recurring: Instead, the repeating and evergreen posts (set with update_post's repeat / evergreen): rule, next time, posts made, last skip.
     """
     # `search_posts` (2026-10-03) and `get_calendar` (2026-10-16) folded in
     # here: each was this tool plus a filter or a grouping, and a second
@@ -1114,6 +1116,13 @@ async def list_posts(
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
+    if recurring:
+        try:
+            answer = await asyncio.to_thread(nextjs_client.recurrence, wid, actor_id=get_user_id(), op="list")
+        except nextjs_client.InternalRefusal as refusal:
+            # error-reporting: log-only — a refused read (not a member), relayed with its code.
+            return dict(refusal.payload)
+        return {"recurrences": answer.get("recurrences", [])}
     clamped_limit = min(max(1, limit), 50)
 
     return await _list_posts_via_next(
@@ -2479,6 +2488,10 @@ async def update_post_tool(
     platform_options: dict[str, Any] | None = None,
     workspace_id: str | None = None,
     post_ids: list[str] | None = None,
+    repeat: dict[str, Any] | str | None = None,
+    evergreen: bool | None = None,
+    evergreen_per_week: int | None = None,
+    variants: list[str] | None = None,
 ) -> dict[str, Any]:
     """Change a draft or scheduled post; returns it as saved, with its links.
 
@@ -2508,10 +2521,32 @@ async def update_post_tool(
         platform_options: Settings to change, merged into the post's own (keys as in create_post); null resets one to the platform default. Pinterest also takes newBoardName, which creates that board and sets it. TikTok settings are set by the user at `settingsUrl`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         post_ids: Several posts to change the same way, instead of post_id.
+        repeat: Make a scheduled or published post again on a rhythm: {"every": 2, "unit": "week", "count"?: 5, "until"?: ISO}. "pause", "resume" or "stop" change an existing repeat or evergreen post. Paid plans; not TikTok. Each post made goes through every scheduling check; a refused one is skipped (`lastSkip`).
+        evergreen: true puts the post in its account's evergreen queue, re-sent into empty posting slots (`posting.slots`), least recently sent first; false takes it out.
+        evergreen_per_week: Evergreen posts per week on that account (default 3).
+        variants: Alternate texts rotated per repeat, so X and Threads' duplicate rule does not skip them.
     """
     ids = _dispatch_ids(post_ids, post_id)
     if not ids:
         return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
+    if repeat is not None or evergreen is not None or evergreen_per_week is not None or variants is not None:
+        if len(ids) != 1:
+            return {"error": "invalid_arguments", "message": "repeat and evergreen are set one post at a time."}
+        others = (text, account_id, hashtags, goal, status, scheduled_for, campaign_id,
+                  pinterest_board_id, slack_channel, platform_options)
+        result: dict[str, Any] = {}
+        if any(v is not None for v in others):
+            result = await _update_one(
+                ids[0], text=text, account_id=account_id, scheduled_for=scheduled_for, workspace_id=workspace_id,
+                hashtags=hashtags, goal=goal, status=status, campaign_id=campaign_id,
+                pinterest_board_id=pinterest_board_id, slack_channel=slack_channel, platform_options=platform_options,
+            )
+            if result.get("error"):
+                return result
+        recurrence = await _set_recurrence(ids[0], workspace_id, repeat, evergreen, evergreen_per_week, variants)
+        if recurrence.get("error"):
+            return {**result, **recurrence} if result else recurrence
+        return {**result, **recurrence} if result else {"success": True, "postId": ids[0], **recurrence}
     shared = {
         "hashtags": hashtags, "goal": goal, "status": status, "campaign_id": campaign_id,
         "pinterest_board_id": pinterest_board_id, "slack_channel": slack_channel,
@@ -2549,6 +2584,55 @@ async def update_post_tool(
             rows.append({"postId": pid, "status": "updated", **{k: out[k] for k in ("editUrl",) if k in out}})
     updated = sum(1 for r in rows if r["status"] == "updated")
     return {"updatedCount": updated, "failedCount": len(rows) - updated, "posts": rows}
+
+
+async def _set_recurrence(
+    post_id: str,
+    workspace_id: str | None,
+    repeat: dict[str, Any] | str | None,
+    evergreen: bool | None,
+    evergreen_per_week: int | None,
+    variants: list[str] | None,
+) -> dict[str, Any]:
+    """update_post's repeat / evergreen half: the internal recurrence route."""
+    wid = await resolve_workspace_id(workspace_id)
+    if not wid:
+        return dict(_NOT_FOUND)
+    # It schedules posts on its own, like sending one does.
+    require_scope("publish")
+    op = "set"
+    fields: dict[str, Any] = {}
+    if isinstance(repeat, str):
+        word = repeat.strip().lower()
+        if word not in ("pause", "resume", "stop"):
+            return {
+                "error": "invalid_arguments",
+                "message": 'repeat is an object like {"every": 1, "unit": "week"}, or "pause", "resume" or "stop".',
+            }
+        op = word
+    elif isinstance(repeat, dict):
+        fields["repeat"] = repeat
+    if op == "set":
+        if evergreen is False and not fields and variants is None and evergreen_per_week is None:
+            op = "stop"
+        else:
+            if evergreen is not None:
+                fields["evergreen"] = evergreen
+            if evergreen_per_week is not None:
+                fields["evergreenPerWeek"] = evergreen_per_week
+            if variants is not None:
+                fields["variants"] = variants
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.recurrence, wid, actor_id=get_user_id(), op=op, post_id=post_id, **fields
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a refused repeat (plan, platform, rule), relayed with its code.
+        return dict(refusal.payload)
+    except Exception:
+        logger.exception("[MCP update_post] recurrence write failed")
+        return {"error": "Failed to save the repeat."}
+    return {"recurrence": answer.get("recurrence")}
 
 
 async def _update_one(

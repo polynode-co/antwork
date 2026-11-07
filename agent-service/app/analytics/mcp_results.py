@@ -116,6 +116,14 @@ _EXPECTED_CODES = frozenset(
         # creators through Business Discovery, which an Instagram Login
         # account lacks: it is told to move to the Facebook-based login.
         "discovery_requires_upgrade",
+        # Recurring posts (update_post repeat / evergreen): the plan, the
+        # platform, the rule or the post refusing, each named in the answer.
+        "recurring_requires_upgrade",
+        "invalid_recurrence",
+        "repeat_needs_scheduled_post",
+        "recurrence_unsupported_platform",
+        "recurrence_not_found",
+        "post_not_bound",
         "discovery_x_weekly_limit",
         "creator_not_found",
         "instagram_reconnect_for_discovery",
