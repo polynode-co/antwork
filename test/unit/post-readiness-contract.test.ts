@@ -48,6 +48,7 @@ import {
   mediaRulesFor,
   mentionLimitProblem,
   publishBlockers,
+  tiktokDraftNextStep,
   type MediaLookups,
   type ReadinessPost,
 } from '@/lib/posts/post-readiness';
@@ -189,7 +190,36 @@ interface ExpectedDifference {
   expected: (python: unknown) => unknown;
 }
 
+/**
+ * A TikTok draft's settings notice tells the AI when to ask (2026-11-07,
+ * `tiktokDraftNextStep`). The contract's lookups hold no last settings, so it
+ * is the no-offer sentence, with the post's settings link.
+ */
+const TIKTOK_DRAFT_NEXT_STEP_IDS = [
+  'draft_assessment/tiktok/none',
+  'draft_assessment/tiktok/image',
+  'draft_assessment/tiktok/video',
+  'draft_assessment/tiktok/pdf',
+  'draft_assessment/tiktok/no_ext_video_in_library',
+  'draft_assessment/tiktok/over_limit',
+  'draft_assessment/tiktok/mentions',
+  'draft_assessment/tiktok/twenty_one_mentions/video',
+  'draft_assessment/tiktok/long_title/video',
+  'draft_assessment/tiktok/long_title_chosen/video',
+  'draft_assessment/tiktok/no_post_id',
+];
+function withTikTokNextStep(python: Args): Args {
+  if (!python.settingsRequired) return python;
+  const settingsUrl = (python.settingsRequired as Args).settingsUrl ?? null;
+  return { ...python, settingsRequired: { ...python.settingsRequired, nextStep: tiktokDraftNextStep(null, settingsUrl) } };
+}
+
 const EXPECTED_DIFFERENCES: ExpectedDifference[] = [
+  {
+    bug: 'TikTok drafts say when to ask for the settings: while the user reviews the draft (settingsRequired.nextStep)',
+    ids: TIKTOK_DRAFT_NEXT_STEP_IDS.filter((id) => id !== 'draft_assessment/tiktok/no_ext_video_in_library'),
+    expected: (python) => withTikTokNextStep(python as Args),
+  },
   {
     bug: 'Bug 1: a draft classifies an extension-less URL from the library, as dispatch does, so a library video satisfies TikTok/YouTube',
     ids: [
@@ -200,7 +230,9 @@ const EXPECTED_DIFFERENCES: ExpectedDifference[] = [
     ],
     expected: (python) => {
       const p = python as Args;
-      return { ...p, mediaRequired: null, blocked: Boolean(p.settingsRequired || p.mentions?.blocksPublish) };
+      const fixed = { ...p, mediaRequired: null, blocked: Boolean(p.settingsRequired || p.mentions?.blocksPublish) };
+      // The TikTok case also carries the settings notice's next step (above).
+      return p.settingsRequired && String(p.settingsRequired.message ?? '').includes('TikTok') ? withTikTokNextStep(fixed) : fixed;
     },
   },
   {

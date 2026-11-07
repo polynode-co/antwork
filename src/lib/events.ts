@@ -215,6 +215,12 @@ export const EVENTS = {
   // from the post details dialog, MCP `update_post` or `PATCH /api/v1/posts/{id}`.
   // `edit_surface` says which; `platform` where.
   POST_EDITED_LIVE: 'post_edited_live',
+  // The user's TikTok choices for one post were accepted. `via`: `reuse` (a yes
+  // to their last settings, `useLast`), `answered` (each choice given) on a
+  // chat or API send (`caller`: mcp | api), or `composer_reuse` (the
+  // composer's "use my last settings" tap). Measures how fast the
+  // `tiktok_choices_needed` round trip resolves.
+  TIKTOK_SETTINGS_CONFIRMED: 'tiktok_settings_confirmed',
 
   // Revenue. All emitted by the Stripe webhook, which is the only place these
   // are true and does not need the user to have a browser open.

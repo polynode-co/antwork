@@ -1,6 +1,8 @@
 'use client'
 
 import React from 'react'
+import { trackEvent } from '@/lib/analytics'
+import { EVENTS } from '@/lib/events'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
@@ -1315,7 +1317,10 @@ export function ComposeActions({
                       <button
                         type="button"
                         className="self-start font-sans text-[13px] font-medium text-ink underline underline-offset-2"
-                        onClick={() => onTiktokConfigChange(account.id, creatorInfo.lastSettings!)}
+                        onClick={() => {
+                          onTiktokConfigChange(account.id, creatorInfo.lastSettings!)
+                          trackEvent(EVENTS.TIKTOK_SETTINGS_CONFIRMED, { via: 'composer_reuse', caller: 'web' })
+                        }}
                       >
                         {t('tiktokUseLastSettings')}
                       </button>
