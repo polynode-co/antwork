@@ -24,6 +24,13 @@ import { EVENTS } from '@/lib/events';
  * "Yes" was not enough: a user could answer
  * "continue" and still come back from Instagram without an account.
  * (`returned`) reopens it as "Instagram sent you back" with the switch first.
+ *
+ * A workspace that already has an Instagram account gets the `another` version
+ * instead, on every add. Instagram hands back whichever account the browser is
+ * logged into, so a second one comes back as the first, or not at all: on
+ * one occasion a user tried four times to add a second Instagram and none
+ * of the attempts reached our callback. This version says to log in with the
+ * other account, and the connect behind it forces the login screen.
  */
 
 const STORAGE_KEY = 'antwork:instagram-professional-confirmed';
@@ -65,6 +72,7 @@ function rememberConfirmed() {
 export function InstagramAccountCheck({
   surface,
   returned = false,
+  another = false,
   onContinue,
   onCancel,
 }: {
@@ -72,6 +80,8 @@ export function InstagramAccountCheck({
   surface: 'connections' | 'first_account' | 'connect_link';
   /** Opened because the user came back from Instagram without an account. */
   returned?: boolean;
+  /** The workspace already has an Instagram account: this adds a second one. */
+  another?: boolean;
   onContinue: () => void;
   onCancel: () => void;
 }) {
@@ -106,11 +116,12 @@ export function InstagramAccountCheck({
   }, []);
 
   const answer = (value: 'continue' | 'not_yet') => {
-    trackEvent(EVENTS.SOCIAL_CONNECT_PREREQ_ANSWERED, { platform: 'instagram', answer: value, surface, returned });
+    trackEvent(EVENTS.SOCIAL_CONNECT_PREREQ_ANSWERED, { platform: 'instagram', answer: value, surface, returned, another });
     if (value === 'continue') {
       // Not after a return: a second "yes" there is a retry, not an answer
-      // that should stop the question for good.
-      if (!returned) rememberConfirmed();
+      // that should stop the question for good. Not for a second account
+      // either: that version is asked on every add.
+      if (!returned && !another) rememberConfirmed();
       onContinue();
     } else {
       onCancel();
@@ -136,16 +147,21 @@ export function InstagramAccountCheck({
         />
         <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
           <p id="instagram-check-title" className="font-sans text-[13.5px] font-semibold text-ink">
-            {t(returned ? 'returnedTitle' : 'title')}
+            {t(returned ? 'returnedTitle' : another ? 'anotherTitle' : 'title')}
           </p>
-          {returned && (
+          {another && (
+            <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">
+              {t(returned ? 'anotherReturnedBody' : 'anotherBody')}
+            </p>
+          )}
+          {returned && !another && (
             <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('returnedBody')}</p>
           )}
-          {!returned && (
+          {!returned && !another && (
             <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('howToCheck')}</p>
           )}
           <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">
-            {t('howToSwitch')}{' '}
+            {t(another ? 'anotherProfessional' : 'howToSwitch')}{' '}
             <Link
               href={INSTAGRAM_PROFESSIONAL_GUIDE}
               target="_blank"
@@ -163,14 +179,14 @@ export function InstagramAccountCheck({
           onClick={() => answer('continue')}
           className="px-4 py-2 rounded-[4px] font-sans text-[13px] font-semibold"
         >
-          {t(returned ? 'retry' : 'continue')}
+          {t(another ? (returned ? 'anotherRetry' : 'anotherContinue') : returned ? 'retry' : 'continue')}
         </RaisedButton>
         <button
           type="button"
           onClick={() => answer('not_yet')}
           className="font-sans text-[13px] font-semibold text-ink-soft underline underline-offset-2 hover:text-ink"
         >
-          {t(returned ? 'notNow' : 'notYet')}
+          {t(returned || another ? 'notNow' : 'notYet')}
         </button>
       </div>
     </div>

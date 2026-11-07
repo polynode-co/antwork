@@ -187,7 +187,7 @@ describe('first-account setup', () => {
     const tab = readFileSync(join(process.cwd(), 'src/components/workspace/socials-tab.tsx'), 'utf8')
     const effect = tab.slice(tab.indexOf('const connectIntentRef'), tab.indexOf('const resumeCheckout'))
     expect(effect).toContain("if (platform === 'instagram' && accountsLoading) return;")
-    const check = effect.indexOf('instagramCheckNeeded(accounts.some((a) => a.platform === \'instagram\'))')
+    const check = effect.indexOf("if (platform === 'instagram' && (hasInstagram || instagramCheckNeeded(false))) {")
     const start = effect.indexOf('void handleConnect(platform);')
     expect(check).toBeGreaterThan(-1)
     expect(start).toBeGreaterThan(check)
@@ -195,6 +195,24 @@ describe('first-account setup', () => {
     // A restart of a chat link keeps its origin through the web connect.
     expect(effect).toContain('chatOriginRef.current = readMcpConnectOrigin();')
     expect(tab).toContain("url.searchParams.set(CHAT_ORIGIN_PARAM, 'mcp');")
+  })
+
+  it('asks a workspace adding a second Instagram to log in with the other account', () => {
+    // Instagram hands back the account the browser is logged into, so a second
+    // one came back as the first or not at all (2026-11-07, four attempts).
+    const tab = readFileSync(join(process.cwd(), 'src/components/workspace/socials-tab.tsx'), 'utf8')
+    const start = tab.slice(tab.indexOf('const startConnect'), tab.indexOf('const offeredPlatforms'))
+    expect(start).toContain("if (platform === 'instagram' && (hasInstagram || instagramCheckNeeded(false))) {")
+    expect(tab).toContain('another={hasInstagram}')
+    expect(tab).toContain("void handleConnect('instagram', hasInstagram ? { switchAccount: true } : undefined);")
+    const check = readFileSync(join(process.cwd(), 'src/components/socials/instagram-account-check.tsx'), 'utf8')
+    expect(check).toContain('if (!returned && !another) rememberConfirmed();')
+    for (const locale of ['en', 'es']) {
+      const messages = JSON.parse(readFileSync(join(process.cwd(), `src/messages/${locale}.json`), 'utf8'))
+      for (const key of ['anotherTitle', 'anotherBody', 'anotherReturnedBody', 'anotherProfessional', 'anotherContinue', 'anotherRetry']) {
+        expect(messages.socials.instagramCheck[key]).toEqual(expect.any(String))
+      }
+    }
   })
 
   it('reads the outcome as it arrived, not after SocialsTab strips it', () => {
