@@ -1294,6 +1294,10 @@ async def fetch_platform_posts(
     closed that API): they come back `unsupported: true` with a reason.
     Antwork-published posts on them still have metrics in get_performance
     and get_post.
+    An account that could not be read has `fetchError` (`reason`,
+    `message`): its empty `posts` is not an empty account, so say it could
+    not be read, never that it has no posts. X answers carrying `cachedAt`
+    come from a read kept up to a week (X bills per post read).
 
     `source="search"` (`query`) or `"account"` (`handle`): public posts by
     anyone on `platform`, read with a connected account's sign-in and sorted
@@ -1549,7 +1553,11 @@ async def get_performance(
     `impressions` counts a different thing per platform, named by
     `reachBasis`, so different bases never add or compare; `reach` never adds.
     A null is a metric not measured or not reported, never a zero.
-    `daily`: engagement per (date, platform) plus an "all" row per date;
+    `coverage` says what the numbers count (only posts published through
+    Antwork, the window, posts not measured yet per platform): quote it
+    before comparing these totals with the platform or with `daily`.
+    `daily`: engagement per (date, platform) plus an "all" row per date,
+    and `changeTotals`, the window's daily growth summed (not lifetime);
     `followers`: per (date, account).
 
     `findings`, computed from those numbers, in the workspace `timezone`:

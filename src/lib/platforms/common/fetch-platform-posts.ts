@@ -3,6 +3,7 @@ import { isDocumentId } from '@/lib/firestore-ids'
 import type { SocialAccount } from '@/types/database'
 import { getFetcher, getRefreshFn } from '@/lib/platforms/common/post-fetchers'
 import { ensureValidToken } from '@/lib/platforms/common/token-utils'
+import { isPlatformReadError } from '@/lib/platforms/common/platform-read-error'
 
 /**
  * An account's recent posts, read back from the platform itself (not only the
@@ -19,6 +20,13 @@ import { ensureValidToken } from '@/lib/platforms/common/token-utils'
  * (`recent-posts-store.ts`). Its own collection rather than Home's document:
  * Home stores a truncated, filtered selection, and drafting needs the posts as
  * the platform returned them.
+ *
+ * Only a read that returned posts is kept. An empty one is never cached: it
+ * costs nothing to repeat (X bills per post returned), and an X failure on
+ * our side (the spend cap) must not be kept a week as "this account has no
+ * posts". And a publish
+ * through Antwork drops the account's copy (`dropDraftPostsCache`), so a read
+ * after it includes the new post.
  */
 
 const DRAFT_POSTS_COLLECTION = 'account_draft_posts'
@@ -36,26 +44,59 @@ export interface PlatformPostRow {
 
 type DraftCache = { posts?: unknown[]; requested?: number; fetchedAt?: number }
 
-async function cachedPosts(accountId: string, platform: string, maxPosts: number): Promise<unknown[] | null> {
+async function cachedPosts(
+  accountId: string,
+  platform: string,
+  maxPosts: number
+): Promise<{ posts: unknown[]; fetchedAt: number } | null> {
   const ttl = PLATFORM_POSTS_CACHE_MS[platform]
   if (!ttl) return null
   try {
     const data = (await getAdminDb().collection(DRAFT_POSTS_COLLECTION).doc(accountId).get()).data() as DraftCache | undefined
-    if (!data?.posts || typeof data.fetchedAt !== 'number' || Date.now() - data.fetchedAt > ttl) return null
-    if (data.posts.length >= maxPosts) return data.posts.slice(0, maxPosts)
+    if (!data?.posts?.length || typeof data.fetchedAt !== 'number' || Date.now() - data.fetchedAt > ttl) return null
+    const fetchedAt = data.fetchedAt
+    if (data.posts.length >= maxPosts) return { posts: data.posts.slice(0, maxPosts), fetchedAt }
     // Fewer than asked for is still a hit when the account had no more to give.
-    return (data.requested ?? 0) >= maxPosts ? data.posts : null
+    return (data.requested ?? 0) >= maxPosts ? { posts: data.posts, fetchedAt } : null
   } catch {
     // error-reporting: log-only — a cache read; on failure the platform is asked directly.
     return null
   }
 }
 
+/**
+ * Drop an account's kept drafting read, so the next one asks the platform.
+ * Called when Antwork publishes to the account: the kept read predates the
+ * post. Best-effort.
+ */
+export async function dropDraftPostsCache(accountId: string, platform: string): Promise<void> {
+  if (!PLATFORM_POSTS_CACHE_MS[platform] || !isDocumentId(accountId)) return
+  try {
+    await getAdminDb().collection(DRAFT_POSTS_COLLECTION).doc(accountId).delete()
+  } catch (error) {
+    // error-reporting: log-only — a kept read that outlives a publish is stale for at most a week.
+    console.warn('[platform-posts] could not drop the drafting cache', { platform, error })
+  }
+}
+
 export type FetchPlatformPostsOutcome =
-  | { ok: true; posts: unknown[]; cached: boolean }
+  | {
+      ok: true
+      posts: unknown[]
+      cached: boolean
+      /** When the kept read was made, ISO, for a cached answer. */
+      fetchedAt?: string
+    }
   | {
       ok: false
       reason: 'account_not_found' | 'wrong_workspace' | 'inactive' | 'unsupported_platform'
+      message: string
+    }
+  | {
+      ok: false
+      /** The platform refused or failed the read: not "no posts". */
+      reason: 'platform_error'
+      status: number
       message: string
     }
 
@@ -85,7 +126,7 @@ export async function fetchPlatformPosts(input: {
   }
 
   const cached = await cachedPosts(accountId, platform, maxPosts)
-  if (cached) return { ok: true, posts: cached, cached: true }
+  if (cached) return { ok: true, posts: cached.posts, cached: true, fetchedAt: new Date(cached.fetchedAt).toISOString() }
 
   if (!account.isActive || !account.accessToken) {
     return { ok: false, reason: 'inactive', message: 'Account is inactive or has no token' }
@@ -101,7 +142,21 @@ export async function fetchPlatformPosts(input: {
   const fetcher = await getFetcher(platform)
   if (!fetcher) return { ok: false, reason: 'unsupported_platform', message: `Unsupported platform: ${platform}` }
 
-  const posts = await fetcher.fetchHistoricalPosts(refreshedAccount, { maxPosts })
+  let posts: Awaited<ReturnType<typeof fetcher.fetchHistoricalPosts>>
+  try {
+    posts = await fetcher.fetchHistoricalPosts(refreshedAccount, { maxPosts })
+  } catch (error) {
+    // error-reporting: log-only — the platform said no (a lock, a limit, its
+    // outage); the caller tells the user it could not read, rather than "no
+    // posts". Anything else is rethrown for the caller to report.
+    if (!isPlatformReadError(error)) throw error
+    return {
+      ok: false,
+      reason: 'platform_error',
+      status: error.status,
+      message: `${platform} did not return the account's posts (HTTP ${error.status}). This is not an empty account; try again later.`,
+    }
+  }
   const rows: PlatformPostRow[] = posts.map((post) => ({
     id: post.id,
     text: post.text,
@@ -111,7 +166,7 @@ export async function fetchPlatformPosts(input: {
     permalink: post.permalink,
   }))
 
-  if (PLATFORM_POSTS_CACHE_MS[platform]) {
+  if (PLATFORM_POSTS_CACHE_MS[platform] && rows.length > 0) {
     await db
       .collection(DRAFT_POSTS_COLLECTION)
       .doc(accountId)

@@ -6,7 +6,7 @@ import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
 import { analyticsRefusalFields } from '@/lib/billing/limit-reply';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
-import { performanceTable } from '@/lib/metrics/performance-table';
+import { performanceCoverage, performanceTable } from '@/lib/metrics/performance-table';
 import { workspaceEngagementHistory } from '@/lib/metrics/engagement-history';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 
@@ -107,9 +107,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       platform,
       accountId,
     });
+    // The daily table's own totals are the sum of daily growth, not lifetime
+    // numbers per post. Under the same name as the top-level `platformTotals`
+    // an AI read them as two answers to one question (2026-11-06), so here
+    // they are `changeTotals`, and `coverage` says what each counts.
+    const { platformTotals: changeTotals, ...dailyHistory } = history;
     return NextResponse.json({
       ...table,
-      daily: { ...history, rows: dailyRows, rowCount: dailyRows.length },
+      coverage: performanceCoverage(report),
+      daily: { ...dailyHistory, changeTotals, rows: dailyRows, rowCount: dailyRows.length },
       followers: { ...followers, rows: followerRows, rowCount: followerRows.length },
       findings,
     });

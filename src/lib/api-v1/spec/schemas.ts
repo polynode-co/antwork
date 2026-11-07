@@ -616,6 +616,10 @@ export const schemas: { [name: string]: JsonSchema } = {
       accountHandle: { type: 'string' },
       unsupported: { const: true, description: 'This account cannot be read back (a LinkedIn personal profile).' },
       unsupportedReason: { type: 'string' },
+      cachedAt: {
+        type: 'string',
+        description: 'X only: these posts come from a read made at this time and kept up to a week (X bills per post read). Publishing through Antwork drops the kept read.',
+      },
       posts: {
         type: 'array',
         items: {

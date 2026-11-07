@@ -112,6 +112,24 @@ describe('platform-posts route', () => {
     expect(reportServerError).toHaveBeenCalledWith(expect.any(Error), 'platform_posts.fetch', { workspaceId: 'ws-a', platform: 'instagram' })
   })
 
+  it('says an X read the platform refused was not read, and when a kept read was made', async () => {
+    const original = (fetchPlatformPosts as jest.Mock).getMockImplementation()
+    ;(fetchPlatformPosts as jest.Mock).mockImplementation(async ({ accountId }: { accountId: string }) =>
+      accountId === 'acc-x'
+        ? { ok: false, reason: 'platform_error', status: 403, message: 'x did not return the account\'s posts (HTTP 403).' }
+        : { ok: true, posts: [{ id: 'p' }], cached: true, fetchedAt: '2026-11-01T00:00:00.000Z' },
+    )
+    const { body } = await call({ actorId: 'u1', maxPosts: 10 })
+    const byId = Object.fromEntries((body.accounts as Doc[]).map((a) => [a.accountId, a]))
+    expect(byId['acc-x']).toEqual(
+      expect.objectContaining({ posts: [], postCount: 0, fetchError: { reason: 'platform_error', message: expect.stringContaining('403') } }),
+    )
+    expect(byId['acc-li-org']).toEqual(expect.objectContaining({ postCount: 1, cachedAt: '2026-11-01T00:00:00.000Z' }))
+    expect(byId['acc-li-org']).not.toHaveProperty('fetchError')
+    expect(reportServerError).not.toHaveBeenCalled()
+    ;(fetchPlatformPosts as jest.Mock).mockImplementation(original)
+  })
+
   it('refuses a caller without the agent identity, an actor outside the workspace, and a bad body', async () => {
     ;(verifyGoogleOidcRequest as jest.Mock).mockResolvedValueOnce(false)
     expect((await call({ actorId: 'u1', maxPosts: 10 })).status).toBe(401)

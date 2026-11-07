@@ -156,12 +156,25 @@ async function handlePost(
     if (limited) return limited;
 
     const outcome = await fetchPlatformPosts({ workspaceId: entry.workspaceId, accountId, platform, maxPosts });
+    if (!outcome.ok && outcome.reason === 'platform_error') {
+      // error-reporting: log-only — the platform refused the read; a 502 says
+      // so, where an empty 200 would read as an account with no posts.
+      return apiError(502, 'api_error', 'platform_error', outcome.message, undefined, headers);
+    }
     if (!outcome.ok) {
       // error-reporting: log-only — the account changed between the two reads
       // (disconnected, moved); answered like the checks above.
       return apiError(409, 'invalid_request_error', 'account_inactive', outcome.message, undefined, headers);
     }
-    return NextResponse.json({ ...entry, posts: outcome.posts, postCount: outcome.posts.length }, { headers });
+    return NextResponse.json(
+      {
+        ...entry,
+        posts: outcome.posts,
+        postCount: outcome.posts.length,
+        ...(outcome.fetchedAt ? { cachedAt: outcome.fetchedAt } : {}),
+      },
+      { headers },
+    );
   } catch (error) {
     return apiServerError(error, 'api.v1.accounts.platform_posts', ownerId);
   }

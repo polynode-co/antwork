@@ -149,7 +149,11 @@
             "accountName": "FB",
             "accountHandle": "fb",
             "posts": [],
-            "postCount": 0
+            "postCount": 0,
+            "fetchError": {
+              "reason": "not_readable",
+              "message": "Not read: Account is not active."
+            }
           },
           {
             "accountId": "acc-ig-throws",
@@ -157,7 +161,11 @@
             "accountName": "IG",
             "accountHandle": "ig",
             "posts": [],
-            "postCount": 0
+            "postCount": 0,
+            "fetchError": {
+              "reason": "read_failed",
+              "message": "The read failed on our side. This is not an empty account; try again later."
+            }
           },
           {
             "accountId": "acc-li-org",
@@ -204,7 +212,11 @@
             "accountName": "Th",
             "accountHandle": "th",
             "posts": [],
-            "postCount": 0
+            "postCount": 0,
+            "fetchError": {
+              "reason": "reconnect_required",
+              "message": "Not read: this account needs reconnecting in Antwork before its posts can be read."
+            }
           },
           {
             "accountId": "acc-x",
@@ -326,7 +338,11 @@
               "accountName": "FB",
               "accountHandle": "fb",
               "posts": [],
-              "postCount": 0
+              "postCount": 0,
+              "fetchError": {
+                "reason": "not_readable",
+                "message": "Not read: Account is not active."
+              }
             },
             {
               "accountId": "acc-ig-throws",
@@ -334,7 +350,11 @@
               "accountName": "IG",
               "accountHandle": "ig",
               "posts": [],
-              "postCount": 0
+              "postCount": 0,
+              "fetchError": {
+                "reason": "read_failed",
+                "message": "The read failed on our side. This is not an empty account; try again later."
+              }
             },
             {
               "accountId": "acc-li-org",
@@ -381,7 +401,11 @@
               "accountName": "Th",
               "accountHandle": "th",
               "posts": [],
-              "postCount": 0
+              "postCount": 0,
+              "fetchError": {
+                "reason": "reconnect_required",
+                "message": "Not read: this account needs reconnecting in Antwork before its posts can be read."
+              }
             },
             {
               "accountId": "acc-x",

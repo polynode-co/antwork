@@ -97,3 +97,54 @@ export function performanceTable(report: Report, limit: number): PerformanceTabl
     window: report.window ?? null,
   };
 }
+
+export interface PerformanceCoverage {
+  from: string | null;
+  to: string | null;
+  /** What `rows` and `platformTotals` count: posts Antwork published, nothing else. */
+  scope: 'published_through_antwork';
+  platforms: Array<{ platform: string; posts: number; impressionsMeasured: number; impressionsNotMeasured: number }>;
+  note: string;
+}
+
+/**
+ * What `get_performance`'s numbers cover, said in the answer.
+ *
+ * On 2026-11-06 an AI compared this report's TikTok totals with the platform's
+ * own list and with the per-day table, and reported Antwork's analytics as
+ * broken: 5 posts against the 10 it saw on TikTok, and two different
+ * "platformTotals" (lifetime sums per post, and the per-day table's sum of
+ * daily changes) in one response. Each number was right for what it counts;
+ * nothing said what that was. This says it.
+ */
+export function performanceCoverage(report: Report): PerformanceCoverage {
+  const rows = (report.rows ?? []) as unknown as Row[];
+  const byPlatform = new Map<string, { posts: number; impressionsMeasured: number; impressionsNotMeasured: number }>();
+  for (const row of rows) {
+    const platform = String(row.platform || '');
+    const entry = byPlatform.get(platform) ?? { posts: 0, impressionsMeasured: 0, impressionsNotMeasured: 0 };
+    entry.posts += 1;
+    const metrics = isDict(row.metrics) ? row.metrics : {};
+    const impressions = isDict(metrics.impressions) ? (metrics.impressions as Row) : {};
+    if (impressions.state === 'unsupported') {
+      // Never measurable on this platform: neither measured nor missing.
+    } else if (cell(metrics, 'impressions') !== null) entry.impressionsMeasured += 1;
+    else entry.impressionsNotMeasured += 1;
+    byPlatform.set(platform, entry);
+  }
+  const window = (report.window ?? {}) as { from?: string; to?: string };
+  return {
+    from: window.from ?? null,
+    to: window.to ?? null,
+    scope: 'published_through_antwork',
+    platforms: [...byPlatform.entries()]
+      .map(([platform, c]) => ({ platform, ...c }))
+      .sort((a, b) => b.posts - a.posts || (a.platform < b.platform ? -1 : 1)),
+    note:
+      'rows and platformTotals count only posts published through Antwork in this window; posts made on the platform ' +
+      'directly are not here (fetch_platform_posts reads them). platformTotals add each post\'s latest lifetime numbers ' +
+      'and leave out a post not measured yet (impressionsNotMeasured), never counting it as 0. daily.changeTotals add ' +
+      'the day-by-day growth of every tracked post, including posts published before the window, so the two totals ' +
+      'measure different things and do not match.',
+  };
+}

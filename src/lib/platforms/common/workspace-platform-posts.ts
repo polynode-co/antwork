@@ -17,10 +17,22 @@ import { log } from '@/lib/log';
  * (`test/fixtures/platform-posts-contract.json`).
  *
  * An account whose read fails comes back with no posts rather than failing the
- * others: one expired grant must not hide three healthy accounts.
+ * others: one expired grant must not hide three healthy accounts. It also
+ * carries `fetchError` (`reason`, `message`), because an empty list alone said
+ * "this account posts nothing": on 2026-11-06 an AI told a user their X
+ * account had no posts after it had published 15 that day, when the read had
+ * failed. A read served from the week-long X copy carries `cachedAt`.
  */
 
 type Doc = Record<string, unknown>;
+
+/** Why an account's entry has no posts when it was not read. */
+export type FetchError = {
+  reason: 'reconnect_required' | 'platform_error' | 'not_readable' | 'read_failed';
+  message: string;
+};
+
+type Read = { posts: unknown[]; fetchError?: FetchError; cachedAt?: string };
 
 export type WorkspacePlatformPosts =
   | { ok: false; message: string }
@@ -47,26 +59,42 @@ export async function fetchWorkspacePlatformPosts(
     return { ok: false, message: 'No social accounts connected.' };
   }
 
-  const read = async (account: Doc): Promise<unknown[]> => {
+  const read = async (account: Doc): Promise<Read> => {
     const id = String(account.id ?? '');
-    if (!id || !tokenCanPublish(account.tokenHealthStatus as string | undefined)) return [];
+    if (!id || !tokenCanPublish(account.tokenHealthStatus as string | undefined)) {
+      return {
+        posts: [],
+        fetchError: {
+          reason: 'reconnect_required',
+          message: 'Not read: this account needs reconnecting in Antwork before its posts can be read.',
+        },
+      };
+    }
     try {
       const outcome = await fetchPlatformPosts({ workspaceId, accountId: id, platform: String(account.platform), maxPosts });
-      if (outcome.ok) return outcome.posts;
+      if (outcome.ok) return { posts: outcome.posts, ...(outcome.fetchedAt ? { cachedAt: outcome.fetchedAt } : {}) };
+      if (outcome.reason === 'platform_error') {
+        // error-reporting: log-only — the platform refused the read; the entry says so.
+        log.warn('[platform-posts] platform refused the read', { platform: account.platform, status: outcome.status });
+        return { posts: [], fetchError: { reason: 'platform_error', message: outcome.message } };
+      }
       // error-reporting: log-only — the account changed between the two reads
       // (disconnected, moved); its entry comes back empty.
       log.warn('[platform-posts] account not readable', { platform: account.platform, reason: outcome.reason });
-      return [];
+      return { posts: [], fetchError: { reason: 'not_readable', message: `Not read: ${outcome.message}.` } };
     } catch (error) {
       // A platform read that threw: reported, as the per-account route it
       // replaces reported it, and the other accounts still answer.
       await reportServerError(error, 'platform_posts.fetch', { workspaceId, platform: account.platform });
-      return [];
+      return {
+        posts: [],
+        fetchError: { reason: 'read_failed', message: 'The read failed on our side. This is not an empty account; try again later.' },
+      };
     }
   };
 
   const unsupported = targets.map((a) => fetchUnsupportedReason(a));
-  const posts = await Promise.all(targets.map((a, i) => (unsupported[i] ? Promise.resolve([]) : read(a))));
+  const reads = await Promise.all(targets.map((a, i) => (unsupported[i] ? Promise.resolve<Read>({ posts: [] }) : read(a))));
 
   let totalPosts = 0;
   const entries = targets.map((account, i) => {
@@ -83,9 +111,12 @@ export async function fetchWorkspacePlatformPosts(
       entry.posts = [];
       entry.postCount = 0;
     } else {
-      entry.posts = posts[i];
-      entry.postCount = posts[i].length;
-      totalPosts += posts[i].length;
+      const { posts, fetchError, cachedAt } = reads[i];
+      entry.posts = posts;
+      entry.postCount = posts.length;
+      totalPosts += posts.length;
+      if (fetchError) entry.fetchError = fetchError;
+      if (cachedAt) entry.cachedAt = cachedAt;
     }
     return entry;
   });
