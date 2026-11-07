@@ -4,6 +4,7 @@ import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socia
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
 import { instanceHost, normalizeInstance } from '@/lib/platforms/mastodon/api';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +31,10 @@ export async function GET(request: NextRequest) {
     const onboarding = searchParams.get('onboarding') === 'true';
     const reauthenticate = searchParams.get('reauthenticate') === 'true';
     const reauthAccountId = reauthenticate ? searchParams.get('accountId') || null : null;
+
+    // At the limit already: say so now, not after the provider's login or form.
+    const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'mastodon', searchParams });
+    if (limitRefusal) return limitRefusal;
 
     const state = signConnectState({
       clientLinkId,

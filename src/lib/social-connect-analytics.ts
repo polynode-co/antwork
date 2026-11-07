@@ -116,10 +116,11 @@ async function countBillableForPerson(userId: string): Promise<number | null> {
  * absent event looks identical whether nobody clicked or everybody bounced.
  *
  * Deliberately emitted after the workspaceId/userId guard and after the
- * onboarding account-limit pre-check, so it counts only attempts that actually
- * reached the provider. An attempt rejected by our own 400 or bounced to
- * `?error=account_limit_reached` never saw a consent screen and would pollute
- * the denominator it exists to provide.
+ * account-limit pre-check (`connect-limit-precheck.ts`), so it counts only
+ * attempts that actually reached the provider. An attempt rejected by our own
+ * 400 or refused at the limit never saw a consent screen and would pollute the
+ * denominator it exists to provide; the refusal is a `social_connect_failed`
+ * with `refused_before_oauth: true` instead.
  */
 export async function captureSocialConnectStarted(args: {
   userId: string
@@ -269,6 +270,12 @@ export async function captureSocialConnectFailed(args: {
   inputShape?: string
   /** Instagram only: which Meta flow failed (`login_type`). */
   loginType?: InstagramLoginType
+  /**
+   * The connect route refused it before sending the user to the provider
+   * (`connect-limit-precheck.ts`), rather than the callback after it. Only
+   * ever `true`, so the property is present on the pre-check's events alone.
+   */
+  refusedBeforeOauth?: true
 }): Promise<void> {
   if (args.userId) {
     await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed' })
@@ -280,6 +287,7 @@ export async function captureSocialConnectFailed(args: {
       reason: args.reason,
       ...(args.recoveryShown ? { recovery_shown: args.recoveryShown } : {}),
       ...(args.inputShape ? { input_shape: args.inputShape } : {}),
+      ...(args.refusedBeforeOauth ? { refused_before_oauth: true } : {}),
       ...instagramLoginProps(args.platform, args.loginType),
     })
   } catch (error) {

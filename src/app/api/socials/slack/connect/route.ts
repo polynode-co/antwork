@@ -3,6 +3,7 @@ import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socia
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
 import { canUsePlatformById } from '@/lib/platforms/gated-server';
 import { slackAppConfig } from '@/lib/slack/api';
 import { SLACK_PUBLISH_USER_SCOPES, slackPublishRedirectUri } from '@/lib/platforms/slack/api';
@@ -35,6 +36,10 @@ export async function GET(request: NextRequest) {
       `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=platform_unavailable&platform=slack`
     );
   }
+
+  // At the limit already: say so now, not after the provider's login or form.
+  const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'slack', searchParams });
+  if (limitRefusal) return limitRefusal;
 
   const config = slackAppConfig();
   if (!config) {

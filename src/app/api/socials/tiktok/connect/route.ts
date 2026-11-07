@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb } from '@/lib/firebase-admin';
 import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socials/connect-auth';
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
 import { isConnectComingSoon } from '@/lib/connections/connect-intent';
 import { respondToConnectFailure } from '@/lib/socials/provider-error';
 import { tiktokConnectScope } from '@/lib/socials/tiktok-scopes';
@@ -26,27 +26,9 @@ export async function GET(request: NextRequest) {
     return respondToConnectFailure({ platform: 'tiktok', workspaceId, userId, code: 'tiktok_coming_soon' });
   }
 
-  // Check account limit during onboarding (5 accounts max)
-  if (onboarding) {
-    try {
-      const adminDb = getAdminDb();
-      const activeAccountsSnapshot = await adminDb
-        .collection('social_accounts')
-        .where('workspaceId', '==', workspaceId)
-        .where('isActive', '==', true)
-        .get();
-
-      if (activeAccountsSnapshot.size >= 5) {
-        const redirectUrl = `${process.env.APP_URL}/home?error=account_limit_reached`;
-        return NextResponse.redirect(redirectUrl);
-      }
-    } catch (error) {
-      // error-reporting: log-only — an advisory pre-check that fails open; the
-      // limit is enforced again at the point of connection
-      console.error('Error checking account limit:', error);
-      // Continue with OAuth flow if check fails (fail open)
-    }
-  }
+  // At the limit already: say so now, not after the provider's login or form.
+  const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'tiktok', searchParams });
+  if (limitRefusal) return limitRefusal;
 
   const clientId = process.env.TIKTOK_CLIENT_ID;
   const redirectUri = `${process.env.APP_URL}/api/socials/tiktok/callback`;

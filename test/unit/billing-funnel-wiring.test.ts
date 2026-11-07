@@ -56,6 +56,12 @@ describe('paywall is recorded before the throw that leaves the function', () => 
     expect(paywallCall).not.toContain('recordQuotaOutcome')
   })
 
+  it('is not recorded by the pre-OAuth check, which the callback repeats', () => {
+    // `connect-limit-precheck.ts` asks the same question before the provider;
+    // the callback asks it again with the account in hand and records it then.
+    expect(QUOTA).toMatch(/if \(!options\.preflight\) \{\s*await captureAccountPaywallReached\(\{/)
+  })
+
   it('takes the platform, so the breakdown that matters exists', () => {
     expect(QUOTA).toMatch(/checkSocialAccountLimit\([\s\S]{0,400}?platform\?: string/)
   })

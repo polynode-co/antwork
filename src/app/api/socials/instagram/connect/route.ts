@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb } from '@/lib/firebase-admin';
 import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socials/connect-auth';
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
 import { INSTAGRAM_COMMENTS_SCOPES, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
 import {
   INSTAGRAM_UNIFIED_HANDOFF_PARAM,
@@ -35,27 +35,9 @@ export async function GET(request: NextRequest) {
   // switch above.
 
 
-  // Check account limit during onboarding (5 accounts max)
-  if (onboarding) {
-    try {
-      const adminDb = getAdminDb();
-      const activeAccountsSnapshot = await adminDb
-        .collection('social_accounts')
-        .where('workspaceId', '==', workspaceId)
-        .where('isActive', '==', true)
-        .get();
-
-      if (activeAccountsSnapshot.size >= 5) {
-        const redirectUrl = `${process.env.APP_URL}/home?error=account_limit_reached`;
-        return NextResponse.redirect(redirectUrl);
-      }
-    } catch (error) {
-      // error-reporting: log-only — an advisory pre-check that fails open; the
-      // limit is enforced again at the point of connection
-      console.error('Error checking account limit:', error);
-      // Continue with OAuth flow if check fails (fail open)
-    }
-  }
+  // At the limit already: say so now, not after the provider's login or form.
+  const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'instagram', searchParams });
+  if (limitRefusal) return limitRefusal;
 
   // Instagram Login or Meta's Unified Login (`instagram-login-variant.ts`):
   // testers, a reconnect's own flow, or the 50/50 flag for a new connect.

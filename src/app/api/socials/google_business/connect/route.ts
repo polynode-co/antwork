@@ -3,6 +3,7 @@ import { connectAuthFailureResponse, resolveConnectPrincipal } from '@/lib/socia
 import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
 import { GOOGLE_BUSINESS_SCOPE, googleBusinessRedirectUri } from '@/lib/platforms/google-business/token';
 import { canUsePlatformById } from '@/lib/platforms/gated-server';
 
@@ -38,6 +39,10 @@ export async function GET(request: NextRequest) {
       `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=platform_unavailable&platform=google_business`
     );
   }
+
+  // At the limit already: say so now, not after the provider's login or form.
+  const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'google_business', searchParams });
+  if (limitRefusal) return limitRefusal;
 
   const clientId = process.env.GOOGLE_BUSINESS_CLIENT_ID;
   if (!clientId) {
