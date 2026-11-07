@@ -2621,9 +2621,6 @@
         "thisPeriodShort": "This period",
         "previousShort": "Before",
         "chartEmpty": "Nothing measured in this window yet.",
-        "followersByAccount": "Followers by account",
-        "followersLower": "followers",
-        "noFollowerCounts": "No follower counts yet.",
         "engagementPerDay": "Engagement per day",
         "engagementPerWeek": "Engagement per week",
         "reconnect": "Reconnect",
@@ -2642,7 +2639,9 @@
         "accountMeta": "{kind} · {count, plural, =0 {no posts} one {# post} other {# posts}} in this period",
         "footnote": "Counts posts published through Antwork, compared with the {days} days before. A dash means not measured yet, never zero.",
         "total": "Total",
-        "postsCount": "{count, plural, one {# post} other {# posts}}"
+        "postsCount": "{count, plural, one {# post} other {# posts}}",
+        "followersPerWeek": "Followers gained per week",
+        "followersPerDay": "Followers gained per day"
       }
     }
   },

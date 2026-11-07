@@ -2621,9 +2621,6 @@
         "thisPeriodShort": "Este periodo",
         "previousShort": "Antes",
         "chartEmpty": "Todavía no hay nada medido en este periodo.",
-        "followersByAccount": "Seguidores por cuenta",
-        "followersLower": "seguidores",
-        "noFollowerCounts": "Todavía no hay recuentos de seguidores.",
         "engagementPerDay": "Interacción por día",
         "engagementPerWeek": "Interacción por semana",
         "reconnect": "Reconectar",
@@ -2642,7 +2639,9 @@
         "accountMeta": "{kind} · {count, plural, =0 {sin publicaciones} one {# publicación} other {# publicaciones}} en este periodo",
         "footnote": "Cuenta las publicaciones hechas con Antwork, frente a los {days} días anteriores. Un guion significa que aún no se ha medido, nunca cero.",
         "total": "Total",
-        "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}"
+        "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}",
+        "followersPerWeek": "Seguidores ganados por semana",
+        "followersPerDay": "Seguidores ganados por día"
       }
     }
   },
