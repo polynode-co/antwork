@@ -290,6 +290,8 @@ export function Donut({ parts, size = 140, children }: { parts: DonutPart[]; siz
 
 export interface StackColumn {
   label: string
+  /** Fewer days than the others (the window's first week): drawn lighter. */
+  partial?: boolean
   parts: Array<{ id: string; value: number | null }>
   title: string
 }
@@ -310,7 +312,7 @@ export function StackedBars({
     <div className="flex w-full flex-col gap-2">
       <div className="flex w-full items-end gap-2" style={{ height }}>
         {columns.map((col, i) => (
-          <div key={i} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-[2px]" title={col.title}>
+          <div key={i} className={cn('flex h-full min-w-0 flex-1 flex-col justify-end gap-[2px]', col.partial && 'opacity-45')} title={col.title}>
             {[...col.parts]
               .reverse()
               .filter((p) => (p.value ?? 0) > 0)

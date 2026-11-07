@@ -254,7 +254,7 @@ export default function AnalyticsPage() {
         <header className="flex flex-col gap-4">
           <nav className="flex items-center gap-1.5 font-sans text-[13px]">
             <button type="button" onClick={() => selectAccount(null)} className="text-ink-soft hover:text-ink">
-              {tv('title')}
+              {t('title')}
             </button>
             <ChevronRight size={14} className="text-ink-faint" aria-hidden />
             <span className="font-medium text-ink">{accountTabLabel(account)}</span>
@@ -286,7 +286,7 @@ export default function AnalyticsPage() {
         </header>
       ) : (
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-sans text-[26px] font-semibold text-ink">{tv('title')}</h1>
+          <h1 className="font-sans text-[26px] font-semibold text-ink">{t('title')}</h1>
           <div className="flex flex-wrap items-center gap-2.5">
             {switcher}
             <RangeSegments range={range} onChange={setRange} />
