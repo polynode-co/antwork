@@ -29,11 +29,6 @@ const get = jest.fn(async () => ({ exists: true, data: () => stored }))
 let account: Record<string, unknown> | undefined
 const getAccount = jest.fn(async () => ({ exists: !!account, data: () => account }))
 
-// These tests are about Free's window: the owner's plan schedules up to 30 days ahead.
-jest.mock('@/lib/billing/analytics-access', () => ({
-  ...jest.requireActual('@/lib/billing/analytics-access'),
-  ownerScheduleAheadDays: jest.fn(async () => 30),
-}))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
     collection: jest.fn((name: string) => ({

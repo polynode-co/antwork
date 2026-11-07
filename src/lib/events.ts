@@ -211,6 +211,10 @@ export const EVENTS = {
   // Emitted by the Cloud Tasks publish worker, NOT the browser. It is the only
   // place a post genuinely goes out, and it runs long after any page is open.
   POST_PUBLISHED: 'post_published',
+  // A published post's text changed on the platform itself (`editPublishedPost`),
+  // from the post details dialog, MCP `update_post` or `PATCH /api/v1/posts/{id}`.
+  // `edit_surface` says which; `platform` where.
+  POST_EDITED_LIVE: 'post_edited_live',
 
   // Revenue. All emitted by the Stripe webhook, which is the only place these
   // are true and does not need the user to have a browser open.
@@ -460,14 +464,6 @@ export const EVENTS = {
    */
   POST_TARGET_REJECTED: 'post_target_rejected',
   CLIENT_FLOW_FAILED: 'client_flow_failed',
-
-  // Queue import (`src/lib/posts/import/`, the Posts page's "Import CSV"):
-  // a file from another scheduler confirmed in the preview, then its outcome.
-  // `preset` (metricool|buffer|hootsuite|pinterest|publer|generic), `rows`,
-  // `mode` (draft|schedule); completed adds `sent`, `succeeded`, `partial`,
-  // `failed` and `skipped` (rows the preview refused). Client-side.
-  QUEUE_IMPORT_STARTED: 'queue_import_started',
-  QUEUE_IMPORT_COMPLETED: 'queue_import_completed',
 
   // Marketing free tools
   TOOL_VIEWED: 'tool_viewed',

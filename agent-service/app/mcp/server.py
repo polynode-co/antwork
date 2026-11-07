@@ -2277,20 +2277,26 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
 #
 # The next step is named: a conversation that met this refusal could end there, the user's
 # change never made.
+
+#: Where a live post's text can change (`src/lib/posts/live-edit-platforms.ts`).
+_LIVE_EDIT_PLATFORMS = "LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack"
+
+
 def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any] | None:
     if post.get("status") != "published":
         return None
     refusal: dict[str, Any] = {
         "error": "post_already_published",
         "message": (
-            "This post is already published and cannot be edited here. Changes "
-            "would not reach the live post; to post a revised version, create a "
-            "new post."
+            "This post is already published. Only its text can change, sent alone "
+            f"(update_post with post_id and text), and only on {_LIVE_EDIT_PLATFORMS}; "
+            "for anything else, create a new post."
         ),
         "nextStep": (
-            "Tell the user it is live and Antwork cannot edit a published post. "
-            "If they want the change out, create a new post with the revised copy "
-            "and send it. If they also want the old one gone, delete_post with "
+            f"On {_LIVE_EDIT_PLATFORMS}, a text change is update_post with post_id and text alone: "
+            "show the user the new text first, it changes what people already see. "
+            "Elsewhere, or for any other change, tell the user it is live: create a new post with "
+            "the revised copy and send it, and if they also want the old one gone, delete_post with "
             "delete_from_platforms=true removes it from the network (not TikTok)."
         ),
         "postId": post_id,
@@ -2318,7 +2324,7 @@ _CHAR_KEYS = ("characterCount", "characterLimit", "charactersRemaining", "overLi
 #: The notices the route reads off the saved post, passed through as they come.
 _UPDATE_NOTICE_KEYS = (
     "publishBlocker", "pinterestBoardCreated", "platformOptions", "derivedTitle", "mentions", "pinterestBoard",
-    "similarRecent", "proposedTimeConflict",
+    "similarRecent", "proposedTimeConflict", "editedLive", "editedAt", "publishedUrl",
 )
 
 
@@ -2452,7 +2458,12 @@ async def update_post_tool(
     workspace_id: str | None = None,
     post_ids: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Change a draft or scheduled post; returns it as saved, with its links. A published post cannot be edited.
+    """Change a draft or scheduled post; returns it as saved, with its links.
+
+    On a published post, `text` alone changes the live post on LinkedIn,
+    Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest
+    and Slack (needs the publish scope). People already see it: show the user
+    the new text and get their yes first. Other platforms cannot edit a live post.
 
     `account_id` moves the post to another account (its platform follows).
     The same idea on another account with its own copy is a new draft.
@@ -2545,7 +2556,19 @@ async def _update_one(
     wid = user_wid
     refusal = _published_post_refusal(post, post_id)
     if refusal:
-        return refusal
+        # A live post's text alone changes on the platform itself, where it
+        # allows it; Next.js says which and refuses the rest. It changes what
+        # people already see, so it needs `publish`, like sending it did.
+        others = (account_id, hashtags, goal, status, scheduled_for, campaign_id,
+                  pinterest_board_id, platform_options, slack_channel)
+        if text is None or any(v is not None for v in others):
+            return refusal
+        require_scope("publish")
+        return await _update_post_via_next(
+            post, wid, post_id, reschedule=False, text=text, account_id=None, hashtags=None,
+            goal=None, status=None, scheduled_for=None, campaign_id=None,
+            pinterest_board_id=None, platform_options=None,
+        )
     if status and status not in VALID_STATUSES:
         return {"error": f"Invalid status. Must be one of: {sorted(VALID_STATUSES)}"}
 
@@ -3410,7 +3433,7 @@ async def schedule_post(
     which gives each post its account's next free posting slot in turn.
 
     Args:
-        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future (Free: up to 30 days ahead; paid plans: any time); or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot`.
+        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future and at most 30 days ahead; or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot`.
         post_ids: The posts to schedule.
         campaign_id: Every version of one post (its `campaignId` from create_post) instead.
         post_id: One post; the same as `post_ids=[post_id]`.

@@ -4,7 +4,7 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronDown, FileText, RefreshCw, Search, SlidersHorizontal, SquarePen, Bot, FileUp } from 'lucide-react'
+import { ChevronDown, FileText, RefreshCw, Search, SlidersHorizontal, SquarePen, Bot } from 'lucide-react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -273,13 +273,6 @@ export default function PostsPage() {
               >
                 <RefreshCw className={cn('w-[15px] h-[15px]', isRefreshing && 'animate-spin')} />
               </button>
-              <RaisedButton
-                onClick={() => router.push(`/workspace/${workspaceId}/posts/import`)}
-                className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
-              >
-                <FileUp className="w-3.5 h-3.5" />
-                {t('importCsv')}
-              </RaisedButton>
               <RaisedButton
                 variant="primary"
                 onClick={() => router.push(`/workspace/${workspaceId}/compose`)}

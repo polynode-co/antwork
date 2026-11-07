@@ -3275,7 +3275,16 @@
       "timelineApprovedSomeone": "Approved",
       "timelineChangesRequested": "Changes requested: {note}",
       "timelineChangesRequestedNoNote": "Changes requested",
-      "approvalYou": "you"
+      "approvalYou": "you",
+      "liveEdit": {
+        "open": "Edit text on {platform}",
+        "note": "Saving changes the live post on {platform}. Media stays as it was published.",
+        "save": "Save on {platform}",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "saved": "Updated on {platform}",
+        "failed": "Couldn't update the post on {platform}."
+      }
     },
     "metrics": {
       "likes": "Likes",
@@ -3385,121 +3394,7 @@
         "skippedPassed": "{count, plural, one {# post's time has passed. Approve it from its row to publish now or pick a time.} other {# posts' times have passed. Approve each from its row to publish now or pick a time.}}",
         "someRefused": "{count, plural, one {# could not be sent and is still waiting.} other {# could not be sent and are still waiting.}}"
       }
-    },
-    "import": {
-      "eyebrow": "Posts",
-      "title": "Import a queue",
-      "lede": "Bring the posts you scheduled in another tool. Upload its CSV export, check the preview, and Antwork saves them as drafts or schedules them.",
-      "back": "Back to posts",
-      "file": {
-        "title": "Your file",
-        "hint": "A CSV from Metricool, Buffer, Hootsuite, Pinterest bulk create or Publer is recognised on its own. Any other CSV works too: you choose which column is which.",
-        "choose": "Choose a CSV",
-        "replace": "Choose another file",
-        "drop": "Or drop it here"
-      },
-      "errors": {
-        "tooBig": "That file is over 2 MB. Split it into smaller files.",
-        "empty": "That file has no rows.",
-        "request": "The import stopped. The rows above that say Created are saved; try the rest again."
-      },
-      "settings": {
-        "title": "How to read it",
-        "source": "Exported from",
-        "mode": "Import as",
-        "modeSchedule": "Scheduled, at the times in the file",
-        "modeDraft": "Drafts only",
-        "timeZone": "Times in the file are in",
-        "dateOrder": "Dates are written",
-        "dmy": "Day before month (31/12)",
-        "mdy": "Month before day (12/31)"
-      },
-      "presets": {
-        "metricool": "Metricool",
-        "buffer": "Buffer",
-        "hootsuite": "Hootsuite",
-        "pinterest": "Pinterest bulk create",
-        "publer": "Publer",
-        "generic": "Another tool (choose columns)"
-      },
-      "mapping": {
-        "title": "Columns",
-        "hint": "Pick the column that holds each thing. Only the text or media, and a date to schedule, are needed.",
-        "none": "None",
-        "column": "Column {n}"
-      },
-      "fields": {
-        "text": "Text",
-        "date": "Date (or date and time)",
-        "time": "Time",
-        "media": "Media link",
-        "platform": "Network",
-        "account": "Account or handle",
-        "title": "Title",
-        "link": "Link",
-        "board": "Pinterest board"
-      },
-      "accounts": {
-        "title": "Accounts",
-        "loading": "Loading your accounts…",
-        "none": "This workspace has no connected accounts yet.",
-        "connect": "Connect one",
-        "defaultHint": "Some rows don't say which network they're for. They go to the accounts you select here.",
-        "choose": "Which {platform} account?"
-      },
-      "preview": {
-        "title": "Preview",
-        "summary": "{ready} of {total} rows ready to import.",
-        "tooMany": "Only the first {max} rows are imported; split the file for the rest.",
-        "line": "Line",
-        "when": "When",
-        "accounts": "Accounts",
-        "text": "Text",
-        "media": "Media",
-        "status": "Status",
-        "noDate": "No date"
-      },
-      "status": {
-        "scheduled": "Will be scheduled",
-        "draft": "Will be a draft",
-        "skipped": "Skipped"
-      },
-      "issues": {
-        "empty": "No text or media.",
-        "bad_date": "The date can't be read. Check the date order.",
-        "no_account": "No account selected for this row.",
-        "account_not_found": "The account named in the file isn't connected here.",
-        "not_connected": "No {platform} account connected, so that network is left out.",
-        "choose_account": "Choose which {platform} account above.",
-        "too_many_media": "Only the first 10 media links are kept.",
-        "no_date_draft": "No date, so it becomes a draft.",
-        "past_date_draft": "The time has passed, so it becomes a draft.",
-        "media_required_draft": "{platform} needs an image or video, so it becomes a draft.",
-        "tiktok_settings_draft": "TikTok asks for your post settings, so it becomes a draft to finish in Antwork.",
-        "over_limit": "Longer than {platform} allows. Trim it before it's sent."
-      },
-      "run": {
-        "button": "{count, plural, =0 {Nothing to import} one {Import # row} other {Import # rows}}",
-        "running": "Importing {done} of {total}…",
-        "done": "{created} imported, {failed} not imported.",
-        "openPosts": "Open Posts"
-      },
-      "result": {
-        "created": "Created",
-        "partial": "Created on some accounts",
-        "failed": "Not imported",
-        "codes": {
-          "invalid_row": "The row is malformed.",
-          "no_targets": "No account for this row.",
-          "bad_date": "The date can't be read.",
-          "schedule_too_far": "Too far ahead to schedule on your plan.",
-          "media_failed": "A media link couldn't be downloaded (it needs to be a public link to the file).",
-          "refused": "Antwork refused the post.",
-          "failed": "Something went wrong on our side."
-        }
-      }
-    },
-    "importCsv": "Import CSV"
+    }
   },
   "compose": {
     "postsPanel": {
@@ -8886,9 +8781,7 @@
           "gb": "{value} GB",
           "included": "Included",
           "notIncluded": "Not included",
-          "moreInfo": "About {row}",
-          "days": "{value} days",
-          "anytime": "Anytime"
+          "moreInfo": "About {row}"
         },
         "rows": {
           "accounts": {
@@ -8918,10 +8811,6 @@
           "workspaces": {
             "label": "Workspaces",
             "hint": "One per brand or client, each with its own accounts and calendar."
-          },
-          "scheduleAhead": {
-            "label": "Schedule ahead",
-            "hint": "How far in advance a post can be scheduled. Free schedules up to 30 days ahead; every paid plan schedules any time."
           },
           "analytics": {
             "label": "Analytics",
@@ -9365,7 +9254,7 @@
       "draft4": "Proposed Time only stores a time on the draft. It does not schedule anything; add Schedule Post for that.",
       "draft5": "The output carries the Post ID for the next step, a link to edit the draft in Antwork, and whether the text is over the character limit or the platform still needs media, so a Zapier filter can stop before sending.",
       "scheduleTitle": "Schedule Post",
-      "schedule": "Takes a Post ID and a Publish At time, in the future: up to {days} days ahead on Free, any time on paid plans. The post goes public on the social account at that time. You can unschedule it from Antwork.",
+      "schedule": "Takes a Post ID and a Publish At time, in the future and at most {days} days ahead. The post goes public on the social account at that time. You can unschedule it from Antwork.",
       "publishTitle": "Publish Post Now (Goes Public)",
       "publish": "Takes a Post ID and publishes it to the social account immediately. The post is public as soon as the step runs, and it cannot be undone from Zapier.",
       "findTitle": "Find Post",
@@ -10125,7 +10014,7 @@
       },
       "partialCallout": "A target fails alone. One account over its character limit does not cancel the others, so a `202` can contain rejections. Read every entry in `posts`, not just the status code. Only when nothing at all was accepted is the answer a `400`, and the array still ships with it.",
       "scheduleTitle": "Scheduling",
-      "scheduleBody": "Omit `scheduledFor` to publish immediately. Supply an ISO 8601 time to schedule: up to {days} days ahead on Free, any time on paid plans. On Free, a later time is refused with `scheduled_for_too_far`, and the error names the latest time it will take. A time in the past is refused with `scheduled_for_in_past`.",
+      "scheduleBody": "Omit `scheduledFor` to publish immediately. Supply an ISO 8601 time to schedule, at most {days} days ahead. The queue behind this will not accept a task further out, and the error names the latest time it will take. A time in the past is refused with `scheduled_for_in_past`.",
       "fieldsTitle": "Request body",
       "fieldHeaders": {
         "name": "Field",
@@ -10136,7 +10025,7 @@
         "text": "The post text, used for every account that has no entry in `texts`.",
         "texts": "Per-account text, keyed by account id. Overrides `text` for that account. Use it when one platform needs a shorter version.",
         "media": "Media ids from `GET /api/v1/media` or `POST /api/v1/media`, or Antwork media URLs, not arbitrary ones. A file has to be in your library before it can be attached: add an outside file with `POST /api/v1/media` first. An external URL is refused with `media_not_hosted`, and an unknown id with `media_not_found`, rather than accepted and then failed at publish time.",
-        "scheduledFor": "ISO 8601 time to publish at (up to {days} days ahead on Free, any time on paid plans). Omit it to publish immediately.",
+        "scheduledFor": "ISO 8601 time to publish at, at most {days} days ahead. Omit it to publish immediately.",
         "draft": "`true` creates a draft and sends nothing, and needs only the `write` scope. Anything else creates a post that will go out, which needs `publish`.",
         "options": "Platform-specific settings, keyed by platform (`options.youtube.title`). See Platform options. In `posts`, each entry's `options` holds its own platform's settings directly.",
         "workspaceId": "The workspace to post from. Required only when you own more than one workspace: without it the request is refused with `workspace_required`. Every account must belong to it.",
@@ -10249,7 +10138,7 @@
         "invalid_limit": "`400` — `limit` is not a whole number in range.",
         "invalid_cursor": "`400` — `cursor` did not come from this API.",
         "post_not_found": "`404` — no such post on your account.",
-        "post_already_published": "`409` — the post is published; an edit would not reach the live post.",
+        "post_already_published": "`409` — the post is published and the edit was more than `text` alone, or the platform has no edit; send `text` alone on a platform that allows it.",
         "post_not_editable": "`409` — only a draft, scheduled, failed or `pending_approval` post can be edited.",
         "not_published": "`409` — the post is not published yet, so it has no comments to read or answer.",
         "comments_requires_upgrade": "`402` — reading and replying to comments is part of every paid plan, and the workspace owner is on Free.",
@@ -10305,7 +10194,11 @@
         "storage_limit_reached": "`402` — the file would take the workspace owner's media storage, summed across all their workspaces, past their plan's limit. Nothing was stored, and nothing already stored is touched. Delete media no longer needed, or upgrade.",
         "invalid_posting_settings": "The account's posting settings were refused: a value is out of range (maxPostsPerDay above the platform's maximum on the plan, a gap over 1440 minutes, a slot that is not {day 1-7, \"HH:MM\"}, an unknown time zone). The message names which.",
         "no_posting_slots": "`scheduledFor: \"next_slot\"` on an account with no posting slots. Set `posting.slots` with PATCH /api/v1/accounts/{id}, or send an explicit time. Nothing was scheduled.",
-        "no_free_slot": "`scheduledFor: \"next_slot\"`, but every posting slot is taken or full under the account's limits for the next 30 days. Add slots or send an explicit time. Nothing was scheduled."
+        "no_free_slot": "`scheduledFor: \"next_slot\"`, but every posting slot is taken or full under the account's limits for the next 30 days. Add slots or send an explicit time. Nothing was scheduled.",
+        "edit_not_supported_on_platform": "The post is published on a platform that does not let apps change a live post (X, Instagram, Threads, TikTok, Bluesky, YouTube). Delete it and publish the new version, or publish a new post.",
+        "live_post_not_found": "The post is marked published but Antwork has no id for it on the platform, so there is nothing to edit there.",
+        "account_unavailable": "The account the post went out on is no longer connected to this workspace. Reconnect it to edit the live post.",
+        "approval_required": "The workspace requires approval for what goes out, so only its owner can change a live post."
       },
       "reasonsTitle": "Why an account was rejected",
       "reasonsBody": "The `reason` on a `rejected` or `failed` entry in a create response.",
@@ -10545,7 +10438,7 @@
       "update": {
         "subtitle": "Change a draft, scheduled or failed post the way the composer and the MCP tools change it.",
         "description": "PATCH /api/v1/posts/{id} and PUT /api/v1/posts/{id}/media: edit an Antwork post's text, hashtags, account, platform settings, schedule and media.",
-        "intro": "`PATCH /api/v1/posts/{id}` changes only the fields you send. Text and hashtags are set and the post's media and tags stay; `options` are merged one setting at a time. A published post cannot be edited (`409 post_already_published`): the change would not reach the live post.",
+        "intro": "`PATCH /api/v1/posts/{id}` changes only the fields you send. Text and hashtags are set and the post's media and tags stay; `options` are merged one setting at a time. On a published post, `text` sent alone changes the live post on LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack (needs `publish`); anything else answers `409 post_already_published`, and the other platforms `409 edit_not_supported_on_platform`.",
         "fields": {
           "text": "The new text. Hashtags already in it stay.",
           "hashtags": "Added to the text where the platform publishes them, as on create; YouTube keeps them as video tags.",
@@ -10553,7 +10446,7 @@
           "accountId": "Move the post to another account in its workspace. Its platform follows, and `options` are checked against the new one.",
           "options": "The post's platform settings, unkeyed (`{\"privacyStatus\": \"unlisted\"}`; Pinterest `{\"boardId\": \"...\"}`). A setting given `null` is removed, and `\"options\": null` removes them all. TikTok's are chosen per send, as `tiktokSettings` on /publish or /schedule (`tiktok_settings_need_the_creator`).",
           "newBoardName": "Pinterest: create a board with this name on the account and pin to it, as the composer's Create board does. Created only once every other check passed; `pinterest_board_create_failed` if Pinterest refuses.",
-          "scheduledFor": "On a scheduled post, moves it to this time (up to {days} days ahead on Free, any time on paid plans) and needs the `publish` scope. On a draft or a failed post it only proposes a time; schedule it with `POST /api/v1/posts/{id}/schedule`.",
+          "scheduledFor": "On a scheduled post, moves it to this time (at most {days} days ahead) and needs the `publish` scope. On a draft or a failed post it only proposes a time; schedule it with `POST /api/v1/posts/{id}/schedule`.",
           "status": "Only `\"draft\"`: moves a scheduled post back to draft and cancels its queued publish."
         },
         "scopeBody": "Needs the `write` scope, and `publish` as well when the edit moves a scheduled post to a new time, because that commits it again against your plan, the daily cap and the posting guards. The same rule as the MCP `update_post` tool. Send an `Idempotency-Key`: a retried request with a `newBoardName` must not create a second board.",
@@ -10570,7 +10463,7 @@
         "publishBody": "`POST /api/v1/posts/{id}/publish` sends a stored post, typically a draft made with `draft: true` or `posts[]`. It is committed with a delivery time of now and queued; the answer is a `202` with the post, and nothing waits for the platform. Poll `GET /api/v1/posts/{id}` until `status` is `published` or `failed`. Needs the `publish` scope. Send an `Idempotency-Key`: a retried request must not send the post twice.",
         "retryBody": "A post whose publish failed is retried instead: the platform's error is cleared and it is queued a minute out, with `retried: true`. The same thing the MCP `publish_post` tool does with a failed post.",
         "scheduleTitle": "Scheduling",
-        "scheduleBody": "`POST /api/v1/posts/{id}/schedule` with `{\"scheduledFor\": \"...\"}` (ISO 8601, in the future; up to {days} days ahead on Free, any time on paid plans) schedules a stored post through the same checks; a scheduled post moves to the new time. `202`, and the post as it now stands. Needs `publish`.",
+        "scheduleBody": "`POST /api/v1/posts/{id}/schedule` with `{\"scheduledFor\": \"...\"}` (ISO 8601, in the future, at most {days} days ahead) schedules a stored post through the same checks; a scheduled post moves to the new time. `202`, and the post as it now stands. Needs `publish`.",
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` moves a scheduled post back to draft and cancels its queued publish, the same as `PATCH /api/v1/posts/{id}` with `status: \"draft\"`. It answers `200` with the post at once, and `unscheduled: false` when it was not scheduled. Only `write` is needed, since it takes work out of the queue.",
         "refusalsTitle": "When a post is not sent",
         "refusalsBody": "The reasons are the ones `POST /api/v1/posts` gives per target. A post that breaks a platform rule is a `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); fix it with `PATCH /api/v1/posts/{id}` or at its `editUrl`. When your plan or the account has no room, it is a `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). A published post is a `409` `post_already_published`. Nothing is queued in any of these cases.",

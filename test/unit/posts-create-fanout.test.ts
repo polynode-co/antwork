@@ -44,11 +44,6 @@ let committed: Array<Record<string, unknown>> = []
 let addedDrafts: Array<Record<string, unknown>> = []
 let postSeq = 0
 
-// These tests are about Free's window: the owner's plan schedules up to 30 days ahead.
-jest.mock('@/lib/billing/analytics-access', () => ({
-  ...jest.requireActual('@/lib/billing/analytics-access'),
-  ownerScheduleAheadDays: jest.fn(async () => 30),
-}))
 jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => ({ __ts: 'now' }), fromDate: (d: Date) => ({ __ts: d.toISOString() }), } }))
 jest.mock('@/lib/firebase-admin', () => {
   const adminDb = {
@@ -464,7 +459,7 @@ describe('single-target failure shapes', () => {
     const json = await res.json()
 
     expect(res.status).toBe(400)
-    expect(json.error).toBe('On Free, posts can be scheduled up to 30 days ahead. Upgrade to schedule any time.')
+    expect(json.error).toBe('Posts cannot be scheduled more than 30 days in the future')
     expect(json.code).toBe('scheduled_for_too_far')
     expect(committed).toHaveLength(0)
   })

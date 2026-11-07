@@ -17,7 +17,8 @@
  * The rules are the same for both:
  *
  * - a post is read-only once it is `published`, or once ANY `platformStatus`
- *   succeeded: an edit would not reach the live post;
+ *   succeeded: an edit here would not reach the live post (a live post's text
+ *   changes through `editPublishedPost`, on platforms that allow it);
  * - only `draft`, `scheduled`, `failed` and `pending_approval` posts are edited;
  * - a caller sets `status` to `draft`, `scheduled` or `published` only
  *   (`STATUS_ALLOWLIST`). `pending_approval` and `failed` are written by the
@@ -43,7 +44,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { pinterestBoardBlocker } from './pinterest-board-gate';
-import { isBeyondOwnerHorizon } from './schedule-horizon';
+import { isBeyondScheduleHorizon } from './create-posts';
 import { PostQuotaExceededError } from './commit-post';
 import { isDailyCapRefusal, type DailyCapRefusal } from './daily-cap';
 import { isPostingGuardRefusal, type PostingGuardRefusal } from './posting-guards';
@@ -284,7 +285,7 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
     mintTask = Boolean(scheduledFor) || !(current === 'scheduled' && existingTask);
     if (scheduledFor) {
       if (scheduledFor <= new Date()) return { ok: false, refusal: { kind: 'schedule_in_past', at: scheduledFor } };
-      if (await isBeyondOwnerHorizon(scheduledFor, post.ownerId as string | undefined)) return { ok: false, refusal: { kind: 'schedule_too_far' } };
+      if (isBeyondScheduleHorizon(scheduledFor)) return { ok: false, refusal: { kind: 'schedule_too_far' } };
       at = scheduledFor;
     } else {
       // Scheduling at the time already stored on the post: the Posts list
@@ -293,7 +294,7 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
       if (mintTask && (!stored || stored <= new Date())) {
         return { ok: false, refusal: { kind: 'scheduled_for_required' } };
       }
-      if (mintTask && stored && (await isBeyondOwnerHorizon(stored, post.ownerId as string | undefined))) return { ok: false, refusal: { kind: 'schedule_too_far' } };
+      if (mintTask && stored && isBeyondScheduleHorizon(stored)) return { ok: false, refusal: { kind: 'schedule_too_far' } };
       at = stored ?? new Date();
     }
 

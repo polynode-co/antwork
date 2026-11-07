@@ -101,7 +101,7 @@ function decisionRefusal(refusal: DecisionRefusal) {
           error:
             refusal.reason === 'past'
               ? 'Pick a time in the future, or publish it now.'
-              : `On Free, posts can be scheduled up to ${MAX_SCHEDULE_DAYS} days ahead; every paid plan schedules any time.`,
+              : `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead.`,
           code: 'invalid_time',
           reason: refusal.reason,
         },

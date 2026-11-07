@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
-import { isBeyondOwnerHorizon, scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { hasScope, type ApiKeyScope } from '@/lib/api-keys/types';
 import {
   createPosts,
+  isBeyondScheduleHorizon,
   resolveTargets,
+  MAX_SCHEDULE_DAYS,
   type CreatePostsResult,
   type ResolvedTarget,
 } from '@/lib/posts/create-posts';
@@ -268,15 +269,14 @@ async function handlePost(request: NextRequest) {
           'scheduledFor',
         );
       }
-      // Free schedules up to 30 days ahead; paid plans any time. The key's
-      // owner is the billing owner (API keys are minted per owner).
-      if (!isDraft && (await isBeyondOwnerHorizon(scheduledDate, ownerId))) {
-        const tooFar = scheduleTooFarDetails();
+      if (!isDraft && isBeyondScheduleHorizon(scheduledDate)) {
+        const max = new Date();
+        max.setDate(max.getDate() + MAX_SCHEDULE_DAYS);
         return apiError(
           400,
           'invalid_request_error',
           'scheduled_for_too_far',
-          `${tooFar.message} Upgrade to schedule any time: ${tooFar.upgradeUrl}`,
+          `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead. The latest accepted time is ${max.toISOString()}.`,
           'scheduledFor',
         );
       }

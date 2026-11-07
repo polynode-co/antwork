@@ -207,6 +207,18 @@ export async function deleteWebhookMessage(creds: WebhookCredentials, messageId:
   await discordRequest(`${webhookEndpoint(creds)}/messages/${encodeURIComponent(messageId)}`, { method: 'DELETE' });
 }
 
+/**
+ * `PATCH /webhooks/{id}/{token}/messages/{message_id}`: change the content of
+ * one of the webhook's own messages. Mentions stay inert, as when it was sent.
+ */
+export async function editWebhookMessage(creds: WebhookCredentials, messageId: string, content: string): Promise<void> {
+  await discordRequest(`${webhookEndpoint(creds)}/messages/${encodeURIComponent(messageId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+  });
+}
+
 /** `https://discord.com/channels/<guild>/<channel>/<message>`; null without a server id. */
 export function messageUrl(guildId: string | undefined | null, channelId: string | undefined | null, messageId: string): string | null {
   if (!guildId || !channelId || !messageId) return null;

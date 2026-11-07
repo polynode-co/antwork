@@ -71,29 +71,6 @@ export async function ownerHasDiscovery(ownerId: string | undefined): Promise<bo
   }
 }
 
-/**
- * How many days ahead a workspace owner's plan lets a post be scheduled:
- * Free 30, every paid plan (trial and comps included) `null`, any time.
- *
- * Fails open to "any time", like the checks above: a lookup that breaks
- * should not refuse a paying user's post, and a Free post scheduled further
- * out than 30 days costs nothing but a deferred task. Accounts not on plans
- * billing are not limited.
- */
-export async function ownerScheduleAheadDays(ownerId: string | undefined): Promise<number | null> {
-  if (!ownerId) return null;
-  try {
-    const snap = await getAdminDb().collection('users').doc(ownerId).get();
-    const data = snap.data();
-    const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;
-    if (resolveBillingModel(data?.billingModel, createdAtMs) !== 'plans') return null;
-    return resolvePlanEntitlements(data, Date.now(), createdAtMs).scheduleAheadDays;
-  } catch (error) {
-    await reportServerError(error, 'billing.schedule_ahead_access', { distinctId: ownerId });
-    return null;
-  }
-}
-
 async function ownerPlanIncludes(ownerId: string, feature: 'analytics' | 'comments' | 'discovery' | 'webhooks'): Promise<boolean> {
   const snap = await getAdminDb().collection('users').doc(ownerId).get();
   const data = snap.data();

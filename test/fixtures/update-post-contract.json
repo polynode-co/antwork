@@ -2869,10 +2869,8 @@
         "body": {
           "refused": {
             "error": "schedule_too_far",
-            "message": "On Free, posts can be scheduled up to 30 days ahead; every paid plan schedules any time. The latest time accepted now is 2026-12-01T12:00:00.000Z. The draft is saved. Tell the user: they can pick a time within 30 days, or upgrade to schedule any time (https://antwork.io/billing?ref=schedule_ahead).",
+            "message": "Posts can be scheduled at most 30 days ahead. The draft is saved. Tell the user, and offer to schedule it closer or to schedule it once the date is within 30 days.",
             "maxDays": 30,
-            "latestAt": "2026-12-01T12:00:00.000Z",
-            "upgradeUrl": "https://antwork.io/billing?ref=schedule_ahead",
             "postId": "p_x_draft"
           }
         },
@@ -2992,8 +2990,8 @@
         "status": 200,
         "body": {
           "refused": {
-            "error": "post_already_published",
-            "message": "This post is already published and cannot be edited here. Changes would not reach the live post; to post a revised version, create a new post.",
+            "error": "edit_not_supported_on_platform",
+            "message": "X (Twitter) does not let apps change a post once it is published. To change it, delete the post and publish the new version, or publish a new one. Live posts can be edited on LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack.",
             "postId": "p_failed_live"
           }
         },

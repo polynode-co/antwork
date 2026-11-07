@@ -290,25 +290,6 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
   },
 
-  {
-    id: 'import_queue',
-    group: 'drafting',
-    label: "Import a queue from another scheduler's CSV",
-    web: okNote(
-      'Metricool, Buffer, Hootsuite, Pinterest bulk create and Publer files recognised by their headers, any other CSV by column mapping; drafts or scheduled, media links fetched into the library, a row fails alone (src/lib/posts/import/).',
-      'POST /api/workspace/[workspaceId]/import',
-      'src/app/[locale]/(app)/workspace/[workspaceId]/posts/import/page.tsx',
-    ),
-    mcp: absent(
-      'The AI reads the CSV itself and already has every step: add_media(url) for the media links, create_post(posts=[...]) for one post per account, schedule_post for the times. An import tool would repeat them in one larger description loaded into every session.',
-      'Queue import, approved by Iker 2026-11-07 (src/lib/posts/import/)',
-    ),
-    api: absent(
-      'A script holds the rows already: POST /api/v1/media for each link and POST /api/v1/posts with posts[] are the import. Parsing another tool\'s CSV is the web page\'s job.',
-      'Queue import, approved by Iker 2026-11-07 (src/lib/posts/import/)',
-    ),
-  },
-
   // ── Media ───────────────────────────────────────────────────────────────
   {
     id: 'media_upload',
@@ -447,6 +428,14 @@ export const CAPABILITIES: readonly Capability[] = [
     web: ok('DELETE /api/posts/delete', POSTS_PAGE),
     mcp: ok('delete_post'),
     api: ok('DELETE /api/v1/posts/[postId]'),
+  },
+  {
+    id: 'edit_live_post',
+    group: 'sending',
+    label: "Change a published post's text on the platform",
+    web: okNote('"Edit text" in the post details dialog, where the platform allows it.', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/dialogs/post-details/live-edit.tsx'),
+    mcp: okNote('`text` alone on a published post; needs the publish scope. `editPublishedPost` through the internal update-post route.', 'update_post'),
+    api: okNote('`text` alone on a published post; needs `publish`. Other platforms answer `edit_not_supported_on_platform`.', 'PATCH /api/v1/posts/[postId]'),
   },
   {
     id: 'delete_from_platform',

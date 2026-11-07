@@ -116,11 +116,6 @@ const db = {
   }),
 }
 
-// These tests are about Free's window: the owner's plan schedules up to 30 days ahead.
-jest.mock('@/lib/billing/analytics-access', () => ({
-  ...jest.requireActual('@/lib/billing/analytics-access'),
-  ownerScheduleAheadDays: jest.fn(async () => 30),
-}))
 jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: jest.fn(() => ({ collection: (n: string) => db.collection(n) })) }))
 jest.mock('firebase-admin/firestore', () => ({
   FieldValue: { delete: () => DELETE },
@@ -305,9 +300,9 @@ describe('POST /api/internal/workspace/[workspaceId]/update-post', () => {
     expect(answer('yt_options_reset_title').post.platformMetadata).toEqual({ acc_yt: { privacyStatus: 'public' } })
   })
 
-  it('refuses an edit once any platform published the post', () => {
+  it('a text edit of a post live on X is refused: X has no edit for apps', () => {
     expect(answer('failed_post_live_on_its_platform').body).toEqual({
-      refused: expect.objectContaining({ error: 'post_already_published', postId: 'p_failed_live' }),
+      refused: expect.objectContaining({ error: 'edit_not_supported_on_platform', postId: 'p_failed_live' }),
     })
   })
 

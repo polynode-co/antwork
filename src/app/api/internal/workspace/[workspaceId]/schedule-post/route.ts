@@ -5,7 +5,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { scheduleStoredPost } from '@/lib/posts/publish-post';
 import { agentPendingApprovalBody, agentSendRefusal } from '@/lib/posts/send-refusal-payload';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
-import { isBeyondOwnerHorizon, scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
+import { isBeyondScheduleHorizon, MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 import { isNextSlot, resolveNextSlot, type UsedSlot } from '@/lib/posts/next-slot';
 
@@ -115,23 +115,21 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       );
     }
 
-    // Past the owner's window (Free: 30 days; paid plans schedule any time,
-    // with the Cloud Task minted later by the hourly cron when the post is
-    // further out than Cloud Tasks accepts). Refused here, before anything is
-    // written, as a machine code the agent hands the model verbatim.
-    if (await isBeyondOwnerHorizon(scheduleDate, postData.ownerId as string | undefined)) {
-      // error-reporting: log-only — a request outside the plan's scheduling
-      // window, refused as a product outcome, not a defect
-      const tooFar = scheduleTooFarDetails();
+    // Cloud Tasks refuses a scheduleTime more than 720h out. Unchecked, that
+    // refusal arrived after commitPost had already marked the post scheduled,
+    // so the post read "scheduled" with no task behind it and never published
+    // (2026-10-03). Refused here, before anything is written, as
+    // a machine code the agent hands the model verbatim.
+    if (isBeyondScheduleHorizon(scheduleDate)) {
+      // error-reporting: log-only — a request outside the scheduling window,
+      // refused as a product outcome, not a defect
       return NextResponse.json(
         {
           error: 'schedule_too_far',
           message:
-            `${tooFar.message} The draft is saved. Tell the user: they can pick a time within ${tooFar.maxDays} days, ` +
-            `or upgrade to schedule any time (${tooFar.upgradeUrl}).`,
-          maxDays: tooFar.maxDays,
-          latestAt: tooFar.latestAt,
-          upgradeUrl: tooFar.upgradeUrl,
+            `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead. The draft is saved. ` +
+            `Tell the user, and offer to schedule it closer or to schedule it once the date is within ${MAX_SCHEDULE_DAYS} days.`,
+          maxDays: MAX_SCHEDULE_DAYS,
           postId,
         },
         { status: 400 }

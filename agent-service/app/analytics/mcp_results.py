@@ -220,6 +220,16 @@ _EXPECTED_CODES = frozenset(
         # update_post on a post that is neither draft, scheduled nor failed
         # (the composer's rule, shared since the update-post route).
         "post_not_editable",
+        # update_post's live edit of a published post (`editPublishedPost`):
+        # a platform with no edit, a post with no platform id, a workspace
+        # that requires approval, a disconnected account, text the platform
+        # refuses before or when it is sent.
+        "edit_not_supported_on_platform",
+        "live_post_not_found",
+        "approval_required",
+        "account_unavailable",
+        "invalid_text",
+        "post_not_published",
     }
 )
 
