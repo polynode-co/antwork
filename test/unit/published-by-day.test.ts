@@ -33,3 +33,19 @@ it('ranks networks by total and drops rows it cannot place', () => {
   expect(data.total).toBe(8)
   expect(data.sample).toBe(false)
 })
+
+it('totals the window just before the range for the "vs previous" figure, not older days', () => {
+  const data = toPublishedByDay(
+    [
+      ['2026-11-04', 'instagram', 10],
+      ['2026-10-28', 'instagram', 4],
+      ['2026-10-22', 'x', 3],
+      ['2026-10-21', 'x', 50],
+    ],
+    7,
+    today,
+  )
+  expect(data.total).toBe(10)
+  expect(data.previousTotal).toBe(7)
+  expect(data.days[0].counts).toEqual({})
+})

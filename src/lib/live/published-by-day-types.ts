@@ -1,5 +1,5 @@
 /**
- * `/live`'s chart: posts AI agents published through Antwork, per day and
+ * `/live`'s chart: every post published through Antwork, per day and
  * network. Client-safe: types and constants only.
  */
 
@@ -24,6 +24,8 @@ export interface PublishedByDay {
   /** Networks with posts in the range, most first. */
   networks: { id: string; name: string; logo: string; color: string; total: number }[]
   total: number
+  /** The same number of days just before the range; 0 when nothing was published (or measured) then. */
+  previousTotal: number
   generatedAt: string
   /** Development without a PostHog key only: made-up figures. */
   sample: boolean

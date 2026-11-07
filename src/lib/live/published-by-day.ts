@@ -5,10 +5,12 @@ import { hogql, NOT_INTERNAL, queryConfig } from './posthog-query'
 import { NETWORK_COLORS, type LiveRange, type PublishedByDay } from './published-by-day-types'
 
 /**
- * `/live`'s chart data: posts AI agents published through Antwork, per UTC day
- * and network, read from PostHog's `post_published` (server-side, one per
- * post that reached the network) with `created_via = 'mcp'`, internal
- * accounts excluded.
+ * `/live`'s chart data: every post published through Antwork (web, AI over
+ * MCP, API), per UTC day and network, read from PostHog's `post_published`
+ * (server-side, one per post that reached the network), internal accounts
+ * excluded. Until 2026-11-07 it counted only posts made over MCP, when the
+ * page was titled "Published by AI agents". The query reads twice the range,
+ * so the window before gives `previousTotal`.
  *
  * Counts only: no ids, text, accounts or places. Cached per instance for
  * `CACHE_MS` per range.
@@ -22,8 +24,8 @@ const CACHE_MS = 5 * 60_000
 const query = (days: number) => `
 SELECT toString(toDate(timestamp)) AS d, properties.platform AS p, count() AS n
 FROM events
-WHERE event = 'post_published' AND properties.created_via = 'mcp' AND ${NOT_INTERNAL}
-  AND timestamp >= toStartOfDay(now()) - INTERVAL ${days - 1} DAY
+WHERE event = 'post_published' AND ${NOT_INTERNAL}
+  AND timestamp >= toStartOfDay(now()) - INTERVAL ${days * 2 - 1} DAY
 GROUP BY d, p
 ORDER BY d
 LIMIT 5000`
@@ -40,11 +42,18 @@ export function toPublishedByDay(rows: unknown[][], range: LiveRange, today = ne
   const keys = dayKeys(range, today)
   const byDay = new Map(keys.map((k) => [k, {} as Record<string, number>]))
   const totals = new Map<string, number>()
+  // The window before this one, same length, for the "vs previous" figure.
+  const previousKeys = new Set(dayKeys(range, new Date(Date.parse(`${keys[0]}T00:00:00Z`) - 86_400_000)))
+  let previousTotal = 0
   for (const [d, p, n] of rows) {
     const counts = byDay.get(String(d))
     const platform = typeof p === 'string' ? p : null
     const count = Number(n) || 0
-    if (!counts || !platform || count <= 0 || !NETWORK_COLORS[platform]) continue
+    if (!platform || count <= 0 || !NETWORK_COLORS[platform]) continue
+    if (!counts) {
+      if (previousKeys.has(String(d))) previousTotal += count
+      continue
+    }
     counts[platform] = (counts[platform] ?? 0) + count
     totals.set(platform, (totals.get(platform) ?? 0) + count)
   }
@@ -62,6 +71,7 @@ export function toPublishedByDay(rows: unknown[][], range: LiveRange, today = ne
     days: keys.map((date) => ({ date, counts: byDay.get(date)! })),
     networks,
     total: networks.reduce((a, n) => a + n.total, 0),
+    previousTotal,
     generatedAt: new Date().toISOString(),
     sample,
   }

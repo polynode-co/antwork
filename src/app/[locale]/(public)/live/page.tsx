@@ -12,37 +12,59 @@ import { getPublishedByDay } from '@/lib/live/published-by-day'
 export const revalidate = 300
 
 /**
- * `/live` (antwork.pen "Page - /live"): how many posts AI agents published
+ * `/live` (antwork.pen "/live · Alt 2", 2026-11-07): how many posts were published
  * through Antwork, per day and network. Data only: counts, never content,
  * accounts or places.
  */
 
 const L = {
   en: {
-    metaTitle: 'Live: posts AI agents publish through Antwork, by day and network | Antwork',
+    metaTitle: 'Live: posts published with Antwork, by network and day | Antwork',
     metaDescription:
-      'How many posts AI agents like Claude, ChatGPT and Claude Code published through Antwork each day, by social network. Counts only, updated live.',
-    kicker: 'Live on Antwork',
-    h1: 'Published by AI agents',
-    lede: 'Every post sent through Antwork, by network. Updated live.',
+      'How many posts were published with Antwork each day, on each social network. Counts only, never content. Updated every 5 minutes.',
+    kicker: 'Live · updated every 5 minutes',
+    h1: 'Posts published with Antwork, by network and day',
+    lede: 'Every post sent through Antwork, counted as it goes out. Counts only, never content.',
     published: 'published',
     today: 'Today',
     unavailable: 'Live figures are not available right now.',
     sample: 'sample data',
+    todaySoFar: 'so far',
+    lastDays: 'Last {days} days',
+    vsPrevious: '{change} on the {days} before',
+    perDay: 'Per day, on average',
+    networks: 'Networks',
+    leads: '{network} leads with {share}%',
+    chartTitle: 'Posts per day, by network',
+    others: '{count} other networks',
+    showAll: 'Show all',
+    hint: 'Hover a day for its split. Pick a network to see only it.',
+    rangeDays: '{days} days',
     cta: 'Add your posts to tomorrow’s bar',
     start: 'Start free',
   },
   es: {
-    metaTitle: 'En directo: posts que los agentes de IA publican con Antwork, por día y red | Antwork',
+    metaTitle: 'En directo: posts publicados con Antwork, por red y por día | Antwork',
     metaDescription:
-      'Cuántos posts publicaron cada día con Antwork agentes de IA como Claude, ChatGPT y Claude Code, por red social. Solo cifras, en directo.',
-    kicker: 'En directo en Antwork',
-    h1: 'Publicado por agentes de IA',
-    lede: 'Cada post enviado con Antwork, por red. En directo.',
+      'Cuántos posts se publicaron con Antwork cada día, en cada red social. Solo cifras, nunca contenido. Se actualiza cada 5 minutos.',
+    kicker: 'En directo · se actualiza cada 5 minutos',
+    h1: 'Posts publicados con Antwork, por red y por día',
+    lede: 'Cada post enviado con Antwork, contado al salir. Solo cifras, nunca contenido.',
     published: 'publicados',
     today: 'Hoy',
     unavailable: 'Las cifras en directo no están disponibles ahora mismo.',
     sample: 'datos de ejemplo',
+    todaySoFar: 'hasta ahora',
+    lastDays: 'Últimos {days} días',
+    vsPrevious: '{change} frente a los {days} anteriores',
+    perDay: 'Al día, de media',
+    networks: 'Redes',
+    leads: '{network} lidera con un {share}%',
+    chartTitle: 'Posts al día, por red',
+    others: '{count} redes más',
+    showAll: 'Ver todas',
+    hint: 'Pasa el cursor por un día para ver el reparto. Elige una red para ver solo esa.',
+    rangeDays: '{days} días',
     cta: 'Suma tus posts a la barra de mañana',
     start: 'Empieza gratis',
   },
@@ -69,14 +91,34 @@ export default async function LivePage({ params }: { params: Promise<{ locale: s
       <LandingHeader />
       <main className="px-[18px] md:px-10 lg:px-[160px]">
         <section className="mx-auto max-w-[1120px] pt-14 pb-8 md:pt-[72px]">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-flame">[{t.kicker}]</span>
-          <h1 className="mt-3.5 font-ibm-plex text-[40px] font-light leading-[1.05] tracking-[-0.03em] text-ink md:text-[60px]">{t.h1}</h1>
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#E8F3EC] px-3 py-1 text-[12.5px] font-semibold text-[#2F7D4F]">
+            <span className="h-2 w-2 rounded-full bg-[#2F7D4F]" aria-hidden />
+            {t.kicker}
+          </span>
+          <h1 className="mt-4 max-w-[900px] font-ibm-plex text-[38px] font-light leading-[1.08] tracking-[-0.03em] text-ink md:text-[56px]">{t.h1}</h1>
           <p className="mt-3 text-[16px] text-ink-soft md:text-[17px]">{t.lede}</p>
         </section>
         <section className="mx-auto max-w-[1120px]">
           <PublishedChart
             initial={chart}
-            labels={{ published: t.published, today: t.today, unavailable: t.unavailable, sample: t.sample, locale }}
+            labels={{
+              published: t.published,
+              today: t.today,
+              unavailable: t.unavailable,
+              sample: t.sample,
+              locale,
+              todaySoFar: t.todaySoFar,
+              lastDays: t.lastDays,
+              vsPrevious: t.vsPrevious,
+              perDay: t.perDay,
+              networks: t.networks,
+              leads: t.leads,
+              chartTitle: t.chartTitle,
+              others: t.others,
+              showAll: t.showAll,
+              hint: t.hint,
+              rangeDays: t.rangeDays,
+            }}
           />
         </section>
         <section className="mx-auto flex max-w-[1120px] flex-col items-center gap-5 py-20 text-center md:py-24">
