@@ -2489,7 +2489,10 @@
         "legendHigh": "Más interacción",
         "legendEmpty": "Sin publicaciones",
         "legendPick": "Momento sugerido",
-        "cTitle": "Cuándo funcionan mejor tus publicaciones"
+        "cTitle": "Cuándo funcionan mejor tus publicaciones",
+        "cRate": "Tasa de interacción",
+        "cPosts": "Publicaciones",
+        "cEmpty": "Todavía no has publicado en esta franja."
       },
       "gaps": {
         "title": "Aún sin medir",
@@ -2611,28 +2614,6 @@
         "body": "Qué repetir está ahora en Inicio, junto a tu semana.",
         "cta": "Abrir Inicio"
       },
-      "growth": {
-        "title": "Qué te trajo seguidores",
-        "sub": "Los seguidores se cuentan una vez al día (X una vez por semana). El crecimiento entre dos recuentos se atribuye a las publicaciones de ese periodo: muestra qué coincidió con el crecimiento, no prueba qué lo causó.",
-        "thin": "Aún no hay suficiente historial. El crecimiento se compara cuando una cuenta tiene {needed} días de recuentos en este periodo.",
-        "perPost": "Publicaciones que trajeron seguidores",
-        "follows": "{count, plural, one {+# seguidor} other {+# seguidores}}",
-        "untitled": "(sin texto)",
-        "split": "{withPosts} al día con publicaciones, {withoutPosts} sin ellas",
-        "onDay": "seguidores el {date}",
-        "between": "seguidores del {from} al {to}",
-        "noPosts": "Sin publicaciones en este periodo",
-        "more": "{count, plural, one {y # más} other {y # más}}",
-        "traits": "Las publicaciones de los mejores periodos suelen ser: {traits}.",
-        "notMeasuredOn": "{networks} no informan de seguidores por publicación, así que solo aparecen en los periodos de arriba.",
-        "length": {
-          "short": "cortas",
-          "medium": "de longitud media",
-          "long": "largas"
-        },
-        "hashtagsWith": "con hashtags",
-        "hashtagsWithout": "sin hashtags"
-      },
       "c": {
         "notMeasured": "Aún sin medir",
         "totalFollowers": "Seguidores en total",
@@ -2660,7 +2641,9 @@
         "showFewer": "Ver menos",
         "showAll": "Ver las {count} publicaciones",
         "accountMeta": "{kind} · {count, plural, =0 {sin publicaciones} one {# publicación} other {# publicaciones}} en este periodo",
-        "footnote": "Cuenta las publicaciones hechas con Antwork, frente a los {days} días anteriores. Un guion significa que aún no se ha medido, nunca cero."
+        "footnote": "Cuenta las publicaciones hechas con Antwork, frente a los {days} días anteriores. Un guion significa que aún no se ha medido, nunca cero.",
+        "total": "Total",
+        "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}"
       }
     }
   },
