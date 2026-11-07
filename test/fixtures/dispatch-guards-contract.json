@@ -529,6 +529,7 @@
           "charactersRemaining": -20,
           "overLimit": true,
           "characterLimitWarning": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "nextStep": "Shorten the text with update_post on this same post, keeping what the user meant (ask them if a cut changes it), then send it again. Do not create a new post.",
           "postId": "over_x"
         }
       },
@@ -664,6 +665,7 @@
           "charactersRemaining": -20,
           "overLimit": true,
           "characterLimitWarning": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "nextStep": "Shorten the text with update_post on this same post, keeping what the user meant (ask them if a cut changes it), then send it again. Do not create a new post.",
           "postId": "over_x"
         }
       },

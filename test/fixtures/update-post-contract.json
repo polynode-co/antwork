@@ -2655,7 +2655,9 @@
         "body": {
           "refused": {
             "error": "daily_cap_reached",
-            "message": "This linkedin account already has 3 posts in the 24 hours before this time, the most Antwork sends to one account in a day. The draft is saved. The earliest time it fits is 2026-11-06 10:00 UTC; or spread the posts out so no 24 hours holds more than 3. Accounts on a paid plan can post up to 10 a day. The same time again gets this same answer; schedule this same post at `nextFreeAt`. Do not create the post again: that leaves a duplicate draft.",
+            "userMessage": "Your Free plan posts up to 3 times a day on this LinkedIn account and that's reached, so I can't send this one right now. The draft is saved. I can schedule it for 2026-11-06 10:00 UTC, the next time it fits, or you can upgrade to post up to 10 a day: https://antwork.io/billing?ref=mcp_daily_cap. Once you've upgraded, let me know and I'll pick up from here.",
+            "upgradeUrl": "https://antwork.io/billing?ref=mcp_daily_cap",
+            "message": "A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose. To schedule, call schedule_post on this same post at `nextFreeAt`. Do not create the post again. This linkedin account already has 3 posts in the 24 hours before this time, the most Antwork sends to one account in a day. The draft is saved. The earliest time it fits is 2026-11-06 10:00 UTC; or spread the posts out so no 24 hours holds more than 3. Accounts on a paid plan can post up to 10 a day.",
             "platform": "linkedin",
             "dailyCap": 3,
             "capTier": "free",

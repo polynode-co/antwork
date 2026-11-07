@@ -2272,18 +2272,42 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
 # while the live post kept its old text, and the model then re-published it
 # into `post_already_published` three times (prd, 2026-10-12). Same code as the
 # publish/schedule routes so the model reads one message for one situation.
+#
+# The next step is named: a conversation that met this refusal could end there, the user's
+# change never made.
 def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any] | None:
     if post.get("status") != "published":
         return None
-    return {
+    refusal: dict[str, Any] = {
         "error": "post_already_published",
         "message": (
             "This post is already published and cannot be edited here. Changes "
             "would not reach the live post; to post a revised version, create a "
             "new post."
         ),
+        "nextStep": (
+            "Tell the user it is live and Antwork cannot edit a published post. "
+            "If they want the change out, create a new post with the revised copy "
+            "and send it. If they also want the old one gone, delete_post with "
+            "delete_from_platforms=true removes it from the network (not TikTok)."
+        ),
         "postId": post_id,
     }
+    live = _live_url(post)
+    if live:
+        refusal["liveUrl"] = live
+    return refusal
+
+
+def _live_url(post: dict[str, Any]) -> str | None:
+    """The published post's URL on its network, when the publish recorded one."""
+    statuses = post.get("platformStatus")
+    if not isinstance(statuses, dict):
+        return None
+    for entry in statuses.values():
+        if isinstance(entry, dict) and entry.get("status") == "success" and entry.get("publishedUrl"):
+            return str(entry["publishedUrl"])
+    return None
 
 
 #: The character block the route measures on the saved text.
@@ -2668,11 +2692,11 @@ async def delete_post_tool(
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
     post = await asyncio.to_thread(get_post_by_id, post_id)
-    if not post:
-        return {"error": "Post not found."}
     user_wid = await resolve_workspace_id(workspace_id)
+    if not post:
+        return await _post_not_found(post_id, user_wid)
     if not user_wid or post.get("workspaceId") != user_wid:
-        return {"error": "Post not found."}
+        return await _post_not_found(post_id, user_wid, post)
     wid = user_wid
     try:
         user_id = get_user_id()
@@ -3011,7 +3035,7 @@ async def _resolve_campaign_targets(
     failures: list[dict] = []
     for pid, post in zip(ids, fetched):
         if not post or post.get("workspaceId") != wid:
-            failures.append({"postId": pid, "status": "not_found", "error": "Post not found."})
+            failures.append({"postId": pid, "status": "not_found", "error": "Post not found.", "hint": _NOT_FOUND["hint"]})
             continue
         posts.append(post)
     return posts, failures
@@ -3749,7 +3773,7 @@ async def _attach_media_via_next(
     for miss in answer.get("notAttached") or []:
         reason = miss.get("reason")
         if reason == "post_not_found":
-            return {"error": "Post not found."}
+            return await _post_not_found(post_id, user_wid)
         if reason == "post_already_published":
             return _published_post_refusal({"status": "published"}, post_id)
         if reason == "publish_blocked":
