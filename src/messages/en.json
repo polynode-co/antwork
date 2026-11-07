@@ -3363,7 +3363,121 @@
         "skippedPassed": "{count, plural, one {# post's time has passed. Approve it from its row to publish now or pick a time.} other {# posts' times have passed. Approve each from its row to publish now or pick a time.}}",
         "someRefused": "{count, plural, one {# could not be sent and is still waiting.} other {# could not be sent and are still waiting.}}"
       }
-    }
+    },
+    "import": {
+      "eyebrow": "Posts",
+      "title": "Import a queue",
+      "lede": "Bring the posts you scheduled in another tool. Upload its CSV export, check the preview, and Antwork saves them as drafts or schedules them.",
+      "back": "Back to posts",
+      "file": {
+        "title": "Your file",
+        "hint": "A CSV from Metricool, Buffer, Hootsuite, Pinterest bulk create or Publer is recognised on its own. Any other CSV works too: you choose which column is which.",
+        "choose": "Choose a CSV",
+        "replace": "Choose another file",
+        "drop": "Or drop it here"
+      },
+      "errors": {
+        "tooBig": "That file is over 2 MB. Split it into smaller files.",
+        "empty": "That file has no rows.",
+        "request": "The import stopped. The rows above that say Created are saved; try the rest again."
+      },
+      "settings": {
+        "title": "How to read it",
+        "source": "Exported from",
+        "mode": "Import as",
+        "modeSchedule": "Scheduled, at the times in the file",
+        "modeDraft": "Drafts only",
+        "timeZone": "Times in the file are in",
+        "dateOrder": "Dates are written",
+        "dmy": "Day before month (31/12)",
+        "mdy": "Month before day (12/31)"
+      },
+      "presets": {
+        "metricool": "Metricool",
+        "buffer": "Buffer",
+        "hootsuite": "Hootsuite",
+        "pinterest": "Pinterest bulk create",
+        "publer": "Publer",
+        "generic": "Another tool (choose columns)"
+      },
+      "mapping": {
+        "title": "Columns",
+        "hint": "Pick the column that holds each thing. Only the text or media, and a date to schedule, are needed.",
+        "none": "None",
+        "column": "Column {n}"
+      },
+      "fields": {
+        "text": "Text",
+        "date": "Date (or date and time)",
+        "time": "Time",
+        "media": "Media link",
+        "platform": "Network",
+        "account": "Account or handle",
+        "title": "Title",
+        "link": "Link",
+        "board": "Pinterest board"
+      },
+      "accounts": {
+        "title": "Accounts",
+        "loading": "Loading your accounts…",
+        "none": "This workspace has no connected accounts yet.",
+        "connect": "Connect one",
+        "defaultHint": "Some rows don't say which network they're for. They go to the accounts you select here.",
+        "choose": "Which {platform} account?"
+      },
+      "preview": {
+        "title": "Preview",
+        "summary": "{ready} of {total} rows ready to import.",
+        "tooMany": "Only the first {max} rows are imported; split the file for the rest.",
+        "line": "Line",
+        "when": "When",
+        "accounts": "Accounts",
+        "text": "Text",
+        "media": "Media",
+        "status": "Status",
+        "noDate": "No date"
+      },
+      "status": {
+        "scheduled": "Will be scheduled",
+        "draft": "Will be a draft",
+        "skipped": "Skipped"
+      },
+      "issues": {
+        "empty": "No text or media.",
+        "bad_date": "The date can't be read. Check the date order.",
+        "no_account": "No account selected for this row.",
+        "account_not_found": "The account named in the file isn't connected here.",
+        "not_connected": "No {platform} account connected, so that network is left out.",
+        "choose_account": "Choose which {platform} account above.",
+        "too_many_media": "Only the first 10 media links are kept.",
+        "no_date_draft": "No date, so it becomes a draft.",
+        "past_date_draft": "The time has passed, so it becomes a draft.",
+        "media_required_draft": "{platform} needs an image or video, so it becomes a draft.",
+        "tiktok_settings_draft": "TikTok asks for your post settings, so it becomes a draft to finish in Antwork.",
+        "over_limit": "Longer than {platform} allows. Trim it before it's sent."
+      },
+      "run": {
+        "button": "{count, plural, =0 {Nothing to import} one {Import # row} other {Import # rows}}",
+        "running": "Importing {done} of {total}…",
+        "done": "{created} imported, {failed} not imported.",
+        "openPosts": "Open Posts"
+      },
+      "result": {
+        "created": "Created",
+        "partial": "Created on some accounts",
+        "failed": "Not imported",
+        "codes": {
+          "invalid_row": "The row is malformed.",
+          "no_targets": "No account for this row.",
+          "bad_date": "The date can't be read.",
+          "schedule_too_far": "Too far ahead to schedule on your plan.",
+          "media_failed": "A media link couldn't be downloaded (it needs to be a public link to the file).",
+          "refused": "Antwork refused the post.",
+          "failed": "Something went wrong on our side."
+        }
+      }
+    },
+    "importCsv": "Import CSV"
   },
   "compose": {
     "postsPanel": {
