@@ -1,4 +1,5 @@
 import { CloudTasksClient } from '@google-cloud/tasks';
+import { DEFERRED_TASK_PREFIX, isDeferredTaskName, needsDeferredTask } from '@/lib/posts/schedule-window';
 
 const client = new CloudTasksClient();
 
@@ -55,6 +56,9 @@ export class CloudTasksService {
    * Schedule a post to be published at a specific time. Single-account model:
    * one task per post hitting /api/posts/publish/{platform}.
    * @returns The Cloud Tasks task name (stored on post.cloudTaskName for later cancel/update).
+   *   A post further out than Cloud Tasks accepts (paid plans schedule any
+   *   time) gets `deferred:<postId>` instead and no task: the hourly cron mints
+   *   it once the post is within range (`mintDueDeferredTasks`).
    */
   static async schedulePost(
     postId: string,
@@ -66,6 +70,11 @@ export class CloudTasksService {
 
     if (!SUPPORTED_PLATFORMS.includes(platform as SupportedPlatform)) {
       throw new Error(`Unsupported platform for scheduling: ${platform}`);
+    }
+
+    if (!publishNow && needsDeferredTask(scheduledFor)) {
+      console.log(`Task for ${postId} deferred: ${scheduledFor.toISOString()} is beyond Cloud Tasks' window`);
+      return `${DEFERRED_TASK_PREFIX}${postId}`;
     }
 
     const parent = client.queuePath(this.projectId!, this.location!, this.queue!);
@@ -214,6 +223,9 @@ export class CloudTasksService {
    * executed / never existed.
    */
   static async cancelScheduledPost(taskName: string): Promise<boolean> {
+    // A deferred post has no task yet; clearing its `cloudTaskName` (which
+    // every caller does) is the whole cancel.
+    if (isDeferredTaskName(taskName)) return true;
     this.validateConfig();
     try {
       await client.deleteTask({ name: taskName });

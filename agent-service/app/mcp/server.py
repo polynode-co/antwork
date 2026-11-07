@@ -3433,7 +3433,7 @@ async def schedule_post(
     which gives each post its account's next free posting slot in turn.
 
     Args:
-        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future and at most 30 days ahead; or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot`.
+        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future (Free: up to 30 days ahead; paid plans: any time); or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot`.
         post_ids: The posts to schedule.
         campaign_id: Every version of one post (its `campaignId` from create_post) instead.
         post_id: One post; the same as `post_ids=[post_id]`.

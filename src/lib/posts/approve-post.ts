@@ -5,7 +5,7 @@ import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { isClientActor } from '@/lib/client-links/actor';
 import type { PostApproval } from '@/types/database';
-import { isBeyondScheduleHorizon } from './create-posts';
+import { isBeyondOwnerHorizon } from './schedule-horizon';
 import { publishPostById, scheduleStoredPost, type SendRefusalKind } from './publish-post';
 
 /**
@@ -123,14 +123,17 @@ export async function approvePost(input: DecisionInput & { at?: Date }): Promise
   const now = new Date();
   if (input.at) {
     if (input.at <= now) return { ok: false, refusal: { kind: 'invalid_time', reason: 'past' } };
-    if (isBeyondScheduleHorizon(input.at)) return { ok: false, refusal: { kind: 'invalid_time', reason: 'too_far' } };
+    if (await isBeyondOwnerHorizon(input.at, post.ownerId as string | undefined)) return { ok: false, refusal: { kind: 'invalid_time', reason: 'too_far' } };
   }
   const previous = asApproval(post.approval);
   const intent = previous?.intent ?? { kind: 'now' as const };
   const intendedAt = intent.kind === 'at' ? new Date(intent.at) : null;
   const at =
     input.at ??
-    (intendedAt && !Number.isNaN(intendedAt.getTime()) && intendedAt > now && !isBeyondScheduleHorizon(intendedAt)
+    (intendedAt &&
+    !Number.isNaN(intendedAt.getTime()) &&
+    intendedAt > now &&
+    !(await isBeyondOwnerHorizon(intendedAt, post.ownerId as string | undefined))
       ? intendedAt
       : null);
 
