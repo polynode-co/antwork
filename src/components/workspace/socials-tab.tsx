@@ -875,7 +875,13 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     }
   };
 
-  const handleReauthenticateAccount = async (accountId: string, accountName: string, platform: string) => {
+  // `loginVia=unified`: Instagram's opt-in move to Unified Login (`instagram-login-variant.ts`).
+  const handleReauthenticateAccount = async (
+    accountId: string,
+    accountName: string,
+    platform: string,
+    opts: { loginVia?: 'unified' } = {},
+  ) => {
     if (!user?.uid || !currentWorkspace?.id) {
       toast.error(tToasts('mustBeLoggedInReauth'));
       return;
@@ -909,6 +915,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         // token the same way handleConnect does (a server redirect cannot).
         const reauthUrl = new URL(data.redirectUrl);
         reauthUrl.searchParams.set('token', token);
+        if (opts.loginVia) reauthUrl.searchParams.set('loginVia', opts.loginVia);
         markConnectStarted(platform);
         window.location.href = reauthUrl.toString();
       } else {
@@ -1312,6 +1319,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
                 onRefresh={handleRefreshAccount}
                 onReauthenticate={handleReauthenticateAccount}
                 onUseDifferentAccount={handleUseDifferentAccount}
+                onReconnectWithFacebook={(id, name, platform) => void handleReauthenticateAccount(id, name, platform, { loginVia: 'unified' })}
                 onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
                 limits={limits}
               />

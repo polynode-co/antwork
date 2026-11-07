@@ -7,8 +7,12 @@
 
 export type DiscoverySource = 'search' | 'account'
 
-/** The networks with a legal read path for other people's posts (phase 1). */
-export const DISCOVERY_PLATFORMS = ['x', 'youtube', 'bluesky', 'mastodon'] as const
+/**
+ * The networks with a legal read path for other people's posts. Instagram
+ * reads a creator only (`source: "account"`, Business Discovery); its search
+ * answers `unsupported` (`discoveryUnsupportedReason`).
+ */
+export const DISCOVERY_PLATFORMS = ['x', 'youtube', 'bluesky', 'mastodon', 'instagram'] as const
 export type DiscoveryPlatform = (typeof DISCOVERY_PLATFORMS)[number]
 
 export function isDiscoveryPlatform(value: unknown): value is DiscoveryPlatform {
@@ -17,7 +21,7 @@ export function isDiscoveryPlatform(value: unknown): value is DiscoveryPlatform 
 
 export type DiscoveredFormat = 'text' | 'image' | 'carousel' | 'video' | 'link'
 
-/** The public counters a network shows on someone else's post. Absent: not shown there. */
+/** The public counters a network shows on someone else's post. Absent: not shown there (or hidden by its creator, like Instagram likes). */
 export interface DiscoveredMetrics {
   likes?: number
   comments?: number

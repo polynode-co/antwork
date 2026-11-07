@@ -38,6 +38,7 @@ jest.mock('@/lib/socials/instagram-login-variant', () => ({
   instagramLoginVariant: async () => ({ variant: 'instagram' }),
   signUnifiedHandoff: () => 'handoff',
   readUnifiedHandoff: () => null,
+  wantsUnifiedOptIn: () => false,
 }))
 
 import { NextRequest } from 'next/server'

@@ -15,7 +15,7 @@ import { discoverPlatformPosts } from '@/lib/platforms/discovery';
  *
  * Body: { actorId, platform, source, query?, handle?, accountId?, sinceDays?, limit? }
  * 200:  `DiscoveryResult` (posts ranked by `outlierScore`; `unsupported: true` on a network with no read path)
- * 4xx:  { error: <code>, message, userMessage?, upgradeUrl?, resetsAt? } — the tool returns it as it is.
+ * 4xx:  { error: <code>, message, userMessage?, upgradeUrl?, resetsAt?, reauthUrl?, accountId? } — the tool returns it as it is.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -59,13 +59,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       query: (query as string | null) ?? undefined,
       handle: (handle as string | null) ?? undefined,
       accountId: (accountId as string | null) || undefined,
+      actorId,
       sinceDays: (sinceDays as number | null) ?? undefined,
       limit: (limit as number | null) ?? undefined,
     });
     if (!outcome.ok) {
       // error-reporting: log-only — a product refusal (plan, budget, the network's answer) the model relays.
-      const { code, status, message, userMessage, upgradeUrl, resetsAt } = outcome;
-      return NextResponse.json({ error: code, message, userMessage, upgradeUrl, resetsAt }, { status });
+      const { code, status, message, userMessage, upgradeUrl, resetsAt, reauthUrl, accountId: readerId } = outcome;
+      return NextResponse.json({ error: code, message, userMessage, upgradeUrl, resetsAt, reauthUrl, accountId: readerId }, { status });
     }
     return NextResponse.json(outcome.result);
   } catch (error) {

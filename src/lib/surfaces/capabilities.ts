@@ -483,7 +483,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'Plan "Viral-post discovery for the user\'s AI" (2026-11-06), approved by Iker',
     ),
     mcp: okNote(
-      '`source="search"` (`query`) or `"account"` (`handle`): `discoverPlatformPosts` (src/lib/platforms/discovery/) through the internal platform-discovery route. X, YouTube, Bluesky and Mastodon; every other network answers `unsupported` with the paste-it-in-chat hint. Paid plans; X has a weekly budget per owner; reads cached 24h in `discovery_cache`.',
+      '`source="search"` (`query`) or `"account"` (`handle`): `discoverPlatformPosts` (src/lib/platforms/discovery/) through the internal platform-discovery route. X, YouTube, Bluesky and Mastodon; Instagram by creator only (Business Discovery on graph.facebook.com, so a Unified or Facebook Login reader; an Instagram Login-only workspace gets `instagram_reconnect_for_discovery` with the `loginVia=unified` reconnect link). Instagram search (needs Public Content Access, not requested) and every other network answer `unsupported` with the way around it. Paid plans; X has a weekly budget per owner; reads cached 24h in `discovery_cache`.',
       'fetch_platform_posts',
     ),
     api: okNote('`source`, `query`, `handle`, `sinceDays` in the body, on that account\'s token; `maxPosts` is the limit. Same engine, same gates.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),

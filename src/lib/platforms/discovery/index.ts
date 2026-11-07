@@ -5,6 +5,10 @@ import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { tokenCanPublish } from '@/lib/socials/account-attention'
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads'
 import { log } from '@/lib/log'
+import { mintConnectToken } from '@/lib/mcp-connect-token'
+import { reauthUrl } from '@/lib/posts/account-guard'
+import { usesInstagramGraph } from '@/lib/platforms/instagram/graph-host'
+import { reportServerError } from '@/lib/server-error-reporting'
 import type { SocialAccount } from '@/types/database'
 import { rankDiscovered } from './rank'
 import {
@@ -28,6 +32,7 @@ import { discoverX } from './x'
 import { discoverYouTube } from './youtube'
 import { discoverBluesky } from './bluesky'
 import { discoverMastodon } from './mastodon'
+import { discoverInstagram } from './instagram'
 
 /**
  * Viral-post discovery, one engine for MCP `fetch_platform_posts` with
@@ -41,10 +46,12 @@ import { discoverMastodon } from './mastodon'
  * AI finds the pattern and writes its own variations through `create_post`.
  *
  * The order of checks: arguments, the network (X, YouTube, Bluesky and
- * Mastodon have a read path; every other one answers `unsupported` with the
- * paste-it-in-chat hint and spends nothing), the plan (Free goes without),
- * the account whose token makes the read, the 24-hour cache, the weekly X
- * budget, then the network.
+ * Mastodon have a read path, Instagram for a creator only; every other one,
+ * and an Instagram search, answers `unsupported` with the way around it and
+ * spends nothing), the plan (Free goes without), the account whose token
+ * makes the read (on Instagram a Facebook or Unified Login one, since
+ * Business Discovery is not on graph.instagram.com), the 24-hour cache, the
+ * weekly X budget, then the network.
  */
 
 export const DISCOVERY_LIMIT_DEFAULT = 10
@@ -73,6 +80,7 @@ const FETCHERS: Record<DiscoveryPlatform, (account: SocialAccount, input: Discov
   youtube: discoverYouTube,
   bluesky: discoverBluesky,
   mastodon: discoverMastodon,
+  instagram: discoverInstagram,
 }
 
 export interface DiscoveryRequest {
@@ -83,6 +91,8 @@ export interface DiscoveryRequest {
   handle?: string
   /** Whose token makes the read. Absent: the workspace's first healthy account on the platform. */
   accountId?: string
+  /** The person asking (MCP), for the signed reconnect link in `instagram_reconnect_for_discovery`. */
+  actorId?: string
   sinceDays?: number
   limit?: number
 }
@@ -108,6 +118,7 @@ export type DiscoveryRefusalCode =
   | 'invalid_arguments'
   | 'discovery_requires_upgrade'
   | 'no_connected_account'
+  | 'instagram_reconnect_for_discovery'
   | 'creator_not_found'
   | 'discovery_x_weekly_limit'
   | 'reconnect_required'
@@ -125,6 +136,9 @@ export type DiscoveryOutcome =
       userMessage?: string
       upgradeUrl?: string
       resetsAt?: string
+      /** `instagram_reconnect_for_discovery`: the opt-in reconnect onto Unified Login, signed for the actor. */
+      reauthUrl?: string
+      accountId?: string
     }
 
 const refuse = (code: DiscoveryRefusalCode, status: number, message: string, extra: Record<string, string> = {}): DiscoveryOutcome => ({
@@ -136,12 +150,50 @@ const refuse = (code: DiscoveryRefusalCode, status: number, message: string, ext
 })
 
 /** Why a network cannot be searched, for the AI to relay with the way around it. */
-export function discoveryUnsupportedReason(platform: string): string {
+export function discoveryUnsupportedReason(platform: string, source: DiscoverySource = 'search'): string {
+  if (platform === 'instagram' && source === 'search') {
+    return (
+      "Instagram doesn't let apps search hashtags without a separate Meta review, so Antwork cannot search it. " +
+      'Read a creator instead: source "account" with their handle (a public Business or Creator account). ' +
+      "Or the user can paste a post's text, link or a screenshot into the chat, and the assistant can study it from there."
+    )
+  }
   const name = getPlatformDisplayName(platform)
-  const pending = platform === 'threads' || platform === 'instagram'
+  const pending = platform === 'threads'
   return (
     `${name} gives apps like Antwork no way to read other people's posts${pending ? ' yet (Meta reviews that access separately)' : ''}. ` +
     "The user can paste a post's text, link or a screenshot into the chat, and the assistant can study it from there."
+  )
+}
+
+/**
+ * Every Instagram account here is on Instagram Login, where Business
+ * Discovery does not exist. A plain reconnect keeps an account on its flow
+ * (`instagram-login-variant.ts`), so the link opts into Unified Login
+ * (`loginVia=unified`); its callback lands on the same doc, posts and
+ * schedule kept. Signed for the actor on MCP; the REST API, which has no
+ * actor to sign for, names the Connections menu item instead.
+ */
+async function instagramReconnectRefusal(workspaceId: string, accountId: string, actorId: string | undefined): Promise<DiscoveryOutcome> {
+  let url: string | null = null
+  if (actorId) {
+    let token: string | null = null
+    try {
+      token = mintConnectToken(actorId, workspaceId)
+    } catch (error) {
+      // Only an unset MCP_CONNECT_SECRET throws: our deployment, and the refusal would carry no link.
+      await reportServerError(error, 'discovery.instagram_reconnect.mint', { workspaceId })
+    }
+    url = reauthUrl(workspaceId, actorId, 'instagram', accountId, token, { loginVia: 'unified' })
+  }
+  const lead = 'Reading other Instagram creators needs the Facebook-based Instagram login.'
+  return refuse(
+    'instagram_reconnect_for_discovery',
+    409,
+    url
+      ? `${lead} Reconnect this account with it (one step, your posts and schedule stay): ${url}`
+      : `${lead} Reconnect this account with it in Antwork (Connections, the account's menu, "Reconnect with Facebook login"; one step, your posts and schedule stay).`,
+    { accountId, ...(url ? { reauthUrl: url } : {}) },
   )
 }
 
@@ -163,7 +215,7 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
     ...(query !== undefined ? { query } : { handle }),
   }
 
-  if (!isDiscoveryPlatform(platform)) {
+  if (!isDiscoveryPlatform(platform) || (platform === 'instagram' && source === 'search')) {
     return {
       ok: true,
       result: {
@@ -175,7 +227,7 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
         posts: [],
         postCount: 0,
         unsupported: true,
-        unsupportedReason: discoveryUnsupportedReason(platform),
+        unsupportedReason: discoveryUnsupportedReason(platform, source),
       },
     }
   }
@@ -195,8 +247,8 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
   const accounts = (await workspaceSocialAccountsForAgent(workspaceId)).filter(
     (a) => a.platform === platform && tokenCanPublish(a.tokenHealthStatus as string | undefined),
   )
-  const chosen = req.accountId ? accounts.find((a) => a.id === req.accountId) : accounts[0]
-  if (!chosen) {
+  const candidates = req.accountId ? accounts.filter((a) => a.id === req.accountId) : accounts
+  if (!candidates.length) {
     const name = getPlatformDisplayName(platform)
     return refuse(
       'no_connected_account',
@@ -206,9 +258,23 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
         : `Reading ${name} needs a connected ${name} account in this workspace: its sign-in makes the read. get_connection_urls returns the link to connect one.`,
     )
   }
-  const accountId = String(chosen.id)
-  const accountSnap = await db.collection('social_accounts').doc(accountId).get()
-  const account = { id: accountSnap.id, ...accountSnap.data() } as SocialAccount
+  const loadAccount = async (id: string) => {
+    const snap = await db.collection('social_accounts').doc(id).get()
+    return { id: snap.id, ...snap.data() } as SocialAccount
+  }
+  let account: SocialAccount
+  if (platform === 'instagram') {
+    // Business Discovery exists on graph.facebook.com only, so the reader is a
+    // Unified Login or Facebook Login account; an Instagram Login one
+    // (graph.instagram.com) is answered with the move that fixes it.
+    const loaded = await Promise.all(candidates.map((a) => loadAccount(String(a.id))))
+    const reader = loaded.find((a) => !usesInstagramGraph(a))
+    if (!reader) return instagramReconnectRefusal(workspaceId, String(loaded[0].id), req.actorId)
+    account = reader
+  } else {
+    account = await loadAccount(String(candidates[0].id))
+  }
+  const accountId = String(account.id)
 
   let note: string | undefined
   if (platform === 'x' && source === 'search' && sinceDays > X_SEARCH_DAYS) {
@@ -257,7 +323,15 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
     log.warn('[discovery] network refused the read', { platform, source, kind })
     const name = getPlatformDisplayName(platform)
     if (kind === 'auth') return refuse('reconnect_required', 409, `${name} no longer accepts this account's sign-in. Reconnect it in Antwork, then search again.`)
-    if (kind === 'not_found') return refuse('creator_not_found', 404, `${name} has no account @${handle ?? term}. Check the handle with the user.`)
+    if (kind === 'not_found') {
+      return refuse(
+        'creator_not_found',
+        404,
+        platform === 'instagram'
+          ? `Instagram has no public Business or Creator account @${handle ?? term}. Instagram lets apps read only those (a personal or age-restricted account cannot be read); check the handle with the user.`
+          : `${name} has no account @${handle ?? term}. Check the handle with the user.`,
+      )
+    }
     if (kind === 'rate_limited') return refuse('platform_rate_limited', 429, `${name} is limiting reads for now. Try again later.`)
     if (kind === 'rejected') return refuse('platform_rejected', 422, `${name} refused this search. A simpler query (fewer words or operators) usually works.`)
     return refuse('platform_unavailable', 503, `${name} could not answer the read right now. Try again later.`)

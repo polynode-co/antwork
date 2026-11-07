@@ -16,6 +16,9 @@ export type InstagramLoginType = 'unified' | 'instagram';
  *   Instagram account, kept on that account's flow so the callback never
  *   moves it;
  * - `client_link`: a client connecting from an Agency client link, never split;
+ * - `opt_in`: the user asked for Unified Login (`loginVia=unified`, the
+ *   "Reconnect with Facebook login" move that viral discovery offers an
+ *   Instagram Login account), whatever the flag or the account's flow;
  * - `fallback`: the flag or the account read failed, so Instagram Login.
  *
  * Only `flag` connects are the experiment; the rest are excluded from it.
@@ -26,6 +29,7 @@ export type InstagramLoginVariantSource =
   | 'reconnect'
   | 'existing_account'
   | 'client_link'
+  | 'opt_in'
   | 'fallback';
 
 const LOGIN_TYPES: ReadonlySet<string> = new Set<InstagramLoginType>(['unified', 'instagram']);
@@ -35,6 +39,7 @@ const VARIANT_SOURCES: ReadonlySet<string> = new Set<InstagramLoginVariantSource
   'reconnect',
   'existing_account',
   'client_link',
+  'opt_in',
   'fallback',
 ]);
 

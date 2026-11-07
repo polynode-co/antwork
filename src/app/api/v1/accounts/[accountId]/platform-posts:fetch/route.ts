@@ -47,6 +47,8 @@ function discoveryRefusal(outcome: Extract<DiscoveryOutcome, { ok: false }>, hea
       return apiError(429, 'rate_limit_error', 'discovery_x_weekly_limit', outcome.message, undefined, { ...headers, ...(outcome.resetsAt ? { 'X-Discovery-Resets-At': outcome.resetsAt } : {}) });
     case 'creator_not_found':
       return apiError(404, 'invalid_request_error', 'creator_not_found', outcome.message, 'handle', headers);
+    case 'instagram_reconnect_for_discovery':
+      return apiError(409, 'invalid_request_error', 'instagram_reconnect_for_discovery', outcome.message, undefined, headers);
     case 'no_connected_account':
     case 'reconnect_required':
       return apiError(409, 'invalid_request_error', 'account_inactive', outcome.message, undefined, headers);

@@ -214,6 +214,31 @@ describe('Connect Instagram, tester gate', () => {
     )
   })
 
+  it('moves an Instagram Login account to Unified Login on loginVia=unified, flag off, recording opt_in', async () => {
+    principalUser = 'someone'
+    docs.push({ id: 'igl', workspaceId: 'ws1', platform: 'instagram', loginType: 'instagram_business_login' })
+    const first = await instagramConnect(
+      req('/api/socials/instagram/connect?workspaceId=ws1&reauthenticate=true&accountId=igl&loginVia=unified'),
+    )
+    const hop = new URL(first.headers.get('location')!)
+    expect(hop.pathname).toBe('/api/socials/instagram/unified/connect')
+    const res = await unifiedConnect(req(`${hop.pathname}${hop.search}`))
+    const dialog = new URL(res.headers.get('location')!)
+    expect(dialog.origin).toBe('https://www.facebook.com')
+    expect(verifyConnectState(dialog.searchParams.get('state'))).toMatchObject({ reauthAccountId: 'igl' })
+    expect(captureStarted).toHaveBeenCalledWith(
+      expect.objectContaining({ isReconnect: true, loginType: 'unified', loginVariantSource: 'opt_in' }),
+    )
+  })
+
+  it('ignores loginVia=unified on a client link', async () => {
+    principalUser = 'someone'
+    principalClientLink = 'link1'
+    const res = await instagramConnect(req('/api/socials/instagram/connect?workspaceId=ws1&loginVia=unified'))
+    expect(new URL(res.headers.get('location')!).origin).toBe('https://www.instagram.com')
+    expect(captureStarted).toHaveBeenCalledWith(expect.objectContaining({ loginVariantSource: 'client_link' }))
+  })
+
   it('does not honour a handoff minted for someone else', async () => {
     principalUser = 'someone'
     flagOn = true
@@ -306,6 +331,28 @@ describe('GET /api/socials/instagram/unified/callback', () => {
     await callbackWith('good')
     expect(updates.map(([id, d]) => [id, d.accountId])).toEqual([['docB', '999']])
     expect(added).toHaveLength(0)
+  })
+
+  it('upgrades the reconnected Instagram Login doc in place when Meta answers another id and username', async () => {
+    shared = ['999']
+    docs.push({
+      id: 'igl',
+      workspaceId: 'ws1',
+      ownerId: 'billing-owner',
+      platform: 'instagram',
+      accountId: '555',
+      accountHandle: '@renamed',
+      isActive: true,
+      loginType: 'instagram_business_login',
+    })
+    const res = await callbackWith('good', { reauthAccountId: 'igl' })
+    expect(res.headers.get('location')).not.toContain('already=')
+    expect(updates).toHaveLength(1)
+    const [id, written] = updates[0]
+    expect(id).toBe('igl')
+    expect(written).toMatchObject({ accountId: '999', accessToken: 'sys-token', loginType: 'unified_login', facebookPageId: '', isActive: true })
+    expect(added).toHaveLength(0)
+    expect(captureConnected).toHaveBeenCalledWith(expect.objectContaining({ isReconnect: true, loginType: 'unified' }))
   })
 
   it('says "already connected" when the one account shared is already live on Unified Login', async () => {

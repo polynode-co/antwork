@@ -48,7 +48,7 @@ export const fetchPlatformPosts: EndpointSpec = {
   path: '/accounts/{accountId}/platform-posts:fetch',
   summary: 'The account’s recent posts read back from the platform itself, with metrics and permalinks.',
   description:
-    'MCP fetch_platform_posts for one account. A POST because it spends the account’s platform API quota; at most 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back and answers `unsupported: true`. With `source` "search" (`query`) or "account" (`handle`) it reads other people’s public posts on this account’s network instead (X, YouTube, Bluesky, Mastodon; paid plans), ranked by `outlierScore`, and answers `DiscoveredPosts`.',
+    'MCP fetch_platform_posts for one account. A POST because it spends the account’s platform API quota; at most 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back and answers `unsupported: true`. With `source` "search" (`query`) or "account" (`handle`) it reads other people’s public posts on this account’s network instead (X, YouTube, Bluesky, Mastodon; Instagram by creator only, on an account connected with the Facebook-based login; paid plans), ranked by `outlierScore`, and answers `DiscoveredPosts`.',
   scope: 'read',
   docs: '/docs/api/platform-posts',
   params: [{ name: 'accountId', in: 'path', required: true, description: 'An account id from GET /accounts.', schema: { type: 'string' } }],
@@ -66,6 +66,7 @@ export const fetchPlatformPosts: EndpointSpec = {
     'discovery_requires_upgrade',
     'discovery_x_weekly_limit',
     'creator_not_found',
+    'instagram_reconnect_for_discovery',
     'platform_error',
   ],
   statuses: {
@@ -75,6 +76,7 @@ export const fetchPlatformPosts: EndpointSpec = {
     discovery_requires_upgrade: 402,
     discovery_x_weekly_limit: 429,
     creator_not_found: 404,
+    instagram_reconnect_for_discovery: 409,
     platform_error: 502,
   },
 }
