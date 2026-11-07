@@ -11,7 +11,7 @@ import { chosenPinterestBoardId } from '@/lib/platforms/pinterest/boards';
 import { quotaRefusalPayload } from '@/lib/posts/commit-post';
 import { dailyCapRefusalPayload, proposedTimeConflict } from '@/lib/posts/daily-cap';
 import { postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
-import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
+import { scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import {
   charLimitInfo,
   derivedTitleNotice,
@@ -86,15 +86,19 @@ function mcpRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
         postId,
       });
     }
-    case 'schedule_too_far':
+    case 'schedule_too_far': {
+      const tooFar = scheduleTooFarDetails();
       return refused({
         error: 'schedule_too_far',
         message:
-          `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead. The draft is saved. ` +
-          `Tell the user, and offer to schedule it closer or to schedule it once the date is within ${MAX_SCHEDULE_DAYS} days.`,
-        maxDays: MAX_SCHEDULE_DAYS,
+          `${tooFar.message} The draft is saved. Tell the user: they can pick a time within ${tooFar.maxDays} days, ` +
+          `or upgrade to schedule any time (${tooFar.upgradeUrl}).`,
+        maxDays: tooFar.maxDays,
+        latestAt: tooFar.latestAt,
+        upgradeUrl: tooFar.upgradeUrl,
         postId,
       });
+    }
     case 'scheduled_for_required':
       return refused({
         error: 'scheduled_time_required',

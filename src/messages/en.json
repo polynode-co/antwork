@@ -8772,7 +8772,9 @@
           "gb": "{value} GB",
           "included": "Included",
           "notIncluded": "Not included",
-          "moreInfo": "About {row}"
+          "moreInfo": "About {row}",
+          "days": "{value} days",
+          "anytime": "Anytime"
         },
         "rows": {
           "accounts": {
@@ -8802,6 +8804,10 @@
           "workspaces": {
             "label": "Workspaces",
             "hint": "One per brand or client, each with its own accounts and calendar."
+          },
+          "scheduleAhead": {
+            "label": "Schedule ahead",
+            "hint": "How far in advance a post can be scheduled. Free schedules up to 30 days ahead; every paid plan schedules any time."
           },
           "analytics": {
             "label": "Analytics",
@@ -9245,7 +9251,7 @@
       "draft4": "Proposed Time only stores a time on the draft. It does not schedule anything; add Schedule Post for that.",
       "draft5": "The output carries the Post ID for the next step, a link to edit the draft in Antwork, and whether the text is over the character limit or the platform still needs media, so a Zapier filter can stop before sending.",
       "scheduleTitle": "Schedule Post",
-      "schedule": "Takes a Post ID and a Publish At time, in the future and at most {days} days ahead. The post goes public on the social account at that time. You can unschedule it from Antwork.",
+      "schedule": "Takes a Post ID and a Publish At time, in the future: up to {days} days ahead on Free, any time on paid plans. The post goes public on the social account at that time. You can unschedule it from Antwork.",
       "publishTitle": "Publish Post Now (Goes Public)",
       "publish": "Takes a Post ID and publishes it to the social account immediately. The post is public as soon as the step runs, and it cannot be undone from Zapier.",
       "findTitle": "Find Post",
@@ -10005,7 +10011,7 @@
       },
       "partialCallout": "A target fails alone. One account over its character limit does not cancel the others, so a `202` can contain rejections. Read every entry in `posts`, not just the status code. Only when nothing at all was accepted is the answer a `400`, and the array still ships with it.",
       "scheduleTitle": "Scheduling",
-      "scheduleBody": "Omit `scheduledFor` to publish immediately. Supply an ISO 8601 time to schedule, at most {days} days ahead. The queue behind this will not accept a task further out, and the error names the latest time it will take. A time in the past is refused with `scheduled_for_in_past`.",
+      "scheduleBody": "Omit `scheduledFor` to publish immediately. Supply an ISO 8601 time to schedule: up to {days} days ahead on Free, any time on paid plans. On Free, a later time is refused with `scheduled_for_too_far`, and the error names the latest time it will take. A time in the past is refused with `scheduled_for_in_past`.",
       "fieldsTitle": "Request body",
       "fieldHeaders": {
         "name": "Field",
@@ -10016,7 +10022,7 @@
         "text": "The post text, used for every account that has no entry in `texts`.",
         "texts": "Per-account text, keyed by account id. Overrides `text` for that account. Use it when one platform needs a shorter version.",
         "media": "Media ids from `GET /api/v1/media` or `POST /api/v1/media`, or Antwork media URLs, not arbitrary ones. A file has to be in your library before it can be attached: add an outside file with `POST /api/v1/media` first. An external URL is refused with `media_not_hosted`, and an unknown id with `media_not_found`, rather than accepted and then failed at publish time.",
-        "scheduledFor": "ISO 8601 time to publish at, at most {days} days ahead. Omit it to publish immediately.",
+        "scheduledFor": "ISO 8601 time to publish at (up to {days} days ahead on Free, any time on paid plans). Omit it to publish immediately.",
         "draft": "`true` creates a draft and sends nothing, and needs only the `write` scope. Anything else creates a post that will go out, which needs `publish`.",
         "options": "Platform-specific settings, keyed by platform (`options.youtube.title`). See Platform options. In `posts`, each entry's `options` holds its own platform's settings directly.",
         "workspaceId": "The workspace to post from. Required only when you own more than one workspace: without it the request is refused with `workspace_required`. Every account must belong to it.",
@@ -10433,7 +10439,7 @@
           "accountId": "Move the post to another account in its workspace. Its platform follows, and `options` are checked against the new one.",
           "options": "The post's platform settings, unkeyed (`{\"privacyStatus\": \"unlisted\"}`; Pinterest `{\"boardId\": \"...\"}`). A setting given `null` is removed, and `\"options\": null` removes them all. TikTok's are chosen per send, as `tiktokSettings` on /publish or /schedule (`tiktok_settings_need_the_creator`).",
           "newBoardName": "Pinterest: create a board with this name on the account and pin to it, as the composer's Create board does. Created only once every other check passed; `pinterest_board_create_failed` if Pinterest refuses.",
-          "scheduledFor": "On a scheduled post, moves it to this time (at most {days} days ahead) and needs the `publish` scope. On a draft or a failed post it only proposes a time; schedule it with `POST /api/v1/posts/{id}/schedule`.",
+          "scheduledFor": "On a scheduled post, moves it to this time (up to {days} days ahead on Free, any time on paid plans) and needs the `publish` scope. On a draft or a failed post it only proposes a time; schedule it with `POST /api/v1/posts/{id}/schedule`.",
           "status": "Only `\"draft\"`: moves a scheduled post back to draft and cancels its queued publish."
         },
         "scopeBody": "Needs the `write` scope, and `publish` as well when the edit moves a scheduled post to a new time, because that commits it again against your plan, the daily cap and the posting guards. The same rule as the MCP `update_post` tool. Send an `Idempotency-Key`: a retried request with a `newBoardName` must not create a second board.",
@@ -10450,7 +10456,7 @@
         "publishBody": "`POST /api/v1/posts/{id}/publish` sends a stored post, typically a draft made with `draft: true` or `posts[]`. It is committed with a delivery time of now and queued; the answer is a `202` with the post, and nothing waits for the platform. Poll `GET /api/v1/posts/{id}` until `status` is `published` or `failed`. Needs the `publish` scope. Send an `Idempotency-Key`: a retried request must not send the post twice.",
         "retryBody": "A post whose publish failed is retried instead: the platform's error is cleared and it is queued a minute out, with `retried: true`. The same thing the MCP `publish_post` tool does with a failed post.",
         "scheduleTitle": "Scheduling",
-        "scheduleBody": "`POST /api/v1/posts/{id}/schedule` with `{\"scheduledFor\": \"...\"}` (ISO 8601, in the future, at most {days} days ahead) schedules a stored post through the same checks; a scheduled post moves to the new time. `202`, and the post as it now stands. Needs `publish`.",
+        "scheduleBody": "`POST /api/v1/posts/{id}/schedule` with `{\"scheduledFor\": \"...\"}` (ISO 8601, in the future; up to {days} days ahead on Free, any time on paid plans) schedules a stored post through the same checks; a scheduled post moves to the new time. `202`, and the post as it now stands. Needs `publish`.",
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` moves a scheduled post back to draft and cancels its queued publish, the same as `PATCH /api/v1/posts/{id}` with `status: \"draft\"`. It answers `200` with the post at once, and `unscheduled: false` when it was not scheduled. Only `write` is needed, since it takes work out of the queue.",
         "refusalsTitle": "When a post is not sent",
         "refusalsBody": "The reasons are the ones `POST /api/v1/posts` gives per target. A post that breaks a platform rule is a `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); fix it with `PATCH /api/v1/posts/{id}` or at its `editUrl`. When your plan or the account has no room, it is a `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). A published post is a `409` `post_already_published`. Nothing is queued in any of these cases.",

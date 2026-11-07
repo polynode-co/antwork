@@ -4,10 +4,10 @@ import { PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { serverErrorResponse } from '@/lib/api-error';
+import { billingHref } from '@/lib/billing/billing-link';
+import { isBeyondWorkspaceHorizon, scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import {
   createPosts,
-  isBeyondScheduleHorizon,
-  MAX_SCHEDULE_DAYS,
   type CreatePostsResult,
 } from '@/lib/posts/create-posts';
 
@@ -126,12 +126,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!isDraft && isBeyondScheduleHorizon(scheduledDate)) {
+    if (!isDraft && (await isBeyondWorkspaceHorizon(scheduledDate, workspaceId, authenticatedUserId))) {
+      const tooFar = scheduleTooFarDetails();
       return NextResponse.json(
         {
-          error: `Posts cannot be scheduled more than ${MAX_SCHEDULE_DAYS} days in the future`,
+          error: `On Free, posts can be scheduled up to ${tooFar.maxDays} days ahead. Upgrade to schedule any time.`,
           code: 'scheduled_for_too_far',
-          details: `Cloud Tasks limitation: Maximum scheduling window is ${MAX_SCHEDULE_DAYS} days`
+          maxDays: tooFar.maxDays,
+          latestAt: tooFar.latestAt,
+          upgradeHref: billingHref(),
         },
         { status: 400 }
       );

@@ -116,6 +116,11 @@ const db = {
   }),
 }
 
+// These tests are about Free's window: the owner's plan schedules up to 30 days ahead.
+jest.mock('@/lib/billing/analytics-access', () => ({
+  ...jest.requireActual('@/lib/billing/analytics-access'),
+  ownerScheduleAheadDays: jest.fn(async () => 30),
+}))
 jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: jest.fn(() => ({ collection: (n: string) => db.collection(n) })) }))
 jest.mock('firebase-admin/firestore', () => ({
   FieldValue: { delete: () => DELETE },

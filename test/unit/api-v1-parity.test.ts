@@ -131,6 +131,11 @@ const db = {
 }
 
 // The actor check (`internalActorRefusal`) has its own suite, internal-actor.test.ts.
+// These tests are about Free's window: the owner's plan schedules up to 30 days ahead.
+jest.mock('@/lib/billing/analytics-access', () => ({
+  ...jest.requireActual('@/lib/billing/analytics-access'),
+  ownerScheduleAheadDays: jest.fn(async () => 30),
+}))
 jest.mock('@/lib/mcp/internal-actor', () => ({ internalActorRefusal: jest.fn(async () => null) }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({

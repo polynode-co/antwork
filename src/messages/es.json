@@ -8772,7 +8772,9 @@
           "gb": "{value} GB",
           "included": "Incluido",
           "notIncluded": "No incluido",
-          "moreInfo": "Sobre {row}"
+          "moreInfo": "Sobre {row}",
+          "days": "{value} días",
+          "anytime": "Sin límite"
         },
         "rows": {
           "accounts": {
@@ -8802,6 +8804,10 @@
           "workspaces": {
             "label": "Espacios de trabajo",
             "hint": "Uno por marca o cliente, cada uno con sus cuentas y su calendario."
+          },
+          "scheduleAhead": {
+            "label": "Programar con antelación",
+            "hint": "Con cuánta antelación puedes programar una publicación. Free programa hasta 30 días vista; todos los planes de pago, sin límite."
           },
           "analytics": {
             "label": "Analíticas",
@@ -9245,7 +9251,7 @@
       "draft4": "Proposed Time solo guarda una hora en el borrador. No programa nada; para eso añade Schedule Post.",
       "draft5": "La salida incluye el Post ID para el siguiente paso, un enlace para editar el borrador en Antwork, y si el texto supera el límite de caracteres o la plataforma aún necesita medios, para que un filtro de Zapier pueda parar antes de enviar.",
       "scheduleTitle": "Schedule Post",
-      "schedule": "Recibe un Post ID y una hora de publicación (Publish At), en el futuro y como mucho a {days} días vista. El post se hace público en la cuenta social a esa hora. Puedes desprogramarlo desde Antwork.",
+      "schedule": "Recibe un Post ID y una hora de publicación (Publish At), en el futuro: hasta {days} días vista en Free, sin límite en los planes de pago. El post se hace público en la cuenta social a esa hora. Puedes desprogramarlo desde Antwork.",
       "publishTitle": "Publish Post Now (Goes Public)",
       "publish": "Recibe un Post ID y lo publica en la cuenta social al momento. El post es público en cuanto se ejecuta el paso, y no se puede deshacer desde Zapier.",
       "findTitle": "Find Post",
@@ -10005,7 +10011,7 @@
       },
       "partialCallout": "Un destino falla solo. Una cuenta que se pasa del límite de caracteres no cancela las demás, así que un `202` puede contener rechazos. Lee todas las entradas de `posts`, no solo el código de estado. Solo cuando no se acepta ninguna la respuesta es un `400`, y el array viaja igualmente con ella.",
       "scheduleTitle": "Programación",
-      "scheduleBody": "Omite `scheduledFor` para publicar de inmediato. Indica una hora ISO 8601 para programar, como máximo a {days} días. La cola que hay detrás no acepta tareas más lejanas, y el error indica la última hora que admite. Una hora en el pasado se rechaza con `scheduled_for_in_past`.",
+      "scheduleBody": "Omite `scheduledFor` para publicar de inmediato. Indica una hora ISO 8601 para programar: hasta {days} días vista en Free, sin límite en los planes de pago. En Free, una hora posterior se rechaza con `scheduled_for_too_far`, y el error indica la última hora que admite. Una hora en el pasado se rechaza con `scheduled_for_in_past`.",
       "fieldsTitle": "Cuerpo de la petición",
       "fieldHeaders": {
         "name": "Campo",
@@ -10016,7 +10022,7 @@
         "text": "El texto de la publicación, usado en cada cuenta que no tenga entrada en `texts`.",
         "texts": "Texto por cuenta, indexado por id de cuenta. Sustituye a `text` para esa cuenta. Úsalo cuando una plataforma necesite una versión más corta.",
         "media": "Ids de medios de `GET /api/v1/media` o `POST /api/v1/media`, o URLs de medios de Antwork, no cualquiera. Un archivo tiene que estar en tu biblioteca antes de adjuntarlo: añade primero un archivo externo con `POST /api/v1/media`. Una URL externa se rechaza con `media_not_hosted`, y un id desconocido con `media_not_found`, en lugar de aceptarse y fallar al publicar.",
-        "scheduledFor": "Hora ISO 8601 de publicación, como máximo a {days} días. Omítela para publicar de inmediato.",
+        "scheduledFor": "Hora ISO 8601 de publicación (hasta {days} días vista en Free, sin límite en los planes de pago). Omítela para publicar de inmediato.",
         "draft": "`true` crea un borrador y no envía nada, y solo necesita el permiso `write`. Cualquier otro valor crea una publicación que se enviará, lo que necesita `publish`.",
         "options": "Ajustes específicos de cada plataforma, indexados por plataforma (`options.youtube.title`). Consulta Opciones por plataforma. En `posts`, las `options` de cada entrada llevan directamente los ajustes de su plataforma.",
         "workspaceId": "El espacio de trabajo desde el que publicar. Solo es obligatorio si tienes más de un espacio de trabajo: sin él la petición se rechaza con `workspace_required`. Todas las cuentas deben pertenecer a él.",
@@ -10433,7 +10439,7 @@
           "accountId": "Mueve la publicación a otra cuenta de su espacio de trabajo. Su plataforma cambia con ella y `options` se valida contra la nueva.",
           "options": "Los ajustes de plataforma de la publicación, sin clave de plataforma (`{\"privacyStatus\": \"unlisted\"}`; en Pinterest `{\"boardId\": \"...\"}`). Un ajuste con `null` se elimina, y `\"options\": null` los elimina todos. Los de TikTok se eligen en cada envío, como `tiktokSettings` en /publish o /schedule (`tiktok_settings_need_the_creator`).",
           "newBoardName": "Pinterest: crea un tablero con este nombre en la cuenta y fija el pin en él, como Crear tablero en el editor. Se crea solo cuando todo lo demás ha pasado; `pinterest_board_create_failed` si Pinterest lo rechaza.",
-          "scheduledFor": "En una publicación programada, la mueve a esa hora (como mucho {days} días después) y necesita el permiso `publish`. En un borrador o una fallida solo propone una hora; prográmala con `POST /api/v1/posts/{id}/schedule`.",
+          "scheduledFor": "En una publicación programada, la mueve a esa hora (hasta {days} días vista en Free, sin límite en los planes de pago) y necesita el permiso `publish`. En un borrador o una fallida solo propone una hora; prográmala con `POST /api/v1/posts/{id}/schedule`.",
           "status": "Solo `\"draft\"`: devuelve una publicación programada a borrador y cancela su publicación en cola."
         },
         "scopeBody": "Necesita el permiso `write`, y también `publish` cuando la edición mueve una publicación programada a otra hora, porque eso la vuelve a comprometer contra tu plan, el tope diario y las protecciones de publicación. La misma regla que la herramienta MCP `update_post`. Envía una `Idempotency-Key`: una petición repetida con `newBoardName` no debe crear un segundo tablero.",
@@ -10450,7 +10456,7 @@
         "publishBody": "`POST /api/v1/posts/{id}/publish` envía una publicación guardada, normalmente un borrador creado con `draft: true` o `posts[]`. Se compromete con hora de entrega ahora y se pone en cola; la respuesta es un `202` con la publicación, y nada espera a la plataforma. Consulta `GET /api/v1/posts/{id}` hasta que `status` sea `published` o `failed`. Necesita el permiso `publish`. Envía una `Idempotency-Key`: una petición repetida no debe enviar la publicación dos veces.",
         "retryBody": "Una publicación cuyo envío falló se reintenta: se borra el error de la plataforma y se pone en cola para dentro de un minuto, con `retried: true`. Lo mismo que hace la herramienta MCP `publish_post` con una publicación fallida.",
         "scheduleTitle": "Programar",
-        "scheduleBody": "`POST /api/v1/posts/{id}/schedule` con `{\"scheduledFor\": \"...\"}` (ISO 8601, en el futuro, como mucho {days} días después) programa una publicación guardada con las mismas comprobaciones; una publicación programada se mueve a la nueva hora. `202`, y la publicación tal como queda. Necesita `publish`.",
+        "scheduleBody": "`POST /api/v1/posts/{id}/schedule` con `{\"scheduledFor\": \"...\"}` (ISO 8601, en el futuro; hasta {days} días vista en Free, sin límite en los planes de pago) programa una publicación guardada con las mismas comprobaciones; una publicación programada se mueve a la nueva hora. `202`, y la publicación tal como queda. Necesita `publish`.",
         "unscheduleBody": "`POST /api/v1/posts/{id}/unschedule` devuelve una publicación programada a borrador y cancela su publicación en cola, igual que `PATCH /api/v1/posts/{id}` con `status: \"draft\"`. Responde `200` con la publicación al momento, y `unscheduled: false` si no estaba programada. Basta con `write`, porque solo saca trabajo de la cola.",
         "refusalsTitle": "Cuando una publicación no se envía",
         "refusalsBody": "Los motivos son los mismos que `POST /api/v1/posts` da por destino. Una publicación que incumple una regla de la plataforma es un `400` (`text_too_long`, `media_required`, `pinterest_board_required`…); corrígela con `PATCH /api/v1/posts/{id}` o en su `editUrl`. Cuando tu plan o la cuenta no tiene hueco, es un `409` (`quota_exceeded`, `daily_cap_reached`, `schedule_queue_full`, `duplicate_post`, `posting_too_close`). Una publicación ya publicada es un `409` `post_already_published`. En ninguno de estos casos se pone nada en cola.",
