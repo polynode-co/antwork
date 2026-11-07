@@ -9,6 +9,7 @@ import { facebookNoPages } from './facebook-no-pages'
 import { firstPostPublished } from './first-post-published'
 import { firstPublishFailed } from './first-publish-failed'
 import { foundingOfferEnding } from './founding-offer-ending'
+import { mediaUploadMissed } from './media-upload-missed'
 import { pricingChangeNotice } from './pricing-change-notice'
 import { proTrialEnded } from './pro-trial-ended'
 import { proTrialEnding } from './pro-trial-ending'
@@ -38,6 +39,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   facebookNoPages,
   connectedAiNoDraft,
   exploredNoDraft,
+  mediaUploadMissed,
   draftedNeverPublished,
   firstPostPublished,
   firstPublishFailed,

@@ -219,6 +219,43 @@ export class CloudTasksService {
   }
 
   /**
+   * One upload-miss check (`src/lib/media/upload-miss.ts`), on the webhooks
+   * queue with the Slack messages: light, delayed, never in a publish's way.
+   * It runs once the AI's upload address has expired.
+   */
+  static async enqueueUploadMissCheck(
+    task: { ticketId: string; userId: string; workspaceId: string; postIds: string[] },
+    delaySeconds: number
+  ): Promise<string> {
+    if (!this.projectId) throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
+    if (!this.location) throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
+    const queue = process.env.CLOUD_TASKS_WEBHOOKS_QUEUE;
+    if (!queue) throw new Error('CLOUD_TASKS_WEBHOOKS_QUEUE environment variable is required');
+
+    const parent = client.queuePath(this.projectId, this.location, queue);
+    const url = `${this.getServiceUrl()}/api/internal/media/upload-miss`;
+    const [response] = await client.createTask({
+      parent,
+      task: {
+        httpRequest: {
+          httpMethod: 'POST' as const,
+          url,
+          headers: { 'Content-Type': 'application/json' },
+          body: Buffer.from(JSON.stringify(task)).toString('base64'),
+          oidcToken: {
+            serviceAccountEmail: this.getServiceAccountEmail(),
+            audience: this.getTokenAudience(url),
+          },
+        },
+        scheduleTime: { seconds: Math.floor(Date.now() / 1000) + delaySeconds },
+        // A few Firestore reads and one PostHog capture.
+        dispatchDeadline: { seconds: 60 },
+      },
+    });
+    return response.name!;
+  }
+
+  /**
    * Cancel a scheduled task. Returns true if cancelled, false if already
    * executed / never existed.
    */
