@@ -282,7 +282,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         steps: [
           { en: 'Add Antwork to your AI app and connect LinkedIn once, through LinkedIn\'s own sign-in.', es: 'Añade Antwork a tu app de IA y conecta LinkedIn una vez, con el inicio de sesión de LinkedIn.' },
           { en: 'Ask for the posts and the times in plain words. Drafts start from your recent LinkedIn posts.', es: 'Pide los posts y las horas con tus palabras. Los borradores parten de tus últimos posts de LinkedIn.' },
-          { en: 'Approve each draft. It goes out on your profile or a Company Page you admin, up to {days} days ahead.', es: 'Aprueba cada borrador. Sale en tu perfil o en una página de empresa que administras, hasta con {days} días de antelación.' },
+          { en: 'Approve each draft. It goes out on your profile or a Company Page you admin, up to {days} days ahead on Free, any time on a paid plan.', es: 'Aprueba cada borrador. Sale en tu perfil o en una página de empresa que administras, hasta con {days} días de antelación en Free, sin límite en un plan de pago.' },
         ],
       },
     },
@@ -371,7 +371,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         {
           task: { en: 'Pick the times', es: 'Elegir las horas' },
           classic: { en: 'Pick a slot for each post, or drop it into a queue.', es: 'Eliges un hueco para cada post o lo metes en una cola.' },
-          antwork: { en: 'Say the days and times in plain words, up to {days} days ahead. The calendar is there to check.', es: 'Dices los días y las horas con tus palabras, hasta con {days} días. El calendario está para revisarlo.' },
+          antwork: { en: 'Say the days and times in plain words, up to {days} days ahead on Free, any time on a paid plan. The calendar is there to check.', es: 'Dices los días y las horas con tus palabras, hasta con {days} días en Free, sin límite en un plan de pago. El calendario está para revisarlo.' },
         },
         {
           task: { en: 'See how it did', es: 'Ver qué tal ha ido' },
@@ -408,8 +408,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       {
         q: { en: 'Can I schedule LinkedIn posts from ChatGPT or Claude?', es: '¿Puedo programar posts de LinkedIn desde ChatGPT o Claude?' },
         a: {
-          en: 'Yes. Add Antwork to ChatGPT, Claude or another AI app that supports MCP connectors, then connect LinkedIn once. Ask for the posts and the times in plain words; your AI drafts them from your recent posts, and Antwork schedules each one you approve, up to {days} days ahead.',
-          es: 'Sí. Añade Antwork a ChatGPT, Claude u otra app de IA compatible con conectores MCP y conecta LinkedIn una vez. Pide los posts y las horas con tus palabras; tu IA los redacta a partir de tus últimos posts y Antwork programa cada uno que apruebas, hasta con {days} días de antelación.',
+          en: 'Yes. Add Antwork to ChatGPT, Claude or another AI app that supports MCP connectors, then connect LinkedIn once. Ask for the posts and the times in plain words; your AI drafts them from your recent posts, and Antwork schedules each one you approve, up to {days} days ahead on Free, any time on a paid plan.',
+          es: 'Sí. Añade Antwork a ChatGPT, Claude u otra app de IA compatible con conectores MCP y conecta LinkedIn una vez. Pide los posts y las horas con tus palabras; tu IA los redacta a partir de tus últimos posts y Antwork programa cada uno que apruebas, hasta con {days} días de antelación en Free, sin límite en un plan de pago.',
         },
       },
       {
@@ -558,7 +558,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         steps: [
           { en: 'Add Antwork to your AI app and connect each Instagram Business or Creator account once, through Instagram\'s own sign-in. No Facebook Page needed.', es: 'Añade Antwork a tu app de IA y conecta cada cuenta de Empresa o de Creador una vez, con el inicio de sesión de Instagram. No hace falta una página de Facebook.' },
           { en: 'Share the photos or videos and ask for the week in plain words. Captions start from that account\'s recent Instagram posts.', es: 'Comparte las fotos o los vídeos y pide la semana con tus palabras. Los textos parten de los últimos posts de esa cuenta de Instagram.' },
-          { en: 'Approve each one as a post, carousel, Reel or Story. It goes out at the time you picked, up to {days} days ahead, even with your laptop closed.', es: 'Aprueba cada uno como post, carrusel, Reel o Story. Sale a la hora que elegiste, hasta con {days} días de antelación, aunque cierres el portátil.' },
+          { en: 'Approve each one as a post, carousel, Reel or Story. It goes out at the time you picked, up to {days} days ahead on Free, any time on a paid plan, even with your laptop closed.', es: 'Aprueba cada uno como post, carrusel, Reel o Story. Sale a la hora que elegiste, hasta con {days} días de antelación en Free, sin límite en un plan de pago, aunque cierres el portátil.' },
         ],
       },
     },
@@ -596,8 +596,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       {
         q: { en: 'How many Instagram posts can I schedule?', es: '¿Cuántas publicaciones de Instagram puedo programar?' },
         a: {
-          en: 'In the Instagram app, up to 25 posts a day, up to 30 days ahead. With Antwork, each Instagram account can publish up to {capFree} posts in any 24 hours, scheduled up to {days} days ahead.',
-          es: 'En la app de Instagram, hasta 25 publicaciones al día y hasta 30 días en adelante. Con Antwork, cada cuenta de Instagram puede publicar hasta {capFree} posts en 24 horas, programados hasta con {days} días de antelación.',
+          en: 'In the Instagram app, up to 25 posts a day, up to 30 days ahead. With Antwork, each Instagram account can publish up to {capFree} posts in any 24 hours, scheduled up to {days} days ahead on Free, any time on a paid plan.',
+          es: 'En la app de Instagram, hasta 25 publicaciones al día y hasta 30 días en adelante. Con Antwork, cada cuenta de Instagram puede publicar hasta {capFree} posts en 24 horas, programados hasta con {days} días de antelación en Free, sin límite en un plan de pago.',
         },
         source: { label: 'Instagram Help', href: 'https://help.instagram.com/439971288310029/' },
       },
@@ -731,7 +731,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         steps: [
           { en: 'Add Antwork to your AI app and connect X once, through X\'s own sign-in.', es: 'Añade Antwork a tu app de IA y conecta X una vez, con el inicio de sesión de X.' },
           { en: 'Ask for the posts and the times in plain words. Drafts start from your recent posts on X and are checked against X\'s weighted {chars} characters.', es: 'Pide los posts y las horas con tus palabras. Los borradores parten de tus últimos posts en X y se revisan contra los {chars} caracteres ponderados de X.' },
-          { en: 'Approve each draft. It goes out at the time you picked, up to {days} days ahead, even with your laptop closed.', es: 'Aprueba cada borrador. Sale a la hora que elegiste, hasta con {days} días de antelación, aunque cierres el portátil.' },
+          { en: 'Approve each draft. It goes out at the time you picked, up to {days} days ahead on Free, any time on a paid plan, even with your laptop closed.', es: 'Aprueba cada borrador. Sale a la hora que elegiste, hasta con {days} días de antelación en Free, sin límite en un plan de pago, aunque cierres el portátil.' },
         ],
       },
     },
@@ -758,7 +758,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
       {
         q: { en: 'How far ahead can I schedule a tweet?', es: '¿Con cuánta antelación puedo programar un tuit?' },
-        a: { en: 'Up to {days} days ahead with Antwork.', es: 'Hasta {days} días con Antwork.' },
+        a: { en: 'With Antwork, up to {days} days ahead on Free and any time on a paid plan.', es: 'Con Antwork, hasta {days} días en Free y sin límite en un plan de pago.' },
       },
       {
         q: { en: 'How many tweets can I schedule a day?', es: '¿Cuántos tuits puedo programar al día?' },
@@ -852,8 +852,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       kicker: { en: 'Every Page you manage', es: 'Cada página que gestionas' },
       title: { en: 'One idea, every Page, each in its own voice.', es: 'Una idea, todas tus páginas, cada una con su voz.' },
       body: {
-        en: 'Send the same news to each Page you manage as its own post, written for that Page. Text, up to {items} photos or one video per post, scheduled up to {days} days ahead.',
-        es: 'Envía la misma noticia a cada página que gestionas como un post propio, escrito para esa página. Texto, hasta {items} fotos o un vídeo por post, programado hasta con {days} días.',
+        en: 'Send the same news to each Page you manage as its own post, written for that Page. Text, up to {items} photos or one video per post, scheduled up to {days} days ahead on Free, any time on a paid plan.',
+        es: 'Envía la misma noticia a cada página que gestionas como un post propio, escrito para esa página. Texto, hasta {items} fotos o un vídeo por post, programado hasta con {days} días en Free, sin límite en un plan de pago.',
       },
       bullets: [
         { en: 'Each Page gets its own version of the post', es: 'Cada página recibe su propia versión del post' },
@@ -873,7 +873,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule Facebook posts?', es: '¿Se pueden programar posts en Facebook?' },
-        a: { en: 'Yes. Pages can schedule posts in Meta Business Suite. Antwork schedules Page posts up to {days} days ahead from ChatGPT, Claude or the web app.', es: 'Sí. Las páginas pueden programar posts en Meta Business Suite. Antwork programa posts de página hasta con {days} días desde ChatGPT, Claude o la web.' },
+        a: { en: 'Yes. Pages can schedule posts in Meta Business Suite. Antwork schedules Page posts up to {days} days ahead on Free, any time on a paid plan, from ChatGPT, Claude or the web app.', es: 'Sí. Las páginas pueden programar posts en Meta Business Suite. Antwork programa posts de página hasta con {days} días en Free, sin límite en un plan de pago, desde ChatGPT, Claude o la web.' },
         source: { label: 'Facebook Help', href: 'https://www.facebook.com/help/389849807718635' },
       },
       {
@@ -898,8 +898,8 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     meta: {
       title: { en: 'TikTok Scheduler for ChatGPT and Claude | Antwork', es: 'Programador de TikTok para ChatGPT y Claude | Antwork' },
       description: {
-        en: 'Schedule TikTok videos from ChatGPT or Claude, up to {days} days ahead. Your AI drafts each caption with you, and you choose who sees each video. Free for {free} accounts.',
-        es: 'Programa vídeos de TikTok desde ChatGPT o Claude, hasta con {days} días. Tu IA prepara cada texto contigo y tú eliges quién ve cada vídeo. Gratis para {free} cuentas.',
+        en: 'Schedule TikTok videos from ChatGPT or Claude, up to {days} days ahead on Free, any time on a paid plan. Your AI drafts each caption with you, and you choose who sees each video. Free for {free} accounts.',
+        es: 'Programa vídeos de TikTok desde ChatGPT o Claude, hasta con {days} días en Free, sin límite en un plan de pago. Tu IA prepara cada texto contigo y tú eliges quién ve cada vídeo. Gratis para {free} cuentas.',
       },
     },
     pill: { en: 'TikTok scheduler', es: 'Programador de TikTok' },
@@ -938,7 +938,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       steps: [
         { title: { en: 'Tell your AI what each video is about', es: 'Cuéntale a tu IA de qué va cada vídeo' }, body: { en: 'Attach the videos and a line about each. ChatGPT or Claude takes it from there.', es: 'Adjunta los vídeos y una línea sobre cada uno. ChatGPT o Claude se encarga del resto.' } },
         { title: { en: 'Choose who sees it, approve the rest', es: 'Elige quién lo ve y aprueba el resto' }, body: { en: 'Captions start from what you tell your AI about the video and your style. You pick each video\'s audience from TikTok\'s own options; nothing goes out until you say so.', es: 'Los textos parten de lo que le cuentas a tu IA sobre el vídeo y tu estilo. Tú eliges la audiencia de cada vídeo entre las opciones de TikTok; no sale nada hasta que tú lo dices.' } },
-        { title: STEP3_DEFAULT.title, body: { en: 'Pick the times, up to {days} days ahead. Videos go out from our servers, even with your laptop closed.', es: 'Elige las horas, hasta con {days} días. Los vídeos salen desde nuestros servidores, aunque cierres el portátil.' } },
+        { title: STEP3_DEFAULT.title, body: { en: 'Pick the times, up to {days} days ahead on Free, any time on a paid plan. Videos go out from our servers, even with your laptop closed.', es: 'Elige las horas, hasta con {days} días en Free, sin límite en un plan de pago. Los vídeos salen desde nuestros servidores, aunque cierres el portátil.' } },
       ],
     },
     voice: {
@@ -980,7 +980,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule TikTok posts?', es: '¿Se pueden programar posts en TikTok?' },
-        a: { en: 'Yes. TikTok lets Creator and Business accounts schedule from 15 minutes to 10 days ahead. Antwork schedules up to {days} days ahead.', es: 'Sí. TikTok permite a las cuentas de Creador y Empresa programar de 15 minutos a 10 días vista. Antwork programa hasta con {days} días.' },
+        a: { en: 'Yes. TikTok lets Creator and Business accounts schedule from 15 minutes to 10 days ahead. Antwork schedules up to {days} days ahead on Free, any time on a paid plan.', es: 'Sí. TikTok permite a las cuentas de Creador y Empresa programar de 15 minutos a 10 días vista. Antwork programa hasta con {days} días en Free, sin límite en un plan de pago.' },
         source: { label: 'TikTok for Business', href: 'https://ads.tiktok.com/business/en-US/blog/introducing-video-scheduler-now-you-can-plan-tiktoks-in-advance' },
       },
       {
@@ -1081,7 +1081,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'How do I schedule a YouTube video?', es: '¿Cómo programo un vídeo de YouTube?' },
-        a: { en: 'In YouTube Studio, upload it and choose Schedule on the Visibility step. With Antwork you approve the draft and pick a time up to {days} days ahead, and it uploads then.', es: 'En YouTube Studio, súbelo y elige Programar en el paso de Visibilidad. Con Antwork apruebas el borrador y eliges una hora hasta con {days} días, y se sube entonces.' },
+        a: { en: 'In YouTube Studio, upload it and choose Schedule on the Visibility step. With Antwork you approve the draft and pick a time up to {days} days ahead on Free, any time on a paid plan, and it uploads then.', es: 'En YouTube Studio, súbelo y elige Programar en el paso de Visibilidad. Con Antwork apruebas el borrador y eliges una hora hasta con {days} días en Free, sin límite en un plan de pago, y se sube entonces.' },
         source: { label: 'YouTube Help', href: 'https://support.google.com/youtube/answer/1270709' },
       },
       {
@@ -1187,7 +1187,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule pins on Pinterest?', es: '¿Se pueden programar pines en Pinterest?' },
-        a: { en: 'Yes. Business accounts can schedule up to 10 pins at a time, up to 30 days ahead. Antwork schedules up to {days} days ahead, and an account can hold 100 scheduled pins at a time on the Free plan, 1,000 on a paid one.', es: 'Sí. Las cuentas de empresa pueden programar hasta 10 pines a la vez, con hasta 30 días. Antwork programa hasta con {days} días, y una cuenta puede tener 100 pines programados a la vez en el plan Free, 1.000 en uno de pago.' },
+        a: { en: 'Yes. Business accounts can schedule up to 10 pins at a time, up to 30 days ahead. Antwork schedules up to {days} days ahead on Free, any time on a paid plan, and an account can hold 100 scheduled pins at a time on the Free plan, 1,000 on a paid one.', es: 'Sí. Las cuentas de empresa pueden programar hasta 10 pines a la vez, con hasta 30 días. Antwork programa hasta con {days} días en Free, sin límite en un plan de pago, y una cuenta puede tener 100 pines programados a la vez en el plan Free, 1.000 en uno de pago.' },
         source: { label: 'Pinterest Help', href: 'https://help.pinterest.com/en-gb/business/article/schedule-pins' },
       },
       FREE_FAQ(
@@ -1305,7 +1305,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
       {
         q: { en: 'How far ahead can I schedule?', es: '¿Con cuánta antelación puedo programar?' },
-        a: { en: 'Up to {days} days ahead with Antwork.', es: 'Hasta {days} días con Antwork.' },
+        a: { en: 'With Antwork, up to {days} days ahead on Free and any time on a paid plan.', es: 'Con Antwork, hasta {days} días en Free y sin límite en un plan de pago.' },
       },
       {
         q: { en: 'Can I add photos and videos?', es: '¿Puedo añadir fotos y vídeos?' },
@@ -1405,7 +1405,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule posts on Bluesky?', es: '¿Se pueden programar posts en Bluesky?' },
-        a: { en: 'Yes, with Antwork: up to {days} days ahead, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Sí, con Antwork: hasta con {days} días, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+        a: { en: 'Yes, with Antwork: up to {days} days ahead on Free, any time on a paid plan, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Sí, con Antwork: hasta con {days} días en Free, sin límite en un plan de pago, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
       },
       {
         q: { en: 'How do I connect Bluesky?', es: '¿Cómo conecto Bluesky?' },
@@ -1520,7 +1520,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule messages on Discord?', es: '¿Se pueden programar mensajes en Discord?' },
-        a: { en: 'With Antwork, yes: connect a channel through its webhook and schedule posts up to {days} days ahead, from ChatGPT, Claude or the web app.', es: 'Con Antwork, sí: conecta un canal mediante su webhook y programa posts hasta con {days} días, desde ChatGPT, Claude o la web.' },
+        a: { en: 'With Antwork, yes: connect a channel through its webhook and schedule posts up to {days} days ahead on Free, any time on a paid plan, from ChatGPT, Claude or the web app.', es: 'Con Antwork, sí: conecta un canal mediante su webhook y programa posts hasta con {days} días en Free, sin límite en un plan de pago, desde ChatGPT, Claude o la web.' },
       },
       {
         q: { en: 'How do I connect a Discord channel?', es: '¿Cómo conecto un canal de Discord?' },
@@ -1640,7 +1640,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule posts on Mastodon?', es: '¿Se pueden programar posts en Mastodon?' },
-        a: { en: 'Yes, with Antwork: up to {days} days ahead, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Sí, con Antwork: hasta con {days} días, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+        a: { en: 'Yes, with Antwork: up to {days} days ahead on Free, any time on a paid plan, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Sí, con Antwork: hasta con {days} días en Free, sin límite en un plan de pago, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
       },
       {
         q: { en: 'Does it work with my server?', es: '¿Funciona con mi servidor?' },
@@ -1765,7 +1765,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule posts in a Telegram channel?', es: '¿Se pueden programar posts en un canal de Telegram?' },
-        a: { en: 'With Antwork, yes: up to {days} days ahead, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Con Antwork, sí: hasta con {days} días, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+        a: { en: 'With Antwork, yes: up to {days} days ahead on Free, any time on a paid plan, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Con Antwork, sí: hasta con {days} días en Free, sin límite en un plan de pago, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
       },
       {
         q: { en: 'How do I connect my channel?', es: '¿Cómo conecto mi canal?' },
@@ -1889,7 +1889,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule posts on Google Business Profile?', es: '¿Se pueden programar publicaciones en Google Business Profile?' },
-        a: { en: 'With Antwork, yes: updates up to {days} days ahead, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Con Antwork, sí: novedades con hasta {days} días de antelación, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+        a: { en: 'With Antwork, yes: updates up to {days} days ahead on Free, any time on a paid plan, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Con Antwork, sí: novedades con hasta {days} días de antelación en Free, sin límite en un plan de pago, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
       },
       {
         q: { en: 'How do I connect my business?', es: '¿Cómo conecto mi negocio?' },
@@ -2028,7 +2028,7 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
     faq: [
       {
         q: { en: 'Can you schedule a message in Slack?', es: '¿Se puede programar un mensaje en Slack?' },
-        a: { en: 'With Antwork, yes: up to {days} days ahead, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Con Antwork, sí: hasta con {days} días, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
+        a: { en: 'With Antwork, yes: up to {days} days ahead on Free, any time on a paid plan, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Con Antwork, sí: hasta con {days} días en Free, sin límite en un plan de pago, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
       },
       {
         q: { en: 'Do the messages come from a bot?', es: '¿Los mensajes los envía un bot?' },

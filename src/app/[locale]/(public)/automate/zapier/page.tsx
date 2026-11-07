@@ -297,7 +297,7 @@ const LABELS = {
       {
         kind: 'Action',
         name: 'Schedule Post',
-        body: `Schedules an existing post for a time up to ${days} days ahead. It goes public on the social account at that time.`,
+        body: `Schedules an existing post for a time up to ${days} days ahead on Free, or any time on a paid plan. It goes public on the social account at that time.`,
       },
       {
         kind: 'Action',
@@ -423,7 +423,7 @@ const LABELS = {
       {
         kind: 'Acción',
         name: 'Schedule Post',
-        body: `Programa una publicación existente para una hora de hasta ${days} días después. Se hace pública en la cuenta social a esa hora.`,
+        body: `Programa una publicación existente para una hora de hasta ${days} días después en Free, o sin límite en un plan de pago. Se hace pública en la cuenta social a esa hora.`,
       },
       {
         kind: 'Acción',
