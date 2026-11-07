@@ -74,11 +74,12 @@ export function fieldBasis(
 export type TileKey = 'followers' | 'visits' | 'reach' | 'engagement' | 'savesShares'
 
 /**
- * The tiles the page draws, left to right: what was seen, what people did with
- * it, who stayed, what they kept. `visits` is still computed (the page summary
- * reads it) but not drawn.
+ * The tiles the page draws, left to right: who stayed, what was seen, what
+ * people did with it, what they kept. `visits` (link clicks, not site visits:
+ * nothing here sees the site) is still computed for the page summary but not
+ * drawn.
  */
-export const SHOWN_TILES: readonly TileKey[] = ['reach', 'engagement', 'followers', 'savesShares']
+export const SHOWN_TILES: readonly TileKey[] = ['followers', 'reach', 'engagement', 'savesShares']
 
 export interface OutcomeTile {
   key: TileKey
@@ -142,7 +143,7 @@ function combine(a: SeriesPair | undefined, b: SeriesPair | undefined): SeriesPa
 }
 
 /**
- * The outcome tiles for a set of accounts, reach first (see `SHOWN_TILES`).
+ * The outcome tiles for a set of accounts (drawn in `SHOWN_TILES` order).
  *
  * Followers, engagement, link clicks and saves + shares are acts that mean the same thing
  * on every network, so they add up. Reach does not: an impression, a view and

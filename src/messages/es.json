@@ -2302,9 +2302,9 @@
         "all": "Todas las cuentas"
       },
       "summary": {
-        "followersAndVisits": "{direction, select, up {Ganaste} other {Perdiste}} {count, plural, one {# seguidor} other {# seguidores}} y llevaste {visits, plural, one {# persona} other {# personas}} a tu web.",
+        "followersAndVisits": "{direction, select, up {Ganaste} other {Perdiste}} {count, plural, one {# seguidor} other {# seguidores}} y conseguiste {visits, plural, one {# clic en enlaces} other {# clics en enlaces}}.",
         "followersOnly": "{direction, select, up {Ganaste} other {Perdiste}} {count, plural, one {# seguidor} other {# seguidores}}.",
-        "visitsOnly": "Llevaste {visits, plural, one {# persona} other {# personas}} a tu web.",
+        "visitsOnly": "Tus publicaciones consiguieron {visits, plural, one {# clic en enlaces} other {# clics en enlaces}}.",
         "accountFollowers": "{direction, select, up {+{count}} other {-{count}}} {count, plural, one {seguidor} other {seguidores}} en {days} días.",
         "format": "Lo que mejor te funcionó en {network}: {format}, con {multiple}× más {metric} que el resto de tus publicaciones.",
         "trend": "{metric}: {direction, select, up {sube} other {baja}} un {pct}% frente a los {days} días anteriores.",
@@ -2316,8 +2316,8 @@
           "question": "¿Crece mi audiencia?"
         },
         "visits": {
-          "label": "Visitas a tu web",
-          "question": "¿Mis publicaciones me traen gente?"
+          "label": "Clics en enlaces",
+          "question": "¿Hacen clic en mis enlaces?"
         },
         "reach": {
           "label": "Personas alcanzadas",

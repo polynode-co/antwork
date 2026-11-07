@@ -36,11 +36,10 @@ export function useTileSource() {
 
 /**
  * The outcomes a one-brand operator posts for, left to right as `SHOWN_TILES`:
- * people reached, engagement, new followers, and content worth keeping. Each
- * tile is what
- * was EARNED in the window, beside the window before, with the networks it
- * counted named underneath, because "312 visits" reads differently once you
- * know Instagram does not report link clicks.
+ * new followers, people reached, engagement, and content worth keeping. Each
+ * tile is what was EARNED in the window, beside the window before, with the
+ * networks it counted named underneath, because a total reads differently once
+ * you know which networks do not report it.
  *
  * Each tile is a button: selecting one draws its history in the big chart
  * under the row, which starts on the first tile.
