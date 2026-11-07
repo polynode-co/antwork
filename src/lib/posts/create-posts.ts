@@ -295,19 +295,9 @@ export interface CreatePostsResult {
  */
 export { MAX_SCHEDULE_DAYS };
 
-/**
- * Whether `scheduledDate` is past the owner's scheduling window. `maxDays`
- * comes from `ownerScheduleAheadDays`: Free's 30, or `null` on a paid plan,
- * which schedules any time.
- */
-export function isBeyondScheduleHorizon(
-  scheduledDate: Date,
-  now: Date = new Date(),
-  maxDays: number | null = MAX_SCHEDULE_DAYS,
-): boolean {
-  if (maxDays === null) return false;
+export function isBeyondScheduleHorizon(scheduledDate: Date, now: Date = new Date()): boolean {
   const max = new Date(now);
-  max.setDate(max.getDate() + maxDays);
+  max.setDate(max.getDate() + MAX_SCHEDULE_DAYS);
   return scheduledDate > max;
 }
 

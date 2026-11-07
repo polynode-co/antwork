@@ -1,0 +1,67 @@
+import { getPlatformDisplayName } from '@/lib/platform-utils';
+import { LIVE_EDIT_PLATFORMS } from './live-edit-platforms';
+import type { LiveEditRefusal } from './edit-published-post';
+
+/**
+ * One wording for every refusal of a live edit, so the dialog, the AI and the
+ * REST API say the same thing: an HTTP status, a stable `code` and a sentence.
+ */
+export interface LiveEditRefusalAnswer {
+  status: number;
+  code: string;
+  message: string;
+}
+
+/** "LinkedIn, Facebook, Mastodon, …": where a live post's text can change. */
+export function liveEditPlatformNames(): string {
+  const names = LIVE_EDIT_PLATFORMS.map(getPlatformDisplayName);
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+export function liveEditRefusalAnswer(refusal: LiveEditRefusal): LiveEditRefusalAnswer {
+  switch (refusal.kind) {
+    case 'not_found':
+      return { status: 404, code: 'post_not_found', message: 'Post not found.' };
+    case 'forbidden':
+      return { status: 403, code: 'forbidden', message: 'You are not a member of the workspace this post belongs to.' };
+    case 'not_published':
+      return { status: 409, code: 'post_not_published', message: 'This post is not live yet, so edit it as a draft or scheduled post instead.' };
+    case 'unsupported': {
+      const name = getPlatformDisplayName(refusal.platform);
+      return {
+        status: 409,
+        code: 'edit_not_supported_on_platform',
+        message:
+          `${name} does not let apps change a post once it is published. ` +
+          'To change it, delete the post and publish the new version, or publish a new one. ' +
+          `Live posts can be edited on ${liveEditPlatformNames()}.`,
+      };
+    }
+    case 'no_platform_post':
+      return {
+        status: 409,
+        code: 'live_post_not_found',
+        message: `Antwork has no ${getPlatformDisplayName(refusal.platform)} post id for this post, so there is nothing to edit there.`,
+      };
+    case 'invalid_text':
+      return { status: 400, code: 'invalid_text', message: `${refusal.message} Nothing was changed.` };
+    case 'approval_required':
+      return {
+        status: 403,
+        code: 'approval_required',
+        message: 'This workspace requires approval for what goes out, so only its owner can change a live post.',
+      };
+    case 'account_unavailable':
+      return {
+        status: 409,
+        code: 'account_unavailable',
+        message: `The ${getPlatformDisplayName(refusal.platform)} account this post went out on is no longer connected to this workspace. Reconnect it to edit the post.`,
+      };
+    case 'platform_error':
+      return {
+        status: 502,
+        code: 'platform_error',
+        message: `${getPlatformDisplayName(refusal.platform)} refused the edit, so the post is unchanged: ${refusal.message}`,
+      };
+  }
+}

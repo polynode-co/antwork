@@ -11,7 +11,7 @@ import { chosenPinterestBoardId } from '@/lib/platforms/pinterest/boards';
 import { quotaRefusalPayload } from '@/lib/posts/commit-post';
 import { dailyCapRefusalPayload, proposedTimeConflict } from '@/lib/posts/daily-cap';
 import { postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
-import { scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
+import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import {
   charLimitInfo,
   derivedTitleNotice,
@@ -27,6 +27,8 @@ import {
 } from '@/lib/posts/draft-input';
 import { createEditBoard, prepareEdit, type EditRefusalKind, type EditSpec } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost, type UpdateRefusal } from '@/lib/posts/update-post';
+import { editPublishedPost } from '@/lib/posts/edit-published-post';
+import { liveEditPlatformNames, liveEditRefusalAnswer } from '@/lib/posts/live-edit-refusals';
 import { PENDING_APPROVAL_MESSAGE } from '@/lib/posts/send-refusal-payload';
 import { isDocumentId } from '@/lib/firestore-ids';
 
@@ -53,9 +55,9 @@ const refused = (payload: Json, guard = false) =>
   NextResponse.json({ refused: payload, ...(guard ? { guard: true } : {}) });
 
 const PUBLISHED_MESSAGE =
-  'This post is already published and cannot be edited here. Changes ' +
-  'would not reach the live post; to post a revised version, create a ' +
-  'new post.';
+  'This post is already published. Only its text can change, sent alone ' +
+  `(update_post with post_id and text), and only on ${liveEditPlatformNames()}; ` +
+  'for anything else, create a new post.';
 
 /** The tool's answer for each refusal `updatePost` can give, as the agent gave it. */
 function mcpRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>, postId: string) {
@@ -86,19 +88,15 @@ function mcpRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
         postId,
       });
     }
-    case 'schedule_too_far': {
-      const tooFar = scheduleTooFarDetails();
+    case 'schedule_too_far':
       return refused({
         error: 'schedule_too_far',
         message:
-          `${tooFar.message} The draft is saved. Tell the user: they can pick a time within ${tooFar.maxDays} days, ` +
-          `or upgrade to schedule any time (${tooFar.upgradeUrl}).`,
-        maxDays: tooFar.maxDays,
-        latestAt: tooFar.latestAt,
-        upgradeUrl: tooFar.upgradeUrl,
+          `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead. The draft is saved. ` +
+          `Tell the user, and offer to schedule it closer or to schedule it once the date is within ${MAX_SCHEDULE_DAYS} days.`,
+        maxDays: MAX_SCHEDULE_DAYS,
         postId,
       });
-    }
     case 'scheduled_for_required':
       return refused({
         error: 'scheduled_time_required',
@@ -209,6 +207,25 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
     // Before anything below can change Pinterest.
     const notEditable = editRefusal(post);
+    // A live post's text alone: changed on the platform itself, where it allows it.
+    const EDIT_KEYS = ['hashtags', 'accountId', 'goal', 'campaignId', 'status', 'scheduledFor', 'pinterestBoardId', 'slackChannel', 'platformOptions'];
+    if (notEditable?.kind === 'published' && typeof body.text === 'string' && EDIT_KEYS.every((k) => body[k] === undefined || body[k] === null)) {
+      const edited = await editPublishedPost({ postId, actorId, workspaceId, post, text: body.text, surface: 'mcp' });
+      if (!edited.ok) {
+        const answer = liveEditRefusalAnswer(edited.refusal);
+        return refused({ error: answer.code, message: answer.message, postId });
+      }
+      return NextResponse.json({
+        success: true,
+        postId,
+        text: body.text.trim(),
+        hashtags: null,
+        pinterestBoardId: null,
+        editedLive: true,
+        editedAt: edited.editedAt,
+        ...(edited.publishedUrl ? { publishedUrl: edited.publishedUrl } : {}),
+      });
+    }
     if (notEditable) return mcpRefusal(notEditable, postId);
 
     const ctx = createDraftContext(workspaceId);

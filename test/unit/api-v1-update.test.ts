@@ -21,6 +21,7 @@ import { withIdempotency } from '@/lib/api-v1/idempotency'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 import { reportServerError } from '@/lib/server-error-reporting'
 import { accountIssues } from '@/lib/posts/account-guard'
+import { editPublishedPost } from '@/lib/posts/edit-published-post'
 
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
@@ -30,6 +31,9 @@ jest.mock('@/lib/posts/update-post', () => ({
   updatePost: jest.fn(),
 }))
 jest.mock('@/lib/posts/attach-media', () => ({ attachMedia: jest.fn() }))
+jest.mock('@/lib/posts/edit-published-post', () => ({
+  editPublishedPost: jest.fn(async () => ({ ok: true, postId: 'p1', platform: 'linkedin', editedAt: '2026-11-07T10:00:00.000Z' })),
+}))
 jest.mock('@/lib/posts/account-guard', () => ({
   accountIssues: jest.fn(async () => []),
   resumeCheckoutUrl: (w: string) => `https://antwork.io/workspace/${w}/connections`,
@@ -166,11 +170,31 @@ describe('PATCH /api/v1/posts/{id}', () => {
 
   it('is 409 once published on any platform, and for a status it cannot edit', async () => {
     docs.p1 = post({ status: 'failed', platformStatus: { x: { status: 'success' } } })
-    expect((await (await patch({ text: 'x' })).json()).error.code).toBe('post_already_published')
+    expect((await (await patch({ text: 'x' })).json()).error.code).toBe('edit_not_supported_on_platform')
+    expect((await (await patch({ text: 'x', goal: 'Promote' })).json()).error.code).toBe('post_already_published')
     docs.p1 = post({ status: 'publishing' })
     const res = await patch({ text: 'x' })
     expect(res.status).toBe(409)
     expect((await res.json()).error.code).toBe('post_not_editable')
+  })
+
+  it('changes a published post\'s text live with `publish`, through editPublishedPost', async () => {
+    docs.p1 = post({ status: 'published', accountId: 'acc-li', platform: 'linkedin', platformStatus: { linkedin: { status: 'success', postId: 'urn:li:share:1' } } })
+
+    const scoped = await patch({ text: 'fixed' })
+    expect(scoped.status).toBe(403)
+    expect((await scoped.json()).error.code).toBe('insufficient_scope')
+
+    auth.mockResolvedValue({ ok: true, principal: principal(['write', 'publish']), rateLimit: RATE })
+    const res = await patch({ text: 'fixed' })
+    expect(res.status).toBe(200)
+    expect(editPublishedPost).toHaveBeenCalledWith(expect.objectContaining({ postId: 'p1', text: 'fixed', surface: 'api', actorId: 'user-1' }))
+    expect(update).not.toHaveBeenCalled()
+
+    ;(editPublishedPost as jest.Mock).mockResolvedValueOnce({ ok: false, refusal: { kind: 'platform_error', platform: 'linkedin', message: 'denied' } })
+    const refused = await patch({ text: 'fixed' })
+    expect(refused.status).toBe(502)
+    expect((await refused.json()).error.code).toBe('platform_error')
   })
 
   it('needs `publish` to move a scheduled post, not to edit it or to unschedule it', async () => {

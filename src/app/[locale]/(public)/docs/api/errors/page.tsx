@@ -55,7 +55,7 @@ export default async function ErrorsPage({ params }: { params: Promise<{ locale:
   "error": {
     "type": "invalid_request_error",
     "code": "scheduled_for_too_far",
-    "message": "On Free, posts can be scheduled up to ${MAX_SCHEDULE_DAYS} days ahead; every paid plan schedules any time. The latest time accepted now is 2026-10-22T10:00:00.000Z.",
+    "message": "Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead. The latest accepted time is 2026-10-22T10:00:00.000Z.",
     "param": "scheduledFor"
   }
 }`}</Pre>

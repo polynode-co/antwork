@@ -19,11 +19,6 @@ import {
   releaseIdempotent,
 } from '@/lib/api-v1/idempotency'
 
-// These tests are about Free's window: the owner's plan schedules up to 30 days ahead.
-jest.mock('@/lib/billing/analytics-access', () => ({
-  ...jest.requireActual('@/lib/billing/analytics-access'),
-  ownerScheduleAheadDays: jest.fn(async () => 30),
-}))
 jest.mock('@/lib/api-v1/authenticate', () => ({ authenticateApiV1: jest.fn() }))
 jest.mock('@/lib/api-v1/idempotency', () => ({
   ...jest.requireActual('@/lib/api-v1/idempotency'),
@@ -328,7 +323,7 @@ describe('request validation', () => {
     })).json()
 
     expect(json.error.code).toBe('scheduled_for_too_far')
-    expect(json.error.message).toMatch(/latest time accepted now is \d{4}-\d{2}-\d{2}T/)
+    expect(json.error.message).toMatch(/latest accepted time is \d{4}-\d{2}-\d{2}T/)
   })
 
   it('rejects an unknown platform option before writing anything', async () => {

@@ -5,8 +5,7 @@ import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { dailyCapCode, dailyCapMessage } from '@/lib/posts/daily-cap';
 import { postingGuardMessage } from '@/lib/posts/posting-guards';
-import { scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
-import { billingHref } from '@/lib/billing/billing-link';
+import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import { PINTEREST_BOARD_REQUIRED } from '@/lib/posts/pinterest-board-gate';
 import { updatePost, type UpdateRefusal } from '@/lib/posts/update-post';
 
@@ -151,20 +150,16 @@ function webRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
       );
     case 'schedule_in_past':
       return NextResponse.json({ error: 'Scheduled time must be in the future' }, { status: 400 });
-    case 'schedule_too_far': {
-      // Free's window; every paid plan schedules any time.
-      const tooFar = scheduleTooFarDetails();
+    case 'schedule_too_far':
+      // Cloud Tasks refuses a scheduleTime more than 720h out.
       return NextResponse.json(
         {
-          error: `On Free, posts can be scheduled up to ${tooFar.maxDays} days ahead. Upgrade to schedule any time.`,
+          error: `Posts cannot be scheduled more than ${MAX_SCHEDULE_DAYS} days in the future`,
           code: 'schedule_too_far',
-          maxDays: tooFar.maxDays,
-          latestAt: tooFar.latestAt,
-          upgradeHref: billingHref(),
+          maxDays: MAX_SCHEDULE_DAYS,
         },
         { status: 400 }
       );
-    }
     case 'scheduled_for_required':
       return NextResponse.json(
         { error: 'Pick a future date and time to schedule this post.', code: 'scheduled_for_required' },

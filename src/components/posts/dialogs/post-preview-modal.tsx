@@ -42,6 +42,8 @@ import { ReachChart } from './post-details/reach-chart'
 import { Timeline, type TimelineEvent } from './post-details/timeline'
 import { SupportNote } from './post-details/support-note'
 import { CommentsPanel } from './post-details/comments-panel'
+import { LiveEditPanel } from './post-details/live-edit'
+import { canEditLive } from '@/lib/posts/live-edit-platforms'
 import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
 import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
 import { useWorkspaceMemberNames } from '@/hooks/use-workspace-member-names'
@@ -681,6 +683,18 @@ export function PostPreviewModal({
                 </div>
 
                 <p className="font-sans text-[14px] leading-[1.5] text-ink whitespace-pre-wrap break-words">{contentText}</p>
+                {isPublished && isBoundPlatform && canEditLive(platform) && (
+                  <LiveEditPanel
+                    postId={post.id}
+                    platform={platform}
+                    platformName={platformName}
+                    text={contentText}
+                    user={user}
+                    onSaved={async () => {
+                      if (onUpdate) await onUpdate()
+                    }}
+                  />
+                )}
 
                 {((post.content.hashtags && post.content.hashtags.length > 0) ||
                   (post.content.mentions && post.content.mentions.length > 0)) && (
@@ -876,8 +890,9 @@ export function PostPreviewModal({
           </div>
           {/* Duplicate and "Post again" are the same act — the compose reuse
               flow — so only one of them is ever on screen. An editable post
-              gets Edit beside Duplicate; a published one cannot be edited, and
-              reusing it IS posting it again. A failed post's Edit lives in its
+              gets Edit beside Duplicate; a published one is edited in place
+              (its text, where the platform allows it, above), and reusing it
+              IS posting it again. A failed post's Edit lives in its
               banner, so the footer offers only Duplicate. */}
           <div className="flex flex-wrap items-center justify-end gap-[9px]">
             {/* A held post's first question is the reviewer's answer. */}

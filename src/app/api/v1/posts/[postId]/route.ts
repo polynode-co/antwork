@@ -11,10 +11,13 @@ import { accountRefusal, commitRefusal, guardRefusal, sendRefusalBody } from '@/
 import { accountIssues } from '@/lib/posts/account-guard';
 import { hasScope } from '@/lib/api-keys/types';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
+import { MAX_SCHEDULE_DAYS } from '@/lib/posts/create-posts';
 import { createDraftContext, NEW_BOARD_KEY, type DraftAccount } from '@/lib/posts/draft-input';
 import { createEditBoard, prepareEdit } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost } from '@/lib/posts/update-post';
+import { editPublishedPost } from '@/lib/posts/edit-published-post';
+import { canEditLive } from '@/lib/posts/live-edit-platforms';
+import { liveEditPlatformNames, liveEditRefusalAnswer } from '@/lib/posts/live-edit-refusals';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { isDocumentId } from '@/lib/firestore-ids';
@@ -247,14 +250,64 @@ async function handlePatch(
     }
     const notEditable = editRefusal(post);
     if (notEditable?.kind === 'published') {
-      return apiError(
-        409,
-        'invalid_request_error',
-        'post_already_published',
-        'This post is already published. An edit would not reach the live post; create a new post instead.',
-        undefined,
-        headers,
-      );
+      // A live post: only its text changes, on the platform itself, where the
+      // platform allows it (`editPublishedPost`).
+      const onlyText = typeof body.text === 'string' && PATCH_FIELDS.every((k) => k === 'text' || body[k] === undefined);
+      if (!onlyText) {
+        return apiError(
+          409,
+          'invalid_request_error',
+          'post_already_published',
+          `This post is already published. Only its \`text\` can change, sent alone, and only on ${liveEditPlatformNames()}; for anything else create a new post.`,
+          undefined,
+          headers,
+        );
+      }
+      // A platform with no edit says so whatever the key may do, as MCP does.
+      if (!canEditLive(typeof post.platform === 'string' ? post.platform : '')) {
+        const { message } = liveEditRefusalAnswer({ kind: 'unsupported', platform: String(post.platform ?? '') });
+        return apiError(409, 'invalid_request_error', 'edit_not_supported_on_platform', message, undefined, headers);
+      }
+      if (!hasScope(auth.principal.scopes, 'publish')) {
+        return apiError(
+          403,
+          'permission_error',
+          'insufficient_scope',
+          'Changing a published post changes the live post and needs the `publish` scope.',
+          undefined,
+          headers,
+        );
+      }
+      const edited = await editPublishedPost({
+        postId,
+        actorId: ownerId,
+        workspaceId: String(post.workspaceId ?? ''),
+        post,
+        text: body.text as string,
+        surface: 'api',
+      });
+      if (!edited.ok) {
+        // error-reporting: log-only — a refusal is a product outcome, answered with its code.
+        const { message } = liveEditRefusalAnswer(edited.refusal);
+        switch (edited.refusal.kind) {
+          case 'unsupported':
+            return apiError(409, 'invalid_request_error', 'edit_not_supported_on_platform', message, undefined, headers);
+          case 'no_platform_post':
+            return apiError(409, 'invalid_request_error', 'live_post_not_found', message, undefined, headers);
+          case 'invalid_text':
+            return apiError(400, 'invalid_request_error', 'invalid_text', message, 'text', headers);
+          case 'approval_required':
+            return apiError(403, 'permission_error', 'approval_required', message, undefined, headers);
+          case 'account_unavailable':
+            return apiError(409, 'invalid_request_error', 'account_unavailable', message, undefined, headers);
+          case 'platform_error':
+            return apiError(502, 'api_error', 'platform_error', message, undefined, headers);
+          default:
+            return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`, undefined, headers);
+        }
+      }
+      const fresh = (await db.collection('posts').doc(postId).get()).data() as Json;
+      return NextResponse.json(postDetail(postId, fresh), { headers });
     }
     if (notEditable) {
       return apiError(
@@ -401,7 +454,7 @@ async function handlePatch(
             400,
             'invalid_request_error',
             'scheduled_for_too_far',
-            `${scheduleTooFarDetails().message} Upgrade to schedule any time: ${scheduleTooFarDetails().upgradeUrl}`,
+            `Posts can be scheduled at most ${MAX_SCHEDULE_DAYS} days ahead.`,
             board,
             'scheduledFor',
           );

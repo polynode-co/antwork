@@ -131,11 +131,6 @@ const db = {
 }
 
 // The actor check (`internalActorRefusal`) has its own suite, internal-actor.test.ts.
-// These tests are about Free's window: the owner's plan schedules up to 30 days ahead.
-jest.mock('@/lib/billing/analytics-access', () => ({
-  ...jest.requireActual('@/lib/billing/analytics-access'),
-  ownerScheduleAheadDays: jest.fn(async () => 30),
-}))
 jest.mock('@/lib/mcp/internal-actor', () => ({ internalActorRefusal: jest.fn(async () => null) }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: jest.fn(() => ({
@@ -614,10 +609,17 @@ const EDIT_CASES: EditCase[] = [
     kept: true,
   },
   {
-    name: 'a published post',
+    name: 'a published post on a platform with no edit',
     post: { accountId: 'acc_x', status: 'published' },
     mcp: { text: 'x' },
     api: { text: 'x' },
+    expect: 'edit_not_supported_on_platform',
+  },
+  {
+    name: 'a published post, more than its text',
+    post: { accountId: 'acc_li', status: 'published' },
+    mcp: { text: 'x', hashtags: ['ai'] },
+    api: { text: 'x', hashtags: ['ai'] },
     expect: 'post_already_published',
   },
 ]
