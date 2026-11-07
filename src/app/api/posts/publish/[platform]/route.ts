@@ -45,6 +45,7 @@ import { log } from '@/lib/log';
 import { emitAccountEvent, emitPostEvent } from '@/lib/webhooks/emit';
 import { PLATFORM_HOLD_FIELDS, platformHold, platformHoldAdvice, platformHoldKindFor } from '@/lib/socials/platform-hold';
 import { rememberPostDefaults } from '@/lib/platforms/post-defaults';
+import { dropDraftPostsCache } from '@/lib/platforms/common/fetch-platform-posts';
 
 const adminDb = getAdminDb();
 
@@ -1029,6 +1030,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         console.warn(`[publish] could not clear hold on account ${account.id}:`, clearError);
       }
     }
+
+    // The account's kept drafting read (X, a week) predates this post: drop it,
+    // so the next fetch_platform_posts / get_post_context includes it.
+    if (post.accountId) await dropDraftPostsCache(post.accountId, platform);
 
     // Pre-fill the account's next post with this one's board / channel settings.
     await rememberPostDefaults(

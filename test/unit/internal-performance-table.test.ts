@@ -103,6 +103,7 @@ describe('performance-table with report (get_performance since 2026-10-30)', () 
       { date: '2026-10-22', platform: 'all', likes: 4 },
     ],
     rowCount: 3,
+    platformTotals: { linkedin: { likes: 3 } },
     startDate: '2026-09-24',
     endDate: '2026-10-23',
     followers: {
@@ -136,5 +137,45 @@ describe('performance-table with report (get_performance since 2026-10-30)', () 
     expect(body.findings).toEqual({ timezone: 'UTC' })
     expect((buildPerformanceFindings as jest.Mock).mock.calls.at(-1)![0]).toMatchObject({ accountId: 'acc_li', actorId: fixture.actorId })
     expect(body.rows).toBeDefined()
+  })
+
+  // 2026-11-06: an AI read the daily table's sum of daily growth, also called
+  // `platformTotals`, as a second lifetime total that disagreed with the first.
+  it('names the daily growth totals apart from platformTotals and says what the numbers cover', async () => {
+    build.mockResolvedValueOnce(report())
+    ;(workspaceEngagementHistory as jest.Mock).mockResolvedValueOnce(structuredClone(history))
+    const body = (await (await call({ actorId: fixture.actorId, days: 30, limit: 30, report: true })).json()) as Doc & {
+      daily: Doc
+      coverage: Doc
+    }
+    expect(body.daily.platformTotals).toBeUndefined()
+    expect(body.daily.changeTotals).toEqual({ linkedin: { likes: 3 } })
+    expect(body.coverage).toEqual(
+      expect.objectContaining({ scope: 'published_through_antwork', note: expect.stringContaining('published through Antwork') }),
+    )
+    expect(Array.isArray(body.coverage.platforms)).toBe(true)
+  })
+})
+
+describe('performanceCoverage', () => {
+  const { performanceCoverage } = jest.requireActual('@/lib/metrics/performance-table') as typeof import('@/lib/metrics/performance-table')
+  const row = (platform: string, impressions: Doc) => ({ platform, metrics: { impressions } })
+
+  it('counts posts and the ones whose impressions are not measured yet, never as zero', () => {
+    const coverage = performanceCoverage({
+      window: { from: '2026-10-08T00:00:00.000Z', to: '2026-11-06T23:59:59.999Z' },
+      rows: [
+        row('tiktok', { state: 'measured', value: 100 }),
+        row('tiktok', { state: 'measured', value: 0 }),
+        row('tiktok', { state: 'never_fetched', value: null }),
+        row('tiktok', { state: 'unreadable', value: 40 }),
+        row('facebook', { state: 'unsupported', value: null }),
+      ],
+    } as never)
+    expect(coverage.from).toBe('2026-10-08T00:00:00.000Z')
+    expect(coverage.platforms).toEqual([
+      { platform: 'tiktok', posts: 4, impressionsMeasured: 2, impressionsNotMeasured: 2 },
+      { platform: 'facebook', posts: 1, impressionsMeasured: 0, impressionsNotMeasured: 0 },
+    ])
   })
 })

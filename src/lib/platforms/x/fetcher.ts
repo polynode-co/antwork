@@ -1,6 +1,7 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { refreshXToken, isXTokenExpired } from './token';
 import { sleep } from '@/lib/utils';
+import { PlatformReadError } from '@/lib/platforms/common/platform-read-error';
 
 
 export async function fetchHistoricalPosts(
@@ -43,7 +44,13 @@ export async function fetchHistoricalPosts(
     }
 
     if (!res.ok) {
-      console.error(`[X Fetcher] Error ${res.status}:`, await res.text());
+      const detail = (await res.text()).slice(0, 300);
+      // A first page that fails is a failed read, never "this account has no
+      // posts": X can refuse reads for a while (a spend cap, an outage), and an
+      // empty answer would be cached as the account's posts.
+      if (posts.length === 0) throw new PlatformReadError('x', res.status, detail);
+      // error-reporting: log-only — a later page failed; the posts already read are returned.
+      console.warn(`[X Fetcher] page failed with ${res.status} after ${posts.length} posts:`, detail);
       break;
     }
 
