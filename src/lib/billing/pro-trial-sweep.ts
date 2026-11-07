@@ -15,7 +15,9 @@ import {
   paidPlanOf,
   trialPlanOf,
   trialStatus,
+  type PaidPlan,
 } from './entitlements';
+import { trialPlanFit } from './billing-link';
 import { accountIdsPausedOnFree, enforcePlanAccountLimit, scheduledPostsOnPausingAccounts } from './pro-subscription';
 import { holdPostsOverFree, planFreePostHold } from './trial-end-posts';
 import { localMomentFacts, userTimeZone } from './trial-deadline';
@@ -110,6 +112,30 @@ function trialFacts(
 }
 
 /**
+ * Which paid plan holds every account this user has connected (owner-level,
+ * every workspace: `countBillableAccounts`). A trial is Pro's 5 accounts by
+ * default, and someone with 7 who pays for Pro still has 2 paused, so the
+ * emails name the smallest plan that keeps them all (`trialPlanFit`), with
+ * its accounts and price from `plans.json`. While the trial's plan holds them
+ * (`fits_trial_plan`), the emails keep pitching it.
+ */
+export function planFitFacts(accounts: number, trialPlan: PaidPlan): Record<string, string | number | boolean> {
+  const { plan, fitsTrialPlan } = trialPlanFit(accounts, trialPlan);
+  const p = PLANS[plan];
+  return {
+    accounts_connected: accounts,
+    trial_plan_accounts: PLANS[trialPlan].accounts,
+    accounts_over_trial_plan: Math.max(0, accounts - PLANS[trialPlan].accounts),
+    fits_trial_plan: fitsTrialPlan,
+    recommended_plan: PAID_PLAN_NAMES[plan],
+    recommended_plan_id: publicPlanId(plan),
+    recommended_plan_accounts: p.accounts,
+    recommended_plan_price_monthly: p.monthlyUsd,
+    recommended_plan_price_yearly: p.yearlyUsd,
+  };
+}
+
+/**
  * No update this close to the end: the "you're on Free now" email follows
  * within hours and says what actually happened.
  */
@@ -168,6 +194,7 @@ async function noticeFacts(
       ...localMomentFacts('trial_end', endMs, timeZone),
       accounts,
       accounts_over_free: overFree,
+      ...planFitFacts(accounts, trialPlanOf(user)),
       scheduled_on_paused: hold.onPausedAccounts,
       posts_to_drafts: hold.hold.length,
       posts_to_drafts_over_cap: hold.overCap,
@@ -321,6 +348,8 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
             // asks them to connect one rather than to pick a plan.
             accounts: active + moved.paused,
             accounts_paused: moved.paused,
+            // The plan that brings every paused account back, not only the trial's.
+            ...planFitFacts(active + moved.paused, trialPlanOf(user)),
             posts_moved_to_drafts: held.moved,
             posts_moved_over_cap: held.overCap,
             posts_moved_paused: held.onPausedAccounts,

@@ -71,8 +71,20 @@ function nextPlanUp(plan: PaidPlan): PaidPlan {
  * The smallest paid plan whose included accounts hold `accounts`. Agency,
  * the only plan that sells accounts above its included ones, holds any count.
  */
-function smallestPlanHolding(accounts: number): PaidPlan {
+export function smallestPlanHolding(accounts: number): PaidPlan {
   return PAID_PLANS.find((plan) => billsExtraAccounts(plan) || accounts <= PLANS[plan].accounts) ?? 'agency';
+}
+
+/**
+ * The plan to pitch a trial user whose trial is ending: the trial's own plan
+ * while it holds every connected account, else the smallest plan that does.
+ * `fitsTrialPlan: false` means paying for the trial's plan would still pause
+ * the newest accounts above its limit (`enforcePlanAccountLimit`).
+ */
+export function trialPlanFit(accounts: number, trialPlan: PaidPlan): { plan: PaidPlan; fitsTrialPlan: boolean } {
+  const holding = smallestPlanHolding(accounts);
+  const fitsTrialPlan = PAID_PLANS.indexOf(holding) <= PAID_PLANS.indexOf(trialPlan);
+  return { plan: fitsTrialPlan ? trialPlan : holding, fitsTrialPlan };
 }
 
 /**

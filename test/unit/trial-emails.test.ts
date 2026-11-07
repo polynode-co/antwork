@@ -190,7 +190,7 @@ describe('pro-trial-ended reactivate button', () => {
       expect(body).toContain(moved)
       expect(body).toContain('Reactivate everything')
       expect(body).toContain('Reactivar todo')
-      expect(body).toContain('/pricing?start={{ event.properties.trial_plan_id }}')
+      expect(body).toContain('/pricing?start={% if event.properties.fits_trial_plan == false %}{{ event.properties.recommended_plan_id }}{% else %}{{ event.properties.trial_plan_id }}{% endif %}')
       expect(body).toContain('utm_content=reactivate')
     }
     // Otherwise the plain "Pick a plan".
@@ -255,11 +255,14 @@ describe('pro-trial-ending update email', () => {
       expect(plain).toContain('termina el {{ event.properties.trial_end_at_es }}.')
       expect(body).toContain('{% if event.properties.accounts_over_free > 0 %}')
       expect(body).toContain('{% if event.properties.posts_to_drafts > 0 %}')
-      expect(body).toContain('/pricing?start={{ event.properties.trial_plan_id }}')
+      expect(body).toContain('/pricing?start={% if event.properties.fits_trial_plan == false %}{{ event.properties.recommended_plan_id }}{% else %}{{ event.properties.trial_plan_id }}{% endif %}')
       expect(body).not.toContain('—')
       expect(body).not.toMatch(/\b1 (accounts|posts|days|cuentas|días)\b/)
     }
-    expect(proTrialEndingUpdate.html).toContain('Keep {{ event.properties.trial_plan_name }}')
-    expect(proTrialEndingUpdate.html).toContain('Mantener {{ event.properties.trial_plan_name }}')
+    // The trial's plan, or the one that holds every account (`planFitLine`).
+    expect(proTrialEndingUpdate.html).toContain(
+      '{% else %}Keep{% endif %} {% if event.properties.fits_trial_plan == false %}{{ event.properties.recommended_plan }}{% else %}{{ event.properties.trial_plan_name }}{% endif %}'
+    )
+    expect(proTrialEndingUpdate.html).toContain('{% else %}Mantener{% endif %}')
   })
 })

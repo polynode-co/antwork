@@ -419,3 +419,48 @@ describe('the update between the notice and the end', () => {
     expect(events[0].props).toMatchObject({ accounts_over_free: 4, accounts_over_free_before: 3 })
   })
 })
+
+describe('the plan that fits the connected accounts', () => {
+  const soon = () => NOW + ENDING_NOTICE_DAYS * DAY - 60_000
+
+  it('names Business to a Pro trial with 7 accounts, with its accounts and prices from plans.json', async () => {
+    accounts = 7
+    users = [{ id: 'seven', data: { proTrialEndsAt: ts(soon()) } }]
+    await sweepProTrials(NOW)
+    expect(events[0].props).toMatchObject({
+      accounts: 7,
+      accounts_connected: 7,
+      trial_plan_accounts: PLANS.builder.accounts,
+      accounts_over_trial_plan: 7 - PLANS.builder.accounts,
+      fits_trial_plan: false,
+      recommended_plan: 'Business',
+      recommended_plan_id: 'business',
+      recommended_plan_accounts: PLANS.business.accounts,
+      recommended_plan_price_monthly: PLANS.business.monthlyUsd,
+      recommended_plan_price_yearly: PLANS.business.yearlyUsd,
+    })
+  })
+
+  it("keeps pitching the trial's plan while it holds every account, and says Pro, never builder", async () => {
+    accounts = 5
+    users = [{ id: 'five', data: { proTrialEndsAt: ts(soon()) } }]
+    await sweepProTrials(NOW)
+    expect(events[0].props).toMatchObject({
+      fits_trial_plan: true,
+      recommended_plan: 'Pro',
+      recommended_plan_id: 'pro',
+      accounts_over_trial_plan: 0,
+    })
+    expect(JSON.stringify(events[0].props.recommended_plan)).not.toContain('builder')
+  })
+
+  it('counts the paused accounts too once the trial has ended', async () => {
+    accounts = 4 // active after the pause; enforcePlanAccountLimit paused 2
+    users = [{ id: 'ended-six', data: { proTrialEndsAt: ts(NOW - DAY) } }]
+    await sweepProTrials(NOW)
+    expect(events[0]).toMatchObject({
+      event: 'pro_trial_ended',
+      props: { accounts_connected: 6, fits_trial_plan: false, recommended_plan: 'Business', recommended_plan_id: 'business' },
+    })
+  })
+})

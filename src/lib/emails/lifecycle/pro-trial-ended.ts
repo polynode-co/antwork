@@ -2,7 +2,7 @@ import { emailButton, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, homeLink, liquidGreeting, upgradeLink, type LocalizedEmail } from './shell'
-import { draftReasons, plainText } from './trial-copy'
+import { draftReasons, pitchedPlan, plainText, planFitLine } from './trial-copy'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'pro-trial-ended'
@@ -39,7 +39,7 @@ const COPY = {
     connect: 'Connect your first account',
     orPlan: 'Or pick a plan',
     reactivate: 'Reactivate everything',
-    reactivateLine: `Upgrade to {{ ${P}.trial_plan_name }} and everything comes back as it was: ${comesBack('en')}.`,
+    reactivateLine: `Upgrade to ${pitchedPlan(P, 'name')} and everything comes back as it was: ${comesBack('en')}.`,
     manage: 'Choose your accounts',
     reason: 'You get this because your Antwork trial ended.',
   },
@@ -57,7 +57,7 @@ const COPY = {
     connect: 'Conectar tu primera cuenta',
     orPlan: 'O elegir un plan',
     reactivate: 'Reactivar todo',
-    reactivateLine: `Pasa a {{ ${P}.trial_plan_name }} y todo vuelve a estar como antes: ${comesBack('es')}.`,
+    reactivateLine: `Pasa a ${pitchedPlan(P, 'name')} y todo vuelve a estar como antes: ${comesBack('es')}.`,
     manage: 'Elegir tus cuentas',
     reason: 'Recibes esto porque terminó tu prueba de Antwork.',
   },
@@ -66,9 +66,10 @@ const COPY = {
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   const upgrade = upgradeLink(locale, { campaign: CAMPAIGN, content: 'upgrade' })
-  // Something was paused or moved: the button takes them back to the plan they
-  // tried, which holds every account the trial had, and says it undoes the drop.
-  const reactivateUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'reactivate' }, `{{ ${P}.trial_plan_id }}`)
+  // Something was paused or moved: the button takes them to the plan they
+  // tried, or to the smallest that holds every account when the trial's plan
+  // would keep some paused (`planFitLine`), and says it undoes the drop.
+  const reactivateUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'reactivate' }, pitchedPlan(P, 'id'))
   const moved = `${MOVED} > 0 or ${PAUSED} > 0`
   // Nothing connected: Free already covers what they need, so the ask is to connect.
   const empty = `${P}.accounts == 0`
@@ -88,7 +89,7 @@ function render(locale: Locale): LocalizedEmail {
       `{% if ${MOVED} > 0 %}${emailText(c.drafts)}{% endif %}`,
       `{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}${emailText(c.posts)}{% endif %}`,
       `{% if ${OFFER_ENDED} %}${emailText(c.offer)}{% endif %}`,
-      `{% if ${moved} %}${emailText(c.reactivateLine)}${emailButton(reactivateUrl, c.reactivate)}` +
+      `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}${emailButton(reactivateUrl, c.reactivate)}` +
         `{% if ${PAUSED} > 0 %}${emailText(`<a href="${manage}">${c.manage}</a>`, { last: true })}{% endif %}` +
         `{% elsif ${P}.accounts != blank and ${empty} %}${emailButton(connect, c.connect)}${emailText(`<a href="${upgrade}">${c.orPlan}</a>`, { last: true })}` +
         `{% else %}${emailButton(upgrade, c.cta)}{% endif %}`,
@@ -98,7 +99,7 @@ function render(locale: Locale): LocalizedEmail {
         c.greeting, '', c.lead, '',
         `${isEmpty}${c.none}\n\n{% endif %}{% if ${PAUSED} > 0 %}${c.paused}\n\n{% endif %}` +
           `{% if ${MOVED} > 0 %}${c.drafts}\n\n{% endif %}{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}${c.posts}\n\n{% endif %}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}` +
-          `{% if ${moved} %}${c.reactivateLine}\n\n${c.reactivate}: ${reactivateUrl}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
+          `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => `${s}\n\n`)}${c.reactivateLine}\n\n${c.reactivate}: ${reactivateUrl}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
           `{% elsif ${P}.accounts != blank and ${empty} %}${c.connect}: ${connect}\n${c.orPlan}: ${upgrade}` +
           `{% else %}${c.cta}: ${upgrade}{% endif %}`,
       ].join('\n')
