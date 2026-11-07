@@ -110,7 +110,6 @@
     "signOut": "Sign Out",
     "pricing": "Pricing",
     "analytics": "Analytics",
-    "routines": "Routines",
     "brandDna": "Brand DNA",
     "calendar": "Calendar",
     "topics": "Topics",
@@ -9053,10 +9052,6 @@
             "label": "Webhooks",
             "hint": "Antwork calls your URL the moment a post is scheduled, published or fails, or an account needs reconnecting, signed so you can verify it."
           },
-          "routines": {
-            "label": "Routines",
-            "hint": "A cadence and a brief your own AI follows on its schedule (Claude, ChatGPT, Codex): Antwork keeps the plan, checks each run against it and tells you when one is missed."
-          },
           "teammates": {
             "label": "Teammates",
             "hint": "People you invite into your workspaces. There are no seats to pay for."
@@ -10821,98 +10816,6 @@
       "attemptOf": "{n} of {max}",
       "retryNote": "A failed delivery is tried up to {max} times"
     }
-  },
-  "routines": {
-    "title": "Routines",
-    "eyebrow": "Your AI, on a schedule",
-    "subtitle": "A routine is a plan your own AI follows on its schedule: which accounts, how often, what to post and whether it may publish. Antwork keeps the plan, holds each run to it and tells you when a run doesn't happen.",
-    "new": "New routine",
-    "empty": {
-      "title": "No routines yet",
-      "description": "Save a plan once (accounts, cadence, a brief) and set your AI to run it: a scheduled task in Claude, ChatGPT or Codex."
-    },
-    "loadFailed": "Couldn't load your routines.",
-    "actionFailed": "Something went wrong. Try again.",
-    "saved": "Routine saved.",
-    "deleted": "Routine deleted.",
-    "status": {
-      "active": "Active",
-      "paused": "Paused"
-    },
-    "missedBadge": "{count, plural, one {# missed run} other {# missed runs}}",
-    "nextDue": "Next run {when}",
-    "noNextDue": "Not scheduled",
-    "lastRun": "Last run {when}: {posts, plural, =0 {no posts} one {# post} other {# posts}}",
-    "neverRan": "Hasn't run yet",
-    "modes": {
-      "draft": "Drafts for my approval",
-      "schedule": "Schedule the posts",
-      "publish": "Schedule or publish without asking"
-    },
-    "modeHints": {
-      "draft": "Your AI writes drafts; you approve them in Antwork.",
-      "schedule": "Your AI schedules what it writes, never publishes on the spot.",
-      "publish": "Your AI may publish or schedule without asking you first."
-    },
-    "form": {
-      "createTitle": "New routine",
-      "editTitle": "Edit routine",
-      "name": "Name",
-      "namePlaceholder": "Weekly product updates",
-      "accounts": "Accounts",
-      "noAccounts": "Connect an account first, on Connections.",
-      "cadence": "How often",
-      "weekly": "On these days",
-      "interval": "Every few days",
-      "everyDays": "Every {count} days",
-      "everyDaysLabel": "Days between runs",
-      "time": "At",
-      "timezone": "Time zone",
-      "brief": "Brief",
-      "briefPlaceholder": "3 X posts a week about what we shipped, one LinkedIn post on Thursdays. Casual tone, no hashtags. Link the changelog.",
-      "briefHint": "What your AI should post each run: topics, how many, tone, links. It reads each account's past posts for the voice.",
-      "mode": "Each run may",
-      "maxPosts": "Most posts per run",
-      "save": "Save routine",
-      "saving": "Saving…",
-      "cancel": "Cancel",
-      "pause": "Pause",
-      "resume": "Resume",
-      "delete": "Delete",
-      "confirmDelete": "Delete this routine? Your AI's scheduled task will stop working."
-    },
-    "setup": {
-      "title": "Set it up in your AI",
-      "body": "Antwork doesn't run your AI. Create a recurring task in your AI with the Antwork connector on, on this schedule, and paste the prompt.",
-      "schedule": "Schedule",
-      "prompt": "Prompt",
-      "copy": "Copy prompt",
-      "copied": "Copied",
-      "tabs": {
-        "claude": "Claude",
-        "chatgpt": "ChatGPT",
-        "codex": "Codex / Claude Code"
-      },
-      "steps": {
-        "claude": "In Claude, open claude.ai/code/routines (scheduled tasks), create a task with the Antwork connector, set the schedule below and paste the prompt. It runs in the cloud, so your computer can be off.",
-        "chatgpt": "In ChatGPT, ask it to schedule a recurring task at the time below with the Antwork app on, and paste the prompt. Check that your plan's scheduled tasks can use apps.",
-        "codex": "In the Codex app, create an automation with the Antwork MCP server added, or in Claude Code run /schedule. Set the schedule below and paste the prompt. Codex runs locally only while the app is open."
-      },
-      "promptText": "Run my Antwork routine \"{name}\". Call Antwork's get_post_context with routine_id=\"{id}\", then follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post. Don't ask me anything; if something blocks a post, skip it and say why at the end."
-    },
-    "runs": {
-      "title": "Recent runs",
-      "empty": "No runs yet. The first one shows here once your AI runs the task.",
-      "ran": "Ran",
-      "missed": "Missed",
-      "offSchedule": "Off schedule",
-      "posts": "{count, plural, one {# draft} other {# drafts}}",
-      "scheduled": "{count} scheduled",
-      "published": "{count} published",
-      "via": "via {client}"
-    },
-    "limitReached": "Upgrade to keep more routines.",
-    "upgrade": "See plans"
   },
   "apiKeys": {
     "title": "API keys",

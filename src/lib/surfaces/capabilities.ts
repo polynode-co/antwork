@@ -309,45 +309,6 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
   },
 
-  {
-    id: 'routine_manage',
-    group: 'drafting',
-    label: "Save a routine your own AI runs on a schedule (accounts, cadence, brief, mode, post limit)",
-    web: okNote(
-      'Created, edited, paused and deleted on the Routines page, which also gives the prompt to paste into Claude, ChatGPT or Codex and shows each run, missed ones included (src/lib/routines/). Free keeps 1 routine (`routine_limit_reached`), paid plans any number.',
-      'POST /api/workspace/[workspaceId]/routines',
-      'src/app/[locale]/(app)/workspace/[workspaceId]/routines/page.tsx',
-    ),
-    mcp: absent(
-      'A routine is set up once by a person, next to the prompt they paste into their AI scheduler; a manage tool would add a description to every session for a once-a-month action. The AI runs routines (routine_run).',
-      'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
-    ),
-    api: absent(
-      'No script needs to create a schedule for an AI; the REST API sends posts on its own schedule already.',
-      'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
-    ),
-  },
-  {
-    id: 'routine_run',
-    group: 'drafting',
-    label: 'Run a routine: its brief and limits, posts recorded on the run, mode enforced',
-    web: absent(
-      'A run is the user\'s AI acting on a schedule; the Routines page shows each run and what it made.',
-      'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
-    ),
-    mcp: okNote(
-      '`routine_id` on get_post_context (opens the run, returns `routine` with brief, mode, limits, queued posts, instructions) and on create_post / schedule_post / publish_post (held to the routine\'s accounts, mode and post limit: `routine_*` refusals; recorded on the run).',
-      'get_post_context',
-      'create_post',
-      'schedule_post',
-      'publish_post',
-    ),
-    api: absent(
-      'Routines run in an AI client; a script calling the REST API already decides its own schedule and content.',
-      'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
-    ),
-  },
-
   // ── Media ───────────────────────────────────────────────────────────────
   {
     id: 'media_upload',

@@ -7,7 +7,6 @@ import { getPostQuotaSnapshot } from '@/lib/quota-helpers';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { trialNotice } from '@/lib/billing/trial-notice';
-import { openRoutineRun, type RoutineRunContext } from '@/lib/routines/routines';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was read.
@@ -20,11 +19,7 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  *: `postContext` in `src/lib/posts/post-context.ts`,
  * every read of the drafting bundle in one call.
  *
- * Body: { actorId, platform?, accountId?, accountIds?, routineId?, client? }
- * With `routineId` (MCP `get_post_context(routine_id=…)`): opens or joins that
- * routine's run (`openRoutineRun`), adds `routine` (brief, mode, limits, what
- * is queued, the last run, instructions) to the bundle, and, when no account
- * was named, reads the routine's accounts.
+ * Body: { actorId, platform?, accountId?, accountIds? }
  * 200:  { result } — the bundle, or the error the tool returns as it is
  *       (`account_ambiguous`, no active account, …). The agent adds
  *       `mediaFirst`, its stamps and the first-draft hint to a bundle.
@@ -92,36 +87,22 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       if (body[field] != null && typeof body[field] !== 'string') return invalid(`${field} must be a string.`);
     }
     if (body.accountIds != null && !Array.isArray(body.accountIds)) return invalid('accountIds must be a list.');
-    if (body.routineId != null && (typeof body.routineId !== 'string' || !body.routineId)) return invalid('routineId must be a string.');
     if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
-    let routine: RoutineRunContext | null = null;
-    if (typeof body.routineId === 'string') {
-      const opened = await openRoutineRun({
-        routineId: body.routineId,
-        workspaceId,
-        actorId: body.actorId,
-        client: typeof body.client === 'string' ? body.client : null,
-      });
-      // error-reporting: log-only — a paused or unknown routine is the answer the tool relays.
-      if (!opened.ok) return NextResponse.json({ result: { error: opened.code, message: opened.message } });
-      routine = opened.context;
-    }
-    const named = body.platform != null || body.accountId != null || body.accountIds != null;
     const result = await postContext({
       workspaceId,
       actorId: body.actorId,
       platform: (body.platform as string | null | undefined) ?? null,
       accountId: (body.accountId as string | null | undefined) ?? null,
-      accountIds: routine && !named ? routine.routine.accountIds : ((body.accountIds as unknown[] | null | undefined) ?? null),
+      accountIds: (body.accountIds as unknown[] | null | undefined) ?? null,
     });
-    if ('error' in result) return NextResponse.json({ result: routine ? { ...result, routine } : result });
+    if ('error' in result) return NextResponse.json({ result });
     const [quota, notice] = await Promise.all([
       postQuotaContext(workspaceId, body.actorId),
       trialNoticeContext(workspaceId, body.actorId),
     ]);
-    return NextResponse.json({ result: { ...quota, ...notice, ...result, ...(routine ? { routine } : {}) } });
+    return NextResponse.json({ result: { ...quota, ...notice, ...result } });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.post_context', {
       body: { error: 'Failed to build the drafting context.' },
