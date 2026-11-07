@@ -4,6 +4,7 @@ import { signConnectState } from '@/lib/socials/oauth-state';
 import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { forceLoginParams } from '@/lib/socials/switch-account';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
+import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
 import { INSTAGRAM_UNIFIED_CALLBACK_PATH, instagramUnifiedAuthUrl } from '@/lib/socials/instagram-unified-login';
 import {
   INSTAGRAM_UNIFIED_HANDOFF_PARAM,
@@ -33,7 +34,11 @@ export async function GET(request: NextRequest) {
 
   // A client link is never on Unified Login, whatever a handoff says.
   let source = clientLinkId ? null : readUnifiedHandoff(searchParams.get(INSTAGRAM_UNIFIED_HANDOFF_PARAM), userId);
+  // Landed here without the handoff, so instagram/connect's limit pre-check
+  // never ran: ask it here, before Facebook's login.
   if (!source) {
+    const limitRefusal = await refuseConnectAtAccountLimit({ principal: auth.principal, platform: 'instagram', searchParams });
+    if (limitRefusal) return limitRefusal;
     const decision = await instagramLoginVariant(userId, {
       workspaceId,
       clientLinkId,
@@ -51,8 +56,8 @@ export async function GET(request: NextRequest) {
   // is Facebook's. See src/lib/socials/switch-account.ts.
   const switchAccount = searchParams.get('switchAccount') === 'true';
 
-  // The onboarding account pre-check ran in instagram/connect before the
-  // redirect here; the limit is enforced again in the callback.
+  // With a handoff, the account-limit pre-check ran in instagram/connect
+  // before the redirect here; the limit is enforced again in the callback.
 
   // The Meta app, not the Instagram app: Unified Login is Facebook Login for Business.
   const clientId = process.env.FACEBOOK_CLIENT_ID;

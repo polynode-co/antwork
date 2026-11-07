@@ -115,8 +115,8 @@ function HomeRedirectContent() {
         }
       } else if (error && !toastShownRef.current) {
         // Not toasted here. This used to keep its own English-only copy of the
-        // error switch, and it had drifted: `account_limit_reached` — what every
-        // connect route sends when the pre-check refuses — fell through to
+        // error switch, and it had drifted: `account_limit_reached` — what the
+        // connect routes' old onboarding pre-check sent — fell through to
         // "Connection failed. Please try again.", telling a user at their plan
         // limit that something had broken. The translated switch in
         // `SocialsTab` knows every code, so the code goes there.

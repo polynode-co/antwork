@@ -691,7 +691,15 @@ export async function checkSocialAccountLimit(
    * `userId` owns and pays for. A member is never sold an account; past the
    * allowance they get `OwnerMustApproveError` instead of a purchase.
    */
-  actorId?: string
+  actorId?: string,
+  /**
+   * `preflight`: the connect route asking before it sends the user to the
+   * provider (`connect-limit-precheck.ts`). Same decision, but a purchase is
+   * not recorded here: the callback reaches this again with the account in
+   * hand and records it then, so recording it twice would double the paywall
+   * count. A refusal is still recorded, because the callback never runs.
+   */
+  options: { preflight?: boolean } = {}
 ): Promise<void> {
   const adminDb = getAdminDb();
 
@@ -796,13 +804,15 @@ export async function checkSocialAccountLimit(
     //
     // The ceiling branch above keeps `quota_limit_reached`. That one really is
     // a refusal — past it the answer is "talk to us", not "pay".
-    await captureAccountPaywallReached({
-      userId,
-      platform,
-      adding,
-      billableAccounts: currentCount,
-      allowance: limit,
-    });
+    if (!options.preflight) {
+      await captureAccountPaywallReached({
+        userId,
+        platform,
+        adding,
+        billableAccounts: currentCount,
+        allowance: limit,
+      });
+    }
     throw new AccountPaymentRequiredError(currentCount, limit, adding);
   }
 

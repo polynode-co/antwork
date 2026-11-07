@@ -510,10 +510,20 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               { duration: 10000 }
             );
             break;
-          // The connect routes' own pre-check, forwarded here by /home.
+          // A refusal outside the plans model (legacy limits), from a callback
+          // or the connect route's pre-check (`connect-limit-precheck.ts`).
+          // Same wording as `/billing`'s notice: the usage, and the way out.
           case 'account_limit_reached':
           case 'social_account_limit_reached':
-            toast.error(tErrorToasts('socialAccountLimitReached'), { duration: 6000 });
+            toast.error(
+              maxSocialAccounts && ownerAccountCount !== null
+                ? tErrorToasts('socialAccountLimitReachedUsage', {
+                    used: ownerAccountCount,
+                    limit: maxSocialAccounts,
+                  })
+                : tErrorToasts('socialAccountLimitReached'),
+              { duration: 10000 }
+            );
             break;
           // Free, trial, Pro, Business or Scale: over the plan's limit. The answer is the next plan.
           case 'plan_account_limit':

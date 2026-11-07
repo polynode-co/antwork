@@ -13,6 +13,7 @@ import { PLANS, billsExtraAccounts, isPaidPlan, type PaidPlan } from '@/lib/bill
 import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
 import { readBillingFocus } from '@/lib/billing/billing-link';
+import { accountLimitNotice } from '@/lib/billing/account-limit-notice';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
 import { startPlanTrial } from '@/lib/billing/start-plan-trial';
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
@@ -74,6 +75,9 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   /** The open confirm: a paid plan to switch to, or Free. */
   const [confirming, setConfirming] = useState<CardPlan | null>(null);
   const accountsHeld = plans.accountsUsed + plans.accountsPaused;
+  // Sent here by a connect refused at the account limit: the usage, and the
+  // way out, ahead of the plan comparison. A trial's way out is a free switch.
+  const limitNotice = accountLimitNotice(focus.reason, plans);
   // Read once: the days left and the reset date need a clock, and a render must not.
   const [nowMs] = useState(() => Date.now());
   const canManage = hasBillingToManage(subscription);
@@ -431,6 +435,37 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
         {/* The eyebrow would only repeat a "Plan and billing" title. */}
         {tier === 'free' && <BracketLabel>{t('eyebrow')}</BracketLabel>}
         <h1 className="pt-3 font-ibm-plex text-[36px] font-light leading-[1.1] text-ink md:text-[48px]">{title}</h1>
+        {limitNotice && (
+          <div className="mt-4 flex max-w-[620px] flex-col items-start gap-3 border-l-[3px] border-flame pl-3">
+            <p className="font-sans text-[14px] font-semibold leading-[1.5] text-ink" data-testid="account-limit-notice">
+              {limitNotice.kind === 'switch_trial'
+                ? tUpgrade('accountUsageTrial', {
+                    used: limitNotice.used,
+                    limit: limitNotice.limit,
+                    plan: t(`tier.${limitNotice.plan}`),
+                    next: t(`tier.${limitNotice.next}`),
+                    nextLimit: limitNotice.nextLimit,
+                  })
+                : tUpgrade('accountUsage', {
+                    used: limitNotice.used,
+                    limit: limitNotice.limit,
+                    plan: t(`tier.${limitNotice.plan}`),
+                  })}
+            </p>
+            {limitNotice.kind === 'switch_trial' && (
+              <button
+                type="button"
+                onClick={() => void tryPlan(limitNotice.next)}
+                disabled={busy !== null || !user}
+                className={planButtonClass('flame', 'w-auto px-4 py-2 text-[13px]')}
+              >
+                {busy === limitNotice.next
+                  ? t('working')
+                  : tUpgrade('accountUsageTrialAction', { next: t(`tier.${limitNotice.next}`) })}
+              </button>
+            )}
+          </div>
+        )}
         {focus.reason && (
           <p className="mt-4 max-w-[620px] border-l-[3px] border-flame pl-3 font-sans text-[14px] leading-[1.5] text-ink">
             {tUpgrade(`reason.${focus.reason}`, PLAN_COPY_VARS)}
