@@ -71,6 +71,7 @@ export const DOCUMENTED_ERROR_CODES = [
   'discovery_requires_upgrade',
   'discovery_x_weekly_limit',
   'creator_not_found',
+  'instagram_reconnect_for_discovery',
   'remote_http_error',
   'not_a_file',
   'unsupported_type',

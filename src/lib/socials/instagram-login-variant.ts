@@ -12,13 +12,17 @@ import type { InstagramLoginType, InstagramLoginVariantSource } from '@/lib/soci
  *
  * In order:
  * 1. a client link's connect is never split (Instagram Login);
- * 2. a Unified Login tester always gets Unified Login;
- * 3. a reconnect keeps the account's flow: `loginType: 'unified_login'`
+ * 2. an explicit opt-in (`loginVia=unified`, `INSTAGRAM_LOGIN_VIA_PARAM`)
+ *    gets Unified Login, a reconnect of an Instagram Login account included:
+ *    it is the one way such an account moves, and the Unified callback lands
+ *    it on its existing doc (`pickUnifiedTargetDoc`), so posts carry over;
+ * 3. a Unified Login tester always gets Unified Login;
+ * 4. a reconnect keeps the account's flow: `loginType: 'unified_login'`
  *    reconnects through Unified Login, anything else through Instagram Login;
- * 4. a plain connect in a workspace that already holds an Instagram account
+ * 5. a plain connect in a workspace that already holds an Instagram account
  *    keeps that account's flow, because both callbacks land a returning
  *    account on its existing doc and would rewrite its `loginType`;
- * 5. otherwise the flag, for distinct_id = the Firebase uid, which is what
+ * 6. otherwise the flag, for distinct_id = the Firebase uid, which is what
  *    the browser identifies people as (`auth-context.tsx`), so the arm is per
  *    person and stable across web and MCP links.
  *
@@ -77,11 +81,14 @@ export async function instagramLoginVariant(
     isReconnect?: boolean;
     /** The doc id of the account being reconnected, when the reconnect named one. */
     reauthAccountId?: string | null;
+    /** The user asked for Unified Login (`wantsUnifiedOptIn`). */
+    optIn?: boolean;
   },
 ): Promise<InstagramLoginDecision> {
   if (options.clientLinkId || !userId || userId.startsWith('client:')) {
     return { variant: 'instagram', source: 'client_link' };
   }
+  if (options.optIn) return { variant: 'unified', source: 'opt_in' };
   if (isInstagramUnifiedTester(userId)) return { variant: 'unified', source: 'tester' };
 
   try {
@@ -114,6 +121,16 @@ export async function instagramLoginVariant(
   const enabled = await evaluateInstagramUnifiedFlag(userId);
   if (enabled === null) return { variant: 'instagram', source: 'fallback' };
   return { variant: enabled ? 'unified' : 'instagram', source: 'flag' };
+}
+
+/**
+ * The connect parameter that opts into Unified Login: `loginVia=unified`,
+ * exactly. Any other value is ignored, and a client link never honours it.
+ */
+export const INSTAGRAM_LOGIN_VIA_PARAM = 'loginVia';
+
+export function wantsUnifiedOptIn(searchParams: URLSearchParams): boolean {
+  return searchParams.get(INSTAGRAM_LOGIN_VIA_PARAM) === 'unified';
 }
 
 /**

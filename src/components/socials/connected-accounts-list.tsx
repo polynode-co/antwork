@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { CalendarClock, MoreHorizontal, RefreshCw, KeyRound, Unlink, UserRoundPlus } from 'lucide-react';
+import { CalendarClock, MoreHorizontal, RefreshCw, KeyRound, Unlink, UserRoundPlus, ArrowRightLeft } from 'lucide-react';
 import { PostingScheduleDialog } from '@/components/socials/posting-schedule-dialog';
 import { offersAccountSwitch } from '@/lib/socials/switch-account';
 import type { SocialAccount } from '@/types/database';
@@ -49,6 +49,13 @@ interface ConnectedAccountsListProps {
    * Facebook, Threads) — elsewhere the consent screen already lets you choose.
    */
   onUseDifferentAccount?: (platform: string) => void;
+  /**
+   * Move an Instagram Login account onto Meta's Unified Login (the Facebook
+   * login), in place: the reconnect with `loginVia=unified`. Offered only on
+   * `instagram_business_login` accounts, which cannot read other creators
+   * (Business Discovery lives on graph.facebook.com only).
+   */
+  onReconnectWithFacebook?: (accountId: string, accountName: string, platform: string) => void;
   onRowClick?: (accountId: string) => void;
   /** Each account's daily cap (`useWorkspaceLimits`); the column stays blank until it lands. */
   limits?: WorkspaceLimits | null;
@@ -102,6 +109,7 @@ export function ConnectedAccountsList({
   onRefresh,
   onReauthenticate,
   onUseDifferentAccount,
+  onReconnectWithFacebook,
   onRowClick,
   limits,
 }: ConnectedAccountsListProps) {
@@ -171,7 +179,10 @@ export function ConnectedAccountsList({
           account.platform !== 'threads';
         const canSwitch = Boolean(onUseDifferentAccount) && offersAccountSwitch(account.platform);
         const canSchedule = Boolean(currentWorkspace?.id);
-        const hasActions = canSchedule || canRefresh || Boolean(onReauthenticate) || Boolean(onDisconnect) || canSwitch;
+        const canMoveToFacebook =
+          Boolean(onReconnectWithFacebook) && account.platform === 'instagram' && account.loginType === 'instagram_business_login';
+        const hasActions =
+          canSchedule || canRefresh || Boolean(onReauthenticate) || Boolean(onDisconnect) || canSwitch || canMoveToFacebook;
         const stopped =
           account.tokenHealthStatus === 'needs_reconnection' || account.tokenHealthStatus === 'expired';
         const next = nextPostAt.get(account.id);
@@ -325,9 +336,20 @@ export function ConnectedAccountsList({
                         {tSwitch('menuItem')}
                       </DropdownMenuItem>
                     )}
+                    {canMoveToFacebook && (
+                      <DropdownMenuItem
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onReconnectWithFacebook?.(account.id, account.accountName, account.platform);
+                        }}
+                      >
+                        <ArrowRightLeft />
+                        {tActions('reconnectWithFacebook')}
+                      </DropdownMenuItem>
+                    )}
                     {onDisconnect && (
                       <>
-                        {(canSchedule || canRefresh || onReauthenticate || canSwitch) && (
+                        {(canSchedule || canRefresh || onReauthenticate || canSwitch || canMoveToFacebook) && (
                           <DropdownMenuSeparator />
                         )}
                         <DropdownMenuItem

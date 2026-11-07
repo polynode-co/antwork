@@ -9,6 +9,9 @@ const store = new Map<string, Record<string, unknown>>()
 const accounts: Record<string, Record<string, unknown>> = {
   xacc: { workspaceId: 'ws1', platform: 'x', isActive: true, accessToken: 't' },
   bsky: { workspaceId: 'ws1', platform: 'bluesky', isActive: true, accessToken: 't' },
+  igLogin: { workspaceId: 'ws1', platform: 'instagram', isActive: true, accessToken: 't', accountId: '1781', loginType: 'instagram_business_login' },
+  igUnified: { workspaceId: 'ws1', platform: 'instagram', isActive: true, accessToken: 't', accountId: '1782', loginType: 'unified_login' },
+  igFacebook: { workspaceId: 'ws1', platform: 'instagram', isActive: true, accessToken: 't', accountId: '1783', loginType: 'facebook_login' },
 }
 function doc(name: string, id: string) {
   return {
@@ -35,12 +38,15 @@ jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: jest.fn(() => db) }))
 
 let paid = true
 jest.mock('@/lib/billing/analytics-access', () => ({ ownerHasDiscovery: jest.fn(async () => paid) }))
+const BASE_LISTED = [
+  { id: 'xacc', platform: 'x', tokenHealthStatus: 'healthy' },
+  { id: 'bsky', platform: 'bluesky', tokenHealthStatus: 'healthy' },
+]
+let listed: Array<Record<string, unknown>> = BASE_LISTED
 jest.mock('@/lib/workspaces/agent-workspace-reads', () => ({
-  workspaceSocialAccountsForAgent: jest.fn(async () => [
-    { id: 'xacc', platform: 'x', tokenHealthStatus: 'healthy' },
-    { id: 'bsky', platform: 'bluesky', tokenHealthStatus: 'healthy' },
-  ]),
+  workspaceSocialAccountsForAgent: jest.fn(async () => listed),
 }))
+jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn() }))
 jest.mock('@/lib/log', () => ({ log: { info: jest.fn(), warn: jest.fn() } }))
 
 const discoverX = jest.fn()
@@ -49,6 +55,8 @@ jest.mock('@/lib/platforms/discovery/x', () => ({ discoverX: (...a: unknown[]) =
 jest.mock('@/lib/platforms/discovery/bluesky', () => ({ discoverBluesky: (...a: unknown[]) => discoverBluesky(...a) }))
 jest.mock('@/lib/platforms/discovery/youtube', () => ({ discoverYouTube: jest.fn() }))
 jest.mock('@/lib/platforms/discovery/mastodon', () => ({ discoverMastodon: jest.fn() }))
+const discoverInstagram = jest.fn()
+jest.mock('@/lib/platforms/discovery/instagram', () => ({ discoverInstagram: (...a: unknown[]) => discoverInstagram(...a) }))
 
 import { discoverPlatformPosts } from '@/lib/platforms/discovery'
 import { X_DISCOVERY_WEEKLY_READS, isoWeekKey, nextIsoWeekStart, readDiscoveryCache } from '@/lib/platforms/discovery/store'
@@ -71,6 +79,10 @@ const search = (platform: string, query: string, extra: Record<string, unknown> 
 beforeEach(() => {
   store.clear()
   paid = true
+  listed = BASE_LISTED
+  process.env.MCP_CONNECT_SECRET = 'test-secret'
+  process.env.APP_URL = 'https://antwork.io'
+  discoverInstagram.mockReset().mockResolvedValue(raw(12))
   discoverX.mockReset().mockResolvedValue(raw(10))
   discoverBluesky.mockReset().mockResolvedValue(raw(30))
 })
@@ -165,6 +177,80 @@ it('refuses an account id that is not a healthy account on the platform', async 
 it('rethrows a failure that is ours', async () => {
   discoverX.mockRejectedValue(new TypeError('boom'))
   await expect(search('x', 'ai')).rejects.toThrow('boom')
+})
+
+describe('Instagram, creators only', () => {
+  const ig = (ids: string[]) => ids.map((id) => ({ id, platform: 'instagram', tokenHealthStatus: 'healthy' }))
+  const creator = (extra: Record<string, unknown> = {}) =>
+    discoverPlatformPosts({ workspaceId: 'ws1', platform: 'instagram', source: 'account', handle: '@example_geo', ...extra })
+
+  it('answers an Instagram search unsupported with the way around it, before the plan or any account', async () => {
+    paid = false
+    listed = ig(['igUnified'])
+    const outcome = await search('instagram', '#buildinpublic')
+    expect(outcome.ok && outcome.result).toMatchObject({ unsupported: true, posts: [], postCount: 0 })
+    if (!outcome.ok) throw new Error('unreachable')
+    expect(outcome.result.unsupportedReason).toMatch(/hashtags/)
+    expect(outcome.result.unsupportedReason).toMatch(/source "account"/)
+    expect(outcome.result.unsupportedReason).not.toMatch(/—/)
+    expect(discoverInstagram).not.toHaveBeenCalled()
+  })
+
+  it('reads a creator with a Unified Login account, ranked against the creator', async () => {
+    listed = ig(['igUnified'])
+    const outcome = await creator()
+    expect(outcome.ok && outcome.result).toMatchObject({ accountId: 'igUnified', handle: 'example_geo', scoreBasis: 'author' })
+    expect(discoverInstagram.mock.calls[0][0]).toMatchObject({ id: 'igUnified', loginType: 'unified_login' })
+    expect(discoverInstagram.mock.calls[0][1]).toMatchObject({ source: 'account', handle: 'example_geo', pool: 40 })
+  })
+
+  it('reads with a legacy Facebook Login account too, passing over an Instagram Login one', async () => {
+    listed = ig(['igLogin', 'igFacebook'])
+    const outcome = await creator()
+    expect(outcome.ok && outcome.result.accountId).toBe('igFacebook')
+  })
+
+  it('answers an Instagram Login-only workspace with the opt-in reconnect link, reading nothing', async () => {
+    listed = ig(['igLogin'])
+    const outcome = await creator({ actorId: 'user-1' })
+    expect(outcome).toMatchObject({ ok: false, code: 'instagram_reconnect_for_discovery', status: 409, accountId: 'igLogin' })
+    if (outcome.ok) throw new Error('unreachable')
+    const url = new URL(outcome.reauthUrl!)
+    expect(url.origin + url.pathname).toBe('https://antwork.io/connect/instagram')
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      workspaceId: 'ws1',
+      userId: 'user-1',
+      reauthenticate: 'true',
+      accountId: 'igLogin',
+      loginVia: 'unified',
+    })
+    expect(url.searchParams.get('mcpToken')).toBeTruthy()
+    expect(outcome.message).toContain('needs the Facebook-based Instagram login')
+    expect(outcome.message).toContain(outcome.reauthUrl!)
+    expect(discoverInstagram).not.toHaveBeenCalled()
+  })
+
+  it('without an actor (REST) names the Connections menu item instead of a link', async () => {
+    listed = ig(['igLogin'])
+    const outcome = await creator({ accountId: 'igLogin' })
+    expect(outcome).toMatchObject({ ok: false, code: 'instagram_reconnect_for_discovery' })
+    if (outcome.ok) throw new Error('unreachable')
+    expect(outcome.reauthUrl).toBeUndefined()
+    expect(outcome.message).toContain('Reconnect with Facebook login')
+  })
+
+  it('no Instagram account at all is no_connected_account', async () => {
+    expect(await creator()).toMatchObject({ ok: false, code: 'no_connected_account' })
+  })
+
+  it('an unknown or personal handle says it must be a public Business or Creator account', async () => {
+    listed = ig(['igUnified'])
+    discoverInstagram.mockRejectedValue(new DiscoveryPlatformError('instagram', 'not_found', 400, 'Invalid user id'))
+    const outcome = await creator()
+    expect(outcome).toMatchObject({ ok: false, code: 'creator_not_found', status: 404 })
+    if (outcome.ok) throw new Error('unreachable')
+    expect(outcome.message).toMatch(/public Business or Creator account @example_geo/)
+  })
 })
 
 describe('weeks', () => {

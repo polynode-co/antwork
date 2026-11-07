@@ -1305,8 +1305,12 @@ async def fetch_platform_posts(
     `scoreBasis` says against what: engagement per follower across the
     results, or a creator against their own median). Each post has `text`,
     `url`, `author`, `format`, `metrics` and `traits` (length bucket, first
-    line, hashtag count, link, question). X, YouTube, Bluesky and Mastodon
-    only; any other platform answers `unsupported` with the way around it.
+    line, hashtag count, link, question). X, YouTube, Bluesky and Mastodon,
+    plus Instagram creators only (`source="account"`, public Business or
+    Creator accounts, read with a Unified Login account; an Instagram Login one
+    answers `instagram_reconnect_for_discovery` with the reconnect link). Any
+    other platform, or an Instagram search, answers `unsupported` with the way
+    around it.
     Paid plans; X searches have a weekly limit. A read is reused for a day.
 
     Studying what went viral, in order: get_post_context for the user's
@@ -1405,7 +1409,7 @@ def _discovery_args_error(
             return 'query, handle and since_days go with source="search" or "account".'
         return None
     if not platform:
-        return f'platform is required with source="{source}" (x, youtube, bluesky or mastodon).'
+        return f'platform is required with source="{source}" (x, youtube, bluesky, mastodon or instagram).'
     term, name = (query, "query") if source == "search" else (handle, "handle")
     if not (term or "").strip():
         return f'{name} is required with source="{source}".'

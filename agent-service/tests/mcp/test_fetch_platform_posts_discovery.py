@@ -19,7 +19,7 @@ def _passthrough(payload, *_a, **_k):
     return payload
 
 
-def _call(refuse: bool = False, **kwargs):
+def _call(refuse: bool | dict = False, **kwargs):
     calls: dict[str, list] = {"own": [], "discovery": []}
 
     def own(wid, **body):
@@ -28,6 +28,8 @@ def _call(refuse: bool = False, **kwargs):
 
     def discovery(wid, **body):
         calls["discovery"].append(body)
+        if isinstance(refuse, dict):
+            raise nextjs_client.InternalRefusal(refuse)
         if refuse:
             raise nextjs_client.InternalRefusal(
                 {"error": "discovery_requires_upgrade", "message": "A plan limit.", "userMessage": "Upgrade.", "resetsAt": None}
@@ -111,3 +113,28 @@ def test_a_plan_refusal_comes_back_with_the_upgrade_link():
     assert result["userMessage"] == "Upgrade."
     assert "upgradeUrl" in result
     assert "resetsAt" not in result
+
+
+def test_discovery_needs_a_platform_and_names_instagram():
+    result, _ = _call(source="account", handle="example_geo")
+    assert "instagram" in result["message"]
+
+
+def test_instagram_reconnect_refusal_comes_back_with_its_link():
+    link = "https://antwork.io/connect/instagram?loginVia=unified&reauthenticate=true&accountId=ig1"
+    result, calls = _call(
+        refuse={
+            "error": "instagram_reconnect_for_discovery",
+            "message": f"Reading other Instagram creators needs the Facebook-based Instagram login. Reconnect: {link}",
+            "reauthUrl": link,
+            "accountId": "ig1",
+            "upgradeUrl": None,
+        },
+        platform="instagram",
+        source="account",
+        handle="natgeo",
+    )
+    assert calls["discovery"][0]["platform"] == "instagram"
+    assert result["error"] == "instagram_reconnect_for_discovery"
+    assert result["reauthUrl"] == link
+    assert "upgradeUrl" not in result

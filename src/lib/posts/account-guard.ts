@@ -43,9 +43,17 @@ export function resumeCheckoutUrl(workspaceId: string): string {
 /**
  * One account's reconnect link, through the `/connect/<platform>` handoff page
  * with `reauthenticate=true&accountId=…`, so the fresh token lands on that
- * exact document. Null when no token can be signed.
+ * exact document. `extra` adds connect parameters (Instagram's
+ * `loginVia=unified`). Null when no token can be signed.
  */
-function reauthUrl(workspaceId: string, userId: string, platform: string, accountId: string, token: string | null): string | null {
+export function reauthUrl(
+  workspaceId: string,
+  userId: string,
+  platform: string,
+  accountId: string,
+  token: string | null,
+  extra: Record<string, string> = {},
+): string | null {
   if (!token || !platform || !accountId) return null;
   const query = new URLSearchParams({
     workspaceId,
@@ -53,6 +61,7 @@ function reauthUrl(workspaceId: string, userId: string, platform: string, accoun
     mcpToken: token,
     reauthenticate: 'true',
     accountId,
+    ...extra,
   }).toString();
   return `${appBase()}/connect/${platform}?${query}`;
 }

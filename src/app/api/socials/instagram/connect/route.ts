@@ -9,6 +9,7 @@ import { INSTAGRAM_COMMENTS_SCOPES, metaCommentsRequestedFor } from '@/lib/socia
 import {
   INSTAGRAM_UNIFIED_HANDOFF_PARAM,
   instagramLoginVariant,
+  wantsUnifiedOptIn,
   signUnifiedHandoff,
 } from '@/lib/socials/instagram-login-variant';
 
@@ -50,6 +51,7 @@ export async function GET(request: NextRequest) {
     clientLinkId,
     isReconnect: reauthenticate,
     reauthAccountId,
+    optIn: wantsUnifiedOptIn(searchParams),
   });
   if (decision.variant === 'unified') {
     const handoff = signUnifiedHandoff(userId, decision.source);

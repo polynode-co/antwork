@@ -9,6 +9,7 @@ import { INSTAGRAM_UNIFIED_CALLBACK_PATH, instagramUnifiedAuthUrl } from '@/lib/
 import {
   INSTAGRAM_UNIFIED_HANDOFF_PARAM,
   instagramLoginVariant,
+  wantsUnifiedOptIn,
   readUnifiedHandoff,
 } from '@/lib/socials/instagram-login-variant';
 
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
       clientLinkId,
       isReconnect: reauthenticate,
       reauthAccountId,
+      optIn: wantsUnifiedOptIn(searchParams),
     });
     if (decision.variant !== 'unified') {
       const back = new URLSearchParams(searchParams);

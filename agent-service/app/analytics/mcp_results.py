@@ -104,10 +104,13 @@ _EXPECTED_CODES = frozenset(
         "reconnect_for_comments",
         # Viral discovery (`fetch_platform_posts` with `source`): Free has
         # none, X searches have a weekly budget per owner, and a network can
-        # refuse a creator handle that does not exist.
+        # refuse a creator handle that does not exist. Instagram reads
+        # creators through Business Discovery, which an Instagram Login
+        # account lacks: it is told to move to the Facebook-based login.
         "discovery_requires_upgrade",
         "discovery_x_weekly_limit",
         "creator_not_found",
+        "instagram_reconnect_for_discovery",
         "reconnect_required",
         "platform_rate_limited",
         "platform_rejected",

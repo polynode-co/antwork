@@ -54,6 +54,7 @@ jest.mock('@/lib/posthog-server-client', () => ({
 import {
   INSTAGRAM_UNIFIED_FLAG_TIMEOUT_MS,
   instagramLoginVariant,
+  wantsUnifiedOptIn,
   readUnifiedHandoff,
   signUnifiedHandoff,
 } from '@/lib/socials/instagram-login-variant'
@@ -110,6 +111,25 @@ describe('instagramLoginVariant', () => {
     expect(await reconnect('missing')).toEqual({ variant: 'instagram', source: 'reconnect' })
     expect(await reconnect(null)).toEqual({ variant: 'instagram', source: 'reconnect' })
     expect(evaluateFlags).not.toHaveBeenCalled()
+  })
+
+  it('honours an explicit opt-in over the flag and over an Instagram Login reconnect, never for a client link', async () => {
+    docs.push({ id: 'igl', workspaceId: 'ws1', platform: 'instagram', loginType: 'instagram_business_login' })
+    flagValue = false
+    expect(await decide('someone', { optIn: true })).toEqual({ variant: 'unified', source: 'opt_in' })
+    expect(await decide('someone', { optIn: true, isReconnect: true, reauthAccountId: 'igl' })).toEqual({ variant: 'unified', source: 'opt_in' })
+    expect(await decide('someone', { optIn: true, clientLinkId: 'link1' })).toEqual({ variant: 'instagram', source: 'client_link' })
+    expect(await decide('client:abc', { optIn: true })).toEqual({ variant: 'instagram', source: 'client_link' })
+    // Without it, the same reconnect stays on Instagram Login.
+    expect(await decide('someone', { isReconnect: true, reauthAccountId: 'igl' })).toEqual({ variant: 'instagram', source: 'reconnect' })
+    expect(evaluateFlags).not.toHaveBeenCalled()
+  })
+
+  it('reads the opt-in from loginVia=unified exactly', () => {
+    expect(wantsUnifiedOptIn(new URLSearchParams('loginVia=unified'))).toBe(true)
+    for (const q of ['', 'loginVia=Unified', 'loginVia=facebook', 'loginVia=unified%20', 'loginvia=unified']) {
+      expect(wantsUnifiedOptIn(new URLSearchParams(q))).toBe(false)
+    }
   })
 
   it('keeps a workspace that already holds Instagram on that flow, so no account moves', async () => {
