@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { canInWorkspace, isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access';
-import { ownerRoutineLimit } from '@/lib/billing/analytics-access';
+import { ownerHasWebhooks, ownerRoutineLimit } from '@/lib/billing/analytics-access';
 import { billingUrl } from '@/lib/billing/limit-reply';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
@@ -14,6 +14,8 @@ import {
   type RoutineFields,
   type RoutineMode,
 } from './cadence';
+import { isAntworkStarted, publicTrigger, validateTrigger, type PublicRoutineTrigger, type RoutineTriggerKind, type StoredRoutineTrigger } from './trigger';
+import { FIRE_GIVE_UP_MS, nextTriggerGen, scheduleNextFire } from './fire';
 
 /**
  * Routines: a cadence and a brief the user's own AI follows on its own
@@ -41,17 +43,40 @@ export const MAX_RUNS_KEPT = 20;
 
 export type RoutineStatus = 'active' | 'paused';
 
+/**
+ * `ran`: the AI started it. `missed`: an own-scheduler due time nobody ran.
+ * When Antwork starts runs (`fire.ts`): `firing` (claimed, being sent),
+ * `fired` (sent, the AI has not called back yet), `fire_failed` (Antwork could
+ * not start it, see `fireError`), `no_callback` (sent, but the AI never picked
+ * it up).
+ */
+export type RoutineRunOutcome = 'ran' | 'missed' | 'firing' | 'fired' | 'fire_failed' | 'no_callback';
+
+/** How long a `fired` run waits for the AI's get_post_context before it is `no_callback`. */
+export const CALLBACK_WINDOW_MS = RUN_OPEN_MS;
+
 export interface RoutineRun {
   id: string;
   /** The due time it ran for (ms), or null for a run outside the cadence. */
   dueAt: number | null;
-  /** When the AI started it (ms); null for a missed run. */
+  /** When the AI started it (ms); null until it does. */
   startedAt: number | null;
   client: string | null;
   postIds: string[];
   scheduled: number;
   published: number;
-  outcome: 'ran' | 'missed';
+  outcome: RoutineRunOutcome;
+  /** What started it, when Antwork did. */
+  trigger?: RoutineTriggerKind;
+  /** When Antwork's start went out (ms). */
+  firedAt?: number | null;
+  /** While an attempt is sending, other attempts wait until this time (ms). */
+  firingUntil?: number | null;
+  fireAttempts?: number;
+  /** Why Antwork could not start it (`token_invalid`, `no_subscriptions`, …). */
+  fireError?: string | null;
+  /** The Claude Code session the run opened, to watch it. */
+  sessionUrl?: string | null;
 }
 
 export interface RoutineDoc extends RoutineFields {
@@ -65,6 +90,10 @@ export interface RoutineDoc extends RoutineFields {
   runs: RoutineRun[];
   /** The latest due time the missed-run check has settled. */
   lastCheckedDueAt?: number | null;
+  /** What starts each run; absent means the user's AI on its own schedule. */
+  trigger?: StoredRoutineTrigger;
+  /** Moves on every change to when or how Antwork starts it (`fire.ts`). */
+  triggerGen?: number;
 }
 
 export type RoutineRefusalCode =
@@ -78,7 +107,9 @@ export type RoutineRefusalCode =
   | 'routine_account_outside'
   | 'routine_drafts_only'
   | 'routine_no_publish'
-  | 'routine_run_full';
+  | 'routine_run_full'
+  | 'trigger_unavailable'
+  | 'trigger_requires_upgrade';
 
 export interface RoutineRefusal {
   ok: false;
@@ -97,7 +128,11 @@ export interface PublicRoutineRun {
   posts: number;
   scheduled: number;
   published: number;
-  outcome: 'ran' | 'missed';
+  outcome: RoutineRunOutcome;
+  trigger: RoutineTriggerKind | null;
+  firedAt: string | null;
+  fireError: string | null;
+  sessionUrl: string | null;
 }
 
 export interface PublicRoutine {
@@ -111,12 +146,13 @@ export interface PublicRoutine {
   mode: RoutineMode;
   maxPostsPerRun: number;
   status: RoutineStatus;
+  trigger: PublicRoutineTrigger;
   createdAt: string | null;
   lastRunAt: string | null;
   nextDueAt: string | null;
   /** The latest run, or null before the first. */
   lastRun: PublicRoutineRun | null;
-  /** Missed runs among the kept ones. */
+  /** Runs that did not happen among the kept ones: missed, failed to start, or never picked up. */
   missedRuns: number;
   /** Kept runs, newest first. */
   runs: PublicRoutineRun[];
@@ -146,8 +182,14 @@ function serializeRun(r: RoutineRun): PublicRoutineRun {
     scheduled: r.scheduled ?? 0,
     published: r.published ?? 0,
     outcome: r.outcome,
+    trigger: r.trigger ?? null,
+    firedAt: iso(r.firedAt),
+    fireError: r.fireError ?? null,
+    sessionUrl: r.sessionUrl ?? null,
   };
 }
+
+const DID_NOT_HAPPEN = new Set<RoutineRunOutcome>(['missed', 'fire_failed', 'no_callback']);
 
 export function serializeRoutine(id: string, d: RoutineDoc, now: number = Date.now()): PublicRoutine {
   const runs = [...(d.runs ?? [])];
@@ -163,11 +205,12 @@ export function serializeRoutine(id: string, d: RoutineDoc, now: number = Date.n
     mode: d.mode,
     maxPostsPerRun: d.maxPostsPerRun,
     status: d.status,
+    trigger: publicTrigger(d.trigger),
     createdAt: iso(tsMs(d.createdAt)),
     lastRunAt: iso(tsMs(d.lastRunAt)),
     nextDueAt: d.status === 'active' ? iso(nextDueAfter(d.cadence, anchor, now)) : null,
     lastRun: runs.length ? serializeRun(runs[runs.length - 1]) : null,
-    missedRuns: runs.filter((r) => r.outcome === 'missed').length,
+    missedRuns: runs.filter((r) => DID_NOT_HAPPEN.has(r.outcome)).length,
     runs: runs.reverse().map(serializeRun),
   };
 }
@@ -178,13 +221,27 @@ export function dueAtForRun(cadence: RoutineCadence, anchorMs: number, now: numb
   return due !== null && due >= now - RUN_GRACE_MS ? due : null;
 }
 
-/** The run still open at `now` (started within `RUN_OPEN_MS`), if any. */
+/**
+ * The run still open at `now`, if any: one the AI started within
+ * `RUN_OPEN_MS`, or one Antwork started (or is starting) within the callback
+ * window, which the AI's first call joins instead of opening a second run.
+ */
 export function openRun(runs: RoutineRun[], now: number): RoutineRun | null {
   for (let i = runs.length - 1; i >= 0; i--) {
     const r = runs[i];
     if (r.outcome === 'ran' && r.startedAt !== null && now - r.startedAt <= RUN_OPEN_MS) return r;
+    if ((r.outcome === 'fired' || r.outcome === 'firing') && r.dueAt !== null) {
+      const sentAt = r.firedAt ?? r.dueAt;
+      if (now >= r.dueAt - RUN_EARLY_MS && now - sentAt <= CALLBACK_WINDOW_MS) return r;
+    }
   }
   return null;
+}
+
+/** An Antwork-started run the AI just picked up becomes an ordinary run. */
+function joined(run: RoutineRun, now: number, client: string | null | undefined): RoutineRun {
+  if (run.outcome === 'ran') return run;
+  return { ...run, outcome: 'ran', startedAt: now, client: client ?? run.client ?? null, firingUntil: null };
 }
 
 /**
@@ -230,6 +287,16 @@ async function loadRoutine(routineId: string) {
   return snap.exists ? { ref, doc: snap.data() as RoutineDoc } : null;
 }
 
+/** A webhook-started routine needs the webhooks entitlement (paid plans). */
+async function webhookTriggerGate(trigger: StoredRoutineTrigger, ownerId: string | undefined): Promise<RoutineRefusal | null> {
+  if (trigger.kind !== 'webhook' || (await ownerHasWebhooks(ownerId))) return null;
+  return refuse(
+    'trigger_requires_upgrade',
+    `Starting a routine with a webhook needs webhooks, part of every paid plan: ${billingUrl('webhooks')}`,
+    { param: 'trigger.kind', upgradeUrl: billingUrl('webhooks') },
+  );
+}
+
 const notFound = (routineId: string) => refuse('routine_not_found', `No routine \`${routineId}\` in this workspace.`);
 
 export async function listRoutines(userId: string, workspaceId: string) {
@@ -252,8 +319,13 @@ export async function createRoutine(userId: string, workspaceId: string, input: 
   const accounts = await accountsGate(workspaceId, fields.accountIds);
   if (accounts) return accounts;
 
+  const trigger = validateTrigger(input.trigger, null);
+  if (!trigger.ok) return refuse(trigger.code, trigger.message, { param: trigger.param });
+
   const db = getAdminDb();
   const ownerId = await workspaceBillingOwner(workspaceId, userId);
+  const triggerGate = await webhookTriggerGate(trigger.trigger, ownerId);
+  if (triggerGate) return triggerGate;
   const limit = await ownerRoutineLimit(ownerId);
   if (limit !== null) {
     const owned = await db.collection(ROUTINES_COLLECTION).where('ownerId', '==', ownerId).get();
@@ -278,14 +350,18 @@ export async function createRoutine(userId: string, workspaceId: string, input: 
     lastRunAt: null,
     runs: [],
     lastCheckedDueAt: null,
+    trigger: trigger.trigger,
+    triggerGen: 0,
   };
   const ref = db.collection(ROUTINES_COLLECTION).doc();
   await ref.set(doc);
+  await scheduleNextFire(ref.id, doc);
   await captureServer(userId, EVENTS.ROUTINE_CREATED, {
     routine_id: ref.id,
     workspace_id: workspaceId,
     mode: fields.mode,
     cadence_kind: fields.cadence.kind,
+    trigger: trigger.trigger.kind,
     accounts: fields.accountIds.length,
     max_posts_per_run: fields.maxPostsPerRun,
   });
@@ -313,9 +389,20 @@ export async function updateRoutine(userId: string, workspaceId: string, routine
     if (input.status === 'active') patch.lastCheckedDueAt = Date.now();
   }
   if (patch.cadence) patch.lastCheckedDueAt = Date.now();
+  if (input.trigger !== undefined) {
+    const trigger = validateTrigger(input.trigger, loaded.doc.trigger);
+    if (!trigger.ok) return refuse(trigger.code, trigger.message, { param: trigger.param });
+    const triggerGate = await webhookTriggerGate(trigger.trigger, loaded.doc.ownerId);
+    if (triggerGate) return triggerGate;
+    patch.trigger = trigger.trigger;
+  }
+  // Any change to when or how Antwork starts it retires the tasks already queued.
+  if (patch.cadence || patch.status || patch.trigger) patch.triggerGen = nextTriggerGen(loaded.doc);
   const next = { ...patch, updatedAt: Timestamp.now() };
   await loaded.ref.update(next);
-  return { ok: true as const, routine: serializeRoutine(routineId, { ...loaded.doc, ...next }) };
+  const merged = { ...loaded.doc, ...next } as RoutineDoc;
+  if (patch.triggerGen !== undefined) await scheduleNextFire(routineId, merged);
+  return { ok: true as const, routine: serializeRoutine(routineId, merged) };
 }
 
 export async function deleteRoutine(userId: string, workspaceId: string, routineId: string) {
@@ -414,7 +501,13 @@ export async function openRoutineRun(input: {
     const runs = [...(d.runs ?? [])];
     let current = openRun(runs, now);
     let isNew = false;
-    if (!current) {
+    if (current && current.outcome !== 'ran') {
+      const picked = joined(current, now, input.client);
+      runs[runs.findIndex((x) => x.id === current!.id)] = picked;
+      current = picked;
+      isNew = true;
+      tx.update(loaded.ref, { runs: keep(runs), lastRunAt: Timestamp.fromMillis(now) });
+    } else if (!current) {
       current = {
         id: randomUUID(),
         dueAt: dueAtForRun(d.cadence, tsMs(d.createdAt) ?? now, now),
@@ -550,7 +643,11 @@ export async function recordRoutinePosts(input: {
     const d = snap.data() as RoutineDoc;
     const runs = [...(d.runs ?? [])];
     let current = openRun(runs, now);
-    if (!current) {
+    if (current && current.outcome !== 'ran') {
+      const picked = joined(current, now, input.client);
+      runs[runs.findIndex((x) => x.id === current!.id)] = picked;
+      current = picked;
+    } else if (!current) {
       current = {
         id: randomUUID(),
         dueAt: dueAtForRun(d.cadence, tsMs(d.createdAt) ?? now, now),
@@ -599,15 +696,40 @@ export async function recordRoutinePosts(input: {
  * window: if no run came for it, record a missed run. One query for the
  * active routines, and a write only when something is settled.
  */
-export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{ checked: number; missed: number }> {
+export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{ checked: number; missed: number; settled: number; queued: number }> {
   const snap = await getAdminDb().collection(ROUTINES_COLLECTION).where('status', '==', 'active').limit(1000).get();
   let missed = 0;
+  let settled = 0;
+  let queued = 0;
   for (const docSnap of snap.docs) {
     const d = docSnap.data() as RoutineDoc;
     const anchor = tsMs(d.createdAt) ?? now;
+
+    // Antwork-started runs that ended without an answer: sent but never picked
+    // up, or still `firing` after the queue gave up retrying.
+    const settledRuns = settleStaleFires(d.runs ?? [], now);
+    if (settledRuns.changed.length) {
+      await docSnap.ref.update({ runs: keep(settledRuns.runs) });
+      settled += settledRuns.changed.length;
+      for (const r of settledRuns.changed) {
+        await captureServer(d.ownerId, r.outcome === 'no_callback' ? EVENTS.ROUTINE_RUN_MISSED : EVENTS.ROUTINE_FIRE_FAILED, {
+          routine_id: docSnap.id,
+          workspace_id: d.workspaceId,
+          due_at: r.dueAt !== null ? new Date(r.dueAt).toISOString() : null,
+          trigger: r.trigger ?? null,
+          reason: r.outcome === 'no_callback' ? 'no_callback' : r.fireError ?? 'gave_up',
+        });
+      }
+    }
+    const runs = settledRuns.runs;
+
+    // A safety net for Antwork-started routines: the task for the next due
+    // time exists (an enqueue that failed, or a due time beyond Cloud Tasks'
+    // 30-day reach when it was last scheduled). A repeat is a no-op.
+    if (isAntworkStarted(d.trigger) && (await scheduleNextFire(docSnap.id, d, now)) !== null) queued++;
+
     const due = lastDueAtOrBefore(d.cadence, anchor, now - RUN_GRACE_MS);
     if (due === null || due < anchor || due <= (d.lastCheckedDueAt ?? 0)) continue;
-    const runs = d.runs ?? [];
     if (ranFor(runs, due)) {
       await docSnap.ref.update({ lastCheckedDueAt: due });
       continue;
@@ -621,6 +743,7 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
       scheduled: 0,
       published: 0,
       outcome: 'missed',
+      ...(isAntworkStarted(d.trigger) ? { trigger: d.trigger!.kind, fireError: 'not_sent' } : {}),
     };
     await docSnap.ref.update({ runs: keep([...runs, missedRun]), lastCheckedDueAt: due });
     missed++;
@@ -629,7 +752,31 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
       workspace_id: d.workspaceId,
       due_at: new Date(due).toISOString(),
       mode: d.mode,
+      trigger: d.trigger?.kind ?? 'own_scheduler',
     });
   }
-  return { checked: snap.size, missed };
+  return { checked: snap.size, missed, settled, queued };
+}
+
+/**
+ * Pure: `fired` runs the AI never picked up within the callback window become
+ * `no_callback`; `firing` runs past the give-up time (the queue stopped
+ * retrying) become `fire_failed`.
+ */
+export function settleStaleFires(runs: RoutineRun[], now: number): { runs: RoutineRun[]; changed: RoutineRun[] } {
+  const changed: RoutineRun[] = [];
+  const next = runs.map((r) => {
+    if (r.outcome === 'fired' && now - (r.firedAt ?? r.dueAt ?? now) > CALLBACK_WINDOW_MS) {
+      const u: RoutineRun = { ...r, outcome: 'no_callback' };
+      changed.push(u);
+      return u;
+    }
+    if (r.outcome === 'firing' && r.dueAt !== null && now - r.dueAt > FIRE_GIVE_UP_MS && (r.firingUntil ?? 0) < now) {
+      const u: RoutineRun = { ...r, outcome: 'fire_failed', fireError: r.fireError ?? 'gave_up', firingUntil: null };
+      changed.push(u);
+      return u;
+    }
+    return r;
+  });
+  return { runs: next, changed };
 }

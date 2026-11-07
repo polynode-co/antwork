@@ -16,15 +16,25 @@ export function generateWebhookSecret(): string {
   return `${WEBHOOK_SECRET_PREFIX}${randomBytes(24).toString('base64')}`;
 }
 
-function cipherKey(): Buffer | null {
+function cipherKey(label = 'webhook-secret'): Buffer | null {
   const secret = process.env.MCP_CONNECT_SECRET;
   if (!secret) return null;
-  return createHash('sha256').update(`webhook-secret:${secret}`).digest();
+  return createHash('sha256').update(`${label}:${secret}`).digest();
 }
 
 /** Null when no secret is configured, so creating an endpoint fails closed. */
 export function sealWebhookSecret(secret: string): string | null {
-  const key = cipherKey();
+  return sealSecret('webhook-secret', secret);
+}
+
+/**
+ * Seal any secret Antwork must read back later under its own `label`, so each
+ * use gets a key of its own: a routine's Claude trigger token
+ * (`routine-trigger`), a ChatGPT event subscription's signing secret
+ * (`mcp-event-secret`). Null when no key is configured: callers fail closed.
+ */
+export function sealSecret(label: string, secret: string): string | null {
+  const key = cipherKey(label);
   if (!key) return null;
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
@@ -33,7 +43,11 @@ export function sealWebhookSecret(secret: string): string | null {
 }
 
 export function openWebhookSecret(sealed: unknown): string | null {
-  const key = cipherKey();
+  return openSecret('webhook-secret', sealed);
+}
+
+export function openSecret(label: string, sealed: unknown): string | null {
+  const key = cipherKey(label);
   if (!key || typeof sealed !== 'string' || !sealed) return null;
   try {
     const raw = Buffer.from(sealed, 'base64url');

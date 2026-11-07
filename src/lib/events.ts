@@ -504,6 +504,10 @@ export const EVENTS = {
   ROUTINE_CREATED: 'routine_created',
   ROUTINE_RUN_RECORDED: 'routine_run_recorded',
   ROUTINE_RUN_MISSED: 'routine_run_missed',
+  /** Antwork started a routine's run in the user's AI (`src/lib/routines/fire.ts`): trigger, delivered. */
+  ROUTINE_FIRED: 'routine_fired',
+  /** Antwork could not start a routine's run: `reason` (token_invalid, no_subscriptions, expired, gave_up, …). */
+  ROUTINE_FIRE_FAILED: 'routine_fire_failed',
 
   // Marketing free tools
   TOOL_VIEWED: 'tool_viewed',

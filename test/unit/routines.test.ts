@@ -280,10 +280,10 @@ describe('missed runs', () => {
     coll('routines').set(id, { ...coll('routines').get(id)!, createdAt: new FakeTs(created) })
     const now = Date.UTC(2026, 10, 5, 18) // Thu Nov 5, 19:00 Madrid: 09:00 + grace has passed
     const first = await markMissedRoutineRuns(now)
-    expect(first).toEqual({ checked: 1, missed: 1 })
+    expect(first).toMatchObject({ checked: 1, missed: 1 })
     const runs = (coll('routines').get(id) as unknown as RoutineDoc).runs
     expect(runs.at(-1)).toMatchObject({ outcome: 'missed', dueAt: Date.UTC(2026, 10, 5, 8) })
-    expect(await markMissedRoutineRuns(now)).toEqual({ checked: 1, missed: 0 })
+    expect(await markMissedRoutineRuns(now)).toMatchObject({ checked: 1, missed: 0 })
     expect(captured.filter((c) => c.event === 'routine_run_missed')).toHaveLength(1)
   })
 
