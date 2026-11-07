@@ -152,3 +152,58 @@ export function pausedOnFreeLine(locale: Locale, P: string, wrap: (s: string) =>
 
 /** A line's plain-text twin: `<strong>` and `<br />` go. */
 export const plainText = (html: string) => html.replace(/<br \/>/g, '\n').replace(/<[^>]+>/g, '')
+
+/**
+ * The trial's plan does not hold every connected account (`fits_trial_plan`
+ * false, from `planFitFacts` in the sweep). `== false`, so an event without
+ * the property keeps the trial-plan copy.
+ */
+export const outgrowsTrialPlan = (P: string) => `${P}.fits_trial_plan == false`
+
+/** The plan the email pitches: the recommended one when the trial's is too small, else the trial's. */
+export const pitchedPlan = (P: string, field: 'name' | 'id') => {
+  const [rec, trial] = field === 'name' ? ['recommended_plan', 'trial_plan_name'] : ['recommended_plan_id', 'trial_plan_id']
+  return `{% if ${outgrowsTrialPlan(P)} %}{{ ${P}.${rec} }}{% else %}{{ ${P}.${trial} }}{% endif %}`
+}
+
+/**
+ * "You have 7 accounts connected. Pro covers 5, so Business (10 accounts,
+ * $29/month) keeps all of them posting after your trial. On Pro, your 2
+ * newest accounts would pause." Only when the trial's plan is too small;
+ * every figure is an event property the sweep took from `plans.json`. The
+ * last sentence is what `enforcePlanAccountLimit` does on any plan below the
+ * count: the newest accounts above its limit pause. Agency is the one plan
+ * that bills accounts above its own instead, which the price says.
+ * `when` is the notice (before the end) or the drop (after it, when the
+ * accounts are already paused on Free). The trial-ending email's usage line
+ * already gives the count, so it leaves the first sentence out (`withCount`).
+ */
+export function planFitLine(
+  locale: Locale,
+  P: string,
+  when: 'notice' | 'drop',
+  wrap: (s: string) => string = (s) => s,
+  /** False where the line above already said how many accounts are connected. */
+  withCount = true
+): string {
+  const n = `${P}.accounts_connected`
+  const over = `${P}.accounts_over_trial_plan`
+  const rec = `{{ ${P}.recommended_plan }}`
+  const trial = `{{ ${P}.trial_plan_name }}`
+  const recAccounts = `{{ ${P}.recommended_plan_accounts }}`
+  const extra = PLANS.agency.extraAccountMonthlyUsd
+  const beyond = `{% if ${n} > ${P}.recommended_plan_accounts %}`
+  const body =
+    locale === 'es'
+      ? `${withCount ? `Tienes {{ ${n} }} cuentas conectadas. ` : ''}${trial} cubre {{ ${P}.trial_plan_accounts }}, así que ${rec} (${recAccounts} cuentas, {{ ${P}.recommended_plan_price_monthly }} $/mes` +
+        `${beyond}, más ${money('es', extra)}/mes por cada cuenta por encima de ${recAccounts}{% endif %}) ` +
+        (when === 'notice'
+          ? `mantiene todas publicando después de tu prueba. En ${trial}, ${plural(over, 'tu cuenta más reciente se pausaría', `tus {{ ${over} }} cuentas más recientes se pausarían`)}.`
+          : `es el plan que las vuelve a activar todas. En ${trial}, ${plural(over, 'tu cuenta más reciente seguiría en pausa', `tus {{ ${over} }} cuentas más recientes seguirían en pausa`)}.`)
+      : `${withCount ? `You have {{ ${n} }} accounts connected. ` : ''}${trial} covers {{ ${P}.trial_plan_accounts }}, so ${rec} (${recAccounts} accounts, \${{ ${P}.recommended_plan_price_monthly }}/month` +
+        `${beyond}, plus ${money('en', extra)}/month for each account above ${recAccounts}{% endif %}) ` +
+        (when === 'notice'
+          ? `keeps all of them posting after your trial. On ${trial}, ${plural(over, 'your newest account would pause', `your {{ ${over} }} newest accounts would pause`)}.`
+          : `is the plan that brings all of them back. On ${trial}, ${plural(over, 'your newest account would stay paused', `your {{ ${over} }} newest accounts would stay paused`)}.`)
+  return `{% if ${outgrowsTrialPlan(P)} %}${wrap(body)}{% endif %}`
+}
