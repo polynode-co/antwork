@@ -461,6 +461,14 @@ export const EVENTS = {
   POST_TARGET_REJECTED: 'post_target_rejected',
   CLIENT_FLOW_FAILED: 'client_flow_failed',
 
+  // Queue import (`src/lib/posts/import/`, the Posts page's "Import CSV"):
+  // a file from another scheduler confirmed in the preview, then its outcome.
+  // `preset` (metricool|buffer|hootsuite|pinterest|publer|generic), `rows`,
+  // `mode` (draft|schedule); completed adds `sent`, `succeeded`, `partial`,
+  // `failed` and `skipped` (rows the preview refused). Client-side.
+  QUEUE_IMPORT_STARTED: 'queue_import_started',
+  QUEUE_IMPORT_COMPLETED: 'queue_import_completed',
+
   // Marketing free tools
   TOOL_VIEWED: 'tool_viewed',
   TOOL_USED: 'tool_used',

@@ -3385,7 +3385,121 @@
         "skippedPassed": "{count, plural, one {A # publicación se le pasó la hora. Apruébala desde su fila para publicarla ahora o elegir otra hora.} other {A # publicaciones se les pasó la hora. Apruébalas desde su fila para publicarlas ahora o elegir otra hora.}}",
         "someRefused": "{count, plural, one {# no se pudo enviar y sigue esperando.} other {# no se pudieron enviar y siguen esperando.}}"
       }
-    }
+    },
+    "import": {
+      "eyebrow": "Publicaciones",
+      "title": "Importar una cola",
+      "lede": "Trae las publicaciones que programaste en otra herramienta. Sube su exportación CSV, revisa la vista previa y Antwork las guarda como borradores o las programa.",
+      "back": "Volver a publicaciones",
+      "file": {
+        "title": "Tu archivo",
+        "hint": "Un CSV de Metricool, Buffer, Hootsuite, la creación masiva de Pinterest o Publer se reconoce solo. Cualquier otro CSV también vale: eliges qué columna es cada cosa.",
+        "choose": "Elegir un CSV",
+        "replace": "Elegir otro archivo",
+        "drop": "O suéltalo aquí"
+      },
+      "errors": {
+        "tooBig": "Ese archivo pasa de 2 MB. Divídelo en archivos más pequeños.",
+        "empty": "Ese archivo no tiene filas.",
+        "request": "La importación se detuvo. Las filas de arriba que dicen Creada están guardadas; vuelve a intentar el resto."
+      },
+      "settings": {
+        "title": "Cómo leerlo",
+        "source": "Exportado de",
+        "mode": "Importar como",
+        "modeSchedule": "Programadas, a las horas del archivo",
+        "modeDraft": "Solo borradores",
+        "timeZone": "Las horas del archivo están en",
+        "dateOrder": "Las fechas se escriben",
+        "dmy": "Día antes que mes (31/12)",
+        "mdy": "Mes antes que día (12/31)"
+      },
+      "presets": {
+        "metricool": "Metricool",
+        "buffer": "Buffer",
+        "hootsuite": "Hootsuite",
+        "pinterest": "Creación masiva de Pinterest",
+        "publer": "Publer",
+        "generic": "Otra herramienta (elegir columnas)"
+      },
+      "mapping": {
+        "title": "Columnas",
+        "hint": "Elige la columna que tiene cada cosa. Solo hacen falta el texto o el contenido multimedia, y una fecha para programar.",
+        "none": "Ninguna",
+        "column": "Columna {n}"
+      },
+      "fields": {
+        "text": "Texto",
+        "date": "Fecha (o fecha y hora)",
+        "time": "Hora",
+        "media": "Enlace multimedia",
+        "platform": "Red",
+        "account": "Cuenta o usuario",
+        "title": "Título",
+        "link": "Enlace",
+        "board": "Tablero de Pinterest"
+      },
+      "accounts": {
+        "title": "Cuentas",
+        "loading": "Cargando tus cuentas…",
+        "none": "Este espacio de trabajo aún no tiene cuentas conectadas.",
+        "connect": "Conecta una",
+        "defaultHint": "Algunas filas no dicen para qué red son. Van a las cuentas que elijas aquí.",
+        "choose": "¿Qué cuenta de {platform}?"
+      },
+      "preview": {
+        "title": "Vista previa",
+        "summary": "{ready} de {total} filas listas para importar.",
+        "tooMany": "Solo se importan las primeras {max} filas; divide el archivo para el resto.",
+        "line": "Línea",
+        "when": "Cuándo",
+        "accounts": "Cuentas",
+        "text": "Texto",
+        "media": "Multimedia",
+        "status": "Estado",
+        "noDate": "Sin fecha"
+      },
+      "status": {
+        "scheduled": "Se programará",
+        "draft": "Será un borrador",
+        "skipped": "Omitida"
+      },
+      "issues": {
+        "empty": "Sin texto ni multimedia.",
+        "bad_date": "No se puede leer la fecha. Revisa el orden de la fecha.",
+        "no_account": "No hay ninguna cuenta elegida para esta fila.",
+        "account_not_found": "La cuenta que nombra el archivo no está conectada aquí.",
+        "not_connected": "No hay ninguna cuenta de {platform} conectada, así que esa red queda fuera.",
+        "choose_account": "Elige arriba qué cuenta de {platform}.",
+        "too_many_media": "Solo se guardan los 10 primeros enlaces multimedia.",
+        "no_date_draft": "Sin fecha, así que será un borrador.",
+        "past_date_draft": "La hora ya pasó, así que será un borrador.",
+        "media_required_draft": "{platform} necesita una imagen o un vídeo, así que será un borrador.",
+        "tiktok_settings_draft": "TikTok pide tus ajustes de publicación, así que será un borrador para terminar en Antwork.",
+        "over_limit": "Más largo de lo que permite {platform}. Recórtalo antes de enviarlo."
+      },
+      "run": {
+        "button": "{count, plural, =0 {Nada que importar} one {Importar # fila} other {Importar # filas}}",
+        "running": "Importando {done} de {total}…",
+        "done": "{created} importadas, {failed} sin importar.",
+        "openPosts": "Abrir Publicaciones"
+      },
+      "result": {
+        "created": "Creada",
+        "partial": "Creada en algunas cuentas",
+        "failed": "Sin importar",
+        "codes": {
+          "invalid_row": "La fila está mal formada.",
+          "no_targets": "No hay cuenta para esta fila.",
+          "bad_date": "No se puede leer la fecha.",
+          "schedule_too_far": "Demasiado lejos para programar con tu plan.",
+          "media_failed": "No se pudo descargar un enlace multimedia (tiene que ser un enlace público al archivo).",
+          "refused": "Antwork rechazó la publicación.",
+          "failed": "Algo falló de nuestro lado."
+        }
+      }
+    },
+    "importCsv": "Importar CSV"
   },
   "compose": {
     "postsPanel": {
