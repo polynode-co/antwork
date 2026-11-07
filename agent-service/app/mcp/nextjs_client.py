@@ -714,3 +714,14 @@ def post_context(workspace_id: str, *, actor_id: str, **selection: Any) -> dict[
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-context"
     return _call(url, _with_routine({"actorId": actor_id, **selection}), timeout=25)
+
+
+def mcp_events(user_id: str, op: str, params: dict[str, Any]) -> dict[str, Any]:
+    """MCP Events for ChatGPT (`events/list|subscribe|unsubscribe`), answered by Next.js.
+
+    `src/lib/routines/mcp-events.ts` via `/api/internal/user/{id}/mcp-events`.
+    Returns `{"result": …}` or `{"rpcError": {"code", "message"}}`; the
+    subscribe call may wait on the callback's verification, hence the timeout.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/user/{user_id}/mcp-events"
+    return _call(url, {"op": op, "params": params}, timeout=25)

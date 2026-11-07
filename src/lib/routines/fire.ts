@@ -8,6 +8,7 @@ import { openSecret } from '@/lib/webhooks/secret';
 import { nextDueAfter } from './cadence';
 import { claudeFireText, fireClaudeRoutine } from './claude-fire';
 import { isAntworkStarted, TRIGGER_TOKEN_LABEL, type RoutineTriggerKind } from './trigger';
+import { deliverRoutineDueEvents } from './mcp-events';
 import type { RoutineDoc, RoutineRun } from './routines';
 
 /**
@@ -165,12 +166,18 @@ async function settleRun(routineId: string, runId: string, patch: Partial<Routin
 
 type Sent = { ok: true; sessionUrl?: string | null; delivered?: number } | { ok: false; retry: boolean; reason: string };
 
-async function send(kind: RoutineTriggerKind, routineId: string, doc: RoutineDoc, _dueAt: number): Promise<Sent> {
+async function send(kind: RoutineTriggerKind, routineId: string, doc: RoutineDoc, dueAt: number): Promise<Sent> {
   if (kind === 'claude_routine') {
     const token = openSecret(TRIGGER_TOKEN_LABEL, doc.trigger?.tokenSealed);
     if (!token || !doc.trigger?.fireUrl) return { ok: false, retry: false, reason: 'token_unreadable' };
     const r = await fireClaudeRoutine({ fireUrl: doc.trigger.fireUrl, token, text: claudeFireText({ id: routineId, name: doc.name }) });
     return r.ok ? { ok: true, sessionUrl: r.sessionUrl } : { ok: false, retry: r.retry, reason: r.reason };
+  }
+  if (kind === 'chatgpt_events') {
+    const r = await deliverRoutineDueEvents({ routineId, doc, dueAt });
+    if (r.delivered > 0) return { ok: true, delivered: r.delivered };
+    if (r.subscriptions === 0) return { ok: false, retry: false, reason: 'no_subscriptions' };
+    return { ok: false, retry: r.retryable, reason: 'delivery_failed' };
   }
   return { ok: false, retry: false, reason: 'unsupported_trigger' };
 }
