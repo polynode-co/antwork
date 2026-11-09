@@ -77,7 +77,7 @@ describe('normalizeMcpPlatformOptions', () => {
   })
 
   it.each([
-    ['youtube', { resolution: '4k' }, "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, tags, thumbnailUrl, title."],
+    ['youtube', { resolution: '4k' }, "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, firstComment, madeForKids, privacyStatus, tags, thumbnailUrl, title."],
     ['pinterest', { boardId: 'x' }, "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle."],
     ['youtube', { privacyStatus: 'friends' }, 'privacyStatus must be one of: public, unlisted, private.'],
     ['youtube', { madeForKids: 'no' }, 'madeForKids must be true or false.'],
@@ -99,8 +99,14 @@ describe('normalizeMcpPlatformOptions', () => {
       patch: {},
       note: 'platform_options was ignored: this platform posts have no settings.',
     })
+    // LinkedIn's one setting is the first comment: a draft that sets
+    // something else is still ignored, an edit is told what it takes.
+    expect(normalizeMcpPlatformOptions('linkedin', { title: 'x' })).toEqual({
+      patch: {},
+      note: 'platform_options was ignored: linkedin posts take only firstComment.',
+    })
     expect(normalizeMcpPlatformOptions('linkedin', { title: 'x' }, { allowActions: true })).toEqual({
-      error: 'platform_options does not apply to linkedin posts: it has no settings.',
+      error: "Unknown linkedin setting 'title'. Valid settings: firstComment.",
     })
   })
 
@@ -211,16 +217,16 @@ describe('normalizePlatformOptions for the API', () => {
     expect(api('youtube', { resolution: '4k', privacyStatus: 'friends' })).toEqual({
       error: 'invalid_option',
       message:
-        'unknown option. youtube accepts: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, tags, thumbnailUrl, title; ' +
+        'unknown option. youtube accepts: categoryId, containsSyntheticMedia, firstComment, madeForKids, privacyStatus, tags, thumbnailUrl, title; ' +
         'privacyStatus must be one of: public, unlisted, private.',
       problems: [
-        { field: 'resolution', message: 'unknown option. youtube accepts: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, tags, thumbnailUrl, title' },
+        { field: 'resolution', message: 'unknown option. youtube accepts: categoryId, containsSyntheticMedia, firstComment, madeForKids, privacyStatus, tags, thumbnailUrl, title' },
         { field: 'privacyStatus', message: 'privacyStatus must be one of: public, unlisted, private.' },
       ],
     })
     expect(api('linkedin', { visibility: 'PUBLIC' })).toMatchObject({
       error: 'invalid_option',
-      problems: [{ field: 'visibility', message: 'linkedin accepts no options' }],
+      problems: [{ field: 'visibility', message: 'unknown option. linkedin accepts: firstComment' }],
     })
     expect(api('pinterest', { newBoardName: 'Ideas' })).toMatchObject({ error: 'invalid_option' })
   })
@@ -241,16 +247,17 @@ describe('describePlatformOptions', () => {
       platformMetadata: { 'acc-yt': { privacyStatus: 'private' }, other: { title: 'not mine' } },
     })
     expect(block?.values).toEqual({ privacyStatus: 'private' })
-    expect(block?.fields.map((f) => f.key)).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags'])
+    expect(block?.fields.map((f) => f.key)).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags', 'firstComment'])
   })
 
-  it('TikTok has a block with no fields; LinkedIn none', () => {
+  it('TikTok has a block with no fields; LinkedIn only the first comment; X none', () => {
     expect(describePlatformOptions({ platform: 'tiktok', accountId: 'a' })).toEqual({
       platform: 'tiktok',
       fields: [],
       values: {},
     })
-    expect(describePlatformOptions({ platform: 'linkedin', accountId: 'a' })).toBeNull()
+    expect(describePlatformOptions({ platform: 'linkedin', accountId: 'a' })?.fields.map((f) => f.key)).toEqual(['firstComment'])
+    expect(describePlatformOptions({ platform: 'x', accountId: 'a' })).toBeNull()
   })
 
   it('offers the composer’s YouTube categories', () => {

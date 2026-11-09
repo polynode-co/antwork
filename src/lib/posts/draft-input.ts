@@ -298,6 +298,12 @@ export function normalizePlatformOptions(
       `platform_options does not apply to ${platform || 'this'} posts: it has no settings.`
     );
   }
+  // LinkedIn, Threads, Bluesky and Mastodon have one setting, the first
+  // comment (2026-11-09). An agent's draft that sets something else on them is
+  // ignored with a note, as it was when they had none, rather than refused.
+  if (!api && !allowActions && fields.size === 1 && fields.has('firstComment') && !('firstComment' in options)) {
+    return { patch: {}, note: `platform_options was ignored: ${platform} posts take only firstComment.` };
+  }
   const actions = POST_SETTINGS.actionKeys[platform] ?? [];
 
   const patch: Json = {};

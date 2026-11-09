@@ -1076,6 +1076,13 @@
           "type": "url",
           "maxLength": 2048,
           "placeholder": "https://\u2026"
+        },
+        {
+          "key": "firstComment",
+          "label": "First comment",
+          "type": "text",
+          "maxLength": 2200,
+          "placeholder": "Posted as a comment right after the post goes live"
         }
       ],
       "facebook": [
@@ -1094,6 +1101,13 @@
             }
           ],
           "default": "timeline"
+        },
+        {
+          "key": "firstComment",
+          "label": "First comment",
+          "type": "text",
+          "maxLength": 8000,
+          "placeholder": "Posted as a comment right after the post goes live"
         }
       ],
       "pinterest": [
@@ -1232,6 +1246,49 @@
           "label": "Video tags",
           "type": "tags",
           "maxLength": 500
+        },
+        {
+          "key": "firstComment",
+          "label": "First comment",
+          "type": "text",
+          "maxLength": 10000,
+          "placeholder": "Posted as a comment right after the post goes live"
+        }
+      ],
+      "linkedin": [
+        {
+          "key": "firstComment",
+          "label": "First comment",
+          "type": "text",
+          "maxLength": 1250,
+          "placeholder": "Posted as a comment right after the post goes live"
+        }
+      ],
+      "threads": [
+        {
+          "key": "firstComment",
+          "label": "First comment",
+          "type": "text",
+          "maxLength": 500,
+          "placeholder": "Posted as a comment right after the post goes live"
+        }
+      ],
+      "bluesky": [
+        {
+          "key": "firstComment",
+          "label": "First comment",
+          "type": "text",
+          "maxLength": 300,
+          "placeholder": "Posted as a comment right after the post goes live"
+        }
+      ],
+      "mastodon": [
+        {
+          "key": "firstComment",
+          "label": "First comment",
+          "type": "text",
+          "maxLength": 500,
+          "placeholder": "Posted as a comment right after the post goes live"
         }
       ]
     }

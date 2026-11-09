@@ -808,6 +808,13 @@
                 "label": "Video tags",
                 "type": "tags",
                 "maxLength": 500
+              },
+              {
+                "key": "firstComment",
+                "label": "First comment",
+                "type": "text",
+                "maxLength": 10000,
+                "placeholder": "Posted as a comment right after the post goes live"
               }
             ],
             "values": {
@@ -924,7 +931,20 @@
           "pinterestBoardId": null,
           "characterCount": 14,
           "characterLimit": 3000,
-          "charactersRemaining": 2986
+          "charactersRemaining": 2986,
+          "platformOptions": {
+            "platform": "linkedin",
+            "fields": [
+              {
+                "key": "firstComment",
+                "label": "First comment",
+                "type": "text",
+                "maxLength": 1250,
+                "placeholder": "Posted as a comment right after the post goes live"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -1395,6 +1415,13 @@
                 "label": "Video tags",
                 "type": "tags",
                 "maxLength": 500
+              },
+              {
+                "key": "firstComment",
+                "label": "First comment",
+                "type": "text",
+                "maxLength": 10000,
+                "placeholder": "Posted as a comment right after the post goes live"
               }
             ],
             "values": {
@@ -1589,6 +1616,13 @@
                 "label": "Video tags",
                 "type": "tags",
                 "maxLength": 500
+              },
+              {
+                "key": "firstComment",
+                "label": "First comment",
+                "type": "text",
+                "maxLength": 10000,
+                "placeholder": "Posted as a comment right after the post goes live"
               }
             ],
             "values": {
@@ -1650,7 +1684,7 @@
         "status": 200,
         "body": {
           "refused": {
-            "error": "Unknown youtube setting 'colour'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, tags, thumbnailUrl, title.",
+            "error": "Unknown youtube setting 'colour'. Valid settings: categoryId, containsSyntheticMedia, firstComment, madeForKids, privacyStatus, tags, thumbnailUrl, title.",
             "postId": "p_yt_draft",
             "settingsUrl": "https://antwork.io/workspace/ws1/compose?postId=p_yt_draft&focus=settings"
           }
@@ -1977,7 +2011,20 @@
           "pinterestBoardId": null,
           "characterCount": 29,
           "characterLimit": 3000,
-          "charactersRemaining": 2971
+          "charactersRemaining": 2971,
+          "platformOptions": {
+            "platform": "linkedin",
+            "fields": [
+              {
+                "key": "firstComment",
+                "label": "First comment",
+                "type": "text",
+                "maxLength": 1250,
+                "placeholder": "Posted as a comment right after the post goes live"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -2180,7 +2227,20 @@
           "pinterestBoardId": null,
           "characterCount": 29,
           "characterLimit": 3000,
-          "charactersRemaining": 2971
+          "charactersRemaining": 2971,
+          "platformOptions": {
+            "platform": "linkedin",
+            "fields": [
+              {
+                "key": "firstComment",
+                "label": "First comment",
+                "type": "text",
+                "maxLength": 1250,
+                "placeholder": "Posted as a comment right after the post goes live"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -2386,7 +2446,20 @@
           "pinterestBoardId": null,
           "characterCount": 14,
           "characterLimit": 3000,
-          "charactersRemaining": 2986
+          "charactersRemaining": 2986,
+          "platformOptions": {
+            "platform": "linkedin",
+            "fields": [
+              {
+                "key": "firstComment",
+                "label": "First comment",
+                "type": "text",
+                "maxLength": 1250,
+                "placeholder": "Posted as a comment right after the post goes live"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",

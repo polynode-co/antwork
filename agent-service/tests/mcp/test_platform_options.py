@@ -100,7 +100,7 @@ class TestCreatePost:
 
     def test_facebook_card_offers_feed_or_story(self):
         fields = platform_options.fields_for("facebook")
-        assert [f["key"] for f in fields] == ["publishType"]
+        assert [f["key"] for f in fields] == ["publishType", "firstComment"]
         assert [o["value"] for o in fields[0]["options"]] == ["timeline", "story"]
 
 

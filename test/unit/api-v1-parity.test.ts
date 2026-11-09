@@ -409,7 +409,7 @@ describe('MCP drafts and the API agree', () => {
     // Deliberate (2026-11-09): the agent's draft publishes the same either
     // way, so refusing it only cost a retry; an API caller gets the code.
     const { mcp, api } = await runBoth([{ accountId: 'acc_li', text: 'Post', platformOptions: { title: 'x' } }])
-    expect(mcp.posts[0]).toMatchObject({ status: 'created', note: 'platform_options was ignored: linkedin posts have no settings.' })
+    expect(mcp.posts[0]).toMatchObject({ status: 'created', note: 'platform_options was ignored: linkedin posts take only firstComment.' })
     expect(api.posts[0]).toMatchObject({ status: 'rejected', reason: 'invalid_option' })
   })
 

@@ -422,6 +422,18 @@ export interface ScheduledPost {
     google_business?: Date;
     slack?: Date;
   };
+  /**
+   * What happened to the first comment (`platformMetadata[accountId].firstComment`),
+   * written by the publish route after the post went out. Absent when none was
+   * set. A `failed` here never means the post failed.
+   */
+  firstCommentStatus?: {
+    status: 'posted' | 'skipped' | 'failed';
+    commentId?: string;
+    reason?: string;
+    message?: string;
+    at?: Date;
+  };
   // Platform-specific metadata (e.g., Pinterest board IDs per account)
   platformMetadata?: {
     [accountId: string]: {

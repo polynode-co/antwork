@@ -109,8 +109,9 @@ const MEMBERS_SECTION = 'src/components/workspace/workspace-members-section.tsx'
 const TEAM_REASON = 'Membership decides who acts on accounts the owner pays for, so it changes in the web app only, like a disconnect.'
 const TEAM_DECISION = 'Team collaboration plan (members free, owner pays), approved by Iker 2026-10-23; PRs #2092-#2095'
 const ROLES_DECISION = 'Agency plan, PR 4 "Roles": set_member_role is web only (approved by Iker 2026-10-28)'
-const COMMENTING_DECISION =
-  'Iker, 2026-10-28: read and reply to comments on published posts come back on every surface; first comments (posted automatically at publish) stay out. CLAUDE.md "Do NOT reintroduce": first comments'
+/** Where a first comment goes (`src/lib/comments/first-comment.ts`), and what holds it back. */
+const FIRST_COMMENT_NETWORKS =
+  'LinkedIn (pages and personal profiles), Bluesky and Mastodon; Instagram, Facebook and Threads behind their comment permissions, YouTube behind `youtube.force-ssl`, both as for replies, so others get it skipped with the reason. Not X: a self-reply is a billed X post and would get around `x_link_requires_paid`. Not on a story. Links in YouTube Shorts comments are not clickable'
 const COMMENTS_PANEL = 'src/components/posts/dialogs/post-details/comments-panel.tsx'
 /** Which networks do what: `src/lib/comments/registry.ts`, one table for every surface. */
 const COMMENTS_NETWORKS =
@@ -270,9 +271,9 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'first_comment',
     group: 'drafting',
     label: 'First comment (posted automatically right after publishing)',
-    web: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
-    mcp: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
-    api: absent('Only reading and replying came back; an automatic first comment did not.', COMMENTING_DECISION),
+    web: okNote(`A "First comment" field in the post's options on every platform that takes one (${FIRST_COMMENT_NETWORKS}); the post details show it and how it went.`, COMPOSE_ACTIONS),
+    mcp: okNote('`platform_options.firstComment`, a `postSettings` field like the rest, on create_post and update_post.', 'create_post', 'update_post'),
+    api: okNote(`${API_OPTIONS_NOTE} \`options.<platform>.firstComment\`.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
   },
 
   {

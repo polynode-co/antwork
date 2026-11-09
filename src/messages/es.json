@@ -3140,6 +3140,9 @@
       "delete": "Eliminar",
       "content": "Contenido",
       "noPlatforms": "No hay plataformas asignadas",
+      "firstComment": "Primer comentario",
+      "firstCommentPosted": "Publicado como comentario justo después de que saliera la publicación.",
+      "firstCommentPending": "Se publicará como comentario cuando salga la publicación.",
       "statusDraft": "Borrador",
       "statusScheduled": "Programado",
       "statusPublished": "Publicado",
@@ -3777,6 +3780,8 @@
       "titleOptional": "Título (opcional)",
       "pinterestPinTitle": "Título del Pin",
       "pinTitlePlaceholder": "Ingresa el título del pin (opcional)",
+      "firstComment": "Primer comentario",
+      "firstCommentPlaceholder": "Un enlace, hashtags, una línea extra (opcional)",
       "tiktokConfiguration": "Configuración de TikTok",
       "privacy": "Privacidad",
       "privacyPublic": "Público",
@@ -3842,6 +3847,8 @@
         "youtubeSyntheticMedia": "YouTube pide declarar el contenido realista creado o alterado con IA, como una persona real diciendo algo que no dijo. No hace falta para contenido claramente irreal o animado, ni si la IA solo se usó para guiones o subtítulos.",
         "pinterestLink": "Adónde llega la gente al hacer clic en el pin. Los pines con enlace llevan tráfico a tu web.",
         "youtubeThumbnail": "Un JPEG o PNG de menos de 2 MB, idealmente 1280×720. YouTube solo permite miniaturas personalizadas en canales con un teléfono verificado; si no, el vídeo mantiene la automática.",
+        "firstComment": "Se publica como comentario en la publicación justo después de que salga. Útil para un enlace o hashtags que no quieres en el texto. Si la red lo rechaza, la publicación cuenta igualmente como publicada.",
+        "firstCommentYoutube": "Se publica como comentario en el vídeo justo después de que salga. Los enlaces en comentarios de YouTube Shorts no se pueden pulsar; en los vídeos normales, sí. Si YouTube lo rechaza, el vídeo cuenta igualmente como publicado.",
         "instagramCover": "La imagen que muestra el Reel en tu perfil y en el feed, en lugar de un fotograma del vídeo."
       },
       "disabledReasons": {

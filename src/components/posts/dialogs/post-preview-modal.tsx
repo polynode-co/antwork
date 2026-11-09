@@ -27,6 +27,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/components/auth/auth-context'
 import { useTranslations, useLocale } from 'next-intl'
 import { translatePlatformError } from '@/lib/error-translations'
+import { firstCommentFor } from '@/lib/platforms/common/first-comment'
 import { draftProposal } from '@/lib/posts/draft-proposal'
 import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
@@ -354,6 +355,18 @@ export function PostPreviewModal({
       : null
   const errorDetails = rawError ? translatePlatformError(rawError, t) : null
   const kind = rawError ? failureKind(platform, rawError) : null
+
+  // The first comment Antwork posts once the post is live, and how that went.
+  // A skip or failure carries its own message (English, like platform errors).
+  const firstComment = isBoundPlatform ? firstCommentFor(post.platformMetadata, post.accountId) : undefined
+  const firstCommentState = post.firstCommentStatus
+  const firstCommentNote = !firstComment
+    ? null
+    : firstCommentState?.status === 'posted'
+      ? tDetails('firstCommentPosted')
+      : firstCommentState?.message
+        ? firstCommentState.message
+        : post.status === 'published' ? null : tDetails('firstCommentPending')
 
   const handleMediaClick = (e: React.MouseEvent, mediaUrls: string[], clickedIndex: number) => {
     e.stopPropagation()
@@ -696,6 +709,19 @@ export function PostPreviewModal({
                       if (onUpdate) await onUpdate()
                     }}
                   />
+                )}
+                {firstComment && (
+                  <div className="flex flex-col gap-2 px-[18px] py-3.5 bg-band border border-rule rounded-[6px]">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-ink-muted">
+                      {tDetails('firstComment')}
+                    </span>
+                    <p className="font-sans text-[13px] leading-[1.5] text-ink whitespace-pre-wrap break-words">{firstComment}</p>
+                    {firstCommentNote && (
+                      <p className={cn('font-sans text-[11.5px] leading-4', firstCommentState?.status === 'failed' ? 'text-danger' : 'text-ink-muted')}>
+                        {firstCommentNote}
+                      </p>
+                    )}
+                  </div>
                 )}
                 {isBoundPlatform && post.status !== 'failed' && recurrenceAllowedOn(platform) && (
                   <RecurrencePanel postId={post.id} postStatus={String(post.status ?? '')} platform={platform} user={user} />

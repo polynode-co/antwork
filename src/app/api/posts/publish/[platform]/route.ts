@@ -4,7 +4,14 @@ import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { capTierFromUser, countRecentPublishes, dailyCapFor, dailyCapForPost } from '@/lib/posts/daily-cap';
-import { tagPostText } from '@/lib/social-utm';
+import { tagOwnLinks, tagPostText } from '@/lib/social-utm';
+import {
+  firstCommentFor,
+  firstCommentMax,
+  supportsFirstComment,
+  type FirstCommentOutcome,
+} from '@/lib/platforms/common/first-comment';
+import { postFirstComment } from '@/lib/comments/first-comment';
 import { foldHashtags, HASHTAG_FIELD_PLATFORMS } from '@/lib/posts/fold-hashtags';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
@@ -721,6 +728,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // alternative was denormalising the flag onto every post and then having
     // to keep it in step.
     let postToPublish = post;
+    // The first comment, if any, posted once the post is live (below), with
+    // the same link tagging as the text.
+    let firstComment = supportsFirstComment(platform) ? firstCommentFor(post.platformMetadata, post.accountId) : undefined;
     try {
       const wsSnap = await adminDb.collection('workspaces').doc(workspaceId).get();
       const ws = wsSnap.data();
@@ -732,6 +742,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         });
         if (tagged !== post.content?.text) {
           postToPublish = { ...post, content: { ...post.content, text: tagged } };
+        }
+        if (firstComment) {
+          const taggedComment = tagOwnLinks(firstComment, { platform, website: ws.website, campaignId: post.campaignId });
+          if (taggedComment.length <= (firstCommentMax(platform) ?? Infinity)) firstComment = taggedComment;
         }
       }
     } catch (error) {
@@ -1047,6 +1061,41 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // so the next fetch_platform_posts / get_post_context includes it.
     if (post.accountId) await dropDraftPostsCache(post.accountId, platform);
 
+    // The first comment. After the status write on purpose: the post is
+    // published whatever happens here, and a re-fired task stops at
+    // `alreadySuccess` rather than publishing again for a comment.
+    let firstCommentOutcome: FirstCommentOutcome | null = null;
+    if (firstComment) {
+      firstCommentOutcome = await postFirstComment({
+        platform,
+        account,
+        platformPostId: result?.postId,
+        text: firstComment,
+        publishType: post.accountId
+          ? (post.platformMetadata as Record<string, Record<string, unknown>> | undefined)?.[post.accountId]?.publishType
+          : undefined,
+      });
+      try {
+        await postRef.update({
+          firstCommentStatus: { ...firstCommentOutcome, at: Timestamp.now() },
+          updatedAt: Timestamp.now(),
+        });
+      } catch (error) {
+        // error-reporting: log-only — the comment is already on the network (or
+        // refused); losing the record of it costs a status line, not a post.
+        console.warn(`[publish] could not record the first comment outcome for ${postId}:`, error);
+      }
+      if (firstCommentOutcome.status === 'failed') {
+        await captureServer(post.ownerId, EVENTS.FIRST_COMMENT_FAILED, {
+          platform,
+          post_id: postId,
+          workspace_id: workspaceId,
+          reason: firstCommentOutcome.reason,
+          created_via: post.createdVia ?? 'unknown',
+        });
+      }
+    }
+
     // Pre-fill the account's next post with this one's board / channel settings.
     await rememberPostDefaults(
       post.accountId,
@@ -1073,6 +1122,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         has_media: (post.content?.mediaUrls?.length ?? 0) > 0,
         // The live post, so the first-post email can link straight to it.
         published_url: result?.publishedUrl ?? null,
+        // posted | skipped | failed, or null when the post had no first comment.
+        first_comment: firstCommentOutcome?.status ?? null,
         // How far past its slot the post actually went out. A slow drift here is
         // invisible in the UI and is exactly the kind of thing users notice first.
         lateness_seconds: scheduledForMs ? Math.round((Date.now() - scheduledForMs) / 1000) : null,

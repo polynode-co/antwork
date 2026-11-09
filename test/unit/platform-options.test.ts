@@ -39,8 +39,9 @@ describe('the platforms on the API', () => {
       const composer = platformSettingFields(platform).map(f => f.key)
       expect(apiOptionKeys(platform)).toEqual(destination[platform] ? [destination[platform], ...composer] : composer)
     }
-    expect(apiOptionKeys('youtube')).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags'])
-    expect(apiOptionKeys('linkedin')).toEqual([])
+    expect(apiOptionKeys('youtube')).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags', 'firstComment'])
+    expect(apiOptionKeys('linkedin')).toEqual(['firstComment'])
+    expect(apiOptionKeys('x')).toEqual([])
   })
 })
 
@@ -80,14 +81,14 @@ describe('refusing what it does not recognise', () => {
     expect(errors).toEqual([
       {
         param: 'options.youtube.resolution',
-        message: 'unknown option. youtube accepts: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, tags, thumbnailUrl, title',
+        message: 'unknown option. youtube accepts: categoryId, containsSyntheticMedia, firstComment, madeForKids, privacyStatus, tags, thumbnailUrl, title',
       },
     ])
   })
 
-  it('tells a caller plainly that linkedin and x take no options', () => {
+  it('tells a caller plainly what linkedin takes (the first comment), and that x takes nothing', () => {
     expect(mapPlatformOptions({ linkedin: { visibility: 'PUBLIC' } }, [LI]).errors).toEqual([
-      { param: 'options.linkedin.visibility', message: 'linkedin accepts no options' },
+      { param: 'options.linkedin.visibility', message: 'unknown option. linkedin accepts: firstComment' },
     ])
     const { errors, platformMetadata } = mapPlatformOptions(
       { x: { communityId: 'c-1', shareWithFollowers: true } },

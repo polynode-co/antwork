@@ -174,7 +174,7 @@ describe('GET /api/v1/accounts/{id}', () => {
   it('returns the account with its settings, never its tokens', async () => {
     const { status, body } = await json(await get('acc-li'))
     expect(status).toBe(200)
-    expect(body).toMatchObject({ object: 'account', id: 'acc-li', platform: 'linkedin', settings: [] })
+    expect(body).toMatchObject({ object: 'account', id: 'acc-li', platform: 'linkedin', settings: [{ key: 'firstComment', maxLength: 1250 }] })
     expect(JSON.stringify(body)).not.toContain('secret')
     expect(body.boards).toBeUndefined()
   })

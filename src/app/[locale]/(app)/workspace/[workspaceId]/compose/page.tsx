@@ -214,6 +214,7 @@ export default function ComposePage() {
     instagramFacebookPostConfigs?: Record<string, { publishType?: 'timeline' | 'story' }>
     youtubeConfigs?: Record<string, { privacyStatus?: string }>
     slackChannels?: Record<string, { id: string; name: string }>
+    firstComments?: Record<string, string>
     forkedTexts?: Record<string, string>
     // LinkedIn mention chips. Without these a reload kept the "@Acme" text and
     // lost the URN behind it, so the post went out as plain text.
@@ -335,6 +336,7 @@ export default function ComposePage() {
       instagramFacebookPostConfigs: persistedState?.instagramFacebookPostConfigs || {},
       youtubeConfigs: persistedState?.youtubeConfigs || {},
       slackChannels: persistedState?.slackChannels || {},
+      firstComments: persistedState?.firstComments || {},
     },
   })
 
@@ -364,6 +366,7 @@ export default function ComposePage() {
     instagramFacebookPostConfigs, handleInstagramFacebookPostConfigChange,
     youtubeConfigs, handleYoutubeConfigChange,
     slackChannels, handleSlackChannelChange,
+    firstComments, handleFirstCommentChange,
     loadPlatformConfigsFromPost, restorePlatformConfigs, buildPlatformMetadata,
   } = editor
 
@@ -1086,13 +1089,14 @@ export default function ComposePage() {
         instagramFacebookPostConfigs,
         youtubeConfigs,
         slackChannels,
+        firstComments,
         forkedTexts,
         userTags,
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, slackChannels, forkedTexts, userTags, draftId, savePersistedState])
+  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, slackChannels, firstComments, forkedTexts, userTags, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -2786,6 +2790,8 @@ export default function ComposePage() {
               onYoutubeConfigChange={handleYoutubeConfigChange}
               slackChannels={slackChannels}
               onSlackChannelChange={handleSlackChannelChange}
+              firstComments={firstComments}
+              onFirstCommentChange={handleFirstCommentChange}
               forceReadOnly={loadedPostStatus === 'scheduled'}
               // Only while the box is blank: that is the moment someone who
               // came for AI-written posts is looking for the button that is
