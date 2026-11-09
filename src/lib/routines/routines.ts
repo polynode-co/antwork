@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { routineAlertProps } from './alert-props';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { canInWorkspace, isWorkspaceMember, workspaceBillingOwner } from '@/lib/workspace-access';
@@ -744,7 +745,7 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
           workspace_id: d.workspaceId,
           due_at: r.dueAt !== null ? new Date(r.dueAt).toISOString() : null,
           trigger: r.trigger ?? null,
-          reason: r.outcome === 'no_callback' ? 'no_callback' : r.fireError ?? 'gave_up',
+          ...routineAlertProps(d, r.dueAt, r.outcome === 'no_callback' ? 'no_callback' : r.fireError ?? 'gave_up'),
         });
       }
     }
@@ -780,6 +781,7 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
       due_at: new Date(due).toISOString(),
       mode: d.mode,
       trigger: d.trigger?.kind ?? 'own_scheduler',
+      ...routineAlertProps(d, due, isAntworkStarted(d.trigger) ? 'not_sent' : null),
     });
   }
   return { checked: snap.size, missed, settled, queued };

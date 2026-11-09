@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { routineAlertProps } from './alert-props';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { captureServer } from '@/lib/server-analytics';
@@ -196,7 +197,7 @@ export async function fireRoutineDue(task: FireTask, now: number = Date.now()): 
 
   if (c.kind === 'give_up') {
     await settleRun(task.routineId, c.runId, { outcome: 'fire_failed', fireError: 'expired', firingUntil: null });
-    await captureServer(c.doc.ownerId, EVENTS.ROUTINE_FIRE_FAILED, { ...props, reason: 'expired' });
+    await captureServer(c.doc.ownerId, EVENTS.ROUTINE_FIRE_FAILED, { ...props, ...routineAlertProps(c.doc, task.dueAt, 'expired') });
     await scheduleNextFire(task.routineId, c.doc, now);
     return { outcome: 'fire_failed', runId: c.runId, reason: 'expired' };
   }
@@ -220,7 +221,7 @@ export async function fireRoutineDue(task: FireTask, now: number = Date.now()): 
     return { outcome: 'retry', reason: sent.reason };
   }
   await settleRun(task.routineId, c.runId, { outcome: 'fire_failed', firingUntil: null, fireError: sent.reason });
-  await captureServer(c.doc.ownerId, EVENTS.ROUTINE_FIRE_FAILED, { ...props, reason: sent.reason });
+  await captureServer(c.doc.ownerId, EVENTS.ROUTINE_FIRE_FAILED, { ...props, ...routineAlertProps(c.doc, task.dueAt, sent.reason) });
   await scheduleNextFire(task.routineId, c.doc, now);
   return { outcome: 'fire_failed', runId: c.runId, reason: sent.reason };
 }
