@@ -6,7 +6,6 @@ import { Link } from '@/i18n/routing'
 import { toast } from 'sonner'
 import { CircleAlert, Ellipsis, Lightbulb, Pencil, Play, Plus, Repeat, Trash2, Wand2, X, Zap } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
-import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PageShell } from '@/components/ui/app-page'
@@ -26,6 +25,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
+import { resolveLocalZone } from '@/lib/timezones'
 import type { PublicRoutine } from '@/lib/routines/routines'
 import {
   RoutineForm,
@@ -72,15 +72,6 @@ function accountChipLabel(a: { platform: string; accountName?: string; accountHa
 
 type DrawerState = { kind: 'new' } | { kind: 'edit'; id: string; focusTrigger?: boolean } | { kind: 'setup'; id: string } | null
 
-function browserZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-  } catch {
-    // error-reporting: log-only — an old browser without zone support; UTC is the safe default.
-    return 'UTC'
-  }
-}
-
 const DOT_CLASS: Record<RunDot, string> = {
   ran: 'bg-[#22A06B]',
   missed: 'bg-[#E5533D]',
@@ -93,12 +84,12 @@ const HEAD = 'font-mono text-[10px] tracking-[0.1em] uppercase text-[#8C857D]'
 
 export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
   const { user, loading: authLoading } = useAuth()
-  const { currentWorkspace } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
   const t = useTranslations('routines')
   const locale = useLocale()
 
-  const zone = currentWorkspace?.settings?.defaultPostingSchedule?.timezone || browserZone()
+  // A new routine starts in the user's own time zone; the dropdown changes it.
+  const zone = resolveLocalZone()
   const [rows, setRows] = useState<PublicRoutine[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [drawer, setDrawer] = useState<DrawerState>(null)
