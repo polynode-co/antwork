@@ -61,6 +61,7 @@ import {
   hasLink,
   nextFreeSlot,
   postingGuardRefusalPayload,
+  movingPostIdsFrom,
   MIN_GAP_MS,
 } from '@/lib/posts/posting-guards';
 
@@ -187,6 +188,50 @@ describe('assertPostingAllowed', () => {
   it('reports a duplicate before spacing when both apply', async () => {
     stored = [{ id: 'a', scheduledFor: minutes(-5), text: LONG }];
     expect((await refusal({ text: LONG }))?.code).toBe('duplicate_post');
+  });
+});
+
+describe('a batch held to its final layout (movingPostIds)', () => {
+  // A packed X queue: posts every 30 minutes from noon. Making room at 12:30
+  // moves b and c 30 minutes later; one user's assistant needed a long run of calls for
+  const packed = () => [
+    { id: 'a', scheduledFor: minutes(0), text: 'Post a about one thing' },
+    { id: 'b', scheduledFor: minutes(30), text: 'Post b about another' },
+    { id: 'c', scheduledFor: minutes(60), text: 'Post c about a third' },
+  ];
+
+  it('one post at a time, b moving onto c\'s time is refused', async () => {
+    stored = packed();
+    expect((await refusal({ postId: 'b', deliverAt: minutes(60), text: 'Post b about another' }))?.code).toBe('posting_too_close');
+  });
+
+  it('with c still to move, b moves onto its time', async () => {
+    stored = packed();
+    expect(await refusal({ postId: 'b', deliverAt: minutes(60), text: 'Post b about another', movingPostIds: ['c'] })).toBeNull();
+  });
+
+  it('a post that stays still counts', async () => {
+    stored = packed();
+    const r = await refusal({ postId: 'c', deliverAt: minutes(10), text: 'Post c about a third', movingPostIds: ['b'] });
+    expect(r?.code).toBe('posting_too_close');
+    // The slot it names skips only the posts that stay (a at noon, b leaving 12:30).
+    expect(r?.nextAvailableAt?.toISOString()).toBe(minutes(30).toISOString());
+  });
+
+  it('a moving post is still compared for repeats', async () => {
+    stored = [{ id: 'old', scheduledFor: minutes(-60), text: LONG }];
+    expect((await refusal({ text: LONG, movingPostIds: ['old'] }))?.code).toBe('duplicate_post');
+  });
+});
+
+describe('movingPostIdsFrom', () => {
+  it('takes a list of document ids and nothing else', () => {
+    expect(movingPostIdsFrom(['a', 'b'])).toEqual(['a', 'b']);
+    expect(movingPostIdsFrom([])).toBeUndefined();
+    expect(movingPostIdsFrom('a')).toBeUndefined();
+    expect(movingPostIdsFrom(['a', 3])).toBeUndefined();
+    expect(movingPostIdsFrom(['a/b'])).toBeUndefined();
+    expect(movingPostIdsFrom(Array.from({ length: 51 }, (_, i) => `p${i}`))).toBeUndefined();
   });
 });
 

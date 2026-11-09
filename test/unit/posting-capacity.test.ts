@@ -5,6 +5,7 @@
  */
 
 let committed: Date[] = []
+let statusFilters: Array<[string, string, unknown]> = []
 let reads = 0
 let readFails = false
 
@@ -14,6 +15,7 @@ function makeQuery() {
   Object.assign(q, {
     where: (field: string, op: string, value: unknown) => {
       mine.push([field, op, value])
+      if (field === 'status') statusFilters.push([field, op, value])
       return q
     },
     orderBy: () => q,
@@ -51,6 +53,7 @@ const base = { accountId: 'a1', workspaceId: 'w1', tier: 'free' as const, postin
 
 beforeEach(() => {
   committed = []
+  statusFilters = []
   reads = 0
   readFails = false
 })
@@ -58,14 +61,14 @@ beforeEach(() => {
 describe('postingCapacity', () => {
   it('room and no gap rule: now, with no read', async () => {
     const out = await postingCapacity({ ...base, platform: 'linkedin', remaining: 4 })
-    expect(out).toEqual({ postsLeftToday: 4, nextFreeAt: new Date(NOW).toISOString() })
+    expect(out).toEqual({ postsLeftToday: 4, nextFreeAt: new Date(NOW).toISOString(), limitSource: 'plan' })
     expect(reads).toBe(0)
   })
 
   it('room on X: the 30-minute gap moves it past a post just booked', async () => {
     committed = [new Date(NOW + 10 * MIN)]
     const out = await postingCapacity({ ...base, platform: 'x', remaining: 2 })
-    expect(out).toEqual({ postsLeftToday: 2, nextFreeAt: new Date(NOW + 40 * MIN).toISOString() })
+    expect(out).toEqual({ postsLeftToday: 2, nextFreeAt: new Date(NOW + 40 * MIN).toISOString(), limitSource: 'plan' })
     expect(reads).toBe(1)
   })
 
@@ -84,6 +87,26 @@ describe('postingCapacity', () => {
     const at = Date.parse(out!.nextFreeAt!)
     expect(at).toBeGreaterThan(NOW + 16 * HOUR)
     expect(at).toBeLessThan(NOW + 17 * HOUR)
+  })
+
+  it("the owner's lower daily limit is the one counted down, and says so", async () => {
+    // Free X allows 5; the owner set 3 and three went out in the last hours.
+    committed = [3, 2, 1].map((h) => new Date(NOW - h * HOUR))
+    const out = await postingCapacity({ ...base, platform: 'x', posting: { maxPostsPerDay: 3 }, remaining: 0 })
+    expect(out?.limitSource).toBe('owner')
+    // Room again once the oldest of the three leaves the window: ~21h, not when the plan's 5 would allow.
+    const at = Date.parse(out!.nextFreeAt!)
+    expect(at).toBeGreaterThan(NOW + 21 * HOUR)
+    expect(at).toBeLessThan(NOW + 22 * HOUR)
+    // An owner limit at or above the plan's cap is not the one that binds.
+    const plan = await postingCapacity({ ...base, platform: 'x', posting: { maxPostsPerDay: 50 }, remaining: 2 })
+    expect(plan?.limitSource).toBe('plan')
+  })
+
+  it('counts committed posts only: a draft with a proposed time takes no room', async () => {
+    committed = [new Date(NOW + 10 * MIN)]
+    await postingCapacity({ ...base, platform: 'x', remaining: 2 })
+    expect(statusFilters).toEqual([['status', 'in', ['scheduled', 'published']]])
   })
 
   it('a failed read is no hint, not an error', async () => {

@@ -42,6 +42,7 @@ import {
   normalizePlatformOptions,
   resolveUserTags,
   validateBoardChoice,
+  youtubeTagsLength,
   type DraftAccount,
 } from '@/lib/posts/draft-input'
 
@@ -76,7 +77,7 @@ describe('normalizeMcpPlatformOptions', () => {
   })
 
   it.each([
-    ['youtube', { resolution: '4k' }, "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, thumbnailUrl, title."],
+    ['youtube', { resolution: '4k' }, "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, tags, thumbnailUrl, title."],
     ['pinterest', { boardId: 'x' }, "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle."],
     ['youtube', { privacyStatus: 'friends' }, 'privacyStatus must be one of: public, unlisted, private.'],
     ['youtube', { madeForKids: 'no' }, 'madeForKids must be true or false.'],
@@ -101,6 +102,26 @@ describe('normalizeMcpPlatformOptions', () => {
     expect(normalizeMcpPlatformOptions('linkedin', { title: 'x' }, { allowActions: true })).toEqual({
       error: 'platform_options does not apply to linkedin posts: it has no settings.',
     })
+  })
+
+  it('takes YouTube video tags as a list, or one comma-separated string, held to 500 characters', () => {
+    expect(normalizeMcpPlatformOptions('youtube', { tags: ['home battery', ' #solar power ', 'Solar Power', ''] })).toEqual({
+      patch: { tags: ['home battery', 'solar power'] },
+    })
+    expect(normalizeMcpPlatformOptions('youtube', { tags: 'home battery, solar power' })).toEqual({
+      patch: { tags: ['home battery', 'solar power'] },
+    })
+    // Empty or null clears them: the hashtags are the video tags again.
+    expect(normalizeMcpPlatformOptions('youtube', { tags: [] })).toEqual({ patch: { tags: null } })
+    expect(normalizeMcpPlatformOptions('youtube', { tags: null })).toEqual({ patch: { tags: null } })
+    // YouTube counts the commas, and quotes around a tag with a space: 2 x (10 + 2) + 1 = 25.
+    expect(youtubeTagsLength(['solar home', 'solar home'.toUpperCase()])).toBe(25)
+    const many = Array.from({ length: 50 }, (_, i) => `tag number ${i}`)
+    expect(normalizeMcpPlatformOptions('youtube', { tags: many })).toEqual({
+      error: expect.stringMatching(/^tags come to \d+ characters .* the limit is 500\.$/),
+    })
+    expect(normalizeMcpPlatformOptions('youtube', { tags: [3] })).toEqual({ error: 'tags must be a list of strings.' })
+    expect(normalizeMcpPlatformOptions('youtube', { tags: ['<b>'] })).toEqual({ error: 'tags cannot contain < or >.' })
   })
 
   it('takes the words agents use for an Instagram or Facebook feed post, stored as timeline', () => {
@@ -190,10 +211,10 @@ describe('normalizePlatformOptions for the API', () => {
     expect(api('youtube', { resolution: '4k', privacyStatus: 'friends' })).toEqual({
       error: 'invalid_option',
       message:
-        'unknown option. youtube accepts: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, thumbnailUrl, title; ' +
+        'unknown option. youtube accepts: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, tags, thumbnailUrl, title; ' +
         'privacyStatus must be one of: public, unlisted, private.',
       problems: [
-        { field: 'resolution', message: 'unknown option. youtube accepts: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, thumbnailUrl, title' },
+        { field: 'resolution', message: 'unknown option. youtube accepts: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, tags, thumbnailUrl, title' },
         { field: 'privacyStatus', message: 'privacyStatus must be one of: public, unlisted, private.' },
       ],
     })
@@ -220,7 +241,7 @@ describe('describePlatformOptions', () => {
       platformMetadata: { 'acc-yt': { privacyStatus: 'private' }, other: { title: 'not mine' } },
     })
     expect(block?.values).toEqual({ privacyStatus: 'private' })
-    expect(block?.fields.map((f) => f.key)).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl'])
+    expect(block?.fields.map((f) => f.key)).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags'])
   })
 
   it('TikTok has a block with no fields; LinkedIn none', () => {

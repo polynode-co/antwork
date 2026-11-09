@@ -35,6 +35,8 @@ def _record(monkeypatch, fail: dict[str, dict] | None = None, scope_miss: set[st
         return {**payload, "activeWorkspace": {"id": wid}}
 
     monkeypatch.setattr(server, "_update_one", one)
+    # No stored posts: `_batch_plan` keeps the order given and hands nothing on.
+    monkeypatch.setattr(server, "get_post_by_id", lambda *_: None)
     monkeypatch.setattr(server, "resolve_workspace_id", resolve)
     monkeypatch.setattr(server, "_stamp_connections", stamp)
     return calls

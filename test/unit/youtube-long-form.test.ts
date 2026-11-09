@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { readYouTubeConfig } from '@/lib/platforms/youtube/config'
+import { readYouTubeConfig, youtubeVideoTags } from '@/lib/platforms/youtube/config'
 import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor'
 import { getPlatformSpecs, shortsMaxDurationSeconds } from '@/lib/platforms/common/media-specs'
 import { MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
@@ -98,6 +98,17 @@ describe('readYouTubeConfig', () => {
     expect(readYouTubeConfig('nonsense', 'acc_1')).toEqual({})
     expect(readYouTubeConfig({}, 'acc_1')).toEqual({})
     expect(readYouTubeConfig({ acc_1: null }, 'acc_1')).toEqual({})
+  })
+})
+
+describe('youtubeVideoTags', () => {
+  it("uses the post's own tags over its hashtags", () => {
+    expect(youtubeVideoTags({ tags: ['home battery', 'solar power'] }, ['#solar'])).toEqual(['home battery', 'solar power'])
+  })
+
+  it('falls back to the hashtags, as before, without the # and cut to 30', () => {
+    expect(youtubeVideoTags({}, ['#solar', 'x'.repeat(40)])).toEqual(['solar', 'x'.repeat(30)])
+    expect(youtubeVideoTags({ tags: [] }, undefined)).toEqual([])
   })
 })
 

@@ -145,6 +145,21 @@ describe('minGapMinutes', () => {
   })
 })
 
+describe('a batch held to its final layout (movingPostIds)', () => {
+  it('leaves out the times of posts still to move, and counts the rest', async () => {
+    // Owner limit 4 a day, four posts in the 24 hours before: full, unless one of them is moving out.
+    committed = hoursBefore(1, 2, 3, 4)
+    expect(await refusal({ posting: { maxPostsPerDay: 4 } })).not.toBeNull()
+    expect(await refusal({ posting: { maxPostsPerDay: 4 }, movingPostIds: ['b0'] })).toBeNull()
+    expect(await refusal({ posting: { maxPostsPerDay: 4 }, movingPostIds: ['other'] })).not.toBeNull()
+  })
+
+  it('applies to the minimum gap too', async () => {
+    committed = [{ id: 'near', at: new Date(AT.getTime() - 20 * MIN) }]
+    expect(await refusal({ posting: { minGapMinutes: 60 }, movingPostIds: ['near'] })).toBeNull()
+  })
+})
+
 describe('findNextPostingSlot', () => {
   // Thursday 2026-10-15 12:00 UTC = 14:00 in Madrid (CEST, +2).
   const base = {

@@ -1,3 +1,5 @@
+import { truncateChars } from '../common/truncate';
+
 /**
  * Per-account YouTube settings carried on a post's `platformMetadata`.
  *
@@ -59,6 +61,14 @@ export interface YouTubePostConfig {
   thumbnailUrl?: string;
 
   /**
+   * The video's tags (`snippet.tags`), which viewers never see. Set, they are
+   * used instead of the post's hashtags, so the visible #hashtags and the
+   * search tags can differ; absent, the hashtags are the tags, as before.
+   * At most 500 characters as YouTube counts them (`youtubeTagsLength`).
+   */
+  tags?: string[];
+
+  /**
    * Ask YouTube to hold the video and release it at this instant (ISO 8601).
    *
    * Different from scheduling a post in Antwork, which holds the *upload*.
@@ -89,4 +99,22 @@ export function readYouTubeConfig(
   const entry = (platformMetadata as Record<string, unknown>)[accountId];
   if (!entry || typeof entry !== 'object') return {};
   return entry as YouTubePostConfig;
+}
+
+/**
+ * The upload's `snippet.tags`: the post's own `tags` when set (checked against
+ * YouTube's 500 characters when they were set), else its hashtags, as every
+ * video before them, each cut to 30 characters. Agents wanted
+ * search tags apart from the visible #hashtags.
+ */
+export function youtubeVideoTags(config: YouTubePostConfig, hashtags: unknown): string[] {
+  const own = Array.isArray(config.tags)
+    ? config.tags.filter((tag): tag is string => typeof tag === 'string').map((tag) => tag.trim()).filter(Boolean)
+    : [];
+  if (own.length) return own;
+  if (!Array.isArray(hashtags)) return [];
+  return hashtags
+    .filter((tag): tag is string => typeof tag === 'string')
+    .map((tag) => truncateChars(tag.replace(/^#/, '').trim(), 30))
+    .filter(Boolean);
 }

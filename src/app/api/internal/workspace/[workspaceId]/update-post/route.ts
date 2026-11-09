@@ -10,7 +10,7 @@ import { composeUrl } from '@/lib/compose/compose-focus';
 import { chosenPinterestBoardId } from '@/lib/platforms/pinterest/boards';
 import { quotaRefusalPayload } from '@/lib/posts/commit-post';
 import { dailyCapRefusalPayload, proposedTimeConflict } from '@/lib/posts/daily-cap';
-import { postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
+import { movingPostIdsFrom, postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
 import { scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import {
   charLimitInfo,
@@ -180,7 +180,9 @@ function mcpEditRefusal(kind: EditRefusalKind, refusal: Json, postId: string, wo
  * edit schedules the post.
  *
  * Body: { actorId, postId, text?, hashtags?, accountId?, goal?, campaignId?, status?,
- *         scheduledFor?, pinterestBoardId?, slackChannel?, platformOptions? }
+ *         scheduledFor?, pinterestBoardId?, slackChannel?, platformOptions?, movingPostIds? }
+ * `movingPostIds`: posts of the same `update_post(updates)` call that move
+ * after this one; their current times do not count against it (`commitPost`).
  * 200:  { success, postId, text, hashtags, pinterestBoardId, characterCount…, publishBlocker?,
  *         pinterestBoardCreated?, platformOptions?, derivedTitle?, mentions?, pinterestBoard? }
  *     | { refused: <the tool's result>, guard? }
@@ -300,6 +302,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       ...(scheduledFor ? { scheduledFor } : {}),
       surface: 'mcp',
       dispatchGuards: true,
+      movingPostIds: movingPostIdsFrom(body.movingPostIds),
     });
     if (!outcome.ok) {
       if (outcome.refusal.kind === 'schedule_failed') {

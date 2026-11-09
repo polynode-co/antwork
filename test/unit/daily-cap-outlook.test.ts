@@ -68,6 +68,7 @@ describe('dailyCapOutlook', () => {
     const out = await dailyCapOutlook(X, 'owner', NOW)
     expect(out).toEqual({
       limit: DAILY_POST_CAPS.free.x,
+      limitSource: 'plan',
       windowHours: 24,
       tier: 'free',
       publishedLast24h: 2,

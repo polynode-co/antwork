@@ -553,7 +553,7 @@ export const schemas: { [name: string]: JsonSchema } = {
     properties: {
       key: { type: 'string' },
       label: { type: 'string' },
-      type: { type: 'string', enum: ['enum', 'bool', 'text', 'url'] },
+      type: { type: 'string', enum: ['enum', 'bool', 'text', 'url', 'tags'], description: '`tags`: a list of strings (or one comma-separated string); `maxLength` is their total as the platform counts it.' },
       options: { type: 'array', items: { type: 'object', properties: { value: { type: 'string' }, label: { type: 'string' } } } },
       default: {},
       maxLength: { type: 'integer' },
@@ -635,6 +635,7 @@ export const schemas: { [name: string]: JsonSchema } = {
               remaining: { type: 'integer' },
               platformLimit: { type: 'integer', description: "The platform's maximum on the plan, when the owner set a lower `accountLimit`." },
               accountLimit: { type: 'integer', description: 'The owner’s own daily maximum (`posting.maxPostsPerDay`); then it is `limit`.' },
+              limitSource: { type: 'string', enum: ['plan', 'owner'], description: 'Whose limit `limit` is: the plan’s platform cap, or the owner’s lower `accountLimit`.' },
               minGapMinutes: { type: 'integer', description: 'The owner’s minimum gap between this account’s posts.' },
               nextFreeAt: {
                 type: ['string', 'null'],

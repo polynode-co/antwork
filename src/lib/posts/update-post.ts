@@ -86,6 +86,8 @@ export interface UpdatePostInput {
    */
   dispatchGuards?: boolean;
   baseUrl?: string;
+  /** Batch posts that move after this one (`CommitPostInput.movingPostIds`); MCP `update_post(updates)`. */
+  movingPostIds?: readonly string[];
 }
 
 export type UpdateRefusal =
@@ -373,6 +375,7 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
       toStatus: commitTo,
       mintTask,
       actorId,
+      movingPostIds: input.movingPostIds,
     });
     // Held for approval: written as `pending_approval`, nothing committed.
     if (pendingApproval) return { ok: true, postId, committed: false, pendingApproval };

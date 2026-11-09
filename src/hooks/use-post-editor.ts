@@ -194,6 +194,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (config?.containsSyntheticMedia !== undefined) metadata.containsSyntheticMedia = config.containsSyntheticMedia
         if (config?.thumbnailUrl?.trim()) metadata.thumbnailUrl = config.thumbnailUrl.trim()
         if (config?.shorts !== undefined) metadata.shorts = config.shorts
+        // No field for them here yet: tags set over MCP or the API are kept.
+        if (config?.tags?.length) metadata.tags = config.tags
       } else if (platform === 'instagram') {
         const reelConfig = instagramReelConfigs[accountId]
         if (reelConfig?.postToGrid !== undefined) metadata.postToGrid = reelConfig.postToGrid
@@ -282,6 +284,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
           if (m.containsSyntheticMedia !== undefined) youtube.containsSyntheticMedia = m.containsSyntheticMedia
           if (typeof m.thumbnailUrl === 'string') youtube.thumbnailUrl = m.thumbnailUrl
           if (m.shorts !== undefined) youtube.shorts = m.shorts
+          if (Array.isArray(m.tags)) youtube.tags = m.tags
           if (Object.keys(youtube).length > 0) {
             newYoutubeConfigs[accountId] = youtube as YoutubeConfig
           }

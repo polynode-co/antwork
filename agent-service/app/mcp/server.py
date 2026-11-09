@@ -128,9 +128,11 @@ def _normalize_hashtags(hashtags: list[str] | str | None) -> list[str] | None:
     refused the whole call — the draft was lost over punctuation, and the tool
     had every hashtag it needed sitting in the string.
 
-    Splitting on commas and whitespace covers what a model produces when it
-    flattens a list. Leading `#` is stripped because the field is documented
-    without it and both shapes turn up.
+    A flattened list is split on its commas when it has any, so a YouTube
+    without a comma, on whitespace.
+    without a comma, on whitespace.
+    Leading `#` is stripped because the field is documented without it and
+    both shapes turn up.
 
     Deliberately NOT extended to the other near-miss shapes. A `create_post`
     that sends `accountId` for `account_id` is also refused by pydantic, and
@@ -140,8 +142,12 @@ def _normalize_hashtags(hashtags: list[str] | str | None) -> list[str] | None:
     """
     if hashtags is None:
         return None
-    raw = re.split(r"[,\s]+", hashtags) if isinstance(hashtags, str) else hashtags
-    return [tag.lstrip("#").strip() for tag in raw if isinstance(tag, str) and tag.strip()]
+    if isinstance(hashtags, str):
+        raw = hashtags.split(",") if "," in hashtags else hashtags.split()
+    else:
+        raw = hashtags
+    tags = (" ".join(tag.split()).lstrip("#").strip() for tag in raw if isinstance(tag, str))
+    return [tag for tag in tags if tag]
 
 
 async def _measure_video_duration(url: str, mime_type: str | None) -> float | None:
@@ -1631,7 +1637,8 @@ async def get_post_context(
       preferredTimes, tagOutboundLinks.
     - `account`: id, name, handle, token health, `postsLeftToday` and
       `nextFreeAt` (room left and the earliest time a post fits: no need to
-      count recent posts), `dailyPostCap` (posts per
+      count recent posts; they hold the owner's own per-account limit when
+      lower, `limitSource: "owner"`), `dailyPostCap` (posts per
       rolling 24h on the owner's plan, scheduled ones included), with
       posting slots its `queue` (slots, taken, how many more posts fit in
       the next 7 days, `nextFree`), for Pinterest its `boards`, for Slack
@@ -2431,14 +2438,14 @@ async def create_post(
     Args:
         text: Post copy; may be empty with media on X, Facebook, Instagram and Threads. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels; on Facebook, Pinterest, Discord, Google Business Profile and Slack it stays plain text; on LinkedIn it links only with `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
-        hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
+        hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags, unless platform_options.tags). A list, or a string split on commas (on spaces if it has none).
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
         scheduled_for: ISO 8601. Proposes a time on the draft; only schedule_post schedules. `proposedTimeConflict` in the result means the account's daily cap refuses that time; propose its `nextFreeAt`.
         campaign_id: The `campaignId` of a post made with `posts`: this draft becomes one more account's version of it.
         user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram people on the media: [{username, platform: "instagram", type: "photo_tag", x, y (0-1 from left/top), mediaIndex (carousel photo, 0-based)}]; a photo needs x/y (centre if omitted), a reel takes the username only, a story either. Tagged accounts must be public; `recentTags` in get_post_context lists handles tagged before. The result's `tagChecks` shows each handle as found on Instagram or `unchecked` (personal accounts can't be looked up; still taggable).
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
         slack_channel: Slack only: a channel id or #name from `slackChannels` in get_post_context. Omitted = the account's last channel (`defaultSlackChannel`); with none the post cannot publish.
-        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video; a story with several media_urls drafts one story per file, in order, as one set), postToGrid, coverUrl (a Reel's cover image, https). Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel). TikTok settings are set by the user at `settingsUrl`, not here.
+        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video; a story with several media_urls drafts one story per file, in order, as one set), postToGrid, coverUrl (a Reel's cover image, https). Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel), tags (list of video tags viewers do not see, ≤500 chars in all; used instead of hashtags). TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
@@ -2733,6 +2740,7 @@ async def _update_post_via_next(
     pinterest_board_id: str | None,
     platform_options: dict[str, Any] | None,
     slack_channel: str | None = None,
+    moving_post_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """`update_post` through the Next.js `update-post` route.
 
@@ -2763,6 +2771,7 @@ async def _update_post_via_next(
             pinterestBoardId=pinterest_board_id,
             slackChannel=slack_channel,
             platformOptions=platform_options,
+            movingPostIds=moving_post_ids if reschedule and moving_post_ids else None,
         )
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — refusal tier: the route declined a
@@ -2807,6 +2816,9 @@ async def _update_post_via_next(
             **_post_links(wid, post_id),
             **{k: answer[k] for k in _UPDATE_NOTICE_KEYS if answer.get(k)},
         }
+        if answer.get("pendingApproval"):
+            # As schedule_post answers a held send: not scheduled, and why.
+            response.update(status="pending_approval", pendingApproval=True, message=answer.get("message"))
         return await _stamp_connections(response, wid)
     except Exception as e:
         logger.error("[MCP update_post] Error: %s", e, exc_info=True)
@@ -2865,9 +2877,9 @@ async def update_post_tool(
         post_id: The post ID to update.
         text: New post text.
         account_id: A different social account id to publish to.
-        hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
+        hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags, unless platform_options.tags). A list, or a string split on commas (on spaces if it has none).
         goal: Updated goal.
-        status: "draft" or "scheduled". "draft" on a scheduled post unschedules it.
+        status: "draft" or "scheduled". "draft" on a scheduled post unschedules it. "scheduled" sends it as schedule_post does (approval workspaces: `pending_approval`), so only once the user approved it; to propose a time, send scheduled_for alone.
         scheduled_for: ISO 8601 datetime. On a draft it only proposes the time (it stays a draft); it moves a scheduled post, or schedules with status "scheduled", which needs the publish scope.
         campaign_id: Grouping id shared by related drafts.
         pinterest_board_id: Pinterest only, an id from `boards` in get_post_context.
@@ -2985,8 +2997,10 @@ async def _update_each(updates: Any, workspace_id: str | None) -> dict[str, Any]
 
     Agents rewriting every caption or moving every post to a new time sent one update_post per post; text,
     time and account are each post's own, so `post_ids` could not carry them.
-    Entries run one after another: each goes through the same daily caps and
-    slot checks, which count the posts before it.
+    Entries run one after another, in the order `_batch_plan` picks: each goes
+    through the same daily caps and gap checks, which count the posts already
+    placed and leave out the old times of those still to move. Rows come back
+    in the order given.
     """
     if not isinstance(updates, list) or not updates:
         return {
@@ -2998,18 +3012,27 @@ async def _update_each(updates: Any, workspace_id: str | None) -> dict[str, Any]
             "error": "too_many_posts",
             "message": f"At most {_MAX_BULK_UPDATE} entries per call; send the rest in another call.",
         }
-    rows: list[dict[str, Any]] = []
+    plan = await _batch_plan(updates)
+    rows: list[dict[str, Any]] = [{} for _ in updates]
     seen: set[str] = set()
-    for entry in updates:
-        row = await _update_entry(entry, seen, workspace_id)
-        rows.append(row)
+    for i in plan.order:
+        rows[i] = await _update_entry(
+            updates[i], seen, workspace_id, moving=plan.moving_after(i), preloaded=plan.posts.get(i)
+        )
     updated = sum(1 for r in rows if r["status"] == "updated")
     payload: dict[str, Any] = {"updatedCount": updated, "failedCount": len(rows) - updated, "posts": rows}
     wid = await resolve_workspace_id(workspace_id)
     return await _stamp_connections(payload, wid) if wid else payload
 
 
-async def _update_entry(entry: Any, seen: set[str], workspace_id: str | None) -> dict[str, Any]:
+async def _update_entry(
+    entry: Any,
+    seen: set[str],
+    workspace_id: str | None,
+    *,
+    moving: list[str] | None = None,
+    preloaded: dict | None = None,
+) -> dict[str, Any]:
     """One `updates` row: the entry checked, then written as its own update_post."""
     if not isinstance(entry, dict):
         return {"postId": None, "status": "failed", "error": "invalid_arguments",
@@ -3038,7 +3061,8 @@ async def _update_entry(entry: Any, seen: set[str], workspace_id: str | None) ->
     changes = {k: v for k, v in fields.items() if v is not None}
     if not changes:
         return failed("invalid_arguments", f"Nothing to change: set one of {', '.join(_UPDATE_ENTRY_FIELDS)}.")
-    out = await _update_one_alone(pid, workspace_id=workspace_id, **changes)
+    batch = {k: v for k, v in (("moving_post_ids", moving), ("preloaded", preloaded)) if v is not None}
+    out = await _update_one_alone(pid, workspace_id=workspace_id, **batch, **changes)
     if not isinstance(out, dict) or out.get("error"):
         detail = out if isinstance(out, dict) else {"error": "Failed to update post."}
         return {
@@ -3049,6 +3073,8 @@ async def _update_entry(entry: Any, seen: set[str], workspace_id: str | None) ->
     row: dict[str, Any] = {"postId": pid, "status": "updated"}
     if out.get("status") is not None:
         row["postStatus"] = out["status"]
+    if out.get("pendingApproval"):
+        row["pendingApproval"] = True
     row.update({k: out[k] for k in _UPDATE_ROW_KEYS if k in out})
     return row
 
@@ -3115,12 +3141,15 @@ async def _update_one(
     platform_options: dict[str, Any] | None = None,
     workspace_id: str | None = None,
     slack_channel: str | None = None,
+    *,
+    moving_post_ids: list[str] | None = None,
+    preloaded: dict | None = None,
 ) -> dict[str, Any]:
-    """One post's update_post."""
+    """One post's update_post (*moving_post_ids*, *preloaded*: from an `updates` batch)."""
     from app.firestore.social_accounts import get_social_account
 
     # Resolve workspace from the post itself
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    post = preloaded if preloaded is not None else await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return dict(_NOT_FOUND)
     user_wid = await resolve_workspace_id(workspace_id)
@@ -3268,6 +3297,7 @@ async def _update_one(
         pinterest_board_id=pinterest_board_id,
         platform_options=platform_options,
         slack_channel=slack_channel,
+        moving_post_ids=moving_post_ids,
     )
 
 
@@ -3579,9 +3609,15 @@ async def _queue_publish(wid: str, post_id: str, settings: dict[str, Any] | None
 
 
 async def _queue_schedule(
-    wid: str, post_id: str, scheduled_for: str, settings: dict[str, Any] | None
+    wid: str,
+    post_id: str,
+    scheduled_for: str,
+    settings: dict[str, Any] | None,
+    moving_post_ids: list[str] | None = None,
 ) -> Any:
-    extra = {"tiktok_settings": settings} if settings is not None else {}
+    extra: dict[str, Any] = {"tiktok_settings": settings} if settings is not None else {}
+    if moving_post_ids:
+        extra["moving_post_ids"] = moving_post_ids
     return await asyncio.to_thread(
         nextjs_client.schedule_post, wid, post_id, scheduled_for, actor_id=get_user_id(), **extra
     )
@@ -3627,10 +3663,10 @@ def _dispatch_ids(post_ids: list[str] | None, post_id: str | None) -> list[str]:
 
 
 async def _single_target(
-    post_id: str, workspace_id: str | None
+    post_id: str, workspace_id: str | None, preloaded: dict | None = None
 ) -> tuple[dict, str] | dict[str, Any]:
-    """`(post, wid)` for a single-post dispatch, or the not-found refusal."""
-    post = await asyncio.to_thread(get_post_by_id, post_id)
+    """`(post, wid)` for a single-post dispatch, or the not-found refusal (*preloaded*: the post as already read)."""
+    post = preloaded if preloaded is not None else await asyncio.to_thread(get_post_by_id, post_id)
     if not post:
         return dict(_NOT_FOUND)
     user_wid = await resolve_workspace_id(workspace_id)
@@ -3949,7 +3985,11 @@ async def publish_post(
 
 
 async def _schedule_single(
-    post: dict, wid: str, scheduled_for: str, tiktok_settings: dict[str, Any] | None = None
+    post: dict,
+    wid: str,
+    scheduled_for: str,
+    tiktok_settings: dict[str, Any] | None = None,
+    moving_post_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """schedule_post for one post: guards, then the Next.js schedule endpoint."""
     post_id = post["id"]
@@ -3958,7 +3998,7 @@ async def _schedule_single(
     # token could still die before the time; the check catches the common
     # "scheduling to the broken account" case.
     try:
-        result = await _queue_schedule(wid, post_id, scheduled_for, tiktok_settings)
+        result = await _queue_schedule(wid, post_id, scheduled_for, tiktok_settings, moving_post_ids)
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — refusal tier. A plan limit declining a
         # request is a product outcome, not a defect; the payload is the answer.
@@ -4167,6 +4207,84 @@ async def schedule_post(
 #: post at its own time.
 _MAX_SCHEDULES = 25
 
+def _batch_time(value: Any) -> datetime | None:
+    """An ISO time as an aware datetime (naive is UTC); None for anything else, `next_slot` included."""
+    if not isinstance(value, str) or not value.strip() or _is_next_slot(value):
+        return None
+    try:
+        when = datetime.fromisoformat(value.strip())
+    except ValueError:
+        # error-reporting: log-only — the entry's own checks refuse a bad time; here it only sorts last.
+        return None
+    return when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+
+
+class _BatchPlan:
+    """The order a `schedules` / `updates` batch runs in, and which of its posts are on the move.
+
+    One user's assistant needed a long run of calls to make room in a packed X queue: each move was checked against the old times of
+    posts that were about to move too, so shifting a run of posts 30 minutes
+    later collided with itself one post at a time.
+
+    Two parts. The posts that move off a scheduled time go in an order that
+    never crosses one still waiting: whatever leaves its account or its queue
+    first, then later moves latest-first, then earlier moves earliest-first,
+    then everything else (drafts being scheduled, text edits, `next_slot`) in
+    the order given. And each entry is sent the posts still to move after it
+    (`movingPostIds`), whose current times Next leaves out of the gap and
+    daily-cap checks; each of those is checked at its new time on its own
+    turn, so every pair is checked where it ends up and the batch is held to
+    its final layout. A post whose own move is then refused stays where it
+    was; the entries before it are not undone.
+    """
+
+    def __init__(self, order: list[int], posts: dict[int, dict], pids: dict[int, str], moving: set[int]):
+        self.order = order
+        self.posts = posts
+        self._pids = pids
+        self._moving = moving
+
+    def moving_after(self, index: int) -> list[str] | None:
+        """The post ids of moves that run after *index*, without its own post."""
+        later = self.order[self.order.index(index) + 1:]
+        ids = {self._pids[j] for j in later if j in self._moving} - {self._pids.get(index)}
+        return sorted(ids) or None
+
+
+async def _batch_plan(entries: list[Any]) -> _BatchPlan:
+    """`_BatchPlan` for a batch's entries: one read per post, handed on so no entry reads it again."""
+    pids: dict[int, str] = {}
+    for i, entry in enumerate(entries):
+        if isinstance(entry, dict):
+            pid = entry.get("post_id") or entry.get("postId") or entry.get("id")
+            if isinstance(pid, str) and pid.strip():
+                pids[i] = pid.strip()
+    unique = sorted(set(pids.values()))
+    read = await asyncio.gather(*[asyncio.to_thread(get_post_by_id, pid) for pid in unique])
+    by_id = {pid: post for pid, post in zip(unique, read) if post}
+    posts = {i: by_id[pid] for i, pid in pids.items() if pid in by_id}
+
+    moving: set[int] = set()
+    keys: dict[int, tuple[int, float]] = {}
+    for i, entry in enumerate(entries):
+        post = posts.get(i)
+        old = _batch_time(post.get("scheduledFor")) if post and post.get("status") == "scheduled" else None
+        fields = {_camel_to_snake(str(k)): v for k, v in entry.items()} if isinstance(entry, dict) else {}
+        new = _batch_time(fields.get("scheduled_for"))
+        if old is None:
+            keys[i] = (3, 0.0)
+        elif fields.get("status") == "draft" or fields.get("account_id"):
+            # Off this account's queue altogether: first, so nothing waits on it.
+            keys[i] = (0, 0.0)
+        elif new is None or new == old:
+            keys[i] = (3, 0.0)
+        else:
+            moving.add(i)
+            keys[i] = (1, -new.timestamp()) if new > old else (2, new.timestamp())
+    order = sorted(range(len(entries)), key=lambda i: (*keys[i], i))
+    return _BatchPlan(order, posts, pids, moving)
+
+
 #: What a `schedules` row keeps of the one-post answer.
 _SCHEDULE_ROW_KEYS = ("platform", "scheduledFor", "slot", "requestedFor", "editUrl")
 
@@ -4174,8 +4292,11 @@ _SCHEDULE_ROW_KEYS = ("platform", "scheduledFor", "slot", "requestedFor", "editU
 async def _schedule_each(schedules: Any, workspace_id: str | None) -> dict[str, Any]:
     """`schedule_post(schedules=[...])`: each entry is a one-post schedule_post, answered alone.
 
-    One after another, so the daily caps, slot and gap checks count the
-    entries before; a refusal fails that entry and the rest still go.
+    One after another, in the order `_batch_plan` picks, so the daily caps,
+    slot and gap checks count the entries already placed; the times of those
+    still to move are left out (`movingPostIds`), so the batch is held to its
+    final layout. A refusal fails that entry and the rest still go. Rows come
+    back in the order given.
     """
     if not isinstance(schedules, list) or not schedules:
         return {"error": "invalid_arguments", "message": "schedules is a list: one {post_id, scheduled_for} entry per post."}
@@ -4184,10 +4305,13 @@ async def _schedule_each(schedules: Any, workspace_id: str | None) -> dict[str, 
             "error": "too_many_posts",
             "message": f"At most {_MAX_SCHEDULES} entries per call; send the rest in another call.",
         }
-    rows: list[dict[str, Any]] = []
+    plan = await _batch_plan(schedules)
+    rows: list[dict[str, Any]] = [{} for _ in schedules]
     seen: set[str] = set()
-    for entry in schedules:
-        rows.append(await _schedule_entry(entry, seen, workspace_id))
+    for i in plan.order:
+        rows[i] = await _schedule_entry(
+            schedules[i], seen, workspace_id, moving=plan.moving_after(i), preloaded=plan.posts.get(i)
+        )
     scheduled = sum(1 for r in rows if r["status"] == "scheduled")
     held = sum(1 for r in rows if r["status"] == "pending_approval")
     payload: dict[str, Any] = {
@@ -4202,7 +4326,14 @@ async def _schedule_each(schedules: Any, workspace_id: str | None) -> dict[str, 
     return await _stamp_connections(payload, wid) if wid else payload
 
 
-async def _schedule_entry(entry: Any, seen: set[str], workspace_id: str | None) -> dict[str, Any]:
+async def _schedule_entry(
+    entry: Any,
+    seen: set[str],
+    workspace_id: str | None,
+    *,
+    moving: list[str] | None = None,
+    preloaded: dict | None = None,
+) -> dict[str, Any]:
     """One `schedules` row: the entry checked, then scheduled as its own schedule_post."""
     if not isinstance(entry, dict):
         return {"postId": None, "status": "failed", "error": "invalid_arguments",
@@ -4227,13 +4358,13 @@ async def _schedule_entry(entry: Any, seen: set[str], workspace_id: str | None) 
     if pid in seen:
         return failed("duplicate_post_id", "This post already has an entry in this call; a post goes out once.")
     seen.add(pid)
-    target = await _single_target(pid, workspace_id)
+    target = await _single_target(pid, workspace_id, preloaded)
     if isinstance(target, dict):
         return {**{k: v for k, v in target.items() if k not in _STAMP_KEYS}, "postId": pid, "status": "failed"}
     tiktok = _tiktok_settings_by_post(fields.get("tiktok_settings"), [pid])
     if "error" in tiktok:
         return {**tiktok, "postId": pid, "status": "failed"}
-    out = await _schedule_single(*target, when.strip(), tiktok.get("byPost", {}).get(pid))
+    out = await _schedule_single(*target, when.strip(), tiktok.get("byPost", {}).get(pid), moving)
     held = _pending_approval_entry(pid, out, target[0].get("platform"))
     if held:
         return held

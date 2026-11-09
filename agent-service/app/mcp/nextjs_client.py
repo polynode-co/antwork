@@ -161,12 +161,19 @@ def schedule_post(
     tiktok_settings: dict[str, Any] | None = None,
     *,
     actor_id: str | None = None,
+    moving_post_ids: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings and actor as `publish_post`)."""
+    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings and actor as `publish_post`).
+
+    *moving_post_ids*: posts of the same `schedules` batch that move after this
+    one, whose current times the gap and daily-cap checks leave out.
+    """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/schedule-post"
     payload: dict[str, Any] = {"postId": post_id, "scheduledFor": scheduled_for}
     if actor_id:
         payload["actorId"] = actor_id
+    if moving_post_ids:
+        payload["movingPostIds"] = moving_post_ids
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
     return _call(url, payload)
@@ -265,7 +272,7 @@ def update_post(workspace_id: str, post_id: str, *, actor_id: str, **fields: Any
 
     *fields* are the route's optional body keys (`text`, `hashtags`,
     `accountId`, `goal`, `campaignId`, `status`, `scheduledFor`,
-    `pinterestBoardId`, `platformOptions`); a ``None`` is left out. Returns the
+    `pinterestBoardId`, `platformOptions`, `movingPostIds`); a ``None`` is left out. Returns the
     saved post's notices, or ``{"refused": <tool result>, "guard"?: True}`` when
     the edit was declined. A 5xx carries the sentence the tool returns.
     20s, under the hosts' 25s tool timeout.

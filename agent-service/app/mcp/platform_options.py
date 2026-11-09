@@ -22,7 +22,8 @@ from app.mcp.platform_rules import _RULES
 # The field table lives in the web app's `platform-rules.json` (`postSettings`),
 # read here from its generated copy, so `describe` and the Next.js drafts route
 # (`describePlatformOptions` in src/lib/posts/draft-input.ts) show the same
-# settings. One entry per field: `type` is enum | bool | text | url. `default`
+# settings. One entry per field: `type` is enum | bool | text | url | tags (a
+# list of strings, `maxLength` their total). `default`
 # is what the publisher does when the key is absent, shown so the model never
 # implies a choice was made that was not.
 _SETTINGS: dict[str, Any] = _RULES["postSettings"]
