@@ -1077,7 +1077,7 @@
             {
               "name": "add_media",
               "kind": "write",
-              "desc": "Add media to the library and to every listed post in one call, from exactly one source: a file attached in ChatGPT, a public URL, a one-time upload address for one curl from a shell or Claude's code execution sandbox (allow api.antwork.io), or items already in the library. Appends; nothing already on a post is removed."
+              "desc": "Add media to the library and to every listed post in one call, from exactly one source: a file attached in ChatGPT, a public URL (or up to 10 in order, such as a carousel's slides, attached only when every one stored), a one-time upload address for one curl from a shell or Claude's code execution sandbox (allow api.antwork.io), or items already in the library. Appends; nothing already on a post is removed."
             },
             {
               "name": "attach_media",

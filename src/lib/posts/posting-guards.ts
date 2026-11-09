@@ -1,6 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits';
 import { limitReply } from '@/lib/billing/limit-reply';
+import { CADENCE_HINT } from '@/lib/posts/posting-settings';
 
 /**
  * Guards that keep a connected account in good standing with its platform.
@@ -119,6 +120,7 @@ export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
     platform: refusal.platform,
     ...(refusal.nextAvailableAt ? { nextAvailableAt: refusal.nextAvailableAt.toISOString() } : {}),
     ...(refusal.duplicateOf ? { duplicateOf: refusal.duplicateOf } : {}),
+    ...(refusal.code === 'posting_too_close' ? { cadenceHint: CADENCE_HINT } : {}),
     // The same call again gets the same answer: the post (or its time) has to change.
     retryable: false,
   };

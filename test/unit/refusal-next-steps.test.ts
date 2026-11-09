@@ -16,6 +16,7 @@ import {
   postingGuardRefusalPayload,
 } from '@/lib/posts/posting-guards'
 import { OVER_LIMIT_NEXT_STEP, agentSendRefusal } from '@/lib/posts/send-refusal-payload'
+import { CADENCE_HINT, OWN_LIMIT_HINT } from '@/lib/posts/posting-settings'
 
 const at = new Date('2026-11-08T10:00:00Z')
 
@@ -77,5 +78,30 @@ describe('over_character_limit at send', () => {
   it('adds nothing to other dispatch refusals', async () => {
     const res = agentSendRefusal({ kind: 'dispatch', refusal: { error: 'media_required', message: 'x' } }, 'post-1', 'p')
     expect((await res.json()).nextStep).toBeUndefined()
+  })
+})
+
+describe('cadence pointer (people asked for a cadence the setting already held)', () => {
+  const cap = (kind: 'day' | 'queue' | 'account') =>
+    new DailyCapRefusal({ kind, nextFreeAt: at, platform: 'pinterest', cap: 5, tier: 'paid', paidCap: 5 })
+
+  it('names update_workspace(account_posting) on the cap, queue and burst refusals', () => {
+    expect(dailyCapRefusalPayload(cap('day')).cadenceHint).toBe(CADENCE_HINT)
+    expect(dailyCapRefusalPayload(cap('queue')).cadenceHint).toBe(CADENCE_HINT)
+    const burst = postingGuardRefusalPayload(new PostingGuardRefusal({ code: 'posting_too_close', platform: 'x', nextAvailableAt: at }))
+    expect(burst.cadenceHint).toBe(CADENCE_HINT)
+    expect(CADENCE_HINT).toContain('update_workspace(account_posting=')
+  })
+
+  it("says where an owner's own limit is changed instead", () => {
+    expect(dailyCapRefusalPayload(cap('account')).cadenceHint).toBe(OWN_LIMIT_HINT)
+  })
+
+  it('adds nothing to other guards, nor to the person-facing sentences', () => {
+    const dup = postingGuardRefusalPayload(new PostingGuardRefusal({ code: 'duplicate_post', platform: 'x' }))
+    expect('cadenceHint' in dup).toBe(false)
+    for (const kind of ['day', 'queue', 'account'] as const) {
+      expect(dailyCapMessage(cap(kind))).not.toContain('update_workspace')
+    }
   })
 })

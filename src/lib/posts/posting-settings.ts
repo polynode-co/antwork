@@ -240,3 +240,16 @@ export function slotInstants(slots: PostingSlot[], timeZone: string, from: numbe
   }
   return out.sort((a, b) => a.at - b.at)
 }
+
+/**
+ * Where a posting cadence the user asked for is set, so the agent finds the
+ * setting when the user asks for one in their own words. Agent-facing only: Compose and the
+ * REST API word these refusals with `dailyCapMessage`, which has no tool names.
+ */
+export const CADENCE_HINT =
+  'If the user asked for a cadence (e.g. 3 posts a day), set it once as this account\'s own limit with ' +
+  'update_workspace(account_posting={<accountId>: {maxPostsPerDay, minGapMinutes}}); every send then holds it.'
+
+/** For an owner's own limit (`account_limit_reached`): where it is changed. */
+export const OWN_LIMIT_HINT =
+  'This limit is changed or removed with update_workspace(account_posting=...), only if the user asks.'
