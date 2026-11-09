@@ -8,7 +8,7 @@
 import * as React from 'react'
 import { useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { ChevronsUpDown, CreditCard, LogOut, Settings } from 'lucide-react'
+import { ChevronsUpDown, Cookie, CreditCard, LogOut, Settings } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -24,6 +24,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { UserSettingsModal } from '@/components/settings/user-settings-modal'
 import { useSubscriptionContext } from '@/contexts/subscription-context'
 import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access'
+import { reopenCookieSettings } from '@/lib/cookie-consent'
 
 /**
  * `avatar` is the bare circular button the mobile bar needs, where the only
@@ -37,6 +38,7 @@ type UserMenuVariant = 'avatar' | 'card' | 'row'
 export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } = {}) {
   const router = useRouter()
   const tNav = useTranslations('navigation')
+  const tCookies = useTranslations('cookieConsent')
   const { user, userProfile, logout } = useAuth()
   const { subscription } = useSubscriptionContext()
   const [logoutLoading, setLogoutLoading] = React.useState(false)
@@ -175,6 +177,11 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
                 {tNav('billing')}
               </DropdownMenuItem>
             )}
+            {/* The app has no footer, so the cookie answer is changed here. */}
+            <DropdownMenuItem onClick={() => reopenCookieSettings()} className={itemClasses}>
+              <Cookie />
+              {tCookies('settings')}
+            </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator className="my-0" />
           <DropdownMenuItem

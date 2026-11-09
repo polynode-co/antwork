@@ -80,11 +80,16 @@
     }
   },
   "cookieConsent": {
-    "title": "One cookie, ours",
-    "body": "Antwork uses one first-party analytics cookie to see how people use the site and the app, so we can make them better. No ads, nothing sold. Say no and we still count your visit, just without the cookie.",
-    "learnMore": "What we collect",
+    "label": "Cookie choice",
+    "body": "I use one analytics cookie to see what's confusing in Antwork so I can fix it. No ads, never sold.",
+    "learnMore": "Cookie policy",
     "accept": "Accept",
-    "reject": "No thanks"
+    "reject": "No thanks",
+    "settings": "Cookie settings",
+    "app": {
+      "title": "Help improve Antwork?",
+      "body": "One analytics cookie shows me where things are confusing. No ads, never sold."
+    }
   },
   "notFound": {
     "code": "404",
@@ -529,7 +534,7 @@
         ],
         "consent": "In the EU, the EEA, the UK and Switzerland we only set the analytics cookie if you accept it in the cookie banner. Elsewhere it is set on your first visit, and you can turn it off with “Cookie settings”.",
         "refuse": "If you say no, PostHog still counts your visit without storing anything in your browser: it recognises the same visitor for one day from a hash of the IP address and browser, salted daily on PostHog’s servers. There are no session recordings and no link between visits on different days.",
-        "change": "You can change your choice at any time with “Cookie settings” at the bottom of every page."
+        "change": "You can change your choice at any time with “Cookie settings” at the bottom of every page, or in the account menu inside the app."
       },
       "aiConnectors": {
         "title": "AI assistant connectors",
