@@ -1513,7 +1513,7 @@
         "maxPosts": 10
       },
       "expected": {
-        "error": "No connected account found with id acc-off."
+        "error": "No connected account found with id acc-off. Call list_social_accounts for this workspace's account ids."
       },
       "expectedCache": [
         {
@@ -1587,7 +1587,7 @@
         "status": 404,
         "body": {
           "error": "no_connected_account",
-          "message": "No connected account found with id acc-off."
+          "message": "No connected account found with id acc-off. Call list_social_accounts for this workspace's account ids."
         }
       }
     },
@@ -1603,7 +1603,7 @@
         "maxPosts": 10
       },
       "expected": {
-        "error": "No connected account found with id acc-x."
+        "error": "No connected account found with id acc-x. Call list_social_accounts for this workspace's account ids."
       },
       "expectedCache": [
         {
@@ -1677,7 +1677,7 @@
         "status": 404,
         "body": {
           "error": "no_connected_account",
-          "message": "No connected account found with id acc-x."
+          "message": "No connected account found with id acc-x. Call list_social_accounts for this workspace's account ids."
         }
       }
     },

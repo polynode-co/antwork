@@ -73,7 +73,14 @@ class InternalServerError(RuntimeError):
 
 def _call(url: str, payload: dict[str, Any], *, timeout: float = 30) -> dict[str, Any]:
     """POST to a Next.js internal endpoint and return the JSON response."""
-    resp = httpx.post(url, json=payload, headers=_get_headers(), timeout=timeout)
+    try:
+        resp = httpx.post(url, json=payload, headers=_get_headers(), timeout=timeout)
+    except httpx.TimeoutException as exc:
+        # The app did not answer in time: a deploy's revision switch or a cold
+        # start (a read can time out while a new revision starts, and a
+        # caller's `logger.exception` would file that as a defect). A 504-shaped `InternalServerError`, so callers answer
+        # with a retryable refusal and log it without `exc_info`.
+        raise InternalServerError(f"Timed out after {timeout}s ({type(exc).__name__})", 504) from exc
     try:
         data = resp.json()
     except Exception:

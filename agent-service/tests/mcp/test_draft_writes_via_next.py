@@ -306,7 +306,8 @@ async def test_a_5xx_from_the_route_is_logged_without_exc_info(switched_on, monk
 
     assert await server.create_post(account_id="acc_x", text="hi") == {"error": "Failed to create post."}
     campaign = await server.create_post(posts=[{"account_id": "acc_x", "text": "a"}, {"account_id": "acc_li", "text": "b"}])
-    assert campaign["error"] == "No posts were created."
+    assert campaign["error"] == "No posts were created. acc_x: Failed to create post.; acc_li: Failed to create post."
+    assert "code" not in campaign  # ours, so it stays scored as a defect
     assert [r["error"] for r in campaign["posts"]] == ["Failed to create post.", "Failed to create post."]
 
     records = _records(caplog)
