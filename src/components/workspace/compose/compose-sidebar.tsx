@@ -29,6 +29,10 @@ const STABLE_EMPTY_FORKED_TEXTS: Record<string, string> = {}
 interface ComposeSidebarProps {
   collapsed?: boolean
   onToggleCollapse?: () => void
+  /** Desktop width in px, set by dragging the left edge (`useEdgeResize`). */
+  width?: number
+  resizing?: boolean
+  resizeHandleProps?: React.HTMLAttributes<HTMLDivElement>
   mode: 'compose' | 'review'
   displayPost: ScheduledPost | null
   draftPost: ScheduledPost | null
@@ -131,6 +135,9 @@ interface ComposeSidebarProps {
 export function ComposeSidebar({
   collapsed = false,
   onToggleCollapse,
+  width = 448,
+  resizing = false,
+  resizeHandleProps,
   mode,
   displayPost,
   draftPost,
@@ -343,6 +350,19 @@ export function ComposeSidebar({
     const railButton = 'flex h-9 w-9 items-center justify-center rounded-[3px] text-ink-muted hover:bg-ink/[0.04] hover:text-ink transition-colors'
     return (
       <div className="hidden md:flex fixed top-0 right-0 z-30 h-svh w-12 flex-col items-center gap-1 border-l border-[#E5E2DC] bg-[#FAF7F1] py-3.5">
+        {resizeHandleProps && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t('railResize')}
+            title={t('railResize')}
+            {...resizeHandleProps}
+            className={cn(
+              'absolute inset-y-0 left-0 z-20 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-flame/40',
+              resizing && 'bg-flame/60'
+            )}
+          />
+        )}
         <button type="button" onClick={() => reopen()} aria-label={t('railExpand')} title={t('railExpand')} className={railButton}>
           <PanelRightOpen className="w-4 h-4" strokeWidth={1.75} />
         </button>
@@ -632,7 +652,23 @@ export function ComposeSidebar({
   }
 
   return (
-    <div className="hidden md:flex w-[448px] border-l border-[#E5E2DC] bg-[#FDFCF9] flex-col h-svh overflow-hidden fixed top-0 right-0">
+    <div
+      className="hidden md:flex border-l border-[#E5E2DC] bg-[#FDFCF9] flex-col h-svh overflow-hidden fixed top-0 right-0"
+      style={{ width }}
+    >
+      {resizeHandleProps && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t('railResize')}
+          title={t('railResize')}
+          {...resizeHandleProps}
+          className={cn(
+            'absolute inset-y-0 left-0 z-20 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-flame/40',
+            resizing && 'bg-flame/60'
+          )}
+        />
+      )}
       {tabsContent}
     </div>
   )

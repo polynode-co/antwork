@@ -19,6 +19,7 @@ import { PostContentEditor } from './compose/post-content-editor'
 import { ValidationBar } from './compose/validation-bar'
 import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
+import { useEdgeResize } from '@/hooks/use-edge-resize'
 import { ComposeActions } from './compose/compose-actions'
 import { MobileAddMediaSheet, MobileBlockedAlert, MobileComposeBar, MobilePreviewSheet, MobileScheduleSheet, blockedTargets } from '@/components/workspace/compose/mobile-compose'
 import { readVideoDurationFromFile } from '@/lib/media/video-duration-probe'
@@ -384,6 +385,17 @@ export function ComposeCanvas({
       return value
     })
   }, [])
+  // Drag the rail's left edge to resize it; past half the minimum it collapses.
+  const composeRail = useEdgeResize({
+    side: 'right',
+    storageKey: 'antwork:compose-rail-width',
+    initial: 448,
+    min: 360,
+    max: 760,
+    collapsed: composeSidebarCollapsed,
+    onCollapse: () => setComposeSidebarCollapsed(true),
+    onExpand: () => setComposeSidebarCollapsed(false),
+  })
   // Each selected TikTok creator's video-length cap, from TikTok's creator
   // info. The sidebar learns it; the validation bar enforces it.
   const [tiktokMaxDurations, setTiktokMaxDurations] = React.useState<Record<string, number>>({})
@@ -1463,7 +1475,14 @@ export function ComposeCanvas({
   }
 
   return (
-    <div className={`flex items-stretch h-full overflow-hidden min-w-0 transition-[margin] duration-200 ${composeSidebarCollapsed ? 'md:mr-[calc(3rem+1.5rem)]' : 'md:mr-[calc(448px+1.5rem)]'}`}>
+    <div
+      className={cn(
+        'flex items-stretch h-full overflow-hidden min-w-0',
+        !composeRail.dragging && 'transition-[margin] duration-200',
+        composeSidebarCollapsed ? 'md:mr-[calc(3rem+1.5rem)]' : 'md:mr-[calc(var(--compose-rail)+1.5rem)]'
+      )}
+      style={{ '--compose-rail': `${composeRail.width}px` } as React.CSSProperties}
+    >
       {/* Left Column: Post Card */}
       {/* Centred, with one cap.
           It used to be capped and left-aligned, so every pixel the editor did
@@ -1709,6 +1728,9 @@ export function ComposeCanvas({
         <ComposeSidebar
           collapsed={composeSidebarCollapsed}
           onToggleCollapse={() => setComposeSidebarCollapsed(prev => !prev)}
+          width={composeRail.width}
+          resizing={composeRail.dragging}
+          resizeHandleProps={composeRail.handleProps}
           mode={mode}
           displayPost={displayPost}
           draftPost={draftPost || null}
