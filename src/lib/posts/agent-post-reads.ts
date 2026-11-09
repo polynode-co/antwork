@@ -1,8 +1,11 @@
+import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { postMetricCells, type PostMetricCells } from '@/lib/metrics/post-metric-cells';
 import { isDocumentId } from '@/lib/firestore-ids';
 import { approvalSummary, clientLinkNames } from '@/lib/posts/approval-summary';
+import { STALE_DRAFT_DAYS } from '@/lib/home/overview';
+import { isMediaRequired } from '@/lib/platforms/common/media-specs';
 
 /**
  * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
@@ -453,4 +456,121 @@ export async function agentReadPost(
     }
   }
   return { post, metricCells };
+}
+
+/** How far back the `failed` bucket looks: the window `recentFailures` uses (agent `get_recent_failed_posts`). */
+const ATTENTION_FAILURE_WINDOW_MS = 3 * 86_400_000;
+/** The most posts listed per bucket; the counts cover the rest. */
+const ATTENTION_MAX_PER_BUCKET = 10;
+
+export interface AttentionView {
+  attentionCounts: { failed: number; pendingApproval: number; drafts: number; upcoming: number };
+  failed: Doc[];
+  pendingApproval: Doc[];
+  drafts: Doc[];
+  upcoming: Doc[];
+}
+
+/** One compact row: enough to name the post and decide, `get_post` for the rest. */
+function attentionItem(id: string, data: Doc, time: unknown): Doc {
+  return {
+    id,
+    accountId: data.accountId ?? null,
+    platform: pyGet(data, 'platform', ''),
+    status: pyGet(data, 'status', ''),
+    time: pythonIsoformat(time),
+    text: head(String(pyGet(contentOf(data), 'text', '') || ''), 80),
+  };
+}
+
+const millisOf = (value: unknown): number | null => {
+  const v = value as { toMillis?: () => number } | null | undefined;
+  return typeof v?.toMillis === 'function' ? v.toMillis() : null;
+};
+
+/**
+ * `list_posts(attention=true)`: what in the workspace needs a person, in one
+ * call instead of a `list_posts` per status and a `get_post` per row. The
+ * MCP twin of Home's "Needs you" (`buildNeeds` in src/lib/home/overview.ts),
+ * with its definitions:
+ *
+ * - `failed`: failed in the last three days, newest first, each with the
+ *   platform's `advice` and `autoRetrying` as `recentFailures` carries them;
+ * - `pendingApproval`: waiting for a person to approve, last sent first;
+ * - `drafts`: every draft, last edited first. `stale` marks one created at
+ *   least `STALE_DRAFT_DAYS` ago, or whose proposed time has passed;
+ *   `mediaRequired` one on a platform that refuses it without media, with none;
+ * - `upcoming`: scheduled from now on, soonest first.
+ *
+ * Bounded reads: each bucket is one indexed query of at most `perBucket`
+ * documents on an existing index (`(workspaceId, status, updatedAt desc)`, or
+ * `scheduledFor asc` for `upcoming`) and one count aggregation, which bills a
+ * read per 1,000 matches. At most 4 x perBucket + 4 reads.
+ */
+export async function agentAttention(input: { workspaceId: string; perBucket: number; now?: number }): Promise<AttentionView> {
+  const now = input.now ?? Date.now();
+  const perBucket = Math.min(Math.max(1, input.perBucket), ATTENTION_MAX_PER_BUCKET);
+  const posts = getAdminDb().collection('posts');
+  const byStatus = (status: string) =>
+    posts.where('workspaceId', '==', input.workspaceId).where('status', '==', status) as FirebaseFirestore.Query;
+
+  const failedQ = byStatus('failed')
+    .where('updatedAt', '>=', Timestamp.fromMillis(now - ATTENTION_FAILURE_WINDOW_MS))
+    .orderBy('updatedAt', 'desc');
+  const pendingQ = byStatus('pending_approval').orderBy('updatedAt', 'desc');
+  const draftsQ = byStatus('draft').orderBy('updatedAt', 'desc');
+  const upcomingQ = byStatus('scheduled')
+    .where('scheduledFor', '>=', Timestamp.fromMillis(now))
+    .orderBy('scheduledFor', 'asc');
+
+  // A count drops the ordering where nothing filters on that field, so a post
+  // missing it is still counted.
+  const bucket = async (query: FirebaseFirestore.Query, counted: FirebaseFirestore.Query = query) => {
+    const [snap, count] = await Promise.all([query.limit(perBucket).get(), counted.count().get()]);
+    const docs = snap.docs
+      .map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }))
+      .filter((d) => !truthy(d.data.deletedAt));
+    return { docs, count: count.data().count };
+  };
+  const [failed, pending, drafts, upcoming] = await Promise.all([
+    bucket(failedQ),
+    bucket(pendingQ, byStatus('pending_approval')),
+    bucket(draftsQ, byStatus('draft')),
+    bucket(upcomingQ),
+  ]);
+
+  const failedRows = failed.docs.map(({ id, data }) => {
+    const item = attentionItem(id, data, data.updatedAt);
+    const platform = pyGet(data, 'platform', '') as string;
+    const status = isDict(data.platformStatus) ? data.platformStatus[platform] : undefined;
+    if (isDict(status) && truthy(status.actionableAdvice)) item.advice = status.actionableAdvice;
+    if (truthy(data.ourSideFailure)) item.autoRetrying = true;
+    return item;
+  });
+
+  const draftRows = drafts.docs.map(({ id, data }) => {
+    const item = attentionItem(id, data, data.scheduledFor);
+    const created = millisOf(data.createdAt);
+    const proposed = millisOf(data.scheduledFor);
+    if ((created !== null && now - created >= STALE_DRAFT_DAYS * 86_400_000) || (proposed !== null && proposed < now)) {
+      item.stale = true;
+    }
+    const platform = item.platform as string;
+    const media = contentOf(data).mediaUrls;
+    if (platform && isMediaRequired(platform) && !(Array.isArray(media) && media.length)) item.mediaRequired = true;
+    return item;
+  });
+
+  return {
+    attentionCounts: {
+      failed: failed.count,
+      pendingApproval: pending.count,
+      drafts: drafts.count,
+      upcoming: upcoming.count,
+    },
+    failed: failedRows,
+    pendingApproval: pending.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor)),
+    drafts: draftRows,
+    upcoming: upcoming.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor)),
+  };
 }

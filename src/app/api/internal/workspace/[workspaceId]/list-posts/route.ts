@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
-import { agentListPosts } from '@/lib/posts/agent-post-reads';
+import { agentAttention, agentListPosts } from '@/lib/posts/agent-post-reads';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was read.
@@ -18,8 +18,10 @@ const STRING_FIELDS = ['status', 'query', 'platform', 'campaignId', 'dateFrom', 
  * `src/lib/posts/agent-post-reads.ts`. The agent signs media URLs, adds the
  * calendar link and its connection stamps.
  *
- * Body: { actorId, limit (1-50), status?, query?, platform?, campaignId?, dateFrom?, dateTo?, groupByDay? }
- * 200:  { posts, totalCount, query? } or, with groupByDay, { calendar, dateRange, totalPosts }
+ * Body: { actorId, limit (1-50), status?, query?, platform?, campaignId?, dateFrom?, dateTo?, groupByDay?, attention? }
+ * 200:  { posts, totalCount, query? } or, with groupByDay, { calendar, dateRange, totalPosts }, or,
+ *       with attention, { attentionCounts, failed, pendingApproval, drafts, upcoming }
+ *       (`agentAttention`, `limit` per bucket, the other filters ignored)
  * 400:  { error: 'invalid_date_from', message }
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
@@ -39,6 +41,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
     if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
+    }
+
+    if (body.attention === true) {
+      return NextResponse.json(await agentAttention({ workspaceId, perBucket: body.limit as number }));
     }
 
     const str = (field: (typeof STRING_FIELDS)[number]) => (body[field] as string | null | undefined) ?? null;

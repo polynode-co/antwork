@@ -281,8 +281,17 @@ async def _recent_failures(wid: str) -> list[dict[str, Any]]:
         return []
 
 
+async def _no_failures() -> list[dict[str, Any]]:
+    return []
+
+
 async def _stamp_connections(
-    payload: dict, wid: str, *, full: bool = False, has_active_account: bool | None = None
+    payload: dict,
+    wid: str,
+    *,
+    full: bool = False,
+    has_active_account: bool | None = None,
+    failures: bool = True,
 ) -> dict[str, Any]:
     """Annotate a workspace-scoped result with the workspace's freshness stamps.
 
@@ -308,6 +317,9 @@ async def _stamp_connections(
     `list_social_accounts` refreshes it. Until 2026-10-16 both lists rode on
     every result, which made a typical create_post / get_post / list_posts
     result carry the whole workspace twice.
+
+    `failures=False` skips the `recentFailures` read, for a result that lists
+    them itself (list_posts(attention=true)'s `failed`).
     """
     try:
         connections_ts, switch_ts, pending_payment, recent_failures = await asyncio.gather(
@@ -315,7 +327,7 @@ async def _stamp_connections(
             get_default_workspace_switched_at(),
             # Concurrent with the stamps so it adds no latency. Never raises.
             _pending_payment_accounts(wid),
-            _recent_failures(wid),
+            _recent_failures(wid) if failures else _no_failures(),
         )
         # gather() runs it as a Task with a copied context, so the memo it
         # wrote is invisible here. Record it in this request's context.
@@ -697,8 +709,8 @@ mcp = MCPServer(
         "yet; get_connection_urls returns the connect links.\n"
         "- `recentFailures` lists posts that failed to publish in the last "
         "three days, each with its `advice`; the user hears about them once. "
-        "publish_post on one retries it, except one with `autoRetrying`, "
-        "which Antwork is already retrying.\n\n"
+        "publish_post retries one unless it is `autoRetrying`. "
+        "list_posts(attention=true) answers what needs the user in one call.\n\n"
         "Drafting, in order:\n"
         "1. get_post_context for the target account (`account_ids` for "
         "several). Its `recentPosts` are that account's voice: sentence "
@@ -1074,6 +1086,35 @@ async def _list_posts_via_next(wid: str, **filters: Any) -> dict[str, Any]:
     return await _stamp_connections(answer, wid)
 
 
+#: Rows per bucket in list_posts(attention=true); `attentionCounts` has the totals.
+ATTENTION_PER_BUCKET = 5
+
+
+async def _attention_via_next(wid: str) -> dict[str, Any]:
+    """list_posts(attention=true): `agentAttention` behind the list-posts route.
+
+    The heartbeat check agents ran as a list_posts per status and a get_post
+    per row (2026-11). Rows are compact and carry no
+    media, so nothing is signed; `failed` is `recentFailures` with account and
+    text, so the stamp skips its own copy.
+    """
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.list_posts, wid, actor_id=get_user_id(), limit=ATTENTION_PER_BUCKET, attention=True
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a refused read (not a member), relayed.
+        return {"error": refusal.payload.get("message") or "Failed to list posts."}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP list_posts attention] route failed: %s", e)
+        return {"error": "Failed to list posts."}
+    except Exception:
+        logger.exception("[MCP list_posts attention] failed for workspace %s", wid)
+        return {"error": "Failed to list posts."}
+    return await _stamp_connections(answer, wid, failures=False)
+
+
 @mcp.tool(annotations=_annot("List posts", read_only=True))
 @requires("read")
 async def list_posts(
@@ -1087,6 +1128,7 @@ async def list_posts(
     group_by_day: bool = False,
     workspace_id: str | None = None,
     recurring: bool = False,
+    attention: bool = False,
 ) -> dict[str, Any]:
     """List the workspace's posts, optionally filtered, or laid out by day.
 
@@ -1109,6 +1151,7 @@ async def list_posts(
         group_by_day: Group the posts by date instead of listing them.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         recurring: Instead, the repeating and evergreen posts (set with update_post's repeat / evergreen): rule, next time, posts made, last skip.
+        attention: Instead, what needs the user, in one call: `failed` (last three days, with `advice`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, five each, with `attentionCounts`.
     """
     # `search_posts` (2026-10-03) and `get_calendar` (2026-10-16) folded in
     # here: each was this tool plus a filter or a grouping, and a second
@@ -1124,6 +1167,8 @@ async def list_posts(
             # error-reporting: log-only — a refused read (not a member), relayed with its code.
             return dict(refusal.payload)
         return {"recurrences": answer.get("recurrences", [])}
+    if attention:
+        return await _attention_via_next(wid)
     clamped_limit = min(max(1, limit), 50)
 
     return await _list_posts_via_next(
