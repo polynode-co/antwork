@@ -505,7 +505,9 @@ export function WorkspaceIdentityModal({ open, onOpenChange }: WorkspaceIdentity
                 ref={fileInputRef}
                 type="file"
                 accept={ALLOWED_LOGO_MIME.join(',')}
-                className="hidden"
+                className="sr-only"
+                tabIndex={-1}
+                aria-label={t('logoUploadShort')}
                 onChange={(e) => {
                   const file = e.target.files?.[0]
                   if (file) handleFileSelected(file)

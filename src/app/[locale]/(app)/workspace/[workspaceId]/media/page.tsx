@@ -695,7 +695,11 @@ export default function MediaPage() {
         multiple
         accept="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*,application/pdf"
         onChange={handleFileSelect}
-        className="hidden"
+        // sr-only, not hidden: display:none drops the input from the
+        // accessibility tree, so browser agents had no file input to upload into.
+        className="sr-only"
+        tabIndex={-1}
+        aria-label={t('uploadMedia')}
       />
 
       <DraftSelectionDialog

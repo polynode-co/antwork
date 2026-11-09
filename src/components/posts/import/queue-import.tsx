@@ -239,7 +239,9 @@ export function QueueImport({ workspaceId }: { workspaceId: string }) {
             ref={fileInput}
             type="file"
             accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
-            className="hidden"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label={t('file.choose')}
             onChange={(e) => void onFile(e.target.files?.[0])}
           />
         </div>

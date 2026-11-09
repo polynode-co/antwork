@@ -553,7 +553,11 @@ export function UploadMediaModal({
             if (e.target.files) addFiles(e.target.files)
             e.target.value = ''
           }}
-          className="hidden"
+          // sr-only, not hidden: browser agents look for a file input in the
+          // accessibility tree, and display:none removes it from there.
+          className="sr-only"
+          tabIndex={-1}
+          aria-label={t('uploadFiles')}
         />
 
         {/* Toolbar */}

@@ -241,7 +241,9 @@ export function CreateWorkspaceModal({
                 ref={fileInputRef}
                 type="file"
                 accept={ALLOWED_LOGO_MIME.join(',')}
-                className="hidden"
+                className="sr-only"
+                tabIndex={-1}
+                aria-label={t('logoUpload')}
                 onChange={(e) => {
                   const file = e.target.files?.[0]
                   if (file) handleLogoPicked(file)
