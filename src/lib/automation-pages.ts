@@ -4214,7 +4214,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post YouTube Shorts?',
           answer:
-            `Yes. YouTube decides what is a Short: a vertical video of three minutes or less. Antwork uploads it the same way as a long video and adds the #Shorts tag to any video of three minutes or less. Videos can be up to ${UPLOAD_CAP}, which is Antwork's limit rather than YouTube's.`,
+            `Yes. YouTube decides what is a Short: a vertical video of three minutes or less. Antwork uploads it the same way as a long video and adds the #Shorts tag to any vertical or square video of three minutes or less. Videos can be up to ${UPLOAD_CAP}, which is Antwork's limit rather than YouTube's.`,
         },
         {
           question: 'Can Claude make the video for me?',
@@ -4281,7 +4281,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar YouTube Shorts?',
           answer:
-            `Sí. Qué es un Short lo decide YouTube: un vídeo vertical de tres minutos o menos. Antwork lo sube igual que un vídeo largo y añade la etiqueta #Shorts a cualquier vídeo de tres minutos o menos. Los vídeos pueden pesar hasta ${UPLOAD_CAP}, que es un límite de Antwork y no de YouTube.`,
+            `Sí. Qué es un Short lo decide YouTube: un vídeo vertical de tres minutos o menos. Antwork lo sube igual que un vídeo largo y añade la etiqueta #Shorts a cualquier vídeo vertical o cuadrado de tres minutos o menos. Los vídeos pueden pesar hasta ${UPLOAD_CAP}, que es un límite de Antwork y no de YouTube.`,
         },
         {
           question: '¿Puede Claude hacer el vídeo por mí?',

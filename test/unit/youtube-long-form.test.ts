@@ -140,6 +140,16 @@ describe('the publisher stops assuming every video is a Short', () => {
     expect(block).toMatch(/:\s*false\)/)
   })
 
+  it('tags only a vertical or square video, never a landscape one of any length', () => {
+    // A 90-second landscape tutorial went out titled "… #Shorts" (2026-11-09).
+    const block = publisher.slice(
+      publisher.indexOf('const isShort ='),
+      publisher.indexOf('// Title and description are separate')
+    )
+    expect(block).toContain("orientation !== null")
+    expect(block).toContain("orientation !== 'landscape'")
+  })
+
   it('takes title, description and category from config instead of hardcoding', () => {
     expect(publisher).toContain('config.title?.trim() || postText')
     expect(publisher).toContain('config.description?.trim() || postText')

@@ -12,7 +12,7 @@ jest.mock('@/lib/firebase-admin', () => ({
   },
 }))
 
-import { readVideoTrackInfo } from '@/lib/platforms/common/video-metadata'
+import { readVideoTrackInfo, videoOrientation } from '@/lib/platforms/common/video-metadata'
 import { checkVideoPicture } from '@/lib/platforms/common/video-picture-check'
 import { publishBlockers, type MediaLookups, type ReadinessPost } from '@/lib/posts/post-readiness'
 import { publishVerdictView } from '@/components/workspace/compose/publish-verdict-view'
@@ -25,8 +25,14 @@ function box(type: string, ...payload: Buffer[]): Buffer {
   return Buffer.concat([header, body])
 }
 
-function tkhd(width: number, height: number): Buffer {
+function tkhd(width: number, height: number, turn: 0 | 90 = 0): Buffer {
   const p = Buffer.alloc(84) // version 0
+  // The matrix at 40: identity, or a quarter turn as a phone writes portrait video.
+  const [a, b, c, d] = turn === 90 ? [0, 1, -1, 0] : [1, 0, 0, 1]
+  p.writeInt32BE(a * 65536, 40)
+  p.writeInt32BE(b * 65536, 44)
+  p.writeInt32BE(c * 65536, 52)
+  p.writeInt32BE(d * 65536, 56)
   p.writeUInt32BE(width * 65536, 76)
   p.writeUInt32BE(height * 65536, 80)
   return box('tkhd', p)
@@ -53,16 +59,16 @@ function stts(count: number, delta: number): Buffer {
   return box('stts', p)
 }
 
-function track(o: { handler: string; width: number; height: number; timescale: number; count: number; delta: number }) {
+function track(o: { handler: string; width: number; height: number; timescale: number; count: number; delta: number; turn?: 0 | 90 }) {
   return box(
     'trak',
-    tkhd(o.width, o.height),
+    tkhd(o.width, o.height, o.turn),
     box('mdia', mdhd(o.timescale), hdlr(o.handler), box('minf', box('stbl', stts(o.count, o.delta))))
   )
 }
 
 /** A file: an audio track first (as many encoders write it), then the video. */
-function mp4(video: { width: number; height: number; fps: number; seconds?: number }): Buffer {
+function mp4(video: { width: number; height: number; fps: number; seconds?: number; turn?: 0 | 90 }): Buffer {
   const timescale = 90_000
   const seconds = video.seconds ?? 10
   const delta = Math.round(timescale / video.fps)
@@ -71,7 +77,7 @@ function mp4(video: { width: number; height: number; fps: number; seconds?: numb
     box(
       'moov',
       track({ handler: 'soun', width: 0, height: 0, timescale: 48_000, count: 470, delta: 1024 }),
-      track({ handler: 'vide', width: video.width, height: video.height, timescale, count: Math.round(seconds * video.fps), delta })
+      track({ handler: 'vide', width: video.width, height: video.height, timescale, count: Math.round(seconds * video.fps), delta, turn: video.turn })
     ),
   ])
 }
@@ -100,7 +106,26 @@ describe('readVideoTrackInfo', () => {
 
   it('leaves the frame rate unknown when the samples live outside moov (fragmented MP4)', () => {
     const fragmented = box('moov', track({ handler: 'vide', width: 1080, height: 1920, timescale: 90_000, count: 0, delta: 0 }))
-    expect(readVideoTrackInfo(fragmented)).toEqual({ width: 1080, height: 1920, fps: null, durationSeconds: null })
+    expect(readVideoTrackInfo(fragmented)).toEqual({ width: 1080, height: 1920, fps: null, durationSeconds: null, quarterTurn: false })
+  })
+})
+
+describe('videoOrientation (whether YouTube files it as a Short)', () => {
+  it('reads the shape the video plays in', () => {
+    expect(videoOrientation(readVideoTrackInfo(mp4({ width: 1080, height: 1920, fps: 30 })))).toBe('vertical')
+    expect(videoOrientation(readVideoTrackInfo(mp4({ width: 1920, height: 1080, fps: 30 })))).toBe('landscape')
+    expect(videoOrientation(readVideoTrackInfo(mp4({ width: 1080, height: 1080, fps: 30 })))).toBe('square')
+  })
+
+  it('turns a phone\'s portrait video, stored landscape with a quarter-turn matrix, upright', () => {
+    const info = readVideoTrackInfo(mp4({ width: 1920, height: 1080, fps: 30, turn: 90 }))
+    expect(info?.quarterTurn).toBe(true)
+    expect(videoOrientation(info)).toBe('vertical')
+  })
+
+  it('is null when the size is unknown', () => {
+    expect(videoOrientation(null)).toBeNull()
+    expect(videoOrientation({ width: null, height: null, fps: null })).toBeNull()
   })
 })
 
