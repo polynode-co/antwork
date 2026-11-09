@@ -64,7 +64,7 @@ export interface YouTubePostConfig {
    * The video's tags (`snippet.tags`), which viewers never see. Set, they are
    * used instead of the post's hashtags, so the visible #hashtags and the
    * search tags can differ; absent, the hashtags are the tags, as before.
-   * At most 500 characters as YouTube counts them (`youtubeTagsLength`).
+   * At most 500 characters as YouTube counts them (`youtubeTagsLength` in `./tags.ts`).
    */
   tags?: string[];
 

@@ -39,6 +39,7 @@ import { API_BOARD_KEY, API_SLACK_CHANNEL_KEY } from '@/lib/platforms/common/pla
 import { mediaOutsideWorkspace } from './attach-media';
 import { boardInstruction } from './mcp-hints';
 import { pyStrip } from './post-readiness';
+import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags';
 
 type Json = Record<string, unknown>;
 
@@ -167,48 +168,16 @@ function resolveAlias(field: SettingField, value: unknown): unknown {
   return (field.options ?? []).some((o) => o.value === key) ? key : value;
 }
 
-/**
- * A `tags` setting as stored: a list of trimmed strings, `#` dropped, repeats
- * removed. A string is one list flattened: split on commas when it has one,
- * so "home battery, solar power" stays two tags, else on whitespace. Null when
- * it is neither a string nor a list of strings.
- */
-export function normalizeTagList(value: unknown): string[] | null {
-  let raw: unknown[];
-  if (typeof value === 'string') raw = value.split(value.includes(',') ? ',' : /\s+/);
-  else if (Array.isArray(value)) raw = value;
-  else return null;
-  if (!raw.every((t) => typeof t === 'string')) return null;
-  const seen = new Set<string>();
-  const tags: string[] = [];
-  for (const t of raw as string[]) {
-    const tag = t.trim().split(/\s+/).join(' ').replace(/^#+/, '').trim();
-    if (tag && !seen.has(tag.toLowerCase())) {
-      seen.add(tag.toLowerCase());
-      tags.push(tag);
-    }
-  }
-  return tags;
-}
-
-/**
- * Characters YouTube counts against its 500 for tags: each tag, a comma
- * between them, and the quotes it adds around a tag with a space.
- */
-export function youtubeTagsLength(tags: string[]): number {
-  return tags.reduce((n, t, i) => n + codePoints(t) + (/\s/.test(t) ? 2 : 0) + (i ? 1 : 0), 0);
-}
-
 function checkSetting(field: SettingField, value: unknown): string | null {
   const { key } = field;
   switch (field.type) {
     case 'tags': {
       const tags = normalizeTagList(value);
       if (!tags) return `${key} must be a list of strings.`;
-      if (tags.some((t) => /[<>]/.test(t))) return `${key} cannot contain < or >.`;
-      const length = youtubeTagsLength(tags);
-      if (field.maxLength && length > field.maxLength) {
-        return `${key} come to ${length} characters (commas, and quotes around a tag with a space, count); the limit is ${field.maxLength}.`;
+      const problem = youtubeTagsProblem(tags, field.maxLength ?? Infinity);
+      if (problem?.code === 'angle_brackets') return `${key} cannot contain < or >.`;
+      if (problem?.code === 'too_long') {
+        return `${key} come to ${problem.length} characters (commas, and quotes around a tag with a space, count); the limit is ${problem.max}.`;
       }
       return null;
     }

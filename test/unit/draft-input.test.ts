@@ -42,9 +42,9 @@ import {
   normalizePlatformOptions,
   resolveUserTags,
   validateBoardChoice,
-  youtubeTagsLength,
   type DraftAccount,
 } from '@/lib/posts/draft-input'
+import { youtubeTagsLength } from '@/lib/platforms/youtube/tags'
 
 // The MCP caller of `normalizePlatformOptions`: every assertion below is the
 // one `normalizeMcpPlatformOptions` had, unchanged, so the generalisation
