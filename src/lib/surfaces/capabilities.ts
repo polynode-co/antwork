@@ -387,7 +387,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: 'Publish an existing draft now (one, several, a campaign)',
     web: ok(COMPOSE),
-    mcp: okNote('`post_id`, `post_ids` or `campaign_id`; waits up to 25s. The account check runs first, as for schedule_post.', 'publish_post'),
+    mcp: okNote('`post_id`, `post_ids` or `campaign_id`; waits up to 25s. The account check runs first, as for schedule_post. A publish still processing answers `pending` with `checkAfterSeconds` (an estimate per platform and media, `publish_timing.py`) and a `nextStep` to check once, and get_post on a post still going out carries the same (`publishing: true`).', 'publish_post'),
     api: okNote('One post, or a campaign (at most 10); 202 and no wait, poll GET (MCP waits up to 25s). The account check runs first, as for schedule.', 'POST /api/v1/posts/[postId]/publish', 'POST /api/v1/campaigns/[campaignId]/publish'),
   },
   {
@@ -453,8 +453,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: "Change a published post's text on the platform",
     web: okNote('"Edit text" in the post details dialog, where the platform allows it.', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/dialogs/post-details/live-edit.tsx'),
-    mcp: okNote('`text` alone on a published post; needs the publish scope. `editPublishedPost` through the internal update-post route.', 'update_post'),
-    api: okNote('`text` alone on a published post; needs `publish`. Other platforms answer `edit_not_supported_on_platform`.', 'PATCH /api/v1/posts/[postId]'),
+    mcp: okNote('`text` alone on a published post; needs the publish scope. `editPublishedPost` through the internal update-post route. Any other change, or text on a platform with no edit, is refused with what can change there, the manual path and its link (`manualEdit`: YouTube Studio, the Instagram app...) and that recreating it publishes a duplicate (`publishedEdits` in platform-rules.json, `published-edit-guidance.ts`). YouTube metadata and visibility stay manual: videos.update needs youtube or youtube.force-ssl, which Antwork does not ask everyone for.', 'update_post'),
+    api: okNote('`text` alone on a published post; needs `publish`. Other platforms answer `edit_not_supported_on_platform`, and other fields `post_already_published`, each message naming the manual path as on MCP (`publishedEditGuidance`).', 'PATCH /api/v1/posts/[postId]'),
   },
   {
     id: 'recurring_posts',
@@ -1128,12 +1128,12 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/workspace/compose/validation-bar.tsx',
     ),
     mcp: okNote(
-      '`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API. A draft created or edited with a proposed time also answers `proposedTimeConflict` (`proposedTimeConflict` in `daily-cap.ts`, the commit check run without committing) when schedule_post would be refused there, with `nextFreeAt`: agents proposing a month of times learnt about a full day one refusal at a time (2026-11-01).',
+      '`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API. Beside it `postsLeftToday` and `nextFreeAt` (`postingCapacity`: the cap and the minimum gaps, read only when there is a gap rule or no room), so an agent posting on its own stops counting recent posts itself (2026-11). A draft created or edited with a proposed time also answers `proposedTimeConflict` (`proposedTimeConflict` in `daily-cap.ts`, the commit check run without committing) when schedule_post would be refused there, with `nextFreeAt`: agents proposing a month of times learnt about a full day one refusal at a time (2026-11-01).',
       'get_post_context',
       'create_post',
       'update_post',
     ),
-    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports. A draft\'s time is checked when it is scheduled, not when it is saved.', 'GET /api/v1/accounts/[accountId]'),
+    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports; `remaining` is MCP\'s `postsLeftToday`, and there is no `nextFreeAt` yet. A draft\'s time is checked when it is scheduled, not when it is saved.', 'GET /api/v1/accounts/[accountId]'),
   },
   {
     id: 'account_posting_rules',

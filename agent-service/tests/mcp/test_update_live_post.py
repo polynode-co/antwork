@@ -60,3 +60,37 @@ async def test_no_text_is_refused(monkeypatch):
 
     assert out["error"] == "post_already_published"
     assert sent == []
+
+
+async def test_a_youtube_visibility_change_names_youtube_studio(monkeypatch):
+    # "Make the published video public": Antwork's YouTube scopes upload but
+    # cannot edit, so the refusal points at the video in YouTube Studio.
+    sent, _ = _wire(monkeypatch)
+    video = {
+        **LIVE,
+        "platform": "youtube",
+        "platformStatus": {"youtube": {"status": "success", "postId": "vid123", "publishedUrl": "https://youtu.be/vid123"}},
+    }
+    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: dict(video))
+
+    out = await server.update_post_tool(post_id="p1", platform_options={"privacyStatus": "public"})
+
+    assert out["error"] == "post_already_published"
+    assert out["canChangeInAntwork"] == []
+    assert out["manualEdit"]["url"] == "https://studio.youtube.com/video/vid123/edit"
+    assert "visibility" in out["message"] and "second post" in out["message"]
+    assert "Only if they want it replaced" in out["nextStep"]
+    assert out["liveUrl"] == "https://youtu.be/vid123"
+    assert sent == []
+
+
+def test_the_guidance_matches_the_platform_rules():
+    from app.mcp import platform_rules
+
+    reel = platform_rules.published_edit_guidance("instagram", "1789", "https://www.instagram.com/reel/abc/")
+    assert reel["canChangeInAntwork"] == []
+    assert reel["manualEdit"]["url"] == "https://www.instagram.com/reel/abc/"
+    assert reel["message"].startswith("Antwork cannot change anything on a live Instagram post. To change it, use the Instagram app")
+    linkedin = platform_rules.published_edit_guidance("linkedin")
+    assert linkedin["canChangeInAntwork"] == ["text"]
+    assert linkedin["message"].startswith("On LinkedIn Antwork can change only the live post's text, sent alone. Anything else")

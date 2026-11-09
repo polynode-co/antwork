@@ -6,6 +6,7 @@ import { scheduleStoredPost } from '@/lib/posts/publish-post';
 import { agentPendingApprovalBody, agentSendRefusal } from '@/lib/posts/send-refusal-payload';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { isBeyondOwnerHorizon, scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
+import { inPastWindow, refusalTimeZone, tooFarWindow } from '@/lib/posts/schedule-refusal-window';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 import { isNextSlot, resolveNextSlot, type UsedSlot } from '@/lib/posts/next-slot';
 
@@ -109,6 +110,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
             `${scheduleDate.toISOString()} has already passed (server time ${now.toISOString()}). ` +
             'The draft is saved and was not scheduled. Pick a later time, or publish it now if that is what the user wants.',
           serverTime: now.toISOString(),
+          ...inPastWindow(now, await refusalTimeZone(params.workspaceId, postAccountId(postData))),
           postId,
         },
         { status: 400 }
@@ -122,7 +124,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (await isBeyondOwnerHorizon(scheduleDate, postData.ownerId as string | undefined)) {
       // error-reporting: log-only — a request outside the plan's scheduling
       // window, refused as a product outcome, not a defect
-      const tooFar = scheduleTooFarDetails();
+      const tooFar = scheduleTooFarDetails(now);
       return NextResponse.json(
         {
           error: 'schedule_too_far',
@@ -132,6 +134,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
           maxDays: tooFar.maxDays,
           latestAt: tooFar.latestAt,
           upgradeUrl: tooFar.upgradeUrl,
+          ...tooFarWindow(now, await refusalTimeZone(params.workspaceId, postAccountId(postData))),
           postId,
         },
         { status: 400 }

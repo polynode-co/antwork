@@ -2822,7 +2822,11 @@
             "error": "schedule_in_past",
             "message": "2026-10-31T10:00:00.000Z has already passed (server time 2026-11-01T12:00:00.000Z). The draft is saved and was not scheduled. Pick a later time, or publish it now if that is what the user wants.",
             "serverTime": "2026-11-01T12:00:00.000Z",
-            "postId": "p_x_sched"
+            "postId": "p_x_sched",
+            "timezone": "UTC",
+            "nowLocal": "2026-11-01 12:00",
+            "earliestAt": "2026-11-01T12:01:00.000Z",
+            "nextStep": "It is now 2026-11-01 12:00 in UTC. Ask the user for a time after that (or confirm one), then schedule it with a full ISO 8601 time including the offset; or publish_post if they want it out now."
           }
         },
         "post": {
@@ -2874,7 +2878,11 @@
             "maxDays": 30,
             "latestAt": "2026-12-01T12:00:00.000Z",
             "upgradeUrl": "https://antwork.io/billing?ref=schedule_ahead",
-            "postId": "p_x_draft"
+            "postId": "p_x_draft",
+            "timezone": "UTC",
+            "nowLocal": "2026-11-01 12:00",
+            "latestAtLocal": "2026-12-01 12:00",
+            "nextStep": "Ask the user for a time before 2026-12-01 12:00 UTC and schedule it then, or, if they want it further out, offer the upgrade (upgradeUrl). Do not create the post again: the draft is saved."
           }
         },
         "post": {
@@ -2994,7 +3002,13 @@
         "body": {
           "refused": {
             "error": "edit_not_supported_on_platform",
-            "message": "X (Twitter) does not let apps change a post once it is published. To change it, delete the post and publish the new version, or publish a new one. Live posts can be edited on LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack.",
+            "message": "This post is already published. Antwork cannot change anything on a live X post. To change it, use X: Only X Premium can edit a post, within an hour of posting, from its ... menu. Otherwise it stays as posted. Creating or publishing it again in Antwork publishes a second post beside this one; it does not replace it.",
+            "canChangeInAntwork": [],
+            "manualEdit": {
+              "where": "X",
+              "how": "Only X Premium can edit a post, within an hour of posting, from its ... menu. Otherwise it stays as posted."
+            },
+            "nextStep": "Tell the user what cannot change here and give them manualEdit (where, how, url). Only if they want it replaced: create a new post with the revised version and send it, then delete_post with delete_from_platforms=true removes this one from the network (not TikTok).",
             "postId": "p_failed_live"
           }
         },

@@ -8,12 +8,13 @@ import { recentInstagramTags } from '@/lib/platforms/instagram/tag-lookup';
 import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { slackChannelContext } from './slack-channel-input';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
-import { capTierFromUser, dailyCapForTier, queueStatus } from '@/lib/posts/daily-cap';
+import { capTierFromUser, dailyCapForTier, postingCapacity, queueStatus } from '@/lib/posts/daily-cap';
 import { parsePostingSettings } from '@/lib/posts/posting-settings';
 import { workspaceBlock } from '@/lib/workspaces/update-workspace';
 import { followerSummariesForAgent, workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import type { SocialAccount } from '@/types/database';
 import { reportServerError } from '@/lib/server-error-reporting';
+import { buildConnectLinks } from '@/lib/connections/connect-links';
 
 /**
  * MCP `get_post_context`: the drafting bundle, in one call, behind the internal
@@ -101,7 +102,12 @@ async function activePlatformAccounts(workspaceId: string, platform: string | nu
     .map(({ a }) => a);
 }
 
-async function resolveAccountForPlatform(workspaceId: string, platform: string | null, accountId: string | null): Promise<Doc> {
+async function resolveAccountForPlatform(
+  workspaceId: string,
+  platform: string | null,
+  accountId: string | null,
+  actorId: string,
+): Promise<Doc> {
   if (accountId) {
     const acc = await getAccount(accountId);
     const label = platform ? `${platform} account` : 'account';
@@ -113,7 +119,7 @@ async function resolveAccountForPlatform(workspaceId: string, platform: string |
     return acc;
   }
   const candidates = await activePlatformAccounts(workspaceId, platform);
-  if (!candidates.length) return { error: `No active ${platform} account in this workspace.` };
+  if (!candidates.length) return noConnectedAccount(workspaceId, actorId, platform ?? '');
   if (candidates.length > 1) {
     return {
       error: 'account_ambiguous',
@@ -130,6 +136,49 @@ async function resolveAccountForPlatform(workspaceId: string, platform: string |
     };
   }
   return candidates[0];
+}
+
+/**
+ * The answer for a platform this workspace has no active account on: a
+ * stable code, what is connected, and that platform's connect link (the
+ * links get_connection_urls returns, `buildConnectLinks`). The bare sentence
+ * it replaced ended the conversation for people: the
+ * model had nothing to offer next.
+ */
+async function noConnectedAccount(workspaceId: string, actorId: string, platform: string): Promise<Doc> {
+  let links: Awaited<ReturnType<typeof buildConnectLinks>> | null = null;
+  try {
+    links = await buildConnectLinks(actorId, workspaceId);
+  } catch (error) {
+    // error-reporting: log-only — the refusal stands without the link (an unset
+    // connect secret is reported where the links are built for get_connection_urls).
+    console.warn('[post-context] connect link unavailable:', error instanceof Error ? error.message : error);
+  }
+  const connected =
+    links?.alreadyConnected ??
+    [...new Set((await workspaceSocialAccountsForAgent(workspaceId)).map((a) => String(a.platform ?? '')).filter(Boolean))].sort();
+  const connectUrl = links?.urls[platform];
+  const comingSoon = links?.comingSoon[platform];
+  return {
+    error: 'no_connected_account',
+    message:
+      `No active ${platform} account in this workspace` +
+      (connected.length ? ` (connected: ${connected.join(', ')}).` : ' (no accounts connected yet).') +
+      (connectUrl
+        ? ` To draft for ${platform}, the user connects it first: give them connectUrl.`
+        : comingSoon
+          ? ` ${comingSoon}`
+          : ''),
+    platform,
+    connectedPlatforms: connected,
+    ...(connectUrl ? { connectUrl, connectUrlExpiresAt: links?.expiresAt } : {}),
+    nextStep: connectUrl
+      ? 'Give the user connectUrl and ask them to say when they are done, then call list_social_accounts once.' +
+        (connected.length ? ` Or draft for a connected platform (${connected.join(', ')}) instead.` : '')
+      : connected.length
+        ? `Draft for a connected platform (${connected.join(', ')}) instead.`
+        : 'get_connection_urls lists the platforms that can be connected.',
+  };
 }
 
 function connectedPlatformsError(accounts: Doc[]): Doc {
@@ -512,7 +561,24 @@ async function dailyCapContext(account: Doc, tier: 'free' | 'paid', workspaceTim
     ),
     queueContext(account, tier, posting, workspaceTimeZone),
   ]);
-  return { ...(cap ? { dailyPostCap: cap } : {}), ...(posting ? { posting } : {}), ...(queue ? { queue } : {}) };
+  // Read after the cap: no room is the case that needs the longer read.
+  const capacity =
+    cap?.remaining !== undefined && account.id && account.workspaceId
+      ? await postingCapacity({
+          accountId: String(account.id),
+          workspaceId: String(account.workspaceId),
+          platform: String(account.platform ?? ''),
+          tier,
+          posting,
+          remaining: cap.remaining,
+        })
+      : null;
+  return {
+    ...(capacity ?? {}),
+    ...(cap ? { dailyPostCap: cap } : {}),
+    ...(posting ? { posting } : {}),
+    ...(queue ? { queue } : {}),
+  };
 }
 
 /** The workspace's posting timezone, as `readWorkspace` returns it. */
@@ -585,7 +651,7 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
     accountId = accounts[0].id as string;
   }
 
-  const account = await resolveAccountForPlatform(workspaceId, platform, accountId);
+  const account = await resolveAccountForPlatform(workspaceId, platform, accountId, input.actorId);
   if (account.error) return account;
   platform = platform || (account.platform as string) || '';
   const sid = account.id as string;

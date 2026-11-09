@@ -128,3 +128,53 @@ def media_first_notice(platform: str) -> dict | None:
             f"composer with media open. {_chat_media_paths()}"
         ),
     }
+
+
+#: `DUPLICATE_NOTE` in `src/lib/posts/published-edit-guidance.ts`.
+PUBLISHED_DUPLICATE_NOTE = (
+    "Creating or publishing it again in Antwork publishes a second post beside "
+    "this one; it does not replace it."
+)
+
+_PUBLISHED_EDITS: dict = {k: v for k, v in (_RULES.get("publishedEdits") or {}).items() if isinstance(v, dict)}
+
+
+def published_edit_guidance(platform: str, platform_post_id: str | None = None, url: str | None = None) -> dict:
+    """What can still change on a live post on `platform`, and where.
+
+    The same answer as `publishedEditGuidance` (Next.js), from the same
+    `publishedEdits` rules: `canChangeInAntwork`, `manualEdit {where, how,
+    url?}` and `message`.
+    """
+    from urllib.parse import quote
+
+    key = (platform or "").lower()
+    rule = _PUBLISHED_EDITS.get(key)
+    name = (rule or {}).get("name") or key or "the platform"
+    if not rule:
+        manual = {"where": name, "how": "Open the post there to change it."}
+        if url:
+            manual["url"] = url
+        return {
+            "canChangeInAntwork": [],
+            "manualEdit": manual,
+            "message": f"This post is already live on {name}, so Antwork cannot change it. {PUBLISHED_DUPLICATE_NOTE}",
+        }
+    link = rule["url"].replace("{postId}", quote(platform_post_id, safe="")) if rule.get("url") and platform_post_id else url
+    manual = {"where": rule["where"], "how": rule["how"]}
+    if link:
+        manual["url"] = link
+    antwork = (
+        f"On {name} Antwork can change only the live post's text, sent alone."
+        if rule["antwork"]
+        else f"Antwork cannot change anything on a live {name} post."
+    )
+    where = f"{rule['where']} ({link})" if link else rule["where"]
+    return {
+        "canChangeInAntwork": list(rule["antwork"]),
+        "manualEdit": manual,
+        "message": (
+            f"{antwork} {'Anything else is changed in' if rule['antwork'] else 'To change it, use'} {where}: "
+            f"{rule['how']} {PUBLISHED_DUPLICATE_NOTE}"
+        ),
+    }

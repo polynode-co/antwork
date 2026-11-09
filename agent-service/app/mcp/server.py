@@ -50,6 +50,7 @@ from app.firestore.workspace import (
 from app.mcp import (
     nextjs_client,
     platform_rules,
+    publish_timing,
     recent_calls,
     text_repair,
 )
@@ -1587,7 +1588,9 @@ async def get_post_context(
 
     - `workspace`: name, website, logoUrl (the brand logo, for visuals), brandVersion, timezone,
       preferredTimes, tagOutboundLinks.
-    - `account`: id, name, handle, token health, `dailyPostCap` (posts per
+    - `account`: id, name, handle, token health, `postsLeftToday` and
+      `nextFreeAt` (room left and the earliest time a post fits: no need to
+      count recent posts), `dailyPostCap` (posts per
       rolling 24h on the owner's plan, scheduled ones included), with
       posting slots its `queue` (slots, taken, how many more posts fit in
       the next 7 days, `nextFree`), for Pinterest its `boards`, for Slack
@@ -1980,6 +1983,11 @@ async def _read_post_in(post_id: str, user_wid: str) -> dict[str, Any]:
     else:
         post.pop("metrics", None)
         post.pop("metricsUpdatedAt", None)
+        # Still going out: say when one check is worth it, so the model stops polling.
+        elapsed = publish_timing.publishing_since(post)
+        if elapsed is not None:
+            post["publishing"] = True
+            post.update(publish_timing.pending_publish_hint(post, elapsed_seconds=elapsed))
     return post
 
 
@@ -2556,23 +2564,51 @@ _LIVE_EDIT_PLATFORMS = "LinkedIn, Facebook, Mastodon, Telegram, Discord, Google 
 def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any] | None:
     if post.get("status") != "published":
         return None
-    refusal: dict[str, Any] = {
-        "error": "post_already_published",
-        "message": (
-            "This post is already published. Only its text can change, sent alone "
-            f"(update_post with post_id and text), and only on {_LIVE_EDIT_PLATFORMS}; "
-            "for anything else, create a new post."
-        ),
-        "nextStep": (
+    # Per platform (`publishedEdits` in the platform rules): what Antwork can
+    # still change, the manual path with its link, and that recreating it is a
+    # duplicate. "Make the published YouTube video public" or "cut the CTA from
+    # the Reel caption" met a bare refusal and the conversation ended there.
+    platform = str(post.get("platform") or "")
+    status = (post.get("platformStatus") or {}).get(platform) if isinstance(post.get("platformStatus"), dict) else None
+    status = status if isinstance(status, dict) else {}
+    live = _live_url(post)
+    guidance = platform_rules.published_edit_guidance(platform, status.get("postId"), live)
+    replace = (
+        "Only if they want it replaced: create a new post with the revised version and send it, then "
+        "delete_post with delete_from_platforms=true removes this one from the network (not TikTok)."
+    )
+    if platform and guidance["canChangeInAntwork"]:
+        next_step = (
+            "For a text change, update_post with post_id and text alone, after showing the user the new text: "
+            "it changes what people already see. For anything else, tell the user where to change it (manualEdit). "
+            + replace
+        )
+    elif platform:
+        next_step = "Tell the user what cannot change here and give them manualEdit (where, how, url). " + replace
+    else:
+        next_step = (
             f"On {_LIVE_EDIT_PLATFORMS}, a text change is update_post with post_id and text alone: "
             "show the user the new text first, it changes what people already see. "
             "Elsewhere, or for any other change, tell the user it is live: create a new post with "
             "the revised copy and send it, and if they also want the old one gone, delete_post with "
             "delete_from_platforms=true removes it from the network (not TikTok)."
+        )
+    refusal: dict[str, Any] = {
+        "error": "post_already_published",
+        "message": (
+            f"This post is already published. {guidance['message']}"
+            if platform
+            else (
+                "This post is already published. Only its text can change, sent alone "
+                f"(update_post with post_id and text), and only on {_LIVE_EDIT_PLATFORMS}."
+            )
         ),
+        "nextStep": next_step,
         "postId": post_id,
     }
-    live = _live_url(post)
+    if platform:
+        refusal["canChangeInAntwork"] = guidance["canChangeInAntwork"]
+        refusal["manualEdit"] = guidance["manualEdit"]
     if live:
         refusal["liveUrl"] = live
     return refusal
@@ -3657,10 +3693,8 @@ async def _publish_single(
         response["url"] = all_urls[0]
     if not completion["complete"]:
         response["pending"] = True
-        response["message"] = (
-            "Publish is still in progress. get_post in a few seconds returns "
-            "the final URL."
-        )
+        response["message"] = "Publish is still in progress; it finishes on its own."
+        response.update(publish_timing.pending_publish_hint(post, elapsed_seconds=_PUBLISH_POLL_TIMEOUT))
     return await _stamp_connections(response, wid)
 
 
@@ -3680,7 +3714,8 @@ async def publish_post(
     limit, required media and settings, a connected account. One post answers
     with its live `url`; several come back per post in `posts` with
     `publishedCount`, and a post that cannot go is reported on its own while
-    the rest still publish (at most 10 per call). A TikTok post answers
+    the rest still publish (at most 10 per call). Still processing answers
+    `pending` with `checkAfterSeconds`: one get_post after it, no polling. A TikTok post answers
     `tiktok_choices_needed` until the user has answered each choice; never
     answer for them.
 
@@ -3758,6 +3793,7 @@ async def publish_post(
 
     urls: list[str] = []
     pending = False
+    check_after = 0
     for entry in queued:
         pid = entry["postId"]
         platform = live.get(pid)
@@ -3768,6 +3804,9 @@ async def publish_post(
         detail = formatted.get(platform, {})
         if detail.get("status") == "pending":
             pending = True
+            hint = publish_timing.pending_publish_hint(by_id[pid], elapsed_seconds=_PUBLISH_POLL_TIMEOUT)
+            detail["checkAfterSeconds"] = hint["checkAfterSeconds"]
+            check_after = max(check_after, hint["checkAfterSeconds"])
         urls.extend(u for u in post_urls if u not in urls)
         results.append({"postId": pid, "platform": platform, **detail})
 
@@ -3786,9 +3825,12 @@ async def publish_post(
         payload["urls"] = urls
     if pending:
         payload["pending"] = True
-        payload["message"] = (
-            "At least one post is still publishing. list_posts with the "
-            "campaign_id, or get_post, returns the final URLs in a few seconds."
+        payload["message"] = "At least one post is still publishing; each finishes on its own."
+        payload["checkAfterSeconds"] = check_after
+        payload["nextStep"] = (
+            "Do not call publish_post again, and do not poll. Tell the user they are going out, then "
+            f"check once after about {check_after} seconds (checkAfterSeconds) with get_post(post_ids=[...]) "
+            "for the posts still `pending`."
         )
     return await _stamp_connections(payload, wid)
 
