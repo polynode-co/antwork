@@ -44,6 +44,7 @@ export default async function UploadMediaPage({ params }: { params: Promise<{ lo
             )}
           />
           <P>{renderInlineCode(t('pages.mediaUpload.attachBody', vars))}</P>
+          <P>{renderInlineCode(t('pages.mediaUpload.urlsBody', vars))}</P>
         </>
       ),
     },

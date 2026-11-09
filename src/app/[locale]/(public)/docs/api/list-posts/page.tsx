@@ -20,6 +20,7 @@ const FILTERS = [
   { name: 'from', type: 'ISO 8601' },
   { name: 'to', type: 'ISO 8601' },
   { name: 'updatedSince', type: 'ISO 8601' },
+  { name: 'attention', type: 'boolean' },
 ] as const
 
 export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {

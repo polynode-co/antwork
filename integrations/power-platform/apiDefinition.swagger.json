@@ -308,7 +308,7 @@
         ],
         "responses": {
           "200": {
-            "description": "One page of posts.",
+            "description": "One page of posts, or with attention=true the attention buckets.",
             "schema": {
               "$ref": "#/definitions/PostList"
             }
@@ -390,7 +390,7 @@
         ],
         "responses": {
           "201": {
-            "description": "url: stored, and attached where asked. upload: the address to PUT the file to.",
+            "description": "url: stored, and attached where asked. urls: every link stored, in order. upload: the address to PUT the file to.",
             "schema": {
               "$ref": "#/definitions/MediaCreated"
             }

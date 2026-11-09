@@ -60,7 +60,8 @@ jest.mock('@/lib/firebase-admin', () => {
       q.where = (...a: unknown[]) => (postsQuery.push(a), q)
       q.orderBy = (...a: unknown[]) => (postsQuery.push(['orderBy', ...a]), q)
       q.limit = (n: number) => (postsQuery.push(['limit', n]), q)
-      q.get = async () => ({ docs: postRows.map((r) => ({ id: r.id, data: () => r.data })) })
+      q.select = () => q
+      q.get = async () => ({ docs: postRows.map((r) => ({ id: r.id, data: () => r.data, get: (f: string) => r.data[f] })) })
       q.count = () => ({
         get: async () => {
           countQueries.push(postsQuery.splice(0))
@@ -216,11 +217,46 @@ describe('GET /api/v1/accounts/{id}', () => {
     expect(status).toBe(200)
     const limit = DAILY_POST_CAPS.free.x
     // The mocked count answers 2 for both queries: 2 published, 2 scheduled ahead.
-    expect(body.dailyPostCap).toEqual({ limit, windowHours: 24, tier: 'free', publishedLast24h: 2, scheduledNext24h: 2, remaining: Math.max(limit - 4, 0) })
+    expect(body.dailyPostCap).toEqual({
+      limit, windowHours: 24, tier: 'free', publishedLast24h: 2, scheduledNext24h: 2, remaining: Math.max(limit - 4, 0),
+      nextFreeAt: expect.any(String),
+    })
     expect(countQueries[0].slice(0, 2)).toEqual([['accountId', '==', 'acc-x'], ['status', '==', 'published']])
     expect(body).not.toHaveProperty('recentPosts')
     expect(body).not.toHaveProperty('bestTimes')
     expect(fetchPosts).not.toHaveBeenCalled()
+  })
+
+  it('adds nextFreeAt beside remaining: now, with no read, when there is room and no gap rule', async () => {
+    publishCount = 0
+    const before = Date.now()
+    const { body } = await json(await accountReq('acc-li'))
+    expect(body.dailyPostCap.remaining).toBeGreaterThan(0)
+    const at = Date.parse(body.dailyPostCap.nextFreeAt)
+    expect(at).toBeGreaterThanOrEqual(before)
+    expect(at - before).toBeLessThanOrEqual(60_000)
+    // postingCapacity read no posts: LinkedIn has no minimum gap and the cap has room.
+    expect(postsQuery.some((w) => w[0] === 'scheduledFor')).toBe(false)
+  })
+
+  it("moves nextFreeAt past a post that holds X's minimum gap (postingCapacity, the same read MCP makes)", async () => {
+    publishCount = 0
+    const soon = new Date(Date.now() + 5 * 60_000)
+    postRows = [{ id: 'p-soon', data: { scheduledFor: { toDate: () => soon } } }]
+    const { body } = await json(await accountReq('acc-x'))
+    expect(Date.parse(body.dailyPostCap.nextFreeAt)).toBeGreaterThanOrEqual(soon.getTime() + 30 * 60_000)
+  })
+
+  it('answers nextFreeAt null when the account is full for the next two days', async () => {
+    publishCount = 100
+    // A post every 30 minutes from a day ago to three days ahead: no 24 hours with room.
+    postRows = Array.from({ length: 4 * 48 }, (_, i) => ({
+      id: `p${i}`,
+      data: { scheduledFor: { toDate: () => new Date(Date.now() - 24 * 3_600_000 + i * 30 * 60_000) } },
+    }))
+    const { body } = await json(await accountReq('acc-x'))
+    expect(body.dailyPostCap.remaining).toBe(0)
+    expect(body.dailyPostCap.nextFreeAt).toBeNull()
   })
 
   it('reads a paying owner at the paid figure, and an unreadable count as unknown', async () => {
