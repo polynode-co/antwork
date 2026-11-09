@@ -5565,6 +5565,11 @@ async def add_media(
     format at publish, so never re-export one); MP4, MOV, WebM video and PDF up
     to 1 GB by `upload`, 100 MB by `url` or `file`.
 
+    Shorts, Reels, TikToks and stories are vertical (9:16) video, made
+    vertical from the start: a landscape video shrunk onto a blurred or padded
+    vertical frame reads as a repost, so make a vertical cut instead. On
+    YouTube only a vertical or square video of three minutes or less is a Short.
+
     Args:
         file: A file the user attached to a ChatGPT conversation. ChatGPT
             fills it in and Antwork downloads it; it is never synthesized.
