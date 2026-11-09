@@ -11060,13 +11060,16 @@
     "menu": {
       "label": "Acciones de la rutina",
       "edit": "Editar",
-      "setup": "Configurar en tu IA"
+      "setup": "Configurar en tu IA",
+      "runNow": "Ejecutar ahora",
+      "runNowPaused": "Reanuda la rutina para ejecutarla"
     },
     "runNow": {
       "started": "Iniciada. {ai} la está ejecutando.",
       "already": "Ya se inició en este minuto.",
       "retry": "Ahora no se pudo iniciar. Prueba en un minuto.",
-      "promptCopied": "Prompt copiado: pégalo en {ai} para ejecutarla ahora."
+      "promptCopied": "Prompt copiado: pégalo en {ai} para ejecutarla ahora.",
+      "watch": "Verla en {ai}"
     },
     "ideas": "Ideas: un hilo resumen semanal en X · un post mensual de novedades · respuestas a comentarios nuevos cada tarde",
     "pausedForPlan": "En pausa: el plan Free mantiene 1 rutina activa. Mejora tu plan para ejecutarlas todas, o pausa otra y reanuda esta.",

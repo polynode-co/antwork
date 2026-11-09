@@ -11060,13 +11060,16 @@
     "menu": {
       "label": "Routine actions",
       "edit": "Edit",
-      "setup": "Set up in your AI"
+      "setup": "Set up in your AI",
+      "runNow": "Run it now",
+      "runNowPaused": "Resume the routine to run it"
     },
     "runNow": {
       "started": "Started. {ai} is running it now.",
       "already": "Already started this minute.",
       "retry": "Couldn't reach it right now. Try again in a minute.",
-      "promptCopied": "Prompt copied: paste it into {ai} to run it now."
+      "promptCopied": "Prompt copied: paste it into {ai} to run it now.",
+      "watch": "Watch in {ai}"
     },
     "ideas": "Ideas: a weekly recap thread on X · a monthly \"what's new\" post · replies to new comments every evening",
     "pausedForPlan": "Paused: the Free plan keeps 1 active routine. Upgrade to run them all, or pause another one and resume this.",

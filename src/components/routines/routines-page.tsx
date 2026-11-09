@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import { toast } from 'sonner'
-import { CircleAlert, Ellipsis, Lightbulb, Pencil, Plus, Repeat, Trash2, Wand2, Zap } from 'lucide-react'
+import { CircleAlert, Ellipsis, Lightbulb, Pencil, Play, Plus, Repeat, Trash2, Wand2, Zap } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -230,7 +230,14 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
     setBusy(r.id)
     try {
       const data = await call(`/${r.id}/run`, { method: 'POST' })
-      if (data.outcome === 'fired') toast.success(t('runNow.started', { ai: aiName(r, tr) }))
+      if (data.outcome === 'fired') {
+        // The session link of the run just started (runs are newest first), when the AI returned one (Claude).
+        const session = (data.routine as PublicRoutine | undefined)?.runs?.[0]?.sessionUrl
+        toast.success(
+          t('runNow.started', { ai: aiName(r, tr) }),
+          session ? { action: { label: t('runNow.watch', { ai: aiName(r, tr) }), onClick: () => window.open(session, '_blank', 'noopener') } } : undefined,
+        )
+      }
       else if (data.outcome === 'already_fired') toast.success(t('runNow.already'))
       else if (data.outcome === 'retry') toast.message(t('runNow.retry'))
       else if (data.outcome === 'fire_failed') toast.error(tr(`runsExtra.reasons.${data.reason ?? 'other'}`))
@@ -477,6 +484,14 @@ function RoutineRow(props: {
             <Ellipsis className="w-4 h-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem
+              disabled={!on || props.busy}
+              title={on ? undefined : t('menu.runNowPaused')}
+              onSelect={props.onRunNow}
+            >
+              <Play className="w-3.5 h-3.5" />
+              {t('menu.runNow')}
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={props.onEdit}>
               <Pencil className="w-3.5 h-3.5" />
               {t('menu.edit')}
