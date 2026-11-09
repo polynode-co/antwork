@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, Copy } from 'lucide-react'
+import Image from 'next/image'
+import { Check, Copy, Loader2, Lock, Minus, Plus, Sparkles, X } from 'lucide-react'
 import { segmentClass } from '@/components/ui/app-page'
 import { Panel, PanelHeader, inputClass, labelClass, readoutClass } from '@/components/ui/app-surface'
 import { RaisedButton } from '@/components/ui/raised-button'
+import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
+import { getPlatformLogo } from '@/lib/platform-utils'
 import {
   MAX_INTERVAL_DAYS,
   MAX_POSTS_PER_RUN,
@@ -19,7 +22,7 @@ import {
 } from '@/lib/routines/cadence'
 import type { PublicRoutine, PublicRoutineRun } from '@/lib/routines/routines'
 import { ROUTINE_TRIGGER_KINDS, type RoutineTriggerKind } from '@/lib/routines/trigger'
-import { clientLabel, weekdayName } from './routine-sentence'
+import { clientLabel, routineSentence, weekdayName } from './routine-sentence'
 
 /**
  * The Routines page's side panel: the routine form, the "Set it up in your
@@ -93,21 +96,61 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   )
 }
 
+export type RoutineAccount = { id: string; label: string; platform: string }
+
+const sectionLabel = 'font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]'
+const fieldClass =
+  'w-full bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] px-3 py-2.5 font-sans text-[14px] text-ink ' +
+  'placeholder:text-[#A8A29B] focus:outline-none focus:border-ink focus:shadow-[0_2px_0_0_theme(colors.lift)]'
+const hintClass = 'font-sans text-[11.5px] leading-[1.45] text-ink-muted'
+const choiceClass = (on: boolean) =>
+  cn(
+    'rounded-[4px] border-[1.5px] font-sans text-[13px] transition-colors',
+    on ? 'border-ink bg-paper font-semibold text-ink' : 'border-[#D8D3C9] bg-band text-ink-soft hover:border-ink',
+  )
+const buttonBase =
+  'px-[17px] py-[11px] border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] font-sans text-[13px] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+
+function Field({ label, extra, htmlFor, children }: { label: string; extra?: string; htmlFor?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-[7px] min-w-0">
+      <div className="flex items-center gap-1.5">
+        {htmlFor ? (
+          <label htmlFor={htmlFor} className={sectionLabel}>{label}</label>
+        ) : (
+          <span className={sectionLabel}>{label}</span>
+        )}
+        {extra && <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted">{extra}</span>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/**
+ * The routine form as a centered modal (Pencil "Routines · A2 · New routine
+ * modal (centered)"): what to post on the left, when and from where on the
+ * right, and the routine's own sentence in the footer, live as it is filled.
+ * Rendered inside the page's DialogContent; the dialog title is `title`.
+ */
 export function RoutineForm(props: {
   draft: Draft
   setDraft: (d: Draft) => void
-  accounts: { id: string; label: string }[]
+  accounts: RoutineAccount[]
   title: string
   saving: boolean
   onSave: () => void
-  onCancel?: () => void
+  onCancel: () => void
   locale: string
   workspaceId: string
   t: T
+  /** Shown above the form when the plan's routine limit refused a save. */
+  notice?: React.ReactNode
   /** Opened from "Change token": land on the token field. */
   focusTrigger?: boolean
 }) {
   const { draft, setDraft, accounts, t } = props
+  const [promptCopied, setPromptCopied] = useState(false)
   const focusTrigger = props.focusTrigger && draft.triggerKind === 'claude_routine'
   useEffect(() => {
     if (!focusTrigger) return
@@ -123,177 +166,300 @@ export function RoutineForm(props: {
   const triggerReady = draft.triggerKind !== 'claude_routine' || (draft.fireUrl.trim() && (draft.token.trim() || draft.tokenLast4))
   const valid =
     draft.name.trim() && draft.brief.trim() && draft.accountIds.length > 0 && (draft.cadenceKind === 'interval' || draft.days.length > 0) && triggerReady
+  const tr = t as unknown as (key: string, values?: Record<string, string | number>) => string
+  const platformOf = (id: string) => accounts.find((a) => a.id === id)?.platform
+  const sentence = routineSentence(
+    { cadence: cadenceOf(draft), mode: draft.mode, maxPostsPerRun: draft.maxPostsPerRun, trigger: { kind: draft.triggerKind }, runs: [], accountIds: draft.accountIds },
+    { locale: props.locale, t: tr, platformOf },
+  )
+  const setMax = (n: number) => set({ maxPostsPerRun: Math.max(1, Math.min(MAX_POSTS_PER_RUN, n || 1)) })
+  const copyPrompt = async () => {
+    await navigator.clipboard.writeText(t('triggerSetup.claudePrompt'))
+    setPromptCopied(true)
+    setTimeout(() => setPromptCopied(false), 2000)
+  }
+  const pairs: RoutineAccount[][] = []
+  for (let i = 0; i < accounts.length; i += 2) pairs.push(accounts.slice(i, i + 2))
 
   return (
-    <Panel className="self-start">
-      {/* Closed by the side panel's own X; Cancel stays at the bottom. */}
-      <PanelHeader title={props.title} />
-      <div className="flex flex-col gap-4 p-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="routine-name" className={labelClass}>{t('form.name')}</label>
-          <input id="routine-name" className={inputClass} value={draft.name} maxLength={MAX_ROUTINE_NAME} placeholder={t('form.namePlaceholder')} onChange={(e) => set({ name: e.target.value })} />
+    <form
+      className="flex flex-col min-w-0 max-h-[calc(100vh-2rem)]"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (valid && !props.saving) props.onSave()
+      }}
+    >
+      <div className="flex items-start justify-between gap-5 px-6 py-[19px] border-b-[1.5px] border-ink shrink-0">
+        <div className="flex flex-col items-start gap-[7px]">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">{t('form.eyebrow')}</span>
+          <DialogTitle className="font-ibm-plex text-[21px] font-bold leading-none text-ink">{props.title}</DialogTitle>
+          <DialogDescription className="sr-only">{t('form.description')}</DialogDescription>
         </div>
+        <button
+          type="button"
+          onClick={props.onCancel}
+          aria-label={t('form.cancel')}
+          className="flex items-center justify-center w-8 h-8 shrink-0 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors"
+        >
+          <X className="w-[15px] h-[15px]" />
+        </button>
+      </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className={labelClass}>{t('form.accounts')}</span>
-          {accounts.length === 0 ? (
-            <Link href={`/workspace/${props.workspaceId}/connections`} className="font-sans text-[12.5px] text-flame hover:underline">
-              {t('form.noAccounts')}
-            </Link>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {accounts.map((a) => (
-                <button key={a.id} type="button" onClick={() => toggle('accountIds', a.id)} className={segmentClass(draft.accountIds.includes(a.id))}>
-                  {a.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {props.notice && <div className="px-6 pt-5">{props.notice}</div>}
+        <div className="grid md:grid-cols-2">
+          <div className="flex flex-col gap-5 p-6 min-w-0">
+            <Field label={t('form.name')} htmlFor="routine-name">
+              <input id="routine-name" className={fieldClass} value={draft.name} maxLength={MAX_ROUTINE_NAME} placeholder={t('form.namePlaceholder')} onChange={(e) => set({ name: e.target.value })} />
+            </Field>
 
-        <div className="flex flex-col gap-1.5">
-          <span className={labelClass}>{t('form.cadence')}</span>
-          <div className="flex gap-1.5">
-            {(['weekly', 'interval'] as const).map((k) => (
-              <button key={k} type="button" onClick={() => set({ cadenceKind: k })} className={segmentClass(draft.cadenceKind === k)}>
-                {t(`form.${k}`)}
-              </button>
-            ))}
-          </div>
-          {draft.cadenceKind === 'weekly' ? (
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                <button key={d} type="button" onClick={() => toggle('days', d)} className={segmentClass(draft.days.includes(d))}>
-                  {weekdayName(d, props.locale, 'short')}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 pt-1">
-              <label htmlFor="routine-every" className="font-sans text-[12.5px] text-ink-soft">{t('form.everyDaysLabel')}</label>
-              <input
-                id="routine-every"
-                type="number"
-                min={1}
-                max={MAX_INTERVAL_DAYS}
-                className={cn(inputClass, 'w-20')}
-                value={draft.everyDays}
-                onChange={(e) => set({ everyDays: Math.max(1, Math.min(MAX_INTERVAL_DAYS, Number(e.target.value) || 1)) })}
+            <Field label={t('form.brief')} htmlFor="routine-brief">
+              <textarea
+                id="routine-brief"
+                rows={4}
+                className={cn(fieldClass, 'resize-none leading-[1.45]')}
+                value={draft.brief}
+                maxLength={MAX_ROUTINE_BRIEF}
+                placeholder={t('form.briefPlaceholder')}
+                onChange={(e) => set({ brief: e.target.value })}
               />
-            </div>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2 pt-1">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="routine-time" className="font-sans text-[12px] text-ink-soft">{t('form.time')}</label>
-              <input id="routine-time" type="time" className={inputClass} value={draft.time} onChange={(e) => set({ time: e.target.value })} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="routine-tz" className="font-sans text-[12px] text-ink-soft">{t('form.timezone')}</label>
-              <input id="routine-tz" className={inputClass} value={draft.timezone} onChange={(e) => set({ timezone: e.target.value })} />
-            </div>
-          </div>
-        </div>
+              <span className={hintClass}>{t('form.briefHint')}</span>
+            </Field>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="routine-brief" className={labelClass}>{t('form.brief')}</label>
-          <textarea
-            id="routine-brief"
-            rows={5}
-            className={inputClass}
-            value={draft.brief}
-            maxLength={MAX_ROUTINE_BRIEF}
-            placeholder={t('form.briefPlaceholder')}
-            onChange={(e) => set({ brief: e.target.value })}
-          />
-          <span className="font-sans text-[11.5px] text-ink-muted">{t('form.briefHint')}</span>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <span className={labelClass}>{t('triggers.label')}</span>
-          <div className="flex flex-col gap-1.5">
-            {ROUTINE_TRIGGER_KINDS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => set({ triggerKind: k })}
-                className={cn(
-                  'text-left px-3 py-2 rounded-[4px] border transition-colors',
-                  draft.triggerKind === k ? 'border-ink bg-band' : 'border-rule hover:border-ink',
-                )}
-              >
-                <span className="block font-sans text-[13px] font-semibold text-ink">{t(`triggers.${k}`)}</span>
-                <span className="block font-sans text-[11.5px] text-ink-muted">{t(`triggers.hints.${k}`)}</span>
-              </button>
-            ))}
-          </div>
-          {draft.triggerKind === 'claude_routine' && (
-            <div className="flex flex-col gap-2 pt-1">
-              <p className="font-sans text-[12px] leading-[1.55] text-ink-soft">{t('triggers.claudeSteps')}</p>
-              <Link href="/docs/autopilot#claude" className="font-sans text-[12px] font-semibold text-flame hover:underline w-fit">
-                {t('setup.docsLink')} →
-              </Link>
-              <label htmlFor="routine-fire-url" className="font-sans text-[12px] text-ink-soft">{t('triggers.fireUrl')}</label>
-              <input id="routine-fire-url" className={inputClass} value={draft.fireUrl} placeholder={t('triggers.fireUrlPlaceholder')} onChange={(e) => set({ fireUrl: e.target.value })} />
-              <label htmlFor="routine-token" className="font-sans text-[12px] text-ink-soft">{t('triggers.token')}</label>
-              <input
-                id="routine-token"
-                type="password"
-                autoComplete="off"
-                className={inputClass}
-                value={draft.token}
-                placeholder={t('triggers.tokenPlaceholder')}
-                onChange={(e) => set({ token: e.target.value })}
-              />
-              {draft.tokenLast4 && !draft.token && (
-                <span className="font-sans text-[11.5px] text-ink-muted">{t('triggers.tokenKept', { last4: draft.tokenLast4 })}</span>
+            <Field label={t('form.accounts')} extra={accounts.length ? t('form.accountsCount', { selected: draft.accountIds.length, total: accounts.length }) : undefined}>
+              {accounts.length === 0 ? (
+                <Link href={`/workspace/${props.workspaceId}/connections`} className="font-sans text-[12.5px] text-flame hover:underline">
+                  {t('form.noAccounts')}
+                </Link>
+              ) : (
+                <>
+                  <div className="flex flex-col gap-2">
+                    {pairs.map((pair) => (
+                      <div key={pair[0].id} className="grid grid-cols-2 gap-2">
+                        {pair.map((a) => {
+                          const on = draft.accountIds.includes(a.id)
+                          const logo = getPlatformLogo(a.platform)
+                          return (
+                            <button
+                              key={a.id}
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => toggle('accountIds', a.id)}
+                              title={a.label}
+                              className={cn('flex items-center gap-2 px-2.5 py-2 min-w-0', choiceClass(on), !on && 'font-normal')}
+                            >
+                              {logo && <Image src={logo} alt="" width={16} height={16} className="shrink-0" />}
+                              <span className="truncate text-[12.5px]">{a.label}</span>
+                              <span className="ml-auto shrink-0">
+                                {on ? <Check className="w-[13px] h-[13px] text-flame" /> : <Plus className="w-[13px] h-[13px] text-[#8C857D]" />}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                  <span className={hintClass}>{t('form.accountsHint')}</span>
+                </>
               )}
+            </Field>
+
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="flex-1 min-w-[220px]">
+                <Field label={t('form.mode')}>
+                  <div role="radiogroup" className="flex gap-[3px] p-[3px] bg-band border-[1.5px] border-[#D8D3C9] rounded-[4px]">
+                    {ROUTINE_MODES.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        role="radio"
+                        aria-checked={draft.mode === m}
+                        onClick={() => set({ mode: m })}
+                        className={cn(
+                          'flex-1 py-2 rounded-[3px] font-sans text-[13px] transition-colors',
+                          draft.mode === m ? 'bg-paper border-[1.5px] border-ink font-semibold text-ink' : 'border-[1.5px] border-transparent text-ink-soft hover:text-ink',
+                        )}
+                      >
+                        {t(`form.modeShort.${m}`)}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+              </div>
+              <Field label={t('form.maxPosts')} htmlFor="routine-max">
+                <div className="flex items-center w-fit bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px]">
+                  <button type="button" aria-label="−" onClick={() => setMax(draft.maxPostsPerRun - 1)} className="flex items-center justify-center w-9 h-9 text-[#8C857D] hover:text-ink">
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <input
+                    id="routine-max"
+                    type="number"
+                    min={1}
+                    max={MAX_POSTS_PER_RUN}
+                    value={draft.maxPostsPerRun}
+                    onChange={(e) => setMax(Number(e.target.value))}
+                    className="w-11 h-9 text-center bg-transparent border-x-[1.5px] border-[#D8D3C9] font-sans text-[14px] font-semibold text-ink focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                  <button type="button" aria-label="+" onClick={() => setMax(draft.maxPostsPerRun + 1)} className="flex items-center justify-center w-9 h-9 text-[#8C857D] hover:text-ink">
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </Field>
+              <span className={cn(hintClass, 'basis-full')}>{t(`modeHints.${draft.mode}`)}</span>
             </div>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <span className={labelClass}>{t('form.mode')}</span>
-          <div className="flex flex-col gap-1.5">
-            {ROUTINE_MODES.map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => set({ mode: m })}
-                className={cn(
-                  'text-left px-3 py-2 rounded-[4px] border transition-colors',
-                  draft.mode === m ? 'border-ink bg-band' : 'border-rule hover:border-ink',
-                )}
-              >
-                <span className="block font-sans text-[13px] font-semibold text-ink">{t(`modes.${m}`)}</span>
-                <span className="block font-sans text-[11.5px] text-ink-muted">{t(`modeHints.${m}`)}</span>
-              </button>
-            ))}
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="routine-max" className={labelClass}>{t('form.maxPosts')}</label>
-          <input
-            id="routine-max"
-            type="number"
-            min={1}
-            max={MAX_POSTS_PER_RUN}
-            className={cn(inputClass, 'w-20')}
-            value={draft.maxPostsPerRun}
-            onChange={(e) => set({ maxPostsPerRun: Math.max(1, Math.min(MAX_POSTS_PER_RUN, Number(e.target.value) || 1)) })}
-          />
-        </div>
+          <div className="flex flex-col gap-5 p-6 min-w-0 bg-band border-t md:border-t-0 md:border-l border-rule">
+            <Field label={t('form.cadence')}>
+              <div className="flex gap-[3px] p-[3px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px]">
+                {(['weekly', 'interval'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={draft.cadenceKind === k}
+                    onClick={() => set({ cadenceKind: k })}
+                    className={cn(
+                      'flex-1 py-2 rounded-[3px] font-sans text-[13px] transition-colors',
+                      draft.cadenceKind === k ? 'bg-band border-[1.5px] border-ink font-semibold text-ink' : 'border-[1.5px] border-transparent text-ink-soft hover:text-ink',
+                    )}
+                  >
+                    {t(`form.${k}`)}
+                  </button>
+                ))}
+              </div>
+              {draft.cadenceKind === 'weekly' ? (
+                <div className="grid grid-cols-7 gap-1.5">
+                  {[1, 2, 3, 4, 5, 6, 7].map((d) => {
+                    const on = draft.days.includes(d)
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        aria-pressed={on}
+                        aria-label={weekdayName(d, props.locale)}
+                        onClick={() => toggle('days', d)}
+                        className={cn(
+                          'h-[34px] rounded-[4px] border-[1.5px] font-sans text-[12.5px] font-semibold transition-colors',
+                          on ? 'bg-ink border-ink text-white' : 'bg-paper border-[#D8D3C9] text-ink-soft hover:border-ink',
+                        )}
+                      >
+                        {weekdayName(d, props.locale, 'short').slice(0, 2)}
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <label htmlFor="routine-every" className="font-sans text-[12.5px] text-ink-soft">{t('form.everyDaysLabel')}</label>
+                  <input
+                    id="routine-every"
+                    type="number"
+                    min={1}
+                    max={MAX_INTERVAL_DAYS}
+                    className={cn(fieldClass, 'w-20')}
+                    value={draft.everyDays}
+                    onChange={(e) => set({ everyDays: Math.max(1, Math.min(MAX_INTERVAL_DAYS, Number(e.target.value) || 1)) })}
+                  />
+                </div>
+              )}
+            </Field>
 
-        <div className="flex justify-end gap-2">
-          {props.onCancel && (
-            <button onClick={props.onCancel} className={segmentClass(false)}>{t('form.cancel')}</button>
-          )}
-          <RaisedButton variant="primary" onClick={props.onSave} disabled={!valid || props.saving} className="px-4 py-2.5 rounded-[4px] font-sans text-[13px] font-semibold">
-            {props.saving ? t('form.saving') : t('form.save')}
-          </RaisedButton>
+            <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-3">
+              <Field label={t('form.time')} htmlFor="routine-time">
+                <input id="routine-time" type="time" className={fieldClass} value={draft.time} onChange={(e) => set({ time: e.target.value })} />
+              </Field>
+              <Field label={t('form.timezone')} htmlFor="routine-tz">
+                <input id="routine-tz" className={fieldClass} value={draft.timezone} onChange={(e) => set({ timezone: e.target.value })} />
+              </Field>
+            </div>
+
+            <Field label={t('triggers.label')}>
+              <div role="radiogroup" className="flex flex-col bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] divide-y divide-rule overflow-hidden">
+                {ROUTINE_TRIGGER_KINDS.map((k) => {
+                  const on = draft.triggerKind === k
+                  return (
+                    <div key={k} className="flex flex-col">
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => set({ triggerKind: k })}
+                        className="flex items-start gap-2.5 px-3 py-2.5 text-left hover:bg-band/60 transition-colors"
+                      >
+                        <span
+                          className={cn(
+                            'mt-[2px] w-4 h-4 shrink-0 rounded-full bg-paper',
+                            on ? 'border-[5px] border-flame' : 'border-[1.5px] border-[#D8D3C9]',
+                          )}
+                        />
+                        <span className="flex flex-col gap-0.5 min-w-0">
+                          <span className="font-sans text-[13px] font-semibold text-ink">{t(`triggers.${k}`)}</span>
+                          <span className="font-sans text-[11.5px] leading-[1.45] text-ink-muted">{t(`triggers.hints.${k}`)}</span>
+                        </span>
+                      </button>
+                      {on && k === 'claude_routine' && (
+                        <div className="flex flex-col gap-2 pl-[38px] pr-3 pb-3">
+                          <div className="flex items-start gap-2 px-2.5 py-2 bg-band rounded-[4px]">
+                            <p className="flex-1 font-sans text-[11.5px] leading-[1.5] text-ink-soft">{t('triggers.claudeSteps')}</p>
+                            <button type="button" onClick={copyPrompt} className="flex items-center gap-1 shrink-0 font-sans text-[12px] font-semibold text-flame hover:underline">
+                              {promptCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                              {promptCopied ? t('setup.copied') : t('setup.copy')}
+                            </button>
+                          </div>
+                          <Link href="/docs/autopilot#claude" className="font-sans text-[12px] font-semibold text-flame hover:underline w-fit">
+                            {t('setup.docsLink')} →
+                          </Link>
+                          <label htmlFor="routine-fire-url" className="sr-only">{t('triggers.fireUrl')}</label>
+                          <input
+                            id="routine-fire-url"
+                            className={cn(fieldClass, 'py-2 font-mono text-[11.5px]')}
+                            value={draft.fireUrl}
+                            placeholder={`${t('triggers.fireUrl')} · ${t('triggers.fireUrlPlaceholder')}`}
+                            onChange={(e) => set({ fireUrl: e.target.value })}
+                          />
+                          <label htmlFor="routine-token" className="sr-only">{t('triggers.token')}</label>
+                          <div className="relative">
+                            <input
+                              id="routine-token"
+                              type="password"
+                              autoComplete="off"
+                              className={cn(fieldClass, 'py-2 pr-8 font-mono text-[11.5px]')}
+                              value={draft.token}
+                              placeholder={`${t('triggers.token')} · ${t('triggers.tokenPlaceholder')}`}
+                              onChange={(e) => set({ token: e.target.value })}
+                            />
+                            <Lock className="absolute right-2.5 top-1/2 -translate-y-1/2 w-[13px] h-[13px] text-[#8C857D]" />
+                          </div>
+                          {draft.tokenLast4 && !draft.token && (
+                            <span className={hintClass}>{t('triggers.tokenKept', { last4: draft.tokenLast4 })}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </Field>
+          </div>
         </div>
       </div>
-    </Panel>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-[15px] bg-band border-t-[1.5px] border-ink shrink-0">
+        <p className="flex items-start gap-2 flex-1 min-w-[240px] font-sans text-[13px] leading-[1.45] text-ink" aria-live="polite">
+          <Sparkles className="w-[15px] h-[15px] mt-[2px] shrink-0 text-flame" />
+          <span>{sentence}</span>
+        </p>
+        <div className="flex items-center gap-2.5">
+          <button type="button" onClick={props.onCancel} disabled={props.saving} className={cn(buttonBase, 'bg-paper text-ink hover:bg-band')}>
+            {t('form.cancel')}
+          </button>
+          <button type="submit" disabled={!valid || props.saving} className={cn(buttonBase, 'flex items-center gap-2 bg-flame text-white px-[18px]')}>
+            {props.saving ? t('form.saving') : t('form.save')}
+            {props.saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+          </button>
+        </div>
+      </div>
+    </form>
   )
 }
 

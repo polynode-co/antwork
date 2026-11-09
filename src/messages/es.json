@@ -10960,7 +10960,16 @@
       "pause": "Pausar",
       "resume": "Reanudar",
       "delete": "Eliminar",
-      "confirmDelete": "¿Eliminar esta rutina? La tarea programada de tu IA dejará de funcionar."
+      "confirmDelete": "¿Eliminar esta rutina? La tarea programada de tu IA dejará de funcionar.",
+      "eyebrow": "Piloto automático",
+      "description": "Pon nombre a la rutina y elige sus cuentas, cuándo se ejecuta y desde dónde.",
+      "accountsCount": "{selected} de {total} conectadas",
+      "accountsHint": "Todas las cuentas conectadas a este espacio de trabajo. Cada una mantiene su propia voz.",
+      "modeShort": {
+        "draft": "Borrador",
+        "schedule": "Programar",
+        "publish": "Publicar"
+      }
     },
     "setup": {
       "title": "Configúrala en tu IA",
