@@ -168,6 +168,9 @@ _EXPECTED_CODES = frozenset(
         # of another. Refusals the model acts on by rewording or rescheduling.
         "duplicate_post",
         "posting_too_close",
+        # A batch move that would land next to a post whose own change in the
+        # same call was refused (batch-layout.ts): not made, `dependsOn` names it.
+        "batch_conflict",
         # An X post with a link from a free account (posting-guards.ts): the
         # model removes the link or tells the user it needs a paid plan.
         "x_link_requires_paid",

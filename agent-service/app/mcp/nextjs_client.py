@@ -179,6 +179,20 @@ def schedule_post(
     return _call(url, payload)
 
 
+def batch_layout(workspace_id: str, moves: list[dict[str, str]], *, staying: list[str] | None = None) -> dict[str, Any]:
+    """Which moves of a batch must not be made (`checkBatchLayout`, `src/lib/posts/batch-layout.ts`).
+
+    *moves*: ``{postId, scheduledFor}`` in the order the batch applies them;
+    *staying*: batch posts whose own change was refused, at their current
+    times. Returns ``{refused: [{postId, error, message, ...}]}``; writes nothing.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/batch-layout"
+    payload: dict[str, Any] = {"moves": moves}
+    if staying:
+        payload["staying"] = staying
+    return _call(url, payload, timeout=15)
+
+
 def attach_media(
     workspace_id: str,
     post_ids: list[str],
