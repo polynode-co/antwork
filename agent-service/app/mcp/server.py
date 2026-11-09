@@ -1815,6 +1815,8 @@ async def get_post(
 ) -> dict[str, Any]:
     """One post in full: text, account, status, schedule, media, links, and for a published post its lifetime metrics.
 
+    A published post nothing has read yet (15 minutes or older) is read
+    from its network once, before answering.
     `metricCells` holds each metric (likes, comments, shares, impressions,
     reach, saves, clicks, bookmarks, linkClicks, profileVisits, follows,
     watchTimeSeconds) with whether it was measured (a 0 the platform
