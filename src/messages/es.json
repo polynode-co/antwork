@@ -10984,16 +10984,19 @@
       "token": "Token del activador por API",
       "tokenPlaceholder": "sk-ant-oat01-…",
       "tokenKept": "Token guardado que termina en {last4}. Déjalo vacío para mantenerlo.",
-      "claudeSteps": "En Claude, abre claude.ai/code/routines y crea una rutina con el conector de Antwork (vale un prompt corto, por ejemplo \"Ejecuta la rutina de Antwork que se te indique\"). En Select a trigger, elige Add another trigger → API → Generate token. Pega aquí la URL y el token: Antwork guarda el token cifrado y no vuelve a mostrarlo."
+      "claudeSteps": "En Claude, abre claude.ai/code/routines y crea una rutina con el conector de Antwork. Pega esto como su prompt: \"Antwork inicia esta rutina y su mensaje indica qué rutina de Antwork toca. Sigue las instrucciones de ese mensaje con el conector de Antwork.\" Claude solo sigue lo que envía Antwork si el prompt de la propia rutina lo dice. En Select a trigger, elige Add another trigger → API → Generate token. Pega aquí la URL y el token: Antwork guarda el token cifrado y no vuelve a mostrarlo."
     },
     "triggerSetup": {
       "title": "Cómo se ejecuta",
-      "claude_routine": "Antwork inicia tu rutina de Claude a cada hora prevista y le dice qué rutina de Antwork ejecutar. No hay nada que pegar en Claude aparte del activador por API. Si Claude rechaza el token, lo verás aquí: genera uno nuevo en Claude y guárdalo en esta rutina.",
+      "claude_routine": "Antwork inicia tu rutina de Claude a cada hora prevista y le dice qué rutina de Antwork ejecutar. La rutina de Claude necesita el conector de Antwork y el prompt de abajo: Claude solo sigue lo que envía Antwork si su propio prompt lo dice. Si Claude rechaza el token, lo verás aquí: genera uno nuevo en Claude y guárdalo con Cambiar token.",
       "chatgpt_events": "En un chat de Work de ChatGPT con el plugin de Antwork activo, pide a ChatGPT que se suscriba al evento y lo ejecute, con el texto de abajo. Antwork envía el evento a cada hora prevista; ChatGPT ejecuta la tarea que describiste.",
       "webhook": "Añade un endpoint de webhook suscrito a routine.due (Desarrolladores → Webhooks). A cada hora prevista Antwork lo envía, firmado, con la rutina y sus indicaciones; haz que tu automatización llame a Antwork con routine_id.",
       "chatgptPrompt": "Suscríbete al evento routine.due de Antwork para routine_id \"{id}\". Cada vez que llegue, llama a get_post_context de Antwork con routine_id=\"{id}\", sigue routine.instructions al pie de la letra y pasa routine_id=\"{id}\" a cada create_post, schedule_post y publish_post.",
       "copy": "Copiar",
-      "copied": "Copiado"
+      "copied": "Copiado",
+      "claudePrompt": "Antwork inicia esta rutina y su mensaje indica qué rutina de Antwork toca. Sigue las instrucciones de ese mensaje con el conector de Antwork.",
+      "changeToken": "Cambiar token",
+      "tokenSaved": "Token guardado que termina en {last4}."
     },
     "runsExtra": {
       "firing": "Iniciando",
@@ -12602,12 +12605,12 @@
           "Con el disparador de API de una rutina de Claude, Antwork inicia tu rutina de Claude a cada hora prevista, así que una tarea desactivada en Claude no puede fallar sin que lo sepas. Necesita Claude Code en la web, con un plan Pro o superior."
         ],
         "steps": [
-          "En Claude, abre claude.ai/code/routines y crea una rutina con el conector de Antwork. Vale cualquier instrucción corta, por ejemplo \"Ejecuta la rutina de Antwork que recibas\": Antwork envía el plan en cada ejecución.",
+          "En Claude, abre claude.ai/code/routines y crea una rutina con el conector de Antwork. Pega esto como su prompt: \"Antwork inicia esta rutina y su mensaje indica qué rutina de Antwork toca. Sigue las instrucciones de ese mensaje con el conector de Antwork.\" Claude trata lo que envía Antwork como información, y solo actúa porque el prompt de la rutina se lo pide.",
           "En Select a trigger, elige Add another trigger, luego API y luego Generate token.",
           "En Antwork, abre la rutina, pon Se ejecuta desde en Rutina de Claude y pega la URL y el token.",
           "Guarda y usa Ejecutar ahora para probarla una vez."
         ],
-        "callout": "Antwork guarda el token cifrado y no vuelve a mostrarlo. Si generas un token nuevo en Claude, pégalo en Revisar configuración."
+        "callout": "Antwork guarda el token cifrado y no vuelve a mostrarlo. Si generas un token nuevo en Claude, pégalo con Cambiar token en Revisar configuración."
       },
       {
         "id": "chatgpt",

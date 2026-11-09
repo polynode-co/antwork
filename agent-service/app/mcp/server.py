@@ -3954,7 +3954,9 @@ async def manage_routine(
       Automations, Claude Code /schedule…); `setup.steps` says where.
     - claude_routine: Antwork starts the user's Claude routine. Needs its
       `fire_url` and `token`, which only the user can create
-      (claude.ai/code/routines → Add trigger → API → Generate token).
+      (claude.ai/code/routines → Add trigger → API → Generate token). That
+      Claude routine needs the Antwork connector and `setup.prompt` as its
+      prompt.
     - chatgpt_events: Antwork sends `routine.due`; subscribe to it in this chat
       with `setup.prompt`.
     - webhook: `routine.due` to the workspace's webhook endpoints (paid plans).

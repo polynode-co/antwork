@@ -60,6 +60,10 @@ export function routineSetup(r: Pick<PublicRoutine, 'id' | 'name' | 'trigger'>):
   if (kind === 'chatgpt_events') {
     return { runsFrom: kind, howItRuns: t('triggerSetup.chatgpt_events'), prompt: t('triggerSetup.chatgptPrompt', { id: r.id }) };
   }
+  if (kind === 'claude_routine') {
+    // The Claude routine's own prompt: without it Claude treats Antwork's fire text as data and drafts nothing.
+    return { runsFrom: kind, howItRuns: t('triggerSetup.claude_routine'), prompt: t('triggerSetup.claudePrompt') };
+  }
   return { runsFrom: kind, howItRuns: t(`triggerSetup.${kind}`) };
 }
 

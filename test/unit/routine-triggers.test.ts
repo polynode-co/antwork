@@ -275,7 +275,8 @@ describe('firing a Claude routine', () => {
     expect(posts[0].url).toBe(FIRE_URL)
     expect(posts[0].headers.Authorization).toBe(`Bearer ${TOKEN}`)
     expect(posts[0].headers['anthropic-version']).toBe('2026-10-21')
-    expect(JSON.parse(posts[0].body).text).toBe(claudeFireText({ id, name: 'Weekly specials' }))
+    expect(JSON.parse(posts[0].body).text).toBe(claudeFireText({ id, name: 'Weekly specials', dueAt: due, timezone: routine(id).cadence.timezone }))
+    expect(JSON.parse(posts[0].body).text).toContain(`scheduled for `)
     expect(routine(id).runs.at(-1)).toMatchObject({ dueAt: due, outcome: 'fired', sessionUrl: 'https://claude.ai/code/s1', trigger: 'claude_routine' })
     expect(enqueued.at(-1)!.task.dueAt).toBeGreaterThan(due) // the next one is queued
 

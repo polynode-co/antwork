@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Copy } from 'lucide-react'
 import { segmentClass } from '@/components/ui/app-page'
@@ -104,8 +104,17 @@ export function RoutineForm(props: {
   locale: string
   workspaceId: string
   t: T
+  /** Opened from "Change token": land on the token field. */
+  focusTrigger?: boolean
 }) {
   const { draft, setDraft, accounts, t } = props
+  const focusTrigger = props.focusTrigger && draft.triggerKind === 'claude_routine'
+  useEffect(() => {
+    if (!focusTrigger) return
+    const el = document.getElementById('routine-token')
+    el?.scrollIntoView({ block: 'center' })
+    el?.focus()
+  }, [focusTrigger])
   const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch })
   const toggle = <K extends 'accountIds' | 'days'>(key: K, value: Draft[K][number]) => {
     const list = draft[key] as (string | number)[]
@@ -396,10 +405,16 @@ function failureReason(run: PublicRoutineRun, t: T): string {
 }
 
 /** For a routine Antwork starts: what happens at each run time, and what (if anything) to set up on the AI side. */
-export function TriggerSetupPanel({ routine, t }: { routine: PublicRoutine; t: T }) {
+export function TriggerSetupPanel({ routine, t, onEditTrigger }: { routine: PublicRoutine; t: T; onEditTrigger: () => void }) {
   const [copied, setCopied] = useState(false)
   const kind = routine.trigger.kind as Exclude<RoutineTriggerKind, 'own_scheduler'>
-  const prompt = kind === 'chatgpt_events' ? t('triggerSetup.chatgptPrompt', { id: routine.id }) : null
+  // A Claude routine treats the text Antwork sends as data, so its own prompt has to say to follow it.
+  const prompt =
+    kind === 'chatgpt_events'
+      ? t('triggerSetup.chatgptPrompt', { id: routine.id })
+      : kind === 'claude_routine'
+        ? t('triggerSetup.claudePrompt')
+        : null
   const copy = async () => {
     if (!prompt) return
     await navigator.clipboard.writeText(prompt)
@@ -417,8 +432,15 @@ export function TriggerSetupPanel({ routine, t }: { routine: PublicRoutine; t: T
         >
           {t('setup.docsLink')} →
         </Link>
-        {routine.trigger.tokenLast4 && (
-          <span className="font-sans text-[12px] text-ink-muted">{t('triggers.tokenKept', { last4: routine.trigger.tokenLast4 })}</span>
+        {kind === 'claude_routine' && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {routine.trigger.tokenLast4 && (
+              <span className="font-sans text-[12px] text-ink-muted">{t('triggerSetup.tokenSaved', { last4: routine.trigger.tokenLast4 })}</span>
+            )}
+            <button type="button" onClick={onEditTrigger} className="font-sans text-[12px] font-semibold text-flame hover:underline">
+              {t('triggerSetup.changeToken')}
+            </button>
+          </div>
         )}
         {prompt && (
           <div className="flex flex-col gap-1.5">

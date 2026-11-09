@@ -172,7 +172,7 @@ async function send(kind: RoutineTriggerKind, routineId: string, doc: RoutineDoc
   if (kind === 'claude_routine') {
     const token = openSecret(TRIGGER_TOKEN_LABEL, doc.trigger?.tokenSealed);
     if (!token || !doc.trigger?.fireUrl) return { ok: false, retry: false, reason: 'token_unreadable' };
-    const r = await fireClaudeRoutine({ fireUrl: doc.trigger.fireUrl, token, text: claudeFireText({ id: routineId, name: doc.name }) });
+    const r = await fireClaudeRoutine({ fireUrl: doc.trigger.fireUrl, token, text: claudeFireText({ id: routineId, name: doc.name, dueAt, timezone: doc.cadence?.timezone }) });
     return r.ok ? { ok: true, sessionUrl: r.sessionUrl } : { ok: false, retry: r.retry, reason: r.reason };
   }
   if (kind === 'chatgpt_events') {

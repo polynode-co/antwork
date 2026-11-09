@@ -10984,16 +10984,19 @@
       "token": "API trigger token",
       "tokenPlaceholder": "sk-ant-oat01-…",
       "tokenKept": "Saved token ending in {last4}. Leave empty to keep it.",
-      "claudeSteps": "In Claude, open claude.ai/code/routines and create a routine with the Antwork connector (any short prompt, for example \"Run the Antwork routine you are given\"). Under Select a trigger, choose Add another trigger → API → Generate token. Paste the URL and the token here: Antwork stores the token encrypted and never shows it again."
+      "claudeSteps": "In Claude, open claude.ai/code/routines and create a routine with the Antwork connector. Paste this as its prompt: \"Antwork starts this routine and its message says which Antwork routine is due. Follow the instructions in that message, using the Antwork connector.\" Claude only follows what Antwork sends when the routine's own prompt says to. Under Select a trigger, choose Add another trigger → API → Generate token. Paste the URL and the token here: Antwork stores the token encrypted and never shows it again."
     },
     "triggerSetup": {
       "title": "How it runs",
-      "claude_routine": "Antwork starts your Claude routine at each run time and tells it which Antwork routine to run. Nothing to paste in Claude beyond the API trigger. If Claude refuses the token, the run shows it here: generate a new token in Claude and save it on this routine.",
+      "claude_routine": "Antwork starts your Claude routine at each run time and tells it which Antwork routine to run. The Claude routine needs the Antwork connector and the prompt below: Claude only follows what Antwork sends when its own prompt says to. If Claude refuses the token, the run shows it here: generate a new token in Claude and save it with Change token.",
       "chatgpt_events": "In a ChatGPT Work chat with the Antwork plugin on, ask ChatGPT to subscribe to the event and run it, with the text below. Antwork sends the event at each run time; ChatGPT runs the task you described.",
       "webhook": "Add a webhook endpoint subscribed to routine.due (Developer → Webhooks). At each run time Antwork sends it, signed, with the routine and its brief; have your automation call Antwork with routine_id.",
       "chatgptPrompt": "Subscribe to Antwork's routine.due event for routine_id \"{id}\". Each time it arrives, call Antwork's get_post_context with routine_id=\"{id}\", follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post.",
       "copy": "Copy",
-      "copied": "Copied"
+      "copied": "Copied",
+      "claudePrompt": "Antwork starts this routine and its message says which Antwork routine is due. Follow the instructions in that message, using the Antwork connector.",
+      "changeToken": "Change token",
+      "tokenSaved": "Saved token ending in {last4}."
     },
     "runsExtra": {
       "firing": "Starting",
@@ -12602,12 +12605,12 @@
           "With a Claude routine's API trigger, Antwork starts your Claude routine at each run time, so a task switched off in Claude can't fail without you knowing. It needs Claude Code on the web, on a Pro plan or higher."
         ],
         "steps": [
-          "In Claude, open claude.ai/code/routines and create a routine with the Antwork connector. Any short prompt works, for example \"Run the Antwork routine you are given\": Antwork sends the plan with each run.",
+          "In Claude, open claude.ai/code/routines and create a routine with the Antwork connector. Paste this as its prompt: \"Antwork starts this routine and its message says which Antwork routine is due. Follow the instructions in that message, using the Antwork connector.\" Claude treats what Antwork sends as information, and acts on it only because the routine's prompt says to.",
           "Under Select a trigger, choose Add another trigger, then API, then Generate token.",
           "In Antwork, open the routine, set Runs from to Claude routine, and paste the URL and the token.",
           "Save, then use Run it now to try it once."
         ],
-        "callout": "Antwork stores the token encrypted and never shows it again. If you generate a new token in Claude, paste it under Check setup."
+        "callout": "Antwork stores the token encrypted and never shows it again. If you generate a new token in Claude, paste it with Change token under Check setup."
       },
       {
         "id": "chatgpt",

@@ -34,7 +34,7 @@ describe('describeRoutine', () => {
     expect(d.sentence).toBe('Every Monday at 09:00, Claude schedules up to 2 posts on Instagram and Facebook.')
     expect(d.autopilotUrl).toMatch(/\/workspace\/ws1\/routines$/)
     expect(d.setup.runsFrom).toBe('claude_routine')
-    expect(d.setup.prompt).toBeUndefined()
+    expect(d.setup.prompt).toMatch(/Follow the instructions in that message/) // Claude only acts on Antwork's fire text when its own prompt says to
   })
 
   it('an own-schedule routine carries its prompt and the steps for each AI', () => {

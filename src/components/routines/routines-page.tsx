@@ -61,7 +61,7 @@ import {
  * to the user's AI happen in a side panel.
  */
 
-type DrawerState = { kind: 'new' } | { kind: 'edit'; id: string } | { kind: 'setup'; id: string } | null
+type DrawerState = { kind: 'new' } | { kind: 'edit'; id: string; focusTrigger?: boolean } | { kind: 'setup'; id: string } | null
 
 function browserZone(): string {
   try {
@@ -339,6 +339,7 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
                   onToggle={() => void toggle(r)}
                   onEdit={() => open({ kind: 'edit', id: r.id })}
                   onSetup={() => open({ kind: 'setup', id: r.id })}
+                  onEditTrigger={() => open({ kind: 'edit', id: r.id, focusTrigger: true })}
                   onDelete={() => setDeleting(r)}
                   onRunNow={() => void runNow(r)}
                 />
@@ -381,6 +382,7 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
                 locale={locale}
                 workspaceId={workspaceId}
                 t={t}
+                focusTrigger={drawer.kind === 'edit' && drawer.focusTrigger}
               />
             )}
             {drawer?.kind === 'setup' && drawerRoutine && (
@@ -391,7 +393,7 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
                 {(drawerRoutine.trigger?.kind ?? 'own_scheduler') === 'own_scheduler' ? (
                   <SetupPanel routine={drawerRoutine} cadence={cadencePhrase(drawerRoutine.cadence, locale, tr)} t={t} />
                 ) : (
-                  <TriggerSetupPanel routine={drawerRoutine} t={t} />
+                  <TriggerSetupPanel routine={drawerRoutine} t={t} onEditTrigger={() => open({ kind: 'edit', id: drawerRoutine.id, focusTrigger: true })} />
                 )}
                 <RunsPanel routine={drawerRoutine} fmt={fmt} t={t} />
               </>
@@ -425,6 +427,7 @@ function RoutineRow(props: {
   onToggle: () => void
   onEdit: () => void
   onSetup: () => void
+  onEditTrigger: () => void
   onDelete: () => void
   onRunNow: () => void
 }) {
@@ -433,6 +436,11 @@ function RoutineRow(props: {
   const platforms = routinePlatforms(r.accountIds, props.platformOf).map(platformName)
   const runsIn = runsInLabel(r, t)
   const problem = problemRun(r)
+  // Claude refused the token or the trigger: the fix is a new token, so go straight to its field.
+  const tokenProblem =
+    r.trigger?.kind === 'claude_routine' &&
+    !!problem &&
+    ['token_invalid', 'no_access', 'routine_not_found'].includes(problem.fireError ?? '')
 
   return (
     <div className="border-b border-rule last:border-b-0">
@@ -453,6 +461,7 @@ function RoutineRow(props: {
         </button>
 
         <button type="button" onClick={props.onSetup} className="order-2 md:order-none flex-1 flex flex-col gap-1.5 text-left min-w-0 basis-[calc(100%-96px)] md:basis-auto">
+          {r.name.trim() && <span className="font-sans text-[12px] font-semibold leading-[1.3] text-ink-soft truncate">{r.name}</span>}
           <span className="font-sans text-[14px] leading-[1.45] text-ink">{routineSentence(r, { locale, t, platformOf: props.platformOf })}</span>
           <span className="flex flex-wrap gap-1.5">
             {[...platforms, t(`chips.${r.mode}`)].map((c) => (
@@ -529,8 +538,8 @@ function RoutineRow(props: {
               {t('alert.runNow')}
             </button>
             <span className="font-sans text-[12px] text-[#C2410C]">·</span>
-            <button type="button" onClick={props.onSetup} className="font-sans text-[12px] font-semibold text-[#C2410C] hover:underline">
-              {t('alert.checkSetup')}
+            <button type="button" onClick={tokenProblem ? props.onEditTrigger : props.onSetup} className="font-sans text-[12px] font-semibold text-[#C2410C] hover:underline">
+              {tokenProblem ? t('triggerSetup.changeToken') : t('alert.checkSetup')}
             </button>
           </div>
         </div>

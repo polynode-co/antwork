@@ -33,7 +33,7 @@ const OPS = new Set(['list', 'get', 'create', 'update', 'pause', 'resume', 'dele
 
 /** Claude routine triggers come from claude.ai; nothing creates them for the user. */
 const CLAUDE_TRIGGER_STEP =
-  'Ask the user to create the routine in Claude: claude.ai/code/routines → their routine → Add trigger → API → Generate token, then give you the URL and the token (shown once). No API can create a Claude routine or its token. Or use trigger {kind: "own_scheduler"} and put setup.prompt in the AI\'s own scheduled task.';
+  'Ask the user to create the routine in Claude: claude.ai/code/routines → New routine with the Antwork connector and setup.prompt as its prompt → Add trigger → API → Generate token, then give you the URL and the token (shown once). No API can create a Claude routine or its token. Or use trigger {kind: "own_scheduler"} and put setup.prompt in the AI\'s own scheduled task.';
 
 function refusal(r: RoutineRefusal) {
   const status =

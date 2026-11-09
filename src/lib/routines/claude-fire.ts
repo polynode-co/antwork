@@ -25,14 +25,39 @@ export type ClaudeFireResult =
   /** Will not work until the user changes something in Claude. */
   | { ok: false; retry: false; reason: 'token_invalid' | 'routine_paused_or_bad_request' | 'no_access' | 'routine_not_found' | 'unexpected'; status?: number };
 
-/** The text Claude's run starts with: what to do, in the routine's own words left to Antwork. */
-export function claudeFireText(routine: { id: string; name: string }): string {
+/**
+ * The text Claude's run starts with. Claude hands it to the run as caller data,
+ * acted on because the routine's own prompt says to (the setup copy gives it).
+ * `dueAt` is the slot this run is for, so "this week" means the right week.
+ */
+export function claudeFireText(routine: { id: string; name: string; dueAt?: number; timezone?: string }): string {
   return [
-    `Antwork routine "${routine.name}" (${routine.id}) is due now.`,
+    `Antwork routine "${routine.name}" (${routine.id}) is due now${dueLabel(routine.dueAt, routine.timezone)}.`,
     `Call Antwork's get_post_context with routine_id="${routine.id}", then follow routine.instructions exactly,`,
     `and pass routine_id="${routine.id}" to every create_post, schedule_post and publish_post.`,
     "Don't ask anything; if something blocks a post, skip it and say why at the end.",
   ].join(' ');
+}
+
+function dueLabel(dueAt: number | undefined, timezone: string | undefined): string {
+  if (!dueAt) return '';
+  const iso = new Date(dueAt).toISOString();
+  if (!timezone) return ` (scheduled for ${iso})`;
+  try {
+    const local = new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(dueAt));
+    return ` (scheduled for ${local}, ${timezone}; ${iso})`;
+  } catch {
+    // error-reporting: log-only — an unknown zone name; the UTC time alone is still exact.
+    return ` (scheduled for ${iso})`;
+  }
 }
 
 export async function fireClaudeRoutine(input: { fireUrl: string; token: string; text: string }): Promise<ClaudeFireResult> {
