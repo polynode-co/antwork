@@ -101,7 +101,8 @@ async function resultRow(
     //
     // Internally the first is `queued`, but a draft is queued for nothing,
     // and an integrator reading `queued` on one assumes it will publish.
-    status: p.status === 'queued' ? 'accepted' : p.status,
+    // `duplicate` is MCP-only (`refuseDuplicates`); this route never asks for it.
+    status: p.status === 'queued' ? 'accepted' : p.status === 'duplicate' ? 'rejected' : p.status,
     reason: p.reason ?? null,
     message: p.error ?? null,
     readiness,

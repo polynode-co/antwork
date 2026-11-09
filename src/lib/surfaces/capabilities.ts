@@ -563,6 +563,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; `findings=true` adds MCP get_performance\'s findings; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
   },
   {
+    id: 'performance_sheet',
+    group: 'analytics',
+    label: 'Metrics as flat rows for a sheet or dashboard',
+    web: okNote('The analytics page\'s CSV export (`buildAnalyticsCsv`).', ANALYTICS_PAGE, 'src/lib/metrics/analytics-csv.ts'),
+    mcp: okNote('`get_performance(format="table")`: `performanceSheet` (src/lib/metrics/performance-table.ts), one row per post (postId, account, platform, publishedAt, url, likes, comments, shares, impressions, reach, saves, clicks) and per account followers with change, from the report and the follower table get_performance already reads; no findings.', 'get_performance'),
+    api: okNote('`format=table` answers `PerformanceTable`, the same `performanceSheet`.', 'GET /api/v1/analytics/performance'),
+  },
+  {
     id: 'engagement_history',
     group: 'analytics',
     label: 'Engagement over time (per day)',
@@ -1164,5 +1172,19 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
     mcp: okNote('`similarRecent` on create_post results and `posts` rows and on update_post after a text change. Informational; the exact `duplicate_post` refusal at publish is unchanged.', 'create_post'),
     api: okNote('`similarRecent` on each `post_result`.', 'POST /api/v1/posts'),
+  },
+  {
+    id: 'duplicate_draft_guard',
+    group: 'limits',
+    label: 'Re-creating an identical unsent post answers the existing one',
+    web: absent(
+      'A person in the composer who saves the same post twice means to: making a copy on purpose is not refused. The toast from `similarRecent` still says it repeats a recent post.',
+      'MCP create-then-delete duplicates: the guard is the drafts route\'s `refuseDuplicates`, MCP only',
+    ),
+    mcp: okNote('create_post (one post, `variants`, `posts` entries): text equal after trim, whitespace collapse and case fold, with the same media, to a draft, scheduled or pending post of that account from the last 30 days is not written; the result is that post (`duplicateOf`, `created: false`, editUrl, `nextStep`). `allow_duplicate=true` writes it anyway. `refuseDuplicates` in `createPosts` reuses the `similarRecent` read (`loadRecentPosts`, once per account, before the write).', 'create_post'),
+    api: absent(
+      'An integration\'s retry is answered by its `Idempotency-Key`; two identical bodies without one are two posts the caller asked for.',
+      'MCP create-then-delete duplicates: `refuseDuplicates` is passed only by the internal drafts route',
+    ),
   },
 ]

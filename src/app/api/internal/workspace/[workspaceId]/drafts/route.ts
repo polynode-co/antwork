@@ -4,7 +4,7 @@ import { draftAccountWarnings } from '@/lib/posts/account-guard';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
-import { createPosts } from '@/lib/posts/create-posts';
+import { createPosts, type TargetResult } from '@/lib/posts/create-posts';
 import { proposedTimeConflict } from '@/lib/posts/daily-cap';
 import { assessPost } from '@/lib/posts/post-readiness';
 import { PREFILLED_SETTINGS_MESSAGE } from '@/lib/posts/mcp-hints';
@@ -124,6 +124,26 @@ async function describeDraft(
 }
 
 /**
+ * A draft that was not written because the account already has it unsent:
+ * that post, for the agent to use instead.
+ */
+function describeDuplicate(workspaceId: string, draft: PreparedDraft, post: TargetResult): Json {
+  const dup = post.duplicateOf!;
+  return {
+    status: 'duplicate',
+    postId: dup.postId,
+    duplicateOf: dup.postId,
+    existingStatus: dup.status,
+    existingAt: dup.at,
+    accountId: draft.entry.ref,
+    platform: draft.platform,
+    accountName: draft.account.accountName ?? '',
+    text: draft.entry.text,
+    workspaceId,
+  };
+}
+
+/**
  * POST /api/internal/workspace/[workspaceId]/drafts
  *
  * Called by the agent service (OIDC auth) for `create_post` (and its
@@ -131,7 +151,7 @@ async function describeDraft(
  * agent ran (`draft-input.ts`), is written by `createPosts`, and is described
  * by `assessPost`, so the tool results stay what they were.
  *
- * Body: { ownerId, requestId, campaignId?, mediaUrls?, scheduledFor?, firstMustSucceed?,
+ * Body: { ownerId, requestId, campaignId?, mediaUrls?, scheduledFor?, firstMustSucceed?, allowDuplicate?,
  *         drafts: [{ accountId, text, hashtags?, goal?, userTags?, pinterestBoardId?, slackChannel?, platformOptions? }] }
  * 200:  { campaignId?, createdCount, posts: [{ status: 'created', postId, … } | { status: 'rejected', accountId, error, … }],
  *         accountWarnings: { [accountId]: issues } } — per new draft's account, what keeps it from
@@ -140,7 +160,12 @@ async function describeDraft(
  * A draft fails alone, as a `rejected` row. `firstMustSucceed` (create_post
  * with variants) writes nothing when the first is refused, as the tool never
  * drafted variants of a post it could not save. `requestId` makes a retry
- * return the drafts it already wrote. Whole-request refusals are coded 400s:
+ * return the drafts it already wrote. A draft whose text and media equal an
+ * unsent post of its account from the last 30 days is not written: its row is
+ * `{ status: 'duplicate', postId, duplicateOf, ... }`, the existing post
+ * (`refuseDuplicates` in `createPosts`), unless `allowDuplicate`. With
+ * `firstMustSucceed`, a duplicate first draft writes nothing and comes back
+ * alone. Whole-request refusals are coded 400s:
  * `invalid_arguments`, `too_many_posts`, `media_not_in_library`.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
@@ -229,9 +254,24 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         docIdFor: (i) => draftDocId(ownerId, requestId, prepared[i].index),
         hasProposedTime,
         checkSimilar: true,
+        refuseDuplicates: body.allowDuplicate !== true,
+        duplicateOfFirstStops: body.firstMustSucceed === true && prepared[0]?.index === 0,
       });
+      const first = result.posts[0];
+      if (body.firstMustSucceed === true && prepared[0]?.index === 0 && first?.status === 'duplicate') {
+        return NextResponse.json({
+          ...(campaignId ? { campaignId } : {}),
+          createdCount: 0,
+          posts: [describeDuplicate(workspaceId, prepared[0], first)],
+          accountWarnings: {},
+        });
+      }
       for (const [i, post] of result.posts.entries()) {
         const draft = prepared[i];
+        if (post.status === 'duplicate') {
+          rows[draft.index] = describeDuplicate(workspaceId, draft, post);
+          continue;
+        }
         // A proposed time the cap would refuse, said now rather than at schedule_post.
         const conflict =
           post.status === 'queued' && post.postId && hasProposedTime

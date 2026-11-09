@@ -56,13 +56,20 @@ let store: Store
 let posts: Map<string, Doc>
 let created: Doc[]
 let failCreates: boolean
+/** The account's recent posts the duplicate check reads; null: the posts query fails, as before it ran here. */
+let recentPosts: Doc[] | null
 
 function makeQuery(rows: Doc[], filters: Array<[string, string, unknown]>) {
   return {
     where: (field: string, op: string, value: unknown) => makeQuery(rows, [...filters, [field, op, value]]),
+    // The recent-posts window (`scheduledFor` range, order, limit) is not modelled.
+    orderBy: () => makeQuery(rows, filters),
+    limit: () => makeQuery(rows, filters),
     get: async () => ({
       docs: rows
-        .filter((d) => filters.every(([f, op, v]) => (op === 'in' ? (v as unknown[]).includes(d[f]) : d[f] === v)))
+        .filter((d) =>
+          filters.every(([f, op, v]) => (op === 'in' ? (v as unknown[]).includes(d[f]) : op === '==' ? d[f] === v : true))
+        )
         .map((d) => ({ id: d.id, data: () => d })),
     }),
   }
@@ -87,6 +94,7 @@ const db = {
       },
     }),
     where: (f: string, op: string, v: unknown) => {
+      if (name === 'posts' && recentPosts) return makeQuery(recentPosts, [[f, op, v]])
       if (name !== 'media') throw new Error(`unexpected query on ${name}`)
       return makeQuery(store.media, [[f, op, v]])
     },
@@ -108,11 +116,14 @@ jest.mock('@/lib/firebase-admin', () => ({
     collection: (name: string) => db.collection(name),
     getAll: (...refs: Array<{ __collection: string; id: string }>) => db.getAll(...refs),
   })),
+  // similar-posts.ts reads through `adminDb`.
+  adminDb: { collection: (name: string) => db.collection(name) },
 }))
 jest.mock('firebase-admin/firestore', () => ({
   Timestamp: {
     now: () => ({ __timestamp: 'now' }),
     fromDate: (d: Date) => ({ __timestamp: d.toISOString() }),
+    fromMillis: (ms: number) => ({ __timestamp: new Date(ms).toISOString() }),
   },
 }))
 jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
@@ -167,6 +178,7 @@ beforeEach(() => {
   posts = new Map()
   created = []
   failCreates = false
+  recentPosts = null
   ;(findLinkedInCompany as jest.Mock).mockImplementation(async (_account: unknown, ref: string) => {
     const answer = store.linkedinCompanies[ref] ?? {
       status: 404,
@@ -390,5 +402,92 @@ describe('POST /api/internal/workspace/[workspaceId]/drafts', () => {
     for (const code of [...codes, 'invalid_arguments', 'too_many_posts']) {
       expect(source).toContain(`"${code}"`)
     }
+  })
+})
+
+describe('an identical unsent post is answered, not written again', () => {
+  const existing = (id: string, accountId: string, text: string, extra: Doc = {}) => ({
+    id,
+    accountId,
+    workspaceId: WID,
+    status: 'draft',
+    content: { text, ...((extra.content as Doc) ?? {}) },
+    scheduledFor: { toDate: () => new Date('2026-11-10T09:00:00.000Z') },
+    ...Object.fromEntries(Object.entries(extra).filter(([k]) => k !== 'content')),
+  })
+  const draft = (drafts: Doc[], more: Doc = {}) => ({ ownerId: 'u1', requestId: 'dup-1', drafts, ...more })
+
+  it('answers the draft the account already has: same text after trim, spaces and case', async () => {
+    recentPosts = [existing('old1', 'acc_x', 'Shipping the new composer today.')]
+    const res = await call(WID, draft([{ accountId: 'acc_x', text: '  shipping the NEW   composer today. ' }], { firstMustSucceed: true }))
+    const answer = await res.json()
+    expect(answer.createdCount).toBe(0)
+    expect(answer.posts).toEqual([
+      expect.objectContaining({
+        status: 'duplicate',
+        postId: 'old1',
+        duplicateOf: 'old1',
+        existingStatus: 'draft',
+        existingAt: '2026-11-10T09:00:00.000Z',
+        accountId: 'acc_x',
+      }),
+    ])
+    expect(created).toEqual([])
+    expect(postCreated()).toEqual([])
+  })
+
+  it('writes it anyway with allowDuplicate', async () => {
+    recentPosts = [existing('old1', 'acc_x', 'Shipping the new composer today.')]
+    const answer = await (await call(WID, draft([{ accountId: 'acc_x', text: 'Shipping the new composer today.' }], { allowDuplicate: true }))).json()
+    expect(answer.posts[0].status).toBe('created')
+    expect(created).toHaveLength(1)
+  })
+
+  it('is not fuzzy, and a published post, another account or other media do not count', async () => {
+    recentPosts = [
+      existing('pub', 'acc_x', 'Shipping the new composer today.', { status: 'published' }),
+      existing('other', 'acc_li', 'Shipping the new composer today.'),
+      existing('withmedia', 'acc_x', 'Shipping the new composer today.', { content: { mediaUrls: ['https://x/a.jpg'] } }),
+      existing('near', 'acc_x', 'Shipping the new composer today!'),
+    ]
+    const answer = await (await call(WID, draft([{ accountId: 'acc_x', text: 'Shipping the new composer today.' }]))).json()
+    expect(answer.posts[0].status).toBe('created')
+    expect(created).toHaveLength(1)
+    // Still told it reads like recent ones, from the same read.
+    expect(answer.posts[0].similarRecent.map((p: Doc) => p.postId)).toEqual(expect.arrayContaining(['pub', 'near']))
+  })
+
+  it('a duplicate first version writes none of the versions', async () => {
+    recentPosts = [existing('old1', 'acc_li', 'Version A')]
+    const answer = await (
+      await call(WID, draft([{ accountId: 'acc_li', text: 'Version A' }, { accountId: 'acc_li', text: 'Version B' }], { firstMustSucceed: true }))
+    ).json()
+    expect(answer.createdCount).toBe(0)
+    expect(answer.posts).toHaveLength(1)
+    expect(answer.posts[0]).toMatchObject({ status: 'duplicate', duplicateOf: 'old1' })
+    expect(created).toEqual([])
+  })
+
+  it('in a set, the duplicate entry is answered and the others are written', async () => {
+    recentPosts = [existing('old1', 'acc_x', 'Short for X')]
+    const answer = await (
+      await call(WID, draft([{ accountId: 'acc_x', text: 'Short for X' }, { accountId: 'acc_li', text: 'Longer for LinkedIn' }]))
+    ).json()
+    expect(answer.posts.map((r: Doc) => [r.accountId, r.status])).toEqual([
+      ['acc_x', 'duplicate'],
+      ['acc_li', 'created'],
+    ])
+    expect(answer.createdCount).toBe(1)
+    expect(created).toHaveLength(1)
+  })
+
+  it('a retried request still finds its own drafts, not a duplicate of them', async () => {
+    recentPosts = []
+    const req = draft([{ accountId: 'acc_x', text: 'Shipping the new composer today.' }])
+    const first = await (await call(WID, req)).json()
+    recentPosts = [...posts.entries()].map(([id, d]) => ({ ...d, id, scheduledFor: { toDate: () => new Date() } }))
+    const again = await (await call(WID, req)).json()
+    expect(again.posts[0]).toMatchObject({ status: 'created', postId: first.posts[0].postId })
+    expect(created).toHaveLength(1)
   })
 })

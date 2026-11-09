@@ -41,12 +41,13 @@ jest.mock('@/lib/billing/analytics-access', () => ({ ownerHasAnalytics: jest.fn(
 jest.mock('@/lib/metrics/engagement-history', () => ({
   ...jest.requireActual('@/lib/metrics/engagement-history'),
   workspaceEngagementHistory: jest.fn(),
+  workspaceFollowerHistory: jest.fn(),
 }))
 jest.mock('@/lib/metrics/performance-findings', () => ({ buildPerformanceFindings: jest.fn(async () => ({ timezone: 'UTC' })) }))
 
 import { POST } from '@/app/api/internal/workspace/[workspaceId]/performance-table/route'
 import { buildWorkspacePerformance } from '@/lib/metrics/performance'
-import { workspaceEngagementHistory } from '@/lib/metrics/engagement-history'
+import { workspaceEngagementHistory, workspaceFollowerHistory } from '@/lib/metrics/engagement-history'
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings'
 
 const build = buildWorkspacePerformance as jest.Mock
@@ -156,6 +157,86 @@ describe('performance-table with report (get_performance since 2026-10-30)', () 
       expect.objectContaining({ scope: 'published_through_antwork', note: expect.stringContaining('published through Antwork') }),
     )
     expect(Array.isArray(body.coverage.platforms)).toBe(true)
+  })
+})
+
+describe('performance-table with format: table (dashboards and sheets, 2026-11)', () => {
+  beforeEach(() => {
+    ;(workspaceEngagementHistory as jest.Mock).mockClear()
+    ;(buildPerformanceFindings as jest.Mock).mockClear()
+  })
+  const report = {
+    window: { from: '2026-10-17T00:00:00.000Z', to: '2026-10-23T15:00:00.000Z' },
+    accounts: [
+      { id: 'acc_ig', platform: 'instagram', name: 'Bakery', handle: 'bakery', isActive: true, postCount: 2 },
+      { id: 'acc_x', platform: 'x', name: '', handle: 'bakery_x', isActive: true, postCount: 0 },
+    ],
+    platforms: [],
+    rows: [
+      {
+        postId: 'p1', platform: 'instagram', text: 'Croissants', publishedAt: '2026-10-20T08:00:00.000Z', accountId: 'acc_ig',
+        url: 'https://www.instagram.com/p/abc/',
+        metrics: {
+          likes: { state: 'measured', value: 40 }, comments: { state: 'measured', value: 0 },
+          shares: { state: 'measured', value: 2 }, impressions: { state: 'measured', value: 900, basis: 'views' },
+          reach: { state: 'measured', value: 700 }, saves: { state: 'measured', value: 5 },
+          clicks: { state: 'unsupported' },
+        },
+        engagement: 42, rate: null, degraded: [],
+      },
+      { postId: 'p2', platform: 'instagram', text: 'Bread', publishedAt: '2026-10-18T08:00:00.000Z', accountId: 'acc_ig', metrics: {}, engagement: null, rate: null, degraded: [] },
+    ],
+    rowCount: 2,
+    degradedRows: 0,
+  }
+  const followers = {
+    schema: { fields: [] },
+    rows: [
+      { date: '2026-10-17', accountId: 'acc_ig', accountName: 'Bakery', platform: 'instagram', followers: 1000 },
+      { date: '2026-10-20', accountId: 'acc_ig', accountName: 'Bakery', platform: 'instagram', followers: null },
+      { date: '2026-10-23', accountId: 'acc_ig', accountName: 'Bakery', platform: 'instagram', followers: 1030 },
+      { date: '2026-10-23', accountId: 'acc_x', accountName: 'bakery_x', platform: 'x', followers: 80 },
+    ],
+    rowCount: 4,
+  }
+
+  it('answers flat rows and followers per account, from the report and the follower table only', async () => {
+    build.mockResolvedValueOnce(structuredClone(report))
+    ;(workspaceFollowerHistory as jest.Mock).mockResolvedValueOnce(structuredClone(followers))
+    const res = await call({ actorId: fixture.actorId, days: 7, limit: 1, format: 'table' })
+    const body = (await res.json()) as Doc & { rows: Doc[]; followers: Doc[] }
+    expect(res.status).toBe(200)
+    expect(build.mock.calls.at(-1)![1].compare).toBeUndefined()
+    expect(workspaceFollowerHistory).toHaveBeenCalledWith(fixture.workspaceId, { days: 7 })
+    expect(workspaceEngagementHistory).not.toHaveBeenCalled()
+    expect(buildPerformanceFindings).not.toHaveBeenCalled()
+    expect(body).toMatchObject({ format: 'table', rowCount: 1, window: report.window })
+    expect(body.columns).toEqual(['postId', 'account', 'platform', 'publishedAt', 'url', 'likes', 'comments', 'shares', 'impressions', 'reach', 'saves', 'clicks'])
+    // `limit` rows; a measured 0 stays 0, an unsupported counter is null.
+    expect(body.rows).toEqual([{
+      postId: 'p1', account: 'Bakery', platform: 'instagram', publishedAt: '2026-10-20T08:00:00.000Z',
+      url: 'https://www.instagram.com/p/abc/', likes: 40, comments: 0, shares: 2, impressions: 900, reach: 700, saves: 5, clicks: null,
+    }])
+    expect(body.followers).toEqual([
+      { accountId: 'acc_ig', account: 'Bakery', platform: 'instagram', followers: 1030, change: 30, from: '2026-10-17', to: '2026-10-23' },
+      { accountId: 'acc_x', account: 'bakery_x', platform: 'x', followers: 80, change: null, from: '2026-10-23', to: '2026-10-23' },
+    ])
+    expect(body.findings).toBeUndefined()
+  })
+
+  it('narrows followers to the platform asked for, and says so when no post is measured', async () => {
+    build.mockResolvedValueOnce({ ...structuredClone(report), rows: [], rowCount: 0 })
+    ;(workspaceFollowerHistory as jest.Mock).mockResolvedValueOnce(structuredClone(followers))
+    const body = (await (await call({ actorId: fixture.actorId, days: 7, limit: 30, format: 'table', platform: 'x' })).json()) as Doc & {
+      followers: Doc[]
+    }
+    expect(body.rows).toEqual([])
+    expect(body.message).toBe('No published posts with metrics in this period.')
+    expect(body.followers.map((f) => f.accountId)).toEqual(['acc_x'])
+  })
+
+  it('refuses another format', async () => {
+    expect((await call({ actorId: fixture.actorId, days: 7, limit: 30, format: 'csv' })).status).toBe(400)
   })
 })
 

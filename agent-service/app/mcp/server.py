@@ -1641,6 +1641,7 @@ async def get_performance(
     post_id: str | None = None,
     limit: int = 30,
     workspace_id: str | None = None,
+    format: str | None = None,
 ) -> dict[str, Any]:
     """How published posts are doing: one table per post, the per-day and follower tables, and `findings`.
 
@@ -1677,6 +1678,10 @@ async def get_performance(
     With `post_id`, that one post's per-day history instead (cumulative* and
     daily* columns); without `days`, its whole history.
 
+    `format="table"` answers only flat rows for a sheet or dashboard: per post
+    (postId, account, platform, publishedAt, url, likes, comments, shares,
+    impressions, reach, saves, clicks) and per account (followers, change).
+
     Args:
         days: The window, ending today (1-365, default 30).
         platform: Restrict to one platform.
@@ -1684,7 +1689,15 @@ async def get_performance(
         post_id: One post's history instead of the workspace's.
         limit: Max post rows (default 30, max 50).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        format: "table" for the compact rows above, nothing else.
     """
+    if format is not None and format != "table":
+        return {"error": "invalid_arguments", "message": 'format must be "table" or omitted.'}
+    if format and post_id:
+        return {
+            "error": "invalid_arguments",
+            "message": 'format="table" is the workspace report; drop post_id, or drop format for one post\'s history.',
+        }
     # `get_engagement_history` folded in here on 2026-10-30: agents called both,
     # plus fetch_platform_posts, to answer one question, and built the
     # comparisons themselves.
@@ -1706,7 +1719,8 @@ async def get_performance(
                 limit=min(max(1, limit), 50),
                 platform=platform,
                 account_id=account_id,
-                report=True,
+                # Dashboards and sheets (2026-11): the compact rows, no report.
+                **({"sheet": True} if format == "table" else {"report": True}),
             )
         )
     except nextjs_client.InternalRefusal as refusal:
@@ -2024,6 +2038,16 @@ DRAFT_SAVED_NEXT_STEP = (
     "time) or publish it now (publish_post). Call either only after they say yes."
 )
 
+# An agent could call create_post, read `similarRecent`, then delete the new
+# draft as "the duplicate", sometimes after a retry had written it twice. An identical
+# unsent post on the account is now answered instead of copied.
+DUPLICATE_NEXT_STEP = (
+    "Not created: this account already has this exact post unsent "
+    "(duplicateOf). Use that post: schedule_post or publish_post with its "
+    "postId, or update_post to change it; do not delete it. Only if the user "
+    "wants a second copy, call create_post again with allow_duplicate=true."
+)
+
 ACCOUNT_HEALTH_DRAFT_MESSAGE = (
     "The target account needs to be reconnected before this draft "
     "can be published. Share the reauthUrl from the warning with "
@@ -2062,6 +2086,30 @@ def _draft_spec(
     if platform_options is not None:
         spec["platformOptions"] = platform_options
     return spec
+
+
+def _duplicate_result(wid: str, row: dict[str, Any]) -> dict[str, Any]:
+    """The `drafts` route's `duplicate` row: the account's existing unsent post, nothing written."""
+    post_id = row["postId"]
+    existing = row.get("existingStatus") or "draft"
+    result: dict[str, Any] = {
+        "success": True,
+        "created": False,
+        "duplicateOf": post_id,
+        "postId": post_id,
+        "workspaceId": wid,
+        "text": row.get("text", ""),
+        "accountId": row.get("accountId"),
+        "platform": row.get("platform"),
+        "accountName": row.get("accountName", ""),
+        "status": existing,
+        "scheduled": existing == "scheduled",
+        **_post_links(wid, post_id),
+        "nextStep": DUPLICATE_NEXT_STEP,
+    }
+    if row.get("existingAt"):
+        result["scheduledFor"] = row["existingAt"]
+    return result
 
 
 def _iso_for_next(when: datetime) -> str:
@@ -2208,6 +2256,7 @@ async def _draft_posts_via_next(
     campaign_id: str | None,
     media_urls: list[str] | None = None,
     first_must_succeed: bool = False,
+    allow_duplicate: bool = False,
 ) -> list[dict[str, Any]] | dict[str, Any]:
     """Several `_draft_one_post`s in one call to the Next.js `drafts` route.
 
@@ -2229,6 +2278,7 @@ async def _draft_posts_via_next(
             media_urls=media_urls,
             scheduled_for=_iso_for_next(parsed_schedule) if parsed_schedule else None,
             first_must_succeed=first_must_succeed,
+            allow_duplicate=allow_duplicate,
         )
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — refusal tier. `media_not_in_library` and
@@ -2250,6 +2300,9 @@ async def _draft_posts_via_next(
     health: dict[str, list[dict]] = answer.get("accountWarnings") or {}
     out: list[dict[str, Any]] = []
     for spec, row in zip(specs, answer.get("posts") or []):
+        if row.get("status") == "duplicate":
+            out.append(_duplicate_result(wid, row))
+            continue
         if row.get("status") != "created":
             out.append({k: v for k, v in row.items() if k not in ("status", "accountId")})
             continue
@@ -2285,6 +2338,7 @@ async def create_post(
     workspace_id: str | None = None,
     media_urls: list[str] | None = None,
     posts: list[dict] | None = None,
+    allow_duplicate: bool = False,
 ) -> dict[str, Any]:
     """Save drafts. Nothing is sent: schedule_post or publish_post does that.
 
@@ -2300,7 +2354,9 @@ async def create_post(
     (TikTok's audience is chosen by the user at `settingsUrl`),
     `pinterestBoard`, and `similarRecent`: this account's posts from the last
     30 days that read nearly the same, which the user hears about before it
-    goes out (no need to list posts to check for duplicates).
+    goes out (no need to list posts to check for duplicates). The same text
+    and media as an unsent post of the account is not saved again: the result
+    is that post (`duplicateOf`, `created: false`), to use instead.
 
     Args:
         text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels; on Facebook, Pinterest, Discord, Google Business Profile and Slack it stays plain text; on LinkedIn it links only with `user_tags`.
@@ -2317,6 +2373,7 @@ async def create_post(
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
         posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
+        allow_duplicate: Save a second copy of a post the account already has unsent, only when the user asks for one.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -2332,6 +2389,7 @@ async def create_post(
             campaign_id=campaign_id,
             media_urls=media_urls,
             scheduled_for=scheduled_for,
+            allow_duplicate=allow_duplicate is True,
         )
         if leftover and result.get("success"):
             result["note"] = leftover
@@ -2382,12 +2440,16 @@ async def create_post(
         campaign_id=campaign_id,
         media_urls=library_media,
         first_must_succeed=True,
+        allow_duplicate=allow_duplicate is True,
     )
     if isinstance(drafted, dict):
         return drafted
     result, alternatives = drafted[0], drafted[1:]
     if result.get("error"):
         return result
+    if result.get("duplicateOf"):
+        # Nothing was written (versions included): the existing post answers.
+        return await _stamp_connections(result, wid)
 
     # Brand-voice safety net. Every draft MUST be written in THIS account's
     # voice — the happy path loads the account's recent posts via
@@ -2473,7 +2535,7 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
         "postId", "workspaceId", "text", "accountId", "platform",
         "accountName", "accountHandle", "hashtags", "status", "campaignId",
         "goal", "scheduledFor", "userTags", "characterCount", "characterLimit",
-        "charactersRemaining", "editUrl", "mediaUrl", "settingsUrl",
+        "charactersRemaining", "editUrl", "mediaUrl", "settingsUrl", "duplicateOf",
     )
     return {k: draft[k] for k in keep if k in draft}
 
@@ -3946,6 +4008,7 @@ _POSTS_ROW_KEYS = (
     "postId", "accountId", "platform", "accountName", "status",
     "mediaRequired", "settingsRequired", "derivedTitle", "pinterestBoard",
     "prefilledSettings", "accountHealthWarnings", "similarRecent", "proposedTimeConflict",
+    "duplicateOf", "created",
     "characterCount", "characterLimit", "overLimit", "note",
     "editUrl", "mediaUrl", "settingsUrl", "publishUrl", "scheduleUrl",
 )
@@ -4010,6 +4073,7 @@ async def _create_posts(
     campaign_id: str | None,
     media_urls: list[str] | None,
     scheduled_for: str | None,
+    allow_duplicate: bool = False,
 ) -> dict[str, Any]:
     """`create_post(posts=[...])`: several drafts in one call, one row each."""
     if not isinstance(posts, list) or not posts:
@@ -4075,6 +4139,7 @@ async def _create_posts(
             scheduled_for=scheduled_for,
             campaign_id=group_id,
             media_urls=library_media,
+            allow_duplicate=allow_duplicate,
         )
         if inputs
         else []
@@ -4084,6 +4149,9 @@ async def _create_posts(
 
     rows: list[dict[str, Any]] = []
     created_ids: list[str] = []
+    # Entries the account already had unsent: nothing written, the existing
+    # post stands in (`duplicateOf`), and it is one of the set to send.
+    duplicate_ids: list[str] = []
     for slot in slots:
         if "input" not in slot:
             rows.append(slot)
@@ -4097,18 +4165,20 @@ async def _create_posts(
                     rejected[key] = drafted[key]
             rows.append(rejected)
             continue
-        if drafted.get("postId"):
+        if drafted.get("duplicateOf"):
+            duplicate_ids.append(drafted["postId"])
+        elif drafted.get("postId"):
             created_ids.append(drafted["postId"])
         rows.append({k: drafted[k] for k in _POSTS_ROW_KEYS if k in drafted})
 
-    if not created_ids:
+    if not created_ids and not duplicate_ids:
         return _no_posts_created(rows)
 
     payload: dict[str, Any] = {
         "success": True,
         "scheduled": False,
         "createdCount": len(created_ids),
-        "postIds": created_ids,
+        "postIds": created_ids + duplicate_ids,
         "posts": rows,
         "voiceReminder": (
             "Each post sounds like its own account only if it was written from "
@@ -4123,6 +4193,13 @@ async def _create_posts(
         payload["scheduledFor"] = scheduled_for
     if media_urls:
         payload["mediaUrls"] = media_urls
+    if duplicate_ids:
+        payload["duplicateIds"] = duplicate_ids
+        payload["nextStep"] = (
+            "Rows with duplicateOf were not created: the account already has that "
+            "exact post unsent, and postIds includes it. Do not delete it; only if "
+            "the user wants a second copy, create it again with allow_duplicate=true."
+        )
     # Stamped ONCE, for the whole set.
     return await _stamp_connections(payload, wid)
 
