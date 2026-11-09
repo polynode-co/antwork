@@ -1019,11 +1019,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     });
 
     // It published, so whatever held the account is over.
-    if (account.instagramCheckpointAt || account.instagramActionBlockedAt) {
+    if (account.instagramCheckpointAt || account.instagramActionBlockedAt || account.xRestrictedAt) {
       try {
         await adminDb.collection('social_accounts').doc(account.id).update({
           instagramCheckpointAt: FieldValue.delete(),
           instagramActionBlockedAt: FieldValue.delete(),
+          xRestrictedAt: FieldValue.delete(),
         });
       } catch (clearError) {
         // error-reporting: log-only — a stale mark only keeps a notice up until the next success.

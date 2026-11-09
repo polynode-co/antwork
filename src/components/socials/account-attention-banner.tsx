@@ -37,12 +37,13 @@ export function AccountAttentionBanner({
   const platformLabel =
     PLATFORM_BRAND[account.platform as keyof typeof PLATFORM_BRAND]?.name ?? account.platform;
   // Reconnecting does not lift a platform's hold: the fix is in Instagram.
-  const isHold = kind === 'instagramCheckpoint' || kind === 'instagramBlocked';
+  const isHold = kind === 'instagramCheckpoint' || kind === 'instagramBlocked' || kind === 'xRestricted';
   const showButton = Boolean(onReauthenticate) && !isHold;
 
   let headline: string;
   if (kind === 'instagramCheckpoint') headline = t('headlineInstagramCheckpoint');
   else if (kind === 'instagramBlocked') headline = t('headlineInstagramBlocked');
+  else if (kind === 'xRestricted') headline = t('headlineXRestricted');
   else if (kind === 'expired') headline = t('headlineExpired');
   else if (kind === 'needsReconnection') headline = t('headlineNeedsReconnection');
   else if (days !== null && days > 0) headline = t('headlineExpiresIn', { days });
@@ -53,6 +54,8 @@ export function AccountAttentionBanner({
       ? t('consequenceInstagramCheckpoint')
       : kind === 'instagramBlocked'
         ? t('consequenceInstagramBlocked')
+        : kind === 'xRestricted'
+          ? t('consequenceXRestricted')
         : kind === 'expiring'
           ? t('consequenceSoon')
           : t('consequenceNow');

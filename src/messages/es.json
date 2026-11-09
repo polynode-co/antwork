@@ -4567,6 +4567,8 @@
       "reconnect": "Reconectar",
       "headlineInstagramCheckpoint": "tiene un aviso pendiente en Instagram",
       "consequenceInstagramCheckpoint": "Instagram quiere que confirmes algo antes de que las apps puedan publicar, así que sus publicaciones fallan hasta que lo hagas. Abre instagram.com o la app de Instagram y sigue el aviso; reconectar no lo soluciona.",
+      "headlineXRestricted": "está restringida por X",
+      "consequenceXRestricted": "X ha bloqueado o limitado esta cuenta, así que sus publicaciones fallan hasta que lo resuelvas. Abre x.com o la app de X con esta cuenta y sigue el aviso; reconectarla no sirve.",
       "headlineInstagramBlocked": "está bloqueada por Instagram de momento",
       "consequenceInstagramBlocked": "Instagram está limitando esta cuenta, así que Antwork retiene sus publicaciones un día: publicar durante el bloqueo puede alargarlo. Revisa si hay un aviso en Instagram; reconectar no lo soluciona."
     },

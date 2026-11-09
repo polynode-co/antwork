@@ -480,10 +480,10 @@ export const schemas: { [name: string]: JsonSchema } = {
       platformHold: {
         type: 'object',
         description:
-          'Present while the platform holds a working connection: `instagram_checkpoint` (the owner clears a notice in Instagram) or `instagram_action_blocked` (posts held until `until`). Reconnecting does not lift it; `advice` says what does.',
+          'Present while the platform holds a working connection: `instagram_checkpoint` (the owner clears a notice in Instagram) or `instagram_action_blocked` (posts held until `until`) or `x_account_restricted` (the owner clears it in X). Reconnecting does not lift it; `advice` says what does.',
         required: ['kind', 'since', 'advice'],
         properties: {
-          kind: { enum: ['instagram_checkpoint', 'instagram_action_blocked'] },
+          kind: { enum: ['instagram_checkpoint', 'instagram_action_blocked', 'x_account_restricted'] },
           since: { type: 'string', format: 'date-time' },
           until: { type: 'string', format: 'date-time' },
           advice: { type: 'string' },

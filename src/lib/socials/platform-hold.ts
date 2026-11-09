@@ -1,4 +1,4 @@
-import { isInstagramActionBlocked, isInstagramCheckpoint } from '@/lib/platforms/common/error-parser';
+import { isInstagramActionBlocked, isInstagramCheckpoint, isXAccountRestricted } from '@/lib/platforms/common/error-parser';
 
 /**
  * A platform holding a connected account, with its token still good.
@@ -10,7 +10,13 @@ import { isInstagramActionBlocked, isInstagramCheckpoint } from '@/lib/platforms
  *   ("to protect our community"). Posting again while blocked can extend it,
  *   so the account's posts are held for a day without calling Instagram.
  *
- * Both used to be visible only one failed post at a time: one workspace lost
+ * - `x_account_restricted`: X locked or limited the account ("You are not
+ *   permitted to perform this action"). Like a checkpoint, the owner clears
+ *   it in X and the next post goes out; 2026-11-07 one account failed scheduled posts all day
+ * with nothing saying the account was why.
+ *
+ * This used to be visible only one failed post at a time: a workspace could lose scheduled
+ * posts to a checkpoint over days, and nothing anywhere said the account was the problem. Now the account says
  * so: the Connections banner, MCP `list_social_accounts` (`platformHold`) and
  * each refused post.
  *
@@ -18,7 +24,7 @@ import { isInstagramActionBlocked, isInstagramCheckpoint } from '@/lib/platforms
  * `instagramActionBlockedAt`), set by a publish that met it and cleared by
  * the next publish that succeeds.
  */
-export type PlatformHoldKind = 'instagram_checkpoint' | 'instagram_action_blocked';
+export type PlatformHoldKind = 'instagram_checkpoint' | 'instagram_action_blocked' | 'x_account_restricted';
 
 export interface PlatformHold {
   kind: PlatformHoldKind;
@@ -36,6 +42,7 @@ const CHECKPOINT_SHOWN_MS = 14 * 24 * 60 * 60 * 1000;
 export const PLATFORM_HOLD_FIELDS = {
   instagram_checkpoint: 'instagramCheckpointAt',
   instagram_action_blocked: 'instagramActionBlockedAt',
+  x_account_restricted: 'xRestrictedAt',
 } as const satisfies Record<PlatformHoldKind, string>;
 
 function toDate(value: unknown): Date | null {
@@ -53,7 +60,7 @@ function toDate(value: unknown): Date | null {
 
 /** The hold on this account now, or null. An action block outranks a checkpoint. */
 export function platformHold(
-  account: { instagramCheckpointAt?: unknown; instagramActionBlockedAt?: unknown } | null | undefined,
+  account: { instagramCheckpointAt?: unknown; instagramActionBlockedAt?: unknown; xRestrictedAt?: unknown } | null | undefined,
   now = Date.now(),
 ): PlatformHold | null {
   if (!account) return null;
@@ -65,11 +72,16 @@ export function platformHold(
   if (checkpoint && now - checkpoint.getTime() < CHECKPOINT_SHOWN_MS) {
     return { kind: 'instagram_checkpoint', since: checkpoint };
   }
+  const restricted = toDate(account.xRestrictedAt);
+  if (restricted && now - restricted.getTime() < CHECKPOINT_SHOWN_MS) {
+    return { kind: 'x_account_restricted', since: restricted };
+  }
   return null;
 }
 
 /** Which hold a publish error is, if any. */
 export function platformHoldKindFor(platform: string, message: string): PlatformHoldKind | null {
+  if ((platform === 'x' || platform === 'twitter') && isXAccountRestricted(message)) return 'x_account_restricted';
   if (platform !== 'instagram') return null;
   if (isInstagramActionBlocked(message)) return 'instagram_action_blocked';
   if (isInstagramCheckpoint(message)) return 'instagram_checkpoint';
@@ -78,6 +90,13 @@ export function platformHoldKindFor(platform: string, message: string): Platform
 
 /** What the owner does about it, in one sentence (posts and MCP; the web banner has its own copy). */
 export function platformHoldAdvice(hold: PlatformHold): string {
+  if (hold.kind === 'x_account_restricted') {
+    return (
+      'X is restricting this account (locked, unverified or with features limited), so X refuses its posts. ' +
+      'Open x.com or the X app as this account and clear the notice there; until then every post on this account fails. ' +
+      'The connection is fine: reconnecting will not help.'
+    );
+  }
   if (hold.kind === 'instagram_action_blocked') {
     return (
       'Instagram is limiting what this account can do (the action is blocked to protect its community). ' +

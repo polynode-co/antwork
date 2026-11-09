@@ -31,7 +31,13 @@ const UNHEALTHY = new Set(['expiring_soon', 'expired', 'needs_reconnection']);
  */
 const CANNOT_PUBLISH = new Set(['expired', 'needs_reconnection']);
 
-export type AttentionKind = 'expiring' | 'expired' | 'needsReconnection' | 'instagramCheckpoint' | 'instagramBlocked';
+const HOLD_ATTENTION = {
+  instagram_checkpoint: 'instagramCheckpoint',
+  instagram_action_blocked: 'instagramBlocked',
+  x_account_restricted: 'xRestricted',
+} as const satisfies Record<import('@/lib/socials/platform-hold').PlatformHoldKind, string>
+
+export type AttentionKind = 'expiring' | 'expired' | 'needsReconnection' | 'instagramCheckpoint' | 'instagramBlocked' | 'xRestricted';
 
 export interface Attention {
   account: SocialAccount;
@@ -118,7 +124,7 @@ export function selectAttention(
     const [account] = held;
     return {
       account,
-      kind: platformHold(account, now)!.kind === 'instagram_action_blocked' ? 'instagramBlocked' : 'instagramCheckpoint',
+      kind: HOLD_ATTENTION[platformHold(account, now)!.kind],
       days: null,
       others: held.length - 1 + unhealthy.length,
     };

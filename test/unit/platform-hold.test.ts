@@ -22,6 +22,9 @@ const CHECKPOINT =
 const BLOCKED =
   'Instagram publish error (403): {"error":{"message":"Application request limit reached","code":4,"error_subcode":2207051}}'
 
+const X_RESTRICTED =
+  'X API auth error (403): token may be expired or missing scopes. {"detail":"You are not permitted to perform this action.","status":403,"title":"Forbidden"}'
+
 const PUBLISH = readFileSync(join(process.cwd(), 'src/app/api/posts/publish/[platform]/route.ts'), 'utf8')
 
 describe('platformHold', () => {
@@ -41,11 +44,21 @@ describe('platformHold', () => {
     expect(platformHold({}, NOW)).toBeNull()
   })
 
-  it('names which hold a publish error is, on Instagram only', () => {
+  it('names which hold a publish error is', () => {
+    expect(platformHoldKindFor('x', X_RESTRICTED)).toBe('x_account_restricted')
+    expect(platformHoldKindFor('instagram', X_RESTRICTED)).toBeNull()
     expect(platformHoldKindFor('instagram', CHECKPOINT)).toBe('instagram_checkpoint')
     expect(platformHoldKindFor('instagram', BLOCKED)).toBe('instagram_action_blocked')
     expect(platformHoldKindFor('facebook', CHECKPOINT)).toBeNull()
     expect(platformHoldKindFor('instagram', 'Instagram API error (400): bad caption')).toBeNull()
+  })
+
+  it('reads an X restriction like a checkpoint: shown, never time-boxed', () => {
+    const hold = platformHold({ xRestrictedAt: new Date(NOW - HOUR) }, NOW)
+    expect(hold?.kind).toBe('x_account_restricted')
+    expect(hold?.until).toBeUndefined()
+    expect(String(platformHoldPayload(hold!).advice)).toMatch(/reconnecting will not help/)
+    expect(platformHold({ xRestrictedAt: new Date(NOW - 15 * 24 * HOUR) }, NOW)).toBeNull()
   })
 
   it('answers MCP with advice that never says to reconnect', () => {
@@ -66,6 +79,7 @@ describe('the publish route', () => {
   it('marks the account when a publish meets a hold, and clears it on the next success', () => {
     expect(PUBLISH).toMatch(/\[PLATFORM_HOLD_FIELDS\[holdKind\]\]: Timestamp\.now\(\)/)
     expect(PUBLISH).toMatch(/instagramActionBlockedAt: FieldValue\.delete\(\)/)
+    expect(PUBLISH).toMatch(/xRestrictedAt: FieldValue\.delete\(\)/)
   })
 
   it('logs the X spend cap for its alert', () => {
@@ -85,5 +99,7 @@ describe('the Connections banner', () => {
     expect(selectAttention([held, dead], NOW)).toMatchObject({ kind: 'needsReconnection', others: 1 })
     const blocked = account({ id: 'b', instagramActionBlockedAt: new Date(NOW - HOUR) })
     expect(selectAttention([blocked], NOW)?.kind).toBe('instagramBlocked')
+    const restricted = account({ id: 'r', platform: 'x', xRestrictedAt: new Date(NOW - HOUR) })
+    expect(selectAttention([restricted], NOW)?.kind).toBe('xRestricted')
   })
 })
