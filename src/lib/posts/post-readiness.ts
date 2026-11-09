@@ -37,7 +37,12 @@ import {
 } from '@/lib/platforms/common/media-specs';
 import { findMentions, mentionLimitProblem as mentionLimit, mentionLinking } from '@/lib/platforms/common/mention-rules';
 import { cashtagLimitMessage, cashtagLimitProblem } from '@/lib/platforms/common/cashtag-rules';
-import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
+import {
+  checkDurationSeconds,
+  checkDurationTooShort,
+  maxDurationSecondsFor,
+  minDurationSecondsFor,
+} from '@/lib/platforms/common/video-duration-check';
 import {
   checkMediaFiles,
   mediaFactsNeeded,
@@ -67,6 +72,7 @@ import {
   TIKTOK_PRIVACY_FIX_HINT,
   TIKTOK_PRIVACY_MESSAGE,
   VIDEO_TOO_LONG_FIX_HINT,
+  VIDEO_TOO_SHORT_NEXT_STEP,
   MEDIA_FILE_FIX_HINT,
   characterLimitWarning,
   derivedTitleMessage,
@@ -324,6 +330,7 @@ interface MediaRule {
   requires: Requirement | null;
   supports: string[];
   maxVideoSeconds: number | null;
+  minVideoSeconds: number | null;
 }
 
 /**
@@ -341,6 +348,7 @@ function mediaRule(platform: string | null | undefined): MediaRule | null {
     requires,
     supports: Object.keys(types),
     maxVideoSeconds: maxDurationSecondsFor((platform || '').toLowerCase()),
+    minVideoSeconds: minDurationSecondsFor((platform || '').toLowerCase()),
   };
 }
 
@@ -536,7 +544,7 @@ export function dispatchText(post: ReadinessPost): string {
  * The post's media against its platform. Null means OK. In order: required
  * media missing, a kind the platform cannot take, a combination it cannot
  * take (Facebook photos with a video, a LinkedIn PDF with photos), a video
- * longer than it takes. Counts, sizes and dimensions are not checked: the web
+ * longer or shorter than it takes. Counts, sizes and dimensions are not checked: the web
  * app does not enforce them either.
  */
 export function checkMediaForPublish(
@@ -610,6 +618,21 @@ export function checkMediaForPublish(
         durationSeconds: seconds,
         maxDurationSeconds: rule.maxVideoSeconds,
         howToFix: VIDEO_TOO_LONG_FIX_HINT,
+      };
+    }
+    // Instagram refuses a video under 3 seconds in a Reel, a carousel and a
+    // story, at its end, after the container is made.
+    const tooShort = checkDurationTooShort(platform, seconds);
+    if (tooShort) {
+      return {
+        error: 'video_too_short',
+        message: tooShort,
+        platform,
+        mediaUrl: urls[i],
+        durationSeconds: seconds,
+        minDurationSeconds: rule.minVideoSeconds,
+        howToFix: VIDEO_TOO_SHORT_NEXT_STEP,
+        nextStep: VIDEO_TOO_SHORT_NEXT_STEP,
       };
     }
   }
@@ -828,7 +851,8 @@ export async function publishBlockers(
   if (unclassifiable.length) knownTypes = await lookups.mediaTypes(workspaceId, unclassifiable);
 
   let durations = new Map<string, number>();
-  if (urls.length && mediaRule(platform)?.maxVideoSeconds) {
+  const durationRule = mediaRule(platform);
+  if (urls.length && (durationRule?.maxVideoSeconds || durationRule?.minVideoSeconds)) {
     const videoUrls = urls.filter((u) => classifyMedia(u, knownTypes) === 'video');
     if (videoUrls.length) durations = await lookups.mediaDurations(workspaceId, videoUrls);
   }
@@ -840,7 +864,7 @@ export async function publishBlockers(
   if (mediaProblem) {
     // The composer with the panel that fixes it open; a too-long video is
     // fixed by replacing the file, so it gets the plain edit link.
-    const replaceFile = ['video_too_long', 'video_unsupported', 'media_too_large', 'image_aspect_ratio'];
+    const replaceFile = ['video_too_long', 'video_too_short', 'video_unsupported', 'media_too_large', 'image_aspect_ratio'];
     const focus = !replaceFile.includes(String(mediaProblem.error)) ? 'media' : null;
     const link = composeUrl(post.workspaceId, post.id, focus, baseUrl);
     if (link) mediaProblem[focus ? 'mediaUrl' : 'editUrl'] = link;

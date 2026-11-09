@@ -785,7 +785,7 @@ export interface LeafAngle {
   /**
    * The line under the H1: what connecting this client to this platform gets
    * you, in one sentence. Pair-specific on purpose. This slot used to show the
-   * platform's `lede` ("the only one that will not take a PNG"), which is the
+   * platform's `lede` ("the only one that takes JPEG and nothing else"), which is the
    * same trivia on every client's page and says nothing about why to connect;
    * that line now opens the platform-facts section instead.
    */
@@ -2661,15 +2661,15 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
   },
   instagram: {
     en: {
-      lede: 'Instagram mixes images and video in one carousel, and is the only platform here that will not take a PNG.',
+      lede: 'Instagram mixes images and video in one carousel, and is the only platform here that takes JPEG images and nothing else.',
       compareLink: {
         label: 'Instagram MCP servers compared: which publish through Instagram\'s official API, and which scrape or automate DMs',
         href: '/compare/instagram-mcp-servers',
       },
       only: [
         {
-          title: 'JPEG only',
-          body: 'Instagram accepts .jpg and .jpeg and nothing else. A PNG, which is what most design tools export by default, is refused. Antwork checks the extension when you attach rather than letting you find out at publish.',
+          title: 'JPEG only, and Antwork converts',
+          body: 'Instagram accepts .jpg and .jpeg and nothing else. A PNG, WebP or AVIF, which is what most design tools export by default, is converted to JPEG by Antwork at publish, so there is nothing to re-export.',
         },
         {
           title: 'A carousel does not have to be all one thing',
@@ -2725,15 +2725,15 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
       ],
     },
     es: {
-      lede: 'Instagram mezcla imágenes y vídeo en un mismo carrusel, y es la única plataforma de aquí que no acepta un PNG.',
+      lede: 'Instagram mezcla imágenes y vídeo en un mismo carrusel, y es la única plataforma de aquí que solo acepta imágenes JPEG.',
       compareLink: {
         label: 'Servidores MCP de Instagram comparados: cuáles publican con la API oficial de Instagram y cuáles extraen datos o automatizan mensajes',
         href: '/compare/instagram-mcp-servers',
       },
       only: [
         {
-          title: 'Solo JPEG',
-          body: 'Instagram admite .jpg y .jpeg y nada más. Un PNG, que es lo que exporta por defecto la mayoría de herramientas de diseño, se rechaza. Antwork comprueba la extensión al adjuntar en vez de dejar que te enteres al publicar.',
+          title: 'Solo JPEG, y Antwork convierte',
+          body: 'Instagram admite .jpg y .jpeg y nada más. Un PNG, WebP o AVIF, que es lo que exporta por defecto la mayoría de herramientas de diseño, Antwork lo convierte a JPEG al publicar, así que no hay que volver a exportarlo.',
         },
         {
           title: 'Un carrusel no tiene que ser todo de lo mismo',
@@ -3894,7 +3894,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'What can Claude post to Instagram?',
           answer:
-            'Single photo or video posts, carousels of up to ten items that can mix images and video, Reels, and Stories. Images must be JPEG; Instagram refuses PNG, and Antwork flags it when you attach rather than at publish. Claude can also tag public Instagram accounts on a photo or a Reel. Claude writes the caption and the hashtags; the photos and video are yours.',
+            'Single photo or video posts, carousels of up to ten items that can mix images and video, Reels, and Stories. Instagram takes only JPEG images, and Antwork converts a PNG or WebP to JPEG at publish. Claude can also tag public Instagram accounts on a photo or a Reel. Claude writes the caption and the hashtags; the photos and video are yours.',
         },
         {
           question: 'Can Claude reply to comments on Instagram?',
@@ -3946,7 +3946,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Qué puede publicar Claude en Instagram?',
           answer:
-            'Publicaciones de una foto o un vídeo, carruseles de hasta diez elementos que pueden mezclar imágenes y vídeo, Reels e historias. Las imágenes tienen que ser JPEG; Instagram rechaza los PNG, y Antwork lo avisa al adjuntar y no al publicar. Claude también puede etiquetar cuentas públicas de Instagram en una foto o un Reel. Claude escribe el pie de foto y los hashtags; las fotos y los vídeos son tuyos.',
+            'Publicaciones de una foto o un vídeo, carruseles de hasta diez elementos que pueden mezclar imágenes y vídeo, Reels e historias. Instagram solo acepta imágenes JPEG, y Antwork convierte un PNG o WebP a JPEG al publicar. Claude también puede etiquetar cuentas públicas de Instagram en una foto o un Reel. Claude escribe el pie de foto y los hashtags; las fotos y los vídeos son tuyos.',
         },
         {
           question: '¿Puede Claude responder a comentarios en Instagram?',
@@ -4520,7 +4520,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can ChatGPT post Reels and Stories?',
           answer:
-            'Yes. Besides single photo or video posts and carousels of up to ten items mixing images and video, ChatGPT can publish a video as a Reel and a photo or video as a Story. Images must be JPEG, because Instagram refuses PNG. ChatGPT writes the caption; the photos and video are yours, attached in the chat or picked from your Antwork library.',
+            'Yes. Besides single photo or video posts and carousels of up to ten items mixing images and video, ChatGPT can publish a video as a Reel and a photo or video as a Story. Instagram takes only JPEG images, and Antwork converts a PNG or WebP at publish. ChatGPT writes the caption; the photos and video are yours, attached in the chat or picked from your Antwork library.',
         },
         {
           question: 'Can ChatGPT reply to my Instagram comments?',
@@ -4583,7 +4583,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede ChatGPT publicar Reels e historias?',
           answer:
-            'Sí. Además de publicaciones de una foto o un vídeo y carruseles de hasta diez elementos que mezclan imágenes y vídeo, ChatGPT puede publicar un vídeo como Reel y una foto o un vídeo como historia. Las imágenes tienen que ser JPEG, porque Instagram rechaza los PNG. ChatGPT escribe el pie de foto; las fotos y los vídeos son tuyos, adjuntos en el chat o elegidos de tu biblioteca de Antwork.',
+            'Sí. Además de publicaciones de una foto o un vídeo y carruseles de hasta diez elementos que mezclan imágenes y vídeo, ChatGPT puede publicar un vídeo como Reel y una foto o un vídeo como historia. Instagram solo acepta imágenes JPEG, y Antwork convierte un PNG o WebP al publicar. ChatGPT escribe el pie de foto; las fotos y los vídeos son tuyos, adjuntos en el chat o elegidos de tu biblioteca de Antwork.',
         },
         {
           question: '¿Puede ChatGPT responder a mis comentarios de Instagram?',
@@ -5138,7 +5138,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'What can Claude Code post to Instagram?',
           answer:
-            'Single photo or video posts, carousels of up to ten items that can mix images and video, Reels, and Stories. Images must be JPEG, because Instagram refuses PNG, so convert a PNG screenshot before you point Claude Code at it. Claude Code saves each post as a draft first and publishes or schedules it only when you ask.',
+            'Single photo or video posts, carousels of up to ten items that can mix images and video, Reels, and Stories. Instagram takes only JPEG images, but a PNG screenshot is fine: Antwork converts it to JPEG at publish. Claude Code saves each post as a draft first and publishes or schedules it only when you ask.',
         },
         {
           question: 'Can Claude Code reply to Instagram comments?',
@@ -5196,7 +5196,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Qué puede publicar Claude Code en Instagram?',
           answer:
-            'Publicaciones de una foto o un vídeo, carruseles de hasta diez elementos que pueden mezclar imágenes y vídeo, Reels e historias. Las imágenes tienen que ser JPEG, porque Instagram rechaza los PNG, así que convierte una captura PNG antes de indicársela a Claude Code. Claude Code guarda cada publicación como borrador y solo la publica o programa cuando se lo pides.',
+            'Publicaciones de una foto o un vídeo, carruseles de hasta diez elementos que pueden mezclar imágenes y vídeo, Reels e historias. Instagram solo acepta imágenes JPEG, pero una captura PNG sirve: Antwork la convierte a JPEG al publicar. Claude Code guarda cada publicación como borrador y solo la publica o programa cuando se lo pides.',
         },
         {
           question: '¿Puede Claude Code responder a comentarios de Instagram?',

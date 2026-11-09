@@ -170,3 +170,12 @@ def test_private_link_names_the_drive_and_its_setting(provider, who, setting):
     out = server._url_upload_failure_response(UrlUploadFailure("private_link", provider=provider))
     assert out["error"].startswith(f"{who} did not hand over the file")
     assert setting in out["error"]
+
+
+@pytest.mark.parametrize("provider,tool", [("canva", "Canva"), ("invideo", "InVideo")])
+def test_design_link_asks_for_the_exported_file(provider, tool):
+    out = server._url_upload_failure_response(UrlUploadFailure("design_link", provider=provider))
+    assert out["code"] == "design_link"
+    assert tool in out["error"]
+    assert f"download the file from {tool}" in out["nextStep"]
+    assert "add_media(file=...)" in out["nextStep"] and "upload" in out["nextStep"]

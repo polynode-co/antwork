@@ -38,6 +38,11 @@ export const VIDEO_TOO_LONG_FIX_HINT =
   'platform with a longer limit. Do NOT retry publishing as-is — the ' +
   'platform rejects it every time.';
 
+export const VIDEO_TOO_SHORT_NEXT_STEP =
+  'Ask the user for a longer cut (3 seconds or more for Instagram), attach it in ' +
+  'place of this one with `attach_media`, then send again. Do NOT retry ' +
+  'publishing as-is: the platform refuses the same file every time.';
+
 export const TIKTOK_PRIVACY_MESSAGE =
   'TikTok will not accept this post without an audience setting, and it has ' +
   'to be chosen by the account owner rather than picked for them — TikTok\'s ' +
