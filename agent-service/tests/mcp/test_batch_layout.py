@@ -47,8 +47,63 @@ def queue(monkeypatch):
     monkeypatch.setattr(server, "resolve_workspace_id", _async(WID))
     monkeypatch.setattr(server, "_resolve_wid", _async(WID))
     monkeypatch.setattr(server, "_stamp_connections", stamp)
+    monkeypatch.setattr(nextjs_client, "batch_layout", lambda _wid, moves, staying=None: layout(posts, moves, staying))
     context.set_user_context("u1", ["read", "write", "publish"])
     return posts
+
+
+def layout(posts: dict, moves: list[dict], staying: list[str] | None) -> dict:
+    """Next's `checkBatchLayout` for the gap alone: the same two passes as `judgeAccountMoves`."""
+    batch = [m["postId"] for m in moves] + list(staying or [])
+    fixed = [
+        datetime.fromisoformat(p["scheduledFor"])
+        for pid, p in posts.items()
+        if pid not in batch and p["status"] == "scheduled"
+    ]
+    old = {pid: datetime.fromisoformat(posts[pid]["scheduledFor"]) for pid in batch}
+    new = {m["postId"]: datetime.fromisoformat(m["scheduledFor"]) for m in moves}
+    state = {pid: "refused" for pid in staying or []}
+    verdict: dict[str, dict] = {}
+
+    def times(self: str, with_refused: bool) -> list[datetime]:
+        out = list(fixed)
+        for pid, s in state.items():
+            if pid != self and s == "accepted":
+                out.append(new[pid])
+            elif pid != self and s == "refused" and with_refused:
+                out.append(old[pid])
+        return out
+
+    def clash(self: str, with_refused: bool) -> bool:
+        return any(abs(t - new[self]) < GAP for t in times(self, with_refused))
+
+    def refuse(pid: str) -> None:
+        state[pid] = "refused"
+        if clash(pid, False):
+            verdict[pid] = {"postId": pid, "error": "posting_too_close"}
+        else:
+            near = [o for o, s in state.items() if o != pid and s == "refused" and abs(old[o] - new[pid]) < GAP]
+            verdict[pid] = {"postId": pid, "error": "batch_conflict", "dependsOn": near}
+
+    for m in moves:
+        if clash(m["postId"], True):
+            refuse(m["postId"])
+        else:
+            state[m["postId"]] = "accepted"
+    changed = True
+    while changed:
+        changed = False
+        for pid in [m["postId"] for m in moves]:
+            if state[pid] == "accepted" and clash(pid, True):
+                refuse(pid)
+                changed = True
+    return {"refused": list(verdict.values())}
+
+
+def assert_spaced(posts: dict) -> None:
+    """No two scheduled posts on the account within the gap: the invariant every batch must keep."""
+    times = sorted(datetime.fromisoformat(p["scheduledFor"]) for p in posts.values() if p["status"] == "scheduled")
+    assert all(b - a >= GAP for a, b in zip(times, times[1:])), times
 
 
 def commit(posts: dict, calls: list, post_id: str, when: str, moving: list[str] | None) -> dict:
@@ -148,3 +203,86 @@ async def test_an_update_held_for_approval_says_so(queue, monkeypatch):
     many = await server.update_post_tool(updates=[{"post_id": "n", "status": "scheduled", "scheduled_for": at(150)}])
     assert many["posts"][0]["postStatus"] == "pending_approval"
     assert many["posts"][0]["pendingApproval"] is True
+
+
+async def test_a_move_refused_in_the_middle_takes_its_dependents_with_it(queue, monkeypatch):
+    """c cannot move (a post outside the batch at 11:40), so b and a must not move into its wake."""
+    queue["z"] = {"id": "z", "workspaceId": WID, "platform": "x", "accountId": "x1", "status": "scheduled", "scheduledFor": at(100)}
+    calls: list = []
+
+    def route(_wid, post_id, when, *, actor_id, moving_post_ids=None, **_extra):
+        return commit(queue, calls, post_id, when, moving_post_ids)
+
+    monkeypatch.setattr(nextjs_client, "schedule_post", route)
+    out = await server.schedule_post(schedules=[
+        {"post_id": "a", "scheduled_for": at(30)},
+        {"post_id": "b", "scheduled_for": at(60)},
+        {"post_id": "c", "scheduled_for": at(90)},
+    ])
+    rows = {r["postId"]: r for r in out["posts"]}
+    assert rows["c"]["error"] == "posting_too_close"
+    assert rows["b"]["error"] == "batch_conflict" and rows["b"]["dependsOn"] == ["c"]
+    assert rows["a"]["error"] == "batch_conflict" and rows["a"]["dependsOn"] == ["b"]
+    assert out["scheduledCount"] == 0 and calls == []
+    assert_spaced(queue)
+
+
+async def test_a_move_that_fails_when_applied_stops_the_moves_after_it(queue, monkeypatch):
+    """b is refused by its own route (published meanwhile) after c already moved: a must not land on b."""
+    calls: list = []
+
+    def route(_wid, post_id, when, *, actor_id, moving_post_ids=None, **_extra):
+        if post_id == "b":
+            calls.append((post_id, moving_post_ids))
+            raise nextjs_client.InternalRefusal({"error": "already_published", "message": "Published meanwhile."})
+        return commit(queue, calls, post_id, when, moving_post_ids)
+
+    monkeypatch.setattr(nextjs_client, "schedule_post", route)
+    out = await server.schedule_post(schedules=[
+        {"post_id": "a", "scheduled_for": at(30)},
+        {"post_id": "b", "scheduled_for": at(60)},
+        {"post_id": "c", "scheduled_for": at(90)},
+    ])
+    rows = {r["postId"]: r for r in out["posts"]}
+    assert rows["c"]["status"] == "scheduled"
+    assert rows["b"]["status"] == "failed"
+    assert rows["a"]["error"] == "batch_conflict" and rows["a"]["dependsOn"] == ["b"]
+    assert [c[0] for c in calls] == ["c", "b"]
+    assert_spaced(queue)
+
+
+async def test_updates_refuse_a_dependent_move_too(queue, monkeypatch):
+    queue["z"] = {"id": "z", "workspaceId": WID, "platform": "x", "accountId": "x1", "status": "scheduled", "scheduledFor": at(100)}
+    calls: list = []
+
+    def route(_wid, post_id, *, actor_id, **fields):
+        return commit(queue, calls, post_id, fields["scheduledFor"], fields.get("movingPostIds"))
+
+    monkeypatch.setattr(nextjs_client, "update_post", route)
+    out = await server.update_post_tool(updates=[
+        {"post_id": "b", "scheduled_for": at(60)},
+        {"post_id": "c", "scheduled_for": at(90)},
+    ])
+    rows = {r["postId"]: r for r in out["posts"]}
+    assert rows["c"]["error"] == "posting_too_close"
+    assert rows["b"]["error"] == "batch_conflict"
+    assert out["updatedCount"] == 0 and calls == []
+    assert_spaced(queue)
+
+
+async def test_without_an_answer_from_next_the_batch_runs_as_before(queue, monkeypatch):
+    calls: list = []
+
+    def route(_wid, post_id, when, *, actor_id, moving_post_ids=None, **_extra):
+        return commit(queue, calls, post_id, when, moving_post_ids)
+
+    def down(*_a, **_k):
+        raise nextjs_client.InternalServerError("Status 500", 500)
+
+    monkeypatch.setattr(nextjs_client, "schedule_post", route)
+    monkeypatch.setattr(nextjs_client, "batch_layout", down)
+    out = await server.schedule_post(schedules=[
+        {"post_id": "b", "scheduled_for": at(60)},
+        {"post_id": "c", "scheduled_for": at(90)},
+    ])
+    assert out["scheduledCount"] == 2, out

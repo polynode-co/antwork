@@ -30,7 +30,7 @@ export function dailyCapForPost(platform: Platform, tier: CapTier, createdAtMs: 
   return lowered ? Math.max(current, lowered.previous) : current
 }
 
-const WINDOW_MS = 24 * 60 * 60 * 1000
+export const WINDOW_MS = 24 * 60 * 60 * 1000
 
 /**
  * How many posts this account published in the last 24 hours, or null when
@@ -266,7 +266,7 @@ export async function proposedTimeConflict(input: {
 export const PUBLISH_SLACK_MS = 10 * 60 * 1000
 
 /** The span of committed posts that can count against one at `t`: [t - SPAN, t]. */
-const SPAN_MS = WINDOW_MS + PUBLISH_SLACK_MS
+export const SPAN_MS = WINDOW_MS + PUBLISH_SLACK_MS
 
 function countIn(times: number[], from: number, to: number, skipIndex = -1): number {
   let n = 0
@@ -349,6 +349,64 @@ function effectiveCap(platformCap: number, posting: PostingSettings | null): { c
   return own && own < platformCap ? { cap: own, byOwner: true } : { cap: platformCap, byOwner: false }
 }
 
+/** One account's cap rules: the plan's platform cap for the owner's tier, and the owner's own limits. */
+export interface CapRules {
+  platform: string
+  tier: CapTier
+  posting: PostingSettings | null
+}
+
+/** Which cap rules a post breaks (`capRuleBroken`). */
+export interface CapRuleBroken {
+  platformSide: 'before' | 'after' | null
+  ownSide: 'before' | 'after' | null
+  gapHit: boolean
+}
+
+/**
+ * Which cap rules a post at `at` breaks against the account's other committed
+ * post times, or null. Pure: `assertDailyCapRoom` reads the times from
+ * Firestore, the batch preflight (`batch-layout.ts`) passes a batch's final
+ * layout.
+ */
+export function capRuleBroken(times: number[], at: number, rules: CapRules): CapRuleBroken | null {
+  const platformCap = dailyCapFor(rules.platform as Platform, rules.tier)
+  const { cap, byOwner } = effectiveCap(platformCap, rules.posting)
+  const gapMs = (rules.posting?.minGapMinutes ?? 0) * MINUTE_MS
+  const platformSide = dailyCapConflict(times, at, platformCap)
+  const ownSide = byOwner ? dailyCapConflict(times, at, cap) : null
+  const gapHit = gapConflict(times, at, gapMs)
+  return platformSide || ownSide || gapHit ? { platformSide, ownSide, gapHit } : null
+}
+
+/**
+ * The refusal for what `capRuleBroken` found. Its `nextFreeAt` is the first
+ * time that passes every rule, the owner's too; `times` must cover two days
+ * past `at` plus a span for it to hold.
+ */
+export function capRefusal(broken: CapRuleBroken, times: number[], at: number, rules: CapRules): DailyCapRefusal {
+  const { platform, tier, posting } = rules
+  const platformCap = dailyCapFor(platform as Platform, tier)
+  const { cap } = effectiveCap(platformCap, posting)
+  const gapMs = (posting?.minGapMinutes ?? 0) * MINUTE_MS
+  const nextFreeAt = nextFreeSlot(times, at, at + 2 * WINDOW_MS, cap, gapMs)
+  const paidCap = dailyCapFor(platform as Platform, 'paid')
+  if (broken.platformSide) {
+    return new DailyCapRefusal({ side: broken.platformSide, nextFreeAt, platform, cap: platformCap, tier, paidCap })
+  }
+  return new DailyCapRefusal({
+    kind: 'account',
+    reason: broken.ownSide ? 'per_day' : 'min_gap',
+    ...(gapMs ? { minGapMinutes: posting?.minGapMinutes } : {}),
+    side: broken.ownSide ?? 'before',
+    nextFreeAt,
+    platform,
+    cap,
+    tier,
+    paidCap,
+  })
+}
+
 /**
  * Committed post times on this account inside [from, to], minus `excludeId`.
  *
@@ -358,7 +416,7 @@ function effectiveCap(platformCap: number, posting: PostingSettings | null): { c
  * still bills one read per document. Same equality filters and range field as
  * the existing `accountId + status + workspaceId + scheduledFor` index.
  */
-async function committedTimes(
+export async function committedTimes(
   accountId: string,
   workspaceId: string,
   from: number,
@@ -434,34 +492,15 @@ export async function assertDailyCapRoom(input: {
     ])
 
     const owner = (await adminDb.collection('users').doc(ownerId).get()).data()
-    const tier = capTierFromUser(owner)
-    const platformCap = dailyCapFor(platform as Platform, tier)
-    const { cap, byOwner } = effectiveCap(platformCap, posting)
-    const gapMs = (posting?.minGapMinutes ?? 0) * MINUTE_MS
-    const platformSide = dailyCapConflict(near, at, platformCap)
-    const ownSide = byOwner ? dailyCapConflict(near, at, cap) : null
-    const gapHit = gapConflict(near, at, gapMs)
-    if (platformSide || ownSide || gapHit) {
+    const rules: CapRules = { platform, tier: capTierFromUser(owner), posting }
+    const broken = capRuleBroken(near, at, rules)
+    if (broken) {
       // One more day of posts, so every candidate up to two days out is
-      // checked against all the posts that could count against it. The free
-      // time is the one that passes every rule, the owner's too.
-      const until = at + 2 * WINDOW_MS
-      const later = await committedTimes(accountId, workspaceId, at + SPAN_MS + 1, until + SPAN_MS, exclude)
-      const nextFreeAt = nextFreeSlot([...near, ...later], at, until, cap, gapMs)
-      const paidCap = dailyCapFor(platform as Platform, 'paid')
-      if (platformSide) throw new DailyCapRefusal({ side: platformSide, nextFreeAt, platform, cap: platformCap, tier, paidCap })
-      throw new DailyCapRefusal({
-        kind: 'account',
-        reason: ownSide ? 'per_day' : 'min_gap',
-        ...(gapMs ? { minGapMinutes: posting?.minGapMinutes } : {}),
-        side: ownSide ?? 'before',
-        nextFreeAt,
-        platform,
-        cap,
-        tier,
-        paidCap,
-      })
+      // checked against all the posts that could count against it.
+      const later = await committedTimes(accountId, workspaceId, at + SPAN_MS + 1, at + 2 * WINDOW_MS + SPAN_MS, exclude)
+      throw capRefusal(broken, [...near, ...later], at, rules)
     }
+    const tier = rules.tier
 
     // The queue: posts already waiting on this account, not counting this one
     // if it is one of them. Equality filters only, on the same index.

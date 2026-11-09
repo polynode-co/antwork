@@ -2999,8 +2999,9 @@ async def _update_each(updates: Any, workspace_id: str | None) -> dict[str, Any]
     time and account are each post's own, so `post_ids` could not carry them.
     Entries run one after another, in the order `_batch_plan` picks: each goes
     through the same daily caps and gap checks, which count the posts already
-    placed and leave out the old times of those still to move. Rows come back
-    in the order given.
+    placed and leave out the old times of those still to move; a move that
+    would sit too close to a post whose own change was refused is refused too
+    (`batch_conflict`, `_run_batch`). Rows come back in the order given.
     """
     if not isinstance(updates, list) or not updates:
         return {
@@ -3012,13 +3013,7 @@ async def _update_each(updates: Any, workspace_id: str | None) -> dict[str, Any]
             "error": "too_many_posts",
             "message": f"At most {_MAX_BULK_UPDATE} entries per call; send the rest in another call.",
         }
-    plan = await _batch_plan(updates)
-    rows: list[dict[str, Any]] = [{} for _ in updates]
-    seen: set[str] = set()
-    for i in plan.order:
-        rows[i] = await _update_entry(
-            updates[i], seen, workspace_id, moving=plan.moving_after(i), preloaded=plan.posts.get(i)
-        )
+    rows = await _run_batch(updates, workspace_id, _update_entry, ("updated",))
     updated = sum(1 for r in rows if r["status"] == "updated")
     payload: dict[str, Any] = {"updatedCount": updated, "failedCount": len(rows) - updated, "posts": rows}
     wid = await resolve_workspace_id(workspace_id)
@@ -4234,15 +4229,33 @@ class _BatchPlan:
     (`movingPostIds`), whose current times Next leaves out of the gap and
     daily-cap checks; each of those is checked at its new time on its own
     turn, so every pair is checked where it ends up and the batch is held to
-    its final layout. A post whose own move is then refused stays where it
-    was; the entries before it are not undone.
+    its final layout. That holds while every move goes through; for the one
+    refused in the middle, which stays where it was, `_run_batch` asks Next
+    for the final layout first (`_layout_refusals`).
     """
 
-    def __init__(self, order: list[int], posts: dict[int, dict], pids: dict[int, str], moving: set[int]):
+    def __init__(
+        self, order: list[int], posts: dict[int, dict], pids: dict[int, str], moving: set[int], targets: dict[int, str]
+    ):
         self.order = order
         self.posts = posts
         self._pids = pids
         self._moving = moving
+        self._targets = targets
+
+    def is_moving(self, index: int) -> bool:
+        return index in self._moving
+
+    def drop(self, index: int) -> None:
+        """*index* no longer moves (refused): its post counts at its current time."""
+        self._moving.discard(index)
+
+    def moves(self, indexes: list[int]) -> list[dict[str, str]]:
+        """`{postId, scheduledFor}` of the moves among *indexes*, in that order."""
+        return [{"postId": self._pids[i], "scheduledFor": self._targets[i]} for i in indexes if i in self._moving]
+
+    def post_id(self, index: int) -> str | None:
+        return self._pids.get(index)
 
     def moving_after(self, index: int) -> list[str] | None:
         """The post ids of moves that run after *index*, without its own post."""
@@ -4265,6 +4278,7 @@ async def _batch_plan(entries: list[Any]) -> _BatchPlan:
     posts = {i: by_id[pid] for i, pid in pids.items() if pid in by_id}
 
     moving: set[int] = set()
+    targets: dict[int, str] = {}
     keys: dict[int, tuple[int, float]] = {}
     for i, entry in enumerate(entries):
         post = posts.get(i)
@@ -4280,9 +4294,93 @@ async def _batch_plan(entries: list[Any]) -> _BatchPlan:
             keys[i] = (3, 0.0)
         else:
             moving.add(i)
+            targets[i] = new.isoformat()
             keys[i] = (1, -new.timestamp()) if new > old else (2, new.timestamp())
     order = sorted(range(len(entries)), key=lambda i: (*keys[i], i))
-    return _BatchPlan(order, posts, pids, moving)
+    return _BatchPlan(order, posts, pids, moving, targets)
+
+
+async def _layout_refusals(
+    wid: str | None, plan: _BatchPlan, indexes: list[int], staying: list[str]
+) -> dict[int, dict[str, Any]]:
+    """Rows for the moves among *indexes* that the batch's final layout refuses.
+
+    Next checks each move against the account's other posts and the batch's
+    other moves at their new times, *staying* (batch posts whose own change
+    was refused) at their current ones, for the commit's gap and daily-cap
+    rules (`checkBatchLayout`). A move that only breaks them next to a post
+    that stays is `batch_conflict`, `dependsOn` naming it. None is made.
+    If Next cannot answer, the batch runs as before: each move is still
+    checked by its own commit.
+    """
+    moves = plan.moves(indexes)
+    if not wid or not moves:
+        return {}
+    try:
+        answer = await asyncio.to_thread(nextjs_client.batch_layout, wid, moves, staying=staying)
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — Next's route already filed the failure; each move's own commit still checks it.
+        logger.warning("[MCP batch] layout check failed (%s): %s", e.status_code, e)
+        return {}
+    except Exception:
+        logger.exception("[MCP batch] layout check failed")
+        return {}
+    by_pid = {r.get("postId"): r for r in answer.get("refused") or [] if isinstance(r, dict)}
+    rows: dict[int, dict[str, Any]] = {}
+    for i in indexes:
+        refusal = by_pid.get(plan.post_id(i)) if plan.is_moving(i) else None
+        if refusal and i not in rows:
+            rows[i] = {**{k: v for k, v in refusal.items() if k != "status"}, "postId": plan.post_id(i), "status": "failed"}
+    return rows
+
+
+async def _run_batch(
+    entries: list[Any],
+    workspace_id: str | None,
+    run_entry: Any,
+    done: tuple[str, ...],
+) -> list[dict[str, Any]]:
+    """Run a `schedules` / `updates` batch in `_batch_plan`'s order; rows in the order given.
+
+    Before the first move is made (after the entries leaving the queue, which
+    run first), and again after one fails on its own, the moves still to make
+    are checked as one final layout (`_layout_refusals`): a move
+    that would end up too close to a post staying put is refused, not made,
+    so a refusal in the middle never leaves two posts within the gap.
+    *done*: the row statuses that count as the entry's change made.
+    """
+    plan = await _batch_plan(entries)
+    wid = await resolve_workspace_id(workspace_id)
+    rows: list[dict[str, Any] | None] = [None] * len(entries)
+    staying: list[str] = []
+
+    async def preflight(indexes: list[int]) -> None:
+        for i, row in (await _layout_refusals(wid, plan, indexes, staying)).items():
+            rows[i] = row
+            plan.drop(i)
+            staying.append(row["postId"])
+
+    seen: set[str] = set()
+    checked = False
+    for pos, i in enumerate(plan.order):
+        if not checked and plan.is_moving(i):
+            # After the entries leaving the queue (they run first and free
+            # their slots), before the first move.
+            checked = True
+            rest = plan.order[pos:]
+            if len(plan.moves(rest)) > 1:
+                await preflight(rest)
+        if rows[i] is not None:
+            continue
+        row = await run_entry(entries[i], seen, workspace_id, moving=plan.moving_after(i), preloaded=plan.posts.get(i))
+        rows[i] = row
+        if plan.is_moving(i) and row.get("status") not in done:
+            plan.drop(i)
+            pid = plan.post_id(i)
+            if pid:
+                staying.append(pid)
+            await preflight([j for j in plan.order[pos + 1:] if rows[j] is None])
+    return [r or {} for r in rows]
 
 
 #: What a `schedules` row keeps of the one-post answer.
@@ -4295,8 +4393,9 @@ async def _schedule_each(schedules: Any, workspace_id: str | None) -> dict[str, 
     One after another, in the order `_batch_plan` picks, so the daily caps,
     slot and gap checks count the entries already placed; the times of those
     still to move are left out (`movingPostIds`), so the batch is held to its
-    final layout. A refusal fails that entry and the rest still go. Rows come
-    back in the order given.
+    final layout. A refusal fails that entry and the rest still go, except a
+    move that would then sit too close to the refused post (`batch_conflict`,
+    `_run_batch`). Rows come back in the order given.
     """
     if not isinstance(schedules, list) or not schedules:
         return {"error": "invalid_arguments", "message": "schedules is a list: one {post_id, scheduled_for} entry per post."}
@@ -4305,13 +4404,7 @@ async def _schedule_each(schedules: Any, workspace_id: str | None) -> dict[str, 
             "error": "too_many_posts",
             "message": f"At most {_MAX_SCHEDULES} entries per call; send the rest in another call.",
         }
-    plan = await _batch_plan(schedules)
-    rows: list[dict[str, Any]] = [{} for _ in schedules]
-    seen: set[str] = set()
-    for i in plan.order:
-        rows[i] = await _schedule_entry(
-            schedules[i], seen, workspace_id, moving=plan.moving_after(i), preloaded=plan.posts.get(i)
-        )
+    rows = await _run_batch(schedules, workspace_id, _schedule_entry, ("scheduled", "pending_approval"))
     scheduled = sum(1 for r in rows if r["status"] == "scheduled")
     held = sum(1 for r in rows if r["status"] == "pending_approval")
     payload: dict[str, Any] = {
