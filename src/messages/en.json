@@ -11159,6 +11159,7 @@
   },
   "firstAccount": {
     "yourAi": "your AI",
+    "yourAiStart": "Your AI",
     "tabTitle": {
       "pick": "Last step: pick where {client} posts · Antwork",
       "connected": "Connected · go back to {client} · Antwork"

@@ -11159,6 +11159,7 @@
   },
   "firstAccount": {
     "yourAi": "tu IA",
+    "yourAiStart": "Tu IA",
     "tabTitle": {
       "pick": "Último paso: elige dónde publica {client} · Antwork",
       "connected": "Conectada · vuelve a {client} · Antwork"

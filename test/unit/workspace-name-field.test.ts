@@ -16,7 +16,7 @@ describe('workspace name field', () => {
   it('sits on the connected screen only', () => {
     const start = STEP.indexOf('{connected ? (')
     const connected = STEP.slice(start, STEP.indexOf(') : (', start))
-    expect(connected).toContain('<WorkspaceNameField client={client} />')
+    expect(connected).toContain('<WorkspaceNameField client={clientStart} />')
   })
 
   it('renames through updateWorkspace, which bumps brandVersion', () => {
