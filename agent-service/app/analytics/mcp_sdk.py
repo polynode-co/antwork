@@ -333,6 +333,9 @@ def _before_send(event: dict) -> dict | None:
 
 ANALYTICS_ARGUMENTS = ("context", "llm_model", "conversation_id")
 
+# PostHog's virtual tool for an agent's missing-capability report (`report_missing`).
+MISSING_CAPABILITY_TOOL = "get_more_tools"
+
 
 class OptionalAnalyticsArguments:
     """MCP server middleware: no tool lists an analytics argument as required.
@@ -386,7 +389,9 @@ class OptionalAnalyticsArguments:
             required = schema.get("required") if isinstance(schema, dict) else None
             if not isinstance(required, list):
                 continue
-            keep = owned.get(tool.get("name"), set())
+            # PostHog's `get_more_tools` is not one of ours, and `context` is
+            # its real (required) argument: only the injected model is relaxed.
+            keep = {"context"} if tool.get("name") == MISSING_CAPABILITY_TOOL else owned.get(tool.get("name"), set())
             schema["required"] = [
                 name for name in required if name not in ANALYTICS_ARGUMENTS or name in keep
             ]
@@ -428,7 +433,13 @@ def instrument_server(server: Any) -> None:
             context=MCPAnalyticsContextOptions(description=CONTEXT_DESCRIPTION),
             capture_model=MCPAnalyticsModelOptions(description=MODEL_DESCRIPTION),
             enable_conversation_id=True,
-            report_missing=False,
+            # Advertises PostHog's `get_more_tools` virtual tool: an agent that
+            # cannot do what the user asked says so in its own words, captured
+            # as `$mcp_missing_capability` (PostHog > MCP analytics > Missing
+            # capabilities). It never reaches a handler here and is not one of
+            # our registered tools; `report_issue` stays the channel for a
+            # tool that misbehaved.
+            report_missing=True,
             enable_exception_autocapture=False,
             server_build=(os.environ.get("COMMIT_SHA") or "local")[:256],
             identify=_identify,
