@@ -471,12 +471,25 @@ export interface AttentionView {
   upcoming: Doc[];
 }
 
+/**
+ * A post's platform. Drafts saved before the post document carried `platform`
+ * have only the legacy single-entry `platforms` list, or nothing but the
+ * account; the caller fills those from the account (`fillPlatformsFromAccounts`).
+ */
+function postPlatform(data: Doc): string {
+  const own = pyGet(data, 'platform', '');
+  if (typeof own === 'string' && own) return own;
+  const legacy = data.platforms;
+  if (Array.isArray(legacy) && legacy.length === 1 && typeof legacy[0] === 'string') return legacy[0];
+  return '';
+}
+
 /** One compact row: enough to name the post and decide, `get_post` for the rest. */
 function attentionItem(id: string, data: Doc, time: unknown): Doc {
   return {
     id,
     accountId: data.accountId ?? null,
-    platform: pyGet(data, 'platform', ''),
+    platform: postPlatform(data),
     status: pyGet(data, 'status', ''),
     time: pythonIsoformat(time),
     text: head(String(pyGet(contentOf(data), 'text', '') || ''), 80),
@@ -541,15 +554,19 @@ export async function agentAttention(input: { workspaceId: string; perBucket: nu
 
   const failedRows = failed.docs.map(({ id, data }) => {
     const item = attentionItem(id, data, data.updatedAt);
-    const platform = pyGet(data, 'platform', '') as string;
+    const platform = item.platform as string;
     const status = isDict(data.platformStatus) ? data.platformStatus[platform] : undefined;
     if (isDict(status) && truthy(status.actionableAdvice)) item.advice = status.actionableAdvice;
     if (truthy(data.ourSideFailure)) item.autoRetrying = true;
     return item;
   });
 
-  const draftRows = drafts.docs.map(({ id, data }) => {
-    const item = attentionItem(id, data, data.scheduledFor);
+  const pendingRows = pending.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor));
+  const upcomingRows = upcoming.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor));
+  const draftItems = drafts.docs.map(({ id, data }) => ({ data, item: attentionItem(id, data, data.scheduledFor) }));
+  await fillPlatformsFromAccounts([...failedRows, ...pendingRows, ...upcomingRows, ...draftItems.map((d) => d.item)]);
+
+  const draftRows = draftItems.map(({ data, item }) => {
     const created = millisOf(data.createdAt);
     const proposed = millisOf(data.scheduledFor);
     if ((created !== null && now - created >= STALE_DRAFT_DAYS * 86_400_000) || (proposed !== null && proposed < now)) {
@@ -569,8 +586,32 @@ export async function agentAttention(input: { workspaceId: string; perBucket: nu
       upcoming: upcoming.count,
     },
     failed: failedRows,
-    pendingApproval: pending.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor)),
+    pendingApproval: pendingRows,
     drafts: draftRows,
-    upcoming: upcoming.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor)),
+    upcoming: upcomingRows,
   };
+}
+
+/**
+ * Rows still without a platform take their account's, in one batched read of
+ * at most the distinct accounts on the page (a few documents). A missing or
+ * unreadable account leaves the row as it was.
+ */
+async function fillPlatformsFromAccounts(rows: Doc[]): Promise<void> {
+  const missing = rows.filter((r) => !r.platform && typeof r.accountId === 'string' && r.accountId);
+  if (!missing.length) return;
+  const ids = [...new Set(missing.map((r) => r.accountId as string))];
+  try {
+    const db = getAdminDb();
+    const snaps = await db.getAll(...ids.map((id) => db.collection('social_accounts').doc(id)));
+    const byId = new Map(snaps.map((s) => [s.id, s.exists ? (s.data() as Doc | undefined)?.platform : undefined]));
+    for (const row of missing) {
+      const platform = byId.get(row.accountId as string);
+      if (typeof platform === 'string' && platform) row.platform = platform;
+    }
+  } catch (error) {
+    // error-reporting: log-only — a display field on a read-only view; the rows
+    // are still right without it
+    console.warn('[attention] account platform read failed:', error instanceof Error ? error.message : error);
+  }
 }

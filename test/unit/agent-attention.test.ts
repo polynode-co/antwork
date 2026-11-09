@@ -60,8 +60,15 @@ jest.mock('@/lib/workspace-access', () => ({
 jest.mock('@/lib/api-error', () => ({
   serverErrorResponse: jest.fn(async () => new Response('{}', { status: 500 })),
 }))
+let accounts: Record<string, Doc> = {}
 jest.mock('@/lib/firebase-admin', () => ({
-  getAdminDb: () => ({ collection: () => query() }),
+  getAdminDb: () => ({
+    collection: (name: string) => (name === 'social_accounts' ? { doc: (id: string) => ({ id }) } : query()),
+    getAll: async (...refs: Array<{ id: string }>) => {
+      reads.push({ kind: 'get' })
+      return refs.map((r) => ({ id: r.id, exists: !!accounts[r.id], data: () => accounts[r.id] }))
+    },
+  }),
 }))
 
 import { POST as listRoute } from '@/app/api/internal/workspace/[workspaceId]/list-posts/route'
@@ -86,6 +93,7 @@ beforeAll(() => jest.spyOn(Date, 'now').mockReturnValue(NOW))
 afterAll(() => jest.restoreAllMocks())
 beforeEach(() => {
   reads = []
+  accounts = {}
   store = {
     f1: post({
       status: 'failed',
@@ -152,5 +160,26 @@ describe('list-posts route, attention', () => {
     const { status } = await call({ actorId: 'stranger', limit: 5, attention: true })
     expect(status).toBe(403)
     expect(reads).toHaveLength(0)
+  })
+})
+
+describe('attention rows without a stored platform', () => {
+  it('take the legacy single platforms entry, then the account\'s platform, in one read', async () => {
+    accounts = { accOld: { platform: 'instagram' } }
+    store = {
+      legacy: post({ status: 'draft', platform: undefined, platforms: ['linkedin'], updatedAt: ts(NOW - 3600_000) }),
+      noPlatform: post({ status: 'draft', platform: undefined, accountId: 'accOld', updatedAt: ts(NOW - 2 * 3600_000) }),
+      gone: post({ status: 'draft', platform: undefined, accountId: 'accGone', updatedAt: ts(NOW - 3 * 3600_000) }),
+    }
+    const { body } = await call({ actorId: 'u1', limit: 5, attention: true })
+    const drafts = body.drafts as Doc[]
+    expect(drafts.map((d) => [d.id, d.platform])).toEqual([
+      ['legacy', 'linkedin'],
+      ['noPlatform', 'instagram'],
+      ['gone', ''],
+    ])
+    // Instagram needs media: the filled platform still drives the flag.
+    expect(drafts[1]).toMatchObject({ mediaRequired: true })
+    expect(reads.filter((r) => r.kind === 'get' && r.limit === undefined)).toHaveLength(1)
   })
 })
