@@ -12,7 +12,7 @@ import {
   pendingAccountBillingFields,
 } from '@/lib/socials/account-billing';
 import { captureSocialConnected, captureSocialConnectFailed } from '@/lib/social-connect-analytics';
-import type { InstagramLoginType } from '@/lib/socials/instagram-login-type';
+import type { MetaLoginType } from '@/lib/socials/instagram-login-type';
 import {
   captureAccountBillingActivated,
   type AccountCheckoutTrigger,
@@ -93,7 +93,7 @@ export async function provisionPaidAccount(input: {
    */
   existingAccountId?: string;
   /** Instagram only: which Meta flow's callback this is, for the connect events. */
-  loginType?: InstagramLoginType;
+  loginType?: MetaLoginType;
 }): Promise<NextResponse> {
   const connectionsUrl = `${process.env.APP_URL}/workspace/${input.workspaceId}/connections`;
   const refuse = async (reason: string, errorCode: string) => {
@@ -281,7 +281,7 @@ export async function gateReconnect(input: {
   accountFields: Record<string, unknown>;
   existingAccountId: string;
   /** Instagram only: which Meta flow's callback this is, for the connect events. */
-  loginType?: InstagramLoginType;
+  loginType?: MetaLoginType;
 }): Promise<NextResponse | null> {
   const connectionsUrl = `${process.env.APP_URL}/workspace/${input.workspaceId}/connections`;
 

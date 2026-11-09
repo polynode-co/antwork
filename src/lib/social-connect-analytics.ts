@@ -11,7 +11,7 @@ import { countBillableAccounts } from '@/lib/quota-helpers'
 import { closeConnectAttempts, recordConnectAttempt } from '@/lib/socials/connect-attempts'
 import {
   instagramLoginProps,
-  type InstagramLoginType,
+  type MetaLoginType,
   type InstagramLoginVariantSource,
 } from '@/lib/socials/instagram-login-type'
 
@@ -58,8 +58,8 @@ type SocialConnectContext = {
   via: 'oauth_callback' | 'account_select'
   /** Only set by the picker, where the user connects several at once. */
   accountCount?: number
-  /** Instagram only: which Meta flow completed it (`login_type`). */
-  loginType?: InstagramLoginType
+  /** Instagram and Facebook only: which Meta flow completed it (`login_type`). */
+  loginType?: MetaLoginType
 }
 
 /**
@@ -166,11 +166,11 @@ export async function captureSocialConnectStarted(args: {
    */
   flowId?: string
   /**
-   * Instagram only: the flow this attempt was sent through (`login_type`), and
-   * why (`login_variant_source`), for the Instagram Login vs Unified Login
-   * split (`instagram-login-variant.ts`).
+   * Instagram and Facebook only: the flow this attempt was sent through
+   * (`login_type`), and why (`login_variant_source`), for the Unified Login
+   * splits (`instagram-login-variant.ts`, `facebook-login-variant.ts`).
    */
-  loginType?: InstagramLoginType
+  loginType?: MetaLoginType
   loginVariantSource?: InstagramLoginVariantSource
 }): Promise<void> {
   // The server-side half of abandonment: the sweep in /api/cron/connect-sweep
@@ -181,7 +181,7 @@ export async function captureSocialConnectStarted(args: {
     platform: args.platform,
     isReconnect: args.isReconnect,
     surface: args.surface,
-    loginType: args.platform === 'instagram' ? args.loginType : undefined,
+    loginType: args.platform === 'instagram' || args.platform === 'facebook' ? args.loginType : undefined,
   })
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_STARTED, {
@@ -268,8 +268,8 @@ export async function captureSocialConnectFailed(args: {
   recoveryShown?: string
   /** For a refused typed input: what it looked like, never the text (Telegram's `channelInputShape`). */
   inputShape?: string
-  /** Instagram only: which Meta flow failed (`login_type`). */
-  loginType?: InstagramLoginType
+  /** Instagram and Facebook only: which Meta flow failed (`login_type`). */
+  loginType?: MetaLoginType
   /**
    * The connect route refused it before sending the user to the provider
    * (`connect-limit-precheck.ts`), rather than the callback after it. Only
@@ -422,8 +422,8 @@ export async function redirectWithConnectFailure(args: {
   reason: string
   redirectUrl: string
   recoveryShown?: string
-  /** Instagram only: which Meta flow failed (`login_type`). */
-  loginType?: InstagramLoginType
+  /** Instagram and Facebook only: which Meta flow failed (`login_type`). */
+  loginType?: MetaLoginType
 }): Promise<NextResponse> {
   if (args.userId) {
     await captureSocialConnectFailed({

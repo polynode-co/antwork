@@ -1,5 +1,6 @@
 import { signConnectState } from './oauth-state'
 import { facebookConnectScopes } from './facebook-scopes'
+import { FACEBOOK_UNIFIED_CONFIG_ID, type FacebookLoginType, type FacebookLoginVariantSource } from './facebook-login-variant'
 
 /**
  * The claims the Facebook connect signs into its OAuth `state`, and the
@@ -29,6 +30,15 @@ export type FacebookConnectClaims = {
    * second empty result ends on `no_facebook_pages`, never another round.
    */
   autoContinued?: boolean
+  /**
+   * The split's arm (`facebook-login-variant.ts`). `unified` sends the
+   * Facebook Login for Business dialog with its configuration instead of
+   * scopes, and the callback then holds a system-user token. Absent on a
+   * state minted before the split: Facebook Login.
+   */
+  loginType?: FacebookLoginType
+  /** Why, for the started event of a second leg. */
+  loginVariantSource?: FacebookLoginVariantSource
 }
 
 const DIALOG = 'https://www.facebook.com/v22.0/dialog/oauth'
@@ -53,6 +63,23 @@ export function facebookDialogUrl(
   if (!clientId) return null
   const state = signConnectState(claims)
   if (!state) return null
+  if (claims.loginType === 'unified') {
+    // Exactly Meta's Facebook Login for Business format, like Instagram's
+    // (`instagramUnifiedAuthUrl`): the configuration carries the permissions,
+    // and no scope or `override_default_response_type` rides along (that made
+    // Meta hand Instagram a plain user token). `auth_type` only as the caller
+    // asks, the same as Instagram. The redirect is the same callback, already
+    // allowlisted under Facebook Login for Business.
+    const params = new URLSearchParams({
+      client_id: clientId,
+      config_id: FACEBOOK_UNIFIED_CONFIG_ID,
+      redirect_uri: facebookRedirectUri(),
+      response_type: 'code',
+      state,
+    })
+    if (options.authType) params.set('auth_type', options.authType)
+    return `${DIALOG}?${params}`
+  }
   const scope = facebookConnectScopes({ businessAccess: claims.businessAccess, userId: claims.userId }).join(',')
   return (
     `${DIALOG}?` +

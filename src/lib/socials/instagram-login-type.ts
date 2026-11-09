@@ -48,19 +48,32 @@ export function isInstagramLoginType(value: unknown): value is InstagramLoginTyp
 }
 
 /**
+ * Facebook's split (`facebook-login-variant.ts`) records the same two
+ * properties: `unified`, or `facebook` for today's Facebook Login. Its sources
+ * are a subset of Instagram's (no `opt_in`).
+ */
+export type MetaLoginType = InstagramLoginType | 'facebook';
+
+const LOGIN_TYPES_BY_PLATFORM: Record<string, ReadonlySet<string>> = {
+  instagram: LOGIN_TYPES,
+  facebook: new Set<MetaLoginType>(['unified', 'facebook']),
+};
+
+/**
  * The `login_type` (and, on `social_connect_started`, `login_variant_source`)
  * properties for a connect event. Empty for every platform but Instagram and
- * for any value outside the allowlist, so other platforms' event shapes stay
- * exactly as they were.
+ * Facebook and for any value outside that platform's allowlist, so other
+ * platforms' event shapes stay exactly as they were.
  */
 export function instagramLoginProps(
   platform: string,
   loginType: unknown,
   source?: unknown,
-): { login_type?: InstagramLoginType; login_variant_source?: InstagramLoginVariantSource } {
-  if (platform !== 'instagram' || !isInstagramLoginType(loginType)) return {};
+): { login_type?: MetaLoginType; login_variant_source?: InstagramLoginVariantSource } {
+  const allowed = LOGIN_TYPES_BY_PLATFORM[platform];
+  if (!allowed || typeof loginType !== 'string' || !allowed.has(loginType)) return {};
   return {
-    login_type: loginType,
+    login_type: loginType as MetaLoginType,
     ...(typeof source === 'string' && VARIANT_SOURCES.has(source)
       ? { login_variant_source: source as InstagramLoginVariantSource }
       : {}),

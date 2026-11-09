@@ -33,6 +33,11 @@ import { rememberFacebookNoPages } from '@/lib/socials/facebook-no-pages';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 import { facebookDialogUrl, type FacebookConnectClaims } from '@/lib/socials/facebook-connect-dialog';
 import { CONNECT_ORIGIN_COOKIE, markConnectOrigin } from '@/lib/socials/connect-origin';
+import {
+  FACEBOOK_PLAIN_LOGIN_TYPE,
+  FACEBOOK_UNIFIED_LOGIN_TYPE,
+  type FacebookLoginType,
+} from '@/lib/socials/facebook-login-variant';
 
 const adminDb = getAdminDb();
 
@@ -99,6 +104,9 @@ async function continueWithBusinessAccess(
     businessAccess: true,
     recovery: FACEBOOK_AUTO_CONTINUE,
     flowId,
+    // Only Facebook Login escalates; its split source carries over.
+    loginType: 'facebook',
+    loginVariantSource: stateData.loginVariantSource,
   });
   return markConnectOrigin(NextResponse.redirect(url), fromChat || surface === 'mcp' ? 'mcp' : 'web');
 }
@@ -219,6 +227,10 @@ export async function GET(request: NextRequest) {
       return respondToBadConnectState('facebook', state);
     }
     const { workspaceId } = stateData;
+    // Which arm of the split (`facebook-login-variant.ts`). A state minted
+    // before the split has none, and was today's Facebook Login.
+    const loginType: FacebookLoginType = stateData.loginType === 'unified' ? 'unified' : 'facebook';
+    const unified = loginType === 'unified';
     // A client link's connect is `client:<linkId>`; the state's userId is then the owner.
     const actorId = connectActorId(stateData);
     // Members are free: the workspace owner pays for every account, so billing,
@@ -255,6 +267,7 @@ export async function GET(request: NextRequest) {
         platform: 'facebook',
         userId,
         workspaceId,
+        loginType,
       });
     }
 
@@ -268,20 +281,25 @@ export async function GET(request: NextRequest) {
     // Get app-scoped user ID for data deletion matching
     // Meta sends this ID in deletion requests
     let appScopedUserId: string | null = null;
-    try {
-      const meResponse = await fetch(
-        `https://graph.facebook.com/v21.0/me?fields=id&access_token=${access_token}`
-      );
-      if (meResponse.ok) {
-        const meData = await meResponse.json();
-        appScopedUserId = meData.id;
-        console.log(`Facebook app-scoped user ID: ${appScopedUserId}`);
+    // Under Unified Login `/me` is the business's system user, not the person,
+    // so it can never match a deletion request; the Instagram Unified callback
+    // stores none either.
+    if (!unified) {
+      try {
+        const meResponse = await fetch(
+          `https://graph.facebook.com/v21.0/me?fields=id&access_token=${access_token}`
+        );
+        if (meResponse.ok) {
+          const meData = await meResponse.json();
+          appScopedUserId = meData.id;
+          console.log(`Facebook app-scoped user ID: ${appScopedUserId}`);
+        }
+      } catch (error) {
+        // error-reporting: log-only — optional profile enrichment; the connection
+        // completes without it
+        console.warn('Failed to fetch Facebook app-scoped user ID:', error);
+        // Continue without it - deletion matching will fall back to accountId
       }
-    } catch (error) {
-      // error-reporting: log-only — optional profile enrichment; the connection
-      // completes without it
-      console.warn('Failed to fetch Facebook app-scoped user ID:', error);
-      // Continue without it - deletion matching will fall back to accountId
     }
 
     // Exchange short-lived token for long-lived token (60 days)
@@ -298,33 +316,39 @@ export async function GET(request: NextRequest) {
     // Whether the exchange below actually happened. It decides the page token's
     // life, so it cannot be inferred later from the token string alone.
     let exchangedForLongLived = false;
-    
-    try {
-      const longLivedTokenResponse = await fetch(
-        `https://graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${clientId}&client_secret=${clientSecret}&fb_exchange_token=${access_token}`,
-        {
-          method: 'GET',
-        }
-      );
 
-      if (longLivedTokenResponse.ok) {
-        const longLivedTokenData = await longLivedTokenResponse.json();
-        if (longLivedTokenData.access_token) {
-          longLivedToken = longLivedTokenData.access_token;
-          longLivedExpiresIn = longLivedTokenData.expires_in || 5184000; // 60 days
-          exchangedForLongLived = true;
-          console.log(`Successfully exchanged for long-lived Facebook token, expires in ${longLivedExpiresIn} seconds (${(longLivedExpiresIn / 86400).toFixed(1)} days)`);
+    // A system-user token from Unified Login never expires (the configuration
+    // says so, and the probe on 2026-11-09 read `expires_at: 0` on it and on
+    // every Page token derived from it). There is nothing to exchange, and the
+    // Page tokens get the tracking year below.
+    if (!unified) {
+      try {
+        const longLivedTokenResponse = await fetch(
+          `https://graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${clientId}&client_secret=${clientSecret}&fb_exchange_token=${access_token}`,
+          {
+            method: 'GET',
+          }
+        );
+
+        if (longLivedTokenResponse.ok) {
+          const longLivedTokenData = await longLivedTokenResponse.json();
+          if (longLivedTokenData.access_token) {
+            longLivedToken = longLivedTokenData.access_token;
+            longLivedExpiresIn = longLivedTokenData.expires_in || 5184000; // 60 days
+            exchangedForLongLived = true;
+            console.log(`Successfully exchanged for long-lived Facebook token, expires in ${longLivedExpiresIn} seconds (${(longLivedExpiresIn / 86400).toFixed(1)} days)`);
+          }
+        } else {
+          const errorText = await longLivedTokenResponse.text();
+          console.warn(`Failed to exchange for long-lived Facebook token (${longLivedTokenResponse.status}): ${errorText}. Using short-lived token.`);
         }
-      } else {
-        const errorText = await longLivedTokenResponse.text();
-        console.warn(`Failed to exchange for long-lived Facebook token (${longLivedTokenResponse.status}): ${errorText}. Using short-lived token.`);
+      } catch (error) {
+        // Reported. This is not "profile enrichment", which is what the previous
+        // comment called it — it is the exchange that turns a ~1h token into a
+        // 60-day one. When it fails the account still connects, so the user sees
+        // success, and then publishing breaks within the hour.
+        await reportServerError(error, 'socials.facebook.long_lived_token_exchange');
       }
-    } catch (error) {
-      // Reported. This is not "profile enrichment", which is what the previous
-      // comment called it — it is the exchange that turns a ~1h token into a
-      // 60-day one. When it fails the account still connects, so the user sees
-      // success, and then publishing breaks within the hour.
-      await reportServerError(error, 'socials.facebook.long_lived_token_exchange');
     }
 
     // Get user's pages (for business accounts), using the LONG-LIVED user token.
@@ -375,7 +399,7 @@ export async function GET(request: NextRequest) {
     // hour, and claiming a year would be the bug this replaces, in reverse and
     // twelve times worse.
     const PAGE_TOKEN_TRACKING_SECONDS = 365 * 24 * 60 * 60;
-    const pageTokenLifeSeconds = exchangedForLongLived
+    const pageTokenLifeSeconds = exchangedForLongLived || unified
       ? PAGE_TOKEN_TRACKING_SECONDS
       : longLivedExpiresIn;
     const expiresAt = Timestamp.fromDate(
@@ -401,17 +425,19 @@ export async function GET(request: NextRequest) {
     //     get the Page-recovery panel. `autoContinued` holds the line even if a
     //     later change sent the second leg without business access.
     if (pages.length === 0) {
-      if (!stateData.businessAccess && !stateData.autoContinued) {
+      // Unified Login already is business login, with the portfolio picker and
+      // every Page it holds: a second leg would only repeat it.
+      if (!unified && !stateData.businessAccess && !stateData.autoContinued) {
         const continued = await continueWithBusinessAccess(request, stateData);
         if (continued) return continued;
       }
       // Reached normally only with business access. The retry code is the
       // fallback for a dialog we could not mint (no client id or state secret).
-      const errorCode = stateData.businessAccess
+      const errorCode = stateData.businessAccess || unified
         ? 'no_facebook_pages'
         : 'no_facebook_pages_retry_business';
       // The next connect asks for business access whichever button starts it.
-      if (!stateData.businessAccess) await rememberFacebookNoPages(stateData.userId);
+      if (!stateData.businessAccess && !unified) await rememberFacebookNoPages(stateData.userId);
       return redirectWithConnectFailure({
         userId,
         workspaceId,
@@ -421,6 +447,7 @@ export async function GET(request: NextRequest) {
         // toast. A product event either way: nothing in our code to change.
         recoveryShown: FACEBOOK_PAGE_RECOVERY,
         redirectUrl: `${process.env.APP_URL}/workspace/${workspaceId}/connections?error=${errorCode}`,
+        loginType,
       });
     }
 
@@ -476,6 +503,7 @@ export async function GET(request: NextRequest) {
             workspaceId,
             platform: 'facebook',
             reason: 'account_limit_reached',
+            loginType,
           });
           // The code, not the prose. `SocialsTab` translates it; see the
           // connection-failure work in the same directory.
@@ -545,6 +573,9 @@ export async function GET(request: NextRequest) {
         tokenHealthStatus: 'healthy',
         mainAccessToken: longLivedToken,
         appScopedUserId: appScopedUserId,
+        // Which flow minted these tokens, so a reconnect takes the same one
+        // (`facebook-login-variant.ts`).
+        loginType: unified ? FACEBOOK_UNIFIED_LOGIN_TYPE : FACEBOOK_PLAIN_LOGIN_TYPE,
       };
 
       // Pick the doc to update: exact id match, else the reauth target (once,
@@ -610,6 +641,7 @@ export async function GET(request: NextRequest) {
       platform: 'facebook',
       isReconnect: !!stateData.reauthAccountId,
       via: 'oauth_callback',
+      loginType,
     })
     await nameWorkspaceAfterAccount(workspaceId);
 
