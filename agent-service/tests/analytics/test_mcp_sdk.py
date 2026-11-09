@@ -145,6 +145,7 @@ class TestAdvertisedSchemas:
     async def test_every_tool_carries_the_three_analytics_arguments(self, sent):
         async with _running():
             tools = (await _rpc("tools/list"))["result"]["tools"]
+        tools = [t for t in tools if t["name"] != mcp_sdk.MISSING_CAPABILITY_TOOL]
         assert len(tools) == len(mcp_server_module.REGISTERED_TOOL_NAMES)
         for tool in tools:
             props = tool["inputSchema"]["properties"]
@@ -157,7 +158,7 @@ class TestAdvertisedSchemas:
         async with _running():
             tools = (await _rpc("tools/list"))["result"]["tools"]
         own = {t.name: t.input_schema for t in await mcp_server.list_tools()}
-        for tool in tools:
+        for tool in [t for t in tools if t["name"] != mcp_sdk.MISSING_CAPABILITY_TOOL]:
             schema = tool["inputSchema"]
             assert {"context", "llm_model", "conversation_id"} <= set(schema["properties"])
             required = schema.get("required") or []
@@ -169,6 +170,23 @@ class TestAdvertisedSchemas:
         # get_post's `post_id` with `post_ids` on 2026-11-09).
         reply = next(t for t in tools if t["name"] == "reply_to_comment")
         assert reply["inputSchema"]["required"] == ["post_id", "text"]
+
+    async def test_agents_can_report_a_missing_capability(self, sent):
+        """PostHog's `get_more_tools` is advertised with its own `context`
+        still required, and a call lands as `$mcp_missing_capability`."""
+        async with _running():
+            tools = (await _rpc("tools/list"))["result"]["tools"]
+            virtual = next(t for t in tools if t["name"] == mcp_sdk.MISSING_CAPABILITY_TOOL)
+            assert virtual["inputSchema"]["required"] == ["context"]
+            reply = await _rpc(
+                "tools/call",
+                {"name": mcp_sdk.MISSING_CAPABILITY_TOOL, "arguments": {"context": "Wanted to bulk-delete drafts"}},
+            )
+        assert "full tool list" in reply["result"]["content"][0]["text"]
+        [(distinct_id, props)] = [(d, p) for e, d, p in sent["events"] if e == "$mcp_missing_capability"]
+        assert distinct_id == "uid-1"
+        assert "bulk-delete drafts" in str(props)
+        assert not _tool_calls(sent)
 
     async def test_the_sdk_still_marks_them_required(self, sent):
         """Canary: when a PostHog upgrade stops forcing `required`, drop
