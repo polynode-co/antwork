@@ -2522,7 +2522,7 @@ async def create_post(
         )
         if leftover and result.get("success"):
             result["note"] = leftover
-        return result
+        return _with_claude_ai_media_note(result)
 
     if text is None and media_urls:
         # Media alone: X, Facebook, Instagram and Threads publish it as is;
@@ -2608,7 +2608,7 @@ async def create_post(
     )
     if alt_texts:
         result["variants"] = _variant_entries(result, alt_texts, alternatives)
-    return await _stamp_connections(result, wid)
+    return await _stamp_connections(_with_claude_ai_media_note(result), wid)
 
 
 _MAX_POST_VARIANTS = 3
@@ -6243,6 +6243,47 @@ def _calling_from_chatgpt() -> bool:
     return client_surface(get_client_name()) == "chatgpt"
 
 
+# Claude on claude.ai (web and desktop chats) runs code in a sandbox that only
+# reaches the websites the user allowed, and our upload host is not on the
+# default list, so it cannot upload a file it has
+# already made. So it is named as soon as a draft needs media, with the exact
+# path in claude.ai's settings (checked against the settings page 2026-11-09).
+# Facts, not orders, as with CHATGPT_UPLOAD_NOTE.
+CLAUDE_AI_SETTINGS_PATH = (
+    "Settings > Capabilities > Create and edit files > Use the internet while "
+    "making files (on) > Allowed websites > Manage > add {host}"
+)
+
+
+def _claude_ai_upload_note(host: str) -> str:
+    return (
+        f"Claude's code sandbox on claude.ai can only reach the websites the user "
+        f"allowed, and {host} is not on its default list, so a file made or saved "
+        f"there cannot be uploaded until the user adds it once: "
+        f"{CLAUDE_AI_SETTINGS_PATH.format(host=host)}. Without that, the user "
+        "attaches the file in Antwork at the post's `mediaUrl`, and a public link "
+        "goes in with add_media(url=...)."
+    )
+
+
+def _calling_from_claude_ai() -> bool:
+    return client_surface(get_client_name()) == "claude_web"
+
+
+def _with_claude_ai_media_note(result: dict[str, Any]) -> dict[str, Any]:
+    """`claudeAiMedia` on a claude.ai draft that still needs its image or video."""
+    if not isinstance(result, dict) or not _calling_from_claude_ai():
+        return result
+    rows = result.get("posts") if isinstance(result.get("posts"), list) else []
+    needs_media = result.get("mediaRequired") or any(
+        isinstance(row, dict) and row.get("mediaRequired") for row in rows
+    )
+    if needs_media:
+        host = urlparse(AGENT_PUBLIC_URL).hostname or AGENT_PUBLIC_URL
+        result["claudeAiMedia"] = _claude_ai_upload_note(host)
+    return result
+
+
 async def _add_upload_address(
     wid: str, upload: UploadRequest, post_ids: list[str]
 ) -> dict[str, Any]:
@@ -6330,13 +6371,15 @@ async def _add_upload_address(
         "ifUploadBlocked": (
             f"The upload goes to {upload_host}. If it cannot connect (a sandbox "
             "network allowlist), the user can allow that domain: on claude.ai "
-            "under Settings > Capabilities, then retry the same command within "
-            f"{UPLOAD_TICKET_TTL // 60} minutes. Otherwise the user adds the file "
+            f"under {CLAUDE_AI_SETTINGS_PATH.format(host=upload_host)}, then retry "
+            f"the same command within {UPLOAD_TICKET_TTL // 60} minutes. Otherwise "
+            "the user adds the file "
             "in Antwork: the post's `mediaUrl` opens it in the composer with media "
             "open, and `libraryUrl` is the Media page."
         ),
         "libraryUrl": _workspace_page_url(wid, "media"),
         **({"chatgpt": CHATGPT_UPLOAD_NOTE} if _calling_from_chatgpt() else {}),
+        **({"claudeAi": _claude_ai_upload_note(upload_host)} if _calling_from_claude_ai() else {}),
     }
 
 

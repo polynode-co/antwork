@@ -436,6 +436,40 @@ async def test_upload_on_chatgpt_points_at_the_file_argument(env):
         context.set_client_name(None)
 
 
+async def test_upload_on_claude_ai_names_the_exact_setting(env):
+    # A claude.ai user who asked for an upload address could never publish media.
+    context.set_client_name("claude-ai")
+    try:
+        result = await server.add_media(upload=server.UploadRequest())
+    finally:
+        context.set_client_name(None)
+    note = result["claudeAi"]
+    assert "Allowed websites > Manage > add api.antwork.io" in note and "`mediaUrl`" in note
+    assert "Allowed websites" in result["ifUploadBlocked"]
+    context.set_client_name("claude-code")
+    try:
+        assert "claudeAi" not in await server.add_media(upload=server.UploadRequest())
+    finally:
+        context.set_client_name(None)
+
+
+def test_claude_ai_draft_that_needs_media_says_how_to_add_it():
+    context.set_client_name("claude-ai")
+    try:
+        single = server._with_claude_ai_media_note({"postId": "p1", "mediaRequired": True})
+        batch = server._with_claude_ai_media_note({"posts": [{"postId": "p1"}, {"postId": "p2", "mediaRequired": True}]})
+        text_only = server._with_claude_ai_media_note({"postId": "p3"})
+    finally:
+        context.set_client_name(None)
+    assert "Use the internet while making files" in single["claudeAiMedia"]
+    assert "claudeAiMedia" in batch and "claudeAiMedia" not in text_only
+    context.set_client_name("openai-mcp")
+    try:
+        assert "claudeAiMedia" not in server._with_claude_ai_media_note({"mediaRequired": True})
+    finally:
+        context.set_client_name(None)
+
+
 async def test_upload_mint_failure_points_at_the_composer(env, monkeypatch):
     def broken(*_a, **_k):
         raise RuntimeError("firestore down")
