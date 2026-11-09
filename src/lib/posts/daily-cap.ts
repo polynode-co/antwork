@@ -5,6 +5,7 @@ import type { SocialAccount } from '@/types/database'
 import { DAILY_POST_CAPS, LOWERED_DAILY_CAPS, QUEUED_POST_CAPS, capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits'
 import { CADENCE_HINT, OWN_LIMIT_HINT, parsePostingSettings, slotInstants, type PostingSettings, type PostingSlot } from '@/lib/posts/posting-settings'
 import { limitReply } from '@/lib/billing/limit-reply'
+import { GUARDED_PLATFORMS, MIN_GAP_MS } from '@/lib/posts/posting-guards'
 
 type Platform = SocialAccount['platform']
 
@@ -553,6 +554,74 @@ export async function dailyCapPosition(
     owner = undefined
   }
   return dailyCapForTier(account, capTierFromUser(owner), now)
+}
+
+export interface PostingCapacity {
+  /** How many more posts this account takes in the rolling 24 hours: `dailyPostCap.remaining`. */
+  postsLeftToday: number
+  /** The earliest time a new post fits the cap and the minimum gaps (ISO), or null when nothing fits in the next two days. */
+  nextFreeAt: string | null
+}
+
+/** How far ahead a full account's next free time is looked for. */
+const CAPACITY_HORIZON_MS = 2 * WINDOW_MS
+/** How far ahead an account with room is read for posts that hold its gap. */
+const GAP_READ_AHEAD_MS = 6 * 60 * 60 * 1000
+
+/**
+ * What an agent posting on its own asks before each post: how many more go
+ * out today, and from when, so it need not list the account's recent posts
+ * to count the day's quota itself.
+ *
+ * Reads only what the answer needs. Room left and no gap rule (the owner's
+ * `minGapMinutes`, or X/Threads' 30 minutes): now, no read. Room and a gap:
+ * the account's committed posts over the next few hours. No room: the posts
+ * the cap counts over the next two days, the read a refusal makes
+ * (`soonestFreeTime`), so the agent schedules once instead of being refused.
+ * Fails soft to null: this only adds a hint.
+ */
+export async function postingCapacity(input: {
+  accountId: string
+  workspaceId: string
+  platform: string
+  tier: CapTier
+  posting: PostingSettings | null
+  remaining: number
+  now?: number
+}): Promise<PostingCapacity | null> {
+  const now = input.now ?? Date.now()
+  const start = Math.ceil(now / MINUTE_MS) * MINUTE_MS
+  const gapMs = Math.max((input.posting?.minGapMinutes ?? 0) * MINUTE_MS, GUARDED_PLATFORMS.has(input.platform) ? MIN_GAP_MS : 0)
+  const postsLeftToday = Math.max(input.remaining, 0)
+  try {
+    if (postsLeftToday > 0) {
+      if (gapMs <= 0) return { postsLeftToday, nextFreeAt: new Date(start).toISOString() }
+      const times = await committedTimes(input.accountId, input.workspaceId, start - gapMs, start + GAP_READ_AHEAD_MS)
+      let t = start
+      for (let moved = true; moved; ) {
+        moved = false
+        for (const q of times) {
+          if (Math.abs(q - t) < gapMs) {
+            t = Math.ceil((q + gapMs) / MINUTE_MS) * MINUTE_MS
+            moved = true
+          }
+        }
+      }
+      return { postsLeftToday, nextFreeAt: new Date(t).toISOString() }
+    }
+    const platformCap = (DAILY_POST_CAPS[input.tier] as Record<string, number>)[input.platform] ?? Infinity
+    const { cap } = effectiveCap(platformCap, input.posting)
+    const until = start + CAPACITY_HORIZON_MS
+    const times = await committedTimes(input.accountId, input.workspaceId, start - SPAN_MS, until + SPAN_MS)
+    const finite = Number.isFinite(cap) ? cap : Number.MAX_SAFE_INTEGER
+    const fits = !dailyCapConflict(times, start, finite) && !gapConflict(times, start, gapMs)
+    const next = fits ? new Date(start) : nextFreeSlot(times, start, until, finite, gapMs)
+    return { postsLeftToday, nextFreeAt: next ? next.toISOString() : null }
+  } catch (error) {
+    // error-reporting: log-only — a hint beside the cap; the cap reading stands without it.
+    console.warn('[daily-cap] posting capacity unreadable', error instanceof Error ? error.message : error)
+    return null
+  }
 }
 
 /**

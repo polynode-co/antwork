@@ -18,6 +18,7 @@ import { editRefusal, updatePost } from '@/lib/posts/update-post';
 import { editPublishedPost } from '@/lib/posts/edit-published-post';
 import { canEditLive } from '@/lib/posts/live-edit-platforms';
 import { liveEditPlatformNames, liveEditRefusalAnswer } from '@/lib/posts/live-edit-refusals';
+import { publishedEditGuidance } from '@/lib/posts/published-edit-guidance';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { isDocumentId } from '@/lib/firestore-ids';
@@ -258,14 +259,15 @@ async function handlePatch(
           409,
           'invalid_request_error',
           'post_already_published',
-          `This post is already published. Only its \`text\` can change, sent alone, and only on ${liveEditPlatformNames()}; for anything else create a new post.`,
+          `This post is already published. ${publishedEditGuidance(post).message} ` +
+            `Only \`text\` can change through this API, sent alone, and only on ${liveEditPlatformNames()}.`,
           undefined,
           headers,
         );
       }
       // A platform with no edit says so whatever the key may do, as MCP does.
       if (!canEditLive(typeof post.platform === 'string' ? post.platform : '')) {
-        const { message } = liveEditRefusalAnswer({ kind: 'unsupported', platform: String(post.platform ?? '') });
+        const { message } = publishedEditGuidance(post);
         return apiError(409, 'invalid_request_error', 'edit_not_supported_on_platform', message, undefined, headers);
       }
       if (!hasScope(auth.principal.scopes, 'publish')) {

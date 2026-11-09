@@ -1725,6 +1725,8 @@
               "accountName": "Acme Page",
               "accountHandle": "acme page",
               "tokenHealthStatus": "healthy",
+              "postsLeftToday": 23,
+              "nextFreeAt": "2026-10-23T15:00:00.000Z",
               "dailyPostCap": {
                 "limit": 25,
                 "windowHours": 24,
@@ -1908,6 +1910,8 @@
           "accountName": "Acme Page",
           "accountHandle": "acme page",
           "tokenHealthStatus": "healthy",
+          "postsLeftToday": 23,
+          "nextFreeAt": "2026-10-23T15:00:00.000Z",
           "dailyPostCap": {
             "limit": 25,
             "windowHours": 24,
@@ -2354,6 +2358,8 @@
               "accountName": "AcmeX",
               "accountHandle": "acmex",
               "tokenHealthStatus": "expiring",
+              "postsLeftToday": 0,
+              "nextFreeAt": null,
               "dailyPostCap": {
                 "limit": 5,
                 "windowHours": 24,
@@ -2482,6 +2488,8 @@
           "accountName": "AcmeX",
           "accountHandle": "acmex",
           "tokenHealthStatus": "expiring",
+          "postsLeftToday": 0,
+          "nextFreeAt": null,
           "dailyPostCap": {
             "limit": 5,
             "windowHours": 24,
@@ -2604,12 +2612,38 @@
         "status": 200,
         "body": {
           "result": {
-            "error": "No active youtube account in this workspace."
+            "error": "no_connected_account",
+            "message": "No active youtube account in this workspace (connected: bluesky, instagram, linkedin, pinterest, threads, x). To draft for youtube, the user connects it first: give them connectUrl.",
+            "platform": "youtube",
+            "connectedPlatforms": [
+              "bluesky",
+              "instagram",
+              "linkedin",
+              "pinterest",
+              "threads",
+              "x"
+            ],
+            "connectUrl": "https://antwork.io/connect/youtube?token=t",
+            "connectUrlExpiresAt": "2026-10-23T15:15:00.000Z",
+            "nextStep": "Give the user connectUrl and ask them to say when they are done, then call list_social_accounts once. Or draft for a connected platform (bluesky, instagram, linkedin, pinterest, threads, x) instead."
           }
         }
       },
       "expected": {
-        "error": "No active youtube account in this workspace."
+        "error": "no_connected_account",
+        "message": "No active youtube account in this workspace (connected: bluesky, instagram, linkedin, pinterest, threads, x). To draft for youtube, the user connects it first: give them connectUrl.",
+        "platform": "youtube",
+        "connectedPlatforms": [
+          "bluesky",
+          "instagram",
+          "linkedin",
+          "pinterest",
+          "threads",
+          "x"
+        ],
+        "connectUrl": "https://antwork.io/connect/youtube?token=t",
+        "connectUrlExpiresAt": "2026-10-23T15:15:00.000Z",
+        "nextStep": "Give the user connectUrl and ask them to say when they are done, then call list_social_accounts once. Or draft for a connected platform (bluesky, instagram, linkedin, pinterest, threads, x) instead."
       }
     },
     {
@@ -2856,6 +2890,8 @@
               "accountName": "solo.tt",
               "accountHandle": "solo.tt",
               "tokenHealthStatus": "healthy",
+              "postsLeftToday": 15,
+              "nextFreeAt": "2026-10-23T15:00:00.000Z",
               "dailyPostCap": {
                 "limit": 15,
                 "windowHours": 24,
@@ -2982,6 +3018,8 @@
           "accountName": "solo.tt",
           "accountHandle": "solo.tt",
           "tokenHealthStatus": "healthy",
+          "postsLeftToday": 15,
+          "nextFreeAt": "2026-10-23T15:00:00.000Z",
           "dailyPostCap": {
             "limit": 15,
             "windowHours": 24,
@@ -3156,6 +3194,8 @@
                 }
               ],
               "boardInstruction": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on its entry in create_post(posts=...). Without one, the first board is used.",
+              "postsLeftToday": 15,
+              "nextFreeAt": "2026-10-23T15:00:00.000Z",
               "dailyPostCap": {
                 "limit": 15,
                 "windowHours": 24,
@@ -3205,6 +3245,8 @@
             }
           ],
           "boardInstruction": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on its entry in create_post(posts=...). Without one, the first board is used.",
+          "postsLeftToday": 15,
+          "nextFreeAt": "2026-10-23T15:00:00.000Z",
           "dailyPostCap": {
             "limit": 15,
             "windowHours": 24,
@@ -3261,6 +3303,8 @@
               "boards": null,
               "boardInstruction": "Pinterest publishes every pin to a board, and the boards could not be loaded right now. If the user names a board, pass its id as `pinterest_board_id`; otherwise Antwork uses the account's first board.",
               "boardsError": "Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.",
+              "postsLeftToday": 15,
+              "nextFreeAt": "2026-10-23T15:00:00.000Z",
               "dailyPostCap": {
                 "limit": 15,
                 "windowHours": 24,
@@ -3300,6 +3344,8 @@
           "boards": null,
           "boardInstruction": "Pinterest publishes every pin to a board, and the boards could not be loaded right now. If the user names a board, pass its id as `pinterest_board_id`; otherwise Antwork uses the account's first board.",
           "boardsError": "Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.",
+          "postsLeftToday": 15,
+          "nextFreeAt": "2026-10-23T15:00:00.000Z",
           "dailyPostCap": {
             "limit": 15,
             "windowHours": 24,
@@ -3355,6 +3401,8 @@
               "accountName": "Ann Person",
               "accountHandle": "ann person",
               "tokenHealthStatus": "healthy",
+              "postsLeftToday": 25,
+              "nextFreeAt": "2026-10-23T15:00:00.000Z",
               "dailyPostCap": {
                 "limit": 25,
                 "windowHours": 24,
@@ -3406,6 +3454,8 @@
           "accountName": "Ann Person",
           "accountHandle": "ann person",
           "tokenHealthStatus": "healthy",
+          "postsLeftToday": 25,
+          "nextFreeAt": "2026-10-23T15:00:00.000Z",
           "dailyPostCap": {
             "limit": 25,
             "windowHours": 24,
@@ -3469,6 +3519,8 @@
               "accountName": "acme.threads",
               "accountHandle": "acme.threads",
               "tokenHealthStatus": "needs_reconnection",
+              "postsLeftToday": 50,
+              "nextFreeAt": "2026-10-23T15:00:00.000Z",
               "dailyPostCap": {
                 "limit": 50,
                 "windowHours": 24,
@@ -3507,6 +3559,8 @@
           "accountName": "acme.threads",
           "accountHandle": "acme.threads",
           "tokenHealthStatus": "needs_reconnection",
+          "postsLeftToday": 50,
+          "nextFreeAt": "2026-10-23T15:00:00.000Z",
           "dailyPostCap": {
             "limit": 50,
             "windowHours": 24,
@@ -3557,6 +3611,8 @@
               "accountName": "acme.bsky",
               "accountHandle": "acme.bsky",
               "tokenHealthStatus": "healthy",
+              "postsLeftToday": 50,
+              "nextFreeAt": "2026-10-23T15:00:00.000Z",
               "dailyPostCap": {
                 "limit": 50,
                 "windowHours": 24,
@@ -3595,6 +3651,8 @@
           "accountName": "acme.bsky",
           "accountHandle": "acme.bsky",
           "tokenHealthStatus": "healthy",
+          "postsLeftToday": 50,
+          "nextFreeAt": "2026-10-23T15:00:00.000Z",
           "dailyPostCap": {
             "limit": 50,
             "windowHours": 24,
@@ -3855,6 +3913,8 @@
                 "accountName": "Acme Page",
                 "accountHandle": "acme page",
                 "tokenHealthStatus": "healthy",
+                "postsLeftToday": 23,
+                "nextFreeAt": "2026-10-23T15:00:00.000Z",
                 "dailyPostCap": {
                   "limit": 25,
                   "windowHours": 24,
@@ -4066,6 +4126,8 @@
                   }
                 ],
                 "boardInstruction": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on its entry in create_post(posts=...). Without one, the first board is used.",
+                "postsLeftToday": 15,
+                "nextFreeAt": "2026-10-23T15:00:00.000Z",
                 "dailyPostCap": {
                   "limit": 15,
                   "windowHours": 24,
@@ -4110,6 +4172,8 @@
             "accountName": "Acme Page",
             "accountHandle": "acme page",
             "tokenHealthStatus": "healthy",
+            "postsLeftToday": 23,
+            "nextFreeAt": "2026-10-23T15:00:00.000Z",
             "dailyPostCap": {
               "limit": 25,
               "windowHours": 24,
@@ -4321,6 +4385,8 @@
               }
             ],
             "boardInstruction": "Pinterest publishes every pin to a board and this account has several. Ask the user which one (or infer it from the topic and say so), then pass its id as `pinterest_board_id` to create_post / update_post, or on its entry in create_post(posts=...). Without one, the first board is used.",
+            "postsLeftToday": 15,
+            "nextFreeAt": "2026-10-23T15:00:00.000Z",
             "dailyPostCap": {
               "limit": 15,
               "windowHours": 24,
@@ -4381,6 +4447,8 @@
                 "accountName": "AcmeX2",
                 "accountHandle": "acmex2",
                 "tokenHealthStatus": "healthy",
+                "postsLeftToday": 5,
+                "nextFreeAt": "2026-10-23T15:00:00.000Z",
                 "dailyPostCap": {
                   "limit": 5,
                   "windowHours": 24,
@@ -4512,6 +4580,8 @@
             "accountName": "AcmeX2",
             "accountHandle": "acmex2",
             "tokenHealthStatus": "healthy",
+            "postsLeftToday": 5,
+            "nextFreeAt": "2026-10-23T15:00:00.000Z",
             "dailyPostCap": {
               "limit": 5,
               "windowHours": 24,
@@ -4699,6 +4769,8 @@
                 "accountName": "MultiTube",
                 "accountHandle": "multitube",
                 "tokenHealthStatus": "healthy",
+                "postsLeftToday": 10,
+                "nextFreeAt": "2026-10-23T15:00:00.000Z",
                 "dailyPostCap": {
                   "limit": 10,
                   "windowHours": 24,
@@ -4770,6 +4842,8 @@
                 "accountName": "Multi Page",
                 "accountHandle": "multi page",
                 "tokenHealthStatus": "healthy",
+                "postsLeftToday": 25,
+                "nextFreeAt": "2026-10-23T15:00:00.000Z",
                 "dailyPostCap": {
                   "limit": 25,
                   "windowHours": 24,
@@ -4844,6 +4918,8 @@
                 "boards": null,
                 "boardInstruction": "Pinterest publishes every pin to a board, and the boards could not be loaded right now. If the user names a board, pass its id as `pinterest_board_id`; otherwise Antwork uses the account's first board.",
                 "boardsError": "Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.",
+                "postsLeftToday": 15,
+                "nextFreeAt": "2026-10-23T15:00:00.000Z",
                 "dailyPostCap": {
                   "limit": 15,
                   "windowHours": 24,
@@ -4883,6 +4959,8 @@
             "accountName": "MultiTube",
             "accountHandle": "multitube",
             "tokenHealthStatus": "healthy",
+            "postsLeftToday": 10,
+            "nextFreeAt": "2026-10-23T15:00:00.000Z",
             "dailyPostCap": {
               "limit": 10,
               "windowHours": 24,
@@ -4954,6 +5032,8 @@
             "accountName": "Multi Page",
             "accountHandle": "multi page",
             "tokenHealthStatus": "healthy",
+            "postsLeftToday": 25,
+            "nextFreeAt": "2026-10-23T15:00:00.000Z",
             "dailyPostCap": {
               "limit": 25,
               "windowHours": 24,
@@ -5028,6 +5108,8 @@
             "boards": null,
             "boardInstruction": "Pinterest publishes every pin to a board, and the boards could not be loaded right now. If the user names a board, pass its id as `pinterest_board_id`; otherwise Antwork uses the account's first board.",
             "boardsError": "Pinterest did not accept this account’s token. The user needs to reconnect Pinterest.",
+            "postsLeftToday": 15,
+            "nextFreeAt": "2026-10-23T15:00:00.000Z",
             "dailyPostCap": {
               "limit": 15,
               "windowHours": 24,

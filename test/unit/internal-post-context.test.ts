@@ -151,8 +151,34 @@ jest.mock('@/lib/posts/daily-cap', () => {
       }
       return cap
     }),
+    // Room left reads as now; the read it makes on a gap or a full day is `posting-capacity.test.ts`'s.
+    postingCapacity: jest.fn(async ({ remaining }: { remaining: number }) => ({
+      postsLeftToday: remaining,
+      nextFreeAt: remaining > 0 ? new Date(Math.ceil(Date.now() / 60_000) * 60_000).toISOString() : null,
+    })),
   }
 })
+jest.mock('@/lib/connections/connect-links', () => ({
+  buildConnectLinks: jest.fn(async (_userId: string, workspaceId: string) => {
+    const platforms = ['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky']
+    const connected = [
+      ...new Set(
+        Object.values(store.social_accounts ?? {})
+          .filter((a) => a.workspaceId === workspaceId && a.isActive)
+          .map((a) => String(a.platform)),
+      ),
+    ].sort()
+    return {
+      urls: Object.fromEntries(platforms.map((p) => [p, `https://antwork.io/connect/${p}?token=t`])),
+      alreadyConnected: connected,
+      notConnected: platforms.filter((p) => !connected.includes(p)).sort(),
+      comingSoon: {},
+      requirements: {},
+      expiresAt: '2026-10-23T15:15:00.000Z',
+      accounts: [],
+    }
+  }),
+}))
 jest.mock('@/lib/workspaces/agent-workspace-reads', () => ({
   ...jest.requireActual('@/lib/workspaces/agent-workspace-reads'),
   followerSummariesForAgent: jest.fn(async (ids: string[]) =>
