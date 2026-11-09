@@ -1374,7 +1374,9 @@ async def fetch_platform_posts(
     An account that could not be read has `fetchError` (`reason`,
     `message`): its empty `posts` is not an empty account, so say it could
     not be read, never that it has no posts. X answers carrying `cachedAt`
-    come from a read kept up to a week (X bills per post read).
+    come from a read kept up to a week (X bills per post read). A post's
+    `mediaUrls` (Instagram, Facebook, Threads, Pinterest, Mastodon, Bluesky
+    images) go to add_media(url=...) to repost the file; they expire.
 
     `source="search"` (`query`) or `"account"` (`handle`): public posts by
     anyone on `platform`, read with a connected account's sign-in and sorted
@@ -1753,7 +1755,8 @@ async def get_post(
     reported vs a field it does not report). The text is current
     even if the user edited it in the web composer (`editUrl`; `mediaUrl`
     and `settingsUrl` open its media picker and platform settings).
-    Per-day history is get_performance(post_id=...).
+    `mediaUrls` are library files: create_post(media_urls=...) reuses them
+    to repost on another account. Per-day history is get_performance(post_id=...).
     `approval` (approval workspaces): state, `decidedBy`, `decidedAt`, and
     `requestedFor` while pending. A draft with state `changes_requested` was
     sent back: make the change its `note` asks, then schedule_post it again.
@@ -4652,6 +4655,15 @@ def _host_refused_next_step(host: str | None) -> str:
     )
 
 
+#: `private_link`, per drive: who withheld the file, and the sharing setting that fixes it.
+_PRIVATE_LINK_DRIVES = {
+    "google_drive": ("Google", "set General access to 'Anyone with the link'"),
+    "google_docs": ("Google", "set General access to 'Anyone with the link'"),
+    "dropbox": ("Dropbox", "set the link to 'Anyone with this link can view'"),
+    "onedrive": ("OneDrive", "choose 'Anyone with the link can view'"),
+}
+
+
 def _url_upload_failure_response(failure: UrlUploadFailure, host: str | None = None) -> dict[str, Any]:
     """The `add_media(url=...)` error for a URL that did not become a file.
 
@@ -4685,13 +4697,15 @@ def _url_upload_failure_response(failure: UrlUploadFailure, host: str | None = N
             f"video or PDF itself. {_LOCAL_FILE_HINT}"
         )
     elif failure.code == "private_link":
-        # Drive and Docs share links are fetched from the file behind them
-        # (`src/lib/media/share-links.ts`); this is Google refusing that file.
+        # Drive, Dropbox and OneDrive share links are fetched from the file
+        # behind them (`src/lib/media/share-links.ts`); this is the drive
+        # refusing that file.
+        who, setting = _PRIVATE_LINK_DRIVES.get(failure.provider or "", _PRIVATE_LINK_DRIVES["google_drive"])
         what = "document" if failure.provider == "google_docs" else "file"
         msg = (
-            f"Google did not hand over the {what}: it is private, deleted, or the link is wrong. "
-            "Ask the user to open Share, set General access to 'Anyone with the link', and send "
-            "the link again. Retrying the same link before that fails the same way."
+            f"{who} did not hand over the {what}: it is private, deleted, or the link is wrong. "
+            f"Ask the user to open Share, {setting}, and send the link again. Retrying the "
+            "same link before that fails the same way."
         )
     elif failure.code == "folder_link":
         msg = (
@@ -4826,6 +4840,7 @@ async def add_media(
     media_urls: list[str] | None = None,
     attach_to_post_ids: list[str] | None = None,
     workspace_id: str | None = None,
+    fit: str | None = None,
 ) -> dict[str, Any]:
     """Store files in the media library and append them to posts, in one call.
 
@@ -4846,8 +4861,8 @@ async def add_media(
             fills it in and Antwork downloads it; it is never synthesized.
             ChatGPT's mobile apps send no usable file, which the result says.
         url: Public HTTPS URL of the file (e.g. an AI-generated image already
-            hosted), or a Google Drive, Docs, Slides or Dropbox share link as
-            the user copied it. Antwork downloads it.
+            hosted), or a Google Drive, Docs, Slides, Dropbox or OneDrive share
+            link as the user copied it. Antwork downloads it.
         urls: Up to 10 such links in one call, e.g. a carousel's slides, in
             order; `results` has one entry per link. If any fails, none is
             attached (stored ones are in `results`).
@@ -4860,6 +4875,11 @@ async def add_media(
         media_urls: Library media URLs to add to the posts.
         attach_to_post_ids: Every post to add the media to.
         workspace_id: Workspace ID or name. Optional if the user has only one.
+        fit: "crop" (centre) or "pad" (blurred background): each image on
+            `attach_to_post_ids` whose aspect ratio the post's platform
+            refuses is replaced by a copy at the nearest ratio it takes (the
+            original stays in the library; `fitted` lists the copies).
+            Images only. With no source, it fits the posts' current media.
     """
     sources = [
         name
@@ -4883,8 +4903,15 @@ async def add_media(
     post_ids = _merge_post_ids(attach_to_post_ids)
     if isinstance(post_ids, dict):
         return post_ids
-    if not sources:
+    if not sources and fit is None:
         return _no_file_received(wid, post_ids)
+
+    if fit is not None:
+        fitted = await _add_media_fitted(
+            wid, fit, sources[0] if sources else None, post_ids,
+            file=file, url=url, urls=urls, media_ids=media_ids, media_urls=media_urls,
+        )
+        return await _stamp_connections(fitted, wid)
 
     source = sources[0]
     if source == "file":
@@ -5453,6 +5480,32 @@ async def _add_library_items(
             "`attach_to_post_ids` with the posts to add them to."
         )
 
+    urls, not_found = await _resolve_library_items(wid, media_ids, media_urls)
+    if not urls:
+        return _library_items_not_found(not_found)
+
+    result = await _attach_to_posts(wid, urls, post_ids, updated_by=get_user_id())
+    response: dict[str, Any] = {"success": True, "mediaUrls": urls, **result}
+    if not_found:
+        response["notFound"] = not_found
+    return response
+
+
+def _library_items_not_found(not_found: list[str]) -> dict[str, Any]:
+    return {
+        "error": "media_not_found",
+        "message": (
+            "None of those are in this workspace's media library. `list_media` "
+            "lists what is there."
+        ),
+        "notFound": not_found,
+    }
+
+
+async def _resolve_library_items(
+    wid: str, media_ids: list[str], media_urls: list[str]
+) -> tuple[list[str], list[str]]:
+    """The library URLs behind *media_ids* / *media_urls*, and those not in this workspace."""
     urls: list[str] = []
     not_found: list[str] = []
     for mid in dict.fromkeys(m.strip() for m in media_ids if isinstance(m, str) and m.strip()):
@@ -5471,22 +5524,79 @@ async def _add_library_items(
                     urls.append(media_url)
             else:
                 not_found.append(media_url)
+    return urls, not_found
 
-    if not urls:
-        return {
-            "error": "media_not_found",
-            "message": (
-                "None of those are in this workspace's media library. `list_media` "
-                "lists what is there."
-            ),
-            "notFound": not_found,
-        }
 
-    result = await _attach_to_posts(wid, urls, post_ids, updated_by=get_user_id())
-    response: dict[str, Any] = {"success": True, "mediaUrls": urls, **result}
-    if not_found:
-        response["notFound"] = not_found
-    return response
+_FIT_MODES = ("crop", "pad")
+
+
+async def _add_media_fitted(
+    wid: str,
+    fit: str,
+    source: str | None,
+    post_ids: list[str],
+    *,
+    file: Any,
+    url: str | None,
+    urls: list[str] | None,
+    media_ids: list[str] | None,
+    media_urls: list[str] | None,
+) -> dict[str, Any]:
+    """`add_media(fit=...)`: store the source unattached, then let the app
+    append it and replace each image the post's platform refuses for its
+    aspect ratio with a fitted copy (`fitPostMedia`, internal post-media-fit
+    route). Agents met `image_aspect_ratio` and re-cropped and re-uploaded
+    slides themselves.
+    """
+    mode = fit.strip().lower() if isinstance(fit, str) else ""
+    if mode not in _FIT_MODES:
+        return _invalid_add_media('`fit` is "crop" or "pad".')
+    if not post_ids:
+        return _invalid_add_media(
+            "`fit` needs `attach_to_post_ids`: the post's platform decides the aspect ratio."
+        )
+    if source == "upload":
+        return _invalid_add_media(
+            "`fit` works on stored files: upload first, then call "
+            "add_media(attach_to_post_ids=[...], fit=...)."
+        )
+
+    stored: dict[str, Any] = {}
+    new_urls: list[str] = []
+    if source == "file":
+        stored = await _add_chatgpt_file(wid, file, [])
+    elif source == "url":
+        stored = await _add_from_url(wid, (url or "").strip(), [])
+    elif source == "urls":
+        stored = await _add_from_urls(wid, urls or [], [])
+    elif source == "library":
+        new_urls, not_found = await _resolve_library_items(wid, media_ids or [], media_urls or [])
+        if not new_urls:
+            return _library_items_not_found(not_found)
+        stored = {"mediaUrls": new_urls, **({"notFound": not_found} if not_found else {})}
+    if "error" in stored:
+        return stored
+    if source in ("file", "url") and stored.get("url"):
+        new_urls = [stored["url"]]
+    elif source == "urls":
+        new_urls = list(stored.get("mediaUrls") or [])
+
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.fit_post_media, wid, post_ids, new_urls, mode=mode, actor_id=get_user_id()
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a refusal the model acts on (a file
+        # outside the library, too many posts).
+        return {**refusal.payload, **({"storedMediaUrls": new_urls} if new_urls else {})}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP add_media fit] route failed: %s", e)
+        return {"error": "Failed to fit the media.", **({"storedMediaUrls": new_urls} if new_urls else {})}
+    except Exception:
+        logger.exception("[MCP add_media fit] failed for workspace %s", wid)
+        return {"error": "Failed to fit the media.", **({"storedMediaUrls": new_urls} if new_urls else {})}
+    return {"success": True, **stored, **answer}
 
 
 @mcp.tool(annotations=_annot("Delete media item", destructive=True))

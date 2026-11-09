@@ -627,6 +627,8 @@ export interface PlatformPost {
   publishedAt: Date;
   fetchedAt: Date;
   permalink?: string;
+  /** The post's files where the platform's read gives them (`platform-post-media.ts`). */
+  mediaUrls?: string[];
 }
 
 // Helper types for creating new documents

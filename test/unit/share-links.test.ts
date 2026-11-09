@@ -1,6 +1,6 @@
 /** `src/lib/media/share-links.ts`: drive share links to the address of their file. */
 
-import { filenameFromContentDisposition, googleWithheldFile, resolveShareLink } from '@/lib/media/share-links'
+import { driveWithheldFile, filenameFromContentDisposition, oneDriveShareToken, resolveShareLink } from '@/lib/media/share-links'
 
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345'
 const DOWNLOAD = `https://drive.usercontent.google.com/download?id=${ID}&export=download&confirm=t`
@@ -50,7 +50,35 @@ describe('resolveShareLink', () => {
     })
   })
 
+  it('fetches a personal OneDrive link through the shares API', () => {
+    const link = 'https://1drv.ms/i/s!AkGh3xyzAbCdEfGh?e=AbC123'
+    const token = `u!${Buffer.from(link).toString('base64url')}`
+    expect(oneDriveShareToken(link)).toBe(token)
+    expect(token).not.toMatch(/[=+/]/)
+    expect(resolveShareLink(link)).toEqual({
+      provider: 'onedrive',
+      fetchUrl: `https://api.onedrive.com/v1.0/shares/${token}/root/content`,
+    })
+    expect(resolveShareLink('https://1drv.ms/v/c/abc123/EdEfGh?e=x')).toMatchObject({ provider: 'onedrive' })
+    expect(resolveShareLink('https://onedrive.live.com/?cid=ABC&resid=ABC%21123&authkey=%21k')).toMatchObject({ provider: 'onedrive' })
+  })
+
+  it('asks SharePoint for the download of a work or school link', () => {
+    expect(resolveShareLink('https://contoso-my.sharepoint.com/:i:/g/personal/ana_contoso_com/EabcDEF?e=xyz')).toEqual({
+      provider: 'onedrive',
+      fetchUrl: 'https://contoso-my.sharepoint.com/:i:/g/personal/ana_contoso_com/EabcDEF?e=xyz&download=1',
+    })
+  })
+
+  it('refuses OneDrive and SharePoint folders', () => {
+    expect(resolveShareLink('https://1drv.ms/f/s!AkGh3xyz')).toEqual({ provider: 'onedrive', refusal: 'folder_link' })
+    expect(resolveShareLink('https://contoso.sharepoint.com/:f:/s/team/EabcDEF')).toEqual({ provider: 'onedrive', refusal: 'folder_link' })
+  })
+
   it.each([
+    'https://onedrive.live.com/',
+    'https://1drv.ms/',
+    'https://contoso.sharepoint.com/sites/team/Shared%20Documents/a.png',
     'https://cdn.example.com/a.png',
     'https://drive.google.com.evil.example/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view',
     'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/edit',
@@ -64,14 +92,23 @@ describe('resolveShareLink', () => {
   })
 })
 
-describe('googleWithheldFile', () => {
+describe('driveWithheldFile', () => {
   it('is a 401/403/404, a sign-in redirect, or a page where the file should be', () => {
-    expect(googleWithheldFile({ status: 403, finalUrl: DOWNLOAD, html: true })).toBe(true)
-    expect(googleWithheldFile({ status: 404, finalUrl: DOWNLOAD, html: true })).toBe(true)
-    expect(googleWithheldFile({ status: 200, finalUrl: 'https://accounts.google.com/ServiceLogin?x', html: false })).toBe(true)
-    expect(googleWithheldFile({ status: 200, finalUrl: DOWNLOAD, html: true })).toBe(true)
-    expect(googleWithheldFile({ status: 200, finalUrl: DOWNLOAD, html: false })).toBe(false)
-    expect(googleWithheldFile({ status: 500, finalUrl: DOWNLOAD, html: true })).toBe(false)
+    expect(driveWithheldFile('google_drive', { status: 403, finalUrl: DOWNLOAD, html: true })).toBe(true)
+    expect(driveWithheldFile('google_drive', { status: 404, finalUrl: DOWNLOAD, html: true })).toBe(true)
+    expect(driveWithheldFile('google_drive', { status: 200, finalUrl: 'https://accounts.google.com/ServiceLogin?x', html: false })).toBe(true)
+    expect(driveWithheldFile('google_drive', { status: 200, finalUrl: DOWNLOAD, html: true })).toBe(true)
+    expect(driveWithheldFile('google_drive', { status: 200, finalUrl: DOWNLOAD, html: false })).toBe(false)
+    expect(driveWithheldFile('google_drive', { status: 500, finalUrl: DOWNLOAD, html: true })).toBe(false)
+  })
+
+  it('reads a OneDrive refusal or sign-in page as withheld', () => {
+    const api = 'https://api.onedrive.com/v1.0/shares/u!x/root/content'
+    expect(driveWithheldFile('onedrive', { status: 500, finalUrl: api, html: false })).toBe(true)
+    expect(driveWithheldFile('onedrive', { status: 200, finalUrl: 'https://login.live.com/login.srf', html: true })).toBe(true)
+    expect(driveWithheldFile('onedrive', { status: 200, finalUrl: 'https://login.microsoftonline.com/x', html: false })).toBe(true)
+    expect(driveWithheldFile('onedrive', { status: 200, finalUrl: api, html: false })).toBe(false)
+    expect(driveWithheldFile('dropbox', { status: 200, finalUrl: 'https://www.dropbox.com/scl/fi/a', html: true })).toBe(true)
   })
 })
 

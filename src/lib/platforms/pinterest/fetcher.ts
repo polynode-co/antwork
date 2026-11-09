@@ -1,6 +1,18 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
 import { sleep } from '@/lib/utils';
+import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
+
+type PinMedia = { images?: Record<string, { url?: string; width?: number }>; video_url?: string; items?: PinMedia[] };
+
+/** A video pin's file, else the largest image, for the pin and each carousel item. */
+function pinFiles(media: PinMedia | undefined): unknown[] {
+  if (!media) return [];
+  if (media.items?.length) return media.items.flatMap(pinFiles);
+  if (media.video_url) return [media.video_url];
+  const images = Object.values(media.images ?? {}).sort((a, b) => (b.width ?? 0) - (a.width ?? 0));
+  return [images[0]?.url];
+}
 
 
 export async function fetchHistoricalPosts(
@@ -61,6 +73,7 @@ export async function fetchHistoricalPosts(
         publishedAt: new Date(pin.created_at || Date.now()),
         fetchedAt: new Date(),
         permalink: pin.link || `https://www.pinterest.com/pin/${pin.id}/`,
+        mediaUrls: mediaUrlsOf(pinFiles(pin.media)),
       });
 
       if (posts.length >= maxPosts) break;

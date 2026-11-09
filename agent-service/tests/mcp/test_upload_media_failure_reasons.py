@@ -157,3 +157,16 @@ def test_folder_link_asks_for_the_file_link():
     out = server._url_upload_failure_response(UrlUploadFailure("folder_link", provider="dropbox"))
     assert out == {"error": out["error"], "code": "folder_link"}
     assert "folder" in out["error"]
+
+
+@pytest.mark.parametrize(
+    ("provider", "who", "setting"),
+    [
+        ("dropbox", "Dropbox", "Anyone with this link can view"),
+        ("onedrive", "OneDrive", "Anyone with the link can view"),
+    ],
+)
+def test_private_link_names_the_drive_and_its_setting(provider, who, setting):
+    out = server._url_upload_failure_response(UrlUploadFailure("private_link", provider=provider))
+    assert out["error"].startswith(f"{who} did not hand over the file")
+    assert setting in out["error"]

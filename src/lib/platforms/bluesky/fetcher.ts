@@ -1,6 +1,7 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { BLUESKY_PUBLIC_APPVIEW, xrpc } from './api';
 import { encodePostId, postWebUrl } from './post-uri';
+import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
 
 interface FeedItem {
   post: {
@@ -8,7 +9,8 @@ interface FeedItem {
     cid: string;
     author?: { did?: string; handle?: string };
     record?: { text?: string; createdAt?: string };
-    embed?: { $type?: string };
+    /** `images` on an image post; `media.images` on a post with images and a quote. */
+    embed?: { $type?: string; images?: Array<{ fullsize?: string }>; media?: { images?: Array<{ fullsize?: string }> } };
     likeCount?: number;
     replyCount?: number;
     repostCount?: number;
@@ -74,6 +76,8 @@ export async function fetchHistoricalPosts(
         publishedAt,
         fetchedAt: new Date(),
         permalink: postWebUrl(item.post.author?.handle || account.accountHandle, item.post.uri) ?? undefined,
+        // Images only: a video's view is an HLS playlist, not a file.
+        mediaUrls: mediaUrlsOf((item.post.embed?.images ?? item.post.embed?.media?.images ?? []).map((i) => i.fullsize)),
       });
       if (posts.length >= maxPosts) break;
     }

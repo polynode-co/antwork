@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { attachMedia, type AttachMode } from '@/lib/posts/attach-media';
+import { withAspectFit } from '@/lib/posts/aspect-fit-hint';
 
 /**
  * Posts one call may attach to: the agent's upload ticket stores the ids, so
@@ -80,10 +81,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json(outcome.refusal, { status: 400 });
     }
     const { attached, notAttached, publishBlockers, originalityWarning } = outcome;
+    // An image the platform refuses for its ratio comes with `fixWith`:
+    // add_media(fit=…) on the post (with the image, when it was not added).
     return NextResponse.json({
       attached,
-      notAttached,
-      publishBlockers,
+      notAttached: notAttached.map((n) =>
+        n.refusal ? { ...n, refusal: withAspectFit(n.refusal, n.postId, String(n.refusal.mediaUrl ?? '') || undefined) } : n,
+      ),
+      publishBlockers: Object.fromEntries(
+        Object.entries(publishBlockers).map(([postId, blocker]) => [postId, withAspectFit(blocker, postId)]),
+      ),
       ...(originalityWarning ? { originalityWarning } : {}),
     });
   } catch (error) {

@@ -315,8 +315,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: 'Upload media to the library',
     web: okNote(`${STORAGE_LIMIT_NOTE}: checked at POST /api/media/upload-url before the browser writes the bytes, and again at register; a toast links to /billing?reason=storage_limit. The web takes files from the device only: no link import, so a Drive file is downloaded first.`, 'POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
-    mcp: okNote(`One source per call: ChatGPT \`file\`, \`url\` (or \`urls\`: up to 10 links in order, e.g. a carousel, attached only when all stored, \`_add_from_urls\`), \`upload\` ticket. The agent moves the bytes of a \`file\` or an upload; the library record is \`registerMedia\` (internal media-register route) and the ticket \`mintUploadTicket\` (internal upload-ticket route), as on the web and the API. A \`url\` may be a Google Drive, Docs, Slides or Dropbox share link (\`ingestUrl\` resolves it, \`share-links.ts\`). A \`url\` this workspace stored in the last 24 hours answers with that file (\`reused: true\`, \`findRecentIngest\`), not fetched again and not counted against the agent's URL limit. ${STORAGE_LIMIT_NOTE}: the agent asks the internal storage-check route before it stores, and answers with \`userMessage\` / \`upgradeUrl\`.`, 'add_media'),
-    api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on, reusing a link stored in the last 24 hours the same way; a Google Drive, Docs, Slides or Dropbox share link is fetched from the file behind it, \`share-links.ts\`) or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
+    mcp: okNote(`One source per call: ChatGPT \`file\`, \`url\` (or \`urls\`: up to 10 links in order, e.g. a carousel, attached only when all stored, \`_add_from_urls\`), \`upload\` ticket. The agent moves the bytes of a \`file\` or an upload; the library record is \`registerMedia\` (internal media-register route) and the ticket \`mintUploadTicket\` (internal upload-ticket route), as on the web and the API. A \`url\` may be a Google Drive, Docs, Slides, Dropbox or OneDrive share link (\`ingestUrl\` resolves it, \`share-links.ts\`). A \`url\` this workspace stored in the last 24 hours answers with that file (\`reused: true\`, \`findRecentIngest\`), not fetched again and not counted against the agent's URL limit. ${STORAGE_LIMIT_NOTE}: the agent asks the internal storage-check route before it stores, and answers with \`userMessage\` / \`upgradeUrl\`.`, 'add_media'),
+    api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on, reusing a link stored in the last 24 hours the same way; a Google Drive, Docs, Slides, Dropbox or OneDrive share link is fetched from the file behind it, \`share-links.ts\`) or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
   },
   {
     id: 'media_attach_on_create',
@@ -333,6 +333,14 @@ export const CAPABILITIES: readonly Capability[] = [
     web: ok('PUT /api/posts/update', 'src/components/workspace/compose/sortable-media-item.tsx'),
     mcp: ok('attach_media', 'add_media'),
     api: okNote('`{media: [...]}` sets the exact list (`attachMedia` replace, as MCP `attach_media`); library files only.', 'PUT /api/v1/posts/[postId]/media'),
+  },
+  {
+    id: 'media_fit',
+    group: 'media',
+    label: "Fit an image to the platform's aspect ratio (crop or pad)",
+    web: missing('The composer names the ratio (`image_aspect_ratio` in publish-verdict-view.ts) but has no fit button: the user crops the file elsewhere.'),
+    mcp: okNote('`fit="crop"|"pad"` on add_media (with or without a source): `fitPostMedia` (src/lib/posts/fit-post-media.ts, sharp) through the internal post-media-fit route stores a fitted copy and swaps it in; the original stays in the library. Agent-side `image_aspect_ratio` refusals carry `fixWith` (aspect-fit-hint.ts).', 'add_media'),
+    api: missing('No fit on `PUT /api/v1/posts/[postId]/media`: the `image_aspect_ratio` refusal names the allowed ratio and the client crops.'),
   },
   {
     id: 'media_list',
@@ -535,8 +543,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Read what an account already published on the platform (outside Antwork)',
     web: okNote('Home\'s "Your recent posts".', 'GET /api/workspace/[workspaceId]/recent-posts'),
-    mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API.', 'fetch_platform_posts'),
-    api: okNote('One account per call; its own per-key limit (10 per 10 minutes) because it spends the platform quota.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
+    mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API. Posts carry `mediaUrls` where the read gives files (platform-post-media.ts), for add_media(url=…) to repost.', 'fetch_platform_posts'),
+    api: okNote('One account per call; its own per-key limit (10 per 10 minutes) because it spends the platform quota. Same `mediaUrls` as MCP.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
   },
   {
     id: 'viral_discovery',

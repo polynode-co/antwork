@@ -47,6 +47,34 @@ export interface MediaFileContext {
   instagramStory?: boolean;
 }
 
+/** The image aspect ratios (width / height) a platform's posts take; null where any ratio goes. */
+export interface ImageRatioRange {
+  minRatio: number;
+  maxRatio: number;
+  /** As the refusal words it, e.g. `4:5 to 1.91:1`. */
+  label: string;
+}
+
+/**
+ * The aspect-ratio rule for images on `platform`, the one `checkMediaFiles`
+ * refuses with and `fitImage` (`src/lib/media/fit-image.ts`) fits to.
+ */
+export function imageRatioRange(platform: string, context: MediaFileContext = {}): ImageRatioRange | null {
+  if (platform === 'instagram' && !context.instagramStory) {
+    return { minRatio: INSTAGRAM_MIN_RATIO, maxRatio: INSTAGRAM_MAX_RATIO, label: '4:5 to 1.91:1' };
+  }
+  return null;
+}
+
+/** A hair of slack: 1080 x 1350 is exactly 4:5, and an export can be a pixel off. */
+export const RATIO_SLACK = 0.01;
+
+/** Whether a `width` x `height` image is outside `range`. */
+export function outsideRatio(width: number, height: number, range: ImageRatioRange): boolean {
+  const ratio = width / height;
+  return ratio < range.minRatio - RATIO_SLACK || ratio > range.maxRatio + RATIO_SLACK;
+}
+
 export interface MediaFileItem {
   url: string;
   type: 'image' | 'video' | 'gif' | 'document' | string | null;
@@ -132,17 +160,17 @@ export function checkMediaFiles(
       }
     }
 
-    if (platform === 'instagram' && !context.instagramStory && item.type === 'image' && f.width && f.height) {
+    const range = imageRatioRange(platform, context);
+    if (range && item.type === 'image' && f.width && f.height) {
       const ratio = f.width / f.height;
-      // A hair of slack: 1080 x 1350 is exactly 4:5, and an export can be a pixel off.
-      if (ratio < INSTAGRAM_MIN_RATIO - 0.01 || ratio > INSTAGRAM_MAX_RATIO + 0.01) {
+      if (outsideRatio(f.width, f.height, range)) {
         return {
           error: 'image_aspect_ratio',
           message:
             `This image is ${f.width} x ${f.height} pixels, and Instagram feed posts take images between ` +
             '4:5 (portrait) and 1.91:1 (landscape). Crop it to fit, for example to 1080 x 1350, or post it as a story.',
           mediaUrl: item.url,
-          figures: { width: f.width, height: f.height, ratio: Math.round(ratio * 100) / 100, minRatio: INSTAGRAM_MIN_RATIO, maxRatio: INSTAGRAM_MAX_RATIO },
+          figures: { width: f.width, height: f.height, ratio: Math.round(ratio * 100) / 100, minRatio: range.minRatio, maxRatio: range.maxRatio },
         };
       }
     }

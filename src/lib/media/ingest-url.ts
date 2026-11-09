@@ -22,7 +22,7 @@
  *   type and name the agent derives, and a video's length when its `mvhd` can
  *   be read (ffprobe in the agent; an absent length never blocks a publish).
  *
- * - **a drive share link** (Google Drive, Docs, Slides, Dropbox) is fetched
+ * - **a drive share link** (Google Drive, Docs, Slides, Dropbox, OneDrive) is fetched
  *   from the address that serves its file (`share-links.ts`); the library
  *   keeps the name the drive gives it.
  *
@@ -43,7 +43,7 @@ import { readVideoDurationSeconds } from '@/lib/platforms/common/video-metadata'
 import { reportServerError } from '@/lib/server-error-reporting';
 import { SsrfError, ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
 import { MEDIA_COLLECTION, mediaKindFromSource, mediaNameFromSource, registerMedia, type MediaKind } from './library';
-import { filenameFromContentDisposition, googleWithheldFile, resolveShareLink, type ShareProvider } from './share-links';
+import { driveWithheldFile, filenameFromContentDisposition, resolveShareLink, type ShareProvider } from './share-links';
 import { checkMediaStorage, type StorageRefusal } from './storage-limit';
 
 const IMAGE_MAX_BYTES: number = rules.uploadLimits.imageBytes;
@@ -178,12 +178,11 @@ interface Fetched {
 
 /**
  * Fetch `sourceUrl` (SSRF-safe), or the failure. Port of the fetch half of
- * `fetch_and_upload_from_url`. A Google link whose file Google withholds is
+ * `fetch_and_upload_from_url`. A share link whose file the drive withholds is
  * `private_link`, not the HTTP status or `not_a_file` its page would be.
  */
 async function fetchSource(sourceUrl: string, provider: ShareProvider | null = null): Promise<Fetched | IngestFailure> {
   const host = hostOf(sourceUrl);
-  const google = provider === 'google_drive' || provider === 'google_docs';
   try {
     const res = await ssrfSafeFetch(sourceUrl, {
       allowedProtocols: ['http:', 'https:'],
@@ -193,7 +192,7 @@ async function fetchSource(sourceUrl: string, provider: ShareProvider | null = n
       maxRedirects: 5,
       headers: MEDIA_FETCH_HEADERS,
     });
-    if (google && googleWithheldFile({ status: res.status, finalUrl: res.finalUrl, html: looksLikeHtml(res.body) })) {
+    if (provider && driveWithheldFile(provider, { status: res.status, finalUrl: res.finalUrl, html: looksLikeHtml(res.body) })) {
       // error-reporting: log-only — the user's sharing setting, answered with a code.
       console.warn(`[ingest-url] ${provider} withheld the file (${res.status})`);
       return { code: 'private_link', provider: provider!, ...(res.status !== 200 ? { status: res.status } : {}) };
@@ -242,9 +241,9 @@ async function fetchSource(sourceUrl: string, provider: ShareProvider | null = n
 }
 
 /** Store checked bytes under the workspace's media folder; its download URL. Port of `store_bytes`'s write. */
-async function storeBytes(workspaceId: string, data: Buffer, contentType: string): Promise<string> {
+export async function storeBytes(workspaceId: string, data: Buffer, contentType: string, prefix = 'upload'): Promise<string> {
   const ext = MIME_TO_EXT[contentType] ?? 'bin';
-  const path = `workspaces/${workspaceId}/media/upload-${Date.now()}-${randomBytes(4).toString('hex')}.${ext}`;
+  const path = `workspaces/${workspaceId}/media/${prefix}-${Date.now()}-${randomBytes(4).toString('hex')}.${ext}`;
   const bucket = getAdminStorage().bucket();
   const token = randomUUID();
   await bucket.file(path).save(data, {
