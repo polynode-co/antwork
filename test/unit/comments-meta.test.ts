@@ -280,6 +280,23 @@ describe('the comments gate (META_COMMENTS_LIVE)', () => {
     }
   })
 
+  // 2026-11-06: "add the site link as a first comment on the published carousel"
+  // got a bare "coming soon". It names the permission now, and says a
+  // reconnect would not grant it.
+  it('names the permission and that reconnecting will not help', () => {
+    const cases: Array<[string, Partial<SocialAccount>, string[]]> = [
+      ['instagram', {}, ['instagram_business_manage_comments']],
+      ['instagram', { loginType: 'unified_login' } as Partial<SocialAccount>, ['instagram_manage_comments']],
+      ['threads', {}, ['threads_read_replies', 'threads_manage_replies']],
+      ['facebook', {}, ['pages_manage_engagement', 'pages_read_user_content']],
+    ]
+    for (const [platform, extra, scopes] of cases) {
+      const support = commentSupportFor(platform, { ownerId: OUTSIDER, ...extra } as SocialAccount)
+      expect(support.reply).toMatchObject({ ok: false, reason: 'coming_soon', scopes })
+      expect((support.reply as { message: string }).message).toMatch(/reconnecting the account will not help/)
+    }
+  })
+
   it('an Instagram account whose recorded grant lacks the scope asks for a reconnect', () => {
     const support = commentSupportFor('instagram', { ownerId: REVIEWER, grantedPermissions: ['instagram_business_basic'] } as unknown as SocialAccount)
     expect(support.read).toMatchObject({ ok: false, reconnect: true, scopes: ['instagram_business_manage_comments'] })

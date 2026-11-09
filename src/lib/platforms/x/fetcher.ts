@@ -22,7 +22,9 @@ export async function fetchHistoricalPosts(
   while (posts.length < maxPosts) {
     const params = new URLSearchParams({
       'tweet.fields': 'created_at,public_metrics,text,referenced_tweets',
-      max_results: String(Math.min(100, maxPosts - posts.length)),
+      // X accepts 5-100 and answers 400 to anything below (e.g. max_posts=1
+      // from get_post_context); extra posts are dropped by the loop's own cap.
+      max_results: String(Math.min(100, Math.max(5, maxPosts - posts.length))),
     });
     if (paginationToken) params.set('pagination_token', paginationToken);
     if (options?.sinceDate) params.set('start_time', options.sinceDate.toISOString());

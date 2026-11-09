@@ -1612,8 +1612,9 @@ async def get_performance(
     `reachBasis`, so different bases never add or compare; `reach` never adds.
     A null is a metric not measured or not reported, never a zero.
     `coverage` says what the numbers count (only posts published through
-    Antwork, the window, posts not measured yet per platform): quote it
-    before comparing these totals with the platform or with `daily`.
+    Antwork, the window, posts not measured yet per platform, and per account
+    `notThroughAntwork` when a stored read shows posts made elsewhere): quote
+    it before comparing these totals with the platform or with `daily`.
     `daily`: engagement per (date, platform) plus an "all" row per date,
     and `changeTotals`, the window's daily growth summed (not lifetime);
     `followers`: per (date, account).
@@ -3725,8 +3726,8 @@ async def reply_to_comment(
     """Reply, in public and at once, to a comment on a published post, as the account that posted it.
 
     Only after the user approved this exact text. Comment ids come from
-    get_post(post_id, include_comments=True); without `comment_id` the reply
-    answers the post itself. On Mastodon start the text with the comment's
+    get_post(post_id, include_comments=True); without `comment_id` it is a
+    comment on the post itself, e.g. a link under the user's own post. On Mastodon start the text with the comment's
     `mention` so its author is notified. Held to the network's character
     limit. X, Mastodon, Bluesky and LinkedIn company pages take replies;
     other networks answer `comments_unsupported` with the reason.

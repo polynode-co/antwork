@@ -1,5 +1,6 @@
 import type { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { toTabular, type ColumnType, type Table } from '@/lib/metrics/engagement-history';
+import type { ReadbackGap } from '@/lib/metrics/readback-gap';
 
 /**
  * MCP `get_performance`'s table, from `buildWorkspacePerformance`'s report:
@@ -104,6 +105,12 @@ export interface PerformanceCoverage {
   /** What `rows` and `platformTotals` count: posts Antwork published, nothing else. */
   scope: 'published_through_antwork';
   platforms: Array<{ platform: string; posts: number; impressionsMeasured: number; impressionsNotMeasured: number }>;
+  /**
+   * Per account, posts the platform listed in the window that were not
+   * published through Antwork, when a stored read already says so. Absent
+   * when nothing is known: absence is not "none".
+   */
+  notThroughAntwork?: ReadbackGap[];
   note: string;
 }
 
@@ -117,7 +124,7 @@ export interface PerformanceCoverage {
  * daily changes) in one response. Each number was right for what it counts;
  * nothing said what that was. This says it.
  */
-export function performanceCoverage(report: Report): PerformanceCoverage {
+export function performanceCoverage(report: Report, notThroughAntwork: ReadbackGap[] = []): PerformanceCoverage {
   const rows = (report.rows ?? []) as unknown as Row[];
   const byPlatform = new Map<string, { posts: number; impressionsMeasured: number; impressionsNotMeasured: number }>();
   for (const row of rows) {
@@ -145,6 +152,11 @@ export function performanceCoverage(report: Report): PerformanceCoverage {
       'directly are not here (fetch_platform_posts reads them). platformTotals add each post\'s latest lifetime numbers ' +
       'and leave out a post not measured yet (impressionsNotMeasured), never counting it as 0. daily.changeTotals add ' +
       'the day-by-day growth of every tracked post, including posts published before the window, so the two totals ' +
-      'measure different things and do not match.',
+      'measure different things and do not match.' +
+      (notThroughAntwork.length
+        ? ' notThroughAntwork counts, per account, posts the platform listed in this window that were not published ' +
+          'through Antwork (from the read made at readAt); fetch_platform_posts returns them with their metrics.'
+        : ''),
+    ...(notThroughAntwork.length ? { notThroughAntwork } : {}),
   };
 }

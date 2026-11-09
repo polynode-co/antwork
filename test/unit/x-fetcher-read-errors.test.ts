@@ -48,3 +48,17 @@ it('returns an empty list only when X answered with no posts', async () => {
   fetchMock.mockResolvedValue(page([]))
   expect(await fetchHistoricalPosts(account, { maxPosts: 10 })).toEqual([])
 })
+
+it('never asks X for fewer than 5 posts, its floor, and returns only those asked for', async () => {
+  fetchMock.mockResolvedValue(page(['1', '2', '3', '4', '5']))
+  const posts = await fetchHistoricalPosts(account, { maxPosts: 3 })
+  expect(new URL(fetchMock.mock.calls[0][0] as string).searchParams.get('max_results')).toBe('5')
+  expect(posts.map((p) => p.platformPostId)).toEqual(['1', '2', '3'])
+})
+
+it('keeps a later page at the floor too', async () => {
+  fetchMock.mockResolvedValueOnce(page(['1', '2', '3', '4', '5', '6', '7', '8'], 'next')).mockResolvedValueOnce(page(['9', '10']))
+  const posts = await fetchHistoricalPosts(account, { maxPosts: 10 })
+  expect(new URL(fetchMock.mock.calls[1][0] as string).searchParams.get('max_results')).toBe('5')
+  expect(posts).toHaveLength(10)
+})
