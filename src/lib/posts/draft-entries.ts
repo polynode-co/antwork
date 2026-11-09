@@ -71,6 +71,8 @@ export interface PreparedDraft {
   slackChannel: SlackChannelRef | null;
   /** Instagram: each tagged handle looked up on Instagram (`tag-lookup.ts`). Absent without tags. */
   tagChecks?: InstagramTagCheck[];
+  /** What was accepted but not applied, e.g. options on a platform that has none. */
+  note?: string;
 }
 
 /** The agent mints `camp-<12hex>` (it is the `utm_campaign` of every link); so does every caller of this builder. */
@@ -218,5 +220,6 @@ export async function prepareDraft(
     effectiveBoard: boardId || (typeof prefilled.boardId === 'string' ? prefilled.boardId : null),
     slackChannel,
     ...(tagChecks.length ? { tagChecks } : {}),
+    ...(settings.note ? { note: settings.note } : {}),
   };
 }

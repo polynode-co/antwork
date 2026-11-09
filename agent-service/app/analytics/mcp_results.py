@@ -173,10 +173,13 @@ _EXPECTED_CODES = frozenset(
         # `add_media` given no source or more than one, or library items with
         # no target post. The refusal names the sources; the model retries.
         "invalid_arguments",
+        # `add_media` called with no source at all: the chat's file never
+        # reached the call (ChatGPT, 2026-11). The answer asks the user for it.
+        "no_file_received",
         # `add_media(media_ids=...)` naming nothing in this workspace's library.
         "media_not_found",
-        # A batched publish_post / schedule_post / create_post(posts=...) past the
-        # 10-post bound; the refusal says to split the set.
+        # A batched publish_post / schedule_post (10) or create_post(posts=...)
+        # (25) past its bound; the refusal says to send the rest in another call.
         "too_many_posts",
         # The retry route finding the post no longer failed (publish_post
         # retries a failed post): it is already queued or published.

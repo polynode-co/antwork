@@ -85,10 +85,22 @@ describe('normalizeMcpPlatformOptions', () => {
     ['pinterest', { link: 'ftp://example.com' }, 'link must be a full web address starting with https://.'],
     ['pinterest', { link: 'https://localhost' }, 'link must be a full web address starting with https://.'],
     ['pinterest', { link: 42 }, 'link must be a web address.'],
-    ['linkedin', { title: 'x' }, 'platform_options does not apply to linkedin posts: it has no settings.'],
-    ['', { title: 'x' }, 'platform_options does not apply to this posts: it has no settings.'],
   ])('%s %j is refused: %s', (platform, options, error) => {
     expect(normalizeMcpPlatformOptions(platform, options)).toEqual({ error })
+  })
+
+  it('ignores options on a platform with none, with a note, when drafting; an edit still refuses', () => {
+    expect(normalizeMcpPlatformOptions('x', { publishType: 'story' })).toEqual({
+      patch: {},
+      note: 'platform_options was ignored: x posts have no settings.',
+    })
+    expect(normalizeMcpPlatformOptions('', { title: 'x' })).toEqual({
+      patch: {},
+      note: 'platform_options was ignored: this platform posts have no settings.',
+    })
+    expect(normalizeMcpPlatformOptions('linkedin', { title: 'x' }, { allowActions: true })).toEqual({
+      error: 'platform_options does not apply to linkedin posts: it has no settings.',
+    })
   })
 
   it('takes the words agents use for an Instagram or Facebook feed post, stored as timeline', () => {
@@ -97,6 +109,10 @@ describe('normalizeMcpPlatformOptions', () => {
       expect(normalizeMcpPlatformOptions('facebook', { publishType: word })).toEqual({ patch: { publishType: 'timeline' } })
     }
     expect(normalizeMcpPlatformOptions('instagram', { publishType: 'story' })).toEqual({ patch: { publishType: 'story' } })
+    for (const word of ['Story', 'stories', 'STORIES']) {
+      expect(normalizeMcpPlatformOptions('facebook', { publishType: word })).toEqual({ patch: { publishType: 'story' } })
+    }
+    expect(normalizeMcpPlatformOptions('instagram', { publishType: 'Timeline' })).toEqual({ patch: { publishType: 'timeline' } })
     expect(normalizeMcpPlatformOptions('instagram', { publishType: 'carousel' })).toEqual({
       error: 'publishType must be one of: timeline, story.',
     })

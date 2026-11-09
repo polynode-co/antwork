@@ -29,8 +29,12 @@ import { slackChannelContext } from '@/lib/posts/slack-channel-input';
 
 type Json = Record<string, unknown>;
 
-/** Drafts one call may write: a campaign's bound (`_MAX_CAMPAIGN_POSTS`), above create_post's four versions. */
-const MAX_DRAFTS = 10;
+/**
+ * Drafts one call may write: create_post's `posts` bound (`_MAX_CREATE_POSTS`).
+ * Each draft is a few Firestore writes and reads here, so 25 stays well inside
+ * the agent's 20s timeout.
+ */
+const MAX_DRAFTS = 25;
 
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -110,6 +114,7 @@ async function describeDraft(
   }
   if (assessment.platformMediaRules) row.platformMediaRules = assessment.platformMediaRules;
   if (assessment.derivedTitle) row.derivedTitle = assessment.derivedTitle;
+  if (draft.note) row.note = draft.note;
   if (assessment.mentions) row.mentions = assessment.mentions;
   // What the readiness checks found blocking. The agent adds the two it owns
   // the answer to — a Pinterest board question (`pinterestBoard`) and an
@@ -153,7 +158,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (drafts.length > MAX_DRAFTS) {
       // error-reporting: log-only — the campaign bound, a refusal the model splits.
       return NextResponse.json(
-        { error: 'too_many_posts', message: `A campaign covers at most ${MAX_DRAFTS} accounts.` },
+        { error: 'too_many_posts', message: `One call drafts at most ${MAX_DRAFTS} posts. Send the rest in another call.` },
         { status: 400 }
       );
     }

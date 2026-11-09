@@ -181,6 +181,48 @@ class TestCallToolWrapper:
         assert seen["arguments"] == {"accountId": "a1"}
 
 
+class TestArgumentAliases:
+    """Names a tool does not declare but that mean one of its own (add_media)."""
+
+    def test_post_id_and_post_ids_reach_attach_to_post_ids(self):
+        assert server._apply_argument_aliases("add_media", {"url": "u", "post_id": "p1"}) == {
+            "url": "u",
+            "attach_to_post_ids": ["p1"],
+        }
+        assert server._apply_argument_aliases("add_media", {"url": "u", "postIds": ["p1", "p2"]}) == {
+            "url": "u",
+            "attach_to_post_ids": ["p1", "p2"],
+        }
+
+    def test_the_declared_parameter_wins(self):
+        out = server._apply_argument_aliases("add_media", {"attach_to_post_ids": ["a"], "post_id": "b"})
+        assert out == {"attach_to_post_ids": ["a"]}
+
+    def test_a_file_link_name_is_the_url(self):
+        assert server._apply_argument_aliases("add_media", {"image_url": "https://x/a.png"}) == {
+            "url": "https://x/a.png"
+        }
+
+    def test_other_tools_are_untouched(self):
+        assert server._apply_argument_aliases("create_post", {"post_id": "p1"}) == {"post_id": "p1"}
+
+    def test_every_alias_targets_a_declared_parameter(self):
+        tools = {t.name: t for t in mcp._tool_manager.list_tools()}
+        for name, aliases in server.ARGUMENT_ALIASES.items():
+            props = tools[name].parameters["properties"]
+            for alias, (target, _wrap) in aliases.items():
+                assert target in props
+                assert alias not in props
+
+    def test_aliases_then_known_keys_bind_a_camel_case_post_id(self):
+        tool = {t.name: t for t in mcp._tool_manager.list_tools()}["add_media"]
+        out = server._normalize_tool_arguments(
+            server._apply_argument_aliases("add_media", {"url": "https://x/a.png", "postId": "p1"}),
+            frozenset(tool.parameters["properties"]),
+        )
+        assert out == {"url": "https://x/a.png", "attach_to_post_ids": ["p1"]}
+
+
 class TestNormalizeHashtags:
     """The key-shape normalizer above cannot help a wrong VALUE shape.
 

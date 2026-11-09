@@ -26,6 +26,31 @@ def test_norm_platform():
     assert server._norm_platform(None) is None
 
 
+@pytest.mark.parametrize(
+    ("given", "key"),
+    [
+        ("Twitter", "x"),
+        ("X (Twitter)", "x"),
+        ("IG", "instagram"),
+        ("insta", "instagram"),
+        ("FB", "facebook"),
+        ("YT", "youtube"),
+        ("Google Business", "google_business"),
+        ("google-business-profile", "google_business"),
+        ("GMB", "google_business"),
+        ("Tik Tok", "tiktok"),
+        ("LinkedIn", "linkedin"),
+    ],
+)
+def test_aliases_map_to_one_platform(given, key):
+    assert server._norm_platform(given) == key
+    assert key in server.VALID_PLATFORMS
+
+
+def test_an_unknown_name_passes_through_for_the_refusal():
+    assert server._norm_platform("Myspace") == "myspace"
+
+
 async def test_get_post_context_accepts_a_display_name(monkeypatch, env):
     seen = {}
 

@@ -255,11 +255,14 @@ describe('POST /api/internal/workspace/[workspaceId]/drafts', () => {
     expect((await res.json()).error).toBe('invalid_arguments')
   })
 
-  it('refuses more than 10 drafts with too_many_posts', async () => {
-    const drafts = Array.from({ length: 11 }, () => ({ accountId: 'acc_x', text: 'a' }))
+  it('refuses more than 25 drafts with too_many_posts', async () => {
+    const drafts = Array.from({ length: 26 }, () => ({ accountId: 'acc_x', text: 'a' }))
     const res = await call(WID, { ownerId: 'u1', requestId: 'r', drafts })
     expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ error: 'too_many_posts', message: 'A campaign covers at most 10 accounts.' })
+    expect(await res.json()).toEqual({
+      error: 'too_many_posts',
+      message: 'One call drafts at most 25 posts. Send the rest in another call.',
+    })
   })
 
   it('refuses media outside the library before writing anything', () => {

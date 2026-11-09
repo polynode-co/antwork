@@ -194,9 +194,6 @@ async def test_requires_the_media_scope(env):
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {},
-        {"url": "   "},
-        {"media_ids": []},
         {"url": "https://x/a.png", "media_ids": ["m-a"]},
         {"url": "https://x/a.png", "upload": {}},
         {"upload": {}, "media_urls": [URL]},
@@ -210,6 +207,30 @@ async def test_exactly_one_source(env, kwargs):
     for name in ("`file`", "`url`", "`upload`", "`media_ids`"):
         assert name in result["message"]
     assert env["registered"] == [] and env["minted"] == [] and env["appended"] == []
+
+
+@pytest.mark.parametrize("kwargs", [{}, {"url": "   "}, {"media_ids": []}, {"workspace_id": WID}])
+async def test_no_source_says_the_file_did_not_come_through(env, kwargs):
+    # ChatGPT sends no source when the chat's file never reached the call
+    # (a dead-end conversation): the answer is for the user.
+    result = await server.add_media(**kwargs)
+    assert result["error"] == "no_file_received"
+    assert "did not come through" in result["nextStep"]
+    assert "attach it again" in result["nextStep"]
+    assert result["libraryUrl"].endswith("/media") or "media" in result["libraryUrl"]
+    assert "mediaUrl" not in result
+    assert env["registered"] == [] and env["minted"] == [] and env["appended"] == []
+
+
+async def test_no_source_for_a_post_points_at_its_media_link(env):
+    result = await server.add_media(attach_to_post_ids=["p1"])
+    assert result["error"] == "no_file_received"
+    assert "p1" in result["mediaUrl"]
+    assert "libraryUrl" not in result
+
+
+def test_no_file_received_is_an_expected_refusal():
+    assert "no_file_received" in mcp_results._EXPECTED_CODES
 
 
 async def test_two_sources_are_named_in_the_refusal(env):

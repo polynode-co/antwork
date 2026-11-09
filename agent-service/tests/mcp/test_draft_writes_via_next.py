@@ -356,6 +356,26 @@ async def test_a_naive_proposed_time_is_sent_as_utc(switched_on, monkeypatch):
     assert sent["scheduled_for"] == "2026-11-02T10:00:00+00:00"
 
 
+async def test_the_routes_note_reaches_the_result(switched_on, monkeypatch):
+    # Options on a platform with none are ignored by the route, said in `note`.
+    note = "platform_options was ignored: x posts have no settings."
+
+    def _create(_wid, drafts, **kwargs):
+        return {
+            "createdCount": len(drafts),
+            "posts": [
+                {"status": "created", "postId": f"p{i}", "accountId": d["accountId"], "platform": "x", "text": d["text"], "note": note}
+                for i, d in enumerate(drafts)
+            ],
+        }
+
+    monkeypatch.setattr(nextjs_client, "create_drafts", _create)
+    one = await server.create_post(account_id="acc_x", text="hi", platform_options={"publishType": "story"})
+    assert one["note"] == note
+    many = await server.create_post(posts=[{"account_id": "acc_x", "text": "a"}, {"account_id": "acc_x", "text": "b"}])
+    assert [row["note"] for row in many["posts"]] == [note, note]
+
+
 def test_route_codes_are_expected():
     from app.analytics import mcp_results
 

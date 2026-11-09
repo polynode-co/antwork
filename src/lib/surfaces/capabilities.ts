@@ -134,7 +134,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Create a draft for one account',
     web: okNote('Save draft and Clone; idempotent per request id.', 'POST /api/posts/draft', COMPOSE),
-    mcp: ok('create_post'),
+    mcp: okNote('`platform_options` on a platform with no settings is ignored with a `note`; the API refuses it (`invalid_option`), 2026-11-09.', 'create_post'),
     api: okNote('`draft: true`; needs the `write` scope.', 'POST /api/v1/posts'),
   },
   {
@@ -143,7 +143,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'One idea on several accounts, each with its own copy (one post, a version per account)',
     web: okNote('Per-account forks are sent as `texts`.', 'POST /api/posts/create', COMPOSE),
     mcp: okNote(
-      '`posts` with one entry per account. Entries on different accounts share a `campaignId`; a repeated account is a separate post. The `create_campaign` tool was folded in on 2026-11-02 and is still served for stale tool lists (`LEGACY_TOOL_ALIASES`).',
+      '`posts` with one entry per account, up to 25 per call. Entries on different accounts share a `campaignId`; a repeated account is a separate post. The `create_campaign` tool was folded in on 2026-11-02 and is still served for stale tool lists (`LEGACY_TOOL_ALIASES`).',
       'create_post',
     ),
     api: okNote(

@@ -522,15 +522,37 @@ async def _with_first_draft_hint(
     return payload
 
 
+#: Names agents use for a platform that is not its key, each naming exactly one.
+#: "twitter" is X's old name, which agents still send (prd, 2026-11-04).
+_PLATFORM_ALIASES = {
+    "twitter": "x",
+    "x_twitter": "x",
+    "twitter_x": "x",
+    "ig": "instagram",
+    "insta": "instagram",
+    "fb": "facebook",
+    "yt": "youtube",
+    "tik_tok": "tiktok",
+    "linked_in": "linkedin",
+    "google_business_profile": "google_business",
+    "googlebusiness": "google_business",
+    "gbp": "google_business",
+    "gmb": "google_business",
+    "google_my_business": "google_business",
+}
+
+
 def _norm_platform(platform: str | None) -> str | None:
     """Platform keys are lowercase; agents sometimes send the display name ("TikTok").
 
-    "twitter" is X's old name, which agents still send (prd, 2026-11-04).
+    Spaces and hyphens read as underscores ("Google Business" is
+    google_business), and the unambiguous aliases above map to their key. An
+    unknown name passes through, for the caller's refusal to name it.
     """
     if not isinstance(platform, str):
         return platform
-    key = platform.strip().lower()
-    return "x" if key == "twitter" else key
+    key = re.sub(r"[\s\-/()]+", "_", platform.strip().lower()).strip("_")
+    return _PLATFORM_ALIASES.get(key, key)
 
 
 def _validate_platforms(platforms: list[str] | None) -> str | None:
@@ -1330,13 +1352,13 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
 async def fetch_platform_posts(
     platform: str | None = None,
     account_id: str | None = None,
-    max_posts: int = 10,
+    max_posts: int | None = None,
     workspace_id: str | None = None,
     source: str = "own",
     query: str | None = None,
     handle: str | None = None,
     since_days: int | None = None,
-    limit: int = 10,
+    limit: int | None = None,
 ) -> dict[str, Any]:
     """Posts read straight from a platform, with metrics and permalinks: the account's own, or other people's public posts.
 
@@ -1377,13 +1399,13 @@ async def fetch_platform_posts(
     Args:
         platform: One platform, e.g. "linkedin". Omitted = every connected one (own only; required otherwise).
         account_id: One connected account; with search/account, whose sign-in makes the read.
-        max_posts: Own posts per account (1-25, default 10).
+        max_posts: Own posts per account (1-25, default 10); with search/account, the same as `limit`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         source: "own" (default), "search" or "account".
         query: Keywords or a #hashtag, with source="search".
         handle: A creator's handle, with source="account" (on Mastodon user@server).
-        since_days: How far back, 1-30 (default 7 for search, 30 for account; X search reaches 7).
-        limit: Posts returned with search/account (1-25, default 10).
+        since_days: How far back with search/account, 1-30 (default 7 for search, 30 for account; X search reaches 7).
+        limit: Posts returned with search/account (1-25, default 10); with own, the same as `max_posts`.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -1394,6 +1416,20 @@ async def fetch_platform_posts(
         err = _validate_platforms([platform])
         if err:
             return {"error": err}
+
+    # `max_posts` and `limit` are one count under two names: each source takes
+    # the other's (Cursor sent `max_posts` with a search, 2026-11).
+    count = max_posts if source == "own" else limit
+    if count is None:
+        count = limit if source == "own" else max_posts
+    count = 10 if count is None else count
+    # Own posts come newest first and have no window: a `since_days` on them
+    # is ignored, said in `note`, rather than refused (Cursor checking that
+    # today's posts went live, 7 calls, 2026-11).
+    note = None
+    if source == "own" and since_days is not None and query is None and handle is None:
+        since_days = None
+        note = "since_days applies to search/account; own posts come newest first, max_posts per account."
 
     invalid = _discovery_args_error(source, platform, query, handle, since_days)
     if invalid:
@@ -1407,10 +1443,10 @@ async def fetch_platform_posts(
             handle=handle,
             account_id=account_id,
             since_days=since_days,
-            limit=min(max(1, limit), 25),
+            limit=min(max(1, count), 25),
         )
 
-    max_posts = min(max(1, max_posts), 25)
+    max_posts = min(max(1, count), 25)
 
     # Selected, read and merged by the app (`fetchWorkspacePlatformPosts`):
     # one entry per account, each read by the `fetchPlatformPosts` the REST
@@ -1438,7 +1474,12 @@ async def fetch_platform_posts(
     # The active accounts ride along, so the stamp below reads none.
     cache_social_accounts(wid, await asyncio.to_thread(_signed_avatars, answer.get("activeAccounts") or []))
     payload = await _stamp_connections(
-        {"accounts": answer.get("accounts") or [], "totalPosts": answer.get("totalPosts", 0), "workspaceId": wid},
+        {
+            "accounts": answer.get("accounts") or [],
+            "totalPosts": answer.get("totalPosts", 0),
+            "workspaceId": wid,
+            **({"note": note} if note else {}),
+        },
         wid,
     )
     return await _with_first_draft_hint(payload, wid)
@@ -2036,7 +2077,7 @@ _DRAFT_ROW_KEYS = (
     "characterLimitWarning", "userTags", "platformMetadata", "prefilledSettings",
     "platformOptions", "mediaRequired", "settingsRequired", "pinterestBoardId",
     "pinterestBoard", "slackChannel", "platformMediaRules", "derivedTitle", "mentions", "tagChecks", "similarRecent",
-    "proposedTimeConflict",
+    "proposedTimeConflict", "note",
 )
 
 
@@ -2275,24 +2316,26 @@ async def create_post(
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
-        posts: Several drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
+        posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
     """
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
 
     if posts is not None:
-        if text or account_id or variants:
-            return {
-                "error": "Pass either `posts` (several drafts) or `text` + `account_id` (one draft), not both."
-            }
-        return await _create_posts(
+        leftover = _posts_leftover(posts, text, account_id, variants)
+        if isinstance(leftover, dict):
+            return leftover
+        result = await _create_posts(
             wid,
             posts,
             campaign_id=campaign_id,
             media_urls=media_urls,
             scheduled_for=scheduled_for,
         )
+        if leftover and result.get("success"):
+            result["note"] = leftover
+        return result
 
     if not text or not isinstance(text, str):
         return {"error": "text is required (or `posts` for several drafts)."}
@@ -3079,6 +3122,8 @@ async def delete_post_tool(
     if not user_wid or post.get("workspaceId") != user_wid:
         return await _post_not_found(post_id, user_wid, post)
     wid = user_wid
+    if isinstance(delete_from_platforms, list):
+        delete_from_platforms = [_norm_platform(p) for p in delete_from_platforms]
     try:
         user_id = get_user_id()
         result = await asyncio.to_thread(
@@ -3211,6 +3256,12 @@ def _format_publish_results(
 #: Above this a "campaign" is a bulk operation with different failure
 #: characteristics, and the poll loop stops being cheap.
 _MAX_CAMPAIGN_POSTS = 10
+
+#: Drafts one `create_post(posts=[...])` writes. Drafting touches no platform
+#: and is a quick write per draft in the `drafts` route, so 25 sits far inside its 20s timeout, room for a week or month loaded
+#: at once. Sending them
+#: is still `_MAX_CAMPAIGN_POSTS` per call.
+_MAX_CREATE_POSTS = 25
 
 #: Seconds publish_post waits for the platform before answering `pending`.
 _PUBLISH_POLL_TIMEOUT = 25.0
@@ -3406,8 +3457,8 @@ async def _resolve_campaign_targets(
         return {
             "error": "too_many_posts",
             "message": (
-                f"One call covers at most {_MAX_CAMPAIGN_POSTS} posts. "
-                "Split the set and call again."
+                f"One call covers at most {_MAX_CAMPAIGN_POSTS} posts. Pass `post_ids` "
+                f"{_MAX_CAMPAIGN_POSTS} at a time and send the rest in another call."
             ),
         }
 
@@ -3895,9 +3946,47 @@ _POSTS_ROW_KEYS = (
     "postId", "accountId", "platform", "accountName", "status",
     "mediaRequired", "settingsRequired", "derivedTitle", "pinterestBoard",
     "prefilledSettings", "accountHealthWarnings", "similarRecent", "proposedTimeConflict",
-    "characterCount", "characterLimit", "overLimit",
+    "characterCount", "characterLimit", "overLimit", "note",
     "editUrl", "mediaUrl", "settingsUrl", "publishUrl", "scheduleUrl",
 )
+
+
+def _posts_leftover(
+    posts: Any, text: Any, account_id: Any, variants: Any
+) -> str | dict[str, Any] | None:
+    """Top-level `text` / `account_id` sent beside `posts`: ignored, refused, or absent.
+
+    Ignored (the note to return) only when dropping them loses nothing: an
+    `account_id` with no text of its own, or a `text` that is already an
+    entry's copy (on that entry's account, when both are given). Anything else
+    could be a draft the caller meant, so it is refused, naming what to move.
+    """
+    if variants:
+        return {"error": "`variants` goes with `text` + `account_id`, not `posts`: drop `variants`, or make each version its own entry in `posts`."}
+    if not text and not account_id:
+        return None
+    entries = [e for e in posts if isinstance(e, dict)] if isinstance(posts, list) else []
+
+    def entry_account(e: dict) -> Any:
+        return e.get("account_id") or e.get("accountId")
+
+    same_text = isinstance(text, str) and any(
+        isinstance(e.get("text"), str)
+        and e["text"].strip() == text.strip()
+        and (not account_id or entry_account(e) == account_id)
+        for e in entries
+    )
+    if not text or same_text:
+        given = " and ".join(f"`{k}`" for k, v in (("text", text), ("account_id", account_id)) if v)
+        return f"Top-level {given} ignored: with `posts`, each entry carries its own account_id and text."
+    return {
+        "error": "invalid_arguments",
+        "message": (
+            "`text` was sent beside `posts` and matches none of its entries. Drop the top-level "
+            "`text` and `account_id`, or move them into `posts` as one more entry "
+            '(`{"account_id": ..., "text": ...}`).'
+        ),
+    }
 
 
 def _posts_group_id(account_ids: list[str], campaign_id: str | None) -> str | None:
@@ -3927,10 +4016,13 @@ async def _create_posts(
         return {
             "error": "posts must be a list: one entry per draft, each with its own account_id and text."
         }
-    if len(posts) > _MAX_CAMPAIGN_POSTS:
+    if len(posts) > _MAX_CREATE_POSTS:
         return {
             "error": "too_many_posts",
-            "message": f"Pass at most {_MAX_CAMPAIGN_POSTS} entries in `posts`.",
+            "message": (
+                f"`posts` takes at most {_MAX_CREATE_POSTS} entries per call. Draft the "
+                f"first {_MAX_CREATE_POSTS} and send the rest in another call."
+            ),
         }
 
     parsed_schedule = None
@@ -4571,6 +4663,35 @@ def _invalid_add_media(message: str) -> dict[str, Any]:
     return {"error": "invalid_arguments", "message": message}
 
 
+def _no_file_received(wid: str, post_ids: list[str]) -> dict[str, Any]:
+    """`add_media` with no source: the file the user meant never reached the call.
+
+    ChatGPT sends this when an attachment does not come through (no `file`, or
+    only `workspace_id`): conversations ended on the bare refusal, several people,
+    The way on is the user's, so the answer is said to them.
+    """
+    link_key, link = (
+        ("mediaUrl", _post_edit_url(wid, post_ids[0], "media"))
+        if post_ids
+        else ("libraryUrl", _workspace_page_url(wid, "media"))
+    )
+    where = "the post's `mediaUrl`" if post_ids else "`libraryUrl`, the Media page"
+    return {
+        "error": "no_file_received",
+        "message": (
+            "No file came through: this call has no `file`, `url`, `urls`, `upload` or "
+            "`media_ids`. If the user attached one in the chat, it did not reach Antwork."
+        ),
+        "recoverable": True,
+        "nextStep": (
+            "Tell the user the file did not come through, and ask them to attach it again "
+            f"in the chat, or to upload it at {where}. A public link to it works too "
+            "(`add_media(url=...)`)."
+        ),
+        link_key: link,
+    }
+
+
 @mcp.tool(
     name="add_media",
     annotations=_annot("Add media", open_world=True),
@@ -4632,10 +4753,9 @@ async def add_media(
         )
         if present
     ]
-    if len(sources) != 1:
-        given = ", ".join(sources) if sources else "none"
+    if len(sources) > 1:
         return _invalid_add_media(
-            f"Pass exactly one source: {_ADD_MEDIA_SOURCES}. Got: {given}."
+            f"Pass exactly one source: {_ADD_MEDIA_SOURCES}. Got: {', '.join(sources)}."
         )
 
     wid = await _resolve_wid(workspace_id)
@@ -4644,6 +4764,8 @@ async def add_media(
     post_ids = _merge_post_ids(attach_to_post_ids)
     if isinstance(post_ids, dict):
         return post_ids
+    if not sources:
+        return _no_file_received(wid, post_ids)
 
     source = sources[0]
     if source == "file":
@@ -4768,6 +4890,11 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
                 "instead."
             ),
             "recoverable": True,
+            "nextStep": (
+                "Tell the user the file did not come through, and ask them to attach it again "
+                "in the chat (from chatgpt.com on a computer, if they are on the phone app), or "
+                "to upload it at the link here."
+            ),
             "libraryUrl": _workspace_page_url(wid, "media"),
             **(
                 {"mediaUrl": _post_edit_url(wid, post_ids[0], "media")}
@@ -5802,6 +5929,42 @@ LEGACY_TOOL_ALIASES: dict[str, tuple[frozenset[str], Any]] = {
 }
 
 
+#: Argument names a tool does not declare but that mean one of its own, per
+#: tool: `(the parameter, wrap a single value in a list)`. Applied only when
+#: the parameter itself is absent. Kept out of the schema so descriptions stay
+#: short; the normalizer would otherwise drop them, and `add_media(url=...,
+#: post_id=...)` stored the file without attaching it.
+ARGUMENT_ALIASES: dict[str, dict[str, tuple[str, bool]]] = {
+    "add_media": {
+        "post_id": ("attach_to_post_ids", True),
+        "post_ids": ("attach_to_post_ids", False),
+        "attach_to_post_id": ("attach_to_post_ids", True),
+        "attach_to": ("attach_to_post_ids", False),
+        "image_url": ("url", False),
+        "video_url": ("url", False),
+        "file_url": ("url", False),
+        "image_urls": ("urls", False),
+    },
+}
+
+
+def _apply_argument_aliases(name: str, arguments: Any) -> Any:
+    aliases = ARGUMENT_ALIASES.get(name)
+    if not aliases or not isinstance(arguments, dict):
+        return arguments
+    out = dict(arguments)
+    for key in list(out):
+        alias = aliases.get(key) or aliases.get(_camel_to_snake(key))
+        if alias is None:
+            continue
+        target, wrap = alias
+        value = out.pop(key)
+        if target in out or value is None:
+            continue
+        out[target] = [value] if wrap and not isinstance(value, list) else value
+    return out
+
+
 def _normalize_registered_tool_arguments(server) -> int:
     """Snake-case and prune tool-call keys before the SDK validates them.
 
@@ -5833,7 +5996,7 @@ def _normalize_registered_tool_arguments(server) -> int:
             )
         known = known_by_tool.get(name)
         if known and isinstance(arguments, dict):
-            arguments = _normalize_tool_arguments(arguments, known)
+            arguments = _normalize_tool_arguments(_apply_argument_aliases(name, arguments), known)
         return await original_call_tool(name, arguments, *args, **kwargs)
 
     manager.call_tool = call_tool
