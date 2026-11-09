@@ -761,7 +761,7 @@ class MCPRoutingMiddleware:
 
         # MCP Events (ChatGPT): `events/list|subscribe|unsubscribe` are not in
         # the SDK, so they are answered here, like `subscriptions/listen` above.
-        # Off unless MCP_EVENTS_ENABLED=1 (`app/mcp/events.py`); off, the SDK
+        # On unless MCP_EVENTS_ENABLED=0 (`app/mcp/events.py`); off, the SDK
         # answers them -32601 as before.
         if (
             mcp_events.events_enabled()

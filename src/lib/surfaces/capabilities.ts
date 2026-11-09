@@ -357,7 +357,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/routines/routines-page.tsx',
     ),
     mcp: okNote(
-      'ChatGPT subscribes through MCP Events (`events/list`, `events/subscribe`, `events/unsubscribe`, answered in agent-service/app/mcp/events.py behind MCP_EVENTS_ENABLED) to `routine.due`; the run itself is routine_run. Choosing the trigger is part of routine_manage (web or MCP).',
+      'ChatGPT subscribes through MCP Events (`events/list`, `events/subscribe`, `events/unsubscribe`, answered in agent-service/app/mcp/events.py; MCP_EVENTS_ENABLED=0 turns them off) to `routine.due`; the run itself is routine_run. Choosing the trigger is part of routine_manage (web or MCP).',
       'get_post_context',
     ),
     api: okNote(

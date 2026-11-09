@@ -10,8 +10,8 @@ Everything that holds state lives in Next.js (`src/lib/routines/mcp-events.ts`):
 subscriptions, the sealed secrets, the callback verification and delivery.
 This module only routes.
 
-Off unless `MCP_EVENTS_ENABLED=1`, so nothing changes for any client until
-the ChatGPT side is set up and the flag is turned on per environment.
+On by default; `MCP_EVENTS_ENABLED=0` turns it off in an environment (the SDK
+then answers `events/*` -32601 and `initialize` carries no `events`).
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ CAPABILITY_METHODS = {"initialize", "server/discover"}
 
 
 def events_enabled() -> bool:
-    return os.getenv("MCP_EVENTS_ENABLED", "").strip() == "1"
+    return os.getenv("MCP_EVENTS_ENABLED", "1").strip() != "0"
 
 
 def is_events_method(method: Any) -> bool:

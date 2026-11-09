@@ -1,6 +1,6 @@
 """MCP Events for ChatGPT (`app/mcp/events.py`): `events/*` answered by the
 middleware through Next.js, and `events: {}` added to the server's
-capabilities, only while `MCP_EVENTS_ENABLED=1`.
+capabilities, unless `MCP_EVENTS_ENABLED=0`.
 
 Next.js is mocked: the subscription logic itself is tested in
 `test/unit/routine-triggers.test.ts`.
@@ -134,8 +134,8 @@ class TestEventsMethods:
         assert out["status"] == 200
         assert payload["error"]["code"] == -32015
 
-    async def test_off_by_default_so_the_sdk_answers_as_before(self, monkeypatch):
-        monkeypatch.delenv("MCP_EVENTS_ENABLED", raising=False)
+    async def test_off_with_the_flag_at_0_so_the_sdk_answers_as_before(self, monkeypatch):
+        monkeypatch.setenv("MCP_EVENTS_ENABLED", "0")
 
         def boom(*_a):
             raise AssertionError("Next.js must not be called while the flag is off")
@@ -156,8 +156,8 @@ class TestCapability:
         err = json.dumps({"jsonrpc": "2.0", "id": 1, "error": {"code": 1}}).encode()
         assert mcp_events.with_events_capability(err) == err
 
-    async def test_server_discover_advertises_events_when_enabled(self, monkeypatch):
-        monkeypatch.setenv("MCP_EVENTS_ENABLED", "1")
+    async def test_server_discover_advertises_events_by_default(self, monkeypatch):
+        monkeypatch.delenv("MCP_EVENTS_ENABLED", raising=False)
         async with _running_session_manager():
             out = await _drive("server/discover", {})
         payload = json.loads(out["body"])
@@ -166,7 +166,7 @@ class TestCapability:
         assert length is None or int(length) == len(out["body"])
 
     async def test_server_discover_has_no_events_when_disabled(self, monkeypatch):
-        monkeypatch.delenv("MCP_EVENTS_ENABLED", raising=False)
+        monkeypatch.setenv("MCP_EVENTS_ENABLED", "0")
         async with _running_session_manager():
             out = await _drive("server/discover", {})
         payload = json.loads(out["body"])
