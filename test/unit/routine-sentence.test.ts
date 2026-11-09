@@ -56,6 +56,7 @@ const routine = (over: Partial<PublicRoutine>): PublicRoutine => ({
   mode: 'schedule',
   maxPostsPerRun: 2,
   status: 'active',
+  statusReason: null,
   trigger: { kind: 'claude_routine', fireUrl: null, tokenLast4: null } as unknown as PublicRoutine['trigger'],
   createdAt: null,
   lastRunAt: null,

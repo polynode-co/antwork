@@ -113,6 +113,8 @@ jest.mock('@/lib/server-analytics', () => ({
 import { dueInstants, lastDueAtOrBefore, nextDueAfter, validateRoutineFields } from '@/lib/routines/cadence'
 import {
   createRoutine,
+  enforceRoutineLimit,
+  pickOverLimit,
   markMissedRoutineRuns,
   openRoutineRun,
   ranFor,
@@ -294,3 +296,36 @@ describe('missed runs', () => {
     expect(ranFor([{ ...run, startedAt: due + RUN_GRACE_MS + 60_000 }], due)).toBe(false)
   })
 })
+
+describe('downgrade to Free', () => {
+  it('keeps the oldest routines and pauses the rest', () => {
+    expect(pickOverLimit([{ id: 'c', createdAt: 3 }, { id: 'a', createdAt: 1 }, { id: 'b', createdAt: 2 }], 1)).toEqual(['b', 'c'])
+    expect(pickOverLimit([{ id: 'a', createdAt: 1 }], 1)).toEqual([])
+  })
+
+  it('pauses routines past the plan with reason plan, and resuming one checks the limit again', async () => {
+    routineLimit = null
+    const first = (await createRoutine('u1', 'ws1', input({ name: 'First' }))) as { routine: { id: string } }
+    const second = (await createRoutine('u1', 'ws1', input({ name: 'Second' }))) as { routine: { id: string } }
+    routineLimit = 1
+    expect(await enforceRoutineLimit('owner1')).toEqual([second.routine.id])
+    expect(coll('routines').get(second.routine.id)).toMatchObject({ status: 'paused', statusReason: 'plan' })
+    expect(coll('routines').get(first.routine.id)).toMatchObject({ status: 'active' })
+    const resumed = await updateRoutine('u1', 'ws1', second.routine.id, { status: 'active' })
+    expect(resumed).toMatchObject({ ok: false, code: 'routine_limit_reached' })
+    await updateRoutine('u1', 'ws1', first.routine.id, { status: 'paused' })
+    const swapped = await updateRoutine('u1', 'ws1', second.routine.id, { status: 'active' })
+    expect(swapped).toMatchObject({ ok: true, routine: { status: 'active', statusReason: null } })
+  })
+
+  it('a run on a routine past the plan is refused and pauses it', async () => {
+    routineLimit = null
+    await createRoutine('u1', 'ws1', input({ name: 'First' }))
+    const second = (await createRoutine('u1', 'ws1', input({ name: 'Second' }))) as { routine: { id: string } }
+    routineLimit = 1
+    const out = await openRoutineRun({ routineId: second.routine.id, workspaceId: 'ws1', actorId: 'u1' })
+    expect(out).toMatchObject({ ok: false, code: 'routine_paused' })
+    expect(coll('routines').get(second.routine.id)).toMatchObject({ statusReason: 'plan' })
+  })
+})
+

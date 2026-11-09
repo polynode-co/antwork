@@ -11033,7 +11033,8 @@
       "retry": "Ahora no se pudo iniciar. Prueba en un minuto.",
       "promptCopied": "Prompt copiado: pégalo en {ai} para ejecutarla ahora."
     },
-    "ideas": "Ideas: un hilo resumen semanal en X · un post mensual de novedades · respuestas a comentarios nuevos cada tarde"
+    "ideas": "Ideas: un hilo resumen semanal en X · un post mensual de novedades · respuestas a comentarios nuevos cada tarde",
+    "pausedForPlan": "En pausa: el plan Free mantiene 1 rutina activa. Mejora tu plan para ejecutarlas todas, o pausa otra y reanuda esta."
   },
   "apiKeys": {
     "title": "Claves de API",

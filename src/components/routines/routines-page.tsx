@@ -488,6 +488,18 @@ function RoutineRow(props: {
         </DropdownMenu>
       </div>
 
+      {r.statusReason === 'plan' && (
+        <div className="px-5 pb-3.5 md:pl-[72px]">
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-[8px] bg-band">
+            <CircleAlert className="w-3.5 h-3.5 shrink-0 text-ink-muted" />
+            <span className="font-sans text-[12px] text-ink-soft flex-1 min-w-0">{t('pausedForPlan')}</span>
+            <a href="/billing?ref=routines" className="font-sans text-[12px] font-semibold text-flame hover:underline">
+              {t('upgrade')}
+            </a>
+          </div>
+        </div>
+      )}
+
       {problem && (
         <div className="px-5 pb-3.5 md:pl-[72px]">
           <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-[8px] bg-[#FDF0EC]">

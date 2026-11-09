@@ -6,6 +6,7 @@ import { canInWorkspace, isWorkspaceMember, workspaceBillingOwner } from '@/lib/
 import { ownerHasWebhooks, ownerRoutineLimit } from '@/lib/billing/analytics-access';
 import { billingUrl } from '@/lib/billing/limit-reply';
 import { captureServer } from '@/lib/server-analytics';
+import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
 import {
   lastDueAtOrBefore,
@@ -95,6 +96,8 @@ export interface RoutineDoc extends RoutineFields {
   trigger?: StoredRoutineTrigger;
   /** Moves on every change to when or how Antwork starts it (`fire.ts`). */
   triggerGen?: number;
+  /** Why Antwork paused it itself: `plan` when the owner's plan keeps fewer routines. */
+  statusReason?: 'plan' | null;
 }
 
 export type RoutineRefusalCode =
@@ -147,6 +150,8 @@ export interface PublicRoutine {
   mode: RoutineMode;
   maxPostsPerRun: number;
   status: RoutineStatus;
+  /** `plan`: Antwork paused it because the owner's plan keeps fewer routines. */
+  statusReason: 'plan' | null;
   trigger: PublicRoutineTrigger;
   createdAt: string | null;
   lastRunAt: string | null;
@@ -206,6 +211,7 @@ export function serializeRoutine(id: string, d: RoutineDoc, now: number = Date.n
     mode: d.mode,
     maxPostsPerRun: d.maxPostsPerRun,
     status: d.status,
+    statusReason: d.status === 'paused' ? d.statusReason ?? null : null,
     trigger: publicTrigger(d.trigger),
     createdAt: iso(tsMs(d.createdAt)),
     lastRunAt: iso(tsMs(d.lastRunAt)),
@@ -311,6 +317,42 @@ export async function listRoutines(userId: string, workspaceId: string) {
   return { ok: true as const, routines };
 }
 
+/**
+ * Pause an owner's routines beyond what their plan keeps (Free: 1), oldest
+ * kept. Run by the hourly cron and before a run opens, so a downgrade takes
+ * effect within the hour. Never resumes anything: the user does, and resuming
+ * checks the limit again. Returns the ids it paused.
+ */
+export async function enforceRoutineLimit(ownerId: string, now: number = Date.now()): Promise<string[]> {
+  const limit = await ownerRoutineLimit(ownerId);
+  if (limit === null) return [];
+  const snap = await getAdminDb()
+    .collection(ROUTINES_COLLECTION)
+    .where('ownerId', '==', ownerId)
+    .where('status', '==', 'active')
+    .get();
+  if (snap.size <= limit) return [];
+  const extra = pickOverLimit(
+    snap.docs.map((d) => ({ id: d.id, createdAt: tsMs((d.data() as RoutineDoc).createdAt) ?? now })),
+    limit,
+  );
+  for (const id of extra) {
+    const doc = snap.docs.find((d) => d.id === id)!;
+    await doc.ref.update({
+      status: 'paused',
+      statusReason: 'plan',
+      triggerGen: nextTriggerGen(doc.data() as RoutineDoc),
+      updatedAt: Timestamp.fromMillis(now),
+    });
+  }
+  return extra;
+}
+
+/** Pure: the routines past `limit`, keeping the oldest. */
+export function pickOverLimit(routines: Array<{ id: string; createdAt: number }>, limit: number): string[] {
+  return [...routines].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)).slice(limit).map((r) => r.id);
+}
+
 export async function createRoutine(userId: string, workspaceId: string, input: Record<string, unknown>) {
   const gate = await workspaceGate(userId, workspaceId, true);
   if (gate) return gate;
@@ -385,7 +427,25 @@ export async function updateRoutine(userId: string, workspaceId: string, routine
     if (input.status !== 'active' && input.status !== 'paused') {
       return refuse('invalid_routine', '`status` must be `active` or `paused`.', { param: 'status' });
     }
+    if (input.status === 'active' && loaded.doc.status !== 'active') {
+      const limit = await ownerRoutineLimit(loaded.doc.ownerId);
+      if (limit !== null) {
+        const active = await getAdminDb()
+          .collection(ROUTINES_COLLECTION)
+          .where('ownerId', '==', loaded.doc.ownerId)
+          .where('status', '==', 'active')
+          .get();
+        if (active.size >= limit) {
+          return refuse(
+            'routine_limit_reached',
+            `The Free plan keeps ${limit} active routine. Pause another one first, or upgrade to keep as many as you like: ${billingUrl('routines')}`,
+            { upgradeUrl: billingUrl('routines') },
+          );
+        }
+      }
+    }
     patch.status = input.status;
+    patch.statusReason = null;
     // A resumed routine is not blamed for the runs it skipped while paused.
     if (input.status === 'active') patch.lastCheckedDueAt = Date.now();
   }
@@ -518,8 +578,16 @@ export async function openRoutineRun(input: {
   if (!(await isWorkspaceMember(input.actorId, input.workspaceId))) return notFound(input.routineId);
   const loaded = await loadRoutine(input.routineId);
   if (!loaded || loaded.doc.workspaceId !== input.workspaceId) return notFound(input.routineId);
+  if (loaded.doc.status === 'active' && (await enforceRoutineLimit(loaded.doc.ownerId, now)).includes(input.routineId)) {
+    loaded.doc.status = 'paused';
+    loaded.doc.statusReason = 'plan';
+  }
   if (loaded.doc.status !== 'active') {
-    return refuse('routine_paused', `Routine "${loaded.doc.name}" is paused in Antwork, so this run does nothing. The user can resume it on the Routines page.`);
+    const why =
+      loaded.doc.statusReason === 'plan'
+        ? `Routine "${loaded.doc.name}" is paused: the Free plan keeps 1 active routine. Nothing to do now; the user can upgrade (${billingUrl('routines')}) or pause another routine and resume this one.`
+        : `Routine "${loaded.doc.name}" is paused in Antwork, so this run does nothing. The user can resume it on the Routines page.`;
+    return refuse('routine_paused', why, loaded.doc.statusReason === 'plan' ? { upgradeUrl: billingUrl('routines') } : {});
   }
 
   const db = getAdminDb();
@@ -729,7 +797,17 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
   let missed = 0;
   let settled = 0;
   let queued = 0;
+  // A downgrade first: routines past the owner's plan are paused, not checked.
+  const pausedForPlan = new Set<string>();
+  for (const ownerId of new Set(snap.docs.map((x) => (x.data() as RoutineDoc).ownerId))) {
+    try {
+      for (const id of await enforceRoutineLimit(ownerId, now)) pausedForPlan.add(id);
+    } catch (error) {
+      await reportServerError(error, 'cron.routine_plan_limit', { distinctId: ownerId });
+    }
+  }
   for (const docSnap of snap.docs) {
+    if (pausedForPlan.has(docSnap.id)) continue;
     const d = docSnap.data() as RoutineDoc;
     const anchor = tsMs(d.createdAt) ?? now;
 

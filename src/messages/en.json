@@ -11033,7 +11033,8 @@
       "retry": "Couldn't reach it right now. Try again in a minute.",
       "promptCopied": "Prompt copied: paste it into {ai} to run it now."
     },
-    "ideas": "Ideas: a weekly recap thread on X · a monthly \"what's new\" post · replies to new comments every evening"
+    "ideas": "Ideas: a weekly recap thread on X · a monthly \"what's new\" post · replies to new comments every evening",
+    "pausedForPlan": "Paused: the Free plan keeps 1 active routine. Upgrade to run them all, or pause another one and resume this."
   },
   "apiKeys": {
     "title": "API keys",
