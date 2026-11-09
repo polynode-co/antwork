@@ -33,6 +33,8 @@ export interface PerformanceRow {
   campaignId?: string;
   /** The post's goal (e.g. "Educate"), when it has one. */
   goal?: string;
+  /** The post's link on the platform, when the publish recorded one. */
+  url?: string;
   metrics: Record<CumulativeMetricField, MetricCell>;
   /** likes + comments + shares, null when none of the three was measured. */
   engagement: number | null;
@@ -164,6 +166,14 @@ export interface PerformanceQuery {
   compare?: boolean;
 }
 
+/** The platform link the publish stored for this post, if any. Read off the doc already loaded. */
+function publishedUrlOf(post: ScheduledPost, platform: string): string | undefined {
+  const status = (post.platformStatus as Record<string, unknown> | undefined)?.[platform];
+  if (!status || typeof status !== 'object') return undefined;
+  const url = (status as { status?: unknown; publishedUrl?: unknown }).publishedUrl;
+  return (status as { status?: unknown }).status === 'success' && typeof url === 'string' && url ? url : undefined;
+}
+
 /**
  * Rows, summaries and the account list for posts already read: published,
  * inside the queried window (and the one before it under `compare`).
@@ -208,6 +218,7 @@ export function assemblePerformance(
         accountId: post.accountId,
         campaignId: post.campaignId,
         goal: typeof post.goal === 'string' && post.goal ? post.goal : undefined,
+        url: publishedUrlOf(post, platform),
         metrics,
         engagement,
         rate: rateFor(engagement, reach),

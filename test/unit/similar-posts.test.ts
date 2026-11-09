@@ -13,7 +13,17 @@ jest.mock('@/lib/firebase-admin', () => {
 })
 jest.mock('firebase-admin/firestore', () => ({ Timestamp: { fromMillis: (ms: number) => ms } }))
 
-import { findSimilarRecent, postTokens, rankSimilar, SIMILAR_THRESHOLD, textSimilarity } from '@/lib/posts/similar-posts'
+import {
+  findExactDuplicate,
+  findSimilarRecent,
+  loadRecentPosts,
+  normalizeForDuplicate,
+  postTokens,
+  rankSimilar,
+  SIMILAR_THRESHOLD,
+  textSimilarity,
+  type RecentPost,
+} from '@/lib/posts/similar-posts'
 
 const BODY = 'We shipped scheduled reposts today: pick an old post, choose a time, and Antwork sends it again with fresh hashtags.'
 
@@ -79,3 +89,53 @@ describe('findSimilarRecent', () => {
     expect(found.map((f) => f.postId)).toEqual(['last-week'])
   })
 })
+
+describe('normalizeForDuplicate', () => {
+  it('trims, collapses whitespace and folds case, and nothing more', () => {
+    expect(normalizeForDuplicate('  Big NEWS:\n\n  we   shipped. ')).toBe('big news: we shipped.')
+    expect(normalizeForDuplicate('we shipped!')).not.toBe(normalizeForDuplicate('we shipped.'))
+  })
+})
+
+describe('findExactDuplicate', () => {
+  const NOW = Date.parse('2026-11-09T12:00:00Z')
+  const post = (id: string, over: Partial<RecentPost> = {}): RecentPost => ({
+    id, text: BODY, status: 'draft', at: null, media: [], createdAt: NOW - 86_400_000, ...over,
+  })
+
+  it('finds an unsent post with the same text and media, newest first', () => {
+    const found = findExactDuplicate(`  ${BODY.toUpperCase()}  `, [], [
+      post('older', { createdAt: NOW - 5 * 86_400_000 }),
+      post('newer', { status: 'scheduled' }),
+    ], NOW)
+    expect(found?.id).toBe('newer')
+  })
+
+  it('ignores published posts, other text, other media and posts older than 30 days', () => {
+    expect(findExactDuplicate(BODY, [], [
+      post('pub', { status: 'published' }),
+      post('edited', { text: `${BODY} Really.` }),
+      post('media', { media: ['https://x/a.jpg'] }),
+      post('old', { createdAt: NOW - 31 * 86_400_000 }),
+    ], NOW)).toBeNull()
+  })
+
+  it('compares media as a set, and an empty text never matches', () => {
+    const withMedia = post('m', { media: ['https://x/a.jpg', 'https://x/b.jpg'] })
+    expect(findExactDuplicate(BODY, ['https://x/b.jpg', 'https://x/a.jpg'], [withMedia], NOW)?.id).toBe('m')
+    expect(findExactDuplicate('   ', [], [post('blank', { text: ' ' })], NOW)).toBeNull()
+  })
+})
+
+describe('loadRecentPosts', () => {
+  it('reads text, status, sorted media and createdAt off each post, skipping deleted ones', async () => {
+    mockDocs = [
+      { id: 'a', data: () => ({ status: 'draft', content: { text: 'hi there', mediaUrls: ['z', 'a'] }, createdAt: { toMillis: () => 5 } }) },
+      { id: 'gone', data: () => ({ status: 'draft', content: { text: 'x' }, deletedAt: 1 }) },
+    ]
+    expect(await loadRecentPosts({ workspaceId: 'ws', accountId: 'acc' })).toEqual([
+      { id: 'a', text: 'hi there', status: 'draft', at: null, media: ['a', 'z'], createdAt: 5 },
+    ])
+  })
+})
+

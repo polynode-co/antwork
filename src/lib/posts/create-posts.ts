@@ -25,7 +25,14 @@ import { MAX_SCHEDULE_DAYS } from '@/lib/posts/schedule-window';
 import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post';
 import { dailyCapCode, dailyCapMessage, isDailyCapRefusal, type DailyCapRefusal } from '@/lib/posts/daily-cap';
-import { findSimilarRecent, type SimilarPost } from '@/lib/posts/similar-posts';
+import {
+  findExactDuplicate,
+  findSimilarRecent,
+  loadRecentPosts,
+  similarAmong,
+  type RecentPost,
+  type SimilarPost,
+} from '@/lib/posts/similar-posts';
 import { isPostingGuardRefusal, postingGuardMessage } from '@/lib/posts/posting-guards';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
@@ -163,13 +170,16 @@ export interface TargetResult {
   accountId: string | null;
   platform: Platform | null;
   postId?: string;
-  status: 'queued' | 'rejected' | 'failed';
+  /** `duplicate`: with `refuseDuplicates`, nothing was written; `duplicateOf` is the post it repeats. */
+  status: 'queued' | 'rejected' | 'failed' | 'duplicate';
   reason?: RejectionReason;
   error?: string;
   /** A `docIdFor` draft that already existed: a retried request, nothing was written. */
   existing?: true;
   /** With `checkSimilar`: this account's near-duplicate posts from the last 30 days. Informational. */
   similarRecent?: SimilarPost[];
+  /** With `refuseDuplicates`, on a `duplicate` result: the unsent post of this account with the same text and media. */
+  duplicateOf?: { postId: string; status: string; at: string | null };
   /**
    * `queued` for approval, not for publishing: the workspace requires approval
    * (Agency), so the post is `pending_approval` with no Cloud Task until a
@@ -271,6 +281,19 @@ export interface CreatePostsInput {
   checkSimilar?: boolean;
   /** Posts the near-duplicate check leaves out: the drafts this create replaces. */
   similarExcludeIds?: readonly string[];
+  /**
+   * Do not write an entry whose text (trimmed, whitespace collapsed, case
+   * folded) and media equal an unsent post of its account (draft, scheduled,
+   * pending approval) from the last 30 days: its result is `duplicate`, naming
+   * that post (`findExactDuplicate`). MCP only: an agent that retries or
+   * re-creates a draft it already made, then deletes the copy. A person in the
+   * composer making a copy on purpose is not refused, nor an API integration,
+   * whose retries carry an `Idempotency-Key`. Uses the `checkSimilar` read,
+   * done once per account before the write instead of once per post after it.
+   */
+  refuseDuplicates?: boolean;
+  /** With `refuseDuplicates`: when entry 0 is a duplicate, write nothing (create_post's versions of one post). */
+  duplicateOfFirstStops?: boolean;
   /**
    * The drafts this create replaces (the composer sends a loaded draft as a
    * fresh post, then deletes the draft). Stored on each new post so an AI
@@ -779,6 +802,41 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     if (viable.length === 0 && !emptiedAt) emptiedAt = 'pinterest_board';
   }
 
+  // An agent re-creating a post it already drafted (`refuseDuplicates`). The
+  // account's recent posts are read once here, before anything is written,
+  // and answer `similarRecent` below too, so this costs no extra read.
+  const duplicates = new Map<number, TargetResult>();
+  let recentByAccount: Map<string, RecentPost[] | null> | null = null;
+  /** This call's own documents (a retried request's drafts) and the drafts it replaces. */
+  const ownIds = new Set<string>([
+    ...(input.similarExcludeIds ?? []),
+    ...(input.docIdFor ? entries.map((_, i) => input.docIdFor!(i)) : []),
+  ]);
+  if (input.refuseDuplicates) {
+    const accountIds = Array.from(new Set(viable.map(t => t.accountId).filter((id): id is string => !!id)));
+    recentByAccount = new Map(
+      await Promise.all(
+        accountIds.map(async id => [id, await loadRecentPosts({ workspaceId, accountId: id })] as const)
+      )
+    );
+    for (const target of [...viable]) {
+      const recent = target.accountId ? recentByAccount.get(target.accountId) : null;
+      if (!recent) continue;
+      const match = findExactDuplicate(textFor(target), mediaFor(target), recent.filter(p => !ownIds.has(p.id)));
+      if (!match) continue;
+      duplicates.set(target.index, {
+        ref: target.ref,
+        accountId: target.accountId,
+        platform: target.platform,
+        postId: match.id,
+        status: 'duplicate',
+        duplicateOf: { postId: match.id, status: match.status, at: match.at },
+      });
+      viable = viable.filter(t => t.index !== target.index);
+    }
+    if (input.duplicateOfFirstStops && duplicates.has(0)) viable = [];
+  }
+
   // Group the fan-out. A single-target call gets no campaign — there is
   // nothing to group it with, and writing one would put a meaningless
   // utm_campaign on every link the post carries.
@@ -786,7 +844,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     ? input.campaignId
     : (viable.length > 1 ? randomUUID() : undefined);
 
-  const results = new Map<number, TargetResult>(rejections);
+  const results = new Map<number, TargetResult>([...rejections, ...duplicates]);
   /** Drafts this call created for an AI client or the API: `queueSlack` below. */
   const aiDraftIds: string[] = [];
   const resultFor = (target: Target, rest: Omit<TargetResult, 'ref' | 'accountId' | 'platform'>) =>
@@ -1061,6 +1119,26 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     await Promise.all(
       [...results.entries()].map(async ([index, r]) => {
         if (r.status !== 'queued' || !r.postId || !r.accountId || r.existing) return;
+        const preloaded = recentByAccount?.get(r.accountId);
+        if (preloaded !== undefined) {
+          // Read before the write: add the posts this call wrote on the
+          // account, which the old after-the-write read saw.
+          if (!preloaded) return;
+          const written: RecentPost[] = [...results.entries()]
+            .filter(([i, o]) => i !== index && o.status === 'queued' && o.postId && !o.existing && o.accountId === r.accountId)
+            .map(([i, o]) => ({
+              id: o.postId!,
+              text: writtenText.get(i) ?? '',
+              status: isDraft ? 'draft' : 'scheduled',
+              at: scheduledDate.toISOString(),
+              media: [],
+              createdAt: null,
+            }));
+          const excluded = new Set([...ownIds, r.postId]);
+          const similar = similarAmong(writtenText.get(index) ?? '', [...preloaded.filter(p => !excluded.has(p.id)), ...written], new Set([r.postId]));
+          if (similar.length) r.similarRecent = similar;
+          return;
+        }
         const similar = await findSimilarRecent({
           workspaceId,
           accountId: r.accountId,

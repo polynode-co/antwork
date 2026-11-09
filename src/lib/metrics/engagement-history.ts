@@ -282,6 +282,18 @@ async function followerHistoryTable(workspaceId: string, days: number, now: numb
   return toTabular(FOLLOWER_HISTORY_FIELDS, rows)
 }
 
+/**
+ * The follower table alone, as `workspaceEngagementHistory` returns it under
+ * `followers`: for a caller that needs no per-day engagement rows
+ * (`get_performance(format="table")`).
+ */
+export async function workspaceFollowerHistory(
+  workspaceId: string,
+  options: { days?: number | null; now?: number } = {},
+): Promise<Table> {
+  return followerHistoryTable(workspaceId, clampHistoryDays(options.days ?? 30), options.now ?? Date.now())
+}
+
 // ── The workspace table ────────────────────────────────────────────────────
 
 export interface WorkspaceHistory extends Table {

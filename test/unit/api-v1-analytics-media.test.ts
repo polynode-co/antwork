@@ -22,6 +22,13 @@ jest.mock('@/lib/metrics/performance', () => ({
 jest.mock('@/lib/metrics/engagement-history', () => ({
   ...jest.requireActual('@/lib/metrics/engagement-history'),
   workspaceEngagementHistory: jest.fn(async () => ({ followers: { rows: [{ accountId: 'a1', platform: 'linkedin' }, { accountId: 'a2', platform: 'x' }] } })),
+  workspaceFollowerHistory: jest.fn(async () => ({
+    rows: [
+      { date: '2026-10-17', accountId: 'a1', accountName: 'Acme', platform: 'linkedin', followers: 100 },
+      { date: '2026-10-23', accountId: 'a1', accountName: 'Acme', platform: 'linkedin', followers: 112 },
+      { date: '2026-10-23', accountId: 'a2', accountName: 'Acme X', platform: 'x', followers: 50 },
+    ],
+  })),
 }))
 jest.mock('@/lib/metrics/performance-findings', () => ({ buildPerformanceFindings: jest.fn(async () => ({ timezone: 'UTC' })) }))
 
@@ -142,6 +149,45 @@ describe('GET /api/v1/analytics/performance', () => {
     expect(body.findings).toEqual({ timezone: 'UTC' })
     expect(perf.mock.calls[0][1]).toMatchObject({ compare: true })
     expect(buildPerformanceFindings.mock.calls[0][0].followerRows).toEqual([{ accountId: 'a1', platform: 'linkedin' }])
+  })
+
+  it('format=table answers the compact table: flat post rows and followers per account in view', async () => {
+    const { workspaceEngagementHistory } = jest.requireMock('@/lib/metrics/engagement-history')
+    const { buildPerformanceFindings } = jest.requireMock('@/lib/metrics/performance-findings')
+    perf.mockResolvedValue({
+      window: { from: 'a', to: 'b' },
+      accounts: [{ id: 'a1', platform: 'linkedin', name: 'Acme', handle: 'acme', isActive: true, postCount: 1 }],
+      platforms: [],
+      rows: [{
+        postId: 'p1', platform: 'linkedin', text: 'hi', publishedAt: '2026-10-20T09:00:00.000Z', accountId: 'a1',
+        url: 'https://linkedin.com/feed/update/1',
+        metrics: { likes: { state: 'measured', value: 4 }, saves: { state: 'unsupported' } },
+        engagement: 4, rate: null, degraded: [],
+      }],
+      rowCount: 1,
+      degradedRows: 0,
+    })
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?days=7&platform=linkedin&format=table&findings=true')))
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ object: 'performance_table', workspaceId: 'ws-1', format: 'table', rowCount: 1 })
+    expect(body.rows).toEqual([{
+      postId: 'p1', account: 'Acme', platform: 'linkedin', publishedAt: '2026-10-20T09:00:00.000Z',
+      url: 'https://linkedin.com/feed/update/1', likes: 4, comments: null, shares: null, impressions: null,
+      reach: null, saves: null, clicks: null,
+    }])
+    expect(body.followers).toEqual([
+      { accountId: 'a1', account: 'Acme', platform: 'linkedin', followers: 112, change: 12, from: '2026-10-17', to: '2026-10-23' },
+    ])
+    // The report without `compare`, and no findings or per-day table.
+    expect(perf.mock.calls[0][1].compare).toBeUndefined()
+    expect(workspaceEngagementHistory).not.toHaveBeenCalled()
+    expect(buildPerformanceFindings).not.toHaveBeenCalled()
+  })
+
+  it('refuses an unknown format', async () => {
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?format=csv')))
+    expect(status).toBe(400)
+    expect(body.error).toMatchObject({ code: 'invalid_filter', param: 'format' })
   })
 
   it('leaves findings out unless asked', async () => {

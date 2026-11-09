@@ -160,3 +160,107 @@ export function performanceCoverage(report: Report, notThroughAntwork: ReadbackG
     ...(notThroughAntwork.length ? { notThroughAntwork } : {}),
   };
 }
+
+/** `get_performance(format="table")`'s per-post columns, in sheet order. */
+export const SHEET_COLUMNS = [
+  'postId',
+  'account',
+  'platform',
+  'publishedAt',
+  'url',
+  'likes',
+  'comments',
+  'shares',
+  'impressions',
+  'reach',
+  'saves',
+  'clicks',
+] as const;
+
+/** Its per-account columns. */
+export const SHEET_FOLLOWER_COLUMNS = ['accountId', 'account', 'platform', 'followers', 'change', 'from', 'to'] as const;
+
+export interface PerformanceSheet {
+  format: 'table';
+  window: { from: string | null; to: string | null };
+  columns: readonly string[];
+  rows: Array<Record<(typeof SHEET_COLUMNS)[number], unknown>>;
+  rowCount: number;
+  followerColumns: readonly string[];
+  followers: Array<Record<(typeof SHEET_FOLLOWER_COLUMNS)[number], unknown>>;
+  note: string;
+  message?: string;
+}
+
+export const SHEET_NOTE =
+  'One row per post published through Antwork in the window, each number its latest lifetime count. ' +
+  'null means not measured or not reported by that platform, never 0. impressions counts what each platform calls ' +
+  'views or impressions, so compare it within a platform. followers: the latest count in the window and its change ' +
+  'from the first (null with a single reading).';
+
+/**
+ * The compact table for dashboards and sheets (`get_performance(format="table")`,
+ * `GET /api/v1/analytics/performance?format=table`): the per-post rows of
+ * `buildWorkspacePerformance` cut to the counters people paste, and each
+ * account's follower count and change from the follower rows the report
+ * already reads, so numbers for a dashboard or a weekly sheet need not be
+ * copied out of the full report.
+ * Pure: no reads of its own.
+ */
+export function performanceSheet(report: Report, followerRows: Row[], limit: number): PerformanceSheet {
+  const accounts = new Map((report.accounts ?? []).map((a) => [a.id, a.name || a.handle || null]));
+  const rows = ((report.rows ?? []) as unknown as Row[]).slice(0, limit).map((row) => {
+    const metrics = isDict(row.metrics) ? row.metrics : {};
+    return {
+      postId: row.postId ?? null,
+      account: (typeof row.accountId === 'string' && accounts.get(row.accountId)) || null,
+      platform: row.platform || null,
+      publishedAt: row.publishedAt ?? null,
+      url: typeof row.url === 'string' && row.url ? row.url : null,
+      likes: cell(metrics, 'likes'),
+      comments: cell(metrics, 'comments'),
+      shares: cell(metrics, 'shares'),
+      impressions: cell(metrics, 'impressions'),
+      reach: cell(metrics, 'reach'),
+      saves: cell(metrics, 'saves'),
+      clicks: cell(metrics, 'clicks'),
+    };
+  });
+
+  // Per account: its measured readings in date order; the last is the count,
+  // the change runs from the first.
+  const readings = new Map<string, Row[]>();
+  for (const r of followerRows) {
+    if (typeof r.accountId !== 'string' || typeof r.followers !== 'number' || typeof r.date !== 'string') continue;
+    readings.set(r.accountId, [...(readings.get(r.accountId) ?? []), r]);
+  }
+  const followers = [...readings.entries()]
+    .map(([accountId, list]) => {
+      const sorted = [...list].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const first = sorted[0];
+      const last = sorted[sorted.length - 1];
+      return {
+        accountId,
+        account: (typeof last.accountName === 'string' && last.accountName) || accounts.get(accountId) || null,
+        platform: (typeof last.platform === 'string' && last.platform) || null,
+        followers: last.followers as number,
+        change: sorted.length > 1 ? (last.followers as number) - (first.followers as number) : null,
+        from: String(first.date),
+        to: String(last.date),
+      };
+    })
+    .sort((a, b) => String(a.platform).localeCompare(String(b.platform)) || String(a.account).localeCompare(String(b.account)));
+
+  const window = (report.window ?? {}) as { from?: string; to?: string };
+  return {
+    format: 'table',
+    window: { from: window.from ?? null, to: window.to ?? null },
+    columns: SHEET_COLUMNS,
+    rows,
+    rowCount: rows.length,
+    followerColumns: SHEET_FOLLOWER_COLUMNS,
+    followers,
+    note: SHEET_NOTE,
+    ...(rows.length ? {} : { message: 'No published posts with metrics in this period.' }),
+  };
+}

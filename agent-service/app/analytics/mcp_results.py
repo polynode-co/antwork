@@ -532,6 +532,7 @@ _SUMMARY_PRESENCE_KEYS = frozenset(
     {
         "proposedTimeConflict",
         "similarRecent",
+        "duplicateOf",
         "overLimit",
         "mediaRequired",
         "settingsRequired",

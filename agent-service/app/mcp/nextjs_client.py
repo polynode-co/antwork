@@ -206,14 +206,17 @@ def create_drafts(
     media_urls: list[str] | None = None,
     scheduled_for: str | None = None,
     first_must_succeed: bool = False,
+    allow_duplicate: bool = False,
 ) -> dict[str, Any]:
     """Write MCP drafts through Next.js (`createPosts`, the `drafts` route).
 
     Each draft is `{accountId, text, hashtags?, goal?, userTags?,
     pinterestBoardId?, platformOptions?}`. Returns `{campaignId?,
-    createdCount, posts: [...]}` with one row per draft, `status` `created`
-    or `rejected`. *request_id* makes a retry return the drafts already
-    written; *first_must_succeed* writes nothing when the first is refused.
+    createdCount, posts: [...]}` with one row per draft, `status` `created`,
+    `rejected` or `duplicate` (the account already has that text and media
+    unsent: the row is that post, nothing written; *allow_duplicate* writes it
+    anyway). *request_id* makes a retry return the drafts already written;
+    *first_must_succeed* writes nothing when the first is refused or a duplicate.
     Raises `InternalRefusal` for `media_not_in_library`, `too_many_posts`
     and `invalid_arguments`. 20s, under the hosts' 25s tool timeout.
     """
@@ -227,6 +230,8 @@ def create_drafts(
         payload["scheduledFor"] = scheduled_for
     if first_must_succeed:
         payload["firstMustSucceed"] = True
+    if allow_duplicate:
+        payload["allowDuplicate"] = True
     return _call(url, payload, timeout=20)
 
 
@@ -640,13 +645,15 @@ def performance_table(
     platform: str | None = None,
     account_id: str | None = None,
     report: bool = False,
+    sheet: bool = False,
 ) -> dict[str, Any]:
     """MCP `get_performance`'s table, built by Next.js (`performanceTable`).
 
     `{schema, rows, rowCount, platformTotals, window}`, or for a window with no
     measured posts `{..., platformTotals: [], message, empty: true}`. With
     *report*, also `daily` and `followers` (the engagement-history tables) and
-    `findings` (`src/lib/metrics/performance-findings.ts`).
+    `findings` (`src/lib/metrics/performance-findings.ts`). With *sheet*,
+    `format: "table"`: the compact rows for a dashboard (`performanceSheet`).
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/performance-table"
     body: dict[str, Any] = {"actorId": actor_id, "days": days, "limit": limit}
@@ -654,7 +661,9 @@ def performance_table(
         body["platform"] = platform
     if account_id:
         body["accountId"] = account_id
-    if report:
+    if sheet:
+        body["format"] = "table"
+    elif report:
         body["report"] = True
     return _call(url, body, timeout=45 if report else 30)
 

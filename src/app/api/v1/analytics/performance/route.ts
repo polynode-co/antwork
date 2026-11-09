@@ -6,7 +6,8 @@ import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { MAX_WINDOW_DAYS, buildWorkspacePerformance, parsePerformanceRange } from '@/lib/metrics/performance';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
-import { clampHistoryDays, workspaceEngagementHistory } from '@/lib/metrics/engagement-history';
+import { clampHistoryDays, workspaceEngagementHistory, workspaceFollowerHistory } from '@/lib/metrics/engagement-history';
+import { performanceSheet } from '@/lib/metrics/performance-table';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 
 /**
@@ -90,10 +91,32 @@ async function handleGet(request: NextRequest) {
       }
     }
 
+    const format = params.get('format');
+    if (format !== null && format !== 'table') {
+      return apiError(400, 'invalid_request_error', 'invalid_filter', '`format` must be `table` or omitted.', 'format', headers);
+    }
+
     const truthy = (name: string) => params.get(name) === 'true' || params.get(name) === '1';
+    const platform = params.get('platform') || undefined;
+    const inView = (r: Record<string, unknown>) =>
+      accountId ? r.accountId === accountId : !platform || r.platform === platform;
+    const historyDays = () => clampHistoryDays(Math.ceil((range.to.getTime() - range.from.getTime()) / 86_400_000));
+
+    if (format === 'table') {
+      // MCP get_performance(format="table"): the per-post counters and each
+      // account's followers, flat, for a sheet or dashboard.
+      const [report, followers] = await Promise.all([
+        buildWorkspacePerformance(workspace.workspaceId, { from: range.from, to: range.to, platform, accountId, limit }),
+        workspaceFollowerHistory(workspace.workspaceId, { days: historyDays() }),
+      ]);
+      return NextResponse.json(
+        { object: 'performance_table', workspaceId: workspace.workspaceId, ...performanceSheet(report, followers.rows.filter(inView), limit) },
+        { headers },
+      );
+    }
+
     // The findings compare with the previous window, so they bring `compare` along.
     const withFindings = truthy('findings');
-    const platform = params.get('platform') || undefined;
     const performance = await buildWorkspacePerformance(workspace.workspaceId, {
       from: range.from,
       to: range.to,
@@ -106,13 +129,12 @@ async function handleGet(request: NextRequest) {
     let findings: Awaited<ReturnType<typeof buildPerformanceFindings>> | undefined;
     if (withFindings) {
       // MCP `get_performance`'s findings, from the same function.
-      const days = clampHistoryDays(Math.ceil((range.to.getTime() - range.from.getTime()) / 86_400_000));
-      const { followers } = await workspaceEngagementHistory(workspace.workspaceId, { days });
+      const { followers } = await workspaceEngagementHistory(workspace.workspaceId, { days: historyDays() });
       findings = await buildPerformanceFindings({
         workspaceId: workspace.workspaceId,
         actorId: ownerId,
         report: performance,
-        followerRows: followers.rows.filter((r) => (accountId ? r.accountId === accountId : !platform || r.platform === platform)),
+        followerRows: followers.rows.filter(inView),
         from: range.from,
         to: range.to,
         platform,

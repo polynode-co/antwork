@@ -6,8 +6,8 @@ import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
 import { analyticsRefusalFields } from '@/lib/billing/limit-reply';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
-import { performanceCoverage, performanceTable } from '@/lib/metrics/performance-table';
-import { workspaceEngagementHistory } from '@/lib/metrics/engagement-history';
+import { performanceCoverage, performanceSheet, performanceTable } from '@/lib/metrics/performance-table';
+import { workspaceEngagementHistory, workspaceFollowerHistory } from '@/lib/metrics/engagement-history';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 import { loadReadbackGaps } from '@/lib/metrics/readback-gap';
 
@@ -23,9 +23,11 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  * analytics page and `GET /api/v1/analytics/performance` read) shaped into the
  * tool's table by `performanceTable`. The agent adds its stamps.
  *
- * Body: { actorId, days (1-365), limit (1-50), platform? }
+ * Body: { actorId, days (1-365), limit (1-50), platform?, accountId?, report?, format? }
  * 200:  { schema, rows, rowCount, platformTotals, window }, or with no rows
  *       { schema, rows: [], rowCount: 0, platformTotals: [], message, empty: true }
+ *       With `format: 'table'`: `performanceSheet`, the compact per-post and
+ *       per-account rows for a dashboard or sheet, and nothing else.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -41,6 +43,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       platform?: unknown;
       accountId?: unknown;
       report?: unknown;
+      format?: unknown;
     };
     if (typeof body.actorId !== 'string' || !body.actorId) return invalid('actorId is required.');
     if (!Number.isInteger(body.days) || (body.days as number) < 1 || (body.days as number) > 365) {
@@ -53,6 +56,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (body.accountId != null && (typeof body.accountId !== 'string' || !body.accountId)) {
       return invalid('accountId must be a string.');
     }
+    if (body.format != null && body.format !== 'table') return invalid("format must be 'table' or omitted.");
     if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
@@ -77,6 +81,19 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     from.setUTCHours(0, 0, 0, 0);
     const platform = (body.platform as string | null | undefined) || undefined;
     const accountId = (body.accountId as string | null | undefined) || undefined;
+    const inView = (row: Record<string, unknown>) =>
+      accountId ? row.accountId === accountId : !platform || row.platform === platform;
+
+    if (body.format === 'table') {
+      // The same report without `compare`, and the follower table alone: a
+      // subset of the reads the full answer makes.
+      const [report, followers] = await Promise.all([
+        buildWorkspacePerformance(workspaceId, { from, to, platform, accountId, limit: 200 }),
+        workspaceFollowerHistory(workspaceId, { days: body.days as number }),
+      ]);
+      return NextResponse.json(performanceSheet(report, followers.rows.filter(inView), body.limit as number));
+    }
+
     const withReport = body.report === true;
     const report = await buildWorkspacePerformance(workspaceId, {
       from,
@@ -92,8 +109,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     // `get_performance` since 2026-10-30: the per-day table and the follower
     // table `get_engagement_history` returned, and the findings, in one call.
     const { followers, ...history } = await workspaceEngagementHistory(workspaceId, { days: body.days as number });
-    const inView = (row: Record<string, unknown>) =>
-      accountId ? row.accountId === accountId : !platform || row.platform === platform;
     // The daily table is per platform, so an account narrows it to its platform.
     const dailyPlatform = accountId ? report.accounts.find((a) => a.id === accountId)?.platform : platform;
     const dailyRows = dailyPlatform ? history.rows.filter((r) => r.platform === dailyPlatform) : history.rows;

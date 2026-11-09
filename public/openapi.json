@@ -786,15 +786,34 @@
               "maximum": 500,
               "default": 200
             }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "`table` answers `PerformanceTable` instead: one flat row per post (account, url, likes, comments, shares, impressions, reach, saves, clicks) and each account's follower count and change, for a sheet or dashboard. `compare` and `findings` do not apply.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "table"
+              ]
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "The report.",
+            "description": "The report, or with `format=table` the compact table.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Performance"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Performance"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PerformanceTable"
+                    }
+                  ]
                 }
               }
             }
@@ -7164,6 +7183,10 @@
                   "type": "string",
                   "description": "The post's goal, when it has one."
                 },
+                "url": {
+                  "type": "string",
+                  "description": "The post on the platform, when the publish recorded a link."
+                },
                 "metrics": {
                   "type": "object",
                   "additionalProperties": {
@@ -7270,6 +7293,191 @@
           "digest": {
             "type": "object",
             "description": "The window as a report: `published` (total, per platform), `engagement` against the previous window, `topPost`, net `followers` (with `changePct`), `failed`, `scheduledNext7Days`, and `lines`, the same in sentences."
+          }
+        }
+      },
+      "PerformanceTable": {
+        "type": "object",
+        "description": "With `format=table`: the counters people paste into a sheet. A null is a metric not measured or not reported by that platform, never a 0. The same table MCP get_performance(format=\"table\") returns.",
+        "required": [
+          "object",
+          "workspaceId",
+          "format",
+          "window",
+          "columns",
+          "rows",
+          "rowCount",
+          "followerColumns",
+          "followers"
+        ],
+        "properties": {
+          "object": {
+            "const": "performance_table"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "format": {
+            "const": "table"
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "to": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys of each row, in sheet order."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "postId": {
+                  "type": "string"
+                },
+                "account": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "platform": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publishedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The post on the platform, when the publish recorded a link."
+                },
+                "likes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "comments": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "shares": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "impressions": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "reach": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "saves": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "clicks": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "followerColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "followers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string"
+                },
+                "account": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "platform": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "followers": {
+                  "type": "integer",
+                  "description": "The latest count in the window."
+                },
+                "change": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Since the first count in the window; null with one reading."
+                },
+                "from": {
+                  "type": "string",
+                  "description": "Date of the first count (YYYY-MM-DD)."
+                },
+                "to": {
+                  "type": "string",
+                  "description": "Date of the latest count."
+                }
+              }
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
           }
         }
       },

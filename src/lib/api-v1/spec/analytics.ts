@@ -20,9 +20,10 @@ export const getPerformance: EndpointSpec = {
     { name: 'compare', in: 'query', description: '`true` adds `previous`: the same totals over the preceding window.', schema: { type: 'boolean' } },
     { name: 'findings', in: 'query', description: '`true` adds `findings` (and `previous`): the period comparison, top and bottom posts, best windows, follower change and today\'s position against the daily cap.', schema: { type: 'boolean' } },
     { name: 'limit', in: 'query', description: 'Rows, 1 to 500. Default 200.', schema: { type: 'integer', minimum: 1, maximum: 500, default: 200 } },
+    { name: 'format', in: 'query', description: '`table` answers `PerformanceTable` instead: one flat row per post (account, url, likes, comments, shares, impressions, reach, saves, clicks) and each account\'s follower count and change, for a sheet or dashboard. `compare` and `findings` do not apply.', schema: { type: 'string', enum: ['table'] } },
   ],
   responses: {
-    '200': { description: 'The report.', schema: { $ref: 'Performance' } },
+    '200': { description: 'The report, or with `format=table` the compact table.', schema: { oneOf: [{ $ref: 'Performance' }, { $ref: 'PerformanceTable' }] } },
   },
   codes: ['workspace_required', 'workspace_not_found', 'invalid_filter', 'invalid_limit', 'account_not_found'],
   statuses: { workspace_not_found: 404, account_not_found: 404 },
