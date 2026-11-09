@@ -130,6 +130,8 @@ export async function closeConnectAttempts(args: {
   status: 'connected' | 'failed'
   /** A failure's `social_connect_failed` reason, kept for `recentConnectAttempts`. */
   reason?: string
+  /** A connect that only granted accounts already connected here (`same_channel_again`). */
+  connectedNote?: ConnectedNote
 }): Promise<void> {
   try {
     await moveLiveAttempts(
@@ -137,7 +139,11 @@ export async function closeConnectAttempts(args: {
       args.platform,
       LIVE_STATUSES,
       args.status,
-      args.status === 'failed' && args.reason ? { failureReason: args.reason.slice(0, 80) } : {}
+      args.status === 'failed' && args.reason
+        ? { failureReason: args.reason.slice(0, 80) }
+        : args.status === 'connected' && args.connectedNote
+          ? { connectedNote: args.connectedNote }
+          : {}
     )
   } catch (error) {
     // error-reporting: log-only — bookkeeping; the worst case is one spurious
@@ -221,10 +227,18 @@ const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000
 /** One bounded read: a workspace makes a handful of attempts a day, never this many. */
 const RECENT_LIMIT = 30
 
+/**
+ * `same_channel_again`: a YouTube connect whose picked channel was already
+ * connected in this workspace. Google signs in to one identity at a time, and
+ * a second channel lives on its Brand Account, so a connect meant for the second
+ * channel can grant the first one again.
+ */
+export type ConnectedNote = 'same_channel_again'
+
 export interface ConnectAttemptSummary {
   platform: string
   outcome: 'started' | 'abandoned' | 'failed' | 'connected'
-  /** A failure's `social_connect_failed` reason. */
+  /** A failure's `social_connect_failed` reason, or on `connected` a `ConnectedNote`. */
   reason?: string
   /** When it ended, or when it started while still open. */
   at: string | null
@@ -246,6 +260,9 @@ const FAILURE_NEXT_STEP: Record<string, string> = {
     'The user declined on the platform\'s consent screen. A fresh link from get_connection_urls, allowing every permission asked: Antwork cannot post without them.',
   state_expired: `The connect expired: a link lasts ${minutes(SOCIAL_CONNECT_TTL_SECONDS)} minutes and the platform sign-in ${minutes(STATE_TTL_SECONDS)}. A fresh link from get_connection_urls, opened right away.`,
 }
+
+const SAME_CHANNEL_AGAIN =
+  'Google granted a channel this workspace already had, so nothing new was connected. To add the other channel, a fresh link from get_connection_urls; in Google\'s account chooser the user picks that channel\'s Brand Account (listed under their email), not their own name. Tell them which channel is connected (list_social_accounts `channelUrl`) before anything is posted.'
 
 const GENERIC_FAILURE =
   'The connect failed. A fresh link from get_connection_urls; its `requirements` say what the account needs.'
@@ -290,7 +307,15 @@ export async function recentConnectAttempts(
       // Superseded: a newer attempt on the platform replaced it.
       if (!platform || latest.has(platform) || data.status === 'superseded') continue
       const status = data.status as ConnectAttemptStatus
-      if (status === 'connected') {
+      if (status === 'connected' && data.connectedNote === 'same_channel_again') {
+        latest.set(platform, {
+          platform,
+          outcome: 'connected',
+          reason: 'same_channel_again',
+          at: isoOf(data.resolvedAt),
+          nextStep: SAME_CHANNEL_AGAIN,
+        })
+      } else if (status === 'connected') {
         latest.set(platform, { platform, outcome: 'connected', at: isoOf(data.resolvedAt) })
       } else if (status === 'failed') {
         const reason = typeof data.failureReason === 'string' ? data.failureReason : undefined

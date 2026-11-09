@@ -1319,6 +1319,13 @@ CONNECT_WAIT_NEXT_STEP = (
     "platform's latest attempt ended and what fixes it."
 )
 
+#: Added when the answer carries `copyUrls`: in ChatGPT on a phone a tapped
+#: link sometimes does nothing.
+CONNECT_COPY_NEXT_STEP = (
+    "If tapping a link does nothing, give the user that platform's `copyUrls` "
+    "entry to copy into their phone's browser (Safari or Chrome)."
+)
+
 
 @mcp.tool(annotations=_annot("Get social-account connection URLs", read_only=True))
 @requires("read")
@@ -1366,6 +1373,9 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
         "workspaceId": wid,
         "nextStep": CONNECT_WAIT_NEXT_STEP,
     }
+    if answer.get("copyUrls"):
+        result["copyUrls"] = answer["copyUrls"]
+        result["nextStep"] = f"{CONNECT_WAIT_NEXT_STEP} {CONNECT_COPY_NEXT_STEP}"
     # How the last day's attempts ended, so a second link is not handed out blind.
     if answer.get("connectAttempts"):
         result["connectAttempts"] = answer["connectAttempts"]
@@ -1489,6 +1499,11 @@ async def fetch_platform_posts(
         )
     except nextjs_client.InternalRefusal as refusal:
         # error-reporting: log-only — nothing connected matches; the model is told which.
+        if refusal.payload.get("connectedPlatforms") is not None:
+            # A platform with no account: get_post_context's `no_connected_account`,
+            # what is connected and the connect link, so "not connected" never reads
+            # as "not supported".
+            return refusal.payload
         return {"error": refusal.payload.get("message") or "No social accounts connected."}
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
@@ -1785,7 +1800,7 @@ async def get_post(
     `requestedFor` while pending. A draft with state `changes_requested` was
     sent back: make the change its `note` asks, then schedule_post it again.
     `post_ids` reads up to 25 posts in one call: `posts` has one entry per id,
-    each this shape or that id's error. No comments with it.
+    each this shape or that id's error; with include_comments, up to 5.
 
     Args:
         post_id: The post ID.
@@ -1801,12 +1816,23 @@ async def get_post(
     if post_ids is not None:
         # Agents checked a queue or verified approved drafts one get_post per post: one call
         # reads them.
-        if include_comments:
+        ids = _dispatch_ids(post_ids, post_id)
+        if not include_comments:
+            return await _get_posts_via_next(ids, workspace_id)
+        # Daily "anything to answer?" routines opened recent posts one get_post
+        # at a time. Each comment read is a
+        # live network call, so the batch is small.
+        if len(ids) > _COMMENTS_MAX_POSTS:
             return {
-                "error": "invalid_arguments",
-                "message": "include_comments reads one post at a time; pass post_id for its comments.",
+                "error": "too_many_posts",
+                "message": f"include_comments reads at most {_COMMENTS_MAX_POSTS} posts per call; read the rest in another call.",
             }
-        return await _get_posts_via_next(_dispatch_ids(post_ids, post_id), workspace_id)
+        batch = await _get_posts_via_next(ids, workspace_id)
+        rows = [r for r in batch.get("posts") or [] if "error" not in r and r.get("status") == "published"]
+        reads = await asyncio.gather(*(_post_comments(r.get("id"), workspace_id) for r in rows))
+        for row, read in zip(rows, reads):
+            row.update(read)
+        return batch
     if not post_id:
         return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
     post = await _get_post_via_next(post_id, workspace_id)
@@ -1817,6 +1843,8 @@ async def get_post(
 
 #: Comments `get_post(include_comments=True)` adds: the web panel's first page.
 _COMMENTS_LIMIT = 20
+#: Posts `get_post(post_ids=..., include_comments=True)` reads comments for: one live read each.
+_COMMENTS_MAX_POSTS = 5
 
 
 async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, Any]:

@@ -16,7 +16,9 @@ import { fetchWorkspacePlatformPosts } from '@/lib/platforms/common/workspace-pl
  * Body: { actorId, platform?, accountId?, maxPosts }
  * 200:  { accounts: [{accountId, platform, accountName, accountHandle, unsupported?, unsupportedReason?, posts, postCount}],
  *         totalPosts, activeAccounts }
- * 404:  { error: 'no_connected_account', message } — nothing matches; the tool returns `message`.
+ * 404:  { error: 'no_connected_account', message } — nothing matches; the tool returns `message`. For a
+ *       platform with no account, also `platform`, `connectedPlatforms`, `connectUrl`, `copyUrl`
+ *       and `nextStep` (`noConnectedAccount`), which the tool returns whole.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -51,10 +53,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       platform: platform || undefined,
       accountId: accountId || undefined,
       maxPosts,
+      actorId,
     });
     if (!result.ok) {
       // error-reporting: log-only — nothing connected matches; the model is told which.
-      return NextResponse.json({ error: 'no_connected_account', message: result.message }, { status: 404 });
+      return NextResponse.json(result.refusal ?? { error: 'no_connected_account', message: result.message }, { status: 404 });
     }
     return NextResponse.json({ accounts: result.entries, totalPosts: result.totalPosts, activeAccounts: result.accounts });
   } catch (error) {

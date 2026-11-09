@@ -156,6 +156,21 @@ export async function POST(request: NextRequest) {
       .where('platform', '==', 'youtube')
       .get();
 
+    // Every picked channel already live here, on a fresh connect: Google
+    // signed in to the same identity again, and the second channel the user
+    // wanted (on its Brand Account) was never offered. Said to the AI through
+    // `connectAttempts` (`same_channel_again`), so it does not report a new
+    // channel and post to the old one (2026-11: 5 Shorts to the wrong channel).
+    const liveChannelIds = new Set(
+      existingYouTubeAccounts.docs
+        .filter((doc) => doc.data().isActive === true)
+        .map((doc) => doc.data().accountId)
+    );
+    const sameChannelAgain =
+      !sessionData.reauthAccountId &&
+      selectedAccounts.length > 0 &&
+      selectedAccounts.every((acc: { id: string }) => liveChannelIds.has(acc.id));
+
     const paidAccountIds = new Set(
       existingYouTubeAccounts.docs
         .filter(doc => isBillableAccount(doc.data()))
@@ -359,6 +374,7 @@ export async function POST(request: NextRequest) {
       isReconnect: false,
       via: 'account_select',
       accountCount: selectedAccounts.length,
+      ...(sameChannelAgain ? { connectedNote: 'same_channel_again' as const } : {}),
     });
     await nameWorkspaceAfterAccount(sessionData.workspaceId);
 

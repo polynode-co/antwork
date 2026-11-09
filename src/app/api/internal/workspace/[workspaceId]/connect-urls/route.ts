@@ -14,7 +14,7 @@ import { buildConnectLinks } from '@/lib/connections/connect-links';
  * the agent signs their avatars and adds its stamps and `nextStep`.
  *
  * Body: { actorId, clientName? } — `clientName`, the asking assistant, goes in the links.
- * 200:  { urls, alreadyConnected, notConnected, comingSoon, requirements, expiresAt, accounts }
+ * 200:  { urls, copyUrls?, alreadyConnected, notConnected, comingSoon, requirements, expiresAt, accounts }
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -33,6 +33,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     return NextResponse.json(
       await buildConnectLinks(body.actorId, workspaceId, {
         client: typeof body.clientName === 'string' ? body.clientName : null,
+        copyLinks: true,
       })
     );
   } catch (error) {

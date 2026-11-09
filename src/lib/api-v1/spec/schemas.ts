@@ -1347,7 +1347,7 @@ export const schemas: { [name: string]: JsonSchema } = {
       connectAttempts: {
         type: 'array',
         description:
-          "Present when the workspace started a connect in the last 24 hours: per platform, the latest attempt, how it ended (`reason` is the failure code, e.g. `no_facebook_pages`, `no_channel_found`, `user_denied`, `state_expired`) and `nextStep`, what gets the user past it.",
+          "Present when the workspace started a connect in the last 24 hours: per platform, the latest attempt, how it ended (`reason` is the failure code, e.g. `no_facebook_pages`, `no_channel_found`, `user_denied`, `state_expired`; on `connected`, `same_channel_again` when YouTube granted a channel already connected) and `nextStep`, what gets the user past it.",
         items: {
           type: 'object',
           required: ['platform', 'outcome', 'at'],

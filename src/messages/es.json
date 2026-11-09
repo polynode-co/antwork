@@ -11325,6 +11325,8 @@
     "openInBrowser": "Abrir en mi navegador",
     "copyLink": "Copiar enlace",
     "copied": "Enlace copiado. Pégalo en tu navegador.",
+    "inAppMeta": "El inicio de sesión de {platform} no puede terminar dentro del navegador de esta app. Copia el enlace y pégalo en Safari o Chrome.",
+    "linkLabel": "Enlace para pegar en tu navegador",
     "expiry": "El enlace funciona durante 15 minutos. Después, pide uno nuevo a tu IA.",
     "opening": "Abriendo {platform}…",
     "unknown": "Este enlace de conexión no es válido. Pide uno nuevo a tu IA.",

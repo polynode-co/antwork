@@ -1,5 +1,5 @@
 {
-  "_comment": "MCP fetch_platform_posts against fetchWorkspacePlatformPosts (src/lib/platforms/common/workspace-platform-posts.ts) behind the internal workspace/[id]/platform-posts route. `platformPosts` is what each account's platform read answers (a list, or `throw` / `refuse` for a read that fails). `request` is the body the tool sends (null: refused before any call). `expected` (the tool's answer, stamps stubbed) and `expectedCache` (the accounts left for the connection stamps) were recorded on 2026-10-24 through the old Python merge, before it was deleted; `route` is the route's answer, written by test/unit/internal-platform-posts.test.ts with PLATFORM_POSTS_CONTRACT_WRITE=1. The pytest requires the tool fed `route` to answer `expected`.",
+  "_comment": "MCP fetch_platform_posts against fetchWorkspacePlatformPosts (src/lib/platforms/common/workspace-platform-posts.ts) behind the internal workspace/[id]/platform-posts route. `platformPosts` is what each account's platform read answers (a list, or `throw` / `refuse` for a read that fails). `request` is the body the tool sends (null: refused before any call). `expected` (the tool's answer, stamps stubbed) and `expectedCache` (the accounts left for the connection stamps) were recorded on 2026-10-24 through the old Python merge, before it was deleted; `route` is the route's answer, written by test/unit/internal-platform-posts.test.ts with PLATFORM_POSTS_CONTRACT_WRITE=1. The pytest requires the tool fed `route` to answer `expected`. On 2026-11-09 'a platform with nothing connected' moved from the bare sentence to get_post_context's `no_connected_account` answer (`noConnectedAccount`).",
   "store": {
     "social_accounts": {
       "acc-li-person": {
@@ -1425,7 +1425,20 @@
         "maxPosts": 10
       },
       "expected": {
-        "error": "No connected pinterest account found."
+        "error": "no_connected_account",
+        "message": "No active pinterest account in this workspace (connected: facebook, instagram, linkedin, threads, x). To read its posts, the user connects it first: give them connectUrl.",
+        "platform": "pinterest",
+        "connectedPlatforms": [
+          "facebook",
+          "instagram",
+          "linkedin",
+          "threads",
+          "x"
+        ],
+        "connectUrl": "https://antwork.io/connect/pinterest?token=t",
+        "copyUrl": "https://antwork.io/api/c/AbCdEfGhJkMn/pinterest",
+        "connectUrlExpiresAt": "2026-10-23T15:15:00.000Z",
+        "nextStep": "Give the user connectUrl and ask them to say when they are done, then call list_social_accounts once. If tapping it does nothing, they copy copyUrl into their phone's browser (Safari or Chrome). Or read a connected platform (facebook, instagram, linkedin, threads, x) instead."
       },
       "expectedCache": [
         {
@@ -1499,7 +1512,19 @@
         "status": 404,
         "body": {
           "error": "no_connected_account",
-          "message": "No connected pinterest account found."
+          "message": "No active pinterest account in this workspace (connected: facebook, instagram, linkedin, threads, x). To read its posts, the user connects it first: give them connectUrl.",
+          "platform": "pinterest",
+          "connectedPlatforms": [
+            "facebook",
+            "instagram",
+            "linkedin",
+            "threads",
+            "x"
+          ],
+          "connectUrl": "https://antwork.io/connect/pinterest?token=t",
+          "copyUrl": "https://antwork.io/api/c/AbCdEfGhJkMn/pinterest",
+          "connectUrlExpiresAt": "2026-10-23T15:15:00.000Z",
+          "nextStep": "Give the user connectUrl and ask them to say when they are done, then call list_social_accounts once. If tapping it does nothing, they copy copyUrl into their phone's browser (Safari or Chrome). Or read a connected platform (facebook, instagram, linkedin, threads, x) instead."
         }
       }
     },

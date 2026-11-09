@@ -211,7 +211,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'The person typing in the composer is the voice. The bundle exists because on MCP the AI host writes the copy, and Antwork does not generate content.',
       'CLAUDE.md "MCP drafting protocol"; server.py `instructions=` ("The assistant writes the copy")',
     ),
-    mcp: okNote('`postContext` (src/lib/posts/post-context.ts), every read in one call through the internal post-context route.', 'get_post_context'),
+    mcp: okNote('`postContext` (src/lib/posts/post-context.ts), every read in one call through the internal post-context route. A YouTube account carries `channelUrl` beside its name (2026-11-09), as GET /api/v1/accounts/{id} does.', 'get_post_context'),
     api: okNote(
       'Assembled from reads rather than one bundle: GET /api/v1/accounts/{id}?include=recentPosts,bestTimes (the same recent posts as get_post_context, settings, Pinterest boards, `dailyPostCap`), GET /api/v1/workspaces (identity), GET /api/v1/platforms (rules). No `performance.topPosts` ranking; GET /api/v1/analytics/performance has the per-post metrics it ranks.',
       'GET /api/v1/accounts/[accountId]',
@@ -255,7 +255,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Read the comments on a published post',
     web: okNote(COMMENTS_NETWORKS, 'GET /api/posts/[postId]/comments', COMMENTS_PANEL),
-    mcp: okNote('`get_post(include_comments=True)`: the latest 20, through the internal post-comments route.', 'get_post'),
+    mcp: okNote('`get_post(include_comments=True)`: the latest 20, through the internal post-comments route; with `post_ids`, for up to 5 published posts in one call (daily reply routines opened posts one at a time, 2026-11-09).', 'get_post'),
     api: okNote('`limit` 1-50, `cursor` where the network pages.', 'GET /api/v1/posts/[postId]/comments'),
   },
   {
@@ -511,7 +511,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Get one post with its outcome',
     web: ok('GET /api/posts/[postId]'),
-    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call. `post_ids` reads up to 25 in one call, one entry (or error) per id, no comments (2026-11-09). A soft-deleted (published) post answers a tombstone: `status: "deleted"`, `deletedAt`, `platformDeletion` per network (done / queued / failed / unsupported / not_requested); a TikTok post still to send carries `settingsRequired.tiktokChoices` (2026-11-09).', 'get_post'),
+    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call. `post_ids` reads up to 25 in one call, one entry (or error) per id; with comments, up to 5 (2026-11-09). A soft-deleted (published) post answers a tombstone: `status: "deleted"`, `deletedAt`, `platformDeletion` per network (done / queued / failed / unsupported / not_requested); a TikTok post still to send carries `settingsRequired.tiktokChoices` (2026-11-09).', 'get_post'),
     api: ok('GET /api/v1/posts/[postId]'),
   },
   {
@@ -544,7 +544,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Read what an account already published on the platform (outside Antwork)',
     web: okNote('Home\'s "Your recent posts".', 'GET /api/workspace/[workspaceId]/recent-posts'),
-    mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API. Posts carry `mediaUrls` where the read gives files (platform-post-media.ts), for add_media(url=…) to repost.', 'fetch_platform_posts'),
+    mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API. Posts carry `mediaUrls` where the read gives files (platform-post-media.ts), for add_media(url=…) to repost. A platform with no account answers get_post_context\'s `no_connected_account` (`noConnectedAccount`: what is connected, `connectUrl`, `copyUrl`), never a bare sentence (2026-11-09).', 'fetch_platform_posts'),
     api: okNote('One account per call; its own per-key limit (10 per 10 minutes) because it spends the platform quota. Same `mediaUrls` as MCP.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
   },
   {
@@ -629,9 +629,9 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'Connect a new account',
     web: ok(CONNECTIONS_PAGE),
-    mcp: okNote('Per-platform links from `buildConnectLinks` (src/lib/connections/connect-links.ts) through the internal connect-urls route; OAuth finishes in the browser. `connectAttempts` says how each platform\'s latest attempt in the last day ended (failure `reason`, `nextStep`), from `social_connect_attempts`.', 'get_connection_urls'),
+    mcp: okNote('Per-platform links from `buildConnectLinks` (src/lib/connections/connect-links.ts) through the internal connect-urls route; OAuth finishes in the browser. `connectAttempts` says how each platform\'s latest attempt in the last day ended (failure `reason`, `nextStep`; a YouTube connect that granted a channel already here is `connected` with `same_channel_again`), from `social_connect_attempts`. `copyUrls`: each link in ~45 characters (`/api/c/<code>/<platform>`, connect-short-links.ts), for when a tapped link does nothing in ChatGPT on a phone (2026-11-09).', 'get_connection_urls'),
     api: okNote(
-      'Per-platform links from `buildConnectLinks`, the builder MCP uses, signed for the key owner; OAuth finishes in the browser. `connectAttempts` as on MCP.',
+      'Per-platform links from `buildConnectLinks`, the builder MCP uses, signed for the key owner; OAuth finishes in the browser. `connectAttempts` as on MCP. No `copyUrls`: a developer\'s code hands the link over itself, and each short copy is a Firestore write.',
       'GET /api/v1/workspaces/[workspaceId]/connect-urls',
     ),
   },
