@@ -15,6 +15,7 @@ import {
   instagramCheckNeeded,
 } from '@/components/socials/instagram-account-check';
 import { Link } from '@/i18n/routing';
+import { markFirstAccountSetup, parseSetupClient } from '@/lib/connections/first-account-setup';
 
 const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business', 'slack']);
 
@@ -56,6 +57,14 @@ export default function ConnectHandoffPage() {
   );
   const brand = PLATFORM_BRAND[platform as keyof typeof PLATFORM_BRAND];
   const name = brand?.name ?? platform;
+
+  // The assistant that sent the link (`client`, from get_connection_urls).
+  // Remembered in this tab, so the step after the platform's login says
+  // "go back to Claude" rather than guessing from the connected-clients list.
+  useEffect(() => {
+    const client = parseSetupClient(search.get('client'));
+    if (client) markFirstAccountSetup(client);
+  }, [search]);
 
   useEffect(() => {
     if (!connectUrl) return;

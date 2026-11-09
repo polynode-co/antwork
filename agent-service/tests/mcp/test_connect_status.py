@@ -47,24 +47,24 @@ async def test_list_social_accounts_carries_the_attempts_and_the_channel(monkeyp
     _common(monkeypatch)
     yt = {"id": "a1", "platform": "youtube", "accountHandle": "@brand", "channelUrl": "https://www.youtube.com/@brand"}
     answer = {"accounts": [yt], "followers": {}, "connectAttempts": ATTEMPTS}
-    monkeypatch.setattr(nextjs_client, "social_accounts", lambda wid, *, actor_id: copy.deepcopy(answer))
+    monkeypatch.setattr(nextjs_client, "social_accounts", lambda wid, *, actor_id, client_name=None: copy.deepcopy(answer))
     out = await server.list_social_accounts()
     assert out["connectAttempts"] == ATTEMPTS
     assert out["accounts"][0]["channelUrl"] == "https://www.youtube.com/@brand"
 
-    monkeypatch.setattr(nextjs_client, "social_accounts", lambda wid, *, actor_id: {"accounts": [], "followers": {}})
+    monkeypatch.setattr(nextjs_client, "social_accounts", lambda wid, *, actor_id, client_name=None: {"accounts": [], "followers": {}})
     assert "connectAttempts" not in await server.list_social_accounts()
 
 
 async def test_get_connection_urls_carries_the_attempts(monkeypatch):
     _common(monkeypatch)
     base = {"urls": {"facebook": "https://x/connect/facebook"}, "accounts": [], "expiresAt": "2026-11-09T10:15:00.000Z"}
-    monkeypatch.setattr(nextjs_client, "connect_urls", lambda wid, *, actor_id: {**base, "connectAttempts": ATTEMPTS})
+    monkeypatch.setattr(nextjs_client, "connect_urls", lambda wid, *, actor_id, client_name=None: {**base, "connectAttempts": ATTEMPTS})
     out = await server.get_connection_urls()
     assert out["connectAttempts"] == ATTEMPTS
     assert "connectAttempts" in out["nextStep"]
 
-    monkeypatch.setattr(nextjs_client, "connect_urls", lambda wid, *, actor_id: dict(base))
+    monkeypatch.setattr(nextjs_client, "connect_urls", lambda wid, *, actor_id, client_name=None: dict(base))
     assert "connectAttempts" not in await server.get_connection_urls()
 
 

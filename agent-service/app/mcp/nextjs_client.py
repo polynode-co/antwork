@@ -639,7 +639,7 @@ def set_default_workspace(
     return _call(url, {"workspaceId": workspace_id, "onlyIfUnset": only_if_unset}, timeout=10)
 
 
-def connect_urls(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
+def connect_urls(workspace_id: str, *, actor_id: str, client_name: str | None = None) -> dict[str, Any]:
     """MCP `get_connection_urls`' links, built by Next.js.
 
     `buildConnectLinks` in `src/lib/connections/connect-links.ts`, the builder
@@ -648,7 +648,11 @@ def connect_urls(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
     accounts}`, the links signed for *actor_id*, the accounts unsigned.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/connect-urls"
-    return _call(url, {"actorId": actor_id}, timeout=20)
+    body: dict[str, Any] = {"actorId": actor_id}
+    if client_name:
+        # Shown on the step after the platform's login ("go back to Claude").
+        body["clientName"] = client_name
+    return _call(url, body, timeout=20)
 
 
 def social_accounts(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
