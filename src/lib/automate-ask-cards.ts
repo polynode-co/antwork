@@ -45,6 +45,21 @@ export interface AskCards {
     | (Ask & { kind: 'when'; slot: string; thumb: SamplePhoto | null })
     | (Ask & { kind: 'privacy'; who: string; choose: string; toggles: string[] })
   fourth: (Ask & { kind: 'learn' }) | (Ask & { kind: 'rhythm'; slots: [string, string][] })
+  /**
+   * Finding what is going viral, drawn full width after the first row. Only on
+   * networks `fetch_platform_posts` can search (`DISCOVERY_PLATFORMS`), and the
+   * caption names the paid plans because Free reads only its own posts.
+   */
+  viral?: Ask & { headline: string; videos: ViralVideo[]; shared: string[] }
+}
+
+export interface ViralVideo {
+  photo: SamplePhoto
+  title: string
+  /** Channel, size and views, already formatted. */
+  meta: string
+  /** Times above what a channel that size usually gets. */
+  score: string
 }
 
 const WHEN_EN = "Publish now or give a day and time. It sits in Antwork's calendar, where you can move or cancel it."
@@ -185,6 +200,17 @@ export const ASK_CARDS: Record<string, Record<AutomationLocale, AskCards>> = {
       },
       third: { kind: 'when', ask: 'Schedule it for Saturday at 10am.', caption: WHEN_EN, slot: 'Saturday · 10:00', thumb: 'dining' },
       fourth: { kind: 'learn', ask: 'Which of my last ten videos got the most views?', caption: "Antwork pulls each video's numbers from YouTube every few hours." },
+      viral: {
+        headline: "See what's going viral on YouTube, then make your own version.",
+        ask: 'Which recipe videos blew up this week, and what do they have in common? Give me three ideas like them for my channel.',
+        caption: "{c} searches YouTube and ranks each video against what a channel that size usually gets, so a small channel's breakout isn't buried under a big channel's ordinary video. Then it drafts ideas from what the winners share, in your voice. On paid plans.",
+        videos: [
+          { photo: 'risotto', title: 'Risotto in 12 minutes', meta: 'Casa Lucia · 2.1K subscribers · 184K views', score: '8.4×' },
+          { photo: 'soup', title: 'My Sunday soup', meta: "Nonna's Table · 9K subscribers · 96K views", score: '5.1×' },
+          { photo: 'squash', title: 'Squash, three ways', meta: 'Field Kitchen · 40K subscribers · 310K views', score: '3.7×' },
+        ],
+        shared: ['A time in the title', 'One pan, no cuts in the first 5 seconds', 'Under a minute'],
+      },
     },
     es: {
       attach: {
@@ -199,6 +225,17 @@ export const ASK_CARDS: Record<string, Record<AutomationLocale, AskCards>> = {
       },
       third: { kind: 'when', ask: 'Prográmalo para el sábado a las 10:00.', caption: WHEN_ES, slot: 'Sábado · 10:00', thumb: 'dining' },
       fourth: { kind: 'learn', ask: '¿Cuál de mis últimos diez vídeos tuvo más visualizaciones?', caption: 'Antwork trae las cifras de cada vídeo desde YouTube cada pocas horas.' },
+      viral: {
+        headline: 'Descubre qué se está haciendo viral en YouTube y haz tu propia versión.',
+        ask: '¿Qué vídeos de recetas han triunfado esta semana y qué tienen en común? Dame tres ideas parecidas para mi canal.',
+        caption: '{c} busca en YouTube y compara cada vídeo con lo que suele conseguir un canal de ese tamaño, así el éxito de un canal pequeño no queda enterrado bajo un vídeo normal de uno grande. Después propone ideas a partir de lo que comparten, con tu voz. En los planes de pago.',
+        videos: [
+          { photo: 'risotto', title: 'Risotto en 12 minutos', meta: 'Casa Lucia · 2,1 K suscriptores · 184 K visualizaciones', score: '8,4×' },
+          { photo: 'soup', title: 'Mi sopa del domingo', meta: 'La mesa de la nonna · 9 K suscriptores · 96 K visualizaciones', score: '5,1×' },
+          { photo: 'squash', title: 'Calabaza, de tres maneras', meta: 'Field Kitchen · 40 K suscriptores · 310 K visualizaciones', score: '3,7×' },
+        ],
+        shared: ['Un tiempo en el título', 'Una sola sartén, sin cortes en los primeros 5 segundos', 'Menos de un minuto'],
+      },
     },
   },
   tiktok: {
