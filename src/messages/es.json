@@ -1052,6 +1052,11 @@
               "name": "reply_to_comment",
               "kind": "write",
               "desc": "Responde en público, como la cuenta, a un comentario de una publicación ya publicada (o a la propia publicación), cuando apruebas el texto exacto. X, Mastodon, Bluesky y páginas de empresa de LinkedIn."
+            },
+            {
+              "name": "manage_routine",
+              "kind": "destructive",
+              "desc": "Configura el piloto automático desde el chat: lista, crea, edita, pausa, reanuda, borra o lanza ya una rutina que tu IA ejecuta según un horario (cuentas, frecuencia, encargo, modo, límite de publicaciones y quién la inicia). Responde con la rutina en una frase y el prompt o los pasos para ponerla en el horario de tu IA."
             }
           ],
           "tab": "Publicación"
@@ -1287,7 +1292,7 @@
     },
     "autopilot": {
       "title": "Piloto automático: tu IA con horario",
-      "intro": "Una rutina del piloto automático es un plan fijo que guardas en la página de Piloto automático: qué cuentas, cada cuánto, de qué publicar y si una ejecución puede dejar borradores, programar o publicar. Tu IA escribe; Antwork guarda el plan, hace que cada ejecución lo cumpla y te avisa cuando una no ocurre.",
+      "intro": "Una rutina del piloto automático es un plan fijo que guardas en la página de Piloto automático, o que le pides a tu IA que configure con `manage_routine`: qué cuentas, cada cuánto, de qué publicar y si una ejecución puede dejar borradores, programar o publicar. Tu IA escribe; Antwork guarda el plan, hace que cada ejecución lo cumpla y te avisa cuando una no ocurre.",
       "runTitle": "Cómo funciona una ejecución",
       "contextTitle": "Abrir la ejecución:",
       "contextBody": "la IA llama a `get_post_context` con `routine_id`. La respuesta trae el brief de la rutina, sus cuentas, su modo, cuántos posts puede hacer esta ejecución y lo que ya está en cola.",
@@ -12580,6 +12585,14 @@
           "Elige qué puede hacer una ejecución: Borradores para mi aprobación, Programar los posts, o Programar o publicar sin preguntar.",
           "Fija el máximo de posts por ejecución.",
           "Elige quién inicia cada ejecución (las secciones de abajo) y guarda. El interruptor de una rutina la apaga y la enciende cuando quieras."
+        ]
+      },
+      {
+        "id": "from-your-ai",
+        "title": "Configúrala desde tu IA",
+        "body": [
+          "También puedes pedirle a tu IA que configure una rutina con tus palabras: \"cada lunes a las 9, escribe 2 posts sobre la especialidad de la semana para Instagram y Facebook y prográmalos\". Usa la herramienta `manage_routine`, con los mismos límites que la página del piloto automático, y te devuelve la rutina en una frase.",
+          "Del mismo modo puede listar, editar, pausar, reanudar, borrar o lanzar ya una rutina. En ChatGPT o Grok puede crear después, en el mismo chat, su propia tarea programada con el prompt de la rutina. La excepción es el disparador de API de una rutina de Claude y su token: los creas tú en Claude (ver abajo) y se los das a tu IA o los pegas en la página del piloto automático."
         ]
       },
       {

@@ -318,9 +318,9 @@ export const CAPABILITIES: readonly Capability[] = [
       'POST /api/workspace/[workspaceId]/routines',
       'src/app/[locale]/(app)/workspace/[workspaceId]/routines/page.tsx',
     ),
-    mcp: absent(
-      'A routine is set up once by a person, next to the prompt they paste into their AI scheduler; a manage tool would add a description to every session for a once-a-month action. The AI runs routines (routine_run).',
-      'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
+    mcp: okNote(
+      'manage_routine (list, get, create, update, pause, resume, delete, run_now) through the internal routines route, the same engine and plan limits as the page; answers carry the sentence, the setup prompt and steps per AI, and autopilotUrl. Approved by Iker 2026-11-09 so Autopilot can be set up from the chat.',
+      'manage_routine',
     ),
     api: absent(
       'No script needs to create a schedule for an AI; the REST API sends posts on its own schedule already.',
@@ -357,7 +357,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/routines/routines-page.tsx',
     ),
     mcp: okNote(
-      'ChatGPT subscribes through MCP Events (`events/list`, `events/subscribe`, `events/unsubscribe`, answered in agent-service/app/mcp/events.py behind MCP_EVENTS_ENABLED) to `routine.due`; the run itself is routine_run. Choosing the trigger stays on the web page, like routine_manage.',
+      'ChatGPT subscribes through MCP Events (`events/list`, `events/subscribe`, `events/unsubscribe`, answered in agent-service/app/mcp/events.py behind MCP_EVENTS_ENABLED) to `routine.due`; the run itself is routine_run. Choosing the trigger is part of routine_manage (web or MCP).',
       'get_post_context',
     ),
     api: okNote(

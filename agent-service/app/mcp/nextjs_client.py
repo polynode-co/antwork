@@ -460,6 +460,33 @@ def recurrence(workspace_id: str, *, actor_id: str, op: str, post_id: str | None
     return _call(url, body)
 
 
+def manage_routine(
+    workspace_id: str,
+    *,
+    actor_id: str,
+    op: str,
+    routine_id: str | None = None,
+    fields: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Autopilot routines through Next.js (MCP `manage_routine`).
+
+    `src/lib/routines/routines.ts` behind the internal `routines` route, the
+    engine the Autopilot page uses. *op* is ``list``, ``get``, ``create``,
+    ``update``, ``pause``, ``resume``, ``delete`` or ``run_now``; *fields* are
+    the engine's camelCase routine fields. A Claude routine token in
+    ``fields.trigger.token`` is sealed there and never answered back. A refusal
+    raises `InternalRefusal` (``invalid_routine``, ``routine_limit_reached``
+    with ``upgradeUrl``, ``trigger_requires_upgrade``, ``routine_not_found``, …).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/routines"
+    body: dict[str, Any] = {"actorId": actor_id, "op": op}
+    if routine_id:
+        body["routineId"] = routine_id
+    if fields:
+        body["fields"] = fields
+    return _call(url, body)
+
+
 def ingest_media(workspace_id: str, source_url: str, *, actor_id: str, reuse_only: bool = False) -> dict[str, Any]:
     """Fetch a public URL into the workspace's media library through Next.js.
 

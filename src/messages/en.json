@@ -1052,6 +1052,11 @@
               "name": "reply_to_comment",
               "kind": "write",
               "desc": "Reply in public, as the account, to a comment on a published post (or to the post itself), once you approved the exact text. X, Mastodon, Bluesky and LinkedIn company pages."
+            },
+            {
+              "name": "manage_routine",
+              "kind": "destructive",
+              "desc": "Set up Autopilot from the chat: list, create, edit, pause, resume, delete or run now a routine your AI runs on a schedule (accounts, cadence, brief, mode, post limit, who starts it). Answers with the routine as a sentence and the prompt or steps to put it on your AI's schedule."
             }
           ],
           "tab": "Publishing"
@@ -1287,7 +1292,7 @@
     },
     "autopilot": {
       "title": "Autopilot: your AI on a schedule",
-      "intro": "An Autopilot routine is a standing plan you save on the Autopilot page: which accounts, how often, what to post about, and whether a run may leave drafts, schedule or publish. Your AI does the writing; Antwork keeps the plan, holds every run to it and tells you when a run does not happen.",
+      "intro": "An Autopilot routine is a standing plan you save on the Autopilot page, or ask your AI to set up with `manage_routine`: which accounts, how often, what to post about, and whether a run may leave drafts, schedule or publish. Your AI does the writing; Antwork keeps the plan, holds every run to it and tells you when a run does not happen.",
       "runTitle": "How a run works",
       "contextTitle": "Open the run:",
       "contextBody": "the AI calls `get_post_context` with `routine_id`. The answer carries the routine's brief, accounts, mode, how many posts this run may make and what is already queued.",
@@ -12580,6 +12585,14 @@
           "Choose what a run may do: Drafts for my approval, Schedule the posts, or Schedule or publish without asking.",
           "Set the most posts one run may make.",
           "Choose who starts each run (the sections below), then save. A routine's switch turns it off and on at any time."
+        ]
+      },
+      {
+        "id": "from-your-ai",
+        "title": "Set it up from your AI",
+        "body": [
+          "You can also ask your AI to set up a routine, in plain words: \"every Monday at 9, write 2 posts about our weekly special for Instagram and Facebook and schedule them\". It uses the `manage_routine` tool, with the same limits as the Autopilot page, and reads the routine back to you as one sentence.",
+          "It can list, edit, pause, resume, delete or run a routine now the same way. In ChatGPT or Grok it can then create its own scheduled task with the routine's prompt in the same chat. A Claude routine's API trigger and token are the exception: you create them in Claude (see below) and give them to your AI or paste them on the Autopilot page."
         ]
       },
       {

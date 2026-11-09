@@ -453,3 +453,47 @@ class TestInstallSource:
         assert mcp_sdk.install_source(b"") is None
         assert mcp_sdk.install_source(None) is None
 
+
+
+class TestClaudeRoutineToken:
+    """A Claude routine token (`manage_routine`'s trigger) never reaches PostHog."""
+
+    TOKEN = "sk-ant-oat01-SECRETTOKENVALUE1234"
+
+    def test_scrub_redacts_it_by_key_and_by_value(self):
+        out = mcp_sdk.scrub({"trigger": {"kind": "claude_routine", "token": self.TOKEN}, "brief": f"use {self.TOKEN}"})
+        assert out == {"trigger": {"kind": "claude_routine", "token": "[redacted]"}, "brief": "[redacted]"}
+
+    async def test_not_in_the_tool_call_event_even_in_the_agents_intent(self, sent, monkeypatch):
+        from app.mcp import nextjs_client
+
+        async def resolve(_w=None):
+            return "ws1"
+
+        monkeypatch.setattr(mcp_server_module, "resolve_workspace_id", resolve)
+        monkeypatch.setattr(
+            nextjs_client,
+            "manage_routine",
+            lambda *a, **k: {"routine": {"id": "r1", "trigger": {"kind": "claude_routine", "tokenLast4": "1234"}}},
+        )
+        async with _running():
+            await _rpc(
+                "tools/call",
+                {
+                    "name": "manage_routine",
+                    "arguments": {
+                        "action": "create",
+                        "name": "Weekly",
+                        "trigger": {
+                            "kind": "claude_routine",
+                            "fire_url": "https://api.anthropic.com/v1/claude_code/routines/trig_01ABC/fire",
+                            "token": self.TOKEN,
+                        },
+                        "context": f"Set up the routine with the token {self.TOKEN} the user pasted.",
+                    },
+                },
+            )
+        [(_, props)] = _tool_calls(sent)
+        assert props["$mcp_tool_name"] == "manage_routine"
+        assert "sk-ant-" not in json.dumps(props)
+        assert self.TOKEN not in json.dumps(sent["events"])

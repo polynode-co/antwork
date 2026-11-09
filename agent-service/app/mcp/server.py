@@ -3899,6 +3899,141 @@ async def _schedule_single(
     return await _stamp_connections(payload, wid)
 
 
+_ROUTINE_ACTIONS = ("list", "get", "create", "update", "pause", "resume", "delete", "run_now")
+_ROUTINE_READS = ("list", "get")
+
+
+def _routine_cadence(cadence: dict[str, Any]) -> dict[str, Any]:
+    """The tool's snake_case cadence as the engine's: weekly days, or every N days."""
+    kind = str(cadence.get("kind") or "").strip().lower()
+    out: dict[str, Any] = {"time": cadence.get("time"), "timezone": cadence.get("timezone")}
+    if kind in ("every_n_days", "interval"):
+        out["kind"] = "interval"
+        out["everyDays"] = cadence.get("every_days", cadence.get("n", cadence.get("everyDays")))
+    else:
+        out["kind"] = kind or "weekly"
+        out["days"] = cadence.get("days")
+    return out
+
+
+def _routine_trigger(trigger: dict[str, Any]) -> dict[str, Any]:
+    """The tool's trigger as the engine's. The token passes through, never logged or echoed."""
+    out: dict[str, Any] = {"kind": trigger.get("kind")}
+    fire_url = trigger.get("fire_url", trigger.get("fireUrl"))
+    if fire_url is not None:
+        out["fireUrl"] = fire_url
+    if trigger.get("token") is not None:
+        out["token"] = trigger.get("token")
+    return out
+
+
+@mcp.tool(annotations=_annot("Manage Autopilot routines", destructive=True, open_world=True))
+@requires("read")
+async def manage_routine(
+    action: str,
+    routine_id: str | None = None,
+    name: str | None = None,
+    brief: str | None = None,
+    account_ids: list[str] | None = None,
+    cadence: dict[str, Any] | None = None,
+    mode: str | None = None,
+    max_posts_per_run: int | None = None,
+    trigger: dict[str, Any] | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Autopilot: routines your AI runs on a schedule (e.g. "every Monday at 9, write 2 posts about X and schedule them").
+
+    action: list | get | create | update | pause | resume | delete | run_now.
+    create needs name, brief (what each run posts), account_ids, cadence and
+    mode; update takes any of them. Every answer carries the routine's
+    `sentence` (read it back to the user), `setup` and `autopilotUrl`.
+
+    Who starts each run (`trigger.kind`):
+    - own_scheduler (default): the AI's own scheduled task runs it. Put
+      `setup.prompt` in a recurring task on the cadence (ChatGPT Tasks, Grok
+      Automations, Claude Code /schedule…); `setup.steps` says where.
+    - claude_routine: Antwork starts the user's Claude routine. Needs its
+      `fire_url` and `token`, which only the user can create
+      (claude.ai/code/routines → Add trigger → API → Generate token).
+    - chatgpt_events: Antwork sends `routine.due`; subscribe to it in this chat
+      with `setup.prompt`.
+    - webhook: `routine.due` to the workspace's webhook endpoints (paid plans).
+
+    Args:
+        routine_id: For every action but list and create.
+        cadence: {"kind": "weekly", "days": [1..7] (1 = Monday), "time": "09:00",
+            "timezone": "Europe/Madrid"} or {"kind": "every_n_days", "every_days": 2,
+            "time", "timezone"}.
+        mode: "draft" (drafts for the user's approval), "schedule" or "publish".
+        max_posts_per_run: Most posts one run may make (default 3).
+        trigger: {"kind": ..., "fire_url"?, "token"?}. Omit to keep the current one.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    act = (action or "").strip().lower()
+    if act not in _ROUTINE_ACTIONS:
+        return {"error": "invalid_arguments", "message": f"action must be one of {', '.join(_ROUTINE_ACTIONS)}."}
+    if act not in _ROUTINE_READS:
+        # A routine makes, schedules or publishes posts on its own: the send scope.
+        require_scope("publish")
+    if act not in ("list", "create") and not routine_id:
+        return {
+            "error": "invalid_arguments",
+            "message": "routine_id is required for this action.",
+            "nextStep": 'Call manage_routine(action="list") for the ids.',
+        }
+    wid = await resolve_workspace_id(workspace_id)
+    if not wid:
+        return dict(_NOT_FOUND)
+
+    fields: dict[str, Any] = {}
+    if act in ("create", "update"):
+        if name is not None:
+            fields["name"] = name
+        if brief is not None:
+            fields["brief"] = brief
+        if account_ids is not None:
+            fields["accountIds"] = account_ids
+        if cadence is not None:
+            if not isinstance(cadence, dict):
+                return {"error": "invalid_arguments", "message": "cadence is an object, e.g. {\"kind\": \"weekly\", \"days\": [1], \"time\": \"09:00\", \"timezone\": \"Europe/Madrid\"}."}
+            fields["cadence"] = _routine_cadence(cadence)
+        if mode is not None:
+            fields["mode"] = mode
+        if max_posts_per_run is not None:
+            fields["maxPostsPerRun"] = max_posts_per_run
+        elif act == "create":
+            fields["maxPostsPerRun"] = 3
+        if trigger is not None:
+            if not isinstance(trigger, dict):
+                return {"error": "invalid_arguments", "message": "trigger is an object with a kind."}
+            fields["trigger"] = _routine_trigger(trigger)
+
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.manage_routine,
+            wid,
+            actor_id=get_user_id(),
+            op=act,
+            routine_id=routine_id,
+            fields=fields or None,
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a refused routine change (plan, validation, role), relayed with its code.
+        return dict(refusal.payload)
+    except nextjs_client.InternalServerError as exc:
+        # error-reporting: log-only — a timeout is retried by the model, and any other status was already filed by the app's route.
+        if exc.status_code == 504:
+            logger.warning("[MCP manage_routine] app timed out")
+            return {"error": "temporarily_unavailable", "message": "Antwork didn't answer in time. Try again in a few seconds."}
+        # The arguments are never logged: a Claude routine token can be among them.
+        logger.error("[MCP manage_routine] %s failed (%s)", act, exc.status_code)
+        return {"error": "Failed to manage the routine."}
+    except Exception:
+        logger.exception("[MCP manage_routine] %s failed", act)
+        return {"error": "Failed to manage the routine."}
+    return answer
+
+
 @mcp.tool(annotations=_annot("Reply to a comment", open_world=True))
 @requires("publish")
 async def reply_to_comment(

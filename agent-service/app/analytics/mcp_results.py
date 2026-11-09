@@ -110,6 +110,14 @@ _EXPECTED_CODES = frozenset(
         "routine_drafts_only",
         "routine_no_publish",
         "routine_run_full",
+        # `manage_routine`: a routine the AI set up refused for the user's
+        # plan, a field, an account outside the workspace or the caller's role.
+        "invalid_routine",
+        "routine_limit_reached",
+        "routine_account_not_in_workspace",
+        "trigger_requires_upgrade",
+        "trigger_unavailable",
+        "role_forbidden",
         # Viral discovery (`fetch_platform_posts` with `source`): Free has
         # none, X searches have a weekly budget per owner, and a network can
         # refuse a creator handle that does not exist. Instagram reads

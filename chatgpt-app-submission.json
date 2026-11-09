@@ -271,6 +271,18 @@
         "open_world_justification": "The report goes only to Antwork's own team; nothing is posted to any external or public system.",
         "destructive_justification": "Adds a report and changes nothing that already exists; it does not delete, overwrite or revoke anything."
       }
+    },
+    "manage_routine": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Creates, edits, pauses, resumes and deletes the user's Autopilot routines (saved plans their AI runs on a schedule), and can start one now; list and get only read them.",
+        "open_world_justification": "Run now (and each due time of a routine Antwork starts) calls the user's own Claude routine trigger or sends a routine.due event; the routine's runs then create, schedule or publish posts on the user's connected social accounts.",
+        "destructive_justification": "Delete removes a routine permanently, and update overwrites its previous settings; a running routine may publish posts to the user's connected accounts according to the mode the user chose."
+      }
     }
   },
   "test_cases": [
