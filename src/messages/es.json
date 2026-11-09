@@ -110,7 +110,7 @@
     "signOut": "Cerrar Sesión",
     "pricing": "Precios",
     "analytics": "Analítica",
-    "routines": "Rutinas",
+    "routines": "Piloto automático",
     "brandDna": "ADN de Marca",
     "calendar": "Calendario",
     "topics": "Temas",
@@ -9064,7 +9064,7 @@
             "hint": "Antwork llama a tu URL en cuanto una publicación se programa, se publica o falla, o una cuenta necesita reconectarse, con firma para que puedas verificarla."
           },
           "routines": {
-            "label": "Rutinas",
+            "label": "Rutinas del piloto automático",
             "hint": "Una cadencia y unas instrucciones que tu propia IA sigue en su horario (Claude, ChatGPT, Codex): Antwork guarda el plan, comprueba cada ejecución y te avisa si alguna no se hace."
           },
           "teammates": {
@@ -10820,7 +10820,7 @@
       "post_scheduled": "Una publicación se programó",
       "account_needs_reconnect": "El acceso de una cuenta caducó",
       "account_disconnected": "Se quitó una cuenta",
-      "routine_due": "Toca ejecutar una rutina"
+      "routine_due": "Toca ejecutar una rutina del piloto automático"
     },
     "deliveries": {
       "event": "Evento",
@@ -10835,13 +10835,13 @@
     }
   },
   "routines": {
-    "title": "Rutinas",
-    "eyebrow": "Tu IA, con horario",
+    "title": "Piloto automático",
+    "eyebrow": "[PILOTO AUTOMÁTICO]",
     "subtitle": "Una rutina es un plan que tu propia IA sigue en su horario: qué cuentas, cada cuánto, qué publicar y si puede publicar sola. Antwork guarda el plan, ajusta cada ejecución a él y te avisa cuando una no se hace.",
     "new": "Nueva rutina",
     "empty": {
-      "title": "Aún no hay rutinas",
-      "description": "Guarda un plan una vez (cuentas, frecuencia, instrucciones) y pon tu IA a ejecutarlo: una tarea programada en Claude, ChatGPT o Codex."
+      "title": "Aún no hay rutinas del piloto automático",
+      "description": "Guarda una rutina una vez (cuentas, frecuencia, un brief) y tu IA la ejecuta a su hora: Antwork puede iniciarla en Claude o ChatGPT, o tu IA la ejecuta como tarea programada en Grok o Codex."
     },
     "loadFailed": "No se pudieron cargar tus rutinas.",
     "actionFailed": "Algo salió mal. Inténtalo de nuevo.",
@@ -10903,12 +10903,14 @@
       "tabs": {
         "claude": "Claude",
         "chatgpt": "ChatGPT",
+        "grok": "Grok",
         "codex": "Codex / Claude Code"
       },
       "steps": {
         "claude": "En Claude, abre claude.ai/code/routines (tareas programadas), crea una tarea con el conector de Antwork, pon el horario de abajo y pega el prompt. Se ejecuta en la nube, así que tu ordenador puede estar apagado.",
         "chatgpt": "En ChatGPT, pídele que programe una tarea recurrente a la hora de abajo con la app de Antwork activada, y pega el prompt. Comprueba que las tareas programadas de tu plan pueden usar apps.",
-        "codex": "En la app de Codex, crea una automatización con el servidor MCP de Antwork añadido, o en Claude Code ejecuta /schedule. Pon el horario de abajo y pega el prompt. Codex solo se ejecuta en local mientras la app está abierta."
+        "codex": "En la app de Codex, crea una automatización con el servidor MCP de Antwork añadido, o en Claude Code ejecuta /schedule. Pon el horario de abajo y pega el prompt. Codex solo se ejecuta en local mientras la app está abierta.",
+        "grok": "En Grok, abre Automations (grok.com/automations), añade Antwork en Connectors si no está (New Connector → Custom, https://api.antwork.io/mcp), crea una automatización con el horario de abajo y pega el prompt."
       },
       "promptText": "Ejecuta mi rutina de Antwork \"{name}\". Llama a get_post_context de Antwork con routine_id=\"{id}\", sigue routine.instructions al pie de la letra y pasa routine_id=\"{id}\" en cada create_post, schedule_post y publish_post. No me preguntes nada; si algo bloquea un post, sáltalo y explícalo al final."
     },
@@ -10973,7 +10975,65 @@
         "no_callback": "Tu IA recibió el inicio pero nunca llamó a Antwork.",
         "other": "Algo falló al iniciarla."
       }
-    }
+    },
+    "heading": "Tu IA en piloto automático",
+    "summary": {
+      "count": "{count, plural, one {# rutina} other {# rutinas}}",
+      "on": "{count} activas",
+      "next": "próxima {when}"
+    },
+    "columns": {
+      "routine": "Rutina",
+      "lastRuns": "Últimas 8",
+      "nextRun": "Próxima",
+      "runsIn": "La inicia"
+    },
+    "chips": {
+      "draft": "Solo borradores",
+      "schedule": "Programa",
+      "publish": "Publica"
+    },
+    "sentence": {
+      "everyWeekly": "Cada {days} a las {time}",
+      "everyDay": "Cada día a las {time}",
+      "everyDays": "Cada {count} días a las {time}",
+      "yourAi": "tu IA",
+      "yourAutomation": "tu automatización",
+      "noAccounts": "ninguna cuenta aún",
+      "mode": {
+        "draft": "{when}, {ai} redacta hasta {count, plural, one {# post} other {# posts}} para {platforms}, para que los apruebes.",
+        "schedule": "{when}, {ai} programa hasta {count, plural, one {# post} other {# posts}} en {platforms}.",
+        "publish": "{when}, {ai} publica hasta {count, plural, one {# post} other {# posts}} en {platforms}."
+      },
+      "accountsCount": "{count, plural, one {# cuenta} other {# cuentas}}"
+    },
+    "alert": {
+      "didntRun": "No se ejecutó el {day}: {reason}",
+      "neverStarted": "{ai} no la inició.",
+      "noCallback": "{ai} recibió el inicio pero nunca llamó a Antwork.",
+      "runNow": "Ejecutar ahora",
+      "checkSetup": "Revisar configuración"
+    },
+    "runsIn": {
+      "antwork": "La inicia Antwork",
+      "own": "Calendario propio de {ai}"
+    },
+    "next": {
+      "today": "hoy a las {time}",
+      "tomorrow": "mañana a las {time}"
+    },
+    "menu": {
+      "label": "Acciones de la rutina",
+      "edit": "Editar",
+      "setup": "Configurar en tu IA"
+    },
+    "runNow": {
+      "started": "Iniciada. {ai} la está ejecutando.",
+      "already": "Ya se inició en este minuto.",
+      "retry": "Ahora no se pudo iniciar. Prueba en un minuto.",
+      "promptCopied": "Prompt copiado: pégalo en {ai} para ejecutarla ahora."
+    },
+    "ideas": "Ideas: un hilo resumen semanal en X · un post mensual de novedades · respuestas a comentarios nuevos cada tarde"
   },
   "apiKeys": {
     "title": "Claves de API",

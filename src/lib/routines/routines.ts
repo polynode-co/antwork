@@ -15,7 +15,7 @@ import {
   type RoutineMode,
 } from './cadence';
 import { isAntworkStarted, publicTrigger, validateTrigger, type PublicRoutineTrigger, type RoutineTriggerKind, type StoredRoutineTrigger } from './trigger';
-import { FIRE_GIVE_UP_MS, nextTriggerGen, scheduleNextFire } from './fire';
+import { FIRE_GIVE_UP_MS, fireRoutineDue, nextTriggerGen, scheduleNextFire } from './fire';
 
 /**
  * Routines: a cadence and a brief the user's own AI follows on its own
@@ -412,6 +412,33 @@ export async function deleteRoutine(userId: string, workspaceId: string, routine
   if (!loaded || loaded.doc.workspaceId !== workspaceId) return notFound(routineId);
   await loaded.ref.delete();
   return { ok: true as const };
+}
+
+/**
+ * "Run it now" on the Routines page, for a routine Antwork starts: one fire
+ * through the same claim as a due time (`fireRoutineDue`), keyed on the
+ * current minute, so a double click or a retried request starts it once.
+ * A routine the user's AI runs on its own schedule cannot be started from
+ * here; the page offers its prompt instead.
+ */
+export async function runRoutineNow(userId: string, workspaceId: string, routineId: string, now: number = Date.now()) {
+  const gate = await workspaceGate(userId, workspaceId, true);
+  if (gate) return gate;
+  const loaded = await loadRoutine(routineId);
+  if (!loaded || loaded.doc.workspaceId !== workspaceId) return notFound(routineId);
+  if (loaded.doc.status !== 'active') return refuse('routine_paused', 'Resume the routine to run it.');
+  if (!isAntworkStarted(loaded.doc.trigger)) {
+    return refuse('trigger_unavailable', "This routine runs on your AI's own schedule: paste its prompt into your AI to run it now.");
+  }
+  const dueAt = Math.floor(now / 60_000) * 60_000;
+  const result = await fireRoutineDue({ routineId, dueAt, gen: loaded.doc.triggerGen ?? 0 }, now);
+  const fresh = await loadRoutine(routineId);
+  return {
+    ok: true as const,
+    outcome: result.outcome,
+    reason: 'reason' in result ? result.reason : null,
+    routine: fresh ? serializeRoutine(routineId, fresh.doc, now) : null,
+  };
 }
 
 // ── A run, from the user's AI (agent service → internal routes) ─────────────

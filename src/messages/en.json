@@ -110,7 +110,7 @@
     "signOut": "Sign Out",
     "pricing": "Pricing",
     "analytics": "Analytics",
-    "routines": "Routines",
+    "routines": "Autopilot",
     "brandDna": "Brand DNA",
     "calendar": "Calendar",
     "topics": "Topics",
@@ -9064,7 +9064,7 @@
             "hint": "Antwork calls your URL the moment a post is scheduled, published or fails, or an account needs reconnecting, signed so you can verify it."
           },
           "routines": {
-            "label": "Routines",
+            "label": "Autopilot routines",
             "hint": "A cadence and a brief your own AI follows on its schedule (Claude, ChatGPT, Codex): Antwork keeps the plan, checks each run against it and tells you when one is missed."
           },
           "teammates": {
@@ -10820,7 +10820,7 @@
       "post_scheduled": "A post was queued",
       "account_needs_reconnect": "An account's sign-in expired",
       "account_disconnected": "An account was removed",
-      "routine_due": "A routine run is due"
+      "routine_due": "An Autopilot routine is due"
     },
     "deliveries": {
       "event": "Event",
@@ -10835,13 +10835,13 @@
     }
   },
   "routines": {
-    "title": "Routines",
-    "eyebrow": "Your AI, on a schedule",
+    "title": "Autopilot",
+    "eyebrow": "[AUTOPILOT]",
     "subtitle": "A routine is a plan your own AI follows on its schedule: which accounts, how often, what to post and whether it may publish. Antwork keeps the plan, holds each run to it and tells you when a run doesn't happen.",
     "new": "New routine",
     "empty": {
-      "title": "No routines yet",
-      "description": "Save a plan once (accounts, cadence, a brief) and set your AI to run it: a scheduled task in Claude, ChatGPT or Codex."
+      "title": "No autopilot routines yet",
+      "description": "Save a routine once (accounts, cadence, a brief) and your AI runs it on schedule: Antwork can start it in Claude or ChatGPT, or your AI runs it as a scheduled task in Grok or Codex."
     },
     "loadFailed": "Couldn't load your routines.",
     "actionFailed": "Something went wrong. Try again.",
@@ -10903,12 +10903,14 @@
       "tabs": {
         "claude": "Claude",
         "chatgpt": "ChatGPT",
+        "grok": "Grok",
         "codex": "Codex / Claude Code"
       },
       "steps": {
         "claude": "In Claude, open claude.ai/code/routines (scheduled tasks), create a task with the Antwork connector, set the schedule below and paste the prompt. It runs in the cloud, so your computer can be off.",
         "chatgpt": "In ChatGPT, ask it to schedule a recurring task at the time below with the Antwork app on, and paste the prompt. Check that your plan's scheduled tasks can use apps.",
-        "codex": "In the Codex app, create an automation with the Antwork MCP server added, or in Claude Code run /schedule. Set the schedule below and paste the prompt. Codex runs locally only while the app is open."
+        "codex": "In the Codex app, create an automation with the Antwork MCP server added, or in Claude Code run /schedule. Set the schedule below and paste the prompt. Codex runs locally only while the app is open.",
+        "grok": "In Grok, open Automations (grok.com/automations), add Antwork under Connectors if it isn't there (New Connector → Custom, https://api.antwork.io/mcp), create an automation on the schedule below and paste the prompt."
       },
       "promptText": "Run my Antwork routine \"{name}\". Call Antwork's get_post_context with routine_id=\"{id}\", then follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post. Don't ask me anything; if something blocks a post, skip it and say why at the end."
     },
@@ -10973,7 +10975,65 @@
         "no_callback": "Your AI got the start but never called Antwork.",
         "other": "Something went wrong starting it."
       }
-    }
+    },
+    "heading": "Your AI on autopilot",
+    "summary": {
+      "count": "{count, plural, one {# routine} other {# routines}}",
+      "on": "{count} on",
+      "next": "next run {when}"
+    },
+    "columns": {
+      "routine": "Routine",
+      "lastRuns": "Last 8 runs",
+      "nextRun": "Next run",
+      "runsIn": "Runs in"
+    },
+    "chips": {
+      "draft": "Drafts only",
+      "schedule": "Schedules",
+      "publish": "Publishes"
+    },
+    "sentence": {
+      "everyWeekly": "Every {days} at {time}",
+      "everyDay": "Every day at {time}",
+      "everyDays": "Every {count} days at {time}",
+      "yourAi": "your AI",
+      "yourAutomation": "your automation",
+      "noAccounts": "no accounts yet",
+      "mode": {
+        "draft": "{when}, {ai} drafts up to {count, plural, one {# post} other {# posts}} for {platforms}, for you to approve.",
+        "schedule": "{when}, {ai} schedules up to {count, plural, one {# post} other {# posts}} on {platforms}.",
+        "publish": "{when}, {ai} publishes up to {count, plural, one {# post} other {# posts}} on {platforms}."
+      },
+      "accountsCount": "{count, plural, one {# account} other {# accounts}}"
+    },
+    "alert": {
+      "didntRun": "Didn't run on {day}: {reason}",
+      "neverStarted": "{ai} never started it.",
+      "noCallback": "{ai} got the start but never called Antwork.",
+      "runNow": "Run it now",
+      "checkSetup": "Check setup"
+    },
+    "runsIn": {
+      "antwork": "Started by Antwork",
+      "own": "{ai}'s own schedule"
+    },
+    "next": {
+      "today": "today at {time}",
+      "tomorrow": "tomorrow at {time}"
+    },
+    "menu": {
+      "label": "Routine actions",
+      "edit": "Edit",
+      "setup": "Set up in your AI"
+    },
+    "runNow": {
+      "started": "Started. {ai} is running it now.",
+      "already": "Already started this minute.",
+      "retry": "Couldn't reach it right now. Try again in a minute.",
+      "promptCopied": "Prompt copied: paste it into {ai} to run it now."
+    },
+    "ideas": "Ideas: a weekly recap thread on X · a monthly \"what's new\" post · replies to new comments every evening"
   },
   "apiKeys": {
     "title": "API keys",

@@ -1635,7 +1635,7 @@ async def get_post_context(
             otherwise `error: "account_ambiguous"` lists them.
         workspace_id: Workspace ID or name. Optional if user has only one
             workspace.
-        routine_id: Run a routine the user saved in Antwork (a scheduled
+        routine_id: Run an Autopilot routine the user saved in Antwork (a scheduled
             task's prompt names it). Adds `routine`: its brief, mode, post
             limit, what is already queued and `instructions` to follow. With no
             account named, reads the routine's accounts.
@@ -2406,7 +2406,7 @@ async def create_post(
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
         posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
         allow_duplicate: Save a second copy of a post the account already has unsent, only when the user asks for one.
-        routine_id: The routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
+        routine_id: The Autopilot routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
     """
     _enter_routine(routine_id)
     wid = await _resolve_wid(workspace_id)
@@ -3759,7 +3759,7 @@ async def publish_post(
             settings offered. Keyed by post id for several posts; a flat
             useLast applies to every TikTok post in the call. Only the user's
             own answers for this post.
-        routine_id: The routine this run is for: its mode decides whether it may schedule or publish.
+        routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
     """
     _enter_routine(routine_id)
     ids = _dispatch_ids(post_ids, post_id)
@@ -3982,7 +3982,7 @@ async def schedule_post(
         post_id: One post; the same as `post_ids=[post_id]`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         tiktok_settings: As publish_post's.
-        routine_id: The routine this run is for: its mode decides whether it may schedule or publish.
+        routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
     """
     _enter_routine(routine_id)
     ids = _dispatch_ids(post_ids, post_id)

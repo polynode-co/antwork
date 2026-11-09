@@ -150,7 +150,7 @@ jest.mock('@/lib/ssrf-safe-fetch', () => {
 process.env.MCP_CONNECT_SECRET = 'test-connect-secret'
 
 import { createHmac } from 'node:crypto'
-import { createRoutine, markMissedRoutineRuns, openRoutineRun, openRun, settleStaleFires, updateRoutine, type RoutineDoc, type RoutineRun } from '@/lib/routines/routines'
+import { createRoutine, markMissedRoutineRuns, openRoutineRun, openRun, runRoutineNow, settleStaleFires, updateRoutine, type RoutineDoc, type RoutineRun } from '@/lib/routines/routines'
 import { claimDecision, fireRoutineDue, fireTaskName, FIRE_GIVE_UP_MS } from '@/lib/routines/fire'
 import { publicTrigger, validateTrigger } from '@/lib/routines/trigger'
 import { claudeFireText } from '@/lib/routines/claude-fire'
@@ -315,6 +315,34 @@ describe('firing a Claude routine', () => {
     const runs = routine(id).runs
     expect(runs).toHaveLength(1)
     expect(runs[0]).toMatchObject({ outcome: 'ran', startedAt: due + 60_000, client: 'claude', sessionUrl: null })
+  })
+})
+
+describe('Run it now, from the Routines page', () => {
+  const SESSION = JSON.stringify({ type: 'routine_fire', claude_code_session_id: 's1', claude_code_session_url: 'https://claude.ai/code/s1' })
+
+  it('starts an Antwork-started routine once per minute, through the same claim as a due time', async () => {
+    const id = await claudeRoutine()
+    answer = () => ({ status: 200, body: SESSION })
+    const now = Date.UTC(2026, 10, 9, 10, 15, 20)
+    const first = await runRoutineNow('user1', 'ws1', id, now)
+    expect(first).toMatchObject({ ok: true, outcome: 'fired' })
+    const again = await runRoutineNow('user1', 'ws1', id, now + 10_000)
+    expect(again).toMatchObject({ ok: true, outcome: 'already_fired' })
+    expect(posts).toHaveLength(1)
+    const run = routine(id).runs.find((r) => r.dueAt === Date.UTC(2026, 10, 9, 10, 15))
+    expect(run).toMatchObject({ outcome: 'fired', sessionUrl: 'https://claude.ai/code/s1' })
+  })
+
+  it("refuses a routine the user's AI runs itself, a paused one, and a stranger", async () => {
+    const own = await createRoutine('user1', 'ws1', base())
+    if (!own.ok) throw new Error('setup')
+    expect(await runRoutineNow('user1', 'ws1', own.routine.id)).toMatchObject({ ok: false, code: 'trigger_unavailable' })
+    const id = await claudeRoutine()
+    await updateRoutine('user1', 'ws1', id, { status: 'paused' })
+    expect(await runRoutineNow('user1', 'ws1', id)).toMatchObject({ ok: false, code: 'routine_paused' })
+    expect(await runRoutineNow('stranger', 'ws1', id)).toMatchObject({ ok: false, code: 'workspace_not_found' })
+    expect(posts).toHaveLength(0)
   })
 })
 
