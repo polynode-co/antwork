@@ -22,6 +22,7 @@ from typing import Annotated, Any
 from urllib.parse import unquote, urlparse
 
 import httpx
+from mcp import MCPError
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import Icon, ToolAnnotations
@@ -1635,9 +1636,10 @@ async def get_performance(
 @mcp.tool(annotations=_annot("Get post by ID", read_only=True, open_world=True))
 @requires("read")
 async def get_post(
-    post_id: str,
+    post_id: str | None = None,
     workspace_id: str | None = None,
     include_comments: bool = False,
+    post_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """One post in full: text, account, status, schedule, media, links, and for a published post its lifetime metrics.
 
@@ -1651,6 +1653,8 @@ async def get_post(
     `approval` (approval workspaces): state, `decidedBy`, `decidedAt`, and
     `requestedFor` while pending. A draft with state `changes_requested` was
     sent back: make the change its `note` asks, then schedule_post it again.
+    `post_ids` reads up to 25 posts in one call: `posts` has one entry per id,
+    each this shape or that id's error. No comments with it.
 
     Args:
         post_id: The post ID.
@@ -1661,7 +1665,19 @@ async def get_post(
             `commentReply` (whether this network takes replies). A network
             that shares no comments answers `commentsUnavailable` instead;
             `commentsNote` says the list misses older replies (X: 7 days).
+        post_ids: Several posts to read at once, instead of post_id.
     """
+    if post_ids is not None:
+        # Agents checked a queue or verified approved drafts one get_post per post: one call
+        # reads them.
+        if include_comments:
+            return {
+                "error": "invalid_arguments",
+                "message": "include_comments reads one post at a time; pass post_id for its comments.",
+            }
+        return await _get_posts_via_next(_dispatch_ids(post_ids, post_id), workspace_id)
+    if not post_id:
+        return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
     post = await _get_post_via_next(post_id, workspace_id)
     if include_comments and "error" not in post and post.get("status") == "published":
         post.update(await _post_comments(post.get("id") or post_id, workspace_id))
@@ -1778,6 +1794,58 @@ async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid:
         return await _post_not_found(post_id, None)
+    post = await _read_post_in(post_id, user_wid)
+    if "error" in post:
+        return post
+    return await _stamp_connections(post, user_wid)
+
+
+#: Posts one get_post(post_ids=...) reads. Each is one post-read call, and
+#: the result carries every post in full.
+_MAX_BATCH_READ = 25
+
+#: Reads in flight at once for a batch.
+_BATCH_READ_CONCURRENCY = 8
+
+#: What `_stamp_connections` adds: a batch carries it once, not on every row.
+_STAMP_KEYS = (
+    "connectionsModifiedAt", "recentFailures", "workspaceHeader", "workspaceAccounts",
+    "pendingPaymentAccounts", "pendingPaymentMessage", "resumeCheckoutUrl",
+    "workspaceSetup", "recentWorkspaceSwitch", "activeWorkspace",
+)
+
+
+async def _get_posts_via_next(ids: list[str], workspace_id: str | None) -> dict[str, Any]:
+    """`get_post(post_ids=...)`: each post as get_post returns it, or its own error."""
+    if not ids:
+        return {"error": "invalid_arguments", "message": "post_ids needs at least one post id."}
+    if len(ids) > _MAX_BATCH_READ:
+        return {
+            "error": "too_many_posts",
+            "message": f"At most {_MAX_BATCH_READ} posts per call; read the rest in another call.",
+        }
+    user_wid = await resolve_workspace_id(workspace_id)
+    gate = asyncio.Semaphore(_BATCH_READ_CONCURRENCY)
+
+    async def one(pid: str) -> dict[str, Any]:
+        try:
+            async with gate:
+                out = await _read_post_in(pid, user_wid) if user_wid else await _post_not_found(pid, None)
+        except Exception:
+            logger.exception("[MCP get_post] batch read failed")
+            out = {"error": "Failed to read the post."}
+        if "error" in out:
+            return {"postId": pid, **{k: v for k, v in out.items() if k != "postId"}}
+        return out
+
+    rows = list(await asyncio.gather(*(one(pid) for pid in ids)))
+    found = sum(1 for r in rows if "error" not in r)
+    payload: dict[str, Any] = {"foundCount": found, "failedCount": len(rows) - found, "posts": rows}
+    return await _stamp_connections(payload, user_wid) if user_wid else payload
+
+
+async def _read_post_in(post_id: str, user_wid: str) -> dict[str, Any]:
+    """One post through the post-read route, shaped for get_post; unstamped."""
     try:
         read = await asyncio.to_thread(
             nextjs_client.read_post, user_wid, actor_id=get_user_id(), post_id=post_id
@@ -1811,7 +1879,7 @@ async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str
     else:
         post.pop("metrics", None)
         post.pop("metricsUpdatedAt", None)
-    return await _stamp_connections(post, user_wid)
+    return post
 
 
 async def _post_engagement_history(
@@ -2513,6 +2581,7 @@ async def update_post_tool(
     evergreen: bool | None = None,
     evergreen_per_week: int | None = None,
     variants: list[str] | None = None,
+    updates: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Change a draft or scheduled post; returns it as saved, with its links.
 
@@ -2526,7 +2595,8 @@ async def update_post_tool(
     `post_ids` makes the same change on up to 50 posts in one call (e.g.
     `status: "draft"` unschedules them all): only status, hashtags, goal,
     campaign_id, pinterest_board_id, slack_channel and platform_options; each post answers
-    in `posts`, and one that fails does not stop the rest.
+    in `posts`, and one that fails does not stop the rest. `updates` changes
+    up to 50 posts each its own way (new text, a new time) in one call.
 
     Args:
         post_id: The post ID to update.
@@ -2546,7 +2616,26 @@ async def update_post_tool(
         evergreen: true puts the post in its account's evergreen queue, re-sent into empty posting slots (`posting.slots`), least recently sent first; false takes it out.
         evergreen_per_week: Evergreen posts per week on that account (default 3).
         variants: Alternate texts rotated per repeat, so X and Threads' duplicate rule does not skip them.
+        updates: One entry per post instead of post_id/post_ids: {post_id, text?, scheduled_for?, account_id?, hashtags?, goal?, status?, campaign_id?, pinterest_board_id?, slack_channel?, platform_options?}, each checked as a one-post call; no repeat or evergreen.
     """
+    if updates is not None:
+        given = {
+            "post_id": post_id, "post_ids": post_ids, "text": text, "account_id": account_id, "hashtags": hashtags,
+            "goal": goal, "status": status, "scheduled_for": scheduled_for, "campaign_id": campaign_id,
+            "pinterest_board_id": pinterest_board_id, "slack_channel": slack_channel,
+            "platform_options": platform_options, "repeat": repeat, "evergreen": evergreen,
+            "evergreen_per_week": evergreen_per_week, "variants": variants,
+        }
+        mixed = [name for name, value in given.items() if value is not None]
+        if mixed:
+            return {
+                "error": "invalid_arguments",
+                "message": (
+                    f"{', '.join(mixed)} cannot go beside updates: put the post_id and "
+                    "its changes in each entry of updates."
+                ),
+            }
+        return await _update_each(updates, workspace_id)
     ids = _dispatch_ids(post_ids, post_id)
     if not ids:
         return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
@@ -2598,13 +2687,107 @@ async def update_post_tool(
         }
     rows: list[dict[str, Any]] = []
     for pid in ids:
-        out = await _update_one(pid, workspace_id=workspace_id, **shared)
+        out = await _update_one_alone(pid, workspace_id=workspace_id, **shared)
         if isinstance(out, dict) and out.get("error"):
             rows.append({"postId": pid, "status": "failed", **{k: v for k, v in out.items() if k != "postId"}})
         else:
             rows.append({"postId": pid, "status": "updated", **{k: out[k] for k in ("editUrl",) if k in out}})
     updated = sum(1 for r in rows if r["status"] == "updated")
     return {"updatedCount": updated, "failedCount": len(rows) - updated, "posts": rows}
+
+
+#: What one `updates` entry may change: every one-post field but the repeat.
+_UPDATE_ENTRY_FIELDS = (
+    "text", "account_id", "hashtags", "goal", "status", "scheduled_for", "campaign_id",
+    "pinterest_board_id", "slack_channel", "platform_options",
+)
+
+#: What an updated `updates` row carries besides its id: enough to check the
+#: change landed, without the whole post fifty times over.
+_UPDATE_ROW_KEYS = ("updatedFields", "scheduledFor", "editUrl", *_CHAR_KEYS, *_UPDATE_NOTICE_KEYS)
+
+
+async def _update_one_alone(post_id: str, **fields: Any) -> dict[str, Any]:
+    """`_update_one` for one post of several: a missing scope fails that post, not the call."""
+    try:
+        return await _update_one(post_id, **fields)
+    except MCPError as e:
+        # error-reporting: log-only — refusal tier: the connection lacks the
+        # publish scope this post's change needs; the message says to reconnect.
+        return {"error": "missing_scope", "message": str(e), "postId": post_id}
+
+
+async def _update_each(updates: Any, workspace_id: str | None) -> dict[str, Any]:
+    """`update_post(updates=[...])`: each entry is a one-post update_post, answered alone.
+
+    Agents rewriting every caption or moving every post to a new time sent one update_post per post; text,
+    time and account are each post's own, so `post_ids` could not carry them.
+    Entries run one after another: each goes through the same daily caps and
+    slot checks, which count the posts before it.
+    """
+    if not isinstance(updates, list) or not updates:
+        return {
+            "error": "invalid_arguments",
+            "message": "updates is a list: one {post_id, ...changes} entry per post.",
+        }
+    if len(updates) > _MAX_BULK_UPDATE:
+        return {
+            "error": "too_many_posts",
+            "message": f"At most {_MAX_BULK_UPDATE} entries per call; send the rest in another call.",
+        }
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for entry in updates:
+        row = await _update_entry(entry, seen, workspace_id)
+        rows.append(row)
+    updated = sum(1 for r in rows if r["status"] == "updated")
+    payload: dict[str, Any] = {"updatedCount": updated, "failedCount": len(rows) - updated, "posts": rows}
+    wid = await resolve_workspace_id(workspace_id)
+    return await _stamp_connections(payload, wid) if wid else payload
+
+
+async def _update_entry(entry: Any, seen: set[str], workspace_id: str | None) -> dict[str, Any]:
+    """One `updates` row: the entry checked, then written as its own update_post."""
+    if not isinstance(entry, dict):
+        return {"postId": None, "status": "failed", "error": "invalid_arguments",
+                "message": "Each entry in updates is an object with a post_id."}
+    fields = {_camel_to_snake(str(k)): v for k, v in entry.items()}
+    pid = fields.pop("post_id", None) or fields.pop("id", None)
+    fields.pop("id", None)
+    if not isinstance(pid, str) or not pid.strip():
+        return {"postId": None, "status": "failed", "error": "invalid_arguments",
+                "message": "Each entry in updates needs a post_id."}
+    pid = pid.strip()
+
+    def failed(code: str, message: str) -> dict[str, Any]:
+        return {"postId": pid, "status": "failed", "error": code, "message": message}
+
+    unknown = sorted(k for k in fields if k not in _UPDATE_ENTRY_FIELDS)
+    if unknown:
+        return failed(
+            "invalid_arguments",
+            f"{', '.join(unknown)} cannot be set in updates; it takes {', '.join(_UPDATE_ENTRY_FIELDS)}. "
+            "Repeat and evergreen are set one post at a time.",
+        )
+    if pid in seen:
+        return failed("duplicate_post_id", "This post already has an entry in this call; put all its changes in one.")
+    seen.add(pid)
+    changes = {k: v for k, v in fields.items() if v is not None}
+    if not changes:
+        return failed("invalid_arguments", f"Nothing to change: set one of {', '.join(_UPDATE_ENTRY_FIELDS)}.")
+    out = await _update_one_alone(pid, workspace_id=workspace_id, **changes)
+    if not isinstance(out, dict) or out.get("error"):
+        detail = out if isinstance(out, dict) else {"error": "Failed to update post."}
+        return {
+            "postId": pid,
+            **{k: v for k, v in detail.items() if k not in ("postId", "status") and k not in _STAMP_KEYS},
+            "status": "failed",
+        }
+    row: dict[str, Any] = {"postId": pid, "status": "updated"}
+    if out.get("status") is not None:
+        row["postStatus"] = out["status"]
+    row.update({k: out[k] for k in _UPDATE_ROW_KEYS if k in out})
+    return row
 
 
 async def _set_recurrence(

@@ -123,7 +123,7 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Reads a single post with its aggregated and per-platform metrics, and on request its comments, and returns them unchanged.",
+        "read_only_justification": "Reads one post, or several by id, with its aggregated and per-platform metrics, and on request its comments, and returns them unchanged.",
         "open_world_justification": "With include_comments it reads the comments people left on the published post from the third-party social platform; otherwise it reads only Antwork's own workspace storage.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform any irreversible action."
       }
@@ -147,7 +147,7 @@
         "destructiveHint": true
       },
       "justifications": {
-        "read_only_justification": "Updates the text, media, target account, or schedule of an existing post record.",
+        "read_only_justification": "Updates the text, media, target account, or schedule of existing post records: one, or several in one call.",
         "open_world_justification": "Changing a scheduled post's time re-queues its publication to the social platform, an external system Antwork does not control.",
         "destructive_justification": "Overwrites the post's text and settings with the new values, and can move or clear its scheduled time or change the account it is bound to. The previous version is not kept."
       }

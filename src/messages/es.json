@@ -1008,7 +1008,7 @@
             {
               "name": "get_post",
               "kind": "read",
-              "desc": "Un post con payload completo (texto, media, estado, URLs por plataforma y un `editUrl` al compositor web). Con `include_comments`, los últimos 20 comentarios de una publicación ya publicada, leídos en directo de la red."
+              "desc": "Un post con payload completo (texto, media, estado, URLs por plataforma y un `editUrl` al compositor web). Con `include_comments`, los últimos 20 comentarios de una publicación ya publicada, leídos en directo de la red. `post_ids` lee hasta 25 posts en una llamada."
             }
           ],
           "tab": "Posts · lectura"
@@ -1024,7 +1024,7 @@
             {
               "name": "update_post",
               "kind": "write",
-              "desc": "Edita el texto, hashtags, media, hora programada o ajustes por plataforma de un post."
+              "desc": "Edita el texto, hashtags, media, hora programada o ajustes por plataforma de un post. Una llamada puede cambiar muchos posts, cada uno a su manera (`updates`)."
             },
             {
               "name": "delete_post",

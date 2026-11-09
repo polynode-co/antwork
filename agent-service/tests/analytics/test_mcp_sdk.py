@@ -165,9 +165,10 @@ class TestAdvertisedSchemas:
             # The tool's own required arguments are untouched, in order.
             assert required == (own[tool["name"]].get("required") or []), tool["name"]
         # A tool that does require something keeps it (create_post's
-        # `text`/`account_id` became optional with `posts` on 2026-11-02).
-        get_post = next(t for t in tools if t["name"] == "get_post")
-        assert get_post["inputSchema"]["required"] == ["post_id"]
+        # `text`/`account_id` became optional with `posts` on 2026-11-02, and
+        # get_post's `post_id` with `post_ids` on 2026-11-09).
+        reply = next(t for t in tools if t["name"] == "reply_to_comment")
+        assert reply["inputSchema"]["required"] == ["post_id", "text"]
 
     async def test_the_sdk_still_marks_them_required(self, sent):
         """Canary: when a PostHog upgrade stops forcing `required`, drop
