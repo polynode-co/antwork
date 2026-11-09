@@ -322,11 +322,6 @@ const CASES: Array<{ name: string; drafts: McpDraft[]; media?: string[]; expect:
     drafts: [{ accountId: 'acc_yt', text: 'Video', platformOptions: { privacyStatus: 'friends' } }],
     expect: ['invalid_option'],
   },
-  {
-    name: 'options on a platform with none',
-    drafts: [{ accountId: 'acc_li', text: 'Post', platformOptions: { title: 'x' } }],
-    expect: ['invalid_option'],
-  },
   { name: 'an unknown account', drafts: [{ accountId: 'acc_nope', text: 'hi' }], expect: ['account_unresolved'] },
   { name: 'a disconnected account', drafts: [{ accountId: 'acc_off', text: 'hi' }], expect: ['account_unresolved'] },
   {
@@ -408,6 +403,14 @@ describe('MCP drafts and the API agree', () => {
     }))
     expect(written).toHaveLength(2)
     expect(written[0]).toEqual(written[1])
+  })
+
+  it('options on a platform with none: the API refuses them, an MCP draft ignores them with a note', async () => {
+    // Deliberate (2026-11-09): the agent's draft publishes the same either
+    // way, so refusing it only cost a retry; an API caller gets the code.
+    const { mcp, api } = await runBoth([{ accountId: 'acc_li', text: 'Post', platformOptions: { title: 'x' } }])
+    expect(mcp.posts[0]).toMatchObject({ status: 'created', note: 'platform_options was ignored: linkedin posts have no settings.' })
+    expect(api.posts[0]).toMatchObject({ status: 'rejected', reason: 'invalid_option' })
   })
 
   it('mints the campaign id the same way for a variant pair', async () => {

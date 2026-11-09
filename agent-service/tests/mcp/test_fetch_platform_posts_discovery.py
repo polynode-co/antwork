@@ -138,3 +138,24 @@ def test_instagram_reconnect_refusal_comes_back_with_its_link():
     assert result["error"] == "instagram_reconnect_for_discovery"
     assert result["reauthUrl"] == link
     assert "upgradeUrl" not in result
+
+
+def test_max_posts_is_the_limit_of_a_search():
+    # Cursor sent `max_posts` with a search (2026-11); it means `limit` there.
+    _, calls = _call(platform="x", source="search", query="ai", max_posts=5)
+    assert calls["discovery"][0]["limit"] == 5
+    _, calls = _call(platform="x", source="search", query="ai", max_posts=5, limit=7)
+    assert calls["discovery"][0]["limit"] == 7
+
+
+def test_limit_is_max_posts_for_own_posts():
+    _, calls = _call(platform="x", limit=4)
+    assert calls["own"][0]["maxPosts"] == 4
+
+
+def test_since_days_on_own_posts_is_ignored_with_a_note():
+    # Seven Cursor calls checking whether today's posts went live (2026-11).
+    result, calls = _call(platform="facebook", account_id="acc-1", max_posts=5, since_days=1, source="own")
+    assert calls["own"] == [{"actor_id": "user-1", "platform": "facebook", "accountId": "acc-1", "maxPosts": 5}]
+    assert "since_days" in result["note"]
+    assert "error" not in result

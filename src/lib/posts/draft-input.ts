@@ -155,12 +155,16 @@ function parseSchemeAndHost(text: string): { scheme: string; hostname: string } 
  * as REELS), so "reel" meant `timeline` every time it was refused.
  */
 const ENUM_ALIASES: Record<string, Record<string, string>> = {
-  publishType: { reel: 'timeline', reels: 'timeline', feed: 'timeline', post: 'timeline' },
+  publishType: { reel: 'timeline', reels: 'timeline', feed: 'timeline', post: 'timeline', stories: 'story' },
 };
 
+/** An enum value in any case ("Story"), or one of its aliases, as the option it names. */
 function resolveAlias(field: SettingField, value: unknown): unknown {
   if (field.type !== 'enum' || typeof value !== 'string') return value;
-  return ENUM_ALIASES[field.key]?.[value.trim().toLowerCase()] ?? value;
+  const key = value.trim().toLowerCase();
+  const alias = ENUM_ALIASES[field.key]?.[key];
+  if (alias) return alias;
+  return (field.options ?? []).some((o) => o.value === key) ? key : value;
 }
 
 function checkSetting(field: SettingField, value: unknown): string | null {
@@ -207,7 +211,9 @@ interface OptionProblem {
   message: string;
 }
 
-export type NormalizedOptions = { patch: Json; newBoardName?: string; boardId?: string; channel?: string } | DraftRefusal;
+export type NormalizedOptions =
+  | { patch: Json; newBoardName?: string; boardId?: string; channel?: string; note?: string }
+  | DraftRefusal;
 
 /** The TikTok refusal, as each caller is told it. Same code everywhere. */
 const TIKTOK_SETTINGS_MESSAGE: Record<OptionsCaller, string> = {
@@ -270,6 +276,12 @@ export function normalizePlatformOptions(
   const takesBoard = api && platform === 'pinterest';
   const takesChannel = api && platform === 'slack';
   if (fields.size === 0 && !takesBoard && !takesChannel) {
+    // A draft from the agent goes ahead without them: a platform with no
+    // settings publishes the same whatever they said, so refusing only cost a
+    // retry (prd, 2026-11). An edit, and the API, still say no.
+    if (!api && !allowActions) {
+      return { patch: {}, note: `platform_options was ignored: ${platform || 'this platform'} posts have no settings.` };
+    }
     return refuse(
       Object.keys(options).map((field) => ({ field, message: `${platform || 'this platform'} accepts no options` })),
       `platform_options does not apply to ${platform || 'this'} posts: it has no settings.`

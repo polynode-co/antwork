@@ -452,12 +452,54 @@ class TestPostsGrouping:
     def test_an_explicit_campaign_id_always_groups(self):
         assert server._posts_group_id(["acc-li", "acc-li"], "camp-1") == "camp-1"
 
-    def test_posts_and_text_together_are_refused(self):
+    def test_a_top_level_text_that_is_no_entry_is_refused_naming_what_to_move(self):
         with patch.object(server, "_resolve_wid", side_effect=lambda _w: WID):
             result = asyncio.run(
                 server.create_post(text="hi", account_id="acc-x", posts=[{"account_id": "acc-li", "text": "a"}])
             )
-        assert "not both" in result["error"]
+        assert result["error"] == "invalid_arguments"
+        assert "Drop the top-level `text` and `account_id`" in result["message"]
+
+    def test_variants_with_posts_are_refused(self):
+        with patch.object(server, "_resolve_wid", side_effect=lambda _w: WID):
+            result = asyncio.run(
+                server.create_post(variants=["b"], posts=[{"account_id": "acc-li", "text": "a"}])
+            )
+        assert "drop `variants`" in result["error"]
+
+    @pytest.mark.parametrize(
+        "top",
+        [
+            {"account_id": "acc-x"},
+            {"account_id": "acc-li", "text": " a "},
+            {"text": "a"},
+        ],
+    )
+    def test_a_leftover_beside_posts_is_ignored_with_a_note(self, top):
+        seen = {}
+
+        async def create(wid, posts, **kw):
+            seen["posts"] = posts
+            return {"success": True, "postIds": ["p1"]}
+
+        with (
+            patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
+            patch.object(server, "_create_posts", side_effect=create),
+        ):
+            result = asyncio.run(server.create_post(posts=[{"account_id": "acc-li", "text": "a"}], **top))
+        assert seen["posts"] == [{"account_id": "acc-li", "text": "a"}]
+        assert result["success"] is True
+        assert result["note"].startswith("Top-level ")
+        assert "ignored" in result["note"]
+
+    def test_up_to_25_entries_reach_the_drafts_route_and_26_are_refused(self):
+        assert server._MAX_CREATE_POSTS == 25
+        with patch.object(server, "_resolve_wid", side_effect=lambda _w: WID):
+            result = asyncio.run(
+                server.create_post(posts=[{"account_id": "acc-li", "text": str(i)} for i in range(26)])
+            )
+        assert result["error"] == "too_many_posts"
+        assert "at most 25" in result["message"] and "send the rest in another call" in result["message"]
 
     def test_no_text_and_no_posts_is_refused(self):
         with patch.object(server, "_resolve_wid", side_effect=lambda _w: WID):
