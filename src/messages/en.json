@@ -10960,7 +10960,16 @@
       "pause": "Pause",
       "resume": "Resume",
       "delete": "Delete",
-      "confirmDelete": "Delete this routine? Your AI's scheduled task will stop working."
+      "confirmDelete": "Delete this routine? Your AI's scheduled task will stop working.",
+      "eyebrow": "Autopilot",
+      "description": "Name the routine, choose its accounts, when it runs and where it runs from.",
+      "accountsCount": "{selected} of {total} connected",
+      "accountsHint": "Every account connected to this workspace. Each keeps its own voice.",
+      "modeShort": {
+        "draft": "Draft",
+        "schedule": "Schedule",
+        "publish": "Publish"
+      }
     },
     "setup": {
       "title": "Set it up in your AI",

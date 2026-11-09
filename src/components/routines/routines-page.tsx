@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import { toast } from 'sonner'
-import { CircleAlert, Ellipsis, Lightbulb, Pencil, Play, Plus, Repeat, Trash2, Wand2, Zap } from 'lucide-react'
+import { CircleAlert, Ellipsis, Lightbulb, Pencil, Play, Plus, Repeat, Trash2, Wand2, X, Zap } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -12,7 +12,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PageShell } from '@/components/ui/app-page'
 import { Panel, AppEmptyState } from '@/components/ui/app-surface'
 import { RaisedButton } from '@/components/ui/raised-button'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,6 +60,15 @@ import {
  * row with "Run it now" and "Check setup". Creating, editing and the hand-off
  * to the user's AI happen in a side panel.
  */
+
+// Handle-first platforms show `@handle` (two Instagram accounts often share a display name); the rest show the page or profile name.
+const HANDLE_PLATFORMS = new Set(['instagram', 'x', 'twitter', 'tiktok', 'threads', 'bluesky', 'mastodon'])
+
+function accountChipLabel(a: { platform: string; accountName?: string; accountHandle?: string }): string {
+  const handle = (a.accountHandle ?? '').replace(/^@/, '')
+  if (handle && HANDLE_PLATFORMS.has(a.platform)) return `@${handle}`
+  return a.accountName || handle || platformName(a.platform)
+}
 
 type DrawerState = { kind: 'new' } | { kind: 'edit'; id: string; focusTrigger?: boolean } | { kind: 'setup'; id: string } | null
 
@@ -141,10 +150,6 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
   const platformOf = useMemo(() => {
     const map = new Map(socialAccounts.map((a) => [a.id, a.platform as string]))
     return (id: string) => map.get(id)
-  }, [socialAccounts])
-  const accountLabel = useMemo(() => {
-    const map = new Map(socialAccounts.map((a) => [a.id, `${a.accountName || a.accountHandle} · ${platformName(a.platform)}`]))
-    return (id: string) => map.get(id) ?? id
   }, [socialAccounts])
 
   const tr = t as unknown as (key: string, values?: Record<string, string | number>) => string
@@ -356,51 +361,70 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
         </div>
       </div>
 
-      <Sheet open={drawer !== null} onOpenChange={(o) => !o && setDrawer(null)}>
-        <SheetContent side="right" className="w-full max-w-none sm:max-w-[560px] h-full overflow-y-auto bg-[#FDFCF9] p-0">
-          <SheetTitle className="sr-only">
-            {drawer?.kind === 'setup' ? t('setup.title') : drawer?.kind === 'edit' ? t('form.editTitle') : t('form.createTitle')}
-          </SheetTitle>
-          <div className="flex flex-col gap-4 p-5 pt-12">
-            {upgradeUrl && (
-              <Panel className="flex items-center justify-between gap-3 px-4 py-3">
-                <span className="font-sans text-[13px] text-ink">{t('limitReached')}</span>
-                <a href={upgradeUrl} className="font-sans text-[13px] font-semibold text-flame hover:underline">
-                  {t('upgrade')}
-                </a>
-              </Panel>
-            )}
-            {(drawer?.kind === 'new' || drawer?.kind === 'edit') && (
-              <RoutineForm
-                draft={draft}
-                setDraft={setDraft}
-                accounts={socialAccounts.map((a) => ({ id: a.id, label: accountLabel(a.id) }))}
-                title={drawer.kind === 'edit' ? t('form.editTitle') : t('form.createTitle')}
-                saving={saving}
-                onSave={save}
-                onCancel={() => setDrawer(null)}
-                locale={locale}
-                workspaceId={workspaceId}
-                t={t}
-                focusTrigger={drawer.kind === 'edit' && drawer.focusTrigger}
-              />
-            )}
-            {drawer?.kind === 'setup' && drawerRoutine && (
-              <>
-                <p className="font-sans text-[15px] leading-[1.5] text-ink">
-                  {routineSentence(drawerRoutine, { locale, t: tr, platformOf })}
-                </p>
+      <Dialog open={drawer !== null} onOpenChange={(o) => !o && !saving && setDrawer(null)}>
+        <DialogContent
+          className={cn(
+            'max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] p-0 gap-0 overflow-hidden bg-paper border-[1.5px] border-ink rounded-[4px]',
+            'shadow-[0_6px_0_0_theme(colors.lift)] [&>button]:hidden',
+            drawer?.kind === 'setup' ? 'w-[640px] sm:max-w-[640px]' : 'w-[900px] sm:max-w-[900px]',
+          )}
+        >
+          {(drawer?.kind === 'new' || drawer?.kind === 'edit') && (
+            <RoutineForm
+              draft={draft}
+              setDraft={setDraft}
+              accounts={socialAccounts.map((a) => ({ id: a.id, label: accountChipLabel(a), platform: a.platform as string }))}
+              title={drawer.kind === 'edit' ? t('form.editTitle') : t('form.createTitle')}
+              saving={saving}
+              onSave={save}
+              onCancel={() => setDrawer(null)}
+              locale={locale}
+              workspaceId={workspaceId}
+              t={t}
+              focusTrigger={drawer.kind === 'edit' && drawer.focusTrigger}
+              notice={
+                upgradeUrl ? (
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 bg-band border-[1.5px] border-flame rounded-[4px]">
+                    <span className="font-sans text-[13px] text-ink">{t('limitReached')}</span>
+                    <a href={upgradeUrl} className="font-sans text-[13px] font-semibold text-flame hover:underline">
+                      {t('upgrade')}
+                    </a>
+                  </div>
+                ) : undefined
+              }
+            />
+          )}
+          {drawer?.kind === 'setup' && drawerRoutine && (
+            <div className="flex flex-col min-w-0 max-h-[calc(100vh-2rem)]">
+              <div className="flex items-start justify-between gap-5 px-6 py-[19px] border-b-[1.5px] border-ink shrink-0">
+                <div className="flex flex-col items-start gap-[7px] min-w-0">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">{t('form.eyebrow')}</span>
+                  <DialogTitle className="font-ibm-plex text-[21px] font-bold leading-tight text-ink">{drawerRoutine.name || t('setup.title')}</DialogTitle>
+                  <DialogDescription className="font-sans text-[13.5px] leading-[1.5] text-ink-soft">
+                    {routineSentence(drawerRoutine, { locale, t: tr, platformOf })}
+                  </DialogDescription>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawer(null)}
+                  aria-label={t('form.cancel')}
+                  className="flex items-center justify-center w-8 h-8 shrink-0 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors"
+                >
+                  <X className="w-[15px] h-[15px]" />
+                </button>
+              </div>
+              <div className="flex flex-col gap-4 p-6 overflow-y-auto">
                 {(drawerRoutine.trigger?.kind ?? 'own_scheduler') === 'own_scheduler' ? (
                   <SetupPanel routine={drawerRoutine} cadence={cadencePhrase(drawerRoutine.cadence, locale, tr)} t={t} />
                 ) : (
                   <TriggerSetupPanel routine={drawerRoutine} t={t} onEditTrigger={() => open({ kind: 'edit', id: drawerRoutine.id, focusTrigger: true })} />
                 )}
                 <RunsPanel routine={drawerRoutine} fmt={fmt} t={t} />
-              </>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
         <AlertDialogContent>
