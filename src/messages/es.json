@@ -3952,7 +3952,8 @@
       "previewYou": "Tú",
       "railCollapse": "Ocultar panel de vista previa",
       "railExpand": "Mostrar panel de vista previa",
-      "railPublish": "Publicar o programar"
+      "railPublish": "Publicar o programar",
+      "railResize": "Arrastra para cambiar el ancho, doble clic para restablecer"
     },
     "validation": {
       "validated": "Listo para publicar",
@@ -8462,7 +8463,8 @@
     },
     "developer": "Desarrollador",
     "collapse": "Contraer barra lateral",
-    "expand": "Expandir barra lateral"
+    "expand": "Expandir barra lateral",
+    "resize": "Arrastra para cambiar el ancho, doble clic para restablecer"
   },
   "aiNative": {
     "header": {

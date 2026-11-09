@@ -3915,7 +3915,8 @@
       "previewYou": "You",
       "railCollapse": "Hide preview panel",
       "railExpand": "Show preview panel",
-      "railPublish": "Publish or schedule"
+      "railPublish": "Publish or schedule",
+      "railResize": "Drag to resize, double-click to reset"
     },
     "aiChat": {
       "welcome": "Welcome to AI Chat",
@@ -8462,7 +8463,8 @@
     },
     "developer": "Developer",
     "collapse": "Collapse sidebar",
-    "expand": "Expand sidebar"
+    "expand": "Expand sidebar",
+    "resize": "Drag to resize, double-click to reset"
   },
   "aiNative": {
     "header": {

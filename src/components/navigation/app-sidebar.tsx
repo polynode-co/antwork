@@ -16,6 +16,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useEdgeResize } from "@/hooks/use-edge-resize"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { useAuth } from "@/components/auth/auth-context"
 import { useSocialAccounts } from "@/components/forms/shared/platform-selector"
@@ -465,8 +466,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { subscription } = useSubscription()
   // Desktop only: on a phone the sidebar is the off-canvas sheet, always full.
   // ⌘B / Ctrl+B toggles it too (SidebarProvider), and the choice is kept.
-  const { state, toggleSidebar } = useSidebar()
+  const { state, toggleSidebar, setOpen } = useSidebar()
   const compact = !isMobile && state === "collapsed"
+  // Drag the right edge to widen or narrow it; past half the minimum it
+  // collapses to the icon rail, and dragging the rail out opens it again.
+  // 219px is SIDEBAR_WIDTH (15.625rem at this app's 14px root).
+  const { width, dragging, handleProps } = useEdgeResize({
+    side: "left",
+    storageKey: "antwork:sidebar-width",
+    initial: 219,
+    min: 180,
+    max: 420,
+    collapsed: compact,
+    onCollapse: () => setOpen(false),
+    onExpand: () => setOpen(true),
+  })
 
   // The switcher's per-workspace counts are a snapshot, and the sidebar
   // outlives the pages that change them. The live workspace subscription is the
@@ -536,11 +550,26 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       collapsible={isMobile ? "offcanvas" : "none"}
       data-collapsed={compact || undefined}
       className={cn(
-        "bg-band border-r border-rule h-full flex flex-col overflow-hidden transition-[width] duration-200",
+        "relative bg-band border-r border-rule h-full flex flex-col overflow-hidden",
+        !dragging && "transition-[width] duration-200",
         compact && "w-[3.75rem]",
       )}
+      style={!isMobile && !compact ? { width } : undefined}
       {...props}
     >
+      {!isMobile && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={ts("resize")}
+          title={ts("resize")}
+          {...handleProps}
+          className={cn(
+            "absolute inset-y-0 right-0 z-20 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-flame/40",
+            dragging && "bg-flame/60",
+          )}
+        />
+      )}
       <SidebarHeader className={cn("pt-4 pb-2 bg-band shrink-0", compact ? "px-2" : "px-3")}>
         <WorkspaceSwitcher
           onOpenSettings={() => setWorkspaceModalOpen(true)}
