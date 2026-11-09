@@ -779,6 +779,74 @@ function isExpiredInstagramStory(post: ScheduledPost, now = new Date()): boolean
   return !!publishedAt && now.getTime() - publishedAt.getTime() > INSTAGRAM_STORY_LIFETIME_MS;
 }
 
+/** How old a post must be before `get_post` reads it: a platform reports little in the first minutes. */
+export const FIRST_READ_MIN_AGE_MS = 15 * 60_000;
+/** The longest `get_post` waits on that read before answering with what it has. */
+const FIRST_READ_WAIT_MS = 5_000;
+
+function millisOf(value: unknown): number | null {
+  if (!value) return null;
+  const v = value as { toMillis?: () => number };
+  if (typeof v.toMillis === 'function') return v.toMillis();
+  if (value instanceof Date) return value.getTime();
+  const parsed = typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Whether `get_post` should read this post from its network now: published at
+ * least `FIRST_READ_MIN_AGE_MS` ago, never read (`metricsUpdatedAt` unset), and
+ * not tried by this path before (`firstReadRequestedAt`). Pure, for the test.
+ */
+export function wantsFirstRead(data: Record<string, unknown>, now: number): boolean {
+  if (data.status !== 'published' || data.deletedAt || data.metricsUpdatedAt || data.firstReadRequestedAt) return false;
+  const published = millisOf(data.publishedAt);
+  return published !== null && now - published >= FIRST_READ_MIN_AGE_MS;
+}
+
+/**
+ * One live read of a post nobody has read yet, for MCP `get_post` and `GET /api/v1/posts/{id}`.
+ *
+ * The scheduled refresh reads a new post within hours; an AI asked "how is it
+ * doing?" ten minutes after publishing found every number `never_fetched` and
+ * had to say so (2026-11-09). This runs the scheduled job's own
+ * `refreshOnePost` once for that post, so the numbers, history rows and guards
+ * are the same. Once per post: the claim is a transaction on
+ * `firstReadRequestedAt`, so two calls at once read once, and a failed read is
+ * left to the schedule rather than repeated on every `get_post` (an X read is
+ * billed). Waits at most `FIRST_READ_WAIT_MS`; never throws.
+ *
+ * Returns true when the post's metrics were written.
+ */
+export async function firstReadNow(
+  ref: FirebaseFirestore.DocumentReference,
+  now: number = Date.now(),
+): Promise<boolean> {
+  try {
+    const claimed = await getAdminDb().runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const data = (snap.data() ?? {}) as Record<string, unknown>;
+      if (!snap.exists || !wantsFirstRead(data, now)) return null;
+      tx.update(ref, { firstReadRequestedAt: Timestamp.fromMillis(now) });
+      return data;
+    });
+    if (!claimed) return false;
+    const post = { ...(claimed as unknown as ScheduledPost), id: ref.id, _ref: ref } as PostWithRef;
+    const read = refreshOnePost(post, await loadWorkspaceAccounts(post.workspaceId)).then((o) => o.status === 'updated');
+    const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FIRST_READ_WAIT_MS));
+    return await Promise.race([read, timeout]);
+  } catch (error) {
+    // error-reporting: log-only — an extra, early read on top of the schedule;
+    // without it the post is read on the next tick, as before.
+    log.warn('first read for get_post failed', {
+      job: 'metrics_first_read',
+      postId: ref.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return false;
+  }
+}
+
 async function loadWorkspaceAccounts(workspaceId: string): Promise<SocialAccount[]> {
   const snapshot = await adminDb
     .collection('social_accounts')

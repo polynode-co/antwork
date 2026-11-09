@@ -5,6 +5,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError, type ApiErrorType } from '@/lib/api-v1/errors';
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
 import { postDetail } from '@/lib/api-v1/post-result';
+import { firstReadNow, wantsFirstRead } from '@/lib/services/metrics-refresh-service';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { publicRefusalCode } from '@/lib/api-v1/refusal-codes';
 import { accountRefusal, commitRefusal, guardRefusal, sendRefusalBody } from '@/lib/api-v1/commit-refusals';
@@ -46,13 +47,20 @@ async function handleGet(
     ownerId = auth.principal.ownerId;
 
     const { postId } = await params;
-    const snap = isDocumentId(postId) ? await getAdminDb().collection('posts').doc(postId).get() : null;
-    const data = snap?.exists ? (snap.data() as Record<string, unknown>) : undefined;
+    const ref = isDocumentId(postId) ? getAdminDb().collection('posts').doc(postId) : null;
+    const snap = ref ? await ref.get() : null;
+    let data = snap?.exists ? (snap.data() as Record<string, unknown>) : undefined;
 
     // Soft-deleted posts are gone as far as the API is concerned. The document
     // survives for analytics; that is not the caller's concern.
     if (!data || data.deletedAt || !(await isWorkspaceMember(ownerId, String(data.workspaceId ?? '')))) {
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`);
+    }
+
+    // A published post nothing has read yet is read from its network once,
+    // as MCP `get_post` does (`firstReadNow`), rather than answered empty.
+    if (ref && wantsFirstRead(data, Date.now()) && (await firstReadNow(ref))) {
+      data = ((await ref.get()).data() as Record<string, unknown> | undefined) ?? data;
     }
 
     // What it still needs before it can publish, and the composer links: the

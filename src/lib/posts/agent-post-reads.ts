@@ -6,6 +6,7 @@ import { isDocumentId } from '@/lib/firestore-ids';
 import { approvalSummary, clientLinkNames } from '@/lib/posts/approval-summary';
 import { STALE_DRAFT_DAYS } from '@/lib/home/overview';
 import { isMediaRequired } from '@/lib/platforms/common/media-specs';
+import { firstReadNow, wantsFirstRead } from '@/lib/services/metrics-refresh-service';
 import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
 
 /**
@@ -581,9 +582,16 @@ export async function agentReadPost(
   postId: string,
 ): Promise<{ post: Doc; metricCells: PostMetricCells | null; settingsRequired?: Doc } | { deleted: Doc } | null> {
   if (!isDocumentId(postId)) return null;
-  const snap = await getAdminDb().collection('posts').doc(postId).get();
-  const data = snap.exists ? ((snap.data() ?? {}) as Doc) : null;
+  const ref = getAdminDb().collection('posts').doc(postId);
+  let snap = await ref.get();
+  let data = snap.exists ? ((snap.data() ?? {}) as Doc) : null;
   if (!data || data.workspaceId !== workspaceId) return null;
+  // A post published a while ago that nothing has read yet: read it now, once,
+  // rather than answer "never fetched" until the schedule gets to it.
+  if (wantsFirstRead(data, Date.now()) && (await firstReadNow(ref))) {
+    snap = await ref.get();
+    data = (snap.data() ?? data) as Doc;
+  }
   if (truthy(data.deletedAt)) return { deleted: deletedPostTombstone(snap.id ?? postId, data) };
   const post = agentPost(snap.id ?? postId, data, await clientLinkNames([data]));
   if (!post) return null;
