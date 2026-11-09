@@ -1,6 +1,7 @@
 import { AUTOMATION_LEAF_PAGES } from '@/lib/automation-pages'
 import { ASK_CARDS } from '@/lib/automate-ask-cards'
 import rules from '@/lib/platforms/common/platform-rules.json'
+import { DISCOVERY_PLATFORMS } from '@/lib/platforms/discovery/types'
 
 describe('leaf "Then ask for anything" cards', () => {
   const platforms = [...new Set(AUTOMATION_LEAF_PAGES.map((p) => p.platform))]
@@ -32,6 +33,17 @@ describe('leaf "Then ask for anything" cards', () => {
       for (const cards of Object.values(byLocale)) {
         if (cards.attach.media.kind !== 'photos') continue
         expect(cards.attach.media.photos.length).toBeLessThanOrEqual(r[platform].mediaTypes.image!.maxItemsPerPost)
+      }
+    }
+  })
+
+  it('shows "going viral" only where fetch_platform_posts can search, and says it is paid', () => {
+    for (const [platform, byLocale] of Object.entries(ASK_CARDS)) {
+      for (const [l, cards] of Object.entries(byLocale)) {
+        if (!cards.viral) continue
+        expect(DISCOVERY_PLATFORMS as readonly string[]).toContain(platform)
+        expect(byLocale.en.viral && byLocale.es.viral).toBeTruthy()
+        expect(cards.viral.caption).toMatch(l === 'es' ? /planes de pago/ : /paid plans/)
       }
     }
   })
