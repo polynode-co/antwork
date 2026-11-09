@@ -3949,7 +3949,10 @@
       "railOptions": "Opciones",
       "railTabsLabel": "Vista previa u opciones",
       "railOptionsNeedAttention": "Falta un ajuste para poder publicar",
-      "previewYou": "Tú"
+      "previewYou": "Tú",
+      "railCollapse": "Ocultar panel de vista previa",
+      "railExpand": "Mostrar panel de vista previa",
+      "railPublish": "Publicar o programar"
     },
     "validation": {
       "validated": "Listo para publicar",
@@ -8455,7 +8458,9 @@
       "expiringSoon": "{platform, select, none {{count, plural, one {# token de cuenta caduca} other {# tokens de cuenta caducan}} pronto} other {{count, plural, one {# token de {platform} caduca} other {# tokens de {platform} caducan}} pronto}}",
       "reconnect": "Reconectar"
     },
-    "developer": "Desarrollador"
+    "developer": "Desarrollador",
+    "collapse": "Contraer barra lateral",
+    "expand": "Expandir barra lateral"
   },
   "aiNative": {
     "header": {

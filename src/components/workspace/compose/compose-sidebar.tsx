@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { ComposePreviewCard } from './compose-preview-card'
 import { cn } from '@/lib/utils'
-import { Eye, SlidersHorizontal } from 'lucide-react'
+import { Eye, PanelRightClose, PanelRightOpen, Send, SlidersHorizontal } from 'lucide-react'
 import { displayHandle } from '@/lib/platforms/display-handle'
 import type { SuggestedTime } from '@/lib/compose/suggested-times'
 import type { InstagramReelConfig } from '@/hooks/use-post-editor'
@@ -332,18 +332,42 @@ export function ComposeSidebar({
 
   // Render platform preview content with theme prop
 
+  // Collapsed: a slim rail, not nothing. Publishing lives in this panel, so
+  // the way back stays visible, and each icon reopens it where it points.
   if (collapsed && !mobileDrawerMode) {
+    if (!onToggleCollapse) return null
+    const reopen = (tab?: 'preview' | 'options') => {
+      if (tab) setRailTab(tab)
+      onToggleCollapse()
+    }
+    const railButton = 'flex h-9 w-9 items-center justify-center rounded-[3px] text-ink-muted hover:bg-ink/[0.04] hover:text-ink transition-colors'
     return (
-      <>
-        {/* Rail toggle when collapsed */}
-        {onToggleCollapse && (
-          <button
-            onClick={onToggleCollapse}
-            aria-label="Toggle Sidebar"
-            className="hidden md:block fixed top-0 right-0 z-30 w-4 h-svh cursor-w-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] after:bg-[#E5E2DC] hover:after:bg-[#D6D2CA] after:transition-colors"
-          />
+      <div className="hidden md:flex fixed top-0 right-0 z-30 h-svh w-12 flex-col items-center gap-1 border-l border-[#E5E2DC] bg-[#FAF7F1] py-3.5">
+        <button type="button" onClick={() => reopen()} aria-label={t('railExpand')} title={t('railExpand')} className={railButton}>
+          <PanelRightOpen className="w-4 h-4" strokeWidth={1.75} />
+        </button>
+        <span aria-hidden className="my-1.5 w-6 border-t border-[#E5E2DC]" />
+        <button type="button" onClick={() => reopen('preview')} aria-label={t('railPreview')} title={t('railPreview')} className={railButton}>
+          <Eye className="w-4 h-4" strokeWidth={1.75} />
+        </button>
+        {hasOptions && (
+          <button type="button" onClick={() => reopen('options')} aria-label={t('railOptions')} title={t('railOptions')} className={cn(railButton, 'relative')}>
+            <SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />
+            {optionsNeedAttention && (
+              <span aria-hidden className="absolute top-1.5 right-1.5 w-[7px] h-[7px] rounded-full bg-flame" />
+            )}
+          </button>
         )}
-      </>
+        <button
+          type="button"
+          onClick={() => reopen()}
+          aria-label={t('railPublish')}
+          title={t('railPublish')}
+          className="mt-auto flex h-9 w-9 items-center justify-center rounded-[3px] bg-flame text-ink hover:bg-[#FF8A4C] transition-colors"
+        >
+          <Send className="w-4 h-4" strokeWidth={2} />
+        </button>
+      </div>
     )
   }
 
@@ -356,7 +380,7 @@ export function ComposeSidebar({
   //
   const tabsContent = (
       <div ref={railRef} className="flex flex-col h-full w-full overflow-hidden">
-        <div className="flex-shrink-0 px-5 py-3.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
+        <div className="flex-shrink-0 flex items-center gap-2 px-5 py-3.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
           {/* Two plain buttons across the rail. The pill with uppercase mono
               labels and the platform names beside it read as a caption, so
               Options went unnoticed. What both panels show is the account open
@@ -364,7 +388,7 @@ export function ComposeSidebar({
           <div
             role="tablist"
             aria-label={t('railTabsLabel')}
-            className="flex w-full overflow-hidden rounded-[4px] border-[1.5px] border-ink shadow-[0_2px_0_0_theme(colors.lift)]"
+            className="flex flex-1 min-w-0 overflow-hidden rounded-[4px] border-[1.5px] border-ink shadow-[0_2px_0_0_theme(colors.lift)]"
           >
             {(['preview', 'options'] as const).map(tab => {
               const selected = activeTab === tab
@@ -398,6 +422,17 @@ export function ComposeSidebar({
               )
             })}
           </div>
+          {onToggleCollapse && !mobileDrawerMode && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label={t('railCollapse')}
+              title={t('railCollapse')}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] text-ink-muted hover:bg-ink/[0.04] hover:text-ink transition-colors"
+            >
+              <PanelRightClose className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+          )}
         </div>
 
         <div className={cn('flex-1 overflow-hidden m-0 mt-0 p-0', activeTab !== 'preview' && 'hidden')}>
@@ -598,14 +633,6 @@ export function ComposeSidebar({
 
   return (
     <div className="hidden md:flex w-[448px] border-l border-[#E5E2DC] bg-[#FDFCF9] flex-col h-svh overflow-hidden fixed top-0 right-0">
-      {/* Rail toggle on left edge of sidebar */}
-      {onToggleCollapse && (
-        <button
-          onClick={onToggleCollapse}
-          aria-label="Toggle Sidebar"
-          className="absolute top-0 left-0 z-20 w-4 h-full -translate-x-1/2 cursor-e-resize transition-all after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-[#D6D2CA] after:transition-colors"
-        />
-      )}
       {tabsContent}
     </div>
   )
