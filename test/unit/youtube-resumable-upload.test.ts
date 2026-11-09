@@ -207,9 +207,9 @@ describe('the publisher streams rather than buffers', () => {
   it('never downloads the video, not even to measure it', () => {
     // The length probe for media uploaded before durations were captured used
     // to download up to 100 MB; it now reads only the moov box
-    // (`readStoredVideoDurationSeconds`).
+    // (`readStoredVideoTrackInfo`, which also gives the picture's shape).
     expect(publisher).not.toMatch(/file\.download\(/)
-    expect(publisher).toContain('readStoredVideoDurationSeconds(file, videoSize)')
+    expect(publisher).toContain('readStoredVideoTrackInfo(file, videoSize)')
   })
 
   it('takes the byte count from object metadata, not from the bytes', () => {

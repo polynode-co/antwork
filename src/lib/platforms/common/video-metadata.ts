@@ -153,6 +153,23 @@ export interface VideoTrackInfo {
   fps: number | null;
   /** Seconds, from `mvhd` or else the video track; for the average bitrate. */
   durationSeconds?: number | null;
+  /**
+   * The track's matrix turns it a quarter turn (90° or 270°), so it displays
+   * with `width` and `height` swapped. Phones store portrait video this way:
+   * 1920×1080 pixels that play as 1080×1920.
+   */
+  quarterTurn?: boolean;
+}
+
+/**
+ * The picture as it plays: `vertical` (taller than wide, a Short's shape),
+ * `square`, `landscape`, or null when the size is unknown.
+ */
+export function videoOrientation(info: VideoTrackInfo | null): 'vertical' | 'square' | 'landscape' | null {
+  if (!info?.width || !info.height) return null;
+  const [w, h] = info.quarterTurn ? [info.height, info.width] : [info.width, info.height];
+  if (Math.abs(w - h) / Math.max(w, h) < 0.02) return 'square';
+  return h > w ? 'vertical' : 'landscape';
 }
 
 /** Boxes walked to reach a video track's headers and its sample table. */
@@ -161,13 +178,18 @@ const TRACK_PATH_BOXES = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl']);
 interface TrackScan {
   width: number | null;
   height: number | null;
+  quarterTurn?: boolean;
   handler: string | null;
   timescale: number | null;
   samples: number;
   ticks: number;
 }
 
-function readTkhdSize(buffer: Buffer, start: number, end: number): { width: number; height: number } | null {
+function readTkhdSize(
+  buffer: Buffer,
+  start: number,
+  end: number
+): { width: number; height: number; quarterTurn: boolean } | null {
   if (start + 4 > end) return null;
   const version = buffer.readUInt8(start);
   // version(1) flags(3), then the times and ids (20 bytes in v0, 32 in v1),
@@ -175,7 +197,17 @@ function readTkhdSize(buffer: Buffer, start: number, end: number): { width: numb
   // width and height as 16.16 fixed point.
   const at = start + (version === 1 ? 88 : 76);
   if (at + 8 > end) return null;
-  return { width: buffer.readUInt32BE(at) / 65536, height: buffer.readUInt32BE(at + 4) / 65536 };
+  // The matrix is [a b u; c d v; x y w]. A quarter turn zeroes the diagonal
+  // (a = d = 0) and puts ±1 in b and c.
+  const matrix = at - 36;
+  const a = buffer.readInt32BE(matrix);
+  const b = buffer.readInt32BE(matrix + 4);
+  const d = buffer.readInt32BE(matrix + 16);
+  return {
+    width: buffer.readUInt32BE(at) / 65536,
+    height: buffer.readUInt32BE(at + 4) / 65536,
+    quarterTurn: a === 0 && d === 0 && b !== 0,
+  };
 }
 
 function readMdhdTimescale(buffer: Buffer, start: number, end: number): number | null {
@@ -256,5 +288,6 @@ export function readVideoTrackInfo(buffer: Buffer): VideoTrackInfo | null {
     height: positive(video.height),
     fps: positive(fps),
     durationSeconds: readVideoDurationSeconds(buffer) ?? positive(trackSeconds),
+    quarterTurn: video.quarterTurn ?? false,
   };
 }
