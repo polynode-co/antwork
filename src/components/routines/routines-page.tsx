@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { Link } from '@/i18n/routing'
 import { toast } from 'sonner'
 import { CircleAlert, Ellipsis, Lightbulb, Pencil, Plus, Repeat, Trash2, Wand2, Zap } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
@@ -345,7 +346,7 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
       </div>
 
       <Sheet open={drawer !== null} onOpenChange={(o) => !o && setDrawer(null)}>
-        <SheetContent side="right" className="w-full sm:max-w-[560px] overflow-y-auto bg-[#FDFCF9] p-0">
+        <SheetContent side="right" className="w-full max-w-none sm:max-w-[560px] h-full overflow-y-auto bg-[#FDFCF9] p-0">
           <SheetTitle className="sr-only">
             {drawer?.kind === 'setup' ? t('setup.title') : drawer?.kind === 'edit' ? t('form.editTitle') : t('form.createTitle')}
           </SheetTitle>
@@ -434,14 +435,14 @@ function RoutineRow(props: {
           disabled={props.busy}
           onClick={props.onToggle}
           className={cn(
-            'relative w-9 h-5 rounded-full transition-colors disabled:opacity-60',
+            'relative w-9 h-5 shrink-0 rounded-full transition-colors disabled:opacity-60 order-1 md:order-none',
             on ? 'bg-[#22A06B]' : 'bg-[#D9D3C7]',
           )}
         >
           <span className={cn('absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all', on ? 'left-[18px]' : 'left-0.5')} />
         </button>
 
-        <button type="button" onClick={props.onSetup} className="flex flex-col gap-1.5 text-left min-w-0 basis-[calc(100%-60px)] md:basis-auto">
+        <button type="button" onClick={props.onSetup} className="order-2 md:order-none flex-1 flex flex-col gap-1.5 text-left min-w-0 basis-[calc(100%-96px)] md:basis-auto">
           <span className="font-sans text-[14px] leading-[1.45] text-ink">{routineSentence(r, { locale, t, platformOf: props.platformOf })}</span>
           <span className="flex flex-wrap gap-1.5">
             {[...platforms, t(`chips.${r.mode}`)].map((c) => (
@@ -452,23 +453,24 @@ function RoutineRow(props: {
           </span>
         </button>
 
-        <span className="flex items-center gap-1" aria-label={t('columns.lastRuns')}>
+        {/* Mobile: the sentence and its switch and menu first, the run details on a second line under the sentence. */}
+        <span className="order-4 md:order-none ml-[52px] md:ml-0 flex items-center gap-1" aria-label={t('columns.lastRuns')}>
           {runDots(r.runs).map((d, i) => (
             <span key={i} className={cn('w-2.5 h-2.5 rounded-full', DOT_CLASS[d])} />
           ))}
         </span>
 
-        <span className={cn('font-sans text-[13px] font-medium', on ? 'text-ink' : 'text-ink-muted')}>
+        <span className={cn('order-5 md:order-none font-sans text-[13px] font-medium', on ? 'text-ink' : 'text-ink-muted')}>
           {on ? nextRunLabel(r.nextDueAt, r.cadence.timezone, { locale, t }) || t('noNextDue') : t('status.paused')}
         </span>
 
-        <span className="flex items-center gap-1.5 font-sans text-[12px] text-ink-muted min-w-0">
+        <span className="order-6 md:order-none basis-full md:basis-auto pl-[52px] md:pl-0 flex items-center gap-1.5 font-sans text-[12px] text-ink-muted min-w-0">
           <Zap className={cn('w-3 h-3 shrink-0', runsIn.antwork ? 'text-[#15803D]' : 'text-[#B45309]')} />
           <span className="truncate">{runsIn.label}</span>
         </span>
 
         <DropdownMenu>
-          <DropdownMenuTrigger aria-label={t('menu.label')} className="text-[#8C857D] hover:text-ink">
+          <DropdownMenuTrigger aria-label={t('menu.label')} className="order-3 md:order-none ml-auto md:ml-0 p-1 -m-1 text-[#8C857D] hover:text-ink">
             <Ellipsis className="w-4 h-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
@@ -493,9 +495,9 @@ function RoutineRow(props: {
           <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-[8px] bg-band">
             <CircleAlert className="w-3.5 h-3.5 shrink-0 text-ink-muted" />
             <span className="font-sans text-[12px] text-ink-soft flex-1 min-w-0">{t('pausedForPlan')}</span>
-            <a href="/billing?ref=routines" className="font-sans text-[12px] font-semibold text-flame hover:underline">
+            <Link href="/billing?ref=routines" className="font-sans text-[12px] font-semibold text-flame hover:underline">
               {t('upgrade')}
-            </a>
+            </Link>
           </div>
         </div>
       )}
