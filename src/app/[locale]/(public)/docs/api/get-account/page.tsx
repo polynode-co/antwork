@@ -62,6 +62,7 @@ export default async function GetAccountPage({ params }: { params: Promise<{ loc
 }`}</Pre>
           <P>{renderInlineCode(t('pages.account.boardsBody'))}</P>
           <P>{renderInlineCode(t('pages.account.capBody'))}</P>
+          <P>{renderInlineCode(t('pages.account.capNextFreeBody'))}</P>
           <P>{renderInlineCode(t('pages.account.includeBody', { count: String(VOICE_SAMPLE_COUNT) }))}</P>
           <Callout>{renderInlineCode(t('pages.account.notFoundBody'))}</Callout>
         </>

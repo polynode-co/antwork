@@ -461,7 +461,7 @@ export async function agentReadPost(
 /** How far back the `failed` bucket looks: the window `recentFailures` uses (agent `get_recent_failed_posts`). */
 const ATTENTION_FAILURE_WINDOW_MS = 3 * 86_400_000;
 /** The most posts listed per bucket; the counts cover the rest. */
-const ATTENTION_MAX_PER_BUCKET = 10;
+export const ATTENTION_MAX_PER_BUCKET = 10;
 
 export interface AttentionView {
   attentionCounts: { failed: number; pendingApproval: number; drafts: number; upcoming: number };

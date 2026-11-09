@@ -124,7 +124,22 @@ export interface PerformanceCoverage {
  * daily changes) in one response. Each number was right for what it counts;
  * nothing said what that was. This says it.
  */
-export function performanceCoverage(report: Report, notThroughAntwork: ReadbackGap[] = []): PerformanceCoverage {
+/** The names `coverage.note` uses for the answer it sits in: MCP get_performance's, or REST's. */
+const COVERAGE_WORDS = {
+  mcp: { totals: 'platformTotals', otherPosts: 'fetch_platform_posts', daily: 'daily.changeTotals add' },
+  api: {
+    totals: 'platforms',
+    otherPosts: 'POST /api/v1/accounts/{id}/platform-posts:fetch',
+    daily: 'GET /api/v1/analytics/daily adds',
+  },
+} as const;
+
+export function performanceCoverage(
+  report: Report,
+  notThroughAntwork: ReadbackGap[] = [],
+  surface: keyof typeof COVERAGE_WORDS = 'mcp',
+): PerformanceCoverage {
+  const words = COVERAGE_WORDS[surface];
   const rows = (report.rows ?? []) as unknown as Row[];
   const byPlatform = new Map<string, { posts: number; impressionsMeasured: number; impressionsNotMeasured: number }>();
   for (const row of rows) {
@@ -148,14 +163,14 @@ export function performanceCoverage(report: Report, notThroughAntwork: ReadbackG
       .map(([platform, c]) => ({ platform, ...c }))
       .sort((a, b) => b.posts - a.posts || (a.platform < b.platform ? -1 : 1)),
     note:
-      'rows and platformTotals count only posts published through Antwork in this window; posts made on the platform ' +
-      'directly are not here (fetch_platform_posts reads them). platformTotals add each post\'s latest lifetime numbers ' +
-      'and leave out a post not measured yet (impressionsNotMeasured), never counting it as 0. daily.changeTotals add ' +
+      `rows and ${words.totals} count only posts published through Antwork in this window; posts made on the platform ` +
+      `directly are not here (${words.otherPosts} reads them). ${words.totals} add each post's latest lifetime numbers ` +
+      `and leave out a post not measured yet (impressionsNotMeasured), never counting it as 0. ${words.daily} ` +
       'the day-by-day growth of every tracked post, including posts published before the window, so the two totals ' +
       'measure different things and do not match.' +
       (notThroughAntwork.length
         ? ' notThroughAntwork counts, per account, posts the platform listed in this window that were not published ' +
-          'through Antwork (from the read made at readAt); fetch_platform_posts returns them with their metrics.'
+          `through Antwork (from the read made at readAt); ${words.otherPosts} returns them with their metrics.`
         : ''),
     ...(notThroughAntwork.length ? { notThroughAntwork } : {}),
   };

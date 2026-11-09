@@ -316,7 +316,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Upload media to the library',
     web: okNote(`${STORAGE_LIMIT_NOTE}: checked at POST /api/media/upload-url before the browser writes the bytes, and again at register; a toast links to /billing?reason=storage_limit. The web takes files from the device only: no link import, so a Drive file is downloaded first.`, 'POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
     mcp: okNote(`One source per call: ChatGPT \`file\`, \`url\` (or \`urls\`: up to 10 links in order, e.g. a carousel, attached only when all stored, \`_add_from_urls\`), \`upload\` ticket. The agent moves the bytes of a \`file\` or an upload; the library record is \`registerMedia\` (internal media-register route) and the ticket \`mintUploadTicket\` (internal upload-ticket route), as on the web and the API. A \`url\` may be a Google Drive, Docs, Slides, Dropbox or OneDrive share link (\`ingestUrl\` resolves it, \`share-links.ts\`). A \`url\` this workspace stored in the last 24 hours answers with that file (\`reused: true\`, \`findRecentIngest\`), not fetched again and not counted against the agent's URL limit. ${STORAGE_LIMIT_NOTE}: the agent asks the internal storage-check route before it stores, and answers with \`userMessage\` / \`upgradeUrl\`.`, 'add_media'),
-    api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on, reusing a link stored in the last 24 hours the same way; a Google Drive, Docs, Slides, Dropbox or OneDrive share link is fetched from the file behind it, \`share-links.ts\`) or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
+    api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on, reusing a link stored in the last 24 hours the same way; a Google Drive, Docs, Slides, Dropbox or OneDrive share link is fetched from the file behind it, \`share-links.ts\`) or \`{urls}\` (up to 10 links in order, as \`add_media(urls=…)\`: \`ingestUrlList\` in src/lib/api-v1/ingest-urls.ts fetches each as \`{url}\` does, the URL limit counted per link and the 24-hour reuse answering a limited key, a host that answered 401/403 not asked again in the call; attached only when every link stored a file, otherwise \`incomplete_media_set\` with \`storedMediaIds\`), or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
   },
   {
     id: 'media_attach_on_create',
@@ -340,7 +340,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: "Fit an image to the platform's aspect ratio (crop or pad)",
     web: okNote('"Crop to fit" / "Fit with background" beside the validation bar\'s `image_aspect_ratio` error: `fitMediaList` (the engine in fit-post-media.ts) stores a fitted copy and answers the list with it swapped in; the composer saves it as any media edit. The original stays in the library.', 'POST /api/workspace/[workspaceId]/media/fit', 'src/components/workspace/compose/validation-bar.tsx'),
     mcp: okNote('`fit="crop"|"pad"` on add_media (with or without a source): `fitPostMedia` (src/lib/posts/fit-post-media.ts, sharp) through the internal post-media-fit route stores a fitted copy and swaps it in; the original stays in the library. Agent-side `image_aspect_ratio` refusals carry `fixWith` (aspect-fit-hint.ts).', 'add_media'),
-    api: missing('No fit on `PUT /api/v1/posts/[postId]/media`: the `image_aspect_ratio` refusal names the allowed ratio and the client crops.'),
+    api: okNote('`{mode: "crop"|"pad"}`: the same `fitPostMedia` as MCP, on the post\'s current images (a new file goes in through POST /api/v1/media first); answers `fitted`, `fitNotes` and the post.', 'POST /api/v1/posts/[postId]/media/fit'),
   },
   {
     id: 'media_list',
@@ -534,8 +534,9 @@ export const CAPABILITIES: readonly Capability[] = [
       '`attention=true`: `failed` (three days, with `advice` / `autoRetrying`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`, Home\'s definitions) and `upcoming`, five each with `attentionCounts`. `agentAttention` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route; four indexed queries and four counts.',
       'list_posts',
     ),
-    api: missing(
-      'No one-call view: a client reads the same buckets as `GET /api/v1/posts` once per `status` (failed, pending_approval, draft, scheduled with `from`), without `advice` or the counts.',
+    api: okNote(
+      '`attention=true` answers `post_attention`: the same `agentAttention` buckets (`failed` with `advice` / `autoRetrying`, `pendingApproval`, `drafts` with `stale` / `mediaRequired`, `upcoming`) and `attentionCounts`; `limit` is per bucket (default 5, as MCP; at most 10). Takes `workspaceId` and `limit` only; any other list filter is `invalid_filter`.',
+      'GET /api/v1/posts',
     ),
   },
   {
@@ -568,7 +569,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Per-post performance metrics',
     web: ok('GET /api/workspace/[workspaceId]/analytics/performance', 'GET /api/posts/[postId]/performance', ANALYTICS_PAGE),
     mcp: okNote('`get_performance` is buildWorkspacePerformance shaped by `performanceTable` (src/lib/metrics/performance-table.ts) through the internal performance-table route; rows carry `goal`. Its `findings` (`performance-findings.ts`, 2026-10-30; `growth` and `digest` 2026-11-02) are the API\'s `findings=true`; the web shows the same comparisons on the analytics page (the period toggle, the timing heatmap, the insights panel).', 'get_performance', 'get_post'),
-    api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; `findings=true` adds MCP get_performance\'s findings; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
+    api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; `findings=true` adds MCP get_performance\'s findings; `coverage` (`scope`, per platform counts, `notThroughAntwork` from `loadReadbackGaps`) is MCP\'s `performanceCoverage`, its note naming the API\'s fields; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
   },
   {
     id: 'performance_sheet',
@@ -1141,7 +1142,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'create_post',
       'update_post',
     ),
-    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports; `remaining` is MCP\'s `postsLeftToday`, and there is no `nextFreeAt` yet. A draft\'s time is checked when it is scheduled, not when it is saved.', 'GET /api/v1/accounts/[accountId]'),
+    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports; `remaining` is MCP\'s `postsLeftToday`, and beside it `nextFreeAt` from the same `postingCapacity` and read-cost rule (also on PATCH\'s answer). Not on GET /api/v1/accounts, as MCP has it on get_post_context only, not list_social_accounts: per account it is two counts and a capacity read. A draft\'s time is checked when it is scheduled, not when it is saved.', 'GET /api/v1/accounts/[accountId]'),
   },
   {
     id: 'account_posting_rules',

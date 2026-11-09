@@ -7,7 +7,8 @@ import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { MAX_WINDOW_DAYS, buildWorkspacePerformance, parsePerformanceRange } from '@/lib/metrics/performance';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { clampHistoryDays, workspaceEngagementHistory, workspaceFollowerHistory } from '@/lib/metrics/engagement-history';
-import { performanceSheet } from '@/lib/metrics/performance-table';
+import { performanceCoverage, performanceSheet } from '@/lib/metrics/performance-table';
+import { loadReadbackGaps } from '@/lib/metrics/readback-gap';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 
 /**
@@ -142,8 +143,15 @@ async function handleGet(request: NextRequest) {
       });
     }
 
+    // What these numbers count (posts published through Antwork) and, per
+    // account, how many the platform listed that they do not, from reads
+    // Antwork already holds: MCP get_performance's `coverage`, no platform call.
+    const accountsInView = performance.accounts.filter((a) => (accountId ? a.id === accountId : !platform || a.platform === platform));
+    const notThroughAntwork = await loadReadbackGaps(accountsInView, performance.rows, performance.window);
+    const coverage = performanceCoverage(performance, notThroughAntwork, 'api');
+
     return NextResponse.json(
-      { object: 'performance', workspaceId: workspace.workspaceId, ...performance, ...(findings ? { findings } : {}) },
+      { object: 'performance', workspaceId: workspace.workspaceId, ...performance, coverage, ...(findings ? { findings } : {}) },
       { headers },
     );
   } catch (error) {

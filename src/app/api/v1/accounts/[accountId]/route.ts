@@ -6,15 +6,40 @@ import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { platformReadLimited } from '@/lib/api-v1/platform-read-limit';
 import { serializeAccount } from '@/lib/api-v1/serialize';
 import { createDraftContext, fetchBoards, platformSettingFields } from '@/lib/posts/draft-input';
-import { dailyCapPosition } from '@/lib/posts/daily-cap';
+import { dailyCapPosition, postingCapacity } from '@/lib/posts/daily-cap';
 import { voiceSamplesFor } from '@/lib/posts/voice-samples';
 import { bestTimesFor } from '@/lib/best-times/server';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
-import { parsePostingSettings } from '@/lib/posts/posting-settings';
+import { parsePostingSettings, type PostingSettings } from '@/lib/posts/posting-settings';
 import { updateAccountPosting } from '@/lib/posts/posting-settings-store';
 import { slackChannelContext } from '@/lib/posts/slack-channel-input';
 import type { SocialAccount } from '@/types/database';
+
+/**
+ * `dailyPostCap` with `nextFreeAt` beside `remaining`: the earliest time a new
+ * post fits the cap and the minimum gaps, from `postingCapacity`, as MCP
+ * `get_post_context` reports it. The same read-cost rule: no read with room
+ * and no gap rule, the next few hours with a gap, the next two days with no
+ * room. Absent when the count or the capacity could not be read.
+ */
+async function capWithCapacity(
+  account: { id: string; platform: string; workspaceId: string },
+  posting: PostingSettings | null,
+  ownerId: string,
+) {
+  const cap = await dailyCapPosition({ ...account, posting }, ownerId);
+  if (!cap || cap.remaining === undefined || !account.workspaceId) return cap;
+  const capacity = await postingCapacity({
+    accountId: account.id,
+    workspaceId: account.workspaceId,
+    platform: account.platform,
+    tier: cap.tier,
+    posting,
+    remaining: cap.remaining,
+  });
+  return capacity ? { ...cap, nextFreeAt: capacity.nextFreeAt } : cap;
+}
 
 /** What `include` may ask for: the parts of MCP `get_post_context` that cost a read. */
 const INCLUDES = ['recentPosts', 'bestTimes'] as const;
@@ -33,7 +58,7 @@ const INCLUDES = ['recentPosts', 'bestTimes'] as const;
  *   the token is the problem.
  * - `dailyPostCap`: the cap on the owner's plan and what is left in the
  *   rolling 24 hours, as MCP `get_post_context` reports it and `commitPost`
- *   enforces it.
+ *   enforces it, with `nextFreeAt` (`postingCapacity`).
  * - `include=recentPosts`: up to 15 of the account's posts, its voice, the
  *   same list as `get_post_context`'s `recentPosts`. It can read the platform,
  *   so it shares the per-key platform-read limit with `platform-posts:fetch`.
@@ -102,8 +127,9 @@ async function handleGet(
       extra.defaultSlackChannel = context.defaultSlackChannel;
     }
     const posting = parsePostingSettings(data.posting);
-    extra.dailyPostCap = await dailyCapPosition(
-      { id: accountId, platform: account.platform, workspaceId: account.workspaceId, posting },
+    extra.dailyPostCap = await capWithCapacity(
+      { id: accountId, platform: account.platform, workspaceId: account.workspaceId },
+      posting,
       ownerId,
     );
     extra.posting = posting;
@@ -160,10 +186,7 @@ async function handlePatch(request: NextRequest, { params }: { params: Promise<{
       return apiError(outcome.status, 'invalid_request_error', outcome.code, outcome.message, undefined, headers);
     }
     const account = serializeAccount(accountId, snap.data() ?? {});
-    const dailyPostCap = await dailyCapPosition(
-      { id: accountId, platform: account.platform, workspaceId, posting: outcome.posting },
-      ownerId,
-    );
+    const dailyPostCap = await capWithCapacity({ id: accountId, platform: account.platform, workspaceId }, outcome.posting, ownerId);
     return NextResponse.json(
       { ...account, settings: platformSettingFields(account.platform), dailyPostCap, posting: outcome.posting },
       { headers },
