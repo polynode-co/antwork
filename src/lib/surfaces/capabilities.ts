@@ -167,7 +167,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Edit an existing post: text, hashtags, account',
     web: okNote('Draft saves and auto-saves go through PUT /api/posts/draft; campaigns and schedules through PUT /api/posts/update.', 'PUT /api/posts/draft', 'PUT /api/posts/update', COMPOSE),
-    mcp: okNote('One post, or with `post_ids` the same status, hashtags, goal, campaign, board or options on up to 50; text, time and account stay per post.', 'update_post'),
+    mcp: okNote('One post; with `post_ids` the same status, hashtags, goal, campaign, board or options on up to 50; with `updates` up to 50 posts each its own way (text, time, account), each entry the one-post engine and answered alone (2026-11-09).', 'update_post'),
     api: okNote('Text and hashtags set, `options` merged, `accountId` rebinds; the same checks as MCP (`edit-input.ts`) and the same writer (`updatePost`).', 'PATCH /api/v1/posts/[postId]'),
   },
   {
@@ -503,7 +503,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Get one post with its outcome',
     web: ok('GET /api/posts/[postId]'),
-    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call.', 'get_post'),
+    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call. `post_ids` reads up to 25 in one call, one entry (or error) per id, no comments (2026-11-09).', 'get_post'),
     api: ok('GET /api/v1/posts/[postId]'),
   },
   {

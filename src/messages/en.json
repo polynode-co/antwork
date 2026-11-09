@@ -1008,7 +1008,7 @@
             {
               "name": "get_post",
               "kind": "read",
-              "desc": "Single post with full payload (text, media, status, per-platform URLs, and an `editUrl` to the web composer). With `include_comments`, a published post's latest 20 comments, read live from the network."
+              "desc": "Single post with full payload (text, media, status, per-platform URLs, and an `editUrl` to the web composer). With `include_comments`, a published post's latest 20 comments, read live from the network. `post_ids` reads up to 25 posts in one call."
             }
           ],
           "tab": "Posts · read"
@@ -1024,7 +1024,7 @@
             {
               "name": "update_post",
               "kind": "write",
-              "desc": "Edit a post's text, hashtags, media, schedule time or per-platform settings."
+              "desc": "Edit a post's text, hashtags, media, schedule time or per-platform settings. One call can change many posts, each its own way (`updates`)."
             },
             {
               "name": "delete_post",
