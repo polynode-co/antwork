@@ -18,9 +18,11 @@
 export const EVENTS = {
   // Acquisition
   SIGN_UP: 'sign_up',
-  // The cookie banner's answer (`cookie-banner.tsx`), `choice: 'accepted' |
-  // 'rejected'`. Captured after the switch, so a rejection is still counted
-  // (cookieless); the accept rate is this split.
+  // The cookie question's answer (`lib/cookie-consent.ts`), `choice:
+  // 'accepted' | 'rejected'`, `surface: 'banner' | 'app'` (public banner or the
+  // in-app card; absent before 2026-11-09, when every answer was the banner).
+  // Captured after the switch, so a rejection is still counted (cookieless);
+  // the accept rate is this split.
   COOKIE_CONSENT_CHOSEN: 'cookie_consent_chosen',
 
   // Contact form. Fired by the browser once the send is confirmed, not on
