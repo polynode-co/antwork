@@ -8,7 +8,7 @@ import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard
 import { isBeyondOwnerHorizon, scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import { inPastWindow, refusalTimeZone, tooFarWindow } from '@/lib/posts/schedule-refusal-window';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
-import { isNextSlot, resolveNextSlot, type UsedSlot } from '@/lib/posts/next-slot';
+import { isNextSlot, resolveNextSlot, type NextSlotFallback, type UsedSlot } from '@/lib/posts/next-slot';
 
 const adminDb = getAdminDb();
 
@@ -23,8 +23,10 @@ const PUBLISHED_MESSAGE =
  *
  * Body: { postId: string, scheduledFor: string (ISO 8601, or "next_slot"), actorId: string, tiktokSettings?: object }
  * `"next_slot"`: the account's next free weekly posting slot (`resolveNextSlot`);
- * the answer names it in `slot`. No slots, or none free: 409 `no_posting_slots` /
- * `no_free_slot`, nothing written.
+ * the answer names it in `slot`. An account with no slots falls back to the
+ * workspace's preferred times, else the soonest time its limits allow, and the
+ * answer says which in `slotFallback`. None free: 409 `no_free_slot` (or
+ * `no_posting_slots` with nothing to fall back to), nothing written.
  * The actor must be a member allowed to send posts (`internalActorRefusal`:
  * 403 `not_a_member`); then the account check (`accountDispatchRefusal`) runs
  * before the time is checked, its reconnect links signed for the actor.
@@ -68,6 +70,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     // (prd, 2026-10-13: five posts, one past timestamp). `serverTime` is there so
     // the model can see how far off its clock or timezone was.
     let slot: UsedSlot | undefined;
+    let slotFallback: NextSlotFallback | undefined;
     let scheduleDate: Date;
     if (isNextSlot(scheduledFor)) {
       const next = await resolveNextSlot({
@@ -75,6 +78,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         accountId: postAccountId(postData) ?? undefined,
         platform: typeof postData.platform === 'string' ? postData.platform : undefined,
         postId,
+        fallback: true,
       });
       // error-reporting: log-only — no slot set or none free: the user's settings, refused with a code.
       if (!next.ok) {
@@ -85,6 +89,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       }
       scheduleDate = next.at;
       slot = next.slot;
+      slotFallback = next.fallback;
     } else {
       scheduleDate = new Date(scheduledFor);
     }
@@ -162,6 +167,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       scheduledFor: scheduleDate.toISOString(),
       platform,
       ...(slot ? { slot } : {}),
+      ...(slotFallback ? { slotFallback } : {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.schedule_post', {

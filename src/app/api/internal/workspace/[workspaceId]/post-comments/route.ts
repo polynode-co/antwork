@@ -43,7 +43,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     );
     if (!result.ok) {
       // error-reporting: log-only — the comments engine refused the read; get_post carries the code as commentsUnavailable.
-      const { code, message, reason, scopes, userMessage, upgradeUrl, status } = result;
+      const { code, message, reason, scopes, userMessage, upgradeUrl, nextStep, status } = result;
       return NextResponse.json(
         {
           error: code,
@@ -51,6 +51,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
           ...(reason ? { reason } : {}),
           ...(scopes ? { scopes } : {}),
           ...(userMessage ? { userMessage, upgradeUrl } : {}),
+          ...(nextStep ? { nextStep } : {}),
         },
         { status },
       );

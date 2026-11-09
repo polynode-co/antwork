@@ -61,6 +61,7 @@ async function handlePost(
           accountId: typeof data.accountId === 'string' ? data.accountId : undefined,
           platform: typeof data.platform === 'string' ? data.platform : undefined,
           postId,
+          fallback: true,
         })
         if (!next.ok) {
           // error-reporting: log-only — no slot set or none free: the user's settings, refused with a code.
@@ -71,7 +72,7 @@ async function handlePost(
           return { status: 409, body: { error } }
         }
         at = next.at
-        slot = next.slot
+        slot = next.fallback ? { ...next.slot, fallback: next.fallback } : next.slot
       }
       const sent = await sendStoredPost(snap, { kind: 'schedule', at, tiktokSettings: tiktok.settings, actorId: ownerId! });
       if (!sent.ok) {

@@ -14,8 +14,9 @@ import { agentReadPost } from '@/lib/posts/agent-post-reads';
  * media URLs and adds the links, `platformOptions` and its stamps.
  *
  * Body: { actorId, postId }
- * 200:  { post, metricCells: {postId, platform, metrics, fetchedAt} | null }
- * 404:  { error: 'post_not_found' } — missing, deleted, or another workspace's.
+ * 200:  { post, metricCells: {postId, platform, metrics, fetchedAt} | null, settingsRequired? }
+ *       | { deleted } — a soft-deleted post's tombstone (`deletedPostTombstone`).
+ * 404:  { error: 'post_not_found' } — missing (a hard-deleted post leaves nothing), or another workspace's.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;

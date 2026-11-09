@@ -893,6 +893,7 @@ export const schemas: { [name: string]: JsonSchema } = {
         properties: {
           limit: { type: ['integer', 'null'] },
           required: { type: 'boolean' },
+          requiredWithMedia: { type: 'boolean', description: 'Text is still required when media is attached. False: media alone publishes.' },
           counting: { type: 'string', enum: ['weighted', 'graphemes', 'characters'] },
         },
       },

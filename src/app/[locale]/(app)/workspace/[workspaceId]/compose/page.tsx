@@ -2203,6 +2203,7 @@ export default function ComposePage() {
       sharedText: content,
       forkedTexts,
       publishTypes: instagramFacebookPostConfigs,
+      hasMedia: mediaFiles.length > 0,
     }).length > 0) {
       toast.error(tToasts('postTextRequired'))
       return
@@ -2363,7 +2364,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
 
   // One send at a time. Each call creates fresh post documents, so a second
   // tap while the first request is in flight is a second post, not a retry:
@@ -2396,6 +2397,7 @@ export default function ComposePage() {
       sharedText: content,
       forkedTexts,
       publishTypes: instagramFacebookPostConfigs,
+      hasMedia: mediaFiles.length > 0,
     }).length > 0) {
       toast.error(tToasts('postTextRequired'))
       return
@@ -2558,7 +2560,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
 
   const guardedSchedule = useCallback(() => sendOnce(handleSchedule), [sendOnce, handleSchedule])
   const guardedPostNow = useCallback(() => sendOnce(handlePostNow), [sendOnce, handlePostNow])

@@ -829,6 +829,12 @@
   "captionOptional": [
     "tiktok"
   ],
+  "captionOptionalWithMedia": [
+    "x",
+    "facebook",
+    "instagram",
+    "threads"
+  ],
   "photosOrOneVideo": [
     "facebook",
     "bluesky",

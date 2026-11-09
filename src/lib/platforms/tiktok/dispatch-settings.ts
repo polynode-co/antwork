@@ -74,6 +74,34 @@ export async function longestVideo(workspaceId: string, mediaUrls: string[]): Pr
   return values.length ? Math.max(...values) : null;
 }
 
+/**
+ * The choices a TikTok draft's `settingsRequired` carries (`tiktokChoices`),
+ * the ones a send without settings would refuse with, so the AI asks while
+ * the user reviews the draft instead of learning them from a failing send
+ * (`tiktok_choices_needed`). Without
+ * `preview` (the draft is beside it) or `nextStep` (the notice's own says what
+ * to do). Null when TikTok or the account does not answer: the send asks then.
+ */
+export async function draftTikTokChoices(accountId: string, workspaceId: string, mediaUrls: string[]): Promise<Json | null> {
+  try {
+    const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
+    if (!snap.exists) return null;
+    const accountData = (snap.data() ?? {}) as Json;
+    const creator = await loadTikTokCreatorInfo(accountId, accountData);
+    const videoDurationSec = await longestVideo(workspaceId, mediaUrls);
+    const lastUsed = tiktokLastUsed(accountData[TIKTOK_LAST_SETTINGS_FIELD], creator, { mediaKind: 'video' });
+    const choices = tiktokChoices(creator, { mediaKind: 'video', videoDurationSec, preview: { text: '', mediaUrls: [] }, caller: 'mcp', lastUsed });
+    delete choices.preview;
+    delete choices.nextStep;
+    return choices;
+  } catch (error) {
+    // error-reporting: log-only — an offer on a saved draft; TikTok's own
+    // answer (rate limit, dead token) or a failed fetch. The send asks again.
+    console.warn('[tiktok] creator_info for a draft failed:', error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
 /** The answer, before anything about the post is committed. */
 export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise<TikTokDispatchOutcome> {
   const { postId, post, workspaceId, settings, caller } = input;

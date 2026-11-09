@@ -47,6 +47,8 @@ export interface PublicPlatform {
   text: {
     limit: number | null;
     required: boolean;
+    /** False where media alone publishes (X, Facebook, Instagram, Threads, TikTok). */
+    requiredWithMedia: boolean;
     /** `weighted`: a link is 23 (X: most emoji 2 as well; Mastodon: graphemes otherwise). `graphemes`: what a person sees as one character. */
     counting: 'weighted' | 'graphemes' | 'characters';
   };
@@ -86,6 +88,7 @@ export function publicPlatforms(): PublicPlatform[] {
     text: {
       limit: TEXT_LIMITS[id] ?? null,
       required: isTextRequired(id),
+      requiredWithMedia: isTextRequired(id, { hasMedia: true }),
       counting: WEIGHTED.includes(id) ? 'weighted' : GRAPHEME_COUNTED.includes(id) ? 'graphemes' : 'characters',
     },
     media: {

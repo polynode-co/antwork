@@ -6,6 +6,7 @@ import { isDocumentId } from '@/lib/firestore-ids';
 import { approvalSummary, clientLinkNames } from '@/lib/posts/approval-summary';
 import { STALE_DRAFT_DAYS } from '@/lib/home/overview';
 import { isMediaRequired } from '@/lib/platforms/common/media-specs';
+import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
 
 /**
  * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
@@ -528,14 +529,58 @@ async function agentCalendar(input: {
  * keeps the raw `metrics`, as before. Null for a post that is missing, deleted
  * or in another workspace.
  */
+/**
+ * A soft-deleted post as `get_post` answers it, so a question about a deletion
+ * is not answered "Post not found.". A
+ * published post is soft-deleted (`deletePostWithCascade`), so its document
+ * keeps `deletedAt` and what the platform-side delete did:
+ * `platformDeletedAt.<p>` (done), `platformDeletionError.<p>` (failed), and
+ * since 2026-11-09 `platformDeletionQueuedFor` / `platformDeletionUnsupported`
+ * (what was asked for). A queued platform with neither outcome yet is
+ * `queued`; one never asked for is `not_requested` (still live there).
+ */
+export function deletedPostTombstone(id: string, data: Doc): Doc {
+  const done = isDict(data.platformDeletedAt) ? data.platformDeletedAt : {};
+  const failed = isDict(data.platformDeletionError) ? data.platformDeletionError : {};
+  const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  const queued = strings(data.platformDeletionQueuedFor);
+  const unsupported = strings(data.platformDeletionUnsupported);
+  const platform = typeof data.platform === 'string' ? data.platform : '';
+  const recorded = 'platformDeletionQueuedFor' in data;
+  const platforms = new Set<string>([...Object.keys(done), ...Object.keys(failed), ...queued, ...unsupported]);
+  if (platform && recorded) platforms.add(platform);
+  const platformDeletion: Doc = {};
+  for (const p of platforms) {
+    if (p in done) platformDeletion[p] = 'done';
+    else if (p in failed) {
+      const message = isDict(failed[p]) && typeof failed[p].message === 'string' ? failed[p].message : null;
+      platformDeletion[p] = message ? { status: 'failed', message } : 'failed';
+    } else if (unsupported.includes(p)) platformDeletion[p] = 'unsupported';
+    else if (queued.includes(p)) platformDeletion[p] = 'queued';
+    else platformDeletion[p] = 'not_requested';
+  }
+  return {
+    id,
+    status: 'deleted',
+    deletedAt: pythonIsoformat(data.deletedAt),
+    platform: platform || null,
+    accountId: data.accountId ?? null,
+    platformDeletion,
+    message:
+      'Deleted from Antwork. `platformDeletion` is the network side: done, queued (still running), failed, ' +
+      'unsupported (remove it in the network\'s app) or not_requested (still live there).',
+  };
+}
+
 export async function agentReadPost(
   workspaceId: string,
   postId: string,
-): Promise<{ post: Doc; metricCells: PostMetricCells | null } | null> {
+): Promise<{ post: Doc; metricCells: PostMetricCells | null; settingsRequired?: Doc } | { deleted: Doc } | null> {
   if (!isDocumentId(postId)) return null;
   const snap = await getAdminDb().collection('posts').doc(postId).get();
   const data = snap.exists ? ((snap.data() ?? {}) as Doc) : null;
   if (!data || data.workspaceId !== workspaceId) return null;
+  if (truthy(data.deletedAt)) return { deleted: deletedPostTombstone(snap.id ?? postId, data) };
   const post = agentPost(snap.id ?? postId, data, await clientLinkNames([data]));
   if (!post) return null;
   let metricCells: PostMetricCells | null = null;
@@ -547,6 +592,22 @@ export async function agentReadPost(
       // post is the answer, and it keeps its raw metrics.
       console.warn('[agent-post-reads] metric cells unavailable:', error instanceof Error ? error.message : error);
     }
+  }
+  // A TikTok post still to go out with no audience chosen: the choices to ask,
+  // as create_post's draft carries them, before a send is refused for them.
+  const unsent = !['published', 'publishing', 'processing'].includes(String(post.status));
+  if (unsent && String(post.platform).toLowerCase() === 'tiktok' && typeof data.accountId === 'string') {
+    const settingsRequired = await tiktokSettingsRequired(
+      {
+        id: snap.id ?? postId,
+        platform: 'tiktok',
+        accountId: data.accountId,
+        mediaUrls: Array.isArray(post.mediaUrls) ? (post.mediaUrls as string[]) : [],
+        platformMetadata: isDict(data.platformMetadata) ? data.platformMetadata : {},
+      },
+      { workspaceId, withChoices: true },
+    );
+    if (settingsRequired) return { post, metricCells, settingsRequired };
   }
   return { post, metricCells };
 }

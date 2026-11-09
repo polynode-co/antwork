@@ -126,8 +126,9 @@ def _get_post(post, cells):
 def test_video_platforms_get_the_file_before_the_captions():
     # A TikTok draft that is a caption alone can never publish. The
     # instructions say the file comes first, and that TikTok's settings are the user's to pick
-    # (asked in the chat since 2026-10-23, from `tiktok_choices_needed`).
+    # (asked in the chat since 2026-10-23; since 2026-11-09 from the draft's
+    # `settingsRequired.tiktokChoices`, not a failing send).
     text = server.mcp.instructions or ""
     assert "the video or image comes first" in text
     assert "never draft a series of them with nothing attached" in text
-    assert "`tiktok_choices_needed`" in text and "never yours" in text
+    assert "`settingsRequired.tiktokChoices`" in text and "never yours" in text
