@@ -12,7 +12,7 @@ import {
 } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
-import { streamedInit, streamedMultipart } from '../common/storage-stream';
+import { uploadFacebookVideo } from './video-upload';
 import { facebookPublishType, publishFacebookStory, storyMediaCountError, type StoryMedia } from './story';
 
 const adminDb = getAdminDb();
@@ -114,60 +114,22 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         const safeFileName = ensureMediaFileName(originalFileName, extension, isVideo);
 
         if (isVideo) {
-          // Step 1: Upload and publish video as Reel directly to Facebook
-          // Facebook Pages don't support /reels endpoint, so we use /videos which auto-converts to Reels.
-          // The same multipart fields as before, with the video streamed from
-          // storage rather than held in memory three times over (see
-          // `storage-stream.ts`).
-          const multipart = streamedMultipart(
-            {
-              access_token: account.accessToken,
-              published: 'true', // Publish directly
-              description: postText, // Post text as description
-              // Also include message parameter (some Facebook API versions prefer this)
-              ...(postText ? { message: postText } : {}),
-            },
-            { name: 'source', filename: safeFileName, contentType, size: Number(metadata.size ?? 0), file }
-          );
-
-          // Try /videos endpoint (Facebook Pages auto-convert videos to Reels)
-          const videoUploadResponse = await fetch(
-            `https://graph.facebook.com/v21.0/${account.accountId}/videos`,
-            streamedInit({ method: 'POST', headers: multipart.headers, body: multipart.body })
-          );
-
-          if (videoUploadResponse.ok) {
-            const videoData = await videoUploadResponse.json();
-            console.log('Facebook video upload response (will be converted to Reel):', JSON.stringify(videoData, null, 2));
-            videoId = videoData.id || videoData.video_id || videoData.post_id;
-            if (!videoId) {
-              console.error('Facebook video upload succeeded but no ID returned:', videoData);
-              throw new Error('Facebook video upload succeeded but no post ID was returned');
-            }
-            videoPublished = true;
-            console.log('✓ Facebook video uploaded and published successfully (as Reel):', videoId);
-            // For videos, we return immediately since the video is already published
-            const publishedUrl = videoId ? constructPlatformUrl('facebook', videoId, account) : undefined;
-            return { postId: videoId, publishedUrl };
-          } else {
-            const errorText = await videoUploadResponse.text();
-            let errorJson = null;
-            try {
-              errorJson = JSON.parse(errorText);
-            } catch {
-              // error-reporting: log-only — probes a body that may not be JSON;
-              // the raw text is used instead
-              // Not JSON, use text as-is
-            }
-            console.error('Facebook video upload error:', {
-              status: videoUploadResponse.status,
-              statusText: videoUploadResponse.statusText,
-              error: errorText,
-              errorJson
-            });
-            // Don't continue - throw error so we know video upload failed
-            throw new Error(`Facebook video upload failed (${videoUploadResponse.status}): ${errorText}`);
-          }
+          // Chunked upload on graph-video (`video-upload.ts`): the single
+          // request this replaced answered 413 for 44-57 MB Reels. Published
+          // with the post text as its description; Pages turn it into a Reel.
+          videoId = await uploadFacebookVideo({
+            pageId: account.accountId,
+            accessToken: account.accessToken,
+            file,
+            size: Number(metadata.size ?? 0),
+            fileName: safeFileName,
+            contentType,
+            description: postText,
+          });
+          videoPublished = true;
+          console.log('✓ Facebook video uploaded and published:', videoId);
+          const publishedUrl = constructPlatformUrl('facebook', videoId, account);
+          return { postId: videoId, publishedUrl };
         }
 
         // Photos: downloaded, adapted to Facebook's limits, then uploaded.
