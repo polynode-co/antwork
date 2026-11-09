@@ -519,6 +519,8 @@ export interface SocialAccount {
    * only records when it was last seen. See `token-refresh-service`.
    */
   instagramCheckpointAt?: Date;
+  /** X restricted the account (`platform-hold.ts`); cleared by the next successful publish. */
+  xRestrictedAt?: Date;
   /**
    * When Instagram last blocked this account's actions ("to protect our
    * community"). Its posts are held for a day after it without calling
