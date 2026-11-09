@@ -118,10 +118,19 @@ export const posthogAnalytics = {
         // previously opted-out browser back in here, so a real user would not
         // inherit an internal account's opt-out; an opt-out is now also the
         // visitor's own "No thanks", which only they can undo.
+        //
+        // Without the cookie a signed-in session is still tied to its user by
+        // a property: `app_user_id` rides on every event of the session, held
+        // in memory only (cookieless mode persists nothing). The person profile
+        // stays unlinked, but the session's clicks can be found by user, which
+        // is what was missing when a paying user's web session showed up only
+        // as `cookieless_<hash>` (2026-11-09). No email, no consent change.
         if (posthog.get_explicit_consent_status() !== 'granted') {
+          posthog.register({ app_user_id: userId })
           return
         }
 
+        posthog.unregister('app_user_id')
         posthog.identify(userId, properties)
       })
     }
@@ -135,6 +144,7 @@ export const posthogAnalytics = {
         // Leaves the cookie choice alone: re-opting in here would override a
         // visitor's "No thanks". An opted-out browser keeps capturing, only
         // cookieless (`cookieless_mode: 'on_reject'`), so nothing goes missing.
+        posthog.unregister('app_user_id')
         posthog.reset()
       })
     }
