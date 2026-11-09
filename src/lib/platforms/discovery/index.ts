@@ -138,6 +138,8 @@ export type DiscoveryOutcome =
       resetsAt?: string
       /** `instagram_reconnect_for_discovery`: the opt-in reconnect onto Unified Login, signed for the actor. */
       reauthUrl?: string
+      /** What the AI does instead of retrying the same read. */
+      nextStep?: string
       accountId?: string
     }
 
@@ -330,6 +332,12 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
         platform === 'instagram'
           ? `Instagram has no public Business or Creator account @${handle ?? term}. Instagram lets apps read only those (a personal or age-restricted account cannot be read); check the handle with the user.`
           : `${name} has no account @${handle ?? term}. Check the handle with the user.`,
+        {
+          nextStep:
+            platform === 'instagram'
+              ? 'Ask the user for the exact handle of a public Business or Creator account. Instagram has no keyword search here, and the same handle returns this same answer.'
+              : 'Ask the user for the exact handle. The same handle returns this same answer.',
+        },
       )
     }
     if (kind === 'rate_limited') return refuse('platform_rate_limited', 429, `${name} is limiting reads for now. Try again later.`)

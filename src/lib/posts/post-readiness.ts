@@ -565,6 +565,14 @@ export function checkMediaFilesForPublish(
     ...(problem.problem ? { problem: problem.problem } : {}),
     ...problem.figures,
     howToFix: MEDIA_FILE_FIX_HINT,
+    ...(problem.error === 'image_aspect_ratio'
+      ? {
+          allowedRatio: '4:5 to 1.91:1',
+          nextStep:
+            'Antwork has no crop tool. Use a different image inside 4:5 to 1.91:1, or ask the user for a cropped ' +
+            'version (1080 x 1350 fits). The same file returns this same answer.',
+        }
+      : {}),
   };
 }
 

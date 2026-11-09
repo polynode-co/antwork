@@ -129,3 +129,23 @@ describe('attachMedia on a draft', () => {
     expect(writes).toHaveLength(1)
   })
 })
+
+describe('refusals that stop a retry loop (2026-11-09 intent report)', () => {
+  it('an empty list on a scheduled Instagram post says to pass the new file in the same call', async () => {
+    const outcome = await attach(['sched'], [], 'replace')
+    expect(outcome).toMatchObject({
+      notAttached: [{ reason: 'publish_blocked', refusal: { error: 'media_required' } }],
+    })
+    if (!('notAttached' in outcome)) throw new Error('unreachable')
+    expect(String(outcome.notAttached[0].refusal?.nextStep)).toMatch(/same call/)
+    expect(writes).toEqual([])
+  })
+
+  it('a too-wide image names its ratio, the allowed range and that there is no crop tool', async () => {
+    const outcome = await attach(['sched'], [WIDE], 'replace')
+    if (!('notAttached' in outcome)) throw new Error('unreachable')
+    const refusal = outcome.notAttached[0].refusal ?? {}
+    expect(refusal).toMatchObject({ error: 'image_aspect_ratio', ratio: 2.01, allowedRatio: '4:5 to 1.91:1' })
+    expect(String(refusal.nextStep)).toMatch(/no crop tool/)
+  })
+})

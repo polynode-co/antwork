@@ -65,8 +65,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     });
     if (!outcome.ok) {
       // error-reporting: log-only — a product refusal (plan, budget, the network's answer) the model relays.
-      const { code, status, message, userMessage, upgradeUrl, resetsAt, reauthUrl, accountId: readerId } = outcome;
-      return NextResponse.json({ error: code, message, userMessage, upgradeUrl, resetsAt, reauthUrl, accountId: readerId }, { status });
+      const { code, status, message, userMessage, upgradeUrl, resetsAt, reauthUrl, nextStep, accountId: readerId } = outcome;
+      return NextResponse.json({ error: code, message, userMessage, upgradeUrl, resetsAt, reauthUrl, nextStep, accountId: readerId }, { status });
     }
     return NextResponse.json(outcome.result);
   } catch (error) {

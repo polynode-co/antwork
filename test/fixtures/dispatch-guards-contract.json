@@ -608,6 +608,8 @@
         "body": {
           "error": "account_needs_reconnect",
           "message": "Cannot publish: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "reauthUrl": "https://antwork.io/reauth/acc_stale",
+          "nextStep": "Give the user the reauthUrl to reconnect the account, then stop. Trying again before they reconnect returns this same answer.",
           "issues": [
             {
               "issue": "needs_reconnect",
@@ -624,6 +626,8 @@
         "body": {
           "error": "account_needs_reconnect",
           "message": "Cannot publish: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "reauthUrl": "https://antwork.io/reauth/acc_stale",
+          "nextStep": "Give the user the reauthUrl to reconnect the account, then stop. Trying again before they reconnect returns this same answer.",
           "issues": [
             {
               "issue": "needs_reconnect",
@@ -744,6 +748,8 @@
         "body": {
           "error": "account_needs_reconnect",
           "message": "Cannot schedule: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "reauthUrl": "https://antwork.io/reauth/acc_stale",
+          "nextStep": "Give the user the reauthUrl to reconnect the account, then stop. Trying again before they reconnect returns this same answer.",
           "issues": [
             {
               "issue": "needs_reconnect",
@@ -760,6 +766,8 @@
         "body": {
           "error": "account_needs_reconnect",
           "message": "Cannot schedule: the target account is missing or needs to be reconnected. The reauthUrl in `issues` fixes it.",
+          "reauthUrl": "https://antwork.io/reauth/acc_stale",
+          "nextStep": "Give the user the reauthUrl to reconnect the account, then stop. Trying again before they reconnect returns this same answer.",
           "issues": [
             {
               "issue": "needs_reconnect",

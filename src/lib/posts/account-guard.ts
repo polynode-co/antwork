@@ -186,10 +186,33 @@ export function refusalFromIssues(issues: AccountIssue[], verb: string): Json | 
       message:
         `Cannot ${verb}: the target account is missing or needs to be ` +
         'reconnected. The reauthUrl in `issues` fixes it.',
+      ...reconnectNextStep(issues),
       issues,
     };
   }
   return null;
+}
+
+/**
+ * What the AI does next on `account_needs_reconnect`, so it stops retrying the
+ * send (2026-11-09: one AI sent the same scheduled carousel 8 times). With a
+ * reauthUrl the user reconnects; without one the account is not connected here.
+ */
+function reconnectNextStep(issues: AccountIssue[]): Json {
+  const url = issues.find((i) => typeof i.reauthUrl === 'string')?.reauthUrl;
+  if (typeof url === 'string') {
+    return {
+      reauthUrl: url,
+      nextStep:
+        'Give the user the reauthUrl to reconnect the account, then stop. Trying again before they ' +
+        'reconnect returns this same answer.',
+    };
+  }
+  return {
+    nextStep:
+      'This account is not connected in this workspace. Check list_social_accounts, or give the user a ' +
+      'connect link from get_connection_urls. Trying again returns this same answer.',
+  };
 }
 
 /** The issues a new draft is still saved with, named beside it. */

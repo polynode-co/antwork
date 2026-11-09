@@ -126,7 +126,9 @@
             "reauthUrl": "https://antwork.io/connect/instagram?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A&reauthenticate=true&accountId=acc-expired",
             "message": "The instagram account \"Acme IG\" needs to be reconnected before posting. Share the reauthUrl with the user."
           }
-        ]
+        ],
+        "reauthUrl": "https://antwork.io/connect/instagram?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A&reauthenticate=true&accountId=acc-expired",
+        "nextStep": "Give the user the reauthUrl to reconnect the account, then stop. Trying again before they reconnect returns this same answer."
       }
     },
     {
@@ -159,7 +161,9 @@
             "reauthUrl": "https://antwork.io/connect/x?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A&reauthenticate=true&accountId=acc-broken",
             "message": "The x account \"acc-broken\" needs to be reconnected before posting. Share the reauthUrl with the user."
           }
-        ]
+        ],
+        "reauthUrl": "https://antwork.io/connect/x?workspaceId=ws-a&userId=u1&mcpToken=eyJ1aWQiOiJ1MSIsIndpZCI6IndzLWEiLCJpbnRlbnQiOiJzb2NpYWwtY29ubmVjdCIsImV4cCI6MTc5MjgzNjkwMH0.s_RTvlMYGqTAVFglJl8jzrJqQk_oWxFp_N0f_Mo3e9A&reauthenticate=true&accountId=acc-broken",
+        "nextStep": "Give the user the reauthUrl to reconnect the account, then stop. Trying again before they reconnect returns this same answer."
       }
     },
     {
@@ -216,7 +220,8 @@
             "issue": "account_not_connected",
             "message": "Social account 'acc-pending-other' is not connected to this workspace. Pick a different account or use get_connection_urls."
           }
-        ]
+        ],
+        "nextStep": "This account is not connected in this workspace. Check list_social_accounts, or give the user a connect link from get_connection_urls. Trying again returns this same answer."
       }
     },
     {
@@ -239,7 +244,8 @@
             "issue": "account_not_connected",
             "message": "Social account 'acc-off' is not connected to this workspace. Pick a different account or use get_connection_urls."
           }
-        ]
+        ],
+        "nextStep": "This account is not connected in this workspace. Check list_social_accounts, or give the user a connect link from get_connection_urls. Trying again returns this same answer."
       }
     },
     {
@@ -262,7 +268,8 @@
             "issue": "account_not_connected",
             "message": "Social account 'acc-elsewhere' is not connected to this workspace. Pick a different account or use get_connection_urls."
           }
-        ]
+        ],
+        "nextStep": "This account is not connected in this workspace. Check list_social_accounts, or give the user a connect link from get_connection_urls. Trying again returns this same answer."
       }
     },
     {
@@ -285,7 +292,8 @@
             "issue": "account_not_connected",
             "message": "Social account 'acc-missing' is not connected to this workspace. Pick a different account or use get_connection_urls."
           }
-        ]
+        ],
+        "nextStep": "This account is not connected in this workspace. Check list_social_accounts, or give the user a connect link from get_connection_urls. Trying again returns this same answer."
       }
     },
     {
@@ -306,7 +314,8 @@
             "issue": "account_not_connected",
             "message": "Post has no target account. Bind it to a connected account via update_post(account_id=…) before publishing."
           }
-        ]
+        ],
+        "nextStep": "This account is not connected in this workspace. Check list_social_accounts, or give the user a connect link from get_connection_urls. Trying again returns this same answer."
       }
     }
   ]
