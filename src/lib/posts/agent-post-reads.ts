@@ -263,8 +263,11 @@ export async function listWorkspacePostsForAgent(input: {
 
   const live = docs.filter((d) => !truthy(d.data.deletedAt));
   const names = await clientLinkNames(live.map((d) => d.data));
-  const posts = live.map((d) => agentListedPost(d.id, d.data, names));
+  return byStatusGroup(live.map((d) => agentListedPost(d.id, d.data, names)));
+}
 
+/** Scheduled soonest first, then drafts, published and failed newest first, then the rest. */
+function byStatusGroup(posts: Doc[]): Doc[] {
   const groups: Record<string, Doc[]> = { scheduled: [], draft: [], published: [], failed: [] };
   const other: Doc[] = [];
   for (const p of posts) {
@@ -279,6 +282,73 @@ export async function listWorkspacePostsForAgent(input: {
   desc(groups.failed);
   desc(other);
   return [...groups.scheduled, ...groups.draft, ...groups.published, ...groups.failed, ...other];
+}
+
+/**
+ * `list_posts(cursor=)`: an opaque cursor naming the last post a page took.
+ * Firestore resumes after that document's own `scheduledFor` and id, so a
+ * legacy string-dated post (which the list still shows, after every
+ * timestamp) pages like any other; `GET /api/v1/posts`' `millis:id` cursor
+ * cannot carry one.
+ */
+const encodeAgentListCursor = (postId: string) => Buffer.from(`p:${postId}`).toString('base64url');
+
+function decodeAgentListCursor(cursor: string): string | null {
+  const raw = Buffer.from(cursor, 'base64url').toString('utf8');
+  const id = raw.startsWith('p:') ? raw.slice(2) : '';
+  return isDocumentId(id) ? id : null;
+}
+
+/** Posts a filtered page reads to find its matches, as the unpaged list did. */
+const FILTERED_SCAN = 200;
+
+/**
+ * One page of a workspace's posts, newest `scheduledFor` first, resuming
+ * after `cursor`. A page takes posts in Firestore order until it has `limit`
+ * that pass the filters, then shows them in `byStatusGroup` order; it reads at
+ * most `FILTERED_SCAN` when filtered, so a filtered page can be short, and
+ * `nextCursor` (null at the end) is the only "there is more". Null when the
+ * cursor names no post of this workspace.
+ */
+async function pageWorkspacePosts(input: {
+  workspaceId: string;
+  limit: number;
+  status?: string | null;
+  cursor?: string | null;
+  filters: { query?: string | null; platform?: string | null; dateFrom?: string | null; dateTo?: string | null };
+}): Promise<{ posts: Doc[]; nextCursor: string | null } | null> {
+  const db = getAdminDb();
+  let query = db.collection('posts').where('workspaceId', '==', input.workspaceId) as FirebaseFirestore.Query;
+  if (input.status) query = query.where('status', '==', input.status);
+  query = query.orderBy('scheduledFor', 'desc');
+  if (input.cursor) {
+    const id = decodeAgentListCursor(input.cursor);
+    const after = id ? await db.collection('posts').doc(id).get() : null;
+    if (!after?.exists || (after.data() ?? {}).workspaceId !== input.workspaceId) return null;
+    query = query.startAfter(after);
+  }
+  const f = input.filters;
+  const scan = f.query || f.platform || f.dateFrom || f.dateTo ? FILTERED_SCAN : input.limit;
+  // One extra row says whether anything follows the window.
+  const docs = (await query.limit(scan + 1).get()).docs.map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }));
+  const window = docs.slice(0, scan);
+  const live = window.filter((d) => !truthy(d.data.deletedAt));
+  const names = await clientLinkNames(live.map((d) => d.data));
+
+  const picked: Doc[] = [];
+  let last = window.length - 1;
+  for (let i = 0; i < window.length; i++) {
+    if (truthy(window[i].data.deletedAt)) continue;
+    const post = agentListedPost(window[i].id, window[i].data, names);
+    if (!filterPosts([post], f).length) continue;
+    picked.push(post);
+    if (picked.length === input.limit) {
+      last = i;
+      break;
+    }
+  }
+  const more = last >= 0 && last < docs.length - 1;
+  return { posts: byStatusGroup(picked), nextCursor: more ? encodeAgentListCursor(window[last].id) : null };
 }
 
 /** Python's `str.lower()` for a search: close enough for every script Antwork posts in. */
@@ -327,14 +397,14 @@ function isoDate(value: string): { y: number; m: number; d: number } | null {
 }
 
 export type AgentPostList =
-  | { ok: true; kind: 'list'; posts: Doc[]; totalCount: number; query?: string }
+  | { ok: true; kind: 'list'; posts: Doc[]; totalCount: number; hasMore: boolean; nextCursor: string | null; query?: string }
   | { ok: true; kind: 'calendar'; calendar: Record<string, Doc[]>; dateRange: { from: string; to: string }; totalPosts: number }
-  | { ok: false; code: 'invalid_date_from'; message: string };
+  | { ok: false; code: 'invalid_date_from' | 'invalid_cursor'; message: string };
 
 /**
  * `list_posts`: the list, or with `groupByDay` the calendar. `limit` is the
- * tool's clamped limit (1-50). Mirrors the tool body: a campaign or a filter
- * reads the newest 200 and filters in memory; otherwise exactly `limit`.
+ * tool's clamped limit (1-50). A campaign is read whole; anything else is a
+ * page (`pageWorkspacePosts`), its `nextCursor` the next one's `cursor`.
  */
 export async function agentListPosts(input: {
   workspaceId: string;
@@ -346,22 +416,45 @@ export async function agentListPosts(input: {
   dateTo?: string | null;
   limit: number;
   groupByDay?: boolean;
+  cursor?: string | null;
 }): Promise<AgentPostList> {
   if (input.groupByDay) return agentCalendar(input);
 
-  const filtered = Boolean(input.query || input.platform || input.dateFrom || input.dateTo);
-  const candidates = await listWorkspacePostsForAgent({
-    workspaceId: input.workspaceId,
-    limit: input.campaignId || filtered ? 200 : input.limit,
-    status: input.status,
-    campaignId: input.campaignId,
-  });
-  const posts = filterPosts(candidates, input).slice(0, input.limit);
+  let posts: Doc[];
+  let nextCursor: string | null = null;
+  if (input.campaignId) {
+    // A campaign is one post per account, read whole: it has no next page.
+    const candidates = await listWorkspacePostsForAgent({
+      workspaceId: input.workspaceId,
+      limit: 200,
+      status: input.status,
+      campaignId: input.campaignId,
+    });
+    posts = filterPosts(candidates, input).slice(0, input.limit);
+  } else {
+    const page = await pageWorkspacePosts({
+      workspaceId: input.workspaceId,
+      limit: input.limit,
+      status: input.status,
+      cursor: input.cursor,
+      filters: input,
+    });
+    if (!page) {
+      return {
+        ok: false,
+        code: 'invalid_cursor',
+        message: 'cursor is not one list_posts returned for this workspace. Pass the nextCursor of the previous page, or leave it out to start over.',
+      };
+    }
+    ({ posts, nextCursor } = page);
+  }
   return {
     ok: true,
     kind: 'list',
     posts,
     totalCount: posts.length,
+    hasMore: nextCursor !== null,
+    nextCursor,
     ...(input.query ? { query: input.query } : {}),
   };
 }

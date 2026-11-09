@@ -331,7 +331,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: "Replace or reorder an existing post's media",
     web: ok('PUT /api/posts/update', 'src/components/workspace/compose/sortable-media-item.tsx'),
-    mcp: ok('attach_media', 'add_media'),
+    mcp: okNote('attach_media sets the exact list; `updates` sets up to 25 posts\' lists (media_urls or media_ids) in one call, each the one-post path and answered alone (2026-11-09). REST is one post a request: a shape difference.', 'attach_media', 'add_media'),
     api: okNote('`{media: [...]}` sets the exact list (`attachMedia` replace, as MCP `attach_media`); library files only.', 'PUT /api/v1/posts/[postId]/media'),
   },
   {
@@ -355,7 +355,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: 'Delete from the media library',
     web: okNote('No in-use check: the page only offers unused files.', 'DELETE /api/workspace/[workspaceId]/media', MEDIA_PAGE),
-    mcp: okNote('`deleteMedia` with the in-use refusal, through the internal delete-media route.', 'delete_media'),
+    mcp: okNote('`deleteMedia` with the in-use refusal, through the internal delete-media route. `media_ids` deletes up to 50 in one call, each its own row (`media_in_use` with `usedInPosts`); REST is one per request (2026-11-09).', 'delete_media'),
     api: okNote('Refused with `media_in_use` while a post uses the file, as on MCP.', 'DELETE /api/v1/media/[mediaId]'),
   },
 
@@ -387,7 +387,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: 'Schedule or reschedule an existing post (one, several, a campaign)',
     web: ok('PUT /api/posts/update', 'src/components/posts/dialogs/schedule-post-modal.tsx', CALENDAR_PAGE),
-    mcp: okNote('`post_id`, `post_ids` or `campaign_id`. The route checks the account first (`accountDispatchRefusal`, src/lib/posts/account-guard.ts): a dead token or an unpaid account is refused with its link.', 'schedule_post'),
+    mcp: okNote('`post_id`, `post_ids` or `campaign_id` at one time; `schedules` gives up to 25 posts each its own time, each entry the one-post schedule in order so caps and slot checks count the ones before (2026-11-09; REST is one post a request). The route checks the account first (`accountDispatchRefusal`, src/lib/posts/account-guard.ts): a dead token or an unpaid account is refused with its link.', 'schedule_post'),
     api: okNote('One post, or a campaign (at most 10); 202, poll GET. PATCH /api/v1/posts/{id} `scheduledFor` also moves a scheduled post. The account check runs first, as on MCP (`accountIssues`): a dead token is `token_invalid`, an account waiting on payment `account_pending_payment`, both 409.', 'POST /api/v1/posts/[postId]/schedule', 'POST /api/v1/campaigns/[campaignId]/schedule'),
   },
   {
@@ -453,7 +453,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: 'Delete a post from Antwork',
     web: ok('DELETE /api/posts/delete', POSTS_PAGE),
-    mcp: ok('delete_post'),
+    mcp: okNote('`post_ids` deletes up to 50 with the same options, each answered alone (2026-11-09); REST is one per request.', 'delete_post'),
     api: ok('DELETE /api/v1/posts/[postId]'),
   },
   {
@@ -500,7 +500,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'List posts',
     web: ok(POSTS_PAGE),
-    mcp: okNote('Filters: status, query, platform, campaign, date range. `agentListPosts` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route.', 'list_posts'),
+    mcp: okNote('Filters: status, query, platform, campaign, date range. `agentListPosts` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route. Paged by `cursor` / `nextCursor` + `hasMore` (2026-11-09): a document cursor, since the list keeps legacy string-dated posts the REST `millis:id` cursor cannot carry; a filtered page can be short.', 'list_posts'),
     api: okNote(
       'Filters `status`, `workspaceId`, `accountId` (with `status`), `campaignId`, `from`/`to`; index-backed combinations only (src/lib/posts/list-posts.ts). No text or platform filter.',
       'GET /api/v1/posts',

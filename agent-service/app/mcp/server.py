@@ -1092,7 +1092,9 @@ async def _list_posts_via_next(wid: str, **filters: Any) -> dict[str, Any]:
     try:
         answer = await asyncio.to_thread(nextjs_client.list_posts, wid, actor_id=get_user_id(), **body)
     except nextjs_client.InternalRefusal as refusal:
-        # error-reporting: log-only — refusal tier; the model retries with a date.
+        # error-reporting: log-only — refusal tier; the model retries with a date or without the cursor.
+        if refusal.payload.get("error") == "invalid_cursor":
+            return dict(refusal.payload)
         return {"error": refusal.payload.get("message") or "Invalid date_from format. Use ISO 8601, e.g. 2026-03-24."}
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
@@ -1152,11 +1154,14 @@ async def list_posts(
     workspace_id: str | None = None,
     recurring: bool = False,
     attention: bool = False,
+    cursor: str | None = None,
 ) -> dict[str, Any]:
     """List the workspace's posts, optionally filtered, or laid out by day.
 
     Not needed to find duplicates before drafting: create_post answers
-    `similarRecent` for that. Sorted scheduled (soonest first), then draft, published, failed.
+    `similarRecent` for that. Pages run newest scheduled time first; each is
+    sorted scheduled (soonest first), then draft, published, failed. `hasMore`
+    means more posts: pass `nextCursor` back as `cursor`.
     `get_post(post_id)` returns one in full. A draft whose
     `approval.state` is `changes_requested` carries the reviewer's `note`. `group_by_day=true` is the
     calendar view: `calendar` maps each date (YYYY-MM-DD) to that day's posts
@@ -1175,11 +1180,19 @@ async def list_posts(
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         recurring: Instead, the repeating and evergreen posts (set with update_post's repeat / evergreen): rule, next time, posts made, last skip.
         attention: Instead, what needs the user, in one call: `failed` (last three days, with `advice`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, five each, with `attentionCounts`.
+        cursor: `nextCursor` from the previous page, with the same filters.
     """
     # `search_posts` (2026-10-03) and `get_calendar` (2026-10-16) folded in
     # here: each was this tool plus a filter or a grouping, and a second
     # description in every session's tool list.
     platform = _norm_platform(platform)
+    paged_off = [n for n, v in (("group_by_day", group_by_day), ("recurring", recurring),
+                                ("attention", attention), ("campaign_id", campaign_id)) if v]
+    if cursor and paged_off:
+        return {
+            "error": "invalid_arguments",
+            "message": f"cursor pages the plain list; {', '.join(paged_off)} answers in one page. Drop cursor.",
+        }
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -1204,6 +1217,7 @@ async def list_posts(
         dateFrom=date_from,
         dateTo=date_to,
         groupByDay=True if group_by_day else None,
+        cursor=cursor or None,
     )
 
 
@@ -2786,7 +2800,8 @@ async def update_post_tool(
     `status: "draft"` unschedules them all): only status, hashtags, goal,
     campaign_id, pinterest_board_id, slack_channel and platform_options; each post answers
     in `posts`, and one that fails does not stop the rest. `updates` changes
-    up to 50 posts each its own way (new text, a new time) in one call.
+    up to 50 posts each its own way (new text, a new time) in one call; to
+    schedule drafts each at its own time, schedule_post(schedules=...).
 
     Args:
         post_id: The post ID to update.
@@ -3201,12 +3216,16 @@ async def _update_one(
 @mcp.tool(name="delete_post", annotations=_annot("Delete post", destructive=True, open_world=True))
 @requires("write")
 async def delete_post_tool(
-    post_id: str,
+    post_id: str | None = None,
     delete_from_platforms: bool | list[str] | None = None,
     preserve_analytics: bool | None = None,
     workspace_id: str | None = None,
+    post_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """Delete a post. Drafts and scheduled posts are removed; a published post is hidden but keeps its metrics history unless `preserve_analytics=false`.
+
+    `post_ids` deletes up to 50 with the same options in one call; each
+    answers in `posts`, and one that fails does not stop the rest.
 
     Args:
         post_id: The post ID to delete.
@@ -3215,7 +3234,40 @@ async def delete_post_tool(
             TikTok has no delete API. Omitted, the live posts stay.
         preserve_analytics: Published posts only; defaults to true.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        post_ids: Several posts to delete, instead of post_id.
     """
+    ids = _dispatch_ids(post_ids, post_id)
+    if not ids:
+        return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
+    if len(ids) == 1:
+        return await _delete_one(ids[0], delete_from_platforms, preserve_analytics, workspace_id)
+    if len(ids) > _MAX_BULK_UPDATE:
+        return {"error": "too_many_posts", "message": f"At most {_MAX_BULK_UPDATE} posts per call; send the rest in another call."}
+    # "cancel all old Pinterest drafts": people sent long runs of delete_post calls
+    # one post each.
+    rows: list[dict[str, Any]] = []
+    for pid in ids:
+        out = await _delete_one(pid, delete_from_platforms, preserve_analytics, workspace_id, stamp=False)
+        if out.get("error"):
+            rows.append({"postId": pid, **{k: v for k, v in out.items() if k not in ("postId", "success")}, "status": "failed"})
+        else:
+            rows.append({"postId": pid, "status": "deleted",
+                         **{k: out[k] for k in ("platformDeletionNote", "platformDeletionUnsupported") if out.get(k)}})
+    deleted = sum(1 for r in rows if r["status"] == "deleted")
+    payload: dict[str, Any] = {"deletedCount": deleted, "failedCount": len(rows) - deleted, "posts": rows}
+    wid = await resolve_workspace_id(workspace_id)
+    return await _stamp_connections(payload, wid) if wid else payload
+
+
+async def _delete_one(
+    post_id: str,
+    delete_from_platforms: bool | list[str] | None,
+    preserve_analytics: bool | None,
+    workspace_id: str | None,
+    *,
+    stamp: bool = True,
+) -> dict[str, Any]:
+    """One post's delete_post; `stamp=False` for a row of several, stamped once by the caller."""
     post = await asyncio.to_thread(get_post_by_id, post_id)
     user_wid = await resolve_workspace_id(workspace_id)
     if not post:
@@ -3249,7 +3301,7 @@ async def delete_post_tool(
                 f"from Antwork but is still live on {names}; it has to be "
                 "removed in that platform's own app."
             )
-        return await _stamp_connections(response, wid)
+        return await _stamp_connections(response, wid) if stamp else response
     except Exception as e:
         logger.error("[MCP delete_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to delete post {post_id}."}
@@ -3931,20 +3983,21 @@ async def reply_to_comment(
 @mcp.tool(annotations=_annot("Schedule posts", destructive=True, open_world=True))
 @requires("publish")
 async def schedule_post(
-    scheduled_for: str,
+    scheduled_for: str | None = None,
     post_ids: list[str] | None = None,
     campaign_id: str | None = None,
     post_id: str | None = None,
     workspace_id: str | None = None,
     tiktok_settings: dict[str, Any] | None = None,
+    schedules: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Schedule one post, several, or every version of one to publish automatically at `scheduled_for`.
 
     Every post first passes the same checks as publish_post. Several posts
     come back per post in `posts` with `scheduledCount`; one that cannot be
     scheduled is reported on its own and the rest still go (at most 10 per
-    call). Different times per post are separate calls, except `next_slot`,
-    which gives each post its account's next free posting slot in turn. A
+    call). `schedules` gives up to 25 posts each its own time in one call;
+    `next_slot` gives each post its account's next free posting slot in turn. A
     cadence the user asks for ("3 a day", "an hour apart") is set once with
     update_workspace(account_posting=...), and every send then holds it.
 
@@ -3955,7 +4008,23 @@ async def schedule_post(
         post_id: One post; the same as `post_ids=[post_id]`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         tiktok_settings: As publish_post's.
+        schedules: Instead of the above: [{post_id, scheduled_for, tiktok_settings?}], each scheduled as a one-post call, in order.
     """
+    if schedules is not None:
+        given = {"scheduled_for": scheduled_for, "post_ids": post_ids, "campaign_id": campaign_id,
+                 "post_id": post_id, "tiktok_settings": tiktok_settings}
+        mixed = [name for name, value in given.items() if value is not None]
+        if mixed:
+            return {
+                "error": "invalid_arguments",
+                "message": (
+                    f"{', '.join(mixed)} cannot go beside schedules: put each post_id, its "
+                    "scheduled_for and any tiktok_settings in its entry."
+                ),
+            }
+        return await _schedule_each(schedules, workspace_id)
+    if not scheduled_for:
+        return {"error": "invalid_arguments", "message": "scheduled_for is required (or schedules, one time per post)."}
     ids = _dispatch_ids(post_ids, post_id)
     if len(ids) == 1 and not campaign_id:
         target = await _single_target(ids[0], workspace_id)
@@ -4029,6 +4098,94 @@ async def schedule_post(
     if campaign_id:
         payload["campaignId"] = campaign_id
     return await _stamp_connections(payload, wid)
+
+
+#: Entries one `schedule_post(schedules=[...])` takes. Scheduling waits on no
+#: platform, so 25 one after another sit inside a host's tool timeout; agents topped up a
+#: queue with several schedule_post calls a conversation, each
+#: post at its own time.
+_MAX_SCHEDULES = 25
+
+#: What a `schedules` row keeps of the one-post answer.
+_SCHEDULE_ROW_KEYS = ("platform", "scheduledFor", "slot", "requestedFor", "editUrl")
+
+
+async def _schedule_each(schedules: Any, workspace_id: str | None) -> dict[str, Any]:
+    """`schedule_post(schedules=[...])`: each entry is a one-post schedule_post, answered alone.
+
+    One after another, so the daily caps, slot and gap checks count the
+    entries before; a refusal fails that entry and the rest still go.
+    """
+    if not isinstance(schedules, list) or not schedules:
+        return {"error": "invalid_arguments", "message": "schedules is a list: one {post_id, scheduled_for} entry per post."}
+    if len(schedules) > _MAX_SCHEDULES:
+        return {
+            "error": "too_many_posts",
+            "message": f"At most {_MAX_SCHEDULES} entries per call; send the rest in another call.",
+        }
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for entry in schedules:
+        rows.append(await _schedule_entry(entry, seen, workspace_id))
+    scheduled = sum(1 for r in rows if r["status"] == "scheduled")
+    held = sum(1 for r in rows if r["status"] == "pending_approval")
+    payload: dict[str, Any] = {
+        "success": bool(scheduled or held),
+        "scheduledCount": scheduled,
+        "failedCount": len(rows) - scheduled - held,
+        "posts": rows,
+    }
+    if held:
+        payload["pendingApprovalCount"] = held
+    wid = await resolve_workspace_id(workspace_id)
+    return await _stamp_connections(payload, wid) if wid else payload
+
+
+async def _schedule_entry(entry: Any, seen: set[str], workspace_id: str | None) -> dict[str, Any]:
+    """One `schedules` row: the entry checked, then scheduled as its own schedule_post."""
+    if not isinstance(entry, dict):
+        return {"postId": None, "status": "failed", "error": "invalid_arguments",
+                "message": "Each entry in schedules is an object with a post_id and scheduled_for."}
+    fields = {_camel_to_snake(str(k)): v for k, v in entry.items()}
+    pid = fields.pop("post_id", None) or fields.pop("id", None)
+    fields.pop("id", None)
+    if not isinstance(pid, str) or not pid.strip():
+        return {"postId": None, "status": "failed", "error": "invalid_arguments",
+                "message": "Each entry in schedules needs a post_id."}
+    pid = pid.strip()
+
+    def failed(code: str, message: str) -> dict[str, Any]:
+        return {"postId": pid, "status": "failed", "error": code, "message": message}
+
+    unknown = sorted(k for k in fields if k not in ("scheduled_for", "tiktok_settings"))
+    if unknown:
+        return failed("invalid_arguments", f"{', '.join(unknown)} cannot be set in schedules; it takes post_id, scheduled_for and tiktok_settings.")
+    when = fields.get("scheduled_for")
+    if not isinstance(when, str) or not when.strip():
+        return failed("invalid_arguments", "Each entry in schedules needs its scheduled_for.")
+    if pid in seen:
+        return failed("duplicate_post_id", "This post already has an entry in this call; a post goes out once.")
+    seen.add(pid)
+    target = await _single_target(pid, workspace_id)
+    if isinstance(target, dict):
+        return {**{k: v for k, v in target.items() if k not in _STAMP_KEYS}, "postId": pid, "status": "failed"}
+    tiktok = _tiktok_settings_by_post(fields.get("tiktok_settings"), [pid])
+    if "error" in tiktok:
+        return {**tiktok, "postId": pid, "status": "failed"}
+    out = await _schedule_single(*target, when.strip(), tiktok.get("byPost", {}).get(pid))
+    held = _pending_approval_entry(pid, out, target[0].get("platform"))
+    if held:
+        return held
+    if out.get("error"):
+        return {
+            "postId": pid,
+            **{k: v for k, v in out.items() if k not in ("postId", "status") and k not in _STAMP_KEYS},
+            "status": "failed",
+        }
+    row: dict[str, Any] = {"postId": pid, "status": "scheduled", "platform": target[0].get("platform")}
+    row.update({k: out[k] for k in _SCHEDULE_ROW_KEYS if out.get(k)})
+    row.setdefault("scheduledFor", when.strip())
+    return row
 
 
 # What `create_post(posts=...)` deliberately does NOT do is take one body and a
@@ -4312,27 +4469,98 @@ async def list_media(
 @mcp.tool(annotations=_annot("Attach media to post", destructive=True))
 @requires("write")
 async def attach_media(
-    post_id: str,
-    media_urls: list[str],
+    post_id: str | None = None,
+    media_urls: list[str] | None = None,
     workspace_id: str | None = None,
+    updates: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Set the exact media list on a post: reorder, remove or clear.
 
     Replaces the post's media with `media_urls` in that order; an empty list
     removes all of it. Appending is `add_media`. PDFs render only on LinkedIn
     (document posts). Leaving a post without media its platform requires
-    still saves, with a `publishBlocker` in the result.
+    still saves, with a `publishBlocker` in the result. `updates` sets up to
+    25 posts' lists in one call, each answered in `posts`.
 
     Args:
         post_id: The post ID to set media on.
         media_urls: Media URLs from list_media (or this workspace's storage).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        updates: Instead: [{post_id, media_urls | media_ids}], each that post's exact list.
     """
+    if updates is not None:
+        if post_id is not None or media_urls is not None:
+            return {
+                "error": "invalid_arguments",
+                "message": "post_id and media_urls cannot go beside updates: put them in each entry.",
+            }
+        return await _attach_each(updates, workspace_id)
+    if not post_id or media_urls is None:
+        return {"error": "invalid_arguments", "message": "post_id and media_urls are required (or updates)."}
     return await _attach_media_via_next(post_id, media_urls, workspace_id)
 
 
+#: Posts one `attach_media(updates=[...])` sets. People swapped media on many posts a
+#: conversation, one call each ("swap video on scheduled posts").
+_MAX_ATTACH_UPDATES = 25
+
+
+async def _attach_each(updates: Any, workspace_id: str | None) -> dict[str, Any]:
+    """`attach_media(updates=[...])`: each entry a one-post attach_media, answered alone."""
+    if not isinstance(updates, list) or not updates:
+        return {"error": "invalid_arguments", "message": "updates is a list: one {post_id, media_urls} entry per post."}
+    if len(updates) > _MAX_ATTACH_UPDATES:
+        return {"error": "too_many_posts", "message": f"At most {_MAX_ATTACH_UPDATES} entries per call; send the rest in another call."}
+    wid = await resolve_workspace_id(workspace_id)
+    if not wid:
+        return {"error": "Post not found."}
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for entry in updates:
+        rows.append(await _attach_entry(entry, seen, wid, workspace_id))
+    attached = sum(1 for r in rows if r["status"] == "attached")
+    payload = {"updatedCount": attached, "failedCount": len(rows) - attached, "posts": rows}
+    return await _stamp_connections(payload, wid)
+
+
+async def _attach_entry(entry: Any, seen: set[str], wid: str, workspace_id: str | None) -> dict[str, Any]:
+    """One `updates` row of attach_media: the entry checked, then that post's exact list set."""
+    if not isinstance(entry, dict):
+        return {"postId": None, "status": "failed", "error": "invalid_arguments",
+                "message": "Each entry in updates is an object with a post_id and media_urls or media_ids."}
+    fields = {_camel_to_snake(str(k)): v for k, v in entry.items()}
+    pid = fields.pop("post_id", None) or fields.pop("id", None)
+    fields.pop("id", None)
+    if not isinstance(pid, str) or not pid.strip():
+        return {"postId": None, "status": "failed", "error": "invalid_arguments",
+                "message": "Each entry in updates needs a post_id."}
+    pid = pid.strip()
+
+    def failed(code: str, message: str, **extra: Any) -> dict[str, Any]:
+        return {"postId": pid, "status": "failed", "error": code, "message": message, **extra}
+
+    unknown = sorted(k for k in fields if k not in ("media_urls", "media_ids"))
+    if unknown:
+        return failed("invalid_arguments", f"{', '.join(unknown)} cannot be set in updates; it takes post_id and media_urls or media_ids.")
+    urls, ids = fields.get("media_urls"), fields.get("media_ids")
+    if (urls is None) == (ids is None) or not isinstance(urls if ids is None else ids, list):
+        return failed("invalid_arguments", "Each entry takes one list: media_urls or media_ids ([] clears the media).")
+    if pid in seen:
+        return failed("duplicate_post_id", "This post already has an entry in this call; put its whole list in one.")
+    seen.add(pid)
+    if ids is not None:
+        urls, not_found = await _resolve_library_items(wid, ids, [])
+        if not_found:
+            return failed("media_not_found", "Not in this workspace's media library: list_media shows what is.", notFound=not_found)
+    out = await _attach_media_via_next(pid, urls, workspace_id, stamp=False)
+    if out.get("error") or out.get("notAttached"):
+        return {"postId": pid, **{k: v for k, v in out.items() if k not in ("postId", "success")}, "status": "failed"}
+    return {"postId": pid, "status": "attached",
+            **{k: out[k] for k in ("mediaCount", "publishBlocker", "originalityWarning") if k in out}}
+
+
 async def _attach_media_via_next(
-    post_id: str, media_urls: list[str], workspace_id: str | None
+    post_id: str, media_urls: list[str], workspace_id: str | None, *, stamp: bool = True
 ) -> dict[str, Any]:
     """`attach_media` through the Next.js `post-media` route (`mode: "replace"`).
 
@@ -4391,7 +4619,7 @@ async def _attach_media_via_next(
         result["publishBlocker"] = blocker
     if answer.get("originalityWarning"):
         result["originalityWarning"] = answer["originalityWarning"]
-    return await _stamp_connections(result, user_wid)
+    return await _stamp_connections(result, user_wid) if stamp else result
 
 
 # Posts one `add_media` call may attach to. The upload ticket stores the ids,
@@ -5601,20 +5829,44 @@ async def _add_media_fitted(
 
 @mcp.tool(annotations=_annot("Delete media item", destructive=True))
 @requires("media")
-async def delete_media(media_id: str, workspace_id: str | None = None) -> dict[str, Any]:
+async def delete_media(
+    media_id: str | None = None, workspace_id: str | None = None, media_ids: list[str] | None = None
+) -> dict[str, Any]:
     """Delete a media item from the workspace media library.
 
     This removes the Firestore record. The file in storage may still exist
-    but will no longer appear in the media library.
+    but will no longer appear in the media library. `media_ids` deletes up
+    to 50 in one call, each answered in `media`; one still on a post answers
+    `media_in_use` with its `usedInPosts` and the rest still go.
 
     Args:
         media_id: The media item ID to delete.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
+        media_ids: Several media items to delete, instead of media_id.
     """
-    return await _delete_media_via_next(media_id, workspace_id)
+    ids = _dispatch_ids(media_ids, media_id)
+    if not ids:
+        return {"error": "invalid_arguments", "message": "media_id or media_ids is required."}
+    if len(ids) == 1:
+        return await _delete_media_via_next(ids[0], workspace_id)
+    if len(ids) > _MAX_BULK_UPDATE:
+        return {"error": "too_many_media", "message": f"At most {_MAX_BULK_UPDATE} items per call; send the rest in another call."}
+    # "clear the media library": agents sent long runs of delete_media
+    # calls, one file each.
+    rows: list[dict[str, Any]] = []
+    for mid in ids:
+        out = await _delete_media_via_next(mid, workspace_id, stamp=False)
+        if out.get("error"):
+            rows.append({"mediaId": mid, **out, "status": "failed"})
+        else:
+            rows.append({"mediaId": mid, "status": "deleted"})
+    deleted = sum(1 for r in rows if r["status"] == "deleted")
+    payload: dict[str, Any] = {"deletedCount": deleted, "failedCount": len(rows) - deleted, "media": rows}
+    wid = await resolve_workspace_id(workspace_id)
+    return await _stamp_connections(payload, wid) if wid else payload
 
 
-async def _delete_media_via_next(media_id: str, workspace_id: str | None) -> dict[str, Any]:
+async def _delete_media_via_next(media_id: str, workspace_id: str | None, *, stamp: bool = True) -> dict[str, Any]:
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid:
         return {"error": "Media not found."}
@@ -5643,7 +5895,8 @@ async def _delete_media_via_next(media_id: str, workspace_id: str | None) -> dic
     except Exception as e:
         logger.error("[MCP delete_media] Error: %s", e, exc_info=True)
         return {"error": f"Failed to delete media {media_id}."}
-    return await _stamp_connections({"success": True, "deletedMediaId": media_id}, user_wid)
+    done = {"success": True, "deletedMediaId": media_id}
+    return await _stamp_connections(done, user_wid) if stamp else done
 
 
 # ---------------------------------------------------------------------------
