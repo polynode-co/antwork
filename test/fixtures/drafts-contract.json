@@ -517,6 +517,7 @@
               "characterCount": 199,
               "characterLimit": 5000,
               "charactersRemaining": 4801,
+              "channelUrl": "https://www.youtube.com/@antwork",
               "platformMetadata": {
                 "acc_yt": {
                   "privacyStatus": "private",
@@ -782,6 +783,7 @@
               "characterCount": 199,
               "characterLimit": 5000,
               "charactersRemaining": 4801,
+              "channelUrl": "https://www.youtube.com/@antwork",
               "platformMetadata": {
                 "acc_yt": {
                   "title": "How we built it"
@@ -1037,6 +1039,7 @@
               "characterCount": 13,
               "characterLimit": 5000,
               "charactersRemaining": 4987,
+              "channelUrl": "https://www.youtube.com/@antwork2",
               "platformMetadata": {
                 "acc_yt_used": {
                   "privacyStatus": "public",
@@ -1302,6 +1305,7 @@
               "characterCount": 60,
               "characterLimit": 5000,
               "charactersRemaining": 4940,
+              "channelUrl": "https://www.youtube.com/@antwork",
               "platformOptions": {
                 "platform": "youtube",
                 "fields": [
@@ -5312,6 +5316,7 @@
               "characterCount": 4,
               "characterLimit": 5000,
               "charactersRemaining": 4996,
+              "channelUrl": "https://www.youtube.com/@antwork",
               "platformOptions": {
                 "platform": "youtube",
                 "fields": [
@@ -5840,6 +5845,7 @@
               "characterCount": 20,
               "characterLimit": 5000,
               "charactersRemaining": 4980,
+              "channelUrl": "https://www.youtube.com/@antwork",
               "platformOptions": {
                 "platform": "youtube",
                 "fields": [

@@ -613,8 +613,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'List connected accounts and their health',
     web: ok(CONNECTIONS_PAGE),
-    mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route.', 'list_social_accounts'),
-    api: okNote('`tokenHealth` per account.', 'GET /api/v1/accounts'),
+    mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route. YouTube accounts carry `channelUrl` (also on create_post\'s echo), to tell a brand channel from the personal one. `connectAttempts`: the last day\'s latest connect per platform and how it ended (`recentConnectAttempts`, 2026-11-09).', 'list_social_accounts'),
+    api: okNote('`tokenHealth` per account; `channelUrl` on YouTube accounts. No `connectAttempts` here: this list spans every workspace the key reaches, and the per-workspace connect-urls carries them.', 'GET /api/v1/accounts'),
   },
   {
     id: 'account_detail',
@@ -629,9 +629,9 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'Connect a new account',
     web: ok(CONNECTIONS_PAGE),
-    mcp: okNote('Per-platform links from `buildConnectLinks` (src/lib/connections/connect-links.ts) through the internal connect-urls route; OAuth finishes in the browser.', 'get_connection_urls'),
+    mcp: okNote('Per-platform links from `buildConnectLinks` (src/lib/connections/connect-links.ts) through the internal connect-urls route; OAuth finishes in the browser. `connectAttempts` says how each platform\'s latest attempt in the last day ended (failure `reason`, `nextStep`), from `social_connect_attempts`.', 'get_connection_urls'),
     api: okNote(
-      'Per-platform links from `buildConnectLinks`, the builder MCP uses, signed for the key owner; OAuth finishes in the browser.',
+      'Per-platform links from `buildConnectLinks`, the builder MCP uses, signed for the key owner; OAuth finishes in the browser. `connectAttempts` as on MCP.',
       'GET /api/v1/workspaces/[workspaceId]/connect-urls',
     ),
   },

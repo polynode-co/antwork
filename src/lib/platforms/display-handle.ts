@@ -51,3 +51,27 @@ export function accountLabel(
   if (handle) return `@${handle}`
   return account.accountName?.trim() || null
 }
+
+/**
+ * A YouTube channel's public URL: `youtube.com/@handle`, or by channel id for
+ * an account stored before its handle was. Null for any other platform.
+ *
+ * Shown beside the account so the user can tell which channel it is: a Google
+ * login with a brand account holds several, and an upload goes to the wrong
+ * one when the personal channel was picked at connect.
+ */
+export function youtubeChannelUrl(
+  account: Record<string, unknown>
+): string | null {
+  if (account.platform !== 'youtube') return null
+  const handle = displayHandle({
+    platform: 'youtube',
+    accountHandle: typeof account.accountHandle === 'string' ? account.accountHandle : '',
+    accountId: typeof account.accountId === 'string' ? account.accountId : '',
+  } as Pick<SocialAccount, 'platform' | 'accountHandle' | 'accountId'>)
+  if (handle) return `https://www.youtube.com/@${encodeURIComponent(handle.replace(/^@/, ''))}`
+  const id = typeof account.accountId === 'string' ? account.accountId : ''
+  if (/^UC[\w-]{22}$/.test(id)) return `https://www.youtube.com/channel/${id}`
+  const stored = typeof account.accountHandle === 'string' ? account.accountHandle.trim() : ''
+  return /^UC[\w-]{22}$/.test(stored) ? `https://www.youtube.com/channel/${stored}` : null
+}

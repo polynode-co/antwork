@@ -16,6 +16,10 @@ jest.mock('@/lib/connections/connect-intent', () => ({
 jest.mock('@/lib/workspaces/agent-workspace-reads', () => ({
   workspaceSocialAccountsForAgent: jest.fn(async () => accounts),
 }))
+let attempts: Array<Record<string, unknown>> = []
+jest.mock('@/lib/socials/connect-attempts', () => ({
+  recentConnectAttempts: jest.fn(async () => attempts),
+}))
 
 import { buildConnectLinks } from '@/lib/connections/connect-links'
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token'
@@ -32,6 +36,7 @@ afterAll(() => {
 beforeEach(() => {
   comingSoon = []
   accounts = []
+  attempts = []
 })
 
 describe('buildConnectLinks', () => {
@@ -73,6 +78,12 @@ describe('buildConnectLinks', () => {
     for (const note of Object.values(rules.connectRequirements as Record<string, string>)) {
       expect(note).not.toMatch(/\b(must|should|ask|call|tell)\b/i)
     }
+  })
+
+  it("carries the last day's connect attempts only when there were any", async () => {
+    expect('connectAttempts' in (await buildConnectLinks('u1', 'ws1'))).toBe(false)
+    attempts = [{ platform: 'facebook', outcome: 'failed', reason: 'no_facebook_pages', at: null, nextStep: 'x' }]
+    expect((await buildConnectLinks('u1', 'ws1')).connectAttempts).toEqual(attempts)
   })
 
   it('refuses to build links that could not verify', async () => {

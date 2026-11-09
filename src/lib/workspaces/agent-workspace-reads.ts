@@ -7,6 +7,8 @@ import { publicPlanId, resolvePlanEntitlements } from '@/lib/billing/entitlement
 import { billingContext } from '@/lib/billing/billing-context';
 import { trialNotice } from '@/lib/billing/trial-notice';
 import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
+import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
+import { recentConnectAttempts, type ConnectAttemptSummary } from '@/lib/socials/connect-attempts';
 
 /**
  * MCP's workspace reads: `list_workspaces` and `list_social_accounts`, behind
@@ -155,6 +157,7 @@ export async function workspaceSocialAccountsForAgent(workspaceId: string): Prom
     // A platform holding a working connection (`platform-hold.ts`): its posts
     // fail for a reason reconnecting does not fix, named once on the account.
     const hold = platformHold(data);
+    const channelUrl = youtubeChannelUrl(data);
     return {
       id: doc.id,
       platform: pyGet(data, 'platform', ''),
@@ -165,6 +168,8 @@ export async function workspaceSocialAccountsForAgent(workspaceId: string): Prom
       tokenHealthStatus: pyGet(data, 'tokenHealthStatus', 'healthy'),
       expiresAt: pythonIsoformat(data.expiresAt),
       connectedAt: pythonIsoformat(data.connectedAt),
+      // Which channel this is, for a Google login holding several (brand accounts).
+      ...(channelUrl ? { channelUrl } : {}),
       // The owner's own posting rules, only when set (`posting-settings.ts`).
       ...(posting ? { posting } : {}),
       ...(hold ? { platformHold: platformHoldPayload(hold) } : {}),
@@ -240,12 +245,18 @@ export async function followerSummariesForAgent(accountIds: string[], days = 30)
 }
 
 /**
- * `list_social_accounts`' reads in one call: the active accounts and their
- * follower summaries. A failed follower read leaves `followers` empty: it is
- * enrichment, and the account list stands without it.
+ * `list_social_accounts`' reads in one call: the active accounts, their
+ * follower summaries, and how the last day's connect attempts ended
+ * (`connectAttempts`, only when there were any). A failed follower read leaves
+ * `followers` empty: it is enrichment, and the account list stands without it.
  */
-export async function socialAccountsForAgent(workspaceId: string): Promise<{ accounts: Doc[]; followers: Record<string, Doc> }> {
-  const accounts = await workspaceSocialAccountsForAgent(workspaceId);
+export async function socialAccountsForAgent(
+  workspaceId: string,
+): Promise<{ accounts: Doc[]; followers: Record<string, Doc>; connectAttempts?: ConnectAttemptSummary[] }> {
+  const [accounts, connectAttempts] = await Promise.all([
+    workspaceSocialAccountsForAgent(workspaceId),
+    recentConnectAttempts(workspaceId),
+  ]);
   let followers: Record<string, Doc> = {};
   try {
     followers = await followerSummariesForAgent(accounts.map((a) => a.id as string).filter(Boolean));
@@ -253,5 +264,5 @@ export async function socialAccountsForAgent(workspaceId: string): Promise<{ acc
     // error-reporting: log-only — best-effort enrichment, as in the agent.
     console.warn('[agent-workspace-reads] follower summaries unavailable:', error instanceof Error ? error.message : error);
   }
-  return { accounts, followers };
+  return { accounts, followers, ...(connectAttempts.length ? { connectAttempts } : {}) };
 }

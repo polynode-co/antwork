@@ -532,6 +532,11 @@ export const schemas: { [name: string]: JsonSchema } = {
           advice: { type: 'string' },
         },
       },
+      channelUrl: {
+        type: 'string',
+        format: 'uri',
+        description: "YouTube only: the channel's public URL, to tell a brand account's channel from the personal one.",
+      },
     },
   },
   AccountList: {
@@ -1338,6 +1343,22 @@ export const schemas: { [name: string]: JsonSchema } = {
       notConnected: { type: 'array', items: { type: 'string' } },
       requirements: { type: 'object', additionalProperties: { type: 'string' }, description: 'What an account must be for its connect to succeed.' },
       expiresAt: { type: 'string', format: 'date-time' },
+      connectAttempts: {
+        type: 'array',
+        description:
+          "Present when the workspace started a connect in the last 24 hours: per platform, the latest attempt, how it ended (`reason` is the failure code, e.g. `no_facebook_pages`, `no_channel_found`, `user_denied`, `state_expired`) and `nextStep`, what gets the user past it.",
+        items: {
+          type: 'object',
+          required: ['platform', 'outcome', 'at'],
+          properties: {
+            platform: { type: 'string' },
+            outcome: { enum: ['started', 'abandoned', 'failed', 'connected'] },
+            reason: { type: 'string' },
+            at: { type: ['string', 'null'], format: 'date-time' },
+            nextStep: { type: 'string' },
+          },
+        },
+      },
     },
   },
   Webhook: {

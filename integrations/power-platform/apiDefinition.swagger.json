@@ -800,6 +800,12 @@
             "advice"
           ],
           "x-ms-summary": "Platform hold"
+        },
+        "channelUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "YouTube only: the channel's public URL, to tell a brand account's channel from the personal one.",
+          "x-ms-summary": "Channel URL"
         }
       },
       "required": [

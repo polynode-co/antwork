@@ -3,6 +3,7 @@ import { COMING_SOON_PLATFORMS, isConnectComingSoon } from '@/lib/connections/co
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import rules from '@/lib/platforms/common/platform-rules.json';
 import { canUsePlatformById } from '@/lib/platforms/gated-server';
+import { recentConnectAttempts, type ConnectAttemptSummary } from '@/lib/socials/connect-attempts';
 
 /**
  * The links that connect (or reconnect) a social account to a workspace from
@@ -41,6 +42,11 @@ export interface ConnectLinks {
   expiresAt: string;
   /** The workspace's active accounts (`workspaceSocialAccountsForAgent`), avatars unsigned. */
   accounts: Doc[];
+  /**
+   * The latest connect attempt per platform over the last day, with how it
+   * ended and the next step (`recentConnectAttempts`). Only when there were any.
+   */
+  connectAttempts?: ConnectAttemptSummary[];
 }
 
 /**
@@ -67,7 +73,10 @@ export async function buildConnectLinks(
   const linked = LINK_PLATFORMS.filter((p) => allowed.has(p) && !(p in comingSoon));
   const urls = Object.fromEntries(linked.map((p) => [p, `${base}/connect/${p}?${query}`]));
 
-  const accounts = await workspaceSocialAccountsForAgent(workspaceId);
+  const [accounts, connectAttempts] = await Promise.all([
+    workspaceSocialAccountsForAgent(workspaceId),
+    recentConnectAttempts(workspaceId, nowMs),
+  ]);
   const connected = new Set(accounts.map((a) => String(a.platform)));
 
   return {
@@ -78,5 +87,6 @@ export async function buildConnectLinks(
     requirements: Object.fromEntries(Object.entries(CONNECT_REQUIREMENTS).filter(([p]) => p in urls)),
     expiresAt: new Date(Math.floor(nowMs / 1000) * 1000 + SOCIAL_CONNECT_TTL_SECONDS * 1000).toISOString(),
     accounts,
+    ...(connectAttempts.length ? { connectAttempts } : {}),
   };
 }

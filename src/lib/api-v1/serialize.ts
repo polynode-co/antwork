@@ -1,6 +1,7 @@
 import type { PlatformError, PlatformSuccess } from '@/types/database';
 import { approvalSummary, type ApprovalSummary } from '@/lib/posts/approval-summary';
 import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
+import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
 
 /**
  * Internal documents to public JSON.
@@ -158,6 +159,8 @@ export interface PublicAccount {
   connectedAt: string | null;
   /** A platform holding a working connection (an Instagram checkpoint or action block), with what to do. */
   platformHold?: Record<string, unknown>;
+  /** YouTube only: the channel's public URL, to tell a brand channel from the personal one. */
+  channelUrl?: string;
 }
 
 export function serializeAccount(id: string, data: Record<string, unknown>): PublicAccount {
@@ -173,7 +176,13 @@ export function serializeAccount(id: string, data: Record<string, unknown>): Pub
     tokenHealth: String(data.tokenHealthStatus ?? 'unknown'),
     connectedAt: toIso(data.connectedAt),
     ...holdField(data),
+    ...channelField(data),
   };
+}
+
+function channelField(data: Record<string, unknown>): { channelUrl?: string } {
+  const channelUrl = youtubeChannelUrl(data);
+  return channelUrl ? { channelUrl } : {};
 }
 
 function holdField(data: Record<string, unknown>): { platformHold?: Record<string, unknown> } {

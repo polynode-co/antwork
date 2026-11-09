@@ -17,6 +17,7 @@ import {
   type DraftContext,
 } from '@/lib/posts/draft-input';
 import type { SocialAccount } from '@/types/database';
+import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
 import {
   loadDraftAccounts,
   mintCampaignId,
@@ -79,6 +80,9 @@ async function describeDraft(
     hashtags: entry.hashtags,
     ...assessment.chars,
   };
+  // Which YouTube channel, for a Google login holding several (brand accounts).
+  const channelUrl = youtubeChannelUrl(account);
+  if (channelUrl) row.channelUrl = channelUrl;
   if (draft.userTags?.length) row.userTags = draft.userTags;
   if (draft.tagChecks?.length) row.tagChecks = draft.tagChecks;
   if (platformMetadata) row.platformMetadata = platformMetadata;

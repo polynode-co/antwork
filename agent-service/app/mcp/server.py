@@ -978,9 +978,11 @@ async def set_default_workspace(workspace_id: str | None = None) -> dict[str, An
             return {"error": "Couldn't clear default workspace. Please try again."}
         return {"success": True, "cleared": True}
 
-    wid = await resolve_workspace_id(workspace_id)
-    if not wid:
-        return {"error": "Workspace not found or access denied."}
+    # `_resolve_wid`'s refusal carries the user's `workspaces`, so a wrong
+    # name is retried from the list, not guessed again.
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
 
     try:
         answer = await asyncio.to_thread(nextjs_client.set_default_workspace, user_id, wid)
@@ -1237,6 +1239,7 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     `followers` is the latest daily count (`count`, `asOf`) and its net
     `change` since `changeSince` over the last 30 days; a null `count` comes
     with a `state`/`reason` (e.g. awaiting_permission), never a 0.
+    `connectAttempts`: the last day's latest connect per platform (`outcome`, `reason`, `nextStep`).
 
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
@@ -1287,6 +1290,8 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
             acct["followers"] = followers[acct["id"]]
 
     result: dict[str, Any] = {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid}
+    if answer.get("connectAttempts"):
+        result["connectAttempts"] = answer["connectAttempts"]
     # Accounts connected past the allowance and not yet paid for are
     # `isActive: false`, so absent from `accounts`; the stamp lists them apart
     # with the link that finishes checkout. `accounts` IS the account list, so
@@ -1309,7 +1314,9 @@ CONNECT_WAIT_NEXT_STEP = (
     "list_social_accounts once. Do not call it in a loop to wait: nothing "
     "changes until they finish, and if they gave up there is nothing to find. "
     "The links expire 15 minutes after they are made (`expiresAt`): if the "
-    "user comes back later, call get_connection_urls again for fresh ones."
+    "user comes back later, call get_connection_urls again for fresh ones. "
+    "`connectAttempts` (here and in list_social_accounts) says how each "
+    "platform's latest attempt ended and what fixes it."
 )
 
 
@@ -1347,19 +1354,20 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     accounts = await asyncio.to_thread(_signed_avatars, answer.get("accounts") or [])
     cache_social_accounts(wid, accounts)
 
-    return await _stamp_connections(
-        {
-            "connectionUrls": answer.get("urls") or {},
-            "alreadyConnected": answer.get("alreadyConnected") or [],
-            "notConnected": answer.get("notConnected") or [],
-            "comingSoon": answer.get("comingSoon") or {},
-            "requirements": answer.get("requirements") or {},
-            "expiresAt": answer.get("expiresAt"),
-            "workspaceId": wid,
-            "nextStep": CONNECT_WAIT_NEXT_STEP,
-        },
-        wid,
-    )
+    result: dict[str, Any] = {
+        "connectionUrls": answer.get("urls") or {},
+        "alreadyConnected": answer.get("alreadyConnected") or [],
+        "notConnected": answer.get("notConnected") or [],
+        "comingSoon": answer.get("comingSoon") or {},
+        "requirements": answer.get("requirements") or {},
+        "expiresAt": answer.get("expiresAt"),
+        "workspaceId": wid,
+        "nextStep": CONNECT_WAIT_NEXT_STEP,
+    }
+    # How the last day's attempts ended, so a second link is not handed out blind.
+    if answer.get("connectAttempts"):
+        result["connectAttempts"] = answer["connectAttempts"]
+    return await _stamp_connections(result, wid)
 
 
 @mcp.tool(annotations=_annot("Fetch recent posts from social platforms", read_only=True, open_world=True))
@@ -2150,7 +2158,7 @@ _DRAFT_ROW_KEYS = (
     "characterLimitWarning", "userTags", "platformMetadata", "prefilledSettings",
     "platformOptions", "mediaRequired", "settingsRequired", "pinterestBoardId",
     "pinterestBoard", "slackChannel", "platformMediaRules", "derivedTitle", "mentions", "tagChecks", "similarRecent",
-    "proposedTimeConflict", "note",
+    "proposedTimeConflict", "note", "channelUrl",
 )
 
 
@@ -2558,7 +2566,7 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
     """One version's own fields and links, nothing account-wide."""
     keep = (
         "postId", "workspaceId", "text", "accountId", "platform",
-        "accountName", "accountHandle", "hashtags", "status", "campaignId",
+        "accountName", "accountHandle", "channelUrl", "hashtags", "status", "campaignId",
         "goal", "scheduledFor", "userTags", "characterCount", "characterLimit",
         "charactersRemaining", "editUrl", "mediaUrl", "settingsUrl", "duplicateOf",
     )

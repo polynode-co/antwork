@@ -45,6 +45,8 @@ async function handleGet(
         notConnected: links.notConnected,
         requirements: links.requirements,
         expiresAt: links.expiresAt,
+        // How the last day's attempts ended, as MCP's get_connection_urls has it.
+        ...(links.connectAttempts ? { connectAttempts: links.connectAttempts } : {}),
       },
       { headers },
     );
