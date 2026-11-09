@@ -96,6 +96,14 @@ interface ValidationBarProps {
    * refuses per target.
    */
   onSendBlockChange?: (reason: string | null) => void
+  /**
+   * The way out of an Instagram feed image's aspect ratio: replace it with a
+   * copy cropped to fit (`crop`) or padded on a blurred background (`pad`).
+   * Offered beside that error only; absent = no buttons (read-only).
+   */
+  onFitMedia?: (accountId: string, mode: 'crop' | 'pad') => void
+  /** A fit is in flight: the buttons wait for it. */
+  fittingMedia?: boolean
 }
 
 interface PlatformValidation {
@@ -110,6 +118,8 @@ interface PlatformValidation {
   mediaError?: string
   configValid?: boolean
   configError?: string
+  /** `configError` is an image's aspect ratio, which a fitted copy fixes. */
+  aspectRatio?: boolean
   /** A TikTok rule only the publisher refuses: blocks the whole send (see `onSendBlockChange`). */
   sendBlock?: boolean
   /**
@@ -164,6 +174,8 @@ export function ValidationBar({
   onTailor,
   serverReadiness = STABLE_EMPTY_READINESS,
   onSendBlockChange,
+  onFitMedia,
+  fittingMedia = false,
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
 
@@ -470,6 +482,7 @@ export function ValidationBar({
       // by the server. Only the publisher would refuse it otherwise, after the
       // post is created, so it holds Post and Schedule too.
       const mediaFile = send.mediaFile
+      const aspectRatio = Boolean(mediaFile && configValid && mediaFile.problem === 'aspect_ratio')
       if (mediaFile && configValid) {
         configValid = false
         sendBlock = true
@@ -524,6 +537,7 @@ export function ValidationBar({
         mediaError,
         configValid,
         configError,
+        aspectRatio,
         sendBlock,
         titleNotice,
         overallValid,
@@ -602,7 +616,7 @@ export function ValidationBar({
   const platformIssues = React.useMemo(() => {
     return uniqueValidations
       .map((validation) => {
-        const issues: Array<{ tone: 'error' | 'notice'; message: string }> = []
+        const issues: Array<{ tone: 'error' | 'notice'; message: string; fit?: boolean }> = []
         if (!validation.textValid && validation.textError) {
           issues.push({ tone: 'error', message: validation.textError })
         }
@@ -610,7 +624,7 @@ export function ValidationBar({
           issues.push({ tone: 'error', message: validation.mediaError })
         }
         if (!validation.configValid && validation.configError) {
-          issues.push({ tone: 'error', message: validation.configError })
+          issues.push({ tone: 'error', message: validation.configError, fit: validation.aspectRatio })
         }
         // Advisory. Kept visually distinct from the errors above rather than
         // sharing their colour, because it does not block anything and reading
@@ -710,6 +724,29 @@ export function ValidationBar({
                         issue.tone === 'error' ? "text-ink-soft" : "text-ink-muted"
                       )}>
                         {issue.message}
+                        {/* The fix, where the ratio is named: a fitted copy
+                            replaces the image, the original stays in the
+                            library. The MCP twin is add_media(fit=…). */}
+                        {issue.fit && onFitMedia && (
+                          <span className="flex flex-wrap gap-x-3 gap-y-1 mt-[3px]">
+                            <button
+                              type="button"
+                              disabled={fittingMedia}
+                              onClick={() => onFitMedia(validation.platformId, 'crop')}
+                              className="font-sans text-[11.5px] font-semibold text-flame hover:underline disabled:opacity-50 disabled:no-underline"
+                            >
+                              {t('fitCrop')}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={fittingMedia}
+                              onClick={() => onFitMedia(validation.platformId, 'pad')}
+                              className="font-sans text-[11.5px] font-semibold text-flame hover:underline disabled:opacity-50 disabled:no-underline"
+                            >
+                              {t('fitPad')}
+                            </button>
+                          </span>
+                        )}
                       </span>
                     </li>
                   ))}
