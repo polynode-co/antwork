@@ -145,8 +145,17 @@ describe('the publisher', () => {
     files['workspaces/ws/media/b.png'] = { exists: true, contentType: 'image/png' }
     files['workspaces/ws/media/clip.mp4'] = { exists: true, contentType: 'video/mp4' }
     files['workspaces/ws/media/other.mov'] = { exists: true, contentType: 'video/quicktime' }
-    global.fetch = jest.fn(async (url: string | URL | Request) => {
+    global.fetch = jest.fn(async (url: string | URL | Request, init?: RequestInit) => {
       calls.push(String(url))
+      // Videos go up in chunks (`facebook/video-upload.ts`): start, then finish.
+      if (String(url).includes('graph-video.facebook.com')) {
+        const phase = init?.body instanceof URLSearchParams ? init.body.get('upload_phase') : null
+        const body =
+          phase === 'start'
+            ? { video_id: 'PAGE1_video', upload_session_id: 'S1', start_offset: '0', end_offset: '0' }
+            : { success: true }
+        return { ok: true, status: 200, text: async () => JSON.stringify(body) } as Response
+      }
       const id = String(url).includes('/photos') ? `photo-${calls.length}` : 'PAGE1_post'
       return { ok: true, status: 200, json: async () => ({ id }), text: async () => '' } as Response
     }) as unknown as typeof fetch
@@ -174,9 +183,12 @@ describe('the publisher', () => {
     expect(result?.postId).toBe('PAGE1_post')
   })
 
-  it('still publishes one video through /videos', async () => {
+  it('still publishes one video through /videos, uploaded in chunks', async () => {
     const result = await publishToFacebook(account, post([VIDEO_A]))
-    expect(calls).toEqual(['https://graph.facebook.com/v21.0/PAGE1/videos'])
-    expect(result?.postId).toBe('PAGE1_post')
+    expect(calls).toEqual([
+      'https://graph-video.facebook.com/v21.0/PAGE1/videos',
+      'https://graph-video.facebook.com/v21.0/PAGE1/videos',
+    ])
+    expect(result?.postId).toBe('PAGE1_video')
   })
 })

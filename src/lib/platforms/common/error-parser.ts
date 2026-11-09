@@ -183,6 +183,17 @@ export function isFacebookMissingPagePermission(message: string): boolean {
 }
 
 /**
+ * Facebook refusing a Page token for an upload: 400, "This Page access token
+ * belongs to a Page that …" (prd 2026-11-07, one photo post). The same post
+ * published on its next attempt, so it is not a broken connection: advice to
+ * publish again, and to reconnect only if it repeats. Not a reconnect, so the
+ * account's health is left alone.
+ */
+export function isFacebookPageTokenMismatch(message: string): boolean {
+  return message.toLowerCase().includes('page access token belongs to a page')
+}
+
+/**
  * Instagram holding the account at a checkpoint: 400, "Error validating access
  * token: You cannot access the app till you log in to www.instagram.com and
  * follow the instructions given" (prd 2026-10-23 to 10-25, two accounts). The
@@ -328,6 +339,17 @@ export function parsePlatformError(
   // Before the 400 branch, which would call it bad content.
   else if (platform === 'facebook' && isFacebookMissingPagePermission(errorMessage)) {
     actionableAdvice = 'Facebook says Antwork is missing a permission it needs to post as this Page. Reconnect Facebook in Settings > Social Connections and leave every Page permission switched on, then publish again.';
+  }
+  // A video Facebook refused as too large. The chunked upload (`facebook/video-upload.ts`)
+  // replaced the single request that answered 413 for 44-57 MB Reels; this
+  // stays for a file still too big for Facebook, so it is a known outcome
+  // rather than `publish:facebook:unclassified`.
+  else if (platform === 'facebook' && statusCode === 413) {
+    actionableAdvice = 'Facebook refused this video as too large to upload. Use a smaller or shorter video (Facebook takes up to 1 GB and 20 minutes), then publish again.';
+  }
+  // Before the 400 branch, which would call it bad content.
+  else if (platform === 'facebook' && isFacebookPageTokenMismatch(errorMessage)) {
+    actionableAdvice = "Facebook refused this Page's access for this upload. Publish again; if it happens again, reconnect Facebook in Settings > Social Connections and select this Page.";
   }
   else if (platform === 'instagram' && isInstagramAspectRatio(errorMessage)) {
     actionableAdvice = 'Instagram only accepts feed images between 4:5 (portrait) and 1.91:1 (landscape). Crop the image to fit, then publish again.';

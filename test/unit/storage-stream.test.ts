@@ -133,7 +133,12 @@ describe('the video publishers stream rather than buffer', () => {
   it('Facebook streams a feed video; only photos are downloaded (to be resized)', () => {
     const facebook = src('src/lib/platforms/facebook/publisher.ts')
     const video = facebook.slice(facebook.indexOf('if (isVideo) {'), facebook.indexOf('// Photos: downloaded'))
-    expect(video).toContain('streamedMultipart(')
+    expect(video).toContain('uploadFacebookVideo(')
     expect(video).not.toMatch(/download\(|new Blob\(/)
+    // Each chunk is a storage range streamed into the request (`video-upload.ts`).
+    const upload = src('src/lib/platforms/facebook/video-upload.ts')
+    expect(upload).toContain('streamedMultipart(')
+    expect(upload).toContain('createReadStream({ start: from, end: to })')
+    expect(upload).not.toMatch(/new Blob\(/)
   })
 })
