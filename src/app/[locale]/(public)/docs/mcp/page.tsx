@@ -303,6 +303,34 @@ export default async function McpDocsPage({
       ),
     },
     {
+      // Autopilot routines (src/lib/routines/): the plan lives in Antwork, the
+      // writing in the user's AI. Who starts each run is the routine's trigger.
+      id: 'autopilot',
+      title: t('autopilot.title'),
+      content: (
+        <>
+          <P>{renderInlineCode(t('autopilot.intro'))}</P>
+          <Sub>{t('autopilot.runTitle')}</Sub>
+          <List
+            items={(['context', 'write', 'limits'] as const).map((k) => (
+              <React.Fragment key={k}>
+                <strong>{t(`autopilot.${k}Title`)}</strong> {renderInlineCode(t(`autopilot.${k}Body`))}
+              </React.Fragment>
+            ))}
+          />
+          <Sub>{t('autopilot.startTitle')}</Sub>
+          <List
+            items={(['claude', 'chatgpt', 'webhook', 'own'] as const).map((k) => (
+              <React.Fragment key={k}>
+                <strong>{t(`autopilot.${k}Title`)}</strong> {renderInlineCode(t(`autopilot.${k}Body`))}
+              </React.Fragment>
+            ))}
+          />
+          <Callout>{renderInlineCode(t('autopilot.missedNote'))}</Callout>
+        </>
+      ),
+    },
+    {
       id: 'limits',
       title: t('limits.title'),
       content: (

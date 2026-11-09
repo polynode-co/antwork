@@ -1285,6 +1285,27 @@
       "libraryBody": "upload on the Media page at antwork.io, then ask your AI to attach it from your library.",
       "sandboxNote": "`api.antwork.io` is Antwork's own API, so allowing it opens nothing else to the sandbox. Each upload address works once, for one file, for 10 minutes, and its response says which posts the file was attached to. If you'd rather not allow it, the post's `mediaUrl` opens the composer, where you add the file yourself."
     },
+    "autopilot": {
+      "title": "Autopilot: your AI on a schedule",
+      "intro": "An Autopilot routine is a standing plan you save on the Autopilot page: which accounts, how often, what to post about, and whether a run may leave drafts, schedule or publish. Your AI does the writing; Antwork keeps the plan, holds every run to it and tells you when a run does not happen.",
+      "runTitle": "How a run works",
+      "contextTitle": "Open the run:",
+      "contextBody": "the AI calls `get_post_context` with `routine_id`. The answer carries the routine's brief, accounts, mode, how many posts this run may make and what is already queued.",
+      "writeTitle": "Write and send:",
+      "writeBody": "the AI passes the same `routine_id` to `create_post`, `schedule_post` and `publish_post`, so every post is linked to the run.",
+      "limitsTitle": "Held to the plan:",
+      "limitsBody": "a routine in drafts mode cannot schedule or publish, a run cannot go past its post limit or post to other accounts, and a paused routine refuses. Each refusal says why.",
+      "startTitle": "Who starts each run",
+      "claudeTitle": "Claude:",
+      "claudeBody": "create a routine at claude.ai/code/routines with the Antwork connector, add an API trigger and paste its URL and token into Antwork. Antwork starts every run on time and links the session.",
+      "chatgptTitle": "ChatGPT:",
+      "chatgptBody": "create a scheduled task with the Antwork app on and paste the routine's prompt from its setup panel. Runs that ChatGPT starts by itself are checked like any other; Antwork-started runs through ChatGPT events are being tested and switch on later.",
+      "webhookTitle": "Your own automation:",
+      "webhookBody": "subscribe a webhook endpoint to `routine.due` and start your agent from it (n8n, Make, Zapier or your code). Webhooks are on paid plans.",
+      "ownTitle": "Your AI's own scheduler:",
+      "ownBody": "Grok Automations, Codex automations or any scheduled task can run the routine's prompt on their own schedule. Antwork records each run and notices the ones that did not happen.",
+      "missedNote": "When a run does not happen, the Autopilot page shows why and offers Run it now, and Antwork emails you once per routine per day. The Free plan keeps 1 routine; every paid plan keeps as many as you like."
+    },
     "limits": {
       "title": "Limits & quotas",
       "intro": "Antwork's own ceilings (the connected-account allowance, the daily and queue limits per account, upload sizes and what each post status means) are on the limits page. What each network accepts is on the platform specifications.",

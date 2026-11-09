@@ -338,6 +338,13 @@ export const LANDING_V5 = {
       },
     },
     {
+      q: { en: 'Can my AI post on a schedule without me asking each time?', es: '¿Puede mi IA publicar con un horario sin que se lo pida cada vez?' },
+      a: {
+        en: 'Yes, with Autopilot. Save a routine in Antwork: which accounts, how often, what to post about, and whether it leaves drafts for your OK, schedules or publishes. Your AI writes each run; Antwork starts it on time with Claude, holds every run to the plan and emails you when one does not happen. Free includes 1 routine; every paid plan keeps as many as you like.',
+        es: 'Sí, con Piloto automático. Guarda una rutina en Antwork: qué cuentas, cada cuánto, de qué publicar y si deja borradores para tu visto bueno, programa o publica. Tu IA escribe cada ejecución; Antwork la inicia a su hora con Claude, hace que cada ejecución cumpla el plan y te avisa por email cuando una no ocurre. Free incluye 1 rutina; todos los planes de pago, las que quieras.',
+      },
+    },
+    {
       // Google's OAuth policy asks the home page to say what the app does
       // with Google user data; this answer is that statement.
       q: { en: 'What does Antwork do with my Google account?', es: '¿Qué hace Antwork con mi cuenta de Google?' },

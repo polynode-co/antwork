@@ -1285,6 +1285,27 @@
       "libraryBody": "súbelo en la página Medios de antwork.io y pide a tu IA que lo adjunte desde tu biblioteca.",
       "sandboxNote": "`api.antwork.io` es la API de Antwork, así que permitirlo no abre nada más al entorno. Cada dirección de subida sirve una vez, para un archivo, durante 10 minutos, y su respuesta dice a qué posts se adjuntó el archivo. Si prefieres no permitirlo, el `mediaUrl` del post abre el editor, donde añades el archivo tú."
     },
+    "autopilot": {
+      "title": "Piloto automático: tu IA con horario",
+      "intro": "Una rutina del piloto automático es un plan fijo que guardas en la página de Piloto automático: qué cuentas, cada cuánto, de qué publicar y si una ejecución puede dejar borradores, programar o publicar. Tu IA escribe; Antwork guarda el plan, hace que cada ejecución lo cumpla y te avisa cuando una no ocurre.",
+      "runTitle": "Cómo funciona una ejecución",
+      "contextTitle": "Abrir la ejecución:",
+      "contextBody": "la IA llama a `get_post_context` con `routine_id`. La respuesta trae el brief de la rutina, sus cuentas, su modo, cuántos posts puede hacer esta ejecución y lo que ya está en cola.",
+      "writeTitle": "Escribir y enviar:",
+      "writeBody": "la IA pasa el mismo `routine_id` a `create_post`, `schedule_post` y `publish_post`, así cada post queda unido a la ejecución.",
+      "limitsTitle": "Cumpliendo el plan:",
+      "limitsBody": "una rutina en modo borradores no puede programar ni publicar, una ejecución no puede pasar de su límite de posts ni publicar en otras cuentas, y una rutina en pausa se niega. Cada negativa dice por qué.",
+      "startTitle": "Quién inicia cada ejecución",
+      "claudeTitle": "Claude:",
+      "claudeBody": "crea una rutina en claude.ai/code/routines con el conector de Antwork, añade un disparador por API y pega su URL y token en Antwork. Antwork inicia cada ejecución a su hora y enlaza la sesión.",
+      "chatgptTitle": "ChatGPT:",
+      "chatgptBody": "crea una tarea programada con la app de Antwork activada y pega el prompt de la rutina desde su panel de configuración. Las ejecuciones que ChatGPT inicia por su cuenta se comprueban como las demás; las iniciadas por Antwork mediante eventos de ChatGPT están en pruebas y se activarán más adelante.",
+      "webhookTitle": "Tu propia automatización:",
+      "webhookBody": "suscribe un endpoint de webhook a `routine.due` e inicia tu agente desde él (n8n, Make, Zapier o tu código). Los webhooks están en los planes de pago.",
+      "ownTitle": "El programador de tu IA:",
+      "ownBody": "Grok Automations, las automatizaciones de Codex o cualquier tarea programada pueden ejecutar el prompt de la rutina con su propio horario. Antwork registra cada ejecución y detecta las que no ocurrieron.",
+      "missedNote": "Cuando una ejecución no ocurre, la página de Piloto automático muestra por qué y ofrece Ejecutar ahora, y Antwork te envía un email una vez por rutina y día. El plan Free mantiene 1 rutina; todos los planes de pago, las que quieras."
+    },
     "limits": {
       "title": "Límites y cuotas",
       "intro": "Los techos propios de Antwork (la cuota de cuentas conectadas, los límites diarios y de cola por cuenta, los tamaños de subida y qué significa cada estado) están en la página de límites. Lo que acepta cada red está en las especificaciones por plataforma.",
