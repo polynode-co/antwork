@@ -531,3 +531,67 @@ class TestSummarizeResult:
 
     def test_not_a_dict(self):
         assert mcp_results.summarize_result("text") is None
+
+
+class TestSummarizeNestedFields:
+    """Per-item agent-facing fields (2026-11-09): counted, never their values."""
+
+    def test_counts_dict_list_and_prose_fields_inside_posts(self):
+        summary = mcp_results.summarize_result({
+            "posts": [
+                {
+                    "postId": "AbC123xyz",
+                    "text": "Spring line",
+                    "proposedTimeConflict": {"nextFreeAt": "2026-11-10T09:00:00+00:00", "cap": 3},
+                    "similarRecent": [{"postId": "Zz9", "text": "Spring line again", "similarity": 0.8}],
+                    "overLimit": True,
+                    "mediaRequired": {"platform": "tiktok", "nextStep": "Ask the user for the video."},
+                },
+                {"postId": "Q1", "similarRecent": [], "mediaRequired": None, "overLimit": False},
+            ],
+        })
+        assert summary["posts"] == 2
+        assert summary["posts[]"] == {
+            "proposedTimeConflict": 1,
+            "similarRecent": 1,
+            "overLimit": 1,
+            "mediaRequired": 1,
+        }
+        dumped = json.dumps(summary)
+        for leaked in ("AbC123xyz", "Spring", "Zz9", "2026-11-10", "Ask the user"):
+            assert leaked not in dumped
+
+    def test_counts_per_item_error_codes_in_a_batch(self):
+        summary = mcp_results.summarize_result({
+            "results": [
+                {"postId": "a", "status": "scheduled"},
+                {"postId": "b", "error": "daily_cap_reached"},
+                {"postId": "c", "error": "Post not found in this workspace.", "code": "post_not_found"},
+                {"postId": "d", "error": "The account was disconnected yesterday."},
+            ],
+        })
+        assert summary["results[]"] == {
+            "status": {"scheduled": 1},
+            "error": {"daily_cap_reached": 1, "message": 2},
+            "code": {"post_not_found": 1},
+        }
+        assert "disconnected" not in json.dumps(summary)
+
+    def test_a_top_level_field_without_scalars_still_shows(self):
+        summary = mcp_results.summarize_result({
+            "similarRecent": [{"postId": "x"}],
+            "proposedTimeConflict": {"nextFreeAt": "2026-11-10T09:00:00+00:00"},
+            "mediaRequired": None,
+        })
+        assert summary["similarRecent"] == 1
+        assert summary["proposedTimeConflict"] is True
+        assert "mediaRequired" not in summary
+
+    def test_selected_counts_survive_the_cap(self):
+        noisy = [{f"field{chr(97 + j % 26)}{chr(97 + j // 26)}": f"x{j}" for j in range(5)} | {
+            "status": f"code{chr(97 + i % 26)}{chr(97 + i // 26)}",
+            "similarRecent": [{"postId": "x"}],
+        } for i in range(200)]
+        summary = mcp_results.summarize_result({"posts": noisy})
+        assert len(json.dumps(summary)) <= 2000
+        assert summary["posts[]"] == {"similarRecent": 200}

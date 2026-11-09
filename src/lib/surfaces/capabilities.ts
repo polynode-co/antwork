@@ -515,6 +515,22 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('`workspaceId` (or `accountId`) with `from`/`to`, ordered by `scheduledFor`; no per-day grouping.', 'GET /api/v1/posts'),
   },
   {
+    id: 'attention_view',
+    group: 'reading',
+    label: 'What needs the user: recent failures, pending approval, drafts, next scheduled',
+    web: okNote(
+      'Home\'s "Needs you" and "This week" (`buildNeeds` / `upcomingPosts`, src/lib/home/overview.ts), from posts the app already holds.',
+      'src/app/[locale]/(app)/workspace/[workspaceId]/home/page.tsx',
+    ),
+    mcp: okNote(
+      '`attention=true`: `failed` (three days, with `advice` / `autoRetrying`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`, Home\'s definitions) and `upcoming`, five each with `attentionCounts`. `agentAttention` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route; four indexed queries and four counts.',
+      'list_posts',
+    ),
+    api: missing(
+      'No one-call view: a client reads the same buckets as `GET /api/v1/posts` once per `status` (failed, pending_approval, draft, scheduled with `from`), without `advice` or the counts.',
+    ),
+  },
+  {
     id: 'fetch_platform_posts',
     group: 'reading',
     label: 'Read what an account already published on the platform (outside Antwork)',

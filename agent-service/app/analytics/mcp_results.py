@@ -519,6 +519,26 @@ _SUMMARY_MAX_KEYS = 40
 # or start upper-case; our field names do neither.
 _FIELD_NAME = re.compile(r"^[a-z][a-zA-Z_]{0,39}$")
 _SUMMARY_MAX_CHARS = 2000
+# Agent-facing fields counted wherever they appear, whatever their shape: the
+# flags above only count booleans and enum codes, and these are a dict
+# (`proposedTimeConflict`, `mediaRequired`, `settingsRequired`), a list
+# (`similarRecent`) or prose (`advice`). Inside `posts[]` they were invisible,
+# so whether #2385/#2388 fired could not be read off the event (2026-11-09).
+# Presence is counted, never the value.
+_SUMMARY_PRESENCE_KEYS = frozenset(
+    {
+        "proposedTimeConflict",
+        "similarRecent",
+        "overLimit",
+        "mediaRequired",
+        "settingsRequired",
+        "advice",
+        "autoRetrying",
+        "stale",
+    }
+)
+# What a per-item count keeps when the whole summary runs over the cap.
+_SUMMARY_KEPT_ITEM_KEYS = _SUMMARY_PRESENCE_KEYS | {"code", "error"}
 
 
 def _summary_scalar(key: str, value: object) -> object | None:
@@ -531,8 +551,15 @@ def _summary_scalar(key: str, value: object) -> object | None:
     return None
 
 
+def _present(key: str, value: object) -> bool:
+    """A `_SUMMARY_PRESENCE_KEYS` field that is set, in any shape but a bool."""
+    return key in _SUMMARY_PRESENCE_KEYS and not isinstance(value, bool) and bool(value)
+
+
 def _summarize_items(items: list) -> dict:
-    """Per list of dicts: how many of each enum value, and of each true flag."""
+    """Per list of dicts: how many of each enum value, of each true flag, and of
+    each presence field set. A per-item prose `error` (one target of a batch
+    failing) counts as the code `message`, as `_reported_error` scores it."""
     counts: dict[str, dict[str, int] | int] = {}
     for item in items:
         if not isinstance(item, dict):
@@ -541,6 +568,10 @@ def _summarize_items(items: list) -> dict:
             if not _FIELD_NAME.match(str(key)):
                 continue
             scalar = _summary_scalar(key, value)
+            if scalar is None and key == "error" and isinstance(value, str) and value.strip():
+                scalar = "message"
+            if scalar is None and _present(key, value):
+                scalar = True
             if isinstance(scalar, bool):
                 if scalar:
                     counts[key] = int(counts.get(key, 0)) + 1
@@ -573,10 +604,25 @@ def summarize_result(result: object) -> dict | None:
             }
             if nested:
                 summary[key] = nested
+            elif _present(key, value):
+                summary[key] = True
         else:
             scalar = _summary_scalar(key, value)
+            if scalar is None and _present(key, value):
+                scalar = True
             if scalar is not None:
                 summary[key] = scalar
+    if len(json.dumps(summary, default=str)) > _SUMMARY_MAX_CHARS:
+        # The selected per-item fields outlive the rest of the item counts.
+        trimmed: dict[str, object] = {}
+        for k, v in summary.items():
+            if k.endswith("[]") and isinstance(v, dict):
+                kept = {f: c for f, c in v.items() if f in _SUMMARY_KEPT_ITEM_KEYS}
+                if kept:
+                    trimmed[k] = kept
+            elif not isinstance(v, dict):
+                trimmed[k] = v
+        summary = trimmed
     if len(json.dumps(summary, default=str)) > _SUMMARY_MAX_CHARS:
         summary = {k: v for k, v in summary.items() if not k.endswith("[]") and not isinstance(v, dict)}
     if len(json.dumps(summary, default=str)) > _SUMMARY_MAX_CHARS:

@@ -1003,7 +1003,7 @@
             {
               "name": "list_posts",
               "kind": "read",
-              "desc": "List drafts, scheduled, published and failed posts. Filter by status, keyword, platform, campaign, or date range; `group_by_day` lays them out as a calendar with a link to the calendar page."
+              "desc": "List drafts, scheduled, published and failed posts. Filter by status, keyword, platform, campaign, or date range; `group_by_day` lays them out as a calendar with a link to the calendar page; `attention` answers in one call what needs you: recent failures, posts awaiting approval, drafts and what goes out next."
             },
             {
               "name": "get_post",

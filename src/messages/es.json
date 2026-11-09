@@ -1003,7 +1003,7 @@
             {
               "name": "list_posts",
               "kind": "read",
-              "desc": "Lista borradores, programados, publicados y fallidos. Filtra por estado, palabra clave, plataforma, campaña o rango de fechas; `group_by_day` los ordena como un calendario con enlace a la página Calendario."
+              "desc": "Lista borradores, programados, publicados y fallidos. Filtra por estado, palabra clave, plataforma, campaña o rango de fechas; `group_by_day` los ordena como un calendario con enlace a la página Calendario; `attention` responde en una llamada qué necesita tu atención: fallos recientes, posts pendientes de aprobación, borradores y lo próximo que sale."
             },
             {
               "name": "get_post",
