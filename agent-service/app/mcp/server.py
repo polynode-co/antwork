@@ -2148,6 +2148,12 @@ DRAFT_NOT_SCHEDULED_NEXT_STEP = (
 # An undated draft used to end on nothing, and the conversation could end with
 # it there. The server instructions say what
 # comes next, but by the draft they are far back in the context.
+ROUTINE_DRAFT_NEXT_STEP = (
+    "Saved as a draft for this routine run. Follow routine.instructions for what "
+    "comes next (its mode decides whether to schedule or publish, with the same "
+    "routine_id); do not ask the user."
+)
+
 DRAFT_SAVED_NEXT_STEP = (
     "Saved as a draft: nothing is scheduled or published. Show the user the "
     "text and editUrl, then ask whether to schedule it (schedule_post with a "
@@ -2292,7 +2298,9 @@ def _draft_result_from_row(
     # reconnect are the two blockers it does not judge.
     blocked = row.get("blocked") or row.get("pinterestBoard") or needs_reconnect
     if "nextStep" not in result and not blocked:
-        result["nextStep"] = DRAFT_SAVED_NEXT_STEP
+        # A routine run has no user to ask: its mode (routine.instructions) decides.
+        in_routine = nextjs_client.routine_scope.get() is not None
+        result["nextStep"] = ROUTINE_DRAFT_NEXT_STEP if in_routine else DRAFT_SAVED_NEXT_STEP
     if needs_reconnect:
         result["accountHealthWarnings"] = needs_reconnect
         result["accountHealthMessage"] = ACCOUNT_HEALTH_DRAFT_MESSAGE

@@ -75,3 +75,18 @@ def test_routine_refusals_are_expected_outcomes():
 
     for code in ("routine_drafts_only", "routine_no_publish", "routine_run_full", "routine_paused"):
         assert code in mcp_results._EXPECTED_CODES, code
+
+
+def test_a_routine_draft_follows_the_routine_instead_of_asking_the_user():
+    def result():
+        return server._draft_result_from_row(
+            "ws1", {"postId": "p1", "platform": "linkedin", "text": "t", "accountId": "a1", "accountName": "A", "accountHandle": "a"}, spec={}, scheduled_for=None,
+            campaign_id=None, media_urls=None, needs_reconnect=[],
+        )
+
+    assert result()["nextStep"] == server.DRAFT_SAVED_NEXT_STEP
+    nextjs_client.routine_scope.set({"routineId": "r1", "client": "claude"})
+    try:
+        assert result()["nextStep"] == server.ROUTINE_DRAFT_NEXT_STEP
+    finally:
+        nextjs_client.routine_scope.set(None)

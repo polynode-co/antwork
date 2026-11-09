@@ -11061,9 +11061,9 @@
       "yourAutomation": "your automation",
       "noAccounts": "no accounts yet",
       "mode": {
-        "draft": "{when}, {ai} drafts up to {count, plural, one {# post} other {# posts}} for {platforms}, for you to approve.",
-        "schedule": "{when}, {ai} schedules up to {count, plural, one {# post} other {# posts}} on {platforms}.",
-        "publish": "{when}, {ai} publishes up to {count, plural, one {# post} other {# posts}} on {platforms}."
+        "draft": "{when}, {ai} drafts {count, plural, one {# post} other {up to # posts}} for {platforms}, for you to approve.",
+        "schedule": "{when}, {ai} schedules {count, plural, one {# post} other {up to # posts}} on {platforms}.",
+        "publish": "{when}, {ai} publishes {count, plural, one {# post} other {up to # posts}} on {platforms}."
       },
       "accountsCount": "{count, plural, one {# account} other {# accounts}}"
     },

@@ -82,7 +82,7 @@ describe('the routine as a sentence', () => {
       trigger: { kind: 'chatgpt_events' } as PublicRoutine['trigger'],
     })
     expect(routineSentence(drafts, { locale: 'en', t, platformOf })).toBe(
-      'Every Tuesday and Thursday at 08:30, ChatGPT drafts up to 1 post for LinkedIn, for you to approve.',
+      'Every Tuesday and Thursday at 08:30, ChatGPT drafts 1 post for LinkedIn, for you to approve.',
     )
   })
 

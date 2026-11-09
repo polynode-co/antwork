@@ -11061,9 +11061,9 @@
       "yourAutomation": "tu automatización",
       "noAccounts": "ninguna cuenta aún",
       "mode": {
-        "draft": "{when}, {ai} redacta hasta {count, plural, one {# post} other {# posts}} para {platforms}, para que los apruebes.",
-        "schedule": "{when}, {ai} programa hasta {count, plural, one {# post} other {# posts}} en {platforms}.",
-        "publish": "{when}, {ai} publica hasta {count, plural, one {# post} other {# posts}} en {platforms}."
+        "draft": "{when}, {ai} redacta {count, plural, one {# post} other {hasta # posts}} para {platforms}, para que {count, plural, one {lo apruebes} other {los apruebes}}.",
+        "schedule": "{when}, {ai} programa {count, plural, one {# post} other {hasta # posts}} en {platforms}.",
+        "publish": "{when}, {ai} publica {count, plural, one {# post} other {hasta # posts}} en {platforms}."
       },
       "accountsCount": "{count, plural, one {# cuenta} other {# cuentas}}"
     },
