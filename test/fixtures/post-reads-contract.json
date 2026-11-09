@@ -1482,9 +1482,9 @@
           }
         ],
         "totalCount": 2,
-        "query": "PRICING",
         "hasMore": false,
-        "nextCursor": null
+        "nextCursor": null,
+        "query": "PRICING"
       }
     },
     {
@@ -2361,9 +2361,9 @@
           }
         ],
         "totalCount": 1,
-        "query": "post",
         "hasMore": true,
-        "nextCursor": "cDpwMTM"
+        "nextCursor": "cDpwMTM",
+        "query": "post"
       }
     },
     {
@@ -3264,7 +3264,20 @@
         },
         "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p01",
         "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p01&focus=media",
-        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p01&focus=settings"
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p01&focus=settings",
+        "platformOptions": {
+          "platform": "linkedin",
+          "fields": [
+            {
+              "key": "firstComment",
+              "label": "First comment",
+              "type": "text",
+              "maxLength": 1250,
+              "placeholder": "Posted as a comment right after the post goes live"
+            }
+          ],
+          "values": {}
+        }
       }
     },
     {
@@ -3375,6 +3388,13 @@
               "type": "url",
               "maxLength": 2048,
               "placeholder": "https://…"
+            },
+            {
+              "key": "firstComment",
+              "label": "First comment",
+              "type": "text",
+              "maxLength": 2200,
+              "placeholder": "Posted as a comment right after the post goes live"
             }
           ],
           "values": {
@@ -3536,6 +3556,19 @@
         "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p05",
         "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p05&focus=media",
         "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p05&focus=settings",
+        "platformOptions": {
+          "platform": "linkedin",
+          "fields": [
+            {
+              "key": "firstComment",
+              "label": "First comment",
+              "type": "text",
+              "maxLength": 1250,
+              "placeholder": "Posted as a comment right after the post goes live"
+            }
+          ],
+          "values": {}
+        },
         "metricCells": {
           "likes": {
             "value": 10,
@@ -3794,6 +3827,13 @@
               "type": "url",
               "maxLength": 2048,
               "placeholder": "https://…"
+            },
+            {
+              "key": "firstComment",
+              "label": "First comment",
+              "type": "text",
+              "maxLength": 2200,
+              "placeholder": "Posted as a comment right after the post goes live"
             }
           ],
           "values": {}
@@ -4093,7 +4133,20 @@
         "updatedAt": null,
         "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p09",
         "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p09&focus=media",
-        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p09&focus=settings"
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p09&focus=settings",
+        "platformOptions": {
+          "platform": "linkedin",
+          "fields": [
+            {
+              "key": "firstComment",
+              "label": "First comment",
+              "type": "text",
+              "maxLength": 1250,
+              "placeholder": "Posted as a comment right after the post goes live"
+            }
+          ],
+          "values": {}
+        }
       }
     },
     {
@@ -4296,6 +4349,19 @@
         "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p14",
         "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p14&focus=media",
         "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p14&focus=settings",
+        "platformOptions": {
+          "platform": "bluesky",
+          "fields": [
+            {
+              "key": "firstComment",
+              "label": "First comment",
+              "type": "text",
+              "maxLength": 300,
+              "placeholder": "Posted as a comment right after the post goes live"
+            }
+          ],
+          "values": {}
+        },
         "metricCells": {
           "likes": {
             "value": null,
@@ -4500,6 +4566,19 @@
         "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p13",
         "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p13&focus=media",
         "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p13&focus=settings",
+        "platformOptions": {
+          "platform": "threads",
+          "fields": [
+            {
+              "key": "firstComment",
+              "label": "First comment",
+              "type": "text",
+              "maxLength": 500,
+              "placeholder": "Posted as a comment right after the post goes live"
+            }
+          ],
+          "values": {}
+        },
         "metricCells": {
           "likes": {
             "value": 5,
@@ -4632,7 +4711,20 @@
         },
         "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p04",
         "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p04&focus=media",
-        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p04&focus=settings"
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p04&focus=settings",
+        "platformOptions": {
+          "platform": "linkedin",
+          "fields": [
+            {
+              "key": "firstComment",
+              "label": "First comment",
+              "type": "text",
+              "maxLength": 1250,
+              "placeholder": "Posted as a comment right after the post goes live"
+            }
+          ],
+          "values": {}
+        }
       }
     }
   ]

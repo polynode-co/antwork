@@ -17,6 +17,7 @@ export type InstagramFacebookPostConfig = { publishType?: 'timeline' | 'story' }
 export type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { isPinterestLink } from '@/lib/platforms/pinterest/link'
+import { supportsFirstComment } from '@/lib/platforms/common/first-comment'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 
 /** Every per-account option the composer holds, as persisted in localStorage. */
@@ -30,6 +31,8 @@ export interface PlatformConfigsSnapshot {
   youtubeConfigs?: Record<string, YoutubeConfig>
   /** Slack: the channel each Slack post goes to (unset = the account's default). */
   slackChannels?: Record<string, SlackChannelChoice>
+  /** The first comment per account, posted right after the post goes live. */
+  firstComments?: Record<string, string>
 }
 
 export interface UsePostEditorOptions {
@@ -61,6 +64,8 @@ export interface UsePostEditorReturn {
   handleYoutubeConfigChange: (accountId: string, config: YoutubeConfig) => void
   slackChannels: Record<string, SlackChannelChoice>
   handleSlackChannelChange: (accountId: string, channel: SlackChannelChoice) => void
+  firstComments: Record<string, string>
+  handleFirstCommentChange: (accountId: string, text: string) => void
 
   // Utilities
   buildPlatformMetadata: (selectedPlatforms: string[]) => Record<string, Record<string, unknown>>
@@ -106,6 +111,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const [slackChannels, setSlackChannels] = useState<Record<string, SlackChannelChoice>>(
     initialPlatformConfigs?.slackChannels || {}
   )
+  const [firstComments, setFirstComments] = useState<Record<string, string>>(
+    initialPlatformConfigs?.firstComments || {}
+  )
 
   // Which accounts' remembered settings have been applied to this draft (see
   // "Per-account defaults" below).
@@ -120,6 +128,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
   const handleSlackChannelChange = useCallback((accountId: string, channel: SlackChannelChoice) => {
     setSlackChannels(prev => ({ ...prev, [accountId]: channel }))
+  }, [])
+
+  const handleFirstCommentChange = useCallback((accountId: string, text: string) => {
+    setFirstComments(prev => ({ ...prev, [accountId]: text }))
   }, [])
 
   const handlePinterestBoardChange = useCallback((accountId: string, boardId: string) => {
@@ -214,12 +226,18 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         }
       }
 
+      // Every platform that takes one. Only what was typed: an empty field
+      // writes nothing, so the post goes out without a comment.
+      if (supportsFirstComment(platform) && firstComments[accountId]?.trim()) {
+        metadata.firstComment = firstComments[accountId].trim()
+      }
+
       if (Object.keys(metadata).length > 0) {
         platformMetadata[accountId] = metadata
       }
     })
     return platformMetadata
-  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels])
+  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels, firstComments])
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
@@ -232,6 +250,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       const newInstagramFacebookPostConfigs: Record<string, InstagramFacebookPostConfig> = {}
       const newYoutubeConfigs: Record<string, YoutubeConfig> = {}
       const newSlackChannels: Record<string, SlackChannelChoice> = {}
+      const newFirstComments: Record<string, string> = {}
 
       Object.entries(post.platformMetadata).forEach(([accountId, meta]) => {
         const m = meta as Record<string, unknown>
@@ -240,6 +259,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
           newSlackChannels[accountId] = { id: m.channelId, name: typeof m.channelName === 'string' ? m.channelName : '' }
         }
         if (m.pinTitle) newPinterestPinTitles[accountId] = m.pinTitle as string
+        if (typeof m.firstComment === 'string' && m.firstComment) newFirstComments[accountId] = m.firstComment
         if (typeof m.link === 'string' && m.link) newPinterestLinks[accountId] = m.link
         // Every TikTok key has to appear in this predicate AND in the object
         // below, because it replaces the whole config rather than merging. A
@@ -299,6 +319,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setInstagramFacebookPostConfigs(newInstagramFacebookPostConfigs)
       setYoutubeConfigs(newYoutubeConfigs)
       setSlackChannels(newSlackChannels)
+      setFirstComments(newFirstComments)
     } else {
       setPinterestBoardIds({})
       setPinterestPinTitles({})
@@ -308,6 +329,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setInstagramFacebookPostConfigs({})
       setYoutubeConfigs({})
       setSlackChannels({})
+      setFirstComments({})
     }
     reseed()
   }, [reseed, socialAccounts])
@@ -322,6 +344,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setInstagramFacebookPostConfigs(configs.instagramFacebookPostConfigs || {})
     setYoutubeConfigs(configs.youtubeConfigs || {})
     setSlackChannels(configs.slackChannels || {})
+    setFirstComments(configs.firstComments || {})
     reseed()
   }, [reseed])
 
@@ -336,6 +359,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setInstagramFacebookPostConfigs({})
     setYoutubeConfigs({})
     setSlackChannels({})
+    setFirstComments({})
     reseed()
   }, [reseed])
 
@@ -405,6 +429,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handleYoutubeConfigChange,
     slackChannels,
     handleSlackChannelChange,
+    firstComments,
+    handleFirstCommentChange,
 
     // Utilities
     buildPlatformMetadata,

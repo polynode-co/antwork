@@ -477,6 +477,17 @@ export const EVENTS = {
   POST_PUBLISH_FAILED: 'post_publish_failed',
 
   /**
+   * A post went out but its first comment did not
+   * (`platformMetadata[accountId].firstComment`, `comments/first-comment.ts`).
+   *
+   * Product event, not `$exception`: the usual reasons are a connection that
+   * predates the comment permission or a network refusing the comment. `reason`
+   * is `FirstCommentFailure`. The post itself is counted by `post_published`,
+   * which carries `first_comment` (posted / skipped / failed).
+   */
+  FIRST_COMMENT_FAILED: 'first_comment_failed',
+
+  /**
    * One account was dropped from a post before anything was written for it.
    *
    * A product event, not an `$exception`: every reason is a real-world outcome

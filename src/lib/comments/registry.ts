@@ -21,7 +21,8 @@ import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from '
  * the adapter that does it.
  *
  * Decided 2026-10-28 (Iker): read and reply only, live from the network.
- * First comments (a comment posted automatically at publish) stay out.
+ * First comments (posted automatically at publish) came back on 2026-11-09
+ * through these same adapters: `comments/first-comment.ts`.
  * Research behind each row: `capabilities.ts` (`comments_read`).
  *
  * Rollout: step 1 is Mastodon, Bluesky, LinkedIn pages and YouTube (read).

@@ -180,7 +180,7 @@ describe('a channel named by MCP or the API', () => {
     const ctx = createDraftContext('ws1')
     const linkedin = { ...workspaceAccount, platform: 'linkedin' } as unknown as DraftAccount
     const draft = await prepareDraft(ctx, { accountId: 'acc1', text: 'hi', platformOptions: { publishType: 'story' } }, 0, linkedin, 'mcp')
-    expect('error' in draft ? draft : draft.note).toBe('platform_options was ignored: linkedin posts have no settings.')
+    expect('error' in draft ? draft : draft.note).toBe('platform_options was ignored: linkedin posts take only firstComment.')
   })
 
   it("takes the API's options.channel, and refuses an unknown one with its code", async () => {

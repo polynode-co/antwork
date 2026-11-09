@@ -12,7 +12,9 @@ import { refreshLinkedInToken } from './token';
  * `w_organization_social_feed` are already in the connect request (they were
  * kept when commenting was removed on 2026-10-15, so nobody would have to
  * reconnect). A personal profile can reply but LinkedIn does not let a new app
- * read its comments, so the registry marks personal accounts unsupported.
+ * read its comments, so the registry marks personal accounts unsupported. The
+ * first comment (`comments/first-comment.ts`) still writes on a member's own
+ * post, as the member (`w_member_social_feed`): `commentActor`.
  *
  * LinkedIn returns the commenter as a URN only. Names of members are not
  * shared with apps, so a member's comment has an empty `author.name` and the
@@ -46,6 +48,13 @@ interface CommentsResponse {
 export function organizationActor(account: SocialAccount): string {
   const id = String(account.accountId);
   return id.startsWith('urn:li:') ? id : `urn:li:organization:${id}`;
+}
+
+/** Who a comment is written as: the member on a personal profile, the organization on a page. */
+export function commentActor(account: SocialAccount): string {
+  const id = String(account.accountId);
+  if (id.startsWith('urn:li:')) return id;
+  return account.accountType === 'organization' ? `urn:li:organization:${id}` : `urn:li:person:${id}`;
 }
 
 /** The object a comment hangs on: `urn:li:comment:(<object>,<id>)` → `<object>`. */
@@ -165,7 +174,7 @@ async function replyToComment(
   commentId: string | null,
   text: string,
 ): Promise<Comment> {
-  const actor = organizationActor(account);
+  const actor = commentActor(account);
   const urn = postUrn(platformPostId);
   // A nested reply is created under its parent comment, with `parentComment`
   // set and `object` the thread the parent belongs to: the URN inside the

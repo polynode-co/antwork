@@ -6,6 +6,7 @@ import { EVENTS } from '@/lib/events'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
+import { firstCommentMax, supportsFirstComment } from '@/lib/platforms/common/first-comment'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import Image from 'next/image'
@@ -154,6 +155,9 @@ interface ComposeActionsProps {
   /** Slack: the channel each Slack post goes to (unset = the account's default). */
   slackChannels?: Record<string, SlackChannelChoice>
   onSlackChannelChange?: (accountId: string, channel: SlackChannelChoice) => void
+  // The first comment, per account: posted right after the post goes live
+  firstComments?: Record<string, string>
+  onFirstCommentChange?: (accountId: string, text: string) => void
   // Callback to report which platforms are in reels section (for validation)
   isReadOnly?: boolean
 }
@@ -231,6 +235,8 @@ export function ComposeActions({
   onYoutubeConfigChange,
   slackChannels = {},
   onSlackChannelChange,
+  firstComments = {},
+  onFirstCommentChange,
   // Reels platforms callback
   isReadOnly: isReadOnlyProp = false,
 }: ComposeActionsProps) {
@@ -404,6 +410,44 @@ export function ComposeActions({
   const selectedSlackAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => account.platform.toLowerCase() === 'slack' && optionAccountIds.includes(account.id))
   }, [socialAccounts, optionAccountIds])
+
+  // Platforms whose only option is the first comment (LinkedIn, Threads,
+  // Bluesky, Mastodon). Instagram, Facebook and YouTube show it in their own block.
+  const selectedFirstCommentOnlyAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => {
+      const platform = account.platform.toLowerCase()
+      return supportsFirstComment(platform) &&
+        !['instagram', 'facebook', 'youtube'].includes(platform) &&
+        optionAccountIds.includes(account.id)
+    })
+  }, [socialAccounts, optionAccountIds])
+
+  // The first comment, posted once the post is live. The post counts as
+  // published whatever the comment does.
+  const renderFirstCommentField = (account: SocialAccount) => {
+    const platform = account.platform.toLowerCase()
+    const value = firstComments[account.id] || ''
+    const max = firstCommentMax(platform) ?? 0
+    return (
+      <PlatformOptionField
+        label={t('firstComment')}
+        hint={t(platform === 'youtube' ? 'tooltips.firstCommentYoutube' : 'tooltips.firstComment')}
+        action={value ? (
+          <span className="font-mono text-[10px] text-ink-muted tabular-nums">{value.length}/{max}</span>
+        ) : undefined}
+      >
+        <textarea
+          value={value}
+          onChange={(e) => onFirstCommentChange?.(account.id, e.target.value)}
+          placeholder={t('firstCommentPlaceholder')}
+          maxLength={max || undefined}
+          rows={3}
+          disabled={isReadOnly}
+          className={cn(platformOptionInputClass, 'resize-y min-h-[72px]', isReadOnly && "opacity-50 cursor-not-allowed")}
+        />
+      </PlatformOptionField>
+    )
+  }
 
 
   // Track which accounts we've attempted to fetch (to prevent infinite loops)
@@ -1056,6 +1100,9 @@ export function ComposeActions({
                           disabled={isReadOnly}
                         />
                       )}
+
+                      {/* A story has no comments. */}
+                      {publishType === 'timeline' && renderFirstCommentField(account)}
                     </div>
                   )
                 })}
@@ -1486,6 +1533,21 @@ export function ComposeActions({
             </>
           )}
 
+          {/* LinkedIn, Threads, Bluesky, Mastodon: only the first comment. */}
+          {selectedFirstCommentOnlyAccounts.length > 0 && (
+            <>
+              <div className="border-t border-rule"></div>
+              <div className="flex flex-col gap-4">
+                {selectedFirstCommentOnlyAccounts.map(account => (
+                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
+                    <PlatformOptionHeader account={account} sectionLabel={t('publishingOptions')} />
+                    {renderFirstCommentField(account)}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
           {/* YouTube Configuration - Show when YouTube accounts are selected in reels section */}
           {selectedYoutubeAccounts.length > 0 && (
             <>
@@ -1629,6 +1691,8 @@ export function ComposeActions({
                       disabled={isReadOnly}
                       onChange={(url) => onYoutubeConfigChange?.(account.id, { thumbnailUrl: url })}
                     />
+
+                    {renderFirstCommentField(account)}
                   </div>
                 )
               })}
@@ -1640,7 +1704,7 @@ export function ComposeActions({
           )}
 
           {/* Separator before publish mode toggle - only show if there are platform configs */}
-          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedSlackAccounts.length > 0) && (
+          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedSlackAccounts.length > 0 || selectedFirstCommentOnlyAccounts.length > 0) && (
             <div className="border-t border-rule shrink-0"></div>
           )}
           

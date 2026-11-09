@@ -3140,6 +3140,9 @@
       "delete": "Delete",
       "content": "Content",
       "noPlatforms": "No platforms assigned",
+      "firstComment": "First comment",
+      "firstCommentPosted": "Posted as a comment right after the post went live.",
+      "firstCommentPending": "Posted as a comment once the post goes live.",
       "statusDraft": "Draft",
       "statusScheduled": "Scheduled",
       "statusPublished": "Published",
@@ -3759,6 +3762,8 @@
       "titleOptional": "Title (optional)",
       "pinterestPinTitle": "Pin Title",
       "pinTitlePlaceholder": "Enter pin title (optional)",
+      "firstComment": "First comment",
+      "firstCommentPlaceholder": "A link, hashtags, a follow-up line (optional)",
       "tiktokConfiguration": "TikTok Configuration",
       "privacy": "Privacy",
       "privacyPublic": "Public",
@@ -3824,6 +3829,8 @@
         "youtubeSyntheticMedia": "YouTube asks you to disclose realistic content that was made or altered with AI, such as a real person saying something they did not say. Not needed for clearly unrealistic or animated content, or for AI used only for scripts or captions.",
         "pinterestLink": "Where people land when they click the pin. Pins with a link send traffic to your site.",
         "youtubeThumbnail": "A JPEG or PNG under 2 MB, ideally 1280×720. YouTube allows custom thumbnails only on channels with a verified phone number; otherwise the video keeps its automatic one.",
+        "firstComment": "Posted as a comment on the post right after it goes live. Useful for a link or hashtags you want out of the caption. If the network refuses it, the post still counts as published.",
+        "firstCommentYoutube": "Posted as a comment on the video right after it goes live. Links in comments on YouTube Shorts are not clickable; on regular videos they are. If YouTube refuses it, the video still counts as published.",
         "instagramCover": "The image the Reel shows on your profile and in feeds, instead of a frame from the video."
       },
       "disabledReasons": {

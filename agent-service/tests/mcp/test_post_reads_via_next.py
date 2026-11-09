@@ -176,6 +176,8 @@ def _route_answer(case):
 async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
     assert "route" in case, "run POST_READS_CONTRACT_WRITE=1 jest test/unit/internal-post-reads.test.ts"
     on, calls = await _run(monkeypatch, case, via_next=True, answer=_route_answer(case))
+    if RECORD:
+        case["expected"] = on
     assert on == case["expected"], "the tool no longer answers what the fixture recorded"
     assert calls == [{"wid": case["workspaceId"], "actor": ACTOR, **case["request"]}]
 

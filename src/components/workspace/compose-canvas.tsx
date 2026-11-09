@@ -148,6 +148,9 @@ interface ComposeCanvasProps {
   /** Slack: the channel each Slack post goes to (unset = the account's default). */
   slackChannels?: Record<string, SlackChannelChoice>
   onSlackChannelChange?: (accountId: string, channel: SlackChannelChoice) => void
+  // The first comment, per account (every platform that takes one)
+  firstComments?: Record<string, string>
+  onFirstCommentChange?: (accountId: string, text: string) => void
   /**
    * Per-account copy, keyed by account ID.
    *
@@ -315,6 +318,8 @@ export function ComposeCanvas({
   onYoutubeConfigChange,
   slackChannels,
   onSlackChannelChange,
+  firstComments,
+  onFirstCommentChange,
   forkedTexts = EMPTY_FORKED_TEXTS,
   onPlatformTextsChange,
   onAccountsChange,
@@ -1846,6 +1851,8 @@ export function ComposeCanvas({
           onYoutubeConfigChange={onYoutubeConfigChange}
           slackChannels={slackChannels}
           onSlackChannelChange={onSlackChannelChange}
+          firstComments={firstComments}
+          onFirstCommentChange={onFirstCommentChange}
           isReadOnly={isReadOnly}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
@@ -2011,6 +2018,8 @@ export function ComposeCanvas({
                   onYoutubeConfigChange={onYoutubeConfigChange}
                   slackChannels={slackChannels}
                   onSlackChannelChange={onSlackChannelChange}
+                  firstComments={firstComments}
+                  onFirstCommentChange={onFirstCommentChange}
                   isReadOnly={isReadOnly}
                   onPlatformSelect={(platformId) => {
                     const postId = displayPost?.id || draftPost?.id || 'draft-preview'

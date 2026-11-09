@@ -1,0 +1,115 @@
+import type { SocialAccount } from '@/types/database';
+import { linkedinComments } from '@/lib/platforms/linkedin/comments';
+import { isStoryPublish } from '@/lib/platforms/common/media-specs';
+import {
+  firstCommentMax,
+  supportsFirstComment,
+  type FirstCommentFailure,
+  type FirstCommentOutcome,
+} from '@/lib/platforms/common/first-comment';
+import { reportServerError } from '@/lib/server-error-reporting';
+import { commentSupportFor } from './registry';
+import { isCommentsPlatformError, type CommentsAdapter } from './types';
+
+/**
+ * Posting the first comment (`src/lib/platforms/common/first-comment.ts`)
+ * once the post is live, through the same adapters `reply_to_comment` uses.
+ *
+ * Who can take one is the comments registry's reply rule (a top-level reply
+ * to the post), with one widening: LinkedIn personal profiles. LinkedIn does
+ * not let a new app read a member's comments, so the registry marks them
+ * unsupported for reading and replying, but writing one on the member's own
+ * post works with `w_member_social_feed`, which the connect request carries.
+ */
+
+const NAMES: Record<string, string> = {
+  linkedin: 'LinkedIn',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  threads: 'Threads',
+  youtube: 'YouTube',
+  bluesky: 'Bluesky',
+  mastodon: 'Mastodon',
+};
+
+function nameOf(platform: string): string {
+  return NAMES[platform] ?? platform;
+}
+
+export function firstCommentFailureMessage(platform: string, reason: FirstCommentFailure): string {
+  const name = nameOf(platform);
+  switch (reason) {
+    case 'missing_permission':
+      return `The post went out, but ${name} refused the first comment: reconnect the account to let Antwork comment.`;
+    case 'too_long':
+      return `The post went out, but the first comment is over ${name}'s ${firstCommentMax(platform)}-character limit, so it was not posted.`;
+    case 'no_post_id':
+      return `The post went out, but ${name} returned no post id to comment on.`;
+    case 'unexpected':
+      return 'The post went out, but the first comment could not be sent.';
+    default:
+      return `The post went out, but ${name} refused the first comment.`;
+  }
+}
+
+type Commenter = { adapter: CommentsAdapter } | { skip: string } | { fail: 'missing_permission' };
+
+/** The adapter that can comment as this account on its own post, or why not. */
+export function firstCommentCommenter(platform: string, account: Pick<SocialAccount, 'accountType'> & Partial<SocialAccount>): Commenter {
+  if (!supportsFirstComment(platform)) return { skip: `${nameOf(platform)} takes no first comment.` };
+  if (platform === 'linkedin') return { adapter: linkedinComments };
+  const support = commentSupportFor(platform, account);
+  if (support.reply.ok) {
+    return support.topLevelReply && support.adapter?.replyToComment
+      ? { adapter: support.adapter }
+      : { skip: `${nameOf(platform)} does not let Antwork comment on this account's posts yet.` };
+  }
+  if ('reconnect' in support.reply) return { fail: 'missing_permission' };
+  return { skip: support.reply.message };
+}
+
+/**
+ * Post the first comment. Never throws: the publish already succeeded, and
+ * nothing here may undo that.
+ */
+export async function postFirstComment(input: {
+  platform: string;
+  account: SocialAccount;
+  platformPostId: string | undefined;
+  text: string;
+  publishType?: unknown;
+}): Promise<FirstCommentOutcome> {
+  const { platform, account, platformPostId, text, publishType } = input;
+  const fail = (reason: FirstCommentFailure): FirstCommentOutcome => ({
+    status: 'failed',
+    reason,
+    message: firstCommentFailureMessage(platform, reason),
+  });
+
+  if (isStoryPublish(platform, publishType)) {
+    return { status: 'skipped', reason: 'story', message: 'A story has no comments, so the first comment was not posted.' };
+  }
+  const commenter = firstCommentCommenter(platform, account);
+  if ('skip' in commenter) return { status: 'skipped', reason: 'unsupported', message: commenter.skip };
+  if ('fail' in commenter) return fail(commenter.fail);
+  if (!platformPostId) return fail('no_post_id');
+  const max = firstCommentMax(platform);
+  // Code points, as the settings check counts them (`draft-input.ts`).
+  if (max !== undefined && Array.from(text).length > max) return fail('too_long');
+
+  try {
+    const comment = await commenter.adapter.replyToComment!(account, platformPostId, null, text);
+    return { status: 'posted', ...(comment.id ? { commentId: comment.id } : {}) };
+  } catch (error) {
+    const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+    if (isCommentsPlatformError(error) || timedOut) {
+      // error-reporting: log-only — a network's refusal is a product outcome; the
+      // caller records it on the post and emits `first_comment_failed`.
+      console.warn(`[first-comment] ${platform} refused the first comment on ${platformPostId}:`, error);
+      const kind = isCommentsPlatformError(error) ? error.kind : 'unavailable';
+      return fail(kind === 'auth' || kind === 'permission' ? 'missing_permission' : 'platform_rejected');
+    }
+    await reportServerError(error, 'publish.first_comment', { platform });
+    return fail('unexpected');
+  }
+}
