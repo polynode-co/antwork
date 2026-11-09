@@ -1765,6 +1765,15 @@ async def _post_not_found(
     return dict(_NOT_FOUND)
 
 
+# Antwork's app timing out on an internal call (`nextjs_client`'s 504): a
+# deploy's revision switch or a cold start. The model retries; nothing failed
+# for good, and nothing was changed.
+_TEMPORARILY_UNAVAILABLE = {
+    "error": "temporarily_unavailable",
+    "message": "Antwork took too long to answer. Nothing was changed; try the same call again in a few seconds.",
+}
+
+
 async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str, Any]:
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid:
@@ -1777,8 +1786,11 @@ async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str
         # error-reporting: log-only — a post this workspace does not have.
         return await _post_not_found(post_id, user_wid)
     except nextjs_client.InternalServerError as e:
-        # error-reporting: log-only — the route reported its own failure.
+        # error-reporting: log-only — the route reported its own failure, or
+        # (504) the app did not answer in time, which the retry fixes.
         logger.error("[MCP get_post] route failed: %s", e)
+        if e.status_code == 504:
+            return _TEMPORARILY_UNAVAILABLE
         return {"error": "Failed to read the post."}
     except Exception:
         logger.exception("[MCP get_post] failed for post %s", post_id)
@@ -1997,6 +2009,38 @@ async def _library_media_urls(wid: str, urls: list[str] | None) -> list[str] | d
             refusal["note"] = "Nothing was drafted: this link could not be added to the library."
             return refusal
         out.append(imported["url"])
+    return out
+
+
+# A refusal code, as `analytics/mcp_results.py` reads one (`over_character_limit`).
+_MACHINE_CODE_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+
+
+def _no_posts_created(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """`create_post(posts=...)` when every entry was refused.
+
+    The bare "No posts were created." left the model (and the analytics) to dig
+    each reason out of `posts`, and scored every such call `unexpected` even
+    when each account was refused for a reason of the user's own (e.g. an
+    `account_id: "PLACEHOLDER"`). The sentence now names each refusal, and `code` carries the refusals'
+    shared machine code when they have one, so a refusal the product means to
+    make is scored as one and a failure of ours (`Failed to create post.`)
+    still is not.
+    """
+    reasons = []
+    codes = set()
+    for row in rows:
+        reason = row.get("message") or row.get("error") or "refused"
+        who = row.get("accountId")
+        reasons.append(f"{who}: {reason}" if who else str(reason))
+        code = row.get("code") or row.get("error")
+        codes.add(code if isinstance(code, str) and _MACHINE_CODE_RE.match(code) else None)
+    out: dict[str, Any] = {
+        "error": "No posts were created. " + "; ".join(reasons),
+        "posts": rows,
+    }
+    if len(codes) == 1 and None not in codes:
+        out["code"] = codes.pop()
     return out
 
 
@@ -3725,8 +3769,9 @@ async def _create_posts(
         drafted = drafted_all[slot["input"]]
         if drafted.get("error"):
             rejected = {"accountId": account_id, "status": "rejected", "error": drafted["error"]}
-            if drafted.get("boards") is not None:
-                rejected["boards"] = drafted["boards"]
+            for key in ("code", "message", "boards"):
+                if drafted.get(key) is not None:
+                    rejected[key] = drafted[key]
             rows.append(rejected)
             continue
         if drafted.get("postId"):
@@ -3734,7 +3779,7 @@ async def _create_posts(
         rows.append({k: drafted[k] for k in _POSTS_ROW_KEYS if k in drafted})
 
     if not created_ids:
-        return {"error": "No posts were created.", "posts": rows}
+        return _no_posts_created(rows)
 
     payload: dict[str, Any] = {
         "success": True,
@@ -4106,6 +4151,51 @@ _BIG_FILE_HINT = (
 )
 
 
+def _chatgpt_file_failure_response(failure: Any) -> dict[str, Any]:
+    """The `add_media(file=...)` error for a ChatGPT attachment that was not stored.
+
+    Was one sentence for every cause, "too big, or the link expired", scored
+    `unexpected` without saying which. Each cause
+    now answers with its own code: the file over the cap and ChatGPT's expired
+    link are the user's to fix and score as refusals; a storage failure of ours
+    keeps `storage_failed`, which still scores as a defect.
+    """
+    code = getattr(failure, "code", None) or "storage_failed"
+    if code == "too_large":
+        size = f" ({_mb(failure.size)})" if getattr(failure, "size", None) else ""
+        cap = (
+            f"The limit for a ChatGPT attachment is {_mb(failure.max_size)}. "
+            if getattr(failure, "max_size", None)
+            else "The limits for a ChatGPT attachment are 10 MB for images, 100 MB for video and PDF. "
+        )
+        return {
+            "error": (
+                f"The file is too large to take from ChatGPT{size}. {cap}A bigger video or PDF (up to 1 GB) "
+                "can be uploaded on the Media page of the antwork.io web app, then attached with "
+                "`list_media` + `add_media(media_ids=[...])`."
+            ),
+            "code": "too_large",
+        }
+    if code == "remote_http_error" or code in ("fetch_failed", "fetch_timeout"):
+        status = getattr(failure, "status", None)
+        why = f" (HTTP {status})" if status else ""
+        return {
+            "error": (
+                f"ChatGPT's download link for this file did not work{why}: those links are short-lived. "
+                "Ask the user to attach the file again in this chat, then call add_media(file=...) "
+                "straight away."
+            ),
+            "code": "chatgpt_file_expired",
+            **({"httpStatus": status} if status else {}),
+        }
+    if code in ("unsupported_type", "empty_file", "storage_limit_reached"):
+        return _url_upload_failure_response(failure)
+    return {
+        "error": "The file downloaded from ChatGPT but could not be stored. Try again in a moment.",
+        "code": "storage_failed",
+    }
+
+
 def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
     """The `add_media(url=...)` error for a URL that did not become a file.
 
@@ -4474,22 +4564,9 @@ async def _add_chatgpt_file(wid: str, file: ChatGptFile, post_ids: list[str]) ->
 
         if storage_refusal:
             return _storage_refusal(wid, storage_refusal)
-        url = stored if isinstance(stored, str) else None
-        if not url:
-            # Every other failure, "too big" and "fetch failed" alike, and the
-            # caps are the interesting half of that.
-            return {
-                "error": (
-                    "Could not store the file. It may exceed the size limit "
-                    "(10 MB for images, 100 MB for video and PDF from a "
-                    "ChatGPT attachment), or the download link from ChatGPT "
-                    "may have expired — those are short-lived, so ask the "
-                    "user to re-attach and try again. A bigger video or PDF "
-                    "(up to 1 GB) can be uploaded on the Media page of the "
-                    "antwork.io web app and then attached with `list_media` + "
-                    "`add_media(media_ids=[...])`."
-                )
-            }
+        if not isinstance(stored, str):
+            return _chatgpt_file_failure_response(stored)
+        url = stored
 
         return await _stored_response(
             wid,

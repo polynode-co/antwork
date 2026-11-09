@@ -238,6 +238,12 @@ _EXPECTED_CODES = frozenset(
         "account_unavailable",
         "invalid_text",
         "post_not_published",
+        # The app timing out on an internal call (a deploy's revision switch,
+        # a cold start): the model retries. The latency alerts own the cause.
+        "temporarily_unavailable",
+        # `add_media(file=...)`: ChatGPT's short-lived download link expired or
+        # was refused before the file was fetched; the user re-attaches it.
+        "chatgpt_file_expired",
     }
 )
 
@@ -270,14 +276,16 @@ _EXPECTED_CODES = frozenset(
 # ("Too many URL uploads in a short time"), which a Make.com scenario hit ten
 # times in two minutes, and on 2026-10-29 `get_post_context` given a stale
 # `account_id` ("No active account '<id>' in this workspace", Grok Bot), and on 2026-11-05 `create_post` given both `posts` and `text`
-# ("... not both.", ChatGPT). Do NOT add a pattern here
+# ("... not both.", ChatGPT), and on 2026-11-07 `fetch_platform_posts` given an
+# account id this workspace does not have ("No connected account found with id",
+# Claude Code: the pattern above wanted a platform word between). Do NOT add a pattern here
 # speculatively — a phrase nothing in prd has said is a phrase that will match
 # something we did not intend.
 _EXPECTED_MESSAGE = re.compile(
     r"(not found|is required|no fields to update|invalid |must be|"
     r"do not have permission|cannot be empty|access denied|"
     r"did not send|cannot be called|\bneeds an? |provide at least|"
-    r"no antwork account found|no active (\w+ )?account|no connected \w+ account found|"
+    r"no antwork account found|no active (\w+ )?account|no connected (\w+ )?account found|"
     r"unknown \w+ setting|"
     r"no longer exists|^multiple workspaces|^pass post_ids|is a web page, not a file|"
     r"^too many url uploads|, not both\.$)",

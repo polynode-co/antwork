@@ -166,6 +166,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       return null;
     } catch (error) {
+      // The read was for a user who is no longer the signed-in one (signed
+      // out, or switched account mid-flow): Firebase drops the token first, so
+      // a read already in flight comes back `permission-denied` — the rules
+      // working as written (seen on /oauth/consent). Same race as
+      // `use-owner-account-count`; nothing of ours to change.
+      if (isPermissionDenied(error) && auth.currentUser?.uid !== uid) {
+        // error-reporting: log-only — a sign-out or account switch, not a defect.
+        console.warn('[auth] profile read denied for a user no longer signed in');
+        return null;
+      }
       reportClientFailure(error, 'auth.fetch_user_profile');
       return null;
     }

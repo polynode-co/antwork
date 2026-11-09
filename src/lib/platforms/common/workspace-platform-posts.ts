@@ -54,7 +54,12 @@ export async function fetchWorkspacePlatformPosts(
   if (accountId) targets = targets.filter((a) => a.id === accountId);
 
   if (!targets.length) {
-    if (accountId) return { ok: false, message: `No connected account found with id ${accountId}.` };
+    if (accountId) {
+      return {
+        ok: false,
+        message: `No connected account found with id ${accountId}. Call list_social_accounts for this workspace's account ids.`,
+      };
+    }
     if (platform) return { ok: false, message: `No connected ${platform} account found.` };
     return { ok: false, message: 'No social accounts connected.' };
   }
