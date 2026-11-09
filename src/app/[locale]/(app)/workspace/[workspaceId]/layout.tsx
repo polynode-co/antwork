@@ -108,7 +108,13 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
           classes, and `min-h-svh` then won in the generated CSS. `!important`
           was the only way to override it. tailwind-merge 2.6 knows the group
           and drops `min-h-svh` from the merge, so the `!` is redundant. */}
-      <SidebarProvider className="min-h-0 h-full flex-1 overflow-hidden">
+      <SidebarProvider
+        className="min-h-0 h-full flex-1 overflow-hidden"
+        // Collapsed or not is remembered in the `sidebar_state` cookie
+        // SidebarProvider writes on every toggle. Read here, client-side: this
+        // branch only renders once `mounted`, so `document` exists.
+        defaultOpen={!document.cookie.split('; ').includes('sidebar_state=false')}
+      >
         <AppSidebar />
         {/* `overflow-hidden`, not `auto`: every workspace page declares its own
             scroll container at its root — PageShell on media and connections,

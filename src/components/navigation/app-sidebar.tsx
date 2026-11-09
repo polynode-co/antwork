@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Plug, Plus, Settings, TriangleAlert, Webhook } from 'lucide-react'
+import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, PanelLeftClose, PanelLeftOpen, Plug, Plus, Settings, TriangleAlert, Webhook } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -13,6 +13,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useWorkspace } from "@/contexts/workspace-context"
@@ -64,16 +65,40 @@ function NavLink({
   count,
   badge,
   onClick,
+  compact = false,
 }: {
   item: NavItem
   isActive: boolean
   label: string
+  /** The collapsed rail: the icon alone, named by its tooltip. */
+  compact?: boolean
   /** Suppressed at zero: "Posts 0" is noise, and the page says it better. */
   count?: number
   /** Something to fix, in red. Wins over `count`. */
   badge?: number
   onClick: () => void
 }) {
+  if (compact) {
+    return (
+      <button
+        onClick={onClick}
+        aria-label={label}
+        title={label}
+        className={cn(
+          "relative flex items-center justify-center w-full h-9 border transition-colors",
+          isActive ? "bg-white border-rule" : "border-transparent hover:bg-ink/[0.04]",
+        )}
+      >
+        <item.icon
+          className={cn("h-4 w-4", isActive ? "text-flame" : "text-ink-muted")}
+          strokeWidth={isActive ? 2.25 : 1.75}
+        />
+        {badge !== undefined && badge > 0 && (
+          <span aria-hidden className="absolute top-1.5 right-2.5 w-[7px] h-[7px] rounded-full bg-danger" />
+        )}
+      </button>
+    )
+  }
   return (
     <button
       onClick={onClick}
@@ -160,9 +185,12 @@ function WorkspaceSwitcher({
   onOpenSettings,
   onCreateWorkspace,
   accountCounts,
+  compact = false,
 }: {
   onOpenSettings: () => void
   onCreateWorkspace: () => void
+  /** The collapsed rail: the workspace mark alone. */
+  compact?: boolean
   /** Publish targets per workspace id. Null while the first read is in flight. */
   accountCounts: Record<string, number> | null
 }) {
@@ -198,17 +226,26 @@ function WorkspaceSwitcher({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-2.5 w-full min-w-0 px-1.5 py-1.5 rounded-[3px] hover:bg-ink/[0.04] transition-colors text-left"
+          title={compact ? currentWorkspace.name : undefined}
+          aria-label={compact ? currentWorkspace.name : undefined}
+          className={cn(
+            "flex items-center w-full min-w-0 py-1.5 rounded-[3px] hover:bg-ink/[0.04] transition-colors text-left",
+            compact ? "justify-center px-0" : "gap-2.5 px-1.5",
+          )}
         >
           <WorkspaceMark
             name={currentWorkspace.name}
             logoUrl={currentWorkspace.logoUrl}
             className="w-7 h-7 text-white"
           />
-          <span className="min-w-0 flex-1 font-sans text-[14px] font-semibold text-ink truncate">
-            {currentWorkspace.name}
-          </span>
-          <ChevronDown className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" strokeWidth={2} />
+          {!compact && (
+            <>
+              <span className="min-w-0 flex-1 font-sans text-[14px] font-semibold text-ink truncate">
+                {currentWorkspace.name}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" strokeWidth={2} />
+            </>
+          )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -272,7 +309,7 @@ function WorkspaceSwitcher({
  * not a text field. With nothing connected it stays reachable but muted: the
  * setup card above it is the thing to do first.
  */
-function NewPostButton({ href, muted }: { href: string; muted: boolean }) {
+function NewPostButton({ href, muted, compact = false }: { href: string; muted: boolean; compact?: boolean }) {
   const router = useRouter()
   const t = useTranslations("sidebar")
 
@@ -290,6 +327,25 @@ function NewPostButton({ href, muted }: { href: string; muted: boolean }) {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [href, router])
+
+  if (compact) {
+    return (
+      <Link
+        href={href as never}
+        aria-keyshortcuts="c"
+        aria-label={t("newPost")}
+        title={`${t("newPost")} (C)`}
+        className={cn(
+          "flex items-center justify-center w-full h-9 transition-colors",
+          muted
+            ? "bg-white border border-rule text-[#8C857D] hover:text-ink"
+            : "bg-flame text-ink hover:bg-[#FF8A4C]",
+        )}
+      >
+        <Plus className="w-[15px] h-[15px]" strokeWidth={2.5} />
+      </Link>
+    )
+  }
 
   return (
     <Link
@@ -332,7 +388,15 @@ function healthOf(a: SocialAccount): Health {
  * post does, so this is the one piece of account state that earns a place on
  * every page.
  */
-function ReconnectAlert({ workspaceId, accounts }: { workspaceId: string; accounts: SocialAccount[] }) {
+function ReconnectAlert({
+  workspaceId,
+  accounts,
+  compact = false,
+}: {
+  workspaceId: string
+  accounts: SocialAccount[]
+  compact?: boolean
+}) {
   const t = useTranslations("sidebar.accounts")
   const broken = accounts.filter((a) => healthOf(a) === "broken")
   const expiring = accounts.filter((a) => healthOf(a) === "warn")
@@ -341,6 +405,25 @@ function ReconnectAlert({ workspaceId, accounts }: { workspaceId: string; accoun
   const platforms = new Set(flagged.map((a) => a.platform))
   const only = platforms.size === 1 ? ([...platforms][0] as SocialPlatform) : undefined
   const isBroken = broken.length > 0
+  const message = isBroken
+    ? t("needReconnect", { count: broken.length, platform: only ? PLATFORM_BRAND[only].name : "none" })
+    : t("expiringSoon", { count: expiring.length, platform: only ? PLATFORM_BRAND[only].name : "none" })
+
+  if (compact) {
+    return (
+      <Link
+        href={`/workspace/${workspaceId}/connections` as never}
+        aria-label={message}
+        title={message}
+        className={cn(
+          "flex items-center justify-center h-9 border",
+          isBroken ? "bg-[#FCEDE9] border-[#E5A497]" : "bg-[#FFF4E0] border-[#E8A33D]",
+        )}
+      >
+        <TriangleAlert className={cn("w-3.5 h-3.5", isBroken ? "text-danger" : "text-[#B76E00]")} strokeWidth={2} />
+      </Link>
+    )
+  }
 
   return (
     <Link
@@ -357,9 +440,7 @@ function ReconnectAlert({ workspaceId, accounts }: { workspaceId: string; accoun
       )}
       <span className="flex flex-col gap-0.5 min-w-0">
         <span className={cn("font-sans text-[12.5px] font-semibold leading-[16px]", isBroken ? "text-[#7A271A]" : "text-ink")}>
-          {isBroken
-            ? t("needReconnect", { count: broken.length, platform: only ? PLATFORM_BRAND[only].name : "none" })
-            : t("expiringSoon", { count: expiring.length, platform: only ? PLATFORM_BRAND[only].name : "none" })}
+          {message}
         </span>
         <span className={cn("font-mono text-[11px]", isBroken ? "text-danger" : "text-[#B76E00]")}>
           {t("reconnect")} →
@@ -382,6 +463,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
   const isMobile = useIsMobile()
   const { subscription } = useSubscription()
+  // Desktop only: on a phone the sidebar is the off-canvas sheet, always full.
+  // ⌘B / Ctrl+B toggles it too (SidebarProvider), and the choice is kept.
+  const { state, toggleSidebar } = useSidebar()
+  const compact = !isMobile && state === "collapsed"
 
   // The switcher's per-workspace counts are a snapshot, and the sidebar
   // outlives the pages that change them. The live workspace subscription is the
@@ -449,21 +534,26 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     // (a Sheet driven by `openMobile`); desktop keeps the always-open panel.
     <Sidebar
       collapsible={isMobile ? "offcanvas" : "none"}
-      className="bg-band border-r border-rule h-full flex flex-col overflow-hidden"
+      data-collapsed={compact || undefined}
+      className={cn(
+        "bg-band border-r border-rule h-full flex flex-col overflow-hidden transition-[width] duration-200",
+        compact && "w-[3.75rem]",
+      )}
       {...props}
     >
-      <SidebarHeader className="px-3 pt-4 pb-2 bg-band shrink-0">
+      <SidebarHeader className={cn("pt-4 pb-2 bg-band shrink-0", compact ? "px-2" : "px-3")}>
         <WorkspaceSwitcher
           onOpenSettings={() => setWorkspaceModalOpen(true)}
           onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
           accountCounts={workspaceAccountCounts}
+          compact={compact}
         />
         <div className="pt-3">
-          <NewPostButton href={`/workspace/${wsId}/compose`} muted={socialAccounts.length === 0} />
+          <NewPostButton href={`/workspace/${wsId}/compose`} muted={socialAccounts.length === 0} compact={compact} />
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="px-3 pt-2.5 pb-4 bg-band scrollbar-hide flex-1">
+      <SidebarContent className={cn("pt-2.5 pb-4 bg-band scrollbar-hide flex-1", compact ? "px-2" : "px-3")}>
         <div className="flex flex-col gap-0.5">
           {navItems.map((item) => (
             <NavLink
@@ -474,13 +564,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               count={counts[item.key]}
               badge={item.key === "connections" ? needReconnect : undefined}
               onClick={() => router.push(item.href)}
+              compact={compact}
             />
           ))}
         </div>
         <div className="mt-5 flex flex-col gap-0.5">
-          <span className="px-2.5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
-            {ts("developer")}
-          </span>
+          {compact ? (
+            <span aria-hidden className="mx-2 mb-1.5 border-t border-rule" />
+          ) : (
+            <span className="px-2.5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">
+              {ts("developer")}
+            </span>
+          )}
           {developerItems.map((item) => (
             <NavLink
               key={item.key}
@@ -488,15 +583,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               isActive={pathname?.includes(item.match) || false}
               label={t(item.labelKey)}
               onClick={() => router.push(item.href)}
+              compact={compact}
             />
           ))}
         </div>
       </SidebarContent>
 
-      <SidebarFooter className="px-3 pt-0 pb-3 bg-band shrink-0 flex flex-col gap-2.5">
-        <ReconnectAlert workspaceId={wsId} accounts={allAccounts} />
-        <div className="flex items-center gap-1 pt-2.5 border-t border-rule">
-          <UserMenu variant="row" />
+      <SidebarFooter className={cn("pt-0 pb-3 bg-band shrink-0 flex flex-col gap-2.5", compact ? "px-2" : "px-3")}>
+        <ReconnectAlert workspaceId={wsId} accounts={allAccounts} compact={compact} />
+        <div
+          className={cn(
+            "flex gap-1 pt-2.5 border-t border-rule",
+            compact ? "flex-col items-center" : "items-center",
+          )}
+        >
+          <UserMenu variant={compact ? "avatar" : "row"} />
           <Link
             href={`/workspace/${wsId}/support` as never}
             aria-label={t("support")}
@@ -516,6 +617,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           >
             <BookOpen className="w-4 h-4" strokeWidth={1.75} />
           </Link>
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={compact ? ts("expand") : ts("collapse")}
+              title={`${compact ? ts("expand") : ts("collapse")} (⌘B)`}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-[#8C857D] hover:bg-ink/[0.04] hover:text-ink transition-colors"
+            >
+              {compact ? (
+                <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
+              )}
+            </button>
+          )}
         </div>
       </SidebarFooter>
       <WorkspaceIdentityModal open={workspaceModalOpen} onOpenChange={setWorkspaceModalOpen} />

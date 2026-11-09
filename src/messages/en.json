@@ -3912,7 +3912,10 @@
       "railOptions": "Options",
       "railTabsLabel": "Preview or options",
       "railOptionsNeedAttention": "A setting is needed before this can publish",
-      "previewYou": "You"
+      "previewYou": "You",
+      "railCollapse": "Hide preview panel",
+      "railExpand": "Show preview panel",
+      "railPublish": "Publish or schedule"
     },
     "aiChat": {
       "welcome": "Welcome to AI Chat",
@@ -8455,7 +8458,9 @@
       "expiringSoon": "{platform, select, none {{count, plural, one {# account token expires} other {# account tokens expire}} soon} other {{count, plural, one {# {platform} token expires} other {# {platform} tokens expire}} soon}}",
       "reconnect": "Reconnect"
     },
-    "developer": "Developer"
+    "developer": "Developer",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
   },
   "aiNative": {
     "header": {

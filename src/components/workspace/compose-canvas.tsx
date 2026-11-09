@@ -52,6 +52,9 @@ import type { InstagramReelConfig } from '@/hooks/use-post-editor'
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
 // which cascades through useMemo/useEffect dependency arrays.
+/** localStorage key for the compose rail's collapsed state. */
+const COMPOSE_RAIL_KEY = 'antwork:compose-rail'
+
 const EMPTY_OBJECT = {} as Record<string, never>
 const EMPTY_RECORD_STRING = {} as Record<string, string>
 const EMPTY_TIKTOK_CONFIGS = {} as Record<string, TikTokPostConfig>
@@ -365,7 +368,22 @@ export function ComposeCanvas({
   const [editDate, setEditDate] = React.useState(displayPost ? displayPost.scheduledFor.toISOString().split('T')[0] : '')
   const [editTime, setEditTime] = React.useState(displayPost ? `${displayPost.scheduledFor.getHours().toString().padStart(2, '0')}:${displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')}` : '09:00')
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
-  const [composeSidebarCollapsed, setComposeSidebarCollapsed] = React.useState(false)
+  // Collapsed or not is kept per browser: someone who hides the rail to write
+  // wants it hidden on the next post too.
+  const [composeSidebarCollapsed, setComposeSidebarCollapsedState] = React.useState(
+    () => typeof window !== 'undefined' && window.localStorage.getItem(COMPOSE_RAIL_KEY) === 'collapsed'
+  )
+  const setComposeSidebarCollapsed = React.useCallback((next: boolean | ((prev: boolean) => boolean)) => {
+    setComposeSidebarCollapsedState(prev => {
+      const value = typeof next === 'function' ? next(prev) : next
+      try {
+        window.localStorage.setItem(COMPOSE_RAIL_KEY, value ? 'collapsed' : 'open')
+      } catch {
+        // error-reporting: log-only — private mode or full storage; the rail still toggles, it just is not remembered.
+      }
+      return value
+    })
+  }, [])
   // Each selected TikTok creator's video-length cap, from TikTok's creator
   // info. The sidebar learns it; the validation bar enforces it.
   const [tiktokMaxDurations, setTiktokMaxDurations] = React.useState<Record<string, number>>({})
@@ -1445,7 +1463,7 @@ export function ComposeCanvas({
   }
 
   return (
-    <div className={`flex items-stretch h-full overflow-hidden min-w-0 transition-[margin] duration-200 ${composeSidebarCollapsed ? 'mr-6' : 'md:mr-[calc(448px+1.5rem)]'}`}>
+    <div className={`flex items-stretch h-full overflow-hidden min-w-0 transition-[margin] duration-200 ${composeSidebarCollapsed ? 'md:mr-[calc(3rem+1.5rem)]' : 'md:mr-[calc(448px+1.5rem)]'}`}>
       {/* Left Column: Post Card */}
       {/* Centred, with one cap.
           It used to be capped and left-aligned, so every pixel the editor did
