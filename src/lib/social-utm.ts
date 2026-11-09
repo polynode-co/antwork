@@ -34,6 +34,14 @@ export interface TagLinksOptions {
   website?: string
   /** Fills `utm_campaign` when the post belongs to one. */
   campaignId?: string
+  /**
+   * Add `utm_source` and nothing else. For text people read closely, like a
+   * first comment that exists to carry the link: the full set made it
+   * `?utm_source=linkedin&utm_medium=social&utm_campaign=camp-abc123`,
+   * long and showing an internal id. The source is the part that answers
+   * "where did this visit come from".
+   */
+  sourceOnly?: boolean
 }
 
 /** Punctuation that ends a sentence, not a URL. */
@@ -107,8 +115,8 @@ export function tagOwnLinks(text: string, opts: TagLinksOptions): string {
     const add: string[] = []
     // Only what is missing. An author who wrote their own `utm_source` meant it.
     if (!existing.has('utm_source')) add.push(`utm_source=${encodeURIComponent(opts.platform)}`)
-    if (!existing.has('utm_medium')) add.push('utm_medium=social')
-    if (opts.campaignId && !existing.has('utm_campaign')) {
+    if (!opts.sourceOnly && !existing.has('utm_medium')) add.push('utm_medium=social')
+    if (!opts.sourceOnly && opts.campaignId && !existing.has('utm_campaign')) {
       add.push(`utm_campaign=${encodeURIComponent(opts.campaignId)}`)
     }
     if (add.length === 0) return match

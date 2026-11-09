@@ -123,3 +123,16 @@ describe('tagPostText — fail open', () => {
       .toContain('utm_source=x')
   })
 })
+
+describe('sourceOnly (first comments)', () => {
+  it('adds only utm_source, never the medium or the campaign id', () => {
+    expect(
+      tagOwnLinks("It's live: https://antwork.io/live", {
+        platform: 'linkedin',
+        website: 'antwork.io',
+        campaignId: 'camp-abc123',
+        sourceOnly: true,
+      })
+    ).toBe("It's live: https://antwork.io/live?utm_source=linkedin")
+  })
+})

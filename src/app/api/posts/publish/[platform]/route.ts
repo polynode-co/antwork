@@ -744,7 +744,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           postToPublish = { ...post, content: { ...post.content, text: tagged } };
         }
         if (firstComment) {
-          const taggedComment = tagOwnLinks(firstComment, { platform, website: ws.website, campaignId: post.campaignId });
+          const taggedComment = tagOwnLinks(firstComment, { platform, website: ws.website, sourceOnly: true });
           if (taggedComment.length <= (firstCommentMax(platform) ?? Infinity)) firstComment = taggedComment;
         }
       }
