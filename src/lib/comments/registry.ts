@@ -7,7 +7,12 @@ import { X_COMMENTS_CACHE_TTL_MS, xComments } from '@/lib/platforms/x/comments';
 import { instagramComments } from '@/lib/platforms/instagram/comments';
 import { facebookComments } from '@/lib/platforms/facebook/comments';
 import { threadsComments } from '@/lib/platforms/threads/comments';
-import { instagramCommentsScopesFor, metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes';
+import {
+  FACEBOOK_COMMENTS_SCOPES,
+  THREADS_COMMENTS_SCOPES,
+  instagramCommentsScopesFor,
+  metaCommentsRequestedFor,
+} from '@/lib/socials/meta-comments-scopes';
 import { YOUTUBE_REPLY_SCOPES, youtubeRepliesRequestedFor } from '@/lib/socials/youtube-scopes';
 import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from './types';
 
@@ -66,8 +71,30 @@ type RegistryAccount = Pick<SocialAccount, 'accountType'> &
  * `reconnect_for_comments` before any call; Facebook and Threads store no
  * grant, and Meta's permission error (#10 / #200) says the same thing.
  */
+const META_NAMES = { instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads' } as const;
+
+/**
+ * got only "coming soon"; this names the permission and the way
+ * that works today.
+ */
+function metaComingSoon(platform: keyof typeof META_NAMES, account: RegistryAccount | null | undefined): CommentSupport {
+  const scopes = [
+    ...(platform === 'instagram' ? instagramCommentsScopesFor(account) : platform === 'facebook' ? FACEBOOK_COMMENTS_SCOPES : THREADS_COMMENTS_SCOPES),
+  ];
+  const name = META_NAMES[platform];
+  const ability: CommentAbility = {
+    ok: false,
+    reason: 'coming_soon',
+    message:
+      `Commenting and replying on ${name} through Antwork is coming soon: it needs ${scopes.join(', ')}, ` +
+      `which Antwork does not ask for yet, so reconnecting the account will not help. Until then the user can comment in the ${name} app.`,
+    scopes,
+  };
+  return { read: ability, reply: ability, topLevelReply: false, adapter: null };
+}
+
 function metaSupport(platform: 'instagram' | 'facebook' | 'threads', account: RegistryAccount | null | undefined): CommentSupport {
-  if (!metaCommentsRequestedFor(account?.ownerId)) return unsupported('coming_soon');
+  if (!metaCommentsRequestedFor(account?.ownerId)) return metaComingSoon(platform, account);
   const adapter = platform === 'instagram' ? instagramComments : platform === 'facebook' ? facebookComments : threadsComments;
   if (platform === 'instagram' && Array.isArray(account?.grantedPermissions)) {
     const granted = new Set((account.grantedPermissions as unknown[]).map(String));

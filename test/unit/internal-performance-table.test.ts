@@ -33,6 +33,8 @@ jest.mock('@/lib/metrics/performance', () => ({ buildWorkspacePerformance: jest.
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
     collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ ownerId: 'owner-1' }) }) }) }),
+    // The stored platform reads (`loadReadbackGaps`): none here.
+    getAll: async () => [],
   }),
 }))
 jest.mock('@/lib/billing/analytics-access', () => ({ ownerHasAnalytics: jest.fn(async () => true) }))

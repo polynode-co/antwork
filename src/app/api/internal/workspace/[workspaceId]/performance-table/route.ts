@@ -9,6 +9,7 @@ import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { performanceCoverage, performanceTable } from '@/lib/metrics/performance-table';
 import { workspaceEngagementHistory } from '@/lib/metrics/engagement-history';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
+import { loadReadbackGaps } from '@/lib/metrics/readback-gap';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was read.
@@ -112,9 +113,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     // an AI read them as two answers to one question (2026-11-06), so here
     // they are `changeTotals`, and `coverage` says what each counts.
     const { platformTotals: changeTotals, ...dailyHistory } = history;
+    // Posts the platform listed that this report does not count, from reads
+    // Antwork already holds: no platform call (2026-11-06, TikTok 10 vs 5).
+    const accountsInView = report.accounts.filter((a) => (accountId ? a.id === accountId : !platform || a.platform === platform));
+    const notThroughAntwork = await loadReadbackGaps(accountsInView, report.rows, report.window);
     return NextResponse.json({
       ...table,
-      coverage: performanceCoverage(report),
+      coverage: performanceCoverage(report, notThroughAntwork),
       daily: { ...dailyHistory, changeTotals, rows: dailyRows, rowCount: dailyRows.length },
       followers: { ...followers, rows: followerRows, rowCount: followerRows.length },
       findings,
