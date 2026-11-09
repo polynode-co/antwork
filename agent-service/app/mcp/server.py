@@ -1957,6 +1957,25 @@ _TEMPORARILY_UNAVAILABLE = {
 }
 
 
+# The same timeout on a WRITE: unlike a read, the change may have landed before
+# the app answered (a cold start finishing the write after our 20s), so a blind
+# retry can make it twice. Seen 2026-11-09: update_post timed out during an
+# autoscaling start and the model's retry 4s later succeeded.
+_WRITE_TIMED_OUT = {
+    "error": "temporarily_unavailable",
+    "message": (
+        "Antwork took too long to answer, so this change may or may not have been saved. "
+        "Check with get_post (or list_posts) before trying again, so it is not made twice."
+    ),
+    "nextStep": "Read the post with get_post; repeat the call only if the change is not there.",
+}
+
+
+def _write_timed_out(e: Exception) -> bool:
+    """`nextjs_client`'s 504: the app did not answer a write in time."""
+    return isinstance(e, nextjs_client.InternalServerError) and e.status_code == 504
+
+
 async def _get_post_via_next(post_id: str, workspace_id: str | None) -> dict[str, Any]:
     user_wid = await resolve_workspace_id(workspace_id)
     if not user_wid:
@@ -2366,6 +2385,8 @@ async def _draft_posts_via_next(
         # error-reporting: log-only — the route already filed the $exception
         # (`api.internal.create_drafts`); exc_info here would file a second one.
         logger.error("[MCP draft] drafts route failed (%s): %s", e.status_code, e)
+        if _write_timed_out(e):
+            return [dict(_WRITE_TIMED_OUT, nextStep="Check with list_posts whether the draft exists before creating it again.") for _ in specs]
         return failed
     except Exception as e:
         logger.error("[MCP draft] Error: %s", e, exc_info=True)
@@ -2781,6 +2802,8 @@ async def _update_post_via_next(
         # error-reporting: log-only — the route already filed the $exception
         # (`api.internal.update_post`); exc_info here would file a second one.
         logger.error("[MCP update_post] update-post route failed (%s): %s", e.status_code, e)
+        if _write_timed_out(e):
+            return {**_WRITE_TIMED_OUT, "postId": post_id}
         message = str(e)
         return {"error": message} if message.startswith("Updated other fields") else failed
     except Exception as e:
@@ -3386,6 +3409,11 @@ async def _delete_one(
             )
         return await _stamp_connections(response, wid) if stamp else response
     except Exception as e:
+        if _write_timed_out(e):
+            # error-reporting: log-only — the app did not answer in time; the
+            # delete may have landed (get_post answers a tombstone if so).
+            logger.warning("[MCP delete_post] route timed out: %s", e)
+            return {**_WRITE_TIMED_OUT, "postId": post_id}
         logger.error("[MCP delete_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to delete post {post_id}."}
 
@@ -4008,6 +4036,11 @@ async def _schedule_single(
             # can only answer by retrying.
             logger.warning("[MCP schedule_post] route refused (%s): %s", e.status_code, e)
             return {"error": str(e), "postId": post_id}
+        if _write_timed_out(e):
+            # error-reporting: log-only — the app did not answer in time; the
+            # schedule may have landed, which the answer tells the model to check.
+            logger.warning("[MCP schedule_post] route timed out: %s", e)
+            return {**_WRITE_TIMED_OUT, "postId": post_id}
         logger.error("[MCP schedule_post] Error: %s", e, exc_info=True)
         return {"error": f"Failed to schedule post {post_id} for {scheduled_for}."}
     except Exception as e:
