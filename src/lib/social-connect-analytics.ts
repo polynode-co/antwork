@@ -278,7 +278,7 @@ export async function captureSocialConnectFailed(args: {
   refusedBeforeOauth?: true
 }): Promise<void> {
   if (args.userId) {
-    await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed' })
+    await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed', reason: args.reason })
   }
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_FAILED, {

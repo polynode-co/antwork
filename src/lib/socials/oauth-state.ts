@@ -21,7 +21,7 @@ import crypto from 'crypto';
 // switching a personal account to Business), and on 2026-10-11 one came back
 // after 25 minutes to a refused state and a generic failure. It still ties the
 // grant to a state we minted; it only waits longer for the person.
-const STATE_TTL_SECONDS = 30 * 60;
+export const STATE_TTL_SECONDS = 30 * 60;
 const DOMAIN = 'oauth-state:';
 
 function b64url(buf: Buffer): string {
