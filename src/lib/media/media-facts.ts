@@ -46,7 +46,7 @@ async function readFacts(url: string, imageSize: boolean): Promise<MediaFacts | 
   const file = getAdminStorage().bucket().file(decodeURIComponent(match[1]));
   const [metadata] = await file.getMetadata();
   const sizeBytes = Number(metadata.size ?? 0) || null;
-  const facts: MediaFacts = { sizeBytes, width: null, height: null, fps: null };
+  const facts: MediaFacts = { sizeBytes, width: null, height: null, fps: null, durationSeconds: null };
   const contentType = String(metadata.contentType ?? '');
   if (!sizeBytes) return facts;
   if (contentType.startsWith('video/')) {

@@ -151,6 +151,8 @@ export interface VideoTrackInfo {
   height: number | null;
   /** Average frames per second over the whole track. */
   fps: number | null;
+  /** Seconds, from `mvhd` or else the video track; for the average bitrate. */
+  durationSeconds?: number | null;
 }
 
 /** Boxes walked to reach a video track's headers and its sample table. */
@@ -248,5 +250,11 @@ export function readVideoTrackInfo(buffer: Buffer): VideoTrackInfo | null {
   const positive = (n: number | null) => (n !== null && Number.isFinite(n) && n > 0 ? n : null);
   const fps =
     video.timescale && video.samples > 1 && video.ticks > 0 ? (video.samples * video.timescale) / video.ticks : null;
-  return { width: positive(video.width), height: positive(video.height), fps: positive(fps) };
+  const trackSeconds = video.timescale && video.ticks > 0 ? video.ticks / video.timescale : null;
+  return {
+    width: positive(video.width),
+    height: positive(video.height),
+    fps: positive(fps),
+    durationSeconds: readVideoDurationSeconds(buffer) ?? positive(trackSeconds),
+  };
 }
