@@ -15,6 +15,7 @@ jest.mock('@/lib/firebase-admin', () => ({
 import {
   BLUESKY_VIDEO_MAX_BYTES,
   DISCORD_ATTACHMENT_MAX_BYTES,
+  INSTAGRAM_VIDEO_MAX_BYTES,
   TELEGRAM_VIDEO_MAX_BYTES,
   checkMediaFiles,
   mediaFactsNeeded,
@@ -28,6 +29,43 @@ const IMG = 'https://firebasestorage.googleapis.com/v0/b/b/o/media%2Fphoto.jpg?a
 const VID = 'https://firebasestorage.googleapis.com/v0/b/b/o/media%2Fclip.mp4?alt=media&token=t'
 const facts = (f: Partial<MediaFacts>): MediaFacts => ({ sizeBytes: null, width: null, height: null, fps: null, ...f })
 const one = (url: string, f: Partial<MediaFacts>) => new Map([[url, facts(f)]])
+
+describe('Instagram videos it would accept and then fail to process', () => {
+  const ig = (f: Partial<MediaFacts>, story = false) =>
+    checkMediaFiles('instagram', [{ url: VID, type: 'video' }], one(VID, f), { instagramStory: story })
+
+  it('refuses a ~119 Mbps export (60.5 MB over 4.07 s)', () => {
+    const p = ig({ sizeBytes: 60_546_151, durationSeconds: 4.074667 })
+    expect(p?.error).toBe('video_unsupported')
+    expect(p?.problem).toBe('bitrate')
+    expect(p?.figures).toEqual({ bitrateMbps: 119, maxBitrateMbps: 25 })
+    expect(p?.message).toMatch(/Re-export/)
+  })
+
+  it('refuses it in a story too', () => {
+    expect(ig({ sizeBytes: 60_546_151, durationSeconds: 4.07 }, true)?.problem).toBe('bitrate')
+  })
+
+  it('lets a normal export through, and a video right at the cap', () => {
+    expect(ig({ sizeBytes: 10 * MB, durationSeconds: 10 })).toBeNull()
+    expect(ig({ sizeBytes: (25_000_000 / 8) * 30, durationSeconds: 30 })).toBeNull()
+  })
+
+  it('never blocks on an unknown length', () => {
+    expect(ig({ sizeBytes: 200 * MB, durationSeconds: null })).toBeNull()
+    expect(ig({ sizeBytes: 200 * MB })).toBeNull()
+  })
+
+  it('refuses a video over 300 MB', () => {
+    const p = ig({ sizeBytes: 310 * MB, durationSeconds: 900 })
+    expect(p?.error).toBe('media_too_large')
+    expect(p?.figures).toEqual({ sizeBytes: 310 * MB, maxSizeBytes: INSTAGRAM_VIDEO_MAX_BYTES })
+  })
+
+  it('reads the files of an Instagram post with a video', () => {
+    expect(mediaFactsNeeded('instagram', [{ url: VID, type: 'video' }], { instagramStory: true }).any).toBe(true)
+  })
+})
 
 describe('size caps nothing re-encodes', () => {
   it('Discord refuses any file over 10 MB', () => {

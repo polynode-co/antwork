@@ -84,6 +84,10 @@ describe('readVideoTrackInfo', () => {
     expect(info?.fps).toBeCloseTo(30, 1)
   })
 
+  it('reads the length from the video track when there is no mvhd', () => {
+    expect(readVideoTrackInfo(mp4({ width: 1080, height: 1350, fps: 25, seconds: 4 }))?.durationSeconds).toBeCloseTo(4, 1)
+  })
+
   it('reads a 120 fps slow-motion export', () => {
     expect(readVideoTrackInfo(mp4({ width: 1080, height: 1920, fps: 120 }))?.fps).toBeCloseTo(120, 0)
   })
@@ -96,7 +100,7 @@ describe('readVideoTrackInfo', () => {
 
   it('leaves the frame rate unknown when the samples live outside moov (fragmented MP4)', () => {
     const fragmented = box('moov', track({ handler: 'vide', width: 1080, height: 1920, timescale: 90_000, count: 0, delta: 0 }))
-    expect(readVideoTrackInfo(fragmented)).toEqual({ width: 1080, height: 1920, fps: null })
+    expect(readVideoTrackInfo(fragmented)).toEqual({ width: 1080, height: 1920, fps: null, durationSeconds: null })
   })
 })
 
