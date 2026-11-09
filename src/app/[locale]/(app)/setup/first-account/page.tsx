@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Check, Plus } from 'lucide-react'
+import { ArrowUpRight, Bot, Check, Plus } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { WorkspaceNameField } from '@/components/workspace/workspace-name-field'
@@ -40,7 +40,7 @@ import {
   markFirstAccountSetup,
   parseSetupClient,
 } from '@/lib/connections/first-account-setup'
-import { fetchOwnedAccounts } from '@/lib/socials/workspace-accounts-client'
+import { fetchOwnedAccounts, fetchWorkspaceAccounts } from '@/lib/socials/workspace-accounts-client'
 import { isPickerSessionSpent } from '@/lib/connections/pending-picker'
 
 /**
@@ -120,7 +120,10 @@ function FirstAccountStep() {
   const { socialAccounts } = useSocialAccounts()
   const { subscription } = useSubscription()
 
-  const client = parseSetupClient(searchParams.get('client')) ?? t('yourAi')
+  const namedClient = parseSetupClient(searchParams.get('client'))
+  const client = namedClient ?? t('yourAi')
+  // "your AI" mid-sentence, "Your AI" where a sentence starts with it.
+  const clientStart = namedClient ?? t('yourAiStart')
   const connected = parseConnectIntent(searchParams.get('connected'))
   const checkoutCancelled = !connected && searchParams.get('notice') === 'checkout_cancelled'
   // LinkedIn, Facebook and YouTube come back needing an account picked.
@@ -253,6 +256,17 @@ function FirstAccountStep() {
       cancelled = true
     }
   }, [user, connected, socialAccounts.length])
+  // The account list is a shared 10-second cache, read before the round trip
+  // left. Re-read it once on arrival, so the card names the account just
+  // connected ("Example Hours"), not the platform. The fresh read reaches
+  // useSocialAccounts through onAccountsChanged.
+  const workspaceIdForRead = currentWorkspace?.id
+  useEffect(() => {
+    if (!user || !connected || !workspaceIdForRead) return
+    void fetchWorkspaceAccounts(user, workspaceIdForRead, { fresh: true }).catch(() => {
+      // error-reporting: log-only — the card falls back to the platform name.
+    })
+  }, [user, connected, workspaceIdForRead])
   const freeLeft = billable === null ? null : includedRemaining(billable, allowance)
 
   // This route is outside `/workspace/<id>`, so nothing else selects one. /home
@@ -336,11 +350,11 @@ function FirstAccountStep() {
               <div className="w-full flex flex-col items-center gap-2">
                 <p className={`${EYEBROW} text-ok`}>{t('connected.eyebrow')}</p>
                 <h1 className={title}>{t('connected.title', { client })}</h1>
-                <p className={sub}>{t('connected.body', { client, handle })}</p>
+                <p className={sub}>{t('connected.body', { client: clientStart, handle })}</p>
               </div>
             </div>
             <div className="px-5 sm:px-9 pb-3">
-              <WorkspaceNameField client={client} />
+              <WorkspaceNameField client={clientStart} />
             </div>
             <div className="px-5 sm:px-9 pb-6 flex justify-center">
               <AiHandoff
@@ -390,7 +404,7 @@ function FirstAccountStep() {
                     {clientMeta?.logo ? (
                       <Image src={clientMeta.logo} alt="" width={24} height={24} className="w-6 h-6 object-contain" />
                     ) : (
-                      <span className="font-ibm-plex text-[20px] font-bold text-ink">{client[0]?.toUpperCase()}</span>
+                      <Bot className="w-6 h-6 text-ink" strokeWidth={1.75} />
                     )}
                   </span>
                 </div>
