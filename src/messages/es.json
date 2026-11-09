@@ -1003,7 +1003,7 @@
             {
               "name": "list_posts",
               "kind": "read",
-              "desc": "Lista borradores, programados, publicados y fallidos. Filtra por estado, palabra clave, plataforma, campaña o rango de fechas; `group_by_day` los ordena como un calendario con enlace a la página Calendario; `attention` responde en una llamada qué necesita tu atención: fallos recientes, posts pendientes de aprobación, borradores y lo próximo que sale."
+              "desc": "Lista borradores, programados, publicados y fallidos. Filtra por estado, palabra clave, plataforma, campaña o rango de fechas; `group_by_day` los ordena como un calendario con enlace a la página Calendario; `attention` responde en una llamada qué necesita tu atención: fallos recientes, posts pendientes de aprobación, borradores y lo próximo que sale. Las listas largas se paginan con `cursor`."
             },
             {
               "name": "get_post",
@@ -1029,7 +1029,7 @@
             {
               "name": "delete_post",
               "kind": "destructive",
-              "desc": "Soft-delete de un post. Para publicados, encola también el borrado en la plataforma cuando el conector lo soporta."
+              "desc": "Soft-delete de un post. Para publicados, encola también el borrado en la plataforma cuando el conector lo soporta. `post_ids` borra hasta 50 en una llamada."
             }
           ],
           "tab": "Posts · escritura"
@@ -1045,7 +1045,7 @@
             {
               "name": "schedule_post",
               "kind": "destructive",
-              "desc": "Programa una publicación, varias o una campaña entera para una hora futura. La que no se pueda programar se informa por separado y las demás salen igual. Las de TikTok reciben tus respuestas como `tiktok_settings`, igual que en publish_post."
+              "desc": "Programa una publicación, varias o una campaña entera para una hora futura. La que no se pueda programar se informa por separado y las demás salen igual. Las de TikTok reciben tus respuestas como `tiktok_settings`, igual que en publish_post. `schedules` programa hasta 25, cada una a su hora, en una llamada."
             },
             {
               "name": "reply_to_comment",
@@ -1082,12 +1082,12 @@
             {
               "name": "attach_media",
               "kind": "write",
-              "desc": "Fija la lista exacta de media de un post: reordenar, quitar o vaciar con una lista vacía."
+              "desc": "Fija la lista exacta de media de un post: reordenar, quitar o vaciar con una lista vacía. `updates` fija hasta 25 posts en una llamada."
             },
             {
               "name": "delete_media",
               "kind": "destructive",
-              "desc": "Soft-delete de un item de media; no afecta a posts que ya lo referencian."
+              "desc": "Soft-delete de un item de media; no afecta a posts que ya lo referencian. `media_ids` borra hasta 50 en una llamada."
             }
           ],
           "tab": "Media"

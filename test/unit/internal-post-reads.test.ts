@@ -70,24 +70,34 @@ const cmp = (a: unknown, b: unknown) => {
 
 let store: Record<string, Record<string, Doc>>
 
-function query(coll: string, filters: Array<[string, unknown]> = [], ordered?: string, limit?: number): unknown {
+function query(
+  coll: string,
+  filters: Array<[string, unknown]> = [],
+  ordered?: string,
+  limit?: number,
+  after?: string,
+): unknown {
   return {
     where: (f: string, op: string, v: unknown) => {
       if (op !== '==') throw new Error(`op ${op}`)
-      return query(coll, [...filters, [f, v]], ordered, limit)
+      return query(coll, [...filters, [f, v]], ordered, limit, after)
     },
     orderBy: (f: string, dir: string) => {
       if (dir !== 'desc') throw new Error(`dir ${dir}`)
-      return query(coll, filters, f, limit)
+      return query(coll, filters, f, limit, after)
     },
-    limit: (n: number) => query(coll, filters, ordered, n),
+    limit: (n: number) => query(coll, filters, ordered, n, after),
+    startAfter: (snap: { id: string }) => query(coll, filters, ordered, limit, snap.id),
     get: async () => {
       let ids = Object.keys(store[coll])
         .sort()
         .filter((id) => filters.every(([f, v]) => store[coll][id][f] === v))
       if (ordered) {
         ids = ids.filter((id) => store[coll][id][ordered] !== undefined)
-        ids.sort((a, b) => cmp(store[coll][b][ordered], store[coll][a][ordered]) || (a < b ? 1 : -1))
+        // Firestore resumes after the cursor document's own place in the order.
+        const sorted = [...ids, ...(after && !ids.includes(after) ? [after] : [])]
+        sorted.sort((a, b) => cmp(store[coll][b][ordered], store[coll][a][ordered]) || (a < b ? 1 : -1))
+        ids = after ? sorted.slice(sorted.indexOf(after) + 1).filter((id) => ids.includes(id)) : sorted
       }
       if (limit !== undefined) ids = ids.slice(0, limit)
       return { docs: ids.map((id) => ({ id, data: () => store[coll][id] })) }
@@ -176,6 +186,30 @@ describe('list-posts and post-read routes', () => {
       expect((await json(await call('list', 'ws-1', body))).body).toMatchObject({ error: 'invalid_arguments' })
     },
   )
+
+  // "does the queue extend beyond the first 50": nextCursor walks the rest.
+  it.each([[{}], [{ status: 'scheduled' }], [{ platform: 'linkedin' }]])('pages %j to the end, every post once', async (filters) => {
+    const whole = (await json(await call('list', 'ws-1', { actorId: 'user-1', limit: 50, ...filters }))).body
+    expect(whole.hasMore).toBe(false)
+    const seen: string[] = []
+    let cursor: unknown = undefined
+    for (let pages = 0; pages < 20; pages++) {
+      const page = (await json(await call('list', 'ws-1', { actorId: 'user-1', limit: 2, ...filters, cursor }))).body
+      seen.push(...(page.posts as Doc[]).map((p) => p.id as string))
+      expect(page.hasMore).toBe(page.nextCursor !== null)
+      if (!page.hasMore) break
+      cursor = page.nextCursor
+    }
+    expect([...seen].sort()).toEqual((whole.posts as Doc[]).map((p) => p.id as string).sort())
+    expect(new Set(seen).size).toBe(seen.length)
+  })
+
+  it('refuses a cursor it did not issue, or one from another workspace', async () => {
+    for (const cursor of ['garbage', Buffer.from('p:q01').toString('base64url')]) {
+      const answer = await json(await call('list', 'ws-1', { actorId: 'user-1', limit: 5, cursor }))
+      expect(answer).toMatchObject({ status: 400, body: { error: 'invalid_cursor' } })
+    }
+  })
 })
 
 describe('summarizePlatformMetrics', () => {

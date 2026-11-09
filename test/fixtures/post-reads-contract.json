@@ -669,7 +669,9 @@
               "metrics": null
             }
           ],
-          "totalCount": 13
+          "totalCount": 13,
+          "hasMore": false,
+          "nextCursor": null
         }
       },
       "expected": {
@@ -915,7 +917,9 @@
             "metrics": null
           }
         ],
-        "totalCount": 13
+        "totalCount": 13,
+        "hasMore": false,
+        "nextCursor": null
       }
     },
     {
@@ -987,7 +991,9 @@
               "metrics": null
             }
           ],
-          "totalCount": 3
+          "totalCount": 3,
+          "hasMore": true,
+          "nextCursor": "cDpwMTU"
         }
       },
       "expected": {
@@ -1047,7 +1053,9 @@
             "metrics": null
           }
         ],
-        "totalCount": 3
+        "totalCount": 3,
+        "hasMore": true,
+        "nextCursor": "cDpwMTU"
       }
     },
     {
@@ -1080,7 +1088,9 @@
               "metrics": null
             }
           ],
-          "totalCount": 1
+          "totalCount": 1,
+          "hasMore": true,
+          "nextCursor": "cDpwMDk"
         }
       },
       "expected": {
@@ -1101,7 +1111,9 @@
             "metrics": null
           }
         ],
-        "totalCount": 1
+        "totalCount": 1,
+        "hasMore": true,
+        "nextCursor": "cDpwMDk"
       }
     },
     {
@@ -1174,7 +1186,9 @@
               }
             }
           ],
-          "totalCount": 3
+          "totalCount": 3,
+          "hasMore": false,
+          "nextCursor": null
         }
       },
       "expected": {
@@ -1234,7 +1248,9 @@
             }
           }
         ],
-        "totalCount": 3
+        "totalCount": 3,
+        "hasMore": false,
+        "nextCursor": null
       }
     },
     {
@@ -1304,7 +1320,9 @@
               }
             }
           ],
-          "totalCount": 3
+          "totalCount": 3,
+          "hasMore": false,
+          "nextCursor": null
         }
       },
       "expected": {
@@ -1361,7 +1379,9 @@
             }
           }
         ],
-        "totalCount": 3
+        "totalCount": 3,
+        "hasMore": false,
+        "nextCursor": null
       }
     },
     {
@@ -1417,6 +1437,8 @@
             }
           ],
           "totalCount": 2,
+          "hasMore": false,
+          "nextCursor": null,
           "query": "PRICING"
         }
       },
@@ -1460,7 +1482,9 @@
           }
         ],
         "totalCount": 2,
-        "query": "PRICING"
+        "query": "PRICING",
+        "hasMore": false,
+        "nextCursor": null
       }
     },
     {
@@ -1509,7 +1533,9 @@
               "metrics": null
             }
           ],
-          "totalCount": 2
+          "totalCount": 2,
+          "hasMore": false,
+          "nextCursor": null
         }
       },
       "expected": {
@@ -1545,7 +1571,9 @@
             "metrics": null
           }
         ],
-        "totalCount": 2
+        "totalCount": 2,
+        "hasMore": false,
+        "nextCursor": null
       }
     },
     {
@@ -1663,7 +1691,9 @@
               "metrics": null
             }
           ],
-          "totalCount": 5
+          "totalCount": 5,
+          "hasMore": false,
+          "nextCursor": null
         }
       },
       "expected": {
@@ -1766,7 +1796,9 @@
             "metrics": null
           }
         ],
-        "totalCount": 5
+        "totalCount": 5,
+        "hasMore": false,
+        "nextCursor": null
       }
     },
     {
@@ -1859,7 +1891,9 @@
               "metrics": null
             }
           ],
-          "totalCount": 4
+          "totalCount": 4,
+          "hasMore": false,
+          "nextCursor": null
         }
       },
       "expected": {
@@ -1939,7 +1973,9 @@
             "metrics": null
           }
         ],
-        "totalCount": 4
+        "totalCount": 4,
+        "hasMore": false,
+        "nextCursor": null
       }
     },
     {
@@ -2012,7 +2048,9 @@
               "metrics": null
             }
           ],
-          "totalCount": 3
+          "totalCount": 3,
+          "hasMore": false,
+          "nextCursor": null
         }
       },
       "expected": {
@@ -2072,7 +2110,9 @@
             "metrics": null
           }
         ],
-        "totalCount": 3
+        "totalCount": 3,
+        "hasMore": false,
+        "nextCursor": null
       }
     },
     {
@@ -2132,7 +2172,9 @@
               }
             }
           ],
-          "totalCount": 2
+          "totalCount": 2,
+          "hasMore": false,
+          "nextCursor": null
         }
       },
       "expected": {
@@ -2177,7 +2219,9 @@
             }
           }
         ],
-        "totalCount": 2
+        "totalCount": 2,
+        "hasMore": false,
+        "nextCursor": null
       }
     },
     {
@@ -2212,7 +2256,9 @@
               "metrics": null
             }
           ],
-          "totalCount": 1
+          "totalCount": 1,
+          "hasMore": false,
+          "nextCursor": null
         }
       },
       "expected": {
@@ -2233,7 +2279,9 @@
             "metrics": null
           }
         ],
-        "totalCount": 1
+        "totalCount": 1,
+        "hasMore": false,
+        "nextCursor": null
       }
     },
     {
@@ -2280,6 +2328,8 @@
             }
           ],
           "totalCount": 1,
+          "hasMore": true,
+          "nextCursor": "cDpwMTM",
           "query": "post"
         }
       },
@@ -2311,7 +2361,9 @@
           }
         ],
         "totalCount": 1,
-        "query": "post"
+        "query": "post",
+        "hasMore": true,
+        "nextCursor": "cDpwMTM"
       }
     },
     {

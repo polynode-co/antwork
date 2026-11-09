@@ -8,7 +8,7 @@ import { agentAttention, agentListPosts } from '@/lib/posts/agent-post-reads';
 // a code; nothing was read.
 const invalid = (message: string) => NextResponse.json({ error: 'invalid_arguments', message }, { status: 400 });
 
-const STRING_FIELDS = ['status', 'query', 'platform', 'campaignId', 'dateFrom', 'dateTo'] as const;
+const STRING_FIELDS = ['status', 'query', 'platform', 'campaignId', 'dateFrom', 'dateTo', 'cursor'] as const;
 
 /**
  * POST /api/internal/workspace/[workspaceId]/list-posts
@@ -18,11 +18,11 @@ const STRING_FIELDS = ['status', 'query', 'platform', 'campaignId', 'dateFrom', 
  * `src/lib/posts/agent-post-reads.ts`. The agent signs media URLs, adds the
  * calendar link and its connection stamps.
  *
- * Body: { actorId, limit (1-50), status?, query?, platform?, campaignId?, dateFrom?, dateTo?, groupByDay?, attention? }
- * 200:  { posts, totalCount, query? } or, with groupByDay, { calendar, dateRange, totalPosts }, or,
+ * Body: { actorId, limit (1-50), status?, query?, platform?, campaignId?, dateFrom?, dateTo?, cursor?, groupByDay?, attention? }
+ * 200:  { posts, totalCount, hasMore, nextCursor, query? } or, with groupByDay, { calendar, dateRange, totalPosts }, or,
  *       with attention, { attentionCounts, failed, pendingApproval, drafts, upcoming }
  *       (`agentAttention`, `limit` per bucket, the other filters ignored)
- * 400:  { error: 'invalid_date_from', message }
+ * 400:  { error: 'invalid_date_from' | 'invalid_cursor', message }
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -58,9 +58,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       dateFrom: str('dateFrom'),
       dateTo: str('dateTo'),
       groupByDay: body.groupByDay === true,
+      cursor: str('cursor'),
     });
     if (!result.ok) {
-      // error-reporting: log-only — a date the calendar cannot read; the model retries.
+      // error-reporting: log-only — a date the calendar cannot read, or a cursor
+      // it did not issue; the model retries.
       return NextResponse.json({ error: result.code, message: result.message }, { status: 400 });
     }
     const { ok: _ok, kind: _kind, ...answer } = result;

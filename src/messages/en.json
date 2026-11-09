@@ -1003,7 +1003,7 @@
             {
               "name": "list_posts",
               "kind": "read",
-              "desc": "List drafts, scheduled, published and failed posts. Filter by status, keyword, platform, campaign, or date range; `group_by_day` lays them out as a calendar with a link to the calendar page; `attention` answers in one call what needs you: recent failures, posts awaiting approval, drafts and what goes out next."
+              "desc": "List drafts, scheduled, published and failed posts. Filter by status, keyword, platform, campaign, or date range; `group_by_day` lays them out as a calendar with a link to the calendar page; `attention` answers in one call what needs you: recent failures, posts awaiting approval, drafts and what goes out next. Long lists page with `cursor`."
             },
             {
               "name": "get_post",
@@ -1029,7 +1029,7 @@
             {
               "name": "delete_post",
               "kind": "destructive",
-              "desc": "Soft-delete a post. For published posts also enqueues platform-side deletion when the connector supports it."
+              "desc": "Soft-delete a post. For published posts also enqueues platform-side deletion when the connector supports it. `post_ids` deletes up to 50 in one call."
             }
           ],
           "tab": "Posts · write"
@@ -1045,7 +1045,7 @@
             {
               "name": "schedule_post",
               "kind": "destructive",
-              "desc": "Schedule one post, several, or a whole campaign for a future time. A post that cannot be scheduled is reported on its own and the rest still go. TikTok posts take your answers as `tiktok_settings`, as on publish_post."
+              "desc": "Schedule one post, several, or a whole campaign for a future time. A post that cannot be scheduled is reported on its own and the rest still go. TikTok posts take your answers as `tiktok_settings`, as on publish_post. `schedules` gives up to 25 posts each its own time in one call."
             },
             {
               "name": "reply_to_comment",
@@ -1082,12 +1082,12 @@
             {
               "name": "attach_media",
               "kind": "write",
-              "desc": "Set a post's exact media list: reorder, remove, or clear with an empty list."
+              "desc": "Set a post's exact media list: reorder, remove, or clear with an empty list. `updates` sets up to 25 posts in one call."
             },
             {
               "name": "delete_media",
               "kind": "destructive",
-              "desc": "Soft-delete a media item; does not affect posts that already reference it."
+              "desc": "Soft-delete a media item; does not affect posts that already reference it. `media_ids` deletes up to 50 in one call."
             }
           ],
           "tab": "Media"
