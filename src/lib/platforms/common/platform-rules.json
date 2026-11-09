@@ -1226,6 +1226,12 @@
           "type": "url",
           "maxLength": 2048,
           "placeholder": "https://\u2026"
+        },
+        {
+          "key": "tags",
+          "label": "Video tags",
+          "type": "tags",
+          "maxLength": 500
         }
       ]
     }

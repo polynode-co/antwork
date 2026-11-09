@@ -2,6 +2,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits';
 import { limitReply } from '@/lib/billing/limit-reply';
 import { CADENCE_HINT } from '@/lib/posts/posting-settings';
+import { isDocumentId } from '@/lib/firestore-ids';
 
 /**
  * Guards that keep a connected account in good standing with its platform.
@@ -126,6 +127,19 @@ export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
   };
 }
 
+/** Posts one batch call names: `schedule_post(schedules)` takes 25, `update_post(updates)` 50. */
+const MAX_MOVING_POSTS = 50;
+
+/**
+ * The internal routes' `movingPostIds`: the batch posts the agent service
+ * moves after this one, or undefined when absent or malformed (then every
+ * committed post counts at its stored time, the one-post behaviour).
+ */
+export function movingPostIdsFrom(value: unknown): string[] | undefined {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_MOVING_POSTS) return undefined;
+  return value.every(isDocumentId) ? (value as string[]) : undefined;
+}
+
 /** Lowercased words, with links, mentions and punctuation removed. */
 export function wordsOf(text: string): string[] {
   return text
@@ -214,8 +228,17 @@ export async function assertPostingAllowed(input: {
   ownerId?: string;
   /** False for a post our retry re-sends: it was accepted before. Default true. */
   enforceXLinkRule?: boolean;
+  /**
+   * Posts of the same batch that move after this one (`schedule_post(schedules)`,
+   * `update_post(updates)`): their current times are left out of the gap check,
+   * since they are about to change. Each is checked at its new time when its
+   * own turn comes, against this one already there, so the batch is held to
+   * its final layout. Still compared for duplicates.
+   */
+  movingPostIds?: readonly string[];
 }): Promise<void> {
   const { postId, workspaceId, accountId, platform, deliverAt } = input;
+  const moving = new Set(input.movingPostIds ?? []);
   if (!accountId || !platform || !GUARDED_PLATFORMS.has(platform)) return;
 
   // Read the owner only for an X post that has a link, which is the rare case.
@@ -239,7 +262,8 @@ export async function assertPostingAllowed(input: {
     throw new PostingGuardRefusal({ code: 'duplicate_post', platform, duplicateOf: duplicate.id });
   }
 
-  if (others.some((o) => Math.abs(o.at.getTime() - deliverAt.getTime()) < MIN_GAP_MS)) {
+  const staying = (o: CommittedPost) => !moving.has(o.id);
+  if (others.some((o) => staying(o) && Math.abs(o.at.getTime() - deliverAt.getTime()) < MIN_GAP_MS)) {
     // The read above stops 30 minutes past `deliverAt`, so a slot found in it
     // alone can land on a post booked further out: on 2026-10-26 the retry
     // cron was offered 17:31 on an account with a post at 17:31, and every
@@ -254,7 +278,7 @@ export async function assertPostingAllowed(input: {
     throw new PostingGuardRefusal({
       code: 'posting_too_close',
       platform,
-      nextAvailableAt: nextFreeSlot(deliverAt, [...others, ...ahead].map((o) => o.at)),
+      nextAvailableAt: nextFreeSlot(deliverAt, [...others, ...ahead].filter(staying).map((o) => o.at)),
     });
   }
 }

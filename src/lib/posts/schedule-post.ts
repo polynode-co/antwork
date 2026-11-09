@@ -22,6 +22,8 @@ export interface SchedulePostInput {
   mintTask?: boolean;
   /** Who is sending, for a held send's `approval.requestedBy`. */
   actorId?: string;
+  /** Batch posts that move after this one (`CommitPostInput.movingPostIds`). */
+  movingPostIds?: readonly string[];
 }
 
 export interface SchedulePostResult {
@@ -61,7 +63,7 @@ export async function schedulePostById(input: SchedulePostInput): Promise<Schedu
   const toStatus = input.toStatus ?? 'scheduled';
   const postRef = getAdminDb().collection('posts').doc(postId);
 
-  const committed = await commitPost({ postId, ownerId, workspaceId, toStatus, deliverAt: at, surface, actorId: input.actorId });
+  const committed = await commitPost({ postId, ownerId, workspaceId, toStatus, deliverAt: at, surface, actorId: input.actorId, movingPostIds: input.movingPostIds });
   // Optional chaining: a mocked `commitPost` in older tests answers nothing.
   if (committed?.status === 'pending_approval') return { cloudTaskName: null, pendingApproval: true };
 

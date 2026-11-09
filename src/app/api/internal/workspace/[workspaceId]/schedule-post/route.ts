@@ -9,6 +9,7 @@ import { isBeyondOwnerHorizon, scheduleTooFarDetails } from '@/lib/posts/schedul
 import { inPastWindow, refusalTimeZone, tooFarWindow } from '@/lib/posts/schedule-refusal-window';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 import { isNextSlot, resolveNextSlot, type NextSlotFallback, type UsedSlot } from '@/lib/posts/next-slot';
+import { movingPostIdsFrom } from '@/lib/posts/posting-guards';
 
 const adminDb = getAdminDb();
 
@@ -21,7 +22,10 @@ const PUBLISHED_MESSAGE =
  * Internal endpoint called by the agent service (OIDC auth) to schedule a post.
  * Creates Cloud Tasks that execute publishing at the scheduled time.
  *
- * Body: { postId: string, scheduledFor: string (ISO 8601, or "next_slot"), actorId: string, tiktokSettings?: object }
+ * Body: { postId: string, scheduledFor: string (ISO 8601, or "next_slot"), actorId: string, tiktokSettings?: object,
+ *         movingPostIds?: string[] }
+ * `movingPostIds`: posts of the same `schedule_post(schedules)` call that move
+ * after this one; their current times do not count against it (`commitPost`).
  * `"next_slot"`: the account's next free weekly posting slot (`resolveNextSlot`);
  * the answer names it in `slot`. An account with no slots falls back to the
  * workspace's preferred times, else the soonest time its limits allow, and the
@@ -38,7 +42,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, scheduledFor, actorId, tiktokSettings } = await request.json();
+    const { postId, scheduledFor, actorId, tiktokSettings, movingPostIds } = await request.json();
     if (!postId || !scheduledFor) {
       return NextResponse.json({ error: 'postId and scheduledFor are required' }, { status: 400 });
     }
@@ -156,6 +160,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       tiktokSettings,
       at: scheduleDate,
       actorId: typeof actorId === 'string' && actorId ? actorId : undefined,
+      movingPostIds: movingPostIdsFrom(movingPostIds),
     });
     if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
     const { platform } = outcome;

@@ -239,8 +239,13 @@ class TestNormalizeHashtags:
             "gamma",
         ]
 
-    def test_spaces_and_mixed_separators_split_too(self):
-        assert server._normalize_hashtags("one, two  three") == ["one", "two", "three"]
+    def test_spaces_split_only_a_string_without_commas(self):
+        assert server._normalize_hashtags("one two  three") == ["one", "two", "three"]
+
+    def test_commas_keep_multi_word_tags_whole(self):
+        """YouTube tags: "home battery, solar power" was four one-word tags."""
+        assert server._normalize_hashtags("home battery, solar power") == ["home battery", "solar power"]
+        assert server._normalize_hashtags("one, #two  three") == ["one", "two three"]
 
     def test_the_hash_prefix_is_stripped_from_either_shape(self):
         assert server._normalize_hashtags("#one,#two") == ["one", "two"]

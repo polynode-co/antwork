@@ -8,7 +8,7 @@ import { checkDurationSeconds } from '../common/video-duration-check';
 import { readStoredVideoDurationSeconds } from '../common/storage-stream';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { uploadInChunks, gcsRangeSource, CHUNK_BYTES } from './resumable-upload';
-import { readYouTubeConfig } from './config';
+import { readYouTubeConfig, youtubeVideoTags } from './config';
 import { setYouTubeThumbnail } from './thumbnail';
 import { shortsMaxDurationSeconds } from '../common/media-specs';
 
@@ -237,10 +237,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   const videoTitle = isShort ? ensureShortsInTitle(rawTitle) : (rawTitle || `Video from ${new Date().toLocaleDateString()}`);
   const videoDescription = isShort ? ensureShortsInDescription(rawDescription) : rawDescription;
 
-  const normalizedTags =
-    post.content?.hashtags
-      ?.map(tag => truncateChars(tag.replace(/^#/, '').trim(), 30))
-      .filter(Boolean) ?? [];
+  const normalizedTags = youtubeVideoTags(config, post.content?.hashtags);
   if (isShort && !normalizedTags.some(tag => tag.toLowerCase() === 'shorts')) {
     normalizedTags.push('Shorts');
   }

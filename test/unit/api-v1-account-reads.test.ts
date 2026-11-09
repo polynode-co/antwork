@@ -218,7 +218,7 @@ describe('GET /api/v1/accounts/{id}', () => {
     const limit = DAILY_POST_CAPS.free.x
     // The mocked count answers 2 for both queries: 2 published, 2 scheduled ahead.
     expect(body.dailyPostCap).toEqual({
-      limit, windowHours: 24, tier: 'free', publishedLast24h: 2, scheduledNext24h: 2, remaining: Math.max(limit - 4, 0),
+      limit, limitSource: 'plan', windowHours: 24, tier: 'free', publishedLast24h: 2, scheduledNext24h: 2, remaining: Math.max(limit - 4, 0),
       nextFreeAt: expect.any(String),
     })
     expect(countQueries[0].slice(0, 2)).toEqual([['accountId', '==', 'acc-x'], ['status', '==', 'published']])
@@ -263,7 +263,7 @@ describe('GET /api/v1/accounts/{id}', () => {
     docs.users['user-1'] = { accountSubscriptionId: 'sub_1' }
     publishCount = new Error('FAILED_PRECONDITION: index building')
     const { body } = await json(await accountReq('acc-x'))
-    expect(body.dailyPostCap).toEqual({ limit: DAILY_POST_CAPS.paid.x, windowHours: 24, tier: 'paid' })
+    expect(body.dailyPostCap).toEqual({ limit: DAILY_POST_CAPS.paid.x, limitSource: 'plan', windowHours: 24, tier: 'paid' })
   })
 
   it('include=recentPosts adds the voice samples; include=bestTimes the composer times', async () => {

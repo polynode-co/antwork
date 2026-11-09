@@ -640,6 +640,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {
@@ -905,6 +911,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {
@@ -1170,6 +1182,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {
@@ -1422,6 +1440,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {}
@@ -1545,7 +1569,7 @@
             {
               "status": "rejected",
               "accountId": "acc_yt",
-              "error": "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, thumbnailUrl, title."
+              "error": "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, tags, thumbnailUrl, title."
             }
           ]
         },
@@ -5433,6 +5457,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {}
@@ -5962,6 +5992,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {}

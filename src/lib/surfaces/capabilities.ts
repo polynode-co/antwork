@@ -167,7 +167,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Edit an existing post: text, hashtags, account',
     web: okNote('Draft saves and auto-saves go through PUT /api/posts/draft; campaigns and schedules through PUT /api/posts/update.', 'PUT /api/posts/draft', 'PUT /api/posts/update', COMPOSE),
-    mcp: okNote('One post; with `post_ids` the same status, hashtags, goal, campaign, board or options on up to 50; with `updates` up to 50 posts each its own way (text, time, account), each entry the one-post engine and answered alone (2026-11-09).', 'update_post'),
+    mcp: okNote('One post; with `post_ids` the same status, hashtags, goal, campaign, board or options on up to 50; with `updates` up to 50 posts each its own way (text, time, account), each entry the one-post engine and answered alone (2026-11-09); moves run in an order that never crosses a post still waiting, and the old times of posts still to move do not count against the gap or the cap (`movingPostIds`), so the batch is held to its final layout (2026-11-09). `status: "scheduled"` goes through the approval gate like schedule_post (`pending_approval`).', 'update_post'),
     api: okNote('Text and hashtags set, `options` merged, `accountId` rebinds; the same checks as MCP (`edit-input.ts`) and the same writer (`updatePost`).', 'PATCH /api/v1/posts/[postId]'),
   },
   {
@@ -387,7 +387,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: 'Schedule or reschedule an existing post (one, several, a campaign)',
     web: ok('PUT /api/posts/update', 'src/components/posts/dialogs/schedule-post-modal.tsx', CALENDAR_PAGE),
-    mcp: okNote('`post_id`, `post_ids` or `campaign_id` at one time; `schedules` gives up to 25 posts each its own time, each entry the one-post schedule in order so caps and slot checks count the ones before (2026-11-09; REST is one post a request). The route checks the account first (`accountDispatchRefusal`, src/lib/posts/account-guard.ts): a dead token or an unpaid account is refused with its link.', 'schedule_post'),
+    mcp: okNote('`post_id`, `post_ids` or `campaign_id` at one time; `schedules` gives up to 25 posts each its own time, each entry the one-post schedule, held to the final layout of the batch: later moves latest-first, earlier ones earliest-first, and the old times of posts still to move left out of the gap and cap checks (`movingPostIds`; packed X queue, 2026-11-09). REST is one post a request. The route checks the account first (`accountDispatchRefusal`, src/lib/posts/account-guard.ts): a dead token or an unpaid account is refused with its link.', 'schedule_post'),
     api: okNote('One post, or a campaign (at most 10); 202, poll GET. PATCH /api/v1/posts/{id} `scheduledFor` also moves a scheduled post. The account check runs first, as on MCP (`accountIssues`): a dead token is `token_invalid`, an account waiting on payment `account_pending_payment`, both 409.', 'POST /api/v1/posts/[postId]/schedule', 'POST /api/v1/campaigns/[campaignId]/schedule'),
   },
   {
@@ -1087,6 +1087,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
   },
   {
+    id: 'youtube_video_tags',
+    group: 'platforms',
+    label: 'YouTube video tags apart from the visible hashtags',
+    web: missing('No field in the composer yet; it keeps tags set over MCP or the API when the post is saved (`use-post-editor.ts`). The hashtags are the tags otherwise.'),
+    mcp: okNote('`platform_options.tags` on create_post / update_post: a list (or one comma-separated string), at most 500 characters as YouTube counts them; used for `snippet.tags` instead of the hashtags (`youtubeVideoTags`). A `hashtags` string with a comma splits on commas, so a multi-word tag stays whole (2026-11-09).', 'create_post', 'update_post'),
+    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
+  },
+  {
     id: 'meta_publish_type',
     group: 'platforms',
     label: 'Instagram / Facebook story vs feed, Instagram post-to-grid and Reel cover',
@@ -1137,12 +1145,12 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/workspace/compose/validation-bar.tsx',
     ),
     mcp: okNote(
-      '`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API. Beside it `postsLeftToday` and `nextFreeAt` (`postingCapacity`: the cap and the minimum gaps, read only when there is a gap rule or no room), so an agent posting on its own stops counting recent posts itself (2026-11). A draft created or edited with a proposed time also answers `proposedTimeConflict` (`proposedTimeConflict` in `daily-cap.ts`, the commit check run without committing) when schedule_post would be refused there, with `nextFreeAt`: agents proposing a month of times learnt about a full day one refusal at a time (2026-11-01).',
+      '`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API. Beside it `postsLeftToday` and `nextFreeAt` (`postingCapacity`: the cap and the minimum gaps, read only when there is a gap rule or no room), so an agent posting on its own stops counting recent posts itself (2026-11); both hold the owner\'s own lower `maxPostsPerDay`, named by `limitSource: "owner"` (also on `dailyPostCap`). A draft created or edited with a proposed time also answers `proposedTimeConflict` (`proposedTimeConflict` in `daily-cap.ts`, the commit check run without committing) when schedule_post would be refused there, with `nextFreeAt`, so an agent proposing a month of times does not learn about a full day one refusal at a time.',
       'get_post_context',
       'create_post',
       'update_post',
     ),
-    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports; `remaining` is MCP\'s `postsLeftToday`, and beside it `nextFreeAt` from the same `postingCapacity` and read-cost rule (also on PATCH\'s answer). Not on GET /api/v1/accounts, as MCP has it on get_post_context only, not list_social_accounts: per account it is two counts and a capacity read. A draft\'s time is checked when it is scheduled, not when it is saved.', 'GET /api/v1/accounts/[accountId]'),
+    api: okNote('`dailyPostCap` (`limit`, `limitSource`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports; `remaining` is MCP\'s `postsLeftToday`, and beside it `nextFreeAt` from the same `postingCapacity` and read-cost rule (also on PATCH\'s answer). Not on GET /api/v1/accounts, as MCP has it on get_post_context only, not list_social_accounts: per account it is two counts and a capacity read. A draft\'s time is checked when it is scheduled, not when it is saved.', 'GET /api/v1/accounts/[accountId]'),
   },
   {
     id: 'account_posting_rules',

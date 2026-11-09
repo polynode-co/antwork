@@ -363,7 +363,7 @@ async function committedTimes(
   workspaceId: string,
   from: number,
   to: number,
-  excludeId?: string
+  excludeId?: string | ReadonlySet<string>
 ): Promise<number[]> {
   const snap = await adminDb
     .collection('posts')
@@ -377,7 +377,7 @@ async function committedTimes(
     .get()
   const times: number[] = []
   for (const doc of snap.docs) {
-    if (doc.id === excludeId) continue
+    if (typeof excludeId === 'string' ? doc.id === excludeId : excludeId?.has(doc.id)) continue
     const raw = doc.get('scheduledFor')
     const at: unknown = raw?.toDate?.() ?? raw
     if (at instanceof Date) times.push(at.getTime())
@@ -406,8 +406,15 @@ export async function assertDailyCapRoom(input: {
   deliverAt: Date
   /** The account's `posting` settings when the caller has them; read otherwise. */
   posting?: PostingSettings | null
+  /**
+   * Posts of the same batch that move after this one: left out of the count at
+   * their current times, as `assertPostingAllowed` leaves them out of the gap
+   * check. Each counts at its new time on its own turn.
+   */
+  movingPostIds?: readonly string[]
 }): Promise<void> {
   const { postId, ownerId, workspaceId, deliverAt } = input
+  const exclude = new Set([...(input.movingPostIds ?? []), ...(postId ? [postId] : [])])
   try {
     let { accountId, platform } = input
     let selfScheduled = false
@@ -422,7 +429,7 @@ export async function assertDailyCapRoom(input: {
     if (!accountId || !platform || !(platform in DAILY_POST_CAPS.free)) return
 
     const [near, posting] = await Promise.all([
-      committedTimes(accountId, workspaceId, at - SPAN_MS, at + SPAN_MS, postId),
+      committedTimes(accountId, workspaceId, at - SPAN_MS, at + SPAN_MS, exclude),
       input.posting !== undefined ? Promise.resolve(input.posting) : readPostingSettings(accountId),
     ])
 
@@ -439,7 +446,7 @@ export async function assertDailyCapRoom(input: {
       // checked against all the posts that could count against it. The free
       // time is the one that passes every rule, the owner's too.
       const until = at + 2 * WINDOW_MS
-      const later = await committedTimes(accountId, workspaceId, at + SPAN_MS + 1, until + SPAN_MS, postId)
+      const later = await committedTimes(accountId, workspaceId, at + SPAN_MS + 1, until + SPAN_MS, exclude)
       const nextFreeAt = nextFreeSlot([...near, ...later], at, until, cap, gapMs)
       const paidCap = dailyCapFor(platform as Platform, 'paid')
       if (platformSide) throw new DailyCapRefusal({ side: platformSide, nextFreeAt, platform, cap: platformCap, tier, paidCap })
@@ -477,9 +484,14 @@ export async function assertDailyCapRoom(input: {
   }
 }
 
+/** Whose limit binds: the plan's platform cap, or the owner's own lower `maxPostsPerDay`. */
+export type LimitSource = 'plan' | 'owner'
+
 export interface DailyCapPosition {
   /** The cap that binds: the platform's, or the owner's lower `maxPostsPerDay`. */
   limit: number
+  /** Which of the two `limit` is. Always set by `dailyCapForTier`. */
+  limitSource?: LimitSource
   windowHours: 24
   tier: CapTier
   /** The platform's maximum on this plan, when the owner set a lower one. */
@@ -521,7 +533,7 @@ export async function dailyCapForTier(
     account.posting !== undefined ? Promise.resolve(account.posting) : readPostingSettings(account.id),
   ])
   const { cap: limit, byOwner } = effectiveCap(platformLimit, posting)
-  const cap: DailyCapPosition = { limit, windowHours: 24, tier }
+  const cap: DailyCapPosition = { limit, limitSource: byOwner ? 'owner' : 'plan', windowHours: 24, tier }
   if (byOwner) {
     cap.platformLimit = platformLimit
     cap.accountLimit = limit
@@ -561,6 +573,12 @@ export interface PostingCapacity {
   postsLeftToday: number
   /** The earliest time a new post fits the cap and the minimum gaps (ISO), or null when nothing fits in the next two days. */
   nextFreeAt: string | null
+  /**
+   * Whose limit `postsLeftToday` counts down: `owner` when the account's own
+   * `maxPostsPerDay` is under the plan's cap, so an automation need not count
+   * its own daily maximum before each post: Antwork already holds it.
+   */
+  limitSource: LimitSource
 }
 
 /** How far ahead a full account's next free time is looked for. */
@@ -593,9 +611,12 @@ export async function postingCapacity(input: {
   const start = Math.ceil(now / MINUTE_MS) * MINUTE_MS
   const gapMs = Math.max((input.posting?.minGapMinutes ?? 0) * MINUTE_MS, GUARDED_PLATFORMS.has(input.platform) ? MIN_GAP_MS : 0)
   const postsLeftToday = Math.max(input.remaining, 0)
+  const platformCap = (DAILY_POST_CAPS[input.tier] as Record<string, number>)[input.platform] ?? Infinity
+  const { cap, byOwner } = effectiveCap(platformCap, input.posting)
+  const limitSource: LimitSource = byOwner ? 'owner' : 'plan'
   try {
     if (postsLeftToday > 0) {
-      if (gapMs <= 0) return { postsLeftToday, nextFreeAt: new Date(start).toISOString() }
+      if (gapMs <= 0) return { postsLeftToday, nextFreeAt: new Date(start).toISOString(), limitSource }
       const times = await committedTimes(input.accountId, input.workspaceId, start - gapMs, start + GAP_READ_AHEAD_MS)
       let t = start
       for (let moved = true; moved; ) {
@@ -607,16 +628,14 @@ export async function postingCapacity(input: {
           }
         }
       }
-      return { postsLeftToday, nextFreeAt: new Date(t).toISOString() }
+      return { postsLeftToday, nextFreeAt: new Date(t).toISOString(), limitSource }
     }
-    const platformCap = (DAILY_POST_CAPS[input.tier] as Record<string, number>)[input.platform] ?? Infinity
-    const { cap } = effectiveCap(platformCap, input.posting)
     const until = start + CAPACITY_HORIZON_MS
     const times = await committedTimes(input.accountId, input.workspaceId, start - SPAN_MS, until + SPAN_MS)
     const finite = Number.isFinite(cap) ? cap : Number.MAX_SAFE_INTEGER
     const fits = !dailyCapConflict(times, start, finite) && !gapConflict(times, start, gapMs)
     const next = fits ? new Date(start) : nextFreeSlot(times, start, until, finite, gapMs)
-    return { postsLeftToday, nextFreeAt: next ? next.toISOString() : null }
+    return { postsLeftToday, nextFreeAt: next ? next.toISOString() : null, limitSource }
   } catch (error) {
     // error-reporting: log-only — a hint beside the cap; the cap reading stands without it.
     console.warn('[daily-cap] posting capacity unreadable', error instanceof Error ? error.message : error)
