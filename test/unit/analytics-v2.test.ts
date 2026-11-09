@@ -252,6 +252,23 @@ describe('status chip', () => {
     expect(accountStatus({ ...account, platform: 'tiktok' }, rows, null)).toBe('scope')
   })
 
+  it('is collecting, not waiting on access, before a YouTube post is first read', () => {
+    // Before the first read watch time reads as its capability,
+    // requires_elevated_scope, which said "Waiting on YouTube access" for a
+    // channel connected an hour earlier (2026-11-09).
+    const unread = row({
+      platform: 'youtube',
+      metrics: cells({ likes: { value: null, state: 'never_fetched' }, watchTimeSeconds: unsupported('requires_elevated_scope') }),
+    })
+    const youtube = { ...account, platform: 'youtube' }
+    expect(accountStatus(youtube, [unread], followers({ state: 'not_collected', current: null }))).toBe('collecting')
+    const read = row({
+      platform: 'youtube',
+      metrics: cells({ likes: measured(2), watchTimeSeconds: unsupported('requires_elevated_scope') }),
+    })
+    expect(accountStatus(youtube, [read], null)).toBe('scope')
+  })
+
   it('says when a platform does not share followers', () => {
     expect(
       accountStatus(
