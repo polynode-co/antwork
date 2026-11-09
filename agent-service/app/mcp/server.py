@@ -1341,7 +1341,9 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     # connect-urls answers from: the links, signed for this user, the platforms
     # held from new connects, and the account requirements.
     try:
-        answer = await asyncio.to_thread(nextjs_client.connect_urls, wid, actor_id=get_user_id())
+        answer = await asyncio.to_thread(
+            nextjs_client.connect_urls, wid, actor_id=get_user_id(), client_name=get_client_name()
+        )
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
         logger.error("[MCP get_connection_urls] route failed: %s", e)

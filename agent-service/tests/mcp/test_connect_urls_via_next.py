@@ -45,7 +45,7 @@ async def _run(monkeypatch, case, answer):
 
     calls, cached = [], {}
 
-    def route(wid, *, actor_id):
+    def route(wid, *, actor_id, client_name=None):
         calls.append({"wid": wid, "actor": actor_id})
         if isinstance(answer, Exception):
             raise answer
@@ -87,6 +87,13 @@ def test_the_client_posts_to_the_connect_urls_route(monkeypatch):
     nextjs_client.connect_urls("ws1", actor_id="u1")
     assert sent == [(sent[0][0], {"actorId": "u1"})]
     assert sent[0][0].endswith("/api/internal/workspace/ws1/connect-urls")
+
+
+def test_the_asking_client_rides_along(monkeypatch):
+    sent = []
+    monkeypatch.setattr(nextjs_client, "_call", lambda url, payload, *, timeout=30: sent.append(payload) or {})
+    nextjs_client.connect_urls("ws1", actor_id="u1", client_name="Claude Code (antwork)")
+    assert sent == [{"actorId": "u1", "clientName": "Claude Code (antwork)"}]
 
 
 async def test_the_link_expiry_reaches_the_agent(monkeypatch):

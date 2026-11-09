@@ -1,3 +1,5 @@
+import { parseSetupClient } from '@/lib/connections/first-account-setup';
+import { matchMcpClient } from '@/lib/mcp-install';
 import { SOCIAL_CONNECT_TTL_SECONDS, mintConnectToken } from '@/lib/mcp-connect-token';
 import { COMING_SOON_PLATFORMS, isConnectComingSoon } from '@/lib/connections/connect-intent';
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
@@ -56,11 +58,16 @@ export interface ConnectLinks {
 export async function buildConnectLinks(
   userId: string,
   workspaceId: string,
-  { nowMs = Date.now() }: { nowMs?: number } = {}
+  { nowMs = Date.now(), client }: { nowMs?: number; client?: string | null } = {}
 ): Promise<ConnectLinks> {
   const token = mintConnectToken(userId, workspaceId, { nowMs });
   const base = (process.env.APP_URL || 'https://antwork.io').replace(/\/+$/, '');
-  const query = new URLSearchParams({ workspaceId, userId, mcpToken: token }).toString();
+  const params = new URLSearchParams({ workspaceId, userId, mcpToken: token });
+  // The assistant asking, by the name people know it ("Claude Code"), so the
+  // step after the login can say where to go back to. Display only, unsigned.
+  const clientName = client ? parseSetupClient(matchMcpClient(client)?.name ?? client) : null;
+  if (clientName) params.set('client', clientName);
+  const query = params.toString();
 
   const comingSoon: Record<string, string> = {};
   for (const p of COMING_SOON_PLATFORMS) {

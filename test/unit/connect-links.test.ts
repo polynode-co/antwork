@@ -49,6 +49,15 @@ describe('buildConnectLinks', () => {
     expect(links.comingSoon).toEqual({})
   })
 
+  it('names the asking assistant in each link, by the name people know it, and only when it reads as a name', async () => {
+    const named = await buildConnectLinks('u1', 'ws1', { client: 'Claude Code (antwork)' })
+    const client = new URL(named.urls.instagram).searchParams.get('client')
+    expect(client).toBeTruthy()
+    expect(client).not.toContain('antwork')
+    expect(new URL((await buildConnectLinks('u1', 'ws1')).urls.instagram).searchParams.has('client')).toBe(false)
+    expect(new URL((await buildConnectLinks('u1', 'ws1', { client: '<script>' })).urls.instagram).searchParams.has('client')).toBe(false)
+  })
+
   it('holds a coming-soon platform out of the links, except for an exempt user', async () => {
     comingSoon = ['tiktok']
     const held = await buildConnectLinks('u1', 'ws1')
