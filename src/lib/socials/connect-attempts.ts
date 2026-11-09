@@ -2,7 +2,7 @@ import { Timestamp } from 'firebase-admin/firestore'
 import { getAdminDb } from '@/lib/firebase-admin'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
-import { instagramLoginProps, type InstagramLoginType } from '@/lib/socials/instagram-login-type'
+import { instagramLoginProps, type MetaLoginType } from '@/lib/socials/instagram-login-type'
 
 /**
  * A server-side record of every social connect attempt.
@@ -63,7 +63,7 @@ export async function recordConnectAttempt(args: {
   isReconnect: boolean
   surface: 'web' | 'mcp' | 'client_link'
   /** Instagram only: the flow it was sent through, for the sweep's `login_type`. */
-  loginType?: InstagramLoginType
+  loginType?: MetaLoginType
 }): Promise<void> {
   try {
     // A new click replaces the user's earlier live attempt on this platform:

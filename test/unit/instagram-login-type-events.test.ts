@@ -79,15 +79,33 @@ describe('login_type on connect events', () => {
       loginType: 'unified',
       loginVariantSource: 'flag',
     })
-    await captureSocialConnectFailed({ userId: 'u1', platform: 'facebook', reason: 'user_denied', loginType: 'unified' })
+    await captureSocialConnectFailed({ userId: 'u1', platform: 'tiktok', reason: 'user_denied', loginType: 'unified' })
     expect(props(EVENTS.SOCIAL_CONNECT_STARTED)).toEqual({
       platform: 'linkedin',
       workspace_id: 'w1',
       is_reconnect: false,
       connect_surface: 'web',
     })
-    expect(props(EVENTS.SOCIAL_CONNECT_FAILED)).toEqual({ platform: 'facebook', workspace_id: null, reason: 'user_denied' })
+    expect(props(EVENTS.SOCIAL_CONNECT_FAILED)).toEqual({ platform: 'tiktok', workspace_id: null, reason: 'user_denied' })
     expect(recorded[0]).toMatchObject({ loginType: undefined })
+  })
+
+  it('carries Facebook\'s split too (facebook-login-variant.ts), with its own values', async () => {
+    await captureSocialConnectStarted({
+      userId: 'u1',
+      workspaceId: 'w1',
+      platform: 'facebook',
+      isReconnect: false,
+      surface: 'web',
+      loginType: 'unified',
+      loginVariantSource: 'flag',
+    })
+    expect(props(EVENTS.SOCIAL_CONNECT_STARTED)).toMatchObject({ login_type: 'unified', login_variant_source: 'flag' })
+    expect(recorded[0]).toMatchObject({ loginType: 'unified' })
+    expect(instagramLoginProps('facebook', 'facebook')).toEqual({ login_type: 'facebook' })
+    // Each platform's own arms only.
+    expect(instagramLoginProps('facebook', 'instagram')).toEqual({})
+    expect(instagramLoginProps('instagram', 'facebook')).toEqual({})
   })
 
   it('drops values outside the allowlist', () => {

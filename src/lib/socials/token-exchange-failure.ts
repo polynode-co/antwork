@@ -3,7 +3,7 @@ import {
   redirectWithConnectFailure,
   reportSocialCallbackError,
 } from '@/lib/social-connect-analytics'
-import type { InstagramLoginType } from '@/lib/socials/instagram-login-type'
+import type { MetaLoginType } from '@/lib/socials/instagram-login-type'
 
 /**
  * What a provider's refusal at the token endpoint actually means.
@@ -159,7 +159,7 @@ export async function respondToTokenExchangeFailure(args: {
   userId?: string | null
   workspaceId: string
   /** Instagram only: which Meta flow's callback this is. */
-  loginType?: InstagramLoginType
+  loginType?: MetaLoginType
 }): Promise<NextResponse> {
   const verdict = classifyTokenExchangeFailure(args.status, args.body)
   const connections = `${process.env.APP_URL}/workspace/${args.workspaceId}/connections`

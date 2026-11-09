@@ -8,6 +8,7 @@ import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-prechec
 import { FACEBOOK_AUTO_BUSINESS, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { recentlyFoundNoFacebookPages } from '@/lib/socials/facebook-no-pages';
 import { facebookDialogUrl } from '@/lib/socials/facebook-connect-dialog';
+import { facebookLoginVariant } from '@/lib/socials/facebook-login-variant';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -36,11 +37,22 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  // Facebook Login or Unified Login (`facebook-login-variant.ts`). Unified is
+  // already business login, with a portfolio picker and every Page it holds,
+  // so none of the business-access escalation below applies to it.
+  const login = await facebookLoginVariant(userId, {
+    workspaceId,
+    clientLinkId,
+    isReconnect: reauthenticate,
+    reauthAccountId,
+  });
+  const unified = login.variant === 'unified';
+
   // Asked for explicitly (the no-Pages panel's retry), or because this user's
   // last plain connect came back with no Pages: pressing Connect again would
   // re-send the same plain grant and get zero Pages again.
-  const askedForBusiness = searchParams.get('businessAccess') === 'true';
-  const autoBusiness = !askedForBusiness && (await recentlyFoundNoFacebookPages(userId));
+  const askedForBusiness = !unified && searchParams.get('businessAccess') === 'true';
+  const autoBusiness = !unified && !askedForBusiness && (await recentlyFoundNoFacebookPages(userId));
   const businessAccess = askedForBusiness || autoBusiness;
 
   // Facebook permissions for page management (facebookConnectScopes):
@@ -84,7 +96,18 @@ export async function GET(request: NextRequest) {
   // "no pages, and we never asked for business access" (go on to it) from "no
   // pages even with it" (the user really has no page).
   const authUrl = facebookDialogUrl(
-    { clientLinkId, workspaceId, userId, onboarding, reauthAccountId, businessAccess, surface, flowId },
+    {
+      clientLinkId,
+      workspaceId,
+      userId,
+      onboarding,
+      reauthAccountId,
+      businessAccess,
+      surface,
+      flowId,
+      loginType: login.variant,
+      loginVariantSource: login.source,
+    },
     { authType }
   );
   if (!authUrl) {
@@ -111,6 +134,8 @@ export async function GET(request: NextRequest) {
       ? FACEBOOK_AUTO_BUSINESS
       : searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY ? FACEBOOK_PAGE_RECOVERY : undefined,
     flowId,
+    loginType: login.variant,
+    loginVariantSource: login.source,
   });
 
   return markConnectOrigin(NextResponse.redirect(authUrl), connectOriginFor(surface, searchParams));
