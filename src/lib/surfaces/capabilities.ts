@@ -1090,7 +1090,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'youtube_video_tags',
     group: 'platforms',
     label: 'YouTube video tags apart from the visible hashtags',
-    web: missing('No field in the composer yet; it keeps tags set over MCP or the API when the post is saved (`use-post-editor.ts`). The hashtags are the tags otherwise.'),
+    web: okNote('Tags field in the YouTube options (`YouTubeTagsField`): comma-separated, showing what is left of the 500 characters with the server\'s own count (`youtube/tags.ts`); the validation bar holds the post past it. Empty, the hashtags are the tags (2026-11-09).', COMPOSE_SIDEBAR),
     mcp: okNote('`platform_options.tags` on create_post / update_post: a list (or one comma-separated string), at most 500 characters as YouTube counts them; used for `snippet.tags` instead of the hashtags (`youtubeVideoTags`). A `hashtags` string with a comma splits on commas, so a multi-word tag stays whole (2026-11-09).', 'create_post', 'update_post'),
     api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
   },

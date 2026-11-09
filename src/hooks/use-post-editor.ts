@@ -194,7 +194,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (config?.containsSyntheticMedia !== undefined) metadata.containsSyntheticMedia = config.containsSyntheticMedia
         if (config?.thumbnailUrl?.trim()) metadata.thumbnailUrl = config.thumbnailUrl.trim()
         if (config?.shorts !== undefined) metadata.shorts = config.shorts
-        // No field for them here yet: tags set over MCP or the API are kept.
+        // The Tags field's list; empty, the hashtags are the tags again.
         if (config?.tags?.length) metadata.tags = config.tags
       } else if (platform === 'instagram') {
         const reelConfig = instagramReelConfigs[accountId]

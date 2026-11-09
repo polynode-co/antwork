@@ -18,6 +18,7 @@ import {
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { tiktokConfigProblems } from '@/lib/platforms/tiktok/post-settings'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
+import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { formatFileSize } from '@/lib/platforms/common/media-specs'
@@ -475,6 +476,18 @@ export function ValidationBar({
                 : send.tiktok?.code === 'branded_not_private'
               ? t('tiktokBrandedNotPrivate')
               : t('tiktokPrivacyRequired')
+        }
+      }
+
+      // YouTube tags the server would refuse (`youtubeTagsProblem`, the same
+      // check `platform_options.tags` gets over MCP and the API).
+      if (platformName === 'youtube' && configValid) {
+        const tagsProblem = youtubeTagsProblem(normalizeTagList(youtubeConfigs[platformId]?.tags ?? []) ?? [])
+        if (tagsProblem) {
+          configValid = false
+          configError = tagsProblem.code === 'too_long'
+            ? t('youtubeTagsTooLong', { length: tagsProblem.length, max: tagsProblem.max })
+            : t('youtubeTagsAngleBrackets')
         }
       }
 
