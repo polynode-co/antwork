@@ -327,6 +327,11 @@ export default async function McpDocsPage({
             ))}
           />
           <Callout>{renderInlineCode(t('autopilot.missedNote'))}</Callout>
+          <P>
+            <Link href="/docs/autopilot" className="text-flame underline hover:no-underline">
+              {t('autopilot.docsLink')}
+            </Link>
+          </P>
         </>
       ),
     },

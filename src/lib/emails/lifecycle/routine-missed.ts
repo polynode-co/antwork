@@ -56,6 +56,8 @@ const COPY = {
     lead: `Your autopilot routine <strong>${NAME}</strong> was due {% if event.properties.due_label_en != blank %}on {{ event.properties.due_label_en }}{% else %}just now{% endif %}, but it didn’t run.`,
     cta: 'Open Autopilot',
     after: 'On the Autopilot page you can run it now or check its setup.',
+    help: 'What each reason means and how to fix it:',
+    helpLink: 'why a routine didn’t run',
     reply: 'Something else going on? Reply and tell me, I read every one.',
     reason: 'You get this because one of your Antwork autopilot routines did not run.',
     fallbackAi: 'your AI',
@@ -67,10 +69,20 @@ const COPY = {
     lead: `Tu rutina del piloto automático <strong>${NAME}</strong> tocaba {% if event.properties.due_label_es != blank %}el {{ event.properties.due_label_es }}{% else %}ahora{% endif %}, pero no se ejecutó.`,
     cta: 'Abrir Piloto automático',
     after: 'En la página de Piloto automático puedes ejecutarla ahora o revisar su configuración.',
+    help: 'Qué significa cada motivo y cómo arreglarlo:',
+    helpLink: 'por qué no se ejecutó una rutina',
     reply: '¿Pasa otra cosa? Responde y cuéntamelo, leo todos.',
     reason: 'Recibes esto porque una de tus rutinas del piloto automático de Antwork no se ejecutó.',
     fallbackAi: 'tu IA',
   },
+}
+
+/** The troubleshooting page that walks through every reason above. */
+function helpLink(locale: Locale): string {
+  return withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/docs/troubleshooting/autopilot`, {
+    campaign: CAMPAIGN,
+    content: 'troubleshooting',
+  })
 }
 
 function autopilotLink(locale: Locale): string {
@@ -85,6 +97,7 @@ const plain = (html: string) => html.replace(/<[^>]+>/g, '')
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   const url = autopilotLink(locale)
+  const help = helpLink(locale)
   const why = `${assignAi(c.fallbackAi)}${reasonLiquid(locale)}`
   return {
     subject: c.subject,
@@ -96,9 +109,10 @@ function render(locale: Locale): LocalizedEmail {
       emailText(why),
       emailButton(url, c.cta),
       emailText(c.after),
+      emailText(`${c.help} <a href="${help}">${c.helpLink}</a>.`),
       emailText(c.reply, { last: true }),
     ].join('\n'),
-    text: [c.greeting, '', plain(c.lead), '', why, '', `${c.cta}: ${url}`, '', c.after, '', c.reply].join('\n'),
+    text: [c.greeting, '', plain(c.lead), '', why, '', `${c.cta}: ${url}`, '', c.after, `${c.help} ${help}`, '', c.reply].join('\n'),
   }
 }
 

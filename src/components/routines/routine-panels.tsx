@@ -220,6 +220,9 @@ export function RoutineForm(props: {
           {draft.triggerKind === 'claude_routine' && (
             <div className="flex flex-col gap-2 pt-1">
               <p className="font-sans text-[12px] leading-[1.55] text-ink-soft">{t('triggers.claudeSteps')}</p>
+              <Link href="/docs/autopilot#claude" className="font-sans text-[12px] font-semibold text-flame hover:underline w-fit">
+                {t('setup.docsLink')} →
+              </Link>
               <label htmlFor="routine-fire-url" className="font-sans text-[12px] text-ink-soft">{t('triggers.fireUrl')}</label>
               <input id="routine-fire-url" className={inputClass} value={draft.fireUrl} placeholder={t('triggers.fireUrlPlaceholder')} onChange={(e) => set({ fireUrl: e.target.value })} />
               <label htmlFor="routine-token" className="font-sans text-[12px] text-ink-soft">{t('triggers.token')}</label>
@@ -307,6 +310,9 @@ export function SetupPanel({ routine, cadence, t }: { routine: PublicRoutine; ca
           ))}
         </div>
         <p className="font-sans text-[13px] leading-[1.55] text-ink">{t(`setup.steps.${tab}`)}</p>
+        <Link href={`/docs/autopilot#${tab}`} className="font-sans text-[12px] font-semibold text-flame hover:underline w-fit">
+          {t('setup.docsLink')} →
+        </Link>
         <Row label={t('setup.schedule')}>{cadence}</Row>
         <div className="flex flex-col gap-1.5">
           <span className={labelClass}>{t('setup.prompt')}</span>
@@ -405,6 +411,12 @@ export function TriggerSetupPanel({ routine, t }: { routine: PublicRoutine; t: T
       <PanelHeader title={t('triggerSetup.title')} />
       <div className="flex flex-col gap-3 p-4">
         <p className="font-sans text-[13px] leading-[1.55] text-ink">{t(`triggerSetup.${kind}`)}</p>
+        <Link
+          href={`/docs/autopilot#${kind === 'claude_routine' ? 'claude' : kind === 'chatgpt_events' ? 'chatgpt' : 'webhook'}`}
+          className="font-sans text-[12px] font-semibold text-flame hover:underline w-fit"
+        >
+          {t('setup.docsLink')} →
+        </Link>
         {routine.trigger.tokenLast4 && (
           <span className="font-sans text-[12px] text-ink-muted">{t('triggers.tokenKept', { last4: routine.trigger.tokenLast4 })}</span>
         )}

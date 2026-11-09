@@ -18,7 +18,7 @@ import { DocsPageLayout, type DocsSection, P, List, Callout } from '@/components
  * text is plain: links are separate entries, never markup inside a string.
  */
 
-export type TroubleshootingPageKey = 'hub' | 'connect' | 'instagram' | 'postFailed' | 'media'
+export type TroubleshootingPageKey = 'hub' | 'connect' | 'instagram' | 'postFailed' | 'media' | 'autopilot'
 
 interface SectionCopy {
   id: string

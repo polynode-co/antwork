@@ -46,6 +46,10 @@ Lifetime metrics per published post and its day-by-day engagement history, refre
 
 Your AI can study posts that went viral in your niche and write its own take on them in your voice. `fetch_platform_posts` with `source` "search" (keywords or a #hashtag) or "account" (a creator's handle) reads other people's public posts on X, YouTube, Bluesky and Mastodon (and Instagram by creator only: a public Business or Creator account, read with an Instagram account connected through the Facebook-based login), ranked by `outlierScore`: how many times its usual each post did, so a small account's breakout outranks a big account's ordinary post. Each post comes with traits to compare (length, first line, hashtags, link, question). Antwork reads and ranks; the AI names the patterns and drafts variations that borrow the structure, not the wording. Other networks give apps no such read, so there the user pastes the post into the chat. Paid plans; X searches are limited per week, and each read is kept for a day, never stored as a library.
 
+### Autopilot (https://antwork.io/docs/autopilot)
+
+Autopilot routines are standing plans your own AI runs on a schedule: which accounts, which days and time, a brief, and how far a run may go (drafts for approval, schedule, or publish), with a cap on posts per run. Antwork does not write the posts. On each run the AI calls `get_post_context` with `routine_id` (the brief, accounts, mode and what is already queued) and passes the same `routine_id` to `create_post`, `schedule_post` and `publish_post`; Antwork refuses anything outside the plan. Antwork starts runs itself for Claude (through a Claude routine's API trigger) and for webhooks (`routine.due`, paid plans); Grok Automations, Codex automations and ChatGPT scheduled tasks run on their own schedule. Every run is recorded; a missed run is flagged on the Autopilot page with the reason and emailed once per routine per day. Free keeps 1 routine; every paid plan keeps as many as you like.
+
 ### Workspaces (https://antwork.io/pricing)
 
 Separate brands or clients, each with its own connected accounts, media and calendar. Workspaces and team members are unlimited on every paid plan at no extra cost; Free has one workspace and no teammates. The account limit is per user, not per workspace.
@@ -99,6 +103,7 @@ Limits, allowances and what each post status means: https://antwork.io/docs/limi
 - **Authentication**: https://antwork.io/docs/mcp/auth — OAuth 2.1 with PKCE, scopes, token lifetimes, the discovery endpoints and dynamic client registration
 - **Tool reference**: https://antwork.io/docs/mcp/tools — every tool the server exposes, by category
 - **Troubleshooting**: https://antwork.io/docs/mcp/troubleshooting
+- **Autopilot**: https://antwork.io/docs/autopilot — routines your AI runs on a schedule, and https://antwork.io/docs/troubleshooting/autopilot when one didn't run
 - **CLI**: https://antwork.io/docs/cli — `npm install -g antwork`, browser sign-in
 - **Antwork for developers**: https://antwork.io/developers — the REST API and the MCP server and agent skills (fourteen networks on both; TikTok posts publish with the user's own choices, which the API or the AI asks for), with each platform's own requirements next to what Antwork already handles
 - **Social media API**: https://antwork.io/developers/social-media-api, one API key for every network Antwork publishes to: REST (`POST /api/v1/posts`) for all fourteen networks, and the same key on the MCP endpoint for agents. On TikTok the user chooses each post's audience and settings, asked from TikTok's live options. Includes the endpoints, auth, per-network requirements, pricing, and a sourced comparison with Ayrshare, Blotato and the Buffer API

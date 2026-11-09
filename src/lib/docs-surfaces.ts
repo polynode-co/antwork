@@ -52,6 +52,7 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/mcp', key: 'mcp', icon: DOCS_ICON.mcp },
       { href: '/docs/mcp/auth', key: 'mcpAuth', icon: DOCS_ICON.mcpAuth },
       { href: '/docs/mcp/tools', key: 'mcpTools', icon: DOCS_ICON.mcpTools },
+      { href: '/docs/autopilot', key: 'autopilot', icon: DOCS_ICON.autopilot },
       { href: '/docs/mcp/troubleshooting', key: 'mcpTroubleshooting', icon: DOCS_ICON.mcpTroubleshooting },
     ],
   },
@@ -112,6 +113,7 @@ export const DOCS_SECTIONS: ReadonlyArray<DocsSectionDef> = [
       { href: '/docs/troubleshooting/instagram-disconnected', key: 'tsInstagram', icon: DOCS_ICON.tsInstagram },
       { href: '/docs/troubleshooting/post-failed', key: 'tsPostFailed', icon: DOCS_ICON.tsPostFailed },
       { href: '/docs/troubleshooting/media', key: 'tsMedia', icon: DOCS_ICON.tsMedia },
+      { href: '/docs/troubleshooting/autopilot', key: 'tsAutopilot', icon: DOCS_ICON.tsAutopilot },
     ],
   },
 ]

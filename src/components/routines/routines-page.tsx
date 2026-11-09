@@ -268,6 +268,9 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
               <span className="font-mono text-[11px] tracking-[0.08em] text-flame">{t('eyebrow')}</span>
               <h1 className="font-sans text-[26px] leading-tight font-semibold text-ink">{t('heading')}</h1>
               {rows.length > 0 && <p className="font-sans text-[14px] text-ink-muted">{summary}</p>}
+              <Link href="/docs/autopilot" className="font-sans text-[12.5px] font-semibold text-flame hover:underline w-fit">
+                {t('docsLink')} →
+              </Link>
             </div>
             {rows.length > 0 && (
               <RaisedButton variant="primary" onClick={() => open({ kind: 'new' })} className="gap-2 px-4 py-2.5 rounded-[8px] font-sans text-[13px] font-semibold">

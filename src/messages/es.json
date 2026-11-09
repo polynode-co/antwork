@@ -1304,7 +1304,8 @@
       "webhookBody": "suscribe un endpoint de webhook a `routine.due` e inicia tu agente desde él (n8n, Make, Zapier o tu código). Los webhooks están en los planes de pago.",
       "ownTitle": "El programador de tu IA:",
       "ownBody": "Grok Automations, las automatizaciones de Codex o cualquier tarea programada pueden ejecutar el prompt de la rutina con su propio horario. Antwork registra cada ejecución y detecta las que no ocurrieron.",
-      "missedNote": "Cuando una ejecución no ocurre, la página de Piloto automático muestra por qué y ofrece Ejecutar ahora, y Antwork te envía un email una vez por rutina y día. El plan Free mantiene 1 rutina; todos los planes de pago, las que quieras."
+      "missedNote": "Cuando una ejecución no ocurre, la página de Piloto automático muestra por qué y ofrece Ejecutar ahora, y Antwork te envía un email una vez por rutina y día. El plan Free mantiene 1 rutina; todos los planes de pago, las que quieras.",
+      "docsLink": "Guía completa del piloto automático"
     },
     "limits": {
       "title": "Límites y cuotas",
@@ -9988,6 +9989,16 @@
         "name": "Webhooks",
         "lede": "Eventos firmados enviados a tu servidor cuando cambian publicaciones y cuentas.",
         "meta": "POST /v1/webhooks"
+      },
+      "autopilot": {
+        "name": "Piloto automático",
+        "lede": "Tu IA con horario: rutinas que ejecuta tu IA, iniciadas por Antwork donde puede, con cada ejecución revisada.",
+        "meta": "routine_id"
+      },
+      "tsAutopilot": {
+        "name": "El piloto automático no se ejecutó",
+        "lede": "Cada motivo por el que no se ejecutó una rutina, y cómo se arregla.",
+        "meta": "Piloto automático"
       }
     },
     "groups": {
@@ -10769,7 +10780,9 @@
           "refuse": "Cualquier otra respuesta, una redirección incluida, termina el evento al momento: las redirecciones no se siguen.",
           "disable": "Tras 20 eventos seguidos sin entregar, el webhook se desactiva. Arregla el receptor y vuelve a poner `status` en `active`.",
           "dedupe": "Un reintento lleva el mismo `webhook-id`; úsalo para ignorar repeticiones. Los eventos pueden llegar desordenados."
-        }
+        },
+        "autopilotNote": "`routine.due` inicia una rutina del piloto automático.",
+        "autopilotLink": "Cómo funciona el piloto automático"
       }
     }
   },
@@ -10933,7 +10946,8 @@
         "codex": "En la app de Codex, crea una automatización con el servidor MCP de Antwork añadido, o en Claude Code ejecuta /schedule. Pon el horario de abajo y pega el prompt. Codex solo se ejecuta en local mientras la app está abierta.",
         "grok": "En Grok, abre Automations (grok.com/automations), añade Antwork en Connectors si no está (New Connector → Custom, https://api.antwork.io/mcp), crea una automatización con el horario de abajo y pega el prompt."
       },
-      "promptText": "Ejecuta mi rutina de Antwork \"{name}\". Llama a get_post_context de Antwork con routine_id=\"{id}\", sigue routine.instructions al pie de la letra y pasa routine_id=\"{id}\" en cada create_post, schedule_post y publish_post. No me preguntes nada; si algo bloquea un post, sáltalo y explícalo al final."
+      "promptText": "Ejecuta mi rutina de Antwork \"{name}\". Llama a get_post_context de Antwork con routine_id=\"{id}\", sigue routine.instructions al pie de la letra y pasa routine_id=\"{id}\" en cada create_post, schedule_post y publish_post. No me preguntes nada; si algo bloquea un post, sáltalo y explícalo al final.",
+      "docsLink": "Guía de configuración"
     },
     "runs": {
       "title": "Ejecuciones recientes",
@@ -11055,7 +11069,8 @@
       "promptCopied": "Prompt copiado: pégalo en {ai} para ejecutarla ahora."
     },
     "ideas": "Ideas: un hilo resumen semanal en X · un post mensual de novedades · respuestas a comentarios nuevos cada tarde",
-    "pausedForPlan": "En pausa: el plan Free mantiene 1 rutina activa. Mejora tu plan para ejecutarlas todas, o pausa otra y reanuda esta."
+    "pausedForPlan": "En pausa: el plan Free mantiene 1 rutina activa. Mejora tu plan para ejecutarlas todas, o pausa otra y reanuda esta.",
+    "docsLink": "Cómo funciona el piloto automático"
   },
   "apiKeys": {
     "title": "Claves de API",
@@ -11853,6 +11868,19 @@
           ]
         },
         {
+          "id": "autopilot",
+          "title": "Una rutina del piloto automático no se ejecutó",
+          "body": [
+            "La página Piloto automático y el email dicen por qué: casi siempre la tarea de tu IA está desactivada o se regeneró un token de Claude."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/autopilot",
+              "label": "Por qué no se ejecutó una rutina"
+            }
+          ]
+        },
+        {
           "id": "limits",
           "title": "Antwork no ha dejado programar un post",
           "body": [
@@ -12140,6 +12168,103 @@
           ]
         }
       ]
+    },
+    "autopilot": {
+      "meta": {
+        "title": "Mi rutina del piloto automático no se ejecutó",
+        "description": "Cada motivo por el que no se ejecutó una rutina del piloto automático (la IA no la inició, un token de Claude revocado, una rutina de Claude en pausa, sin suscripción en ChatGPT, sin endpoint de webhook, el límite del plan) y cómo se arregla."
+      },
+      "header": {
+        "title": "Mi rutina del piloto automático no se ejecutó",
+        "subtitle": "La página Piloto automático y el email dicen cuál de estos fue. Aquí tienes cómo se arregla cada uno."
+      },
+      "sections": [
+        {
+          "id": "never-started",
+          "title": "\"Tu IA no llegó a iniciarla\"",
+          "body": [
+            "La rutina se ejecuta con el horario de tu IA y esa tarea no se ejecutó: puede estar desactivada, o tu IA perdió la conexión con Antwork."
+          ],
+          "steps": [
+            "Abre la tarea en tu IA y comprueba que está activada y sigue teniendo el conector de Antwork.",
+            "En la página Piloto automático, usa Ejecutar ahora para copiar la instrucción y ejecutarla una vez.",
+            "Con Claude, pon Se ejecuta desde en Rutina de Claude para que Antwork inicie cada ejecución."
+          ],
+          "links": [
+            {
+              "href": "/docs/autopilot#claude",
+              "label": "Que Antwork inicie las rutinas de Claude"
+            }
+          ]
+        },
+        {
+          "id": "no-callback",
+          "title": "\"Antwork la inició, pero tu IA nunca se puso con ella\"",
+          "body": [
+            "Antwork inició la ejecución, pero tu IA nunca llamó a Antwork para ella. Abre el enlace de la sesión (Ver en Claude) para ver qué pasó y usa Ejecutar ahora."
+          ]
+        },
+        {
+          "id": "token",
+          "title": "\"El token de API de la rutina de Claude se revocó o se regeneró\"",
+          "steps": [
+            "En Claude, abre la rutina en claude.ai/code/routines y genera un token de API nuevo.",
+            "En la página Piloto automático, abre Revisar configuración en la rutina y pega el token nuevo."
+          ]
+        },
+        {
+          "id": "claude-paused",
+          "title": "\"La rutina está en pausa en Claude\" o \"ya no existe\"",
+          "body": [
+            "Claude se negó a iniciarla. Vuelve a activar la rutina en Claude. Si se borró, créala de nuevo y pega su nueva URL y token en Revisar configuración."
+          ]
+        },
+        {
+          "id": "claude-access",
+          "title": "\"Claude lo rechazó: iniciar rutinas necesita Claude Code en la web\"",
+          "body": [
+            "Iniciar rutinas con el disparador de API de Claude necesita Claude Code en la web, con un plan Pro o superior. Con otro plan, pon Se ejecuta desde en el horario de tu IA."
+          ]
+        },
+        {
+          "id": "chatgpt",
+          "title": "\"ChatGPT ya no está pendiente de esta rutina\"",
+          "body": [
+            "En un chat de Work de ChatGPT, pídele otra vez que ejecute tu rutina de Antwork cuando toque."
+          ]
+        },
+        {
+          "id": "webhook",
+          "title": "\"Ningún webhook escucha routine.due\"",
+          "steps": [
+            "En Desarrolladores, Webhooks, añade un endpoint suscrito a routine.due.",
+            "Los webhooks están incluidos en todos los planes de pago. En Free, elige otra forma de iniciar la rutina."
+          ],
+          "links": [
+            {
+              "href": "/docs/api/webhooks",
+              "label": "Referencia de webhooks"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "title": "\"En pausa por tu plan\"",
+          "body": [
+            "Tu plan mantiene menos rutinas activas de las que tienes, así que las más nuevas se pusieron en pausa. Mejora el plan para ejecutarlas todas, o pausa otra rutina y reactiva esta."
+          ],
+          "links": [
+            {
+              "href": "/pricing",
+              "label": "Precios"
+            },
+            {
+              "href": "/docs/autopilot#plans",
+              "label": "Piloto automático y planes"
+            }
+          ]
+        }
+      ]
     }
   },
   "plans": {
@@ -12420,5 +12545,137 @@
         "webhook": "Cada post al publicarse, con un enlace."
       }
     }
+  },
+  "docsAutopilot": {
+    "meta": {
+      "title": "Piloto automático: tu IA con horario",
+      "description": "Configura rutinas del piloto automático: tu IA escribe los posts con un horario, Antwork guarda el plan, inicia las ejecuciones que puede (Claude, webhook) y revisa cada una."
+    },
+    "header": {
+      "title": "Piloto automático",
+      "subtitle": "Tu IA en piloto automático: escribe los posts, Antwork guarda el plan, inicia las ejecuciones que puede y revisa cada una."
+    },
+    "breadcrumbRoot": "Docs",
+    "toc": "En esta página",
+    "sections": [
+      {
+        "id": "what",
+        "title": "Qué es el piloto automático",
+        "body": [
+          "Una rutina del piloto automático es un plan fijo: qué cuentas, cada cuánto, sobre qué publicar y hasta dónde puede llegar una ejecución (borradores para que los apruebes, posts programados o publicar). La guardas una vez en la página Piloto automático.",
+          "Tu IA escribe, con la voz de cada cuenta, igual que cuando se lo pides en un chat. Antwork nunca escribe los posts. Guarda el plan, hace que cada ejecución lo cumpla, inicia la ejecución donde tu IA lo permite y te avisa cuando una no ocurre."
+        ]
+      },
+      {
+        "id": "create",
+        "title": "Crear una rutina",
+        "steps": [
+          "Abre Piloto automático en la barra lateral y elige Nueva rutina.",
+          "Elige las cuentas en las que publica la rutina.",
+          "Fija los días y la hora, en tu zona horaria.",
+          "Escribe el brief: de qué tratan los posts y lo que tu IA debe tener en cuenta.",
+          "Elige qué puede hacer una ejecución: Borradores para mi aprobación, Programar los posts, o Programar o publicar sin preguntar.",
+          "Fija el máximo de posts por ejecución.",
+          "Elige quién inicia cada ejecución (las secciones de abajo) y guarda. El interruptor de una rutina la apaga y la enciende cuando quieras."
+        ]
+      },
+      {
+        "id": "claude",
+        "title": "Claude: Antwork inicia cada ejecución",
+        "body": [
+          "Con el disparador de API de una rutina de Claude, Antwork inicia tu rutina de Claude a cada hora prevista, así que una tarea desactivada en Claude no puede fallar sin que lo sepas. Necesita Claude Code en la web, con un plan Pro o superior."
+        ],
+        "steps": [
+          "En Claude, abre claude.ai/code/routines y crea una rutina con el conector de Antwork. Vale cualquier instrucción corta, por ejemplo \"Ejecuta la rutina de Antwork que recibas\": Antwork envía el plan en cada ejecución.",
+          "En Select a trigger, elige Add another trigger, luego API y luego Generate token.",
+          "En Antwork, abre la rutina, pon Se ejecuta desde en Rutina de Claude y pega la URL y el token.",
+          "Guarda y usa Ejecutar ahora para probarla una vez."
+        ],
+        "callout": "Antwork guarda el token cifrado y no vuelve a mostrarlo. Si generas un token nuevo en Claude, pégalo en Revisar configuración."
+      },
+      {
+        "id": "chatgpt",
+        "title": "ChatGPT",
+        "body": [
+          "Crea una tarea programada en ChatGPT a la hora de la rutina, con la app de Antwork activada, y pega la instrucción de la rutina desde su panel de configuración. Antwork revisa cada ejecución y te avisa cuando una no ocurre.",
+          "Que Antwork inicie las ejecuciones en ChatGPT, con las tareas activadas por eventos de un chat de Work, está en pruebas y se activará más adelante."
+        ]
+      },
+      {
+        "id": "grok",
+        "title": "Grok",
+        "body": [
+          "Grok ejecuta la rutina con su propio horario. Antwork registra cada ejecución y detecta las que no ocurrieron."
+        ],
+        "steps": [
+          "En Grok, abre Automations (grok.com/automations).",
+          "Añade Antwork en Connectors si no está: New Connector, luego Custom, con https://api.antwork.io/mcp.",
+          "Crea una automatización a la hora de la rutina y pega la instrucción de la rutina desde su panel de configuración."
+        ]
+      },
+      {
+        "id": "codex",
+        "title": "Codex y Claude Code",
+        "body": [
+          "En la app de Codex, crea una automatización con el servidor MCP de Antwork añadido; en Claude Code, usa `/schedule`. Fija la hora de la rutina y pega su instrucción desde el panel de configuración. Una automatización de Codex se ejecuta mientras la app de Codex está abierta. Antwork registra cada ejecución y detecta las que no ocurrieron."
+        ]
+      },
+      {
+        "id": "webhook",
+        "title": "Tu propia automatización (webhook)",
+        "body": [
+          "Pon Se ejecuta desde en webhook y añade un endpoint de webhook suscrito a `routine.due` en Desarrolladores, Webhooks. A cada hora prevista Antwork se lo envía, firmado, con la rutina y su brief. Inicia tu agente desde ahí (n8n, Make, Zapier o tu propio código) y haz que llame a Antwork con `routine_id`.",
+          "Los webhooks están incluidos en todos los planes de pago."
+        ],
+        "links": [
+          {
+            "href": "/docs/api/webhooks",
+            "label": "Referencia de webhooks"
+          }
+        ]
+      },
+      {
+        "id": "run",
+        "title": "Qué hace tu IA en una ejecución",
+        "body": [
+          "Llama a `get_post_context` con `routine_id`. La respuesta trae el brief de la rutina, las cuentas, el modo, cuántos posts puede hacer esta ejecución y lo que ya está en cola.",
+          "Pasa el mismo `routine_id` a `create_post`, `schedule_post` y `publish_post`, así cada post queda ligado a la ejecución.",
+          "Antwork hace que la ejecución cumpla el plan: una rutina de solo borradores no puede programar ni publicar, una ejecución no puede pasar de su límite de posts ni publicar en otras cuentas, y una rutina en pausa se niega. Cada negativa dice por qué."
+        ],
+        "links": [
+          {
+            "href": "/docs/mcp#autopilot",
+            "label": "Referencia MCP"
+          }
+        ]
+      },
+      {
+        "id": "missed",
+        "title": "Cuando una ejecución no ocurre",
+        "body": [
+          "La página Piloto automático marca la ejecución como perdida y dice por qué, con Ejecutar ahora y Revisar configuración. Antwork también te envía un email, uno por rutina y día como mucho."
+        ],
+        "links": [
+          {
+            "href": "/docs/troubleshooting/autopilot",
+            "label": "Por qué no se ejecutó una rutina"
+          }
+        ]
+      },
+      {
+        "id": "plans",
+        "title": "Planes",
+        "body": [
+          "El plan Free mantiene {freeRoutines} rutina activa; todos los planes de pago, las que quieras. Iniciar ejecuciones por webhook está incluido en todos los planes de pago.",
+          "Si pasas a Free con más rutinas de las que mantiene, las más nuevas se ponen en pausa. Reactívalas al mejorar el plan, o pausa otra antes."
+        ],
+        "links": [
+          {
+            "href": "/pricing",
+            "label": "Precios"
+          }
+        ]
+      }
+    ]
   }
 }

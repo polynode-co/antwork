@@ -1,4 +1,5 @@
 import React from 'react'
+import { Link } from '@/i18n/routing'
 import { setRequestLocale } from 'next-intl/server'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, List, Callout, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
@@ -65,6 +66,12 @@ export default async function WebhooksPage({ params }: { params: Promise<{ local
       content: (
         <>
           <List items={EVENTS.map((e) => renderInlineCode(`\`${e}\` — ${t(`events.${e.replace('.', '_')}`)}`))} />
+          <P>
+            {renderInlineCode(t('autopilotNote'))}{' '}
+            <Link href="/docs/autopilot#webhook" className="text-flame underline hover:no-underline">
+              {t('autopilotLink')}
+            </Link>
+          </P>
           <Pre label="POST to your URL">{`{
   "id": "evt_8f3a...",
   "type": "post.published",
