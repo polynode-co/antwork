@@ -17,7 +17,7 @@ import logging
 import re
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
 from urllib.parse import unquote, urlparse
 
@@ -2438,7 +2438,7 @@ async def create_post(
         user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram people on the media: [{username, platform: "instagram", type: "photo_tag", x, y (0-1 from left/top), mediaIndex (carousel photo, 0-based)}]; a photo needs x/y (centre if omitted), a reel takes the username only, a story either. Tagged accounts must be public; `recentTags` in get_post_context lists handles tagged before. The result's `tagChecks` shows each handle as found on Instagram or `unchecked` (personal accounts can't be looked up; still taggable).
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
         slack_channel: Slack only: a channel id or #name from `slackChannels` in get_post_context. Omitted = the account's last channel (`defaultSlackChannel`); with none the post cannot publish.
-        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video), postToGrid, coverUrl (a Reel's cover image, https). Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel). TikTok settings are set by the user at `settingsUrl`, not here.
+        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video; a story with several media_urls drafts one story per file, in order, as one set), postToGrid, coverUrl (a Reel's cover image, https). Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel). TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
@@ -2503,6 +2503,15 @@ async def create_post(
     library_media = await _library_media_urls(wid, media_urls)
     if isinstance(library_media, dict):
         return library_media
+    if not alt_texts and _is_story_set(platform_options, library_media):
+        return await _create_story_set(
+            wid,
+            _draft_spec(text=text, **draft_input),
+            library_media,
+            parsed_schedule=parsed_schedule,
+            campaign_id=campaign_id or f"camp-{uuid.uuid4().hex[:12]}",
+            allow_duplicate=allow_duplicate is True,
+        )
 
     # Every version in one call. The first must be saved for the others
     # to be: variants of a post that could not be drafted are not drafted.
@@ -3511,7 +3520,7 @@ def _pending_approval_entry(post_id: str, answer: Any, platform: str | None = No
 #: the creator cannot post right now.
 _GUARD_CODES = frozenset({
     "over_character_limit", "text_required", "media_required",
-    "unsupported_media", "video_too_long", "tiktok_privacy_required",
+    "unsupported_media", "video_too_long", "video_too_short", "tiktok_privacy_required",
     "tiktok_choices_needed", "tiktok_creator_unavailable",
     # A Slack post with no channel on an account with no default one.
     "slack_channel_required",
@@ -4320,6 +4329,130 @@ def _posts_group_id(account_ids: list[str], campaign_id: str | None) -> str | No
     return None
 
 
+# A story set, frame by frame. An Instagram or Facebook story is one photo or
+# one video, so a set of stories was one create_post + add_media + send round each.
+# `publishType: "story"`
+# |`publishType: "story"`
+# with several `media_urls` now drafts one story per file, in order, sharing a
+# `campaignId`; with `scheduled_for`, each frame's proposed time is a minute
+# after the one before, and `storySets[].schedules` is that order as one
+# schedule_post(schedules=...) call. One file keeps the single-draft path.
+
+#: Frames one story set drafts: a send of a campaign takes 10 (`_MAX_CAMPAIGN_POSTS`).
+_MAX_STORY_FRAMES = 10
+
+#: The gap between a story set's proposed times, so the frames go out in order.
+_STORY_FRAME_GAP = timedelta(minutes=1)
+
+
+def _is_story_set(platform_options: Any, media: list[str] | None) -> bool:
+    """A story asked for with more than one file: a frame per file."""
+    if not isinstance(platform_options, dict) or not media or len(media) < 2:
+        return False
+    kind = platform_options.get("publishType", platform_options.get("publish_type"))
+    return isinstance(kind, str) and kind.strip().lower() in ("story", "stories")
+
+
+def _story_set_too_long(media: list[str]) -> dict[str, Any] | None:
+    if len(media) <= _MAX_STORY_FRAMES:
+        return None
+    return {
+        "error": "too_many_story_frames",
+        "message": (
+            f"A story set takes at most {_MAX_STORY_FRAMES} files per call (one story each). "
+            f"Draft the first {_MAX_STORY_FRAMES}, then the rest in another call."
+        ),
+    }
+
+
+async def _draft_story_frames(
+    wid: str,
+    spec: dict[str, Any],
+    media: list[str],
+    *,
+    parsed_schedule: datetime | None,
+    campaign_id: str,
+    allow_duplicate: bool,
+) -> list[dict[str, Any]]:
+    """One story draft per file of *media*, in order, each a draft result or its error."""
+
+    async def frame(i: int, url: str) -> dict[str, Any]:
+        when = parsed_schedule + _STORY_FRAME_GAP * i if parsed_schedule else None
+        drafted = await _draft_posts_via_next(
+            wid,
+            [spec],
+            parsed_schedule=when,
+            scheduled_for=when.isoformat() if when else None,
+            campaign_id=campaign_id,
+            media_urls=[url],
+            allow_duplicate=allow_duplicate,
+        )
+        if isinstance(drafted, dict):
+            return drafted if drafted.get("error") else {"error": _DRAFT_FAILED}
+        return drafted[0] if drafted else {"error": _DRAFT_FAILED}
+
+    return list(await asyncio.gather(*[frame(i, url) for i, url in enumerate(media)]))
+
+
+def _story_set_entry(account_id: str, campaign_id: str, frames: list[dict[str, Any]]) -> dict[str, Any]:
+    """What `storySets` says about one set: its posts in order, and their times as one send."""
+    ids = [f["postId"] for f in frames if f.get("postId") and not f.get("error")]
+    entry: dict[str, Any] = {"accountId": account_id, "campaignId": campaign_id, "postIds": ids}
+    timed = [{"post_id": f["postId"], "scheduled_for": f["scheduledFor"]} for f in frames if f.get("postId") and f.get("scheduledFor")]
+    if timed and len(timed) == len(ids):
+        entry["schedules"] = timed
+    return entry
+
+
+STORY_SET_NEXT_STEP = (
+    "Each file is its own story post, in `postIds` order. They go out in that order when "
+    "each has its own time a minute or more apart: one schedule_post(schedules=...) call "
+    "(`storySets[].schedules` when a time was proposed). publish_post(campaign_id=...) sends "
+    "them at once, in no set order."
+)
+
+
+async def _create_story_set(
+    wid: str,
+    spec: dict[str, Any],
+    media: list[str],
+    *,
+    parsed_schedule: datetime | None,
+    campaign_id: str,
+    allow_duplicate: bool,
+) -> dict[str, Any]:
+    """`create_post` of a story with several files: a story post per file, one set."""
+    refused = _story_set_too_long(media)
+    if refused:
+        return refused
+    frames = await _draft_story_frames(
+        wid, spec, media, parsed_schedule=parsed_schedule, campaign_id=campaign_id, allow_duplicate=allow_duplicate
+    )
+    account_id = spec["accountId"]
+    rows: list[dict[str, Any]] = []
+    for frame in frames:
+        if frame.get("error"):
+            row = {"accountId": account_id, "status": "rejected", "error": frame["error"]}
+            row.update({k: frame[k] for k in ("code", "message") if frame.get(k) is not None})
+            rows.append(row)
+        else:
+            rows.append({k: frame[k] for k in (*_POSTS_ROW_KEYS, "scheduledFor", "mediaUrls") if k in frame})
+    ids = [f["postId"] for f in frames if f.get("postId") and not f.get("error")]
+    if not ids:
+        return _no_posts_created(rows)
+    payload: dict[str, Any] = {
+        "success": True,
+        "scheduled": False,
+        "createdCount": sum(1 for f in frames if f.get("postId") and not f.get("duplicateOf") and not f.get("error")),
+        "postIds": ids,
+        "campaignId": campaign_id,
+        "posts": rows,
+        "storySets": [_story_set_entry(account_id, campaign_id, frames)],
+        "nextStep": STORY_SET_NEXT_STEP,
+    }
+    return await _stamp_connections(payload, wid)
+
+
 async def _create_posts(
     wid: str,
     posts: Any,
@@ -4385,21 +4518,42 @@ async def _create_posts(
 
     group_id = _posts_group_id([i["account_id"] for i in inputs], campaign_id)
 
-    drafted_all = (
+    # A story entry with several files is a story per file (`_draft_story_frames`);
+    # the others are drafted together, as before.
+    story_inputs = {n for n, i in enumerate(inputs) if _is_story_set(i["platform_options"], library_media)}
+    if story_inputs:
+        refused = _story_set_too_long(library_media or [])
+        if refused:
+            return refused
+    plain = [n for n in range(len(inputs)) if n not in story_inputs]
+    drafted_plain = (
         await _draft_posts_via_next(
             wid,
-            [_draft_spec(**i) for i in inputs],
+            [_draft_spec(**inputs[n]) for n in plain],
             parsed_schedule=parsed_schedule,
             scheduled_for=scheduled_for,
             campaign_id=group_id,
             media_urls=library_media,
             allow_duplicate=allow_duplicate,
         )
-        if inputs
+        if plain
         else []
     )
-    if isinstance(drafted_all, dict):
-        return drafted_all
+    if isinstance(drafted_plain, dict):
+        return drafted_plain
+    drafted_all: dict[int, list[dict[str, Any]]] = {n: [d] for n, d in zip(plain, drafted_plain)}
+    story_sets: list[dict[str, Any]] = []
+    for n in sorted(story_inputs):
+        set_id = group_id or f"camp-{uuid.uuid4().hex[:12]}"
+        drafted_all[n] = await _draft_story_frames(
+            wid,
+            _draft_spec(**inputs[n]),
+            library_media or [],
+            parsed_schedule=parsed_schedule,
+            campaign_id=set_id,
+            allow_duplicate=allow_duplicate,
+        )
+        story_sets.append(_story_set_entry(inputs[n]["account_id"], set_id, drafted_all[n]))
 
     rows: list[dict[str, Any]] = []
     created_ids: list[str] = []
@@ -4411,19 +4565,19 @@ async def _create_posts(
             rows.append(slot)
             continue
         account_id = inputs[slot["input"]]["account_id"]
-        drafted = drafted_all[slot["input"]]
-        if drafted.get("error"):
-            rejected = {"accountId": account_id, "status": "rejected", "error": drafted["error"]}
-            for key in ("code", "message", "boards"):
-                if drafted.get(key) is not None:
-                    rejected[key] = drafted[key]
-            rows.append(rejected)
-            continue
-        if drafted.get("duplicateOf"):
-            duplicate_ids.append(drafted["postId"])
-        elif drafted.get("postId"):
-            created_ids.append(drafted["postId"])
-        rows.append({k: drafted[k] for k in _POSTS_ROW_KEYS if k in drafted})
+        for drafted in drafted_all.get(slot["input"], []):
+            if drafted.get("error"):
+                rejected = {"accountId": account_id, "status": "rejected", "error": drafted["error"]}
+                for key in ("code", "message", "boards"):
+                    if drafted.get(key) is not None:
+                        rejected[key] = drafted[key]
+                rows.append(rejected)
+                continue
+            if drafted.get("duplicateOf"):
+                duplicate_ids.append(drafted["postId"])
+            elif drafted.get("postId"):
+                created_ids.append(drafted["postId"])
+            rows.append({k: drafted[k] for k in _POSTS_ROW_KEYS if k in drafted})
 
     if not created_ids and not duplicate_ids:
         return _no_posts_created(rows)
@@ -4447,6 +4601,9 @@ async def _create_posts(
         payload["scheduledFor"] = scheduled_for
     if media_urls:
         payload["mediaUrls"] = media_urls
+    if story_sets:
+        payload["storySets"] = story_sets
+        payload["nextStep"] = STORY_SET_NEXT_STEP
     if duplicate_ids:
         payload["duplicateIds"] = duplicate_ids
         payload["nextStep"] = (
@@ -4992,6 +5149,13 @@ def _url_upload_failure_response(failure: UrlUploadFailure, host: str | None = N
             "That link is a folder, not a file. Ask the user for the share link of the file "
             "itself (open the file in the folder, then copy its link)."
         )
+    elif failure.code == "design_link":
+        # People's agents sent Canva / InVideo design pages,
+        tool = "InVideo" if failure.provider == "invideo" else "Canva"
+        msg = (
+            f"That is a {tool} page, not a file: {tool} does not hand its designs to other apps "
+            "from a design or share link."
+        )
     elif failure.code == "unsupported_type":
         msg = (
             "The link downloaded, but the file is not a supported type. Supported: PNG, JPEG, GIF, "
@@ -5022,6 +5186,13 @@ def _url_upload_failure_response(failure: UrlUploadFailure, host: str | None = N
         out["httpStatus"] = failure.status
     if failure.code == "remote_http_error" and failure.status in (401, 403):
         out["nextStep"] = _host_refused_next_step(host)
+    if failure.code == "design_link":
+        tool = "InVideo" if failure.provider == "invideo" else "Canva"
+        out["nextStep"] = (
+            f"Ask the user to download the file from {tool} (Share, then Download, as PNG, JPG, "
+            "MP4 or PDF) and attach it in this chat (`add_media(file=...)`) or send it with "
+            "`add_media(upload={})`. Other links to the same design fail the same way."
+        )
     return out
 
 
@@ -5133,8 +5304,9 @@ async def add_media(
     those that still cannot publish (`publishBlockers`). A file is never read
     into the call as base64.
 
-    PNG, JPEG, GIF, WebP, AVIF images up to 10 MB; MP4, MOV, WebM video and
-    PDF up to 1 GB by `upload`, 100 MB by `url` or `file`.
+    PNG, JPEG, GIF, WebP, AVIF images up to 10 MB (converted to the platform's
+    format at publish, so never re-export one); MP4, MOV, WebM video and PDF up
+    to 1 GB by `upload`, 100 MB by `url` or `file`.
 
     Args:
         file: A file the user attached to a ChatGPT conversation. ChatGPT

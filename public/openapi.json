@@ -1443,7 +1443,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `workspace_required`, `workspace_not_found`, `remote_http_error`, `not_a_file`, `unsupported_type`, `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`, `private_link`, `folder_link`.",
+            "description": "The request was refused. Codes: `invalid_body`, `workspace_required`, `workspace_not_found`, `remote_http_error`, `not_a_file`, `unsupported_type`, `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`, `private_link`, `folder_link`, `design_link`.",
             "x-error-codes": [
               "invalid_body",
               "workspace_required",
@@ -1457,7 +1457,8 @@
               "fetch_timeout",
               "fetch_failed",
               "private_link",
-              "folder_link"
+              "folder_link",
+              "design_link"
             ],
             "content": {
               "application/json": {
@@ -2478,7 +2479,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`, `invalid_hashtags`, `invalid_option`, `invalid_status`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `tiktok_settings_need_the_creator`, `unknown_pinterest_board`, `unknown_slack_channel`, `pinterest_board_create_failed`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`, `invalid_hashtags`, `invalid_option`, `invalid_status`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `tiktok_settings_need_the_creator`, `unknown_pinterest_board`, `unknown_slack_channel`, `pinterest_board_create_failed`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_text",
@@ -2498,6 +2499,7 @@
               "media_required",
               "unsupported_media",
               "video_too_long",
+              "video_too_short",
               "video_unsupported",
               "media_too_large",
               "image_aspect_ratio",
@@ -3350,7 +3352,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
+            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "account_unresolved",
               "text_too_long",
@@ -3358,6 +3360,7 @@
               "media_required",
               "unsupported_media",
               "video_too_long",
+              "video_too_short",
               "video_unsupported",
               "media_too_large",
               "image_aspect_ratio",
@@ -3927,7 +3930,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_scheduled_for",
@@ -3939,6 +3942,7 @@
               "media_required",
               "unsupported_media",
               "video_too_long",
+              "video_too_short",
               "video_unsupported",
               "media_too_large",
               "image_aspect_ratio",

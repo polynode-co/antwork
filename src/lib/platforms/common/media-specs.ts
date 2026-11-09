@@ -49,6 +49,8 @@ export interface MediaSpec {
   aspectRatios?: string[];
   /** Maximum duration in seconds (for videos) */
   maxDurationSeconds?: number;
+  /** Minimum duration in seconds (for videos): Instagram refuses one under 3s */
+  minDurationSeconds?: number;
   /** Maximum number of media items per post */
   maxItemsPerPost: number;
   /** Can mix with other media types */

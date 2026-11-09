@@ -1,5 +1,5 @@
 import type { IngestFailure, IngestFailureCode } from '@/lib/media/ingest-url';
-import type { ShareProvider } from '@/lib/media/share-links';
+import type { DesignTool, ShareProvider } from '@/lib/media/share-links';
 
 /**
  * Why `POST /api/v1/media` `{url}` did not store a file, in the API's words.
@@ -7,7 +7,8 @@ import type { ShareProvider } from '@/lib/media/share-links';
  * The codes are the agent's (`UrlUploadFailure`, the `code` MCP
  * `add_media(url=…)` returns), so a caller on either surface branches on the
  * same names. All but two are about the link: a 400 with `param: 'url'`.
- * `private_link` and `folder_link` are a drive share link (`share-links.ts`).
+ * `private_link` and `folder_link` are a drive share link (`share-links.ts`),
+ * `design_link` a Canva or InVideo page.
  * `storage_failed` is ours: a 500, already reported. `storage_limit_reached`
  * is the owner's plan: a 402, its message from the refusal.
  */
@@ -25,6 +26,8 @@ const PRIVATE_LINK_MESSAGES: Record<ShareProvider, string> = {
   onedrive:
     "OneDrive did not hand over the file: it is private, deleted, or the link is wrong. In Share, choose 'Anyone with the link can view' and send the new link.",
 };
+
+const DESIGN_TOOL_NAMES: Record<DesignTool, string> = { canva: 'Canva', invideo: 'InVideo' };
 
 const ANSWERS: Record<IngestFailureCode, { status: 400 | 402 | 500; code: string; message: (f: IngestFailure) => string }> = {
   remote_http_error: {
@@ -71,12 +74,18 @@ const ANSWERS: Record<IngestFailureCode, { status: 400 | 402 | 500; code: string
   private_link: {
     status: 400,
     code: 'private_link',
-    message: (f) => PRIVATE_LINK_MESSAGES[f.provider ?? 'google_drive'],
+    message: (f) => PRIVATE_LINK_MESSAGES[(f.provider as ShareProvider | undefined) ?? 'google_drive'],
   },
   folder_link: {
     status: 400,
     code: 'folder_link',
     message: () => "That link is a folder, not a file. Open the file in the folder, copy its own share link and send that.",
+  },
+  design_link: {
+    status: 400,
+    code: 'design_link',
+    message: (f) =>
+      `That is a ${DESIGN_TOOL_NAMES[(f.provider as DesignTool | undefined) ?? 'canva'] ?? 'design tool'} page, not a file. Download or export the file from it, then upload that file (\`upload\`).`,
   },
   storage_failed: {
     status: 500,

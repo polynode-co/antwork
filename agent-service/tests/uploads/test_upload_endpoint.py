@@ -301,12 +301,20 @@ class TestRefusals:
         res = _put(_url(), PNG, headers={"Content-Length": str(upload_router.UPLOAD_ENDPOINT_MAX_BYTES + 1)})
         assert res.status_code == 413
 
-    def test_rate_limited_per_user(self, env, monkeypatch):
+    def test_stored_uploads_do_not_count_against_the_limit(self, env, monkeypatch):
         monkeypatch.setattr(upload_router.upload_limiter, "limit", 1)
-        assert _put(_url(), PNG).status_code == 200
+        for _ in range(3):
+            assert _put(_url(), PNG).status_code == 200
+
+    def test_failed_uploads_are_rate_limited_per_user(self, env, monkeypatch):
+        monkeypatch.setattr(upload_router.upload_limiter, "limit", 1)
+        assert _put(_url(), b"<html></html>").status_code == 415
         res = _put(_url(), PNG)
         assert res.status_code == 429
         assert "Retry-After" in res.headers
+        body = res.json()
+        assert body["retryAfterSeconds"] >= 1
+        assert "same address" in body["nextStep"]
 
 
 class _StreamingRequest:

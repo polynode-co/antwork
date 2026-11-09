@@ -23,6 +23,7 @@ export const ENGINE_TO_PUBLIC = {
   media_required: 'media_required',
   unsupported_media: 'unsupported_media',
   video_too_long: 'video_too_long',
+  video_too_short: 'video_too_short',
   video_unsupported: 'video_unsupported',
   media_too_large: 'media_too_large',
   image_aspect_ratio: 'image_aspect_ratio',

@@ -140,6 +140,31 @@ export function resolveShareLink(raw: string): ResolvedShareLink | null {
   return resolveGoogle(url) ?? resolveDropbox(url) ?? resolveOneDrive(url);
 }
 
+/** A design tool whose links open its editor or player, never the file. */
+export type DesignTool = 'canva' | 'invideo';
+
+/**
+ * Hosts that serve a design tool's own pages. A Canva design or share link
+ * (`canva.com/design/…`, `canva.com/d/…`, `canva.link/…`) and an InVideo
+ * project or watch page answer 403 or HTML when sent to `add_media`. Their
+ * exported files live on other hosts
+ * (`export-download.canva.com`, a CDN), which are fetched as any link is.
+ */
+const DESIGN_TOOL_HOSTS: Record<string, DesignTool> = {
+  'canva.com': 'canva',
+  'www.canva.com': 'canva',
+  'canva.link': 'canva',
+  'invideo.io': 'invideo',
+  'www.invideo.io': 'invideo',
+  'ai.invideo.io': 'invideo',
+};
+
+/** The design tool whose page this link is, or null. Refused as `design_link` before any fetch. */
+export function designToolLink(raw: string): DesignTool | null {
+  const url = parse(raw);
+  return url ? DESIGN_TOOL_HOSTS[url.hostname.toLowerCase()] ?? null : null;
+}
+
 /** Where each drive sends a visitor who must sign in to see the file. */
 const SIGN_IN_HOSTS = new Set(['accounts.google.com', 'login.live.com', 'login.microsoftonline.com']);
 

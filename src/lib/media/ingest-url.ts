@@ -30,7 +30,8 @@
  * `$exception`: `remote_http_error`, `not_a_file`, `unsupported_type`,
  * `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`,
  * and for a drive link `private_link` (the drive withheld the file) or
- * `folder_link`.
+ * `folder_link`, and `design_link` for a Canva or InVideo page (the file has
+ * to be exported from the tool first).
  * `storage_failed` is ours and reported. `storage_limit_reached` is the
  * owner's plan (`storage-limit.ts`), checked once the size is known and before
  * anything is stored; it carries the `refusal` each surface words.
@@ -43,7 +44,14 @@ import { readVideoDurationSeconds } from '@/lib/platforms/common/video-metadata'
 import { reportServerError } from '@/lib/server-error-reporting';
 import { SsrfError, ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
 import { MEDIA_COLLECTION, mediaKindFromSource, mediaNameFromSource, registerMedia, type MediaKind } from './library';
-import { driveWithheldFile, filenameFromContentDisposition, resolveShareLink, type ShareProvider } from './share-links';
+import {
+  designToolLink,
+  driveWithheldFile,
+  filenameFromContentDisposition,
+  resolveShareLink,
+  type DesignTool,
+  type ShareProvider,
+} from './share-links';
 import { checkMediaStorage, type StorageRefusal } from './storage-limit';
 
 const IMAGE_MAX_BYTES: number = rules.uploadLimits.imageBytes;
@@ -65,14 +73,15 @@ export type IngestFailureCode =
   | 'fetch_failed'
   | 'private_link'
   | 'folder_link'
+  | 'design_link'
   | 'storage_failed'
   | 'storage_limit_reached';
 
 /** Why a URL did not become a stored file. The agent's `UrlUploadFailure`. */
 export interface IngestFailure {
   code: IngestFailureCode;
-  /** With `private_link` / `folder_link`: whose drive. */
-  provider?: ShareProvider;
+  /** With `private_link` / `folder_link`: whose drive; with `design_link`, which tool. */
+  provider?: ShareProvider | DesignTool;
   status?: number;
   size?: number;
   maxSize?: number;
@@ -164,6 +173,28 @@ export const MEDIA_FETCH_HEADERS: Record<string, string> = {
   Accept: 'image/*,video/*,application/pdf;q=0.9,*/*;q=0.5',
 };
 
+/**
+ * Wikimedia's User-Agent policy (meta.wikimedia.org/wiki/User-Agent_policy)
+ * wants a bot to name itself with a contact, and answers a browser-like agent
+ * from a datacenter with 429 (Commons images refused). Sent only
+ * to its media hosts; everyone else keeps `MEDIA_FETCH_HEADERS`.
+ */
+export const WIKIMEDIA_FETCH_HEADERS: Record<string, string> = {
+  ...MEDIA_FETCH_HEADERS,
+  'User-Agent': 'AntworkBot/1.0 (https://antwork.io; iker.gonzalez@antwork.io)',
+};
+
+const WIKIMEDIA_HOSTS = new Set(['upload.wikimedia.org', 'commons.wikimedia.org']);
+
+/** The longest `Retry-After` a Wikimedia 429 is waited out for, once. */
+export const WIKIMEDIA_MAX_RETRY_AFTER_SECONDS = 10;
+
+/** Whole seconds in a `Retry-After` of delta-seconds form; null for a date or nothing. */
+function retryAfterSeconds(header: string | null): number | null {
+  if (!header || !/^\s*\d+\s*$/.test(header)) return null;
+  return Number(header.trim());
+}
+
 /** The `<Code>` of an S3/CloudFront XML error body (e.g. AccessDenied vs ExpiredToken), for logs only. */
 export function remoteErrorCode(body: Buffer): string | null {
   const match = /<Code>([A-Za-z]{1,64})<\/Code>/.exec(body.subarray(0, 2048).toString('latin1'));
@@ -183,15 +214,29 @@ interface Fetched {
  */
 async function fetchSource(sourceUrl: string, provider: ShareProvider | null = null): Promise<Fetched | IngestFailure> {
   const host = hostOf(sourceUrl);
-  try {
-    const res = await ssrfSafeFetch(sourceUrl, {
+  const wikimedia = WIKIMEDIA_HOSTS.has(host);
+  const fetchOnce = () =>
+    ssrfSafeFetch(sourceUrl, {
       allowedProtocols: ['http:', 'https:'],
       defaultPortOnly: true,
       maxBytes: URL_FETCH_MAX_BYTES,
       timeoutMs: FETCH_TIMEOUT_MS,
       maxRedirects: 5,
-      headers: MEDIA_FETCH_HEADERS,
+      headers: wikimedia ? WIKIMEDIA_FETCH_HEADERS : MEDIA_FETCH_HEADERS,
     });
+  try {
+    let res = await fetchOnce();
+    if (wikimedia && res.status === 429) {
+      // Polite rate: one wait of what Wikimedia asks, if it is short, then
+      // one more try. Longer or absent, the 429 is the answer.
+      const wait = retryAfterSeconds(res.headers.get('retry-after'));
+      if (wait !== null && wait <= WIKIMEDIA_MAX_RETRY_AFTER_SECONDS) {
+        // error-reporting: log-only — a third-party host's rate limit, waited out once.
+        console.warn(`[ingest-url] ${host} -> 429, retrying once after ${wait}s`);
+        await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+        res = await fetchOnce();
+      }
+    }
     if (provider && driveWithheldFile(provider, { status: res.status, finalUrl: res.finalUrl, html: looksLikeHtml(res.body) })) {
       // error-reporting: log-only — the user's sharing setting, answered with a code.
       console.warn(`[ingest-url] ${provider} withheld the file (${res.status})`);
@@ -317,6 +362,12 @@ export async function ingestUrl(input: {
   sourceUrl: string;
 }): Promise<{ ok: true; media: IngestedMedia; reused: boolean } | { ok: false; failure: IngestFailure }> {
   const { workspaceId, userId, sourceUrl } = input;
+  const tool = designToolLink(sourceUrl);
+  if (tool) {
+    // error-reporting: log-only — a design tool's page is the caller's input.
+    console.warn(`[ingest-url] ${tool} design link refused`);
+    return { ok: false, failure: { code: 'design_link', provider: tool } };
+  }
   const share = resolveShareLink(sourceUrl);
   if (share && 'refusal' in share) {
     // error-reporting: log-only — a folder link is the caller's input.

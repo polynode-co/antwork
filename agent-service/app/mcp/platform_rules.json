@@ -276,6 +276,7 @@
             "1:1",
             "4:5"
           ],
+          "minDurationSeconds": 3,
           "maxDurationSeconds": 900,
           "maxItemsPerPost": 10,
           "canMixWith": [

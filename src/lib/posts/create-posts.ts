@@ -11,7 +11,12 @@ import {
   findMediaMixProblemForUrls,
   mediaMixMessage,
 } from '@/lib/platforms/common/media-specs';
-import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
+import {
+  checkDurationSeconds,
+  checkDurationTooShort,
+  maxDurationSecondsFor,
+  minDurationSecondsFor,
+} from '@/lib/platforms/common/video-duration-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 import { mentionLimitMessage, mentionLimitProblem } from '@/lib/platforms/common/mention-rules';
@@ -82,6 +87,8 @@ export type RejectionReason =
   | 'media_required'
   | 'unsupported_media'
   | 'video_too_long'
+  // Under the platform's floor (Instagram: 3 seconds).
+  | 'video_too_short'
   // A frame rate or resolution the platform refuses, read off the file.
   | 'video_unsupported'
   // A file over the platform's size cap, or an Instagram feed image's aspect ratio.
@@ -117,6 +124,7 @@ const GUARD_REASONS: Record<string, RejectionReason> = {
   media_required: 'media_required',
   unsupported_media: 'unsupported_media',
   video_too_long: 'video_too_long',
+  video_too_short: 'video_too_short',
   video_unsupported: 'video_unsupported',
   media_too_large: 'media_too_large',
   image_aspect_ratio: 'image_aspect_ratio',
@@ -205,6 +213,7 @@ export interface CreatePostsDiagnostics {
   platformsMissingMedia: string[];
   unsupportedMediaErrors: string[];
   overLengthVideoErrors: string[];
+  shortVideoErrors: string[];
   emptyTextTargets: string[];
   textValidationErrors: string[];
   tokenErrors: string[];
@@ -483,6 +492,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
     platformsMissingMedia: [],
     unsupportedMediaErrors: [],
     overLengthVideoErrors: [],
+    shortVideoErrors: [],
     emptyTextTargets: [],
     textValidationErrors: [],
     tokenErrors: [],
@@ -629,9 +639,10 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       //
       // Only ever refuses on a duration we recorded at upload. An unknown
       // length falls through to the publisher's own check, exactly as before.
-      if (hasMedia && maxDurationSecondsFor(platform)) {
+      if (hasMedia && (maxDurationSecondsFor(platform) || minDurationSecondsFor(platform))) {
         const durations = await durationsFor();
         let tooLong: string | null = null;
+        let tooShort: string | null = null;
         for (const url of mediaUrls) {
           // Deliberately the platform's display name rather than the
           // account's: "YouTube Shorts accepts up to 3:00" names the rule,
@@ -639,10 +650,16 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
           // to tell which one refused.
           const problem = checkDurationSeconds(platform, durations.get(url));
           if (problem) { tooLong = problem; break; }
+          tooShort = tooShort ?? checkDurationTooShort(platform, durations.get(url));
         }
         if (tooLong) {
           diagnostics.overLengthVideoErrors.push(tooLong);
           reject(target, 'video_too_long', tooLong);
+          continue;
+        }
+        if (tooShort) {
+          diagnostics.shortVideoErrors.push(tooShort);
+          reject(target, 'video_too_short', tooShort);
           continue;
         }
       }

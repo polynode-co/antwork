@@ -202,11 +202,17 @@ async def upload_file(token: str, request: Request) -> JSONResponse:
     wait = upload_limiter.retry_after(ticket.uid)
     if wait:
         logger.warning("[uploads] rate limited user=%s", ticket.uid)
+        seconds = max(1, round(wait))
         return _refuse(
             429,
             "rate_limited",
-            f"Too many uploads in a short time. Try again in {max(1, round(wait / 60))} minute(s).",
-            headers={"Retry-After": str(max(1, round(wait)))},
+            f"Too many failed uploads in a short time. Try again in {max(1, round(wait / 60))} minute(s).",
+            retryAfterSeconds=seconds,
+            nextStep=(
+                f"Wait {seconds} seconds, then PUT the same file to this same address; it is "
+                "still unused. Files already uploaded stay attached, so do not redo them."
+            ),
+            headers={"Retry-After": str(seconds)},
         )
 
     declared = _declared_length(request)
@@ -214,7 +220,13 @@ async def upload_file(token: str, request: Request) -> JSONResponse:
         logger.info("[uploads] declared %d bytes, over %d", declared, UPLOAD_ENDPOINT_MAX_BYTES)
         return _too_large(declared, UPLOAD_ENDPOINT_MAX_BYTES)
 
-    return await _stream_and_store(ticket, request, declared)
+    response = await _stream_and_store(ticket, request, declared)
+    if response.status_code == 200:
+        # A stored file gives its slot back, as a URL fetch that stored one
+        # does: a carousel's or story set's uploads never meet the limit, only
+        # a run of refused or broken ones does.
+        upload_limiter.release(ticket.uid)
+    return response
 
 
 async def _stream_and_store(

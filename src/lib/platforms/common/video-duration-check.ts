@@ -78,6 +78,36 @@ export function checkDurationSeconds(
   );
 }
 
+/** The platform's floor in seconds, or null when it has none we enforce. */
+export function minDurationSecondsFor(platform: string): number | null {
+  return getPlatformSpecs(platform)?.mediaTypes.video?.minDurationSeconds ?? null;
+}
+
+/**
+ * Compare a known duration against the platform floor (Instagram: 3 seconds,
+ * for a Reel, a carousel video and a story alike). Unknown is null, as above.
+ * A tenth of a second of slack for container rounding: a 2.97s cut is ours to
+ * round, a 2s one is not.
+ */
+export function checkDurationTooShort(
+  platform: string,
+  seconds: number | null | undefined,
+  options: Pick<DurationCheckOptions, 'displayName'> = {}
+): string | null {
+  const min = minDurationSecondsFor(platform);
+  if (!min) return null;
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds <= 0) {
+    return null;
+  }
+  if (seconds >= min - 0.1) return null;
+
+  const name = options.displayName || getPlatformSpecs(platform)?.displayName || platform;
+  return (
+    `This video is ${seconds.toFixed(1)}s long and ${name} needs at least ` +
+    `${formatDuration(min)}. Use a longer cut before publishing.`
+  );
+}
+
 /**
  * Refuse an over-length video from its bytes.
  *

@@ -260,6 +260,14 @@ function refusalForEmptiedStage(result: CreatePostsResult): NextResponse | null 
           { status: 400 }
         );
       }
+      if (d.shortVideoErrors.length > 0) {
+        const messages = Array.from(new Set(d.shortVideoErrors));
+        console.error('❌ Validation failed: video too short for target platform(s):', messages);
+        return NextResponse.json(
+          { error: messages[0], code: 'video_too_short', details: messages.join(' ') },
+          { status: 400 }
+        );
+      }
       return NextResponse.json(
         {
           error: 'None of the selected accounts are connected to this workspace',
