@@ -3,7 +3,7 @@ import { adminDb } from '@/lib/firebase-admin'
 import { reportServerError } from '@/lib/server-error-reporting'
 import type { SocialAccount } from '@/types/database'
 import { DAILY_POST_CAPS, LOWERED_DAILY_CAPS, QUEUED_POST_CAPS, capTierFromUser, type CapTier } from '@/lib/posts/daily-cap-limits'
-import { parsePostingSettings, slotInstants, type PostingSettings, type PostingSlot } from '@/lib/posts/posting-settings'
+import { CADENCE_HINT, OWN_LIMIT_HINT, parsePostingSettings, slotInstants, type PostingSettings, type PostingSlot } from '@/lib/posts/posting-settings'
 import { limitReply } from '@/lib/billing/limit-reply'
 
 type Platform = SocialAccount['platform']
@@ -213,6 +213,7 @@ export function dailyCapRefusalPayload(refusal: DailyCapRefusal) {
     capTier: refusal.tier,
     ...(refusal.kind !== 'queue' ? { nextFreeAt: refusal.nextFreeAt?.toISOString() ?? null } : {}),
     ...(refusal.kind === 'account' ? { reason: refusal.reason, ...(refusal.minGapMinutes ? { minGapMinutes: refusal.minGapMinutes } : {}) } : {}),
+    cadenceHint: refusal.kind === 'account' ? OWN_LIMIT_HINT : CADENCE_HINT,
     // A machine-readable stop: nothing about this account changes until a
     // queued post publishes (queue) or the 24-hour window moves on (day).
     retryable: false,

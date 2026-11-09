@@ -3740,7 +3740,9 @@ async def schedule_post(
     come back per post in `posts` with `scheduledCount`; one that cannot be
     scheduled is reported on its own and the rest still go (at most 10 per
     call). Different times per post are separate calls, except `next_slot`,
-    which gives each post its account's next free posting slot in turn.
+    which gives each post its account's next free posting slot in turn. A
+    cadence the user asks for ("3 a day", "an hour apart") is set once with
+    update_workspace(account_posting=...), and every send then holds it.
 
     Args:
         scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future (Free: up to 30 days ahead; paid plans: any time); or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot`.
@@ -4379,13 +4381,28 @@ def _chatgpt_file_failure_response(failure: Any) -> dict[str, Any]:
     }
 
 
-def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
+def _host_refused_next_step(host: str | None) -> str:
+    """What to do after a host answers 401/403: not another link on it.
+
+    Without this, an agent goes on to try other links on the same host, each
+    refused the same way and each spending the URL limit.
+    """
+    where = f"{host} " if host else "This host "
+    return (
+        f"{where}blocks automated downloads, so other links on it will fail the same way; "
+        "do not try them. Add the file with `add_media(file=...)` if it is in this chat, "
+        "or `add_media(upload={})` and one curl if it is on disk or in a sandbox."
+    )
+
+
+def _url_upload_failure_response(failure: UrlUploadFailure, host: str | None = None) -> dict[str, Any]:
     """The `add_media(url=...)` error for a URL that did not become a file.
 
     One message per cause, each naming what to do next, because the old
     single "Failed to download file from URL" sent models back to the same
     link (many calls, including chatgpt.com
-    and claude.ai conversation pages that can never be a file).
+    and claude.ai conversation pages that can never be a file). *host* names
+    the host in a 401/403's `nextStep`.
     """
     if failure.code == "remote_http_error":
         status = failure.status
@@ -4452,6 +4469,8 @@ def _url_upload_failure_response(failure: UrlUploadFailure) -> dict[str, Any]:
     out: dict[str, Any] = {"error": msg, "code": failure.code}
     if failure.status is not None:
         out["httpStatus"] = failure.status
+    if failure.code == "remote_http_error" and failure.status in (401, 403):
+        out["nextStep"] = _host_refused_next_step(host)
     return out
 
 
@@ -4499,7 +4518,7 @@ _ChatGptFileArg = Annotated[
     ),
 ]
 
-_ADD_MEDIA_SOURCES = "`file`, `url`, `upload`, or `media_ids` / `media_urls`"
+_ADD_MEDIA_SOURCES = "`file`, `url`, `urls`, `upload`, or `media_ids` / `media_urls`"
 
 
 def _invalid_add_media(message: str) -> dict[str, Any]:
@@ -4515,16 +4534,17 @@ def _invalid_add_media(message: str) -> dict[str, Any]:
 async def add_media(
     file: _ChatGptFileArg = None,
     url: str | None = None,
+    urls: list[str] | None = None,
     upload: UploadRequest | None = None,
     media_ids: list[str] | None = None,
     media_urls: list[str] | None = None,
     attach_to_post_ids: list[str] | None = None,
     workspace_id: str | None = None,
 ) -> dict[str, Any]:
-    """Store one file in the media library and append it to posts, in one call.
+    """Store files in the media library and append them to posts, in one call.
 
-    Exactly one source: `file`, `url`, `upload`, or `media_ids` / `media_urls`
-    (already in the library, from list_media).
+    Exactly one source: `file`, `url` / `urls`, `upload`, or `media_ids` /
+    `media_urls` (already in the library, from list_media).
 
     `attach_to_post_ids` lists every post it goes on; nothing already there is
     removed (`attach_media` sets the exact list). The result names the posts
@@ -4542,6 +4562,9 @@ async def add_media(
         url: Public HTTPS URL of the file (e.g. an AI-generated image already
             hosted), or a Google Drive, Docs, Slides or Dropbox share link as
             the user copied it. Antwork downloads it.
+        urls: Up to 10 such links in one call, e.g. a carousel's slides, in
+            order; `results` has one entry per link. If any fails, none is
+            attached (stored ones are in `results`).
         upload: A file in a shell or code-execution sandbox: `{}` returns a
             one-time `uploadUrl` (10 minutes), and
             `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'` stores and
@@ -4557,6 +4580,7 @@ async def add_media(
         for name, present in (
             ("file", file is not None),
             ("url", bool(url and url.strip())),
+            ("urls", bool(urls)),
             ("upload", upload is not None),
             ("library", bool(media_ids) or bool(media_urls)),
         )
@@ -4580,6 +4604,8 @@ async def add_media(
         result = await _add_chatgpt_file(wid, file, post_ids)
     elif source == "url":
         result = await _add_from_url(wid, url.strip(), post_ids)
+    elif source == "urls":
+        result = await _add_from_urls(wid, urls or [], post_ids)
     elif source == "upload":
         result = await _add_upload_address(wid, upload, post_ids)
     else:
@@ -4781,7 +4807,8 @@ def _url_rate_limited(user_id: str, wait: float) -> dict[str, Any]:
             f"At most {url_fetch_limiter.limit} links that could not be stored are fetched per "
             f"{round(url_fetch_limiter.window / 60)} minutes; every call before `retryAfterSeconds` "
             "is refused the same way, parallel ones too. Links that store a file do not count, nor "
-            "one added in the last 24 hours. Check the failing links before retrying them."
+            "one added in the last 24 hours. Check the failing links before retrying them: a host "
+            "that answered 401/403 refuses its other links too."
         ),
     }
 
@@ -4812,6 +4839,118 @@ async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[
     if isinstance(result, dict) and (result.get("reused") or (result.get("url") and not result.get("error"))):
         url_fetch_limiter.release(user_id)
     return result
+
+
+# Links one `add_media(urls=[...])` call fetches: a carousel's worth.
+_MAX_URLS = 10
+
+
+def _host_refused(result: dict[str, Any]) -> bool:
+    return result.get("code") == "remote_http_error" and result.get("httpStatus") in (401, 403)
+
+
+async def _add_from_urls(wid: str, urls: list[str], post_ids: list[str]) -> dict[str, Any]:
+    """`add_media(urls=[...])`: several links, fetched in order, attached as one set.
+
+    Agents attached carousels one `add_media(url=...)` call at a time (2026-11-09). Each link is
+    fetched exactly as `_add_from_url` fetches one (limits, 24-hour reuse,
+    refusals), so a link stored here costs nothing against the URL limit and
+    a failed one counts once, as it would alone. One exception: after a host
+    answers 401/403, the call's other links on that host are not fetched (a
+    file stored from them in the last 24 hours is still reused), so one
+    blocking host costs one slot, not ten.
+
+    The files go on the posts only when every link stored one. A carousel
+    published with a slide missing is wrong in a way the user sees only once
+    it is live, so a partial set attaches nothing and says which links failed;
+    the stored ones stay in the library for `add_media(media_ids=[...])`.
+    """
+    wanted: list[str] = list(
+        dict.fromkeys(u.strip() for u in urls if isinstance(u, str) and u.strip())
+    )
+    if not wanted:
+        return _invalid_add_media("`urls` holds no link.")
+    if len(wanted) > _MAX_URLS:
+        return _invalid_add_media(f"`urls` takes at most {_MAX_URLS} links per call; got {len(wanted)}.")
+
+    results: list[dict[str, Any]] = []
+    refused_hosts: dict[str, dict[str, Any]] = {}
+    for link in wanted:
+        host = _url_host(link)
+        refusal = refused_hosts.get(host) if host else None
+        if refusal is not None:
+            reused = await _add_from_url_via_next(wid, link, [], reuse_only=True)
+            if reused is not None:
+                results.append({"sourceUrl": link, **reused})
+                continue
+            results.append(
+                {
+                    "sourceUrl": link,
+                    "error": (
+                        f"Not fetched: {host} refused another link in this call "
+                        f"(HTTP {refusal.get('httpStatus')})."
+                    ),
+                    "code": "remote_http_error",
+                    "httpStatus": refusal.get("httpStatus"),
+                    "skipped": True,
+                    "nextStep": refusal.get("nextStep") or _host_refused_next_step(host),
+                }
+            )
+            continue
+        out = await _add_from_url(wid, link, [])
+        out = dict(out) if isinstance(out, dict) else {"error": "Failed to upload media."}
+        if host and _host_refused(out):
+            refused_hosts[host] = out
+        results.append({"sourceUrl": link, **out})
+
+    stored = [r for r in results if r.get("url") and not r.get("error")]
+    failed = [r for r in results if not (r.get("url") and not r.get("error"))]
+    if not failed:
+        response: dict[str, Any] = {
+            "success": True,
+            "mediaUrls": [r["url"] for r in stored],
+            "mediaIds": [r.get("mediaId") for r in stored],
+            "results": results,
+        }
+        if post_ids:
+            response.update(
+                await _attach_to_posts(wid, response["mediaUrls"], post_ids, updated_by=get_user_id())
+            )
+        return response
+
+    # The first failure's own words and code lead, so the call reads and
+    # scores (`mcp_results`) as that link's refusal would alone.
+    first = failed[0]
+    response = {
+        "error": first.get("error") or "Failed to upload media.",
+        **({"code": first["code"]} if first.get("code") else {}),
+        "failedCount": len(failed),
+        "storedMediaIds": [r.get("mediaId") for r in stored],
+        "results": results,
+    }
+    if first.get("nextStep"):
+        response["nextStep"] = first["nextStep"]
+    if post_ids:
+        response.update(
+            {
+                "attached": [],
+                "notAttached": [
+                    {
+                        "postId": pid,
+                        "reason": "incomplete_media_set",
+                        "message": (
+                            f"{len(failed)} of {len(results)} links failed, so none was attached: "
+                            "the post would go out with files missing. Replace the failing links, "
+                            "then attach the whole set in order with `add_media(media_ids=[...])`; "
+                            "`storedMediaIds` are already in the library."
+                        ),
+                    }
+                    for pid in post_ids
+                ],
+                "publishBlockers": {},
+            }
+        )
+    return response
 
 
 async def _add_from_url_via_next(
@@ -4849,7 +4988,8 @@ async def _add_from_url_via_next(
                     size=failure.get("size"),
                     max_size=failure.get("maxSize"),
                     provider=failure.get("provider"),
-                )
+                ),
+                host=_url_host(source_url) or None,
             )
         response: dict[str, Any] = {
             "success": True,

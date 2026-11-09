@@ -6,7 +6,9 @@ caller's choosing, so an unlimited one would let anyone port-scan through us.
 Only fetches that store nothing count (`release` gives the slot back for one
 that stored a file): a scan's fetches all fail, a migration's all succeed. A flat count stopped a user moving a library of videos in from another scheduler, while a scanner would have been no slower without it. The slot is
 taken before the fetch and returned after, so parallel calls cannot all slip
-past an empty count.
+past an empty count. `add_media(urls=[...])` takes one slot per link it
+fetches, as that many single calls would, but skips the rest of a host that
+answered 401/403, so one blocking host costs one slot, not a carousel's worth.
 
 Per instance, in memory: Cloud Run may run several, so the effective limit is
 a multiple of this. That is fine — the point is to make a scan through us slow,

@@ -1077,7 +1077,7 @@
             {
               "name": "add_media",
               "kind": "write",
-              "desc": "Añade media a la biblioteca y a todos los posts indicados en una sola llamada, desde una única fuente: un archivo adjunto en ChatGPT, una URL pública, una dirección de subida de un solo uso para un curl desde una shell o el sandbox de ejecución de código de Claude (permite api.antwork.io), o items que ya están en la biblioteca. Añade; no quita nada de lo que ya tiene el post."
+              "desc": "Añade media a la biblioteca y a todos los posts indicados en una sola llamada, desde una única fuente: un archivo adjunto en ChatGPT, una URL pública (o hasta 10 en orden, como las diapositivas de un carrusel, que solo se adjuntan si todas se guardaron), una dirección de subida de un solo uso para un curl desde una shell o el sandbox de ejecución de código de Claude (permite api.antwork.io), o items que ya están en la biblioteca. Añade; no quita nada de lo que ya tiene el post."
             },
             {
               "name": "attach_media",

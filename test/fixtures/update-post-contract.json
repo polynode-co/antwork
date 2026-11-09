@@ -2662,6 +2662,7 @@
             "dailyCap": 3,
             "capTier": "free",
             "nextFreeAt": "2026-11-06T10:00:00.000Z",
+            "cadenceHint": "If the user asked for a cadence (e.g. 3 posts a day), set it once as this account's own limit with update_workspace(account_posting={<accountId>: {maxPostsPerDay, minGapMinutes}}); every send then holds it.",
             "retryable": false,
             "postId": "p_li_draft"
           }
