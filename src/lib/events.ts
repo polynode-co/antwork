@@ -143,6 +143,12 @@ export const EVENTS = {
   // has no media (`src/lib/media/upload-miss.ts`). Once per post. The PostHog
   // workflow "Activation — media upload missed" emails a link to add it.
   MEDIA_UPLOAD_MISSED: 'media_upload_missed',
+  // The composer's "Crop to fit" / "Fit with background" on an image the
+  // platform refused for its aspect ratio (`/api/workspace/[id]/media/fit`).
+  // `mode` crop|pad, `platform`, `fitted_count` (0 = nothing could be fitted),
+  // `note_reasons` why an image was left as it was. MCP's `add_media(fit=…)`
+  // is counted in `$mcp_tool_call`.
+  MEDIA_FIT_APPLIED: 'media_fit_applied',
   // The intent half of the pair below, emitted by the connect route just before
   // it hands the user to the provider's consent screen.
   //

@@ -65,7 +65,8 @@ jest.mock('@/lib/posts/attach-media', () => ({
 
 import { attachMedia } from '@/lib/posts/attach-media'
 import { checkMediaStorage } from '@/lib/media/storage-limit'
-import { fitPostMedia } from '@/lib/posts/fit-post-media'
+import { fitMediaList, fitPostMedia } from '@/lib/posts/fit-post-media'
+import { imageRatioRange } from '@/lib/platforms/common/media-file-rules'
 
 const png = (width: number, height: number) =>
   sharp({ create: { width, height, channels: 3, background: { r: 10, g: 120, b: 200 } } }).png().toBuffer()
@@ -175,5 +176,16 @@ describe('fitPostMedia', () => {
     })
     const out = await fit(['ig'])
     expect(out).toMatchObject({ ok: true, fitted: [], notAttached: [{ postId: 'ig', reason: 'publish_blocked' }] })
+  })
+})
+
+describe('fitMediaList (the composer route)', () => {
+  it('answers the list with refused images swapped, in order, and writes no post', async () => {
+    const range = imageRatioRange('instagram')!
+    const out = await fitMediaList({ workspaceId: 'ws1', actorId: 'u1', mode: 'crop' }, [OK, TALL, CLIP, OUTSIDE], range)
+    expect(out.list).toEqual([OK, url('fit-crop-1.jpg'), CLIP, OUTSIDE])
+    expect(out.fitted).toEqual([{ from: TALL, url: url('fit-crop-1.jpg'), mediaId: 'fit1', width: 1080, height: 1350 }])
+    expect(out.fitNotes).toEqual([expect.objectContaining({ url: OUTSIDE, reason: 'not_in_storage' })])
+    expect(attachMedia).not.toHaveBeenCalled()
   })
 })

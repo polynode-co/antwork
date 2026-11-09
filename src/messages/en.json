@@ -3972,7 +3972,9 @@
       "tooManyCashtags": "X allows one cashtag ($SYMBOL) per post and this one has {count}. Remove {overBy}.",
       "mentionsOverLimit": "{platform} cannot publish this many @mentions. Remove some.",
       "dailyCapLow": "{left} of {limit} posts left on this account in the next 24 hours, counting the ones already scheduled.",
-      "dailyCapFull": "No posts left on this account in the next 24 hours: published and scheduled posts fill its daily maximum of {limit}. A post sent in that window may be refused; the draft is kept and the refusal names the earliest time it fits."
+      "dailyCapFull": "No posts left on this account in the next 24 hours: published and scheduled posts fill its daily maximum of {limit}. A post sent in that window may be refused; the draft is kept and the refusal names the earliest time it fits.",
+      "fitCrop": "Crop to fit",
+      "fitPad": "Fit with background"
     },
     "postIdea": {
       "title": "Post Idea",
@@ -4050,7 +4052,11 @@
         "uploadPartial": "{count, plural, one {# file was} other {# files were}} attached.",
         "retryUpload": "Retry",
         "keepScreenOpen": "Keep this screen open until it finishes.",
-        "uploadResuming": "Upload paused while the screen was hidden. Retrying…"
+        "uploadResuming": "Upload paused while the screen was hidden. Retrying…",
+        "fitCropped": "Image cropped to fit. The original is still in your library.",
+        "fitPadded": "Image fitted on a background. The original is still in your library.",
+        "fitNothing": "This image couldn't be fitted. Try another image or crop it yourself.",
+        "fitFailed": "Couldn't fit the image. Try again."
       },
       "aiHint": {
         "notConnected": {

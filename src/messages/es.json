@@ -3988,7 +3988,9 @@
       "tooManyCashtags": "X permite un cashtag ($SÍMBOLO) por publicación y esta tiene {count}. Quita {overBy}.",
       "mentionsOverLimit": "{platform} no puede publicar tantas @menciones. Quita algunas.",
       "dailyCapLow": "Quedan {left} de {limit} publicaciones en esta cuenta en las próximas 24 horas, contando las ya programadas.",
-      "dailyCapFull": "No quedan publicaciones en esta cuenta en las próximas 24 horas: las publicadas y las programadas llenan su máximo diario de {limit}. Una publicación enviada en ese periodo puede rechazarse; el borrador se guarda y el rechazo indica la primera hora en la que cabe."
+      "dailyCapFull": "No quedan publicaciones en esta cuenta en las próximas 24 horas: las publicadas y las programadas llenan su máximo diario de {limit}. Una publicación enviada en ese periodo puede rechazarse; el borrador se guarda y el rechazo indica la primera hora en la que cabe.",
+      "fitCrop": "Recortar para ajustar",
+      "fitPad": "Ajustar con fondo"
     },
     "postIdea": {
       "title": "Idea de Post",
@@ -4066,7 +4068,11 @@
         "uploadPartial": "{count, plural, one {Se adjuntó # archivo} other {Se adjuntaron # archivos}}.",
         "retryUpload": "Reintentar",
         "keepScreenOpen": "Mantén esta pantalla abierta hasta que termine.",
-        "uploadResuming": "La subida se pausó con la pantalla oculta. Reintentando…"
+        "uploadResuming": "La subida se pausó con la pantalla oculta. Reintentando…",
+        "fitCropped": "Imagen recortada para ajustarse. La original sigue en tu biblioteca.",
+        "fitPadded": "Imagen ajustada sobre un fondo. La original sigue en tu biblioteca.",
+        "fitNothing": "No se pudo ajustar esta imagen. Prueba con otra o recórtala tú.",
+        "fitFailed": "No se pudo ajustar la imagen. Inténtalo de nuevo."
       },
       "aiHint": {
         "notConnected": {

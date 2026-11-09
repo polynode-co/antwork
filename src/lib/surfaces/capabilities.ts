@@ -338,7 +338,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'media_fit',
     group: 'media',
     label: "Fit an image to the platform's aspect ratio (crop or pad)",
-    web: missing('The composer names the ratio (`image_aspect_ratio` in publish-verdict-view.ts) but has no fit button: the user crops the file elsewhere.'),
+    web: okNote('"Crop to fit" / "Fit with background" beside the validation bar\'s `image_aspect_ratio` error: `fitMediaList` (the engine in fit-post-media.ts) stores a fitted copy and answers the list with it swapped in; the composer saves it as any media edit. The original stays in the library.', 'POST /api/workspace/[workspaceId]/media/fit', 'src/components/workspace/compose/validation-bar.tsx'),
     mcp: okNote('`fit="crop"|"pad"` on add_media (with or without a source): `fitPostMedia` (src/lib/posts/fit-post-media.ts, sharp) through the internal post-media-fit route stores a fitted copy and swaps it in; the original stays in the library. Agent-side `image_aspect_ratio` refusals carry `fixWith` (aspect-fit-hint.ts).', 'add_media'),
     api: missing('No fit on `PUT /api/v1/posts/[postId]/media`: the `image_aspect_ratio` refusal names the allowed ratio and the client crops.'),
   },

@@ -140,6 +140,53 @@ async function mapLimited<T, R>(items: T[], fn: (item: T) => Promise<R>): Promis
   return out;
 }
 
+export interface FitMediaListResult {
+  /** `urls` with each fitted image swapped for its copy, in the same order. */
+  list: string[];
+  fitted: Array<Omit<FittedFile, 'postId'>>;
+  fitNotes: Array<Omit<FitNote, 'postId'>>;
+}
+
+/**
+ * Fit every image in `urls` that `range` refuses, storing each copy in the
+ * library; videos and images already inside the range pass through. Writes no
+ * post: `fitPostMedia` attaches the list, and the composer (the
+ * `/api/workspace/[workspaceId]/media/fit` route) swaps it into its own state,
+ * which its draft save then writes.
+ *
+ * `fits` shares one fitted copy per file, rule and mode across calls.
+ */
+export async function fitMediaList(
+  input: { workspaceId: string; actorId: string; mode: FitMode },
+  urls: string[],
+  range: ImageRatioRange,
+  fits: Map<string, Promise<Fit | null>> = new Map()
+): Promise<FitMediaListResult> {
+  const unknown = urls.filter((u) => classifyMedia(u) === null);
+  const knownTypes = unknown.length ? await getMediaTypesByUrl(input.workspaceId, unknown) : new Map<string, string>();
+  const images = urls.filter((u) => classifyMedia(u, knownTypes) === 'image');
+
+  const answers = await mapLimited(images, (url) => {
+    const key = `${url}\n${range.label}\n${input.mode}`;
+    if (!fits.has(key)) fits.set(key, fitOne(input, url, range));
+    return fits.get(key)!;
+  });
+  const replaced = new Map<string, string>();
+  const out: FitMediaListResult = { list: [], fitted: [], fitNotes: [] };
+  images.forEach((url, i) => {
+    const fit = answers[i];
+    if (!fit) return;
+    if ('reason' in fit) {
+      out.fitNotes.push({ url, ...fit });
+      return;
+    }
+    replaced.set(url, fit.url);
+    out.fitted.push({ from: url, url: fit.url, mediaId: fit.mediaId, width: fit.width, height: fit.height });
+  });
+  out.list = urls.map((u) => replaced.get(u) ?? u);
+  return out;
+}
+
 function merge(into: FitPostMediaResult, from: AttachMediaResult) {
   into.attached.push(...from.attached);
   into.notAttached.push(...from.notAttached);
@@ -186,28 +233,9 @@ export async function fitPostMedia(input: {
 
     const current = storedMediaUrls(data);
     const resulting = [...current, ...addUrls.filter((u) => !current.includes(u))];
-    const unknown = resulting.filter((u) => classifyMedia(u) === null);
-    const knownTypes = unknown.length ? await getMediaTypesByUrl(workspaceId, unknown) : new Map<string, string>();
-    const images = resulting.filter((u) => classifyMedia(u, knownTypes) === 'image');
-
-    const answers = await mapLimited(images, (url) => {
-      const key = `${url}\n${range.label}\n${mode}`;
-      if (!fits.has(key)) fits.set(key, fitOne({ workspaceId, actorId, mode }, url, range));
-      return fits.get(key)!;
-    });
-    const replaced = new Map<string, string>();
-    images.forEach((url, i) => {
-      const fit = answers[i];
-      if (!fit) return;
-      if ('reason' in fit) {
-        result.fitNotes.push({ postId, url, ...fit });
-        return;
-      }
-      replaced.set(url, fit.url);
-      result.fitted.push({ postId, from: url, url: fit.url, mediaId: fit.mediaId, width: fit.width, height: fit.height });
-    });
-
-    const list = resulting.map((u) => replaced.get(u) ?? u);
+    const { list, fitted, fitNotes } = await fitMediaList({ workspaceId, actorId, mode }, resulting, range, fits);
+    result.fitted.push(...fitted.map((f) => ({ postId, ...f })));
+    result.fitNotes.push(...fitNotes.map((n) => ({ postId, ...n })));
     if (list.length === current.length && list.every((u, i) => u === current[i])) continue;
     const outcome = await attachMedia({ postIds: [postId], urls: list, mode: 'replace', actorId, workspaceId });
     if (!outcome.ok) return { ok: false, refusal: { ...outcome.refusal } };
