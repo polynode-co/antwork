@@ -1,6 +1,7 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { instanceUrlFor, mastodon, remoteAccountId, tokenFor } from './api';
 import { statusHtmlToText } from './text';
+import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
 
 interface StatusItem {
   id: string;
@@ -11,7 +12,7 @@ interface StatusItem {
   visibility?: string;
   reblog?: unknown;
   in_reply_to_id?: string | null;
-  media_attachments?: Array<{ type?: string }>;
+  media_attachments?: Array<{ type?: string; url?: string | null }>;
   favourites_count?: number;
   reblogs_count?: number;
   replies_count?: number;
@@ -77,6 +78,7 @@ export async function fetchHistoricalPosts(
         publishedAt,
         fetchedAt: new Date(),
         permalink: item.url || item.uri || undefined,
+        mediaUrls: mediaUrlsOf((item.media_attachments ?? []).map((m) => m.url)),
       });
       if (posts.length >= maxPosts) break;
     }

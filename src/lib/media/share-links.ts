@@ -16,14 +16,19 @@
  * - **Google Docs / Slides**: their PDF export, which LinkedIn posts as a
  *   document carousel. Sheets and Forms have no file we post.
  * - **Dropbox file** (`/s/…`, `/scl/fi/…`): the same link with `dl=1`.
- * - **A folder** on either is refused as `folder_link`: it holds many files and
- *   the link names none of them.
+ * - **OneDrive file**: a personal link (`1drv.ms/…`, `onedrive.live.com/…`)
+ *   through OneDrive's shares API (`api.onedrive.com/v1.0/shares/u!<link as
+ *   base64url>/root/content`), which serves an "Anyone with the link" file
+ *   without a sign-in; a work or school link (`*.sharepoint.com/:i:/…`) with
+ *   `download=1`. Fetched as given, these answer 401/403 or a web page.
+ * - **A folder** on any of them is refused as `folder_link`: it holds many
+ *   files and the link names none of them.
  *
  * Only these exact hosts are rewritten, and the result is fetched through the
  * same SSRF-safe path as any other link.
  */
 
-export type ShareProvider = 'google_drive' | 'google_docs' | 'dropbox';
+export type ShareProvider = 'google_drive' | 'google_docs' | 'dropbox' | 'onedrive';
 
 export type ResolvedShareLink =
   | { provider: ShareProvider; fetchUrl: string }
@@ -96,22 +101,63 @@ function resolveDropbox(url: URL): ResolvedShareLink | null {
   return { provider: 'dropbox', fetchUrl: fetchUrl.toString() };
 }
 
+/** `u!` + the link as unpadded base64url: how OneDrive's shares API names a sharing link. */
+export function oneDriveShareToken(link: string): string {
+  return `u!${Buffer.from(link, 'utf8').toString('base64url')}`;
+}
+
+function resolveOneDrive(url: URL): ResolvedShareLink | null {
+  const host = url.hostname.toLowerCase();
+  const segments = url.pathname.split('/').filter(Boolean);
+  if (host === '1drv.ms' || host === 'onedrive.live.com') {
+    // `1drv.ms/f/…` is a folder; `onedrive.live.com/?id=…` without a file is the app.
+    if (host === '1drv.ms' && segments[0] === 'f') return { provider: 'onedrive', refusal: 'folder_link' };
+    if (host === '1drv.ms' && segments.length < 2) return null;
+    if (host === 'onedrive.live.com' && !url.searchParams.get('resid') && !url.searchParams.get('redeem') && !url.searchParams.get('cid')) {
+      return null;
+    }
+    const link = new URL(url.toString());
+    link.protocol = 'https:';
+    return { provider: 'onedrive', fetchUrl: `https://api.onedrive.com/v1.0/shares/${oneDriveShareToken(link.toString())}/root/content` };
+  }
+  // Work or school: `<tenant>.sharepoint.com/:<kind>:/…` (`:f:` a folder).
+  if (host.endsWith('.sharepoint.com')) {
+    const kind = /^:([a-z]):$/.exec(segments[0] ?? '')?.[1];
+    if (!kind) return null;
+    if (kind === 'f') return { provider: 'onedrive', refusal: 'folder_link' };
+    const fetchUrl = new URL(url.toString());
+    fetchUrl.protocol = 'https:';
+    fetchUrl.searchParams.set('download', '1');
+    return { provider: 'onedrive', fetchUrl: fetchUrl.toString() };
+  }
+  return null;
+}
+
 /** The address that serves the file behind a drive share link; null for any other link. */
 export function resolveShareLink(raw: string): ResolvedShareLink | null {
   const url = parse(raw);
   if (!url) return null;
-  return resolveGoogle(url) ?? resolveDropbox(url);
+  return resolveGoogle(url) ?? resolveDropbox(url) ?? resolveOneDrive(url);
 }
 
+/** Where each drive sends a visitor who must sign in to see the file. */
+const SIGN_IN_HOSTS = new Set(['accounts.google.com', 'login.live.com', 'login.microsoftonline.com']);
+
 /**
- * Did Google withhold the file? A private, deleted or quota-limited Drive file
- * answers 401/403/404, a sign-in page on `accounts.google.com`, or an HTML page
- * where the file should be.
+ * Did the drive withhold the file? A private, deleted or quota-limited file
+ * answers 401/403/404, a sign-in page (`accounts.google.com`,
+ * `login.live.com`, `login.microsoftonline.com`), or an HTML page where the
+ * file should be. OneDrive's shares API answers a link it will not serve with
+ * a 400 or 500 JSON error instead.
  */
-export function googleWithheldFile(input: { status: number; finalUrl: string; html: boolean }): boolean {
+export function driveWithheldFile(
+  provider: ShareProvider,
+  input: { status: number; finalUrl: string; html: boolean }
+): boolean {
   if ([401, 403, 404].includes(input.status)) return true;
+  if (provider === 'onedrive' && input.status !== 200) return true;
   try {
-    if (new URL(input.finalUrl).hostname.toLowerCase() === 'accounts.google.com') return true;
+    if (SIGN_IN_HOSTS.has(new URL(input.finalUrl).hostname.toLowerCase())) return true;
   } catch {
     // error-reporting: log-only — an unparseable final URL decides nothing.
   }
@@ -119,8 +165,8 @@ export function googleWithheldFile(input: { status: number; finalUrl: string; ht
 }
 
 /**
- * The file name a `Content-Disposition` header gives (Drive and Dropbox both
- * send one), preferring the RFC 5987 `filename*`. Null when there is none.
+ * The file name a `Content-Disposition` header gives (Drive, Dropbox and
+ * OneDrive send one), preferring the RFC 5987 `filename*`. Null when there is none.
  */
 export function filenameFromContentDisposition(header: string | null | undefined): string | null {
   if (!header) return null;

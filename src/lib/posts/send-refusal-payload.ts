@@ -4,6 +4,7 @@ import { dailyCapRefusalPayload, isDailyCapRefusal } from './daily-cap';
 import { PINTEREST_BOARD_REQUIRED } from './pinterest-board-gate';
 import { postingGuardRefusalPayload } from './posting-guards';
 import type { SendRefusalKind } from './publish-post';
+import { withAspectFit } from './aspect-fit-hint';
 
 /**
  * The words the agent relays for a send held for approval (Agency): a
@@ -60,7 +61,7 @@ export function agentSendRefusal(refusal: SendRefusalKind, postId: string, publi
     case 'dispatch':
       // error-reporting: log-only — the post breaks a platform rule (over the
       // limit, media missing or wrong): a product refusal the model relays.
-      return NextResponse.json({ ...refusal.refusal, ...dispatchNextStep(refusal.refusal), postId }, { status: 400 });
+      return NextResponse.json({ ...withAspectFit({ ...refusal.refusal, ...dispatchNextStep(refusal.refusal) }, postId), postId }, { status: 400 });
     case 'pinterest_board':
       return NextResponse.json({ error: refusal.message, code: PINTEREST_BOARD_REQUIRED, postId }, { status: 400 });
     case 'commit': {

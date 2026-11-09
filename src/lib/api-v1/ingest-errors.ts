@@ -1,4 +1,5 @@
 import type { IngestFailure, IngestFailureCode } from '@/lib/media/ingest-url';
+import type { ShareProvider } from '@/lib/media/share-links';
 
 /**
  * Why `POST /api/v1/media` `{url}` did not store a file, in the API's words.
@@ -12,6 +13,18 @@ import type { IngestFailure, IngestFailureCode } from '@/lib/media/ingest-url';
  */
 
 const MB = (n: number) => `${Math.round(n / (1024 * 1024))} MB`;
+
+/** What `private_link` says, per drive: whose sharing setting to change, and to what. */
+const PRIVATE_LINK_MESSAGES: Record<ShareProvider, string> = {
+  google_docs:
+    "Google did not hand over the document: it is private, deleted, or the link is wrong. In Share, set General access to 'Anyone with the link' and send the link again.",
+  google_drive:
+    "Google Drive did not hand over the file: it is private, deleted, or the link is wrong. In Share, set General access to 'Anyone with the link' and send the link again.",
+  dropbox:
+    "Dropbox did not hand over the file: it is private, deleted, or the link is wrong. In Share, set the link to 'Anyone with this link can view' and send it again.",
+  onedrive:
+    "OneDrive did not hand over the file: it is private, deleted, or the link is wrong. In Share, choose 'Anyone with the link can view' and send the new link.",
+};
 
 const ANSWERS: Record<IngestFailureCode, { status: 400 | 402 | 500; code: string; message: (f: IngestFailure) => string }> = {
   remote_http_error: {
@@ -58,10 +71,7 @@ const ANSWERS: Record<IngestFailureCode, { status: 400 | 402 | 500; code: string
   private_link: {
     status: 400,
     code: 'private_link',
-    message: (f) =>
-      f.provider === 'google_docs'
-        ? "Google did not hand over the document: it is private, deleted, or the link is wrong. In Share, set General access to 'Anyone with the link' and send the link again."
-        : "Google Drive did not hand over the file: it is private, deleted, or the link is wrong. In Share, set General access to 'Anyone with the link' and send the link again.",
+    message: (f) => PRIVATE_LINK_MESSAGES[f.provider ?? 'google_drive'],
   },
   folder_link: {
     status: 400,

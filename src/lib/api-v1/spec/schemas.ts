@@ -631,6 +631,12 @@ export const schemas: { [name: string]: JsonSchema } = {
             engagementMetrics: { type: ['object', 'null'] },
             mediaType: { type: ['string', 'null'] },
             permalink: { type: ['string', 'null'] },
+            mediaUrls: {
+              type: 'array',
+              items: { type: 'string' },
+              description:
+                'The post’s files where the platform’s read gives them (Instagram, Facebook, Threads, Pinterest, Mastodon; Bluesky images), ready for `POST /api/v1/media` `{url}`. Platform links expire within hours or days.',
+            },
           },
         },
       },

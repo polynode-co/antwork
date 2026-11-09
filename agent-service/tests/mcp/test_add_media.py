@@ -146,7 +146,7 @@ def test_annotations_scope_and_file_param():
     assert tool.meta == {"openai/fileParams": ["file"]}
     props = tool.parameters["properties"]
     assert set(props) == {
-        "file", "url", "urls", "upload", "media_ids", "media_urls", "attach_to_post_ids", "workspace_id",
+        "file", "url", "urls", "upload", "media_ids", "media_urls", "attach_to_post_ids", "workspace_id", "fit",
     }
     assert "required" not in tool.parameters
 

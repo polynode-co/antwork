@@ -359,6 +359,18 @@ describe('drive share links', () => {
     expect(body).toEqual({ failure: { code: 'private_link', provider: 'google_drive', status: 404 } })
   })
 
+  it('fetches a OneDrive link through the shares API, and a refused one is private_link', async () => {
+    const ONEDRIVE = 'https://1drv.ms/i/s!AkGh3xyzAbCdEfGh?e=AbC123'
+    const { body } = await ingest(ONEDRIVE, { bytes: PNG })
+    expect((ssrfSafeFetch as jest.Mock).mock.calls[0][0]).toBe(
+      `https://api.onedrive.com/v1.0/shares/u!${Buffer.from(ONEDRIVE).toString('base64url')}/root/content`,
+    )
+    expect(body).toMatchObject({ mediaId: 'm1', type: 'image' })
+
+    const refused = await ingest('https://1drv.ms/v/s!AnotherOne123?e=x', { bytes: Buffer.from('{"error":{}}').toString('base64'), status: 500 })
+    expect(refused.body).toEqual({ failure: { code: 'private_link', provider: 'onedrive', status: 500 } })
+  })
+
   it('refuses a folder link without fetching it', async () => {
     const { body } = await ingest('https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp', { bytes: PNG })
     expect(body).toEqual({ failure: { code: 'folder_link', provider: 'google_drive' } })

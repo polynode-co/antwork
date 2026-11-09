@@ -196,6 +196,31 @@ def attach_media(
     )
 
 
+def fit_post_media(
+    workspace_id: str,
+    post_ids: list[str],
+    media_urls: list[str],
+    *,
+    mode: str,
+    actor_id: str,
+) -> dict[str, Any]:
+    """`add_media(fit=...)` through Next.js (`fitPostMedia`, `src/lib/posts/fit-post-media.ts`).
+
+    Appends *media_urls* (library files) to each post, then replaces every
+    image its platform refuses for its aspect ratio with a copy fitted by
+    *mode* (``"crop"`` or ``"pad"``). Returns the `attach_media` shape plus
+    ``fitted`` and ``fitNotes``; raises `InternalRefusal` for
+    `media_not_in_library`, `too_many_posts` and `invalid_arguments`. 22s:
+    each image is a download, a resize and an upload.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-media-fit"
+    return _call(
+        url,
+        {"postIds": post_ids, "mediaUrls": media_urls, "mode": mode, "actorId": actor_id},
+        timeout=22,
+    )
+
+
 def create_drafts(
     workspace_id: str,
     drafts: list[dict[str, Any]],

@@ -1,5 +1,15 @@
 import type { SocialAccount, PlatformPost } from '@/types/database';
 import { sleep } from '@/lib/utils';
+import { mediaUrlsOf } from '@/lib/platforms/common/platform-post-media';
+
+type Attachment = { media?: { source?: string; image?: { src?: string } }; subattachments?: { data?: Attachment[] } };
+
+/** A video's file, else the image, for each attachment and album photo. */
+function attachmentFiles(attachments: Attachment[] | undefined): unknown[] {
+  return (attachments ?? []).flatMap((a) =>
+    a.subattachments?.data?.length ? attachmentFiles(a.subattachments.data) : [a.media?.source ?? a.media?.image?.src]
+  );
+}
 
 
 export async function fetchHistoricalPosts(
@@ -20,7 +30,7 @@ export async function fetchHistoricalPosts(
 
   while (posts.length < maxPosts) {
     const params = new URLSearchParams({
-      fields: 'id,message,created_time,permalink_url,shares',
+      fields: 'id,message,created_time,permalink_url,shares,attachments{media,subattachments}',
       limit: String(Math.min(50, maxPosts - posts.length)),
       access_token: accessToken,
     });
@@ -61,6 +71,7 @@ export async function fetchHistoricalPosts(
         publishedAt: new Date(item.created_time),
         fetchedAt: new Date(),
         permalink: item.permalink_url,
+        mediaUrls: mediaUrlsOf(attachmentFiles(item.attachments?.data)),
       });
 
       if (posts.length >= maxPosts) break;

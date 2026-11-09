@@ -40,6 +40,8 @@ export interface PlatformPostRow {
   engagementMetrics: unknown
   mediaType: unknown
   permalink: unknown
+  /** The post's files, where the platform's read gives them: `add_media(url=…)` takes one. */
+  mediaUrls?: string[]
 }
 
 type DraftCache = { posts?: unknown[]; requested?: number; fetchedAt?: number }
@@ -164,6 +166,7 @@ export async function fetchPlatformPosts(input: {
     engagementMetrics: post.engagementMetrics || null,
     mediaType: post.mediaType,
     permalink: post.permalink,
+    ...(post.mediaUrls?.length ? { mediaUrls: post.mediaUrls } : {}),
   }))
 
   if (PLATFORM_POSTS_CACHE_MS[platform] && rows.length > 0) {
