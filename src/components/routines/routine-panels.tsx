@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
-import { Check, Copy, Loader2, Lock, Minus, Plus, Sparkles, X } from 'lucide-react'
+import { Check, ChevronDown, Copy, Loader2, Lock, Minus, Plus, Sparkles, X } from 'lucide-react'
 import { segmentClass } from '@/components/ui/app-page'
 import { Panel, PanelHeader, inputClass, labelClass, readoutClass } from '@/components/ui/app-surface'
 import { RaisedButton } from '@/components/ui/raised-button'
@@ -11,6 +11,8 @@ import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import { getPlatformLogo } from '@/lib/platform-utils'
+import { timezoneOptions, zoneLabel } from '@/lib/timezones'
+import { TimeField } from '@/components/workspace/compose/date-time-picker'
 import {
   MAX_INTERVAL_DAYS,
   MAX_POSTS_PER_RUN,
@@ -178,6 +180,7 @@ export function RoutineForm(props: {
     setPromptCopied(true)
     setTimeout(() => setPromptCopied(false), 2000)
   }
+  const zones = useMemo(() => timezoneOptions(), [])
   const pairs: RoutineAccount[][] = []
   for (let i = 0; i < accounts.length; i += 2) pairs.push(accounts.slice(i, i + 2))
 
@@ -365,11 +368,28 @@ export function RoutineForm(props: {
             </Field>
 
             <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-3">
-              <Field label={t('form.time')} htmlFor="routine-time">
-                <input id="routine-time" type="time" className={fieldClass} value={draft.time} onChange={(e) => set({ time: e.target.value })} />
+              <Field label={t('form.time')}>
+                {/* The composer's clock, so a routine's time is picked the way a post's is. */}
+                <TimeField value={draft.time} onChange={(time) => set({ time })} className="w-full flex-none py-[11px]" />
               </Field>
               <Field label={t('form.timezone')} htmlFor="routine-tz">
-                <input id="routine-tz" className={fieldClass} value={draft.timezone} onChange={(e) => set({ timezone: e.target.value })} />
+                <div className="relative">
+                  <select
+                    id="routine-tz"
+                    value={draft.timezone}
+                    onChange={(e) => set({ timezone: e.target.value })}
+                    className={cn(fieldClass, 'appearance-none pr-9 truncate')}
+                  >
+                    {/* A saved zone the runtime cannot enumerate still shows as itself. */}
+                    {!zones.some((z) => z.id === draft.timezone) && <option value={draft.timezone}>{zoneLabel(draft.timezone)}</option>}
+                    {zones.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8C857D]" />
+                </div>
               </Field>
             </div>
 
