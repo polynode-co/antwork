@@ -250,6 +250,7 @@ describe('Instagram, creators only', () => {
     expect(outcome).toMatchObject({ ok: false, code: 'creator_not_found', status: 404 })
     if (outcome.ok) throw new Error('unreachable')
     expect(outcome.message).toMatch(/public Business or Creator account @example_geo/)
+    expect(outcome.nextStep).toMatch(/same handle returns this same answer/)
   })
 })
 

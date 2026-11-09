@@ -110,7 +110,7 @@ export function checkMediaFiles(
             `This image is ${f.width} x ${f.height} pixels, and Instagram feed posts take images between ` +
             '4:5 (portrait) and 1.91:1 (landscape). Crop it to fit, for example to 1080 x 1350, or post it as a story.',
           mediaUrl: item.url,
-          figures: { width: f.width, height: f.height },
+          figures: { width: f.width, height: f.height, ratio: Math.round(ratio * 100) / 100, minRatio: INSTAGRAM_MIN_RATIO, maxRatio: INSTAGRAM_MAX_RATIO },
         };
       }
     }

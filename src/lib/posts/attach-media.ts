@@ -115,12 +115,32 @@ const attachFailed = (postId: string): NotAttached => ({
 /** Posts already committed to go out: their media must stay publishable. */
 const COMMITTED_STATUSES = new Set(['scheduled', 'pending_approval']);
 
-const publishBlocked = (postId: string, refusal: Json): NotAttached => ({
-  postId,
-  reason: 'publish_blocked',
-  message: `${String(refusal.message ?? 'The platform would refuse this post with these files.')} The post is already scheduled or awaiting approval, so nothing was changed: it keeps its current media.`,
-  refusal,
-});
+/**
+ * What the AI should do instead of sending the same list again. On
+ * 2026-11-07 one AI cleared a scheduled Instagram post's media to re-add it,
+ * and repeated the empty list ten times (`media_required` each time).
+ */
+function publishBlockedNextStep(refusal: Json, resultingCount: number): string | null {
+  if (typeof refusal.nextStep === 'string') return refusal.nextStep;
+  if (refusal.error === 'media_required' && resultingCount === 0) {
+    return (
+      'attach_media sets the exact media list, so an empty list is refused here. To replace a file, ' +
+      'pass the new file\'s library URL in this same call (add_media first if it is not in the library). ' +
+      'Sending an empty list again returns this same answer.'
+    );
+  }
+  return null;
+}
+
+const publishBlocked = (postId: string, refusal: Json, resultingCount: number): NotAttached => {
+  const nextStep = publishBlockedNextStep(refusal, resultingCount);
+  return {
+    postId,
+    reason: 'publish_blocked',
+    message: `${String(refusal.message ?? 'The platform would refuse this post with these files.')} The post is already scheduled or awaiting approval, so nothing was changed: it keeps its current media.`,
+    refusal: nextStep ? { ...refusal, nextStep } : refusal,
+  };
+};
 
 function isRecord(value: unknown): value is Json {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -301,7 +321,7 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
         workspaceId
       );
       if (refusal) {
-        result.notAttached.push(publishBlocked(postId, refusal));
+        result.notAttached.push(publishBlocked(postId, refusal, resulting.length));
         continue;
       }
     }

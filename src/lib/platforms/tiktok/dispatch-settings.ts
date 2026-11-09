@@ -128,6 +128,10 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
       refusal: {
         error: 'tiktok_creator_unavailable',
         message: `${message} Nothing was posted.`,
+        nextStep:
+          'This is TikTok\'s own answer for this creator right now (often its daily posting cap or a rate ' +
+          'limit), not something to retry now: the same call returns this same answer. Schedule the post for ' +
+          'later, for example tomorrow, or tell the user.',
         ...base,
       },
     };

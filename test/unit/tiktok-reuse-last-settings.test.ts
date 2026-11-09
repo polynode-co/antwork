@@ -147,3 +147,13 @@ describe('resolveTikTokDispatch with last settings', () => {
     expect(rememberTikTokSettings).toHaveBeenCalledWith('acc_tt', expect.objectContaining({ privacyLevel: 'SELF_ONLY' }))
   })
 })
+
+describe('creator unavailable (2026-11-09 intent report)', () => {
+  it('says it is TikTok\'s own limit and to schedule later instead of retrying', async () => {
+    ;(loadTikTokCreatorInfo as jest.Mock).mockRejectedValue(new Error('reached the posting cap'))
+    const outcome = await dispatch({ useLast: true, userConsented: true })
+    expect(outcome).toMatchObject({ ok: false, refusal: { error: 'tiktok_creator_unavailable' } })
+    if (outcome.ok) throw new Error('unreachable')
+    expect(String(outcome.refusal.nextStep)).toMatch(/Schedule the post for later/)
+  })
+})
