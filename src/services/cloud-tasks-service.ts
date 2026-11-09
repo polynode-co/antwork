@@ -184,6 +184,51 @@ export class CloudTasksService {
   }
 
   /**
+   * Start one due run of a routine Antwork starts (`src/lib/routines/fire.ts`),
+   * on the webhooks queue: one outbound POST to someone else's server (Claude's
+   * routine API, a ChatGPT event callback, a webhook), retried on its backoff.
+   *
+   * `name` is deterministic per routine, due time and trigger generation, so
+   * queueing the same due time twice (the hourly safety net, a retry) is a
+   * no-op: Cloud Tasks answers ALREADY_EXISTS, which is success here.
+   */
+  static async enqueueRoutineFire(task: { routineId: string; dueAt: number; gen: number }, name: string, at: Date): Promise<string | null> {
+    if (!this.projectId) throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
+    if (!this.location) throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
+    const queue = process.env.CLOUD_TASKS_WEBHOOKS_QUEUE;
+    if (!queue) throw new Error('CLOUD_TASKS_WEBHOOKS_QUEUE environment variable is required');
+
+    const parent = client.queuePath(this.projectId, this.location, queue);
+    const url = `${this.getServiceUrl()}/api/internal/routines/fire`;
+    try {
+      const [response] = await client.createTask({
+        parent,
+        task: {
+          name: `${parent}/tasks/${name}`,
+          scheduleTime: { seconds: Math.floor(at.getTime() / 1000) },
+          httpRequest: {
+            httpMethod: 'POST' as const,
+            url,
+            headers: { 'Content-Type': 'application/json' },
+            body: Buffer.from(JSON.stringify(task)).toString('base64'),
+            oidcToken: {
+              serviceAccountEmail: this.getServiceAccountEmail(),
+              audience: this.getTokenAudience(url),
+            },
+          },
+          // A few Firestore writes and one outbound POST with a 15s timeout.
+          dispatchDeadline: { seconds: 60 },
+        },
+      });
+      return response.name ?? null;
+    } catch (error: unknown) {
+      // error-reporting: log-only — ALREADY_EXISTS (6) is the dedupe working.
+      if ((error as { code?: number })?.code === 6) return null;
+      throw error;
+    }
+  }
+
+  /**
    * One Slack message (`src/lib/slack/deliver.ts`), on the webhooks queue: the
    * same kind of work (one outbound POST to someone else's server, retried on
    * its own backoff, never in the way of a publish). `delaySeconds` holds an

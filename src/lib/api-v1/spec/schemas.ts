@@ -1373,7 +1373,7 @@ export const schemas: { [name: string]: JsonSchema } = {
       url: { type: 'string', format: 'uri' },
       events: {
         type: 'array',
-        items: { enum: ['post.scheduled', 'post.published', 'post.failed', 'account.needs_reconnect', 'account.disconnected'] },
+        items: { enum: ['post.scheduled', 'post.published', 'post.failed', 'account.needs_reconnect', 'account.disconnected', 'routine.due'] },
       },
       description: { type: ['string', 'null'] },
       status: { enum: ['active', 'disabled'] },

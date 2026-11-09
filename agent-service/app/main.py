@@ -25,6 +25,7 @@ from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT, NEXTJS_PUBLIC_URL
 from app.logging_config import configure_logging
 from app.mcp import api_key_policy
+from app.mcp import events as mcp_events
 from app.mcp.api_keys import (
     API_KEY_CLIENT_NAME,
     is_api_key_client,
@@ -483,6 +484,33 @@ def _unauthorized_response(error: str | None) -> StarletteJSONResponse:
     )
 
 
+def _capabilities_rewriting_send(send: Send) -> Send:
+    """A `send` that holds one JSON response and adds `capabilities.events`."""
+    start: dict | None = None
+    chunks: list[bytes] = []
+
+    async def rewriting_send(message):
+        nonlocal start
+        if message["type"] == "http.response.start":
+            start = message
+            return
+        if message["type"] != "http.response.body" or start is None:
+            await send(message)
+            return
+        chunks.append(message.get("body", b"") or b"")
+        if message.get("more_body"):
+            return
+        body = mcp_events.with_events_capability(b"".join(chunks))
+        headers = [
+            (k, v) for k, v in (start.get("headers") or []) if k.lower() != b"content-length"
+        ]
+        headers.append((b"content-length", str(len(body)).encode()))
+        await send({**start, "headers": headers})
+        await send({"type": "http.response.body", "body": body, "more_body": False})
+
+    return rewriting_send
+
+
 class MCPRoutingMiddleware:
     """ASGI middleware that routes /mcp requests to the MCP session manager.
 
@@ -731,6 +759,22 @@ class MCPRoutingMiddleware:
             await response(scope, receive, send)
             return
 
+        # MCP Events (ChatGPT): `events/list|subscribe|unsubscribe` are not in
+        # the SDK, so they are answered here, like `subscriptions/listen` above.
+        # On unless MCP_EVENTS_ENABLED=0 (`app/mcp/events.py`); off, the SDK
+        # answers them -32601 as before.
+        if (
+            mcp_events.events_enabled()
+            and isinstance(parsed_body, dict)
+            and mcp_events.is_events_method(rpc_method)
+            and parsed_body.get("id") is not None
+        ):
+            payload = await mcp_events.answer(
+                parsed_body.get("id"), rpc_method, parsed_body.get("params"), token_data["userId"]
+            )
+            await StarletteJSONResponse(payload, status_code=200)(scope, receive, send)
+            return
+
         # Only splits Grok Bot out of Cursor (`client_surface`); both say "Cursor".
         request_user_agent = (
             dict(scope.get("headers", [])).get(b"user-agent", b"").decode("latin-1") or None
@@ -863,6 +907,16 @@ class MCPRoutingMiddleware:
             await send(message)
 
         inner_send = capturing_send if is_tool_call else send
+
+        # With MCP Events on, the capabilities in `initialize` / `server/discover`
+        # gain `events: {}` (the SDK has no field for it). Buffered only for
+        # those two methods, whose JSON bodies are small.
+        if (
+            mcp_events.events_enabled()
+            and isinstance(parsed_body, dict)
+            and rpc_method in mcp_events.CAPABILITY_METHODS
+        ):
+            inner_send = _capabilities_rewriting_send(send)
 
         async def tracking_send(message):
             nonlocal response_started

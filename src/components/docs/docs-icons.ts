@@ -6,6 +6,8 @@ import {
   PencilLine,
   BadgeCheck,
   BookOpen,
+  CalendarClock,
+  CalendarX,
   Building2,
   ChartColumn,
   ChartLine,
@@ -53,6 +55,7 @@ export const DOCS_ICON = {
   mcp: Plug,
   mcpAuth: ShieldCheck,
   mcpTools: Wrench,
+  autopilot: CalendarClock,
   mcpTroubleshooting: LifeBuoy,
   api: Braces,
   apiKeys: KeyRound,
@@ -90,6 +93,7 @@ export const DOCS_ICON = {
   tsConnect: Plug,
   tsInstagram: Unplug,
   tsPostFailed: TriangleAlert,
+  tsAutopilot: CalendarX,
   tsMedia: ImageOff,
 } satisfies Record<string, LucideIcon>
 

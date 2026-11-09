@@ -21,6 +21,7 @@ export const WEBHOOK_EVENT_TYPES = [
   'post.failed',
   'account.needs_reconnect',
   'account.disconnected',
+  'routine.due',
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 

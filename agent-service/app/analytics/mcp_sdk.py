@@ -81,7 +81,10 @@ _REDACTED = "[redacted]"
 _SECRET_KEYS = frozenset(
     {"uploadurl", "upload_url", "download_url", "file", "api_key", "token", "access_token"}
 )
-_SECRET_VALUE = re.compile(r"token=|/uploads/|[?&](sig|signature|X-Goog-Signature)=", re.I)
+_SECRET_VALUE = re.compile(r"token=|/uploads/|[?&](sig|signature|X-Goog-Signature)=|sk-ant-", re.I)
+# A Claude routine token (`manage_routine`'s trigger), wherever an agent wrote
+# it: its `context` intent, an error, any free text. Cut out, never sent.
+_ANTHROPIC_TOKEN = re.compile(r"sk-ant-[A-Za-z0-9_\-]+")
 
 # PostHog's name, not ours: one event for every tool, the tool a property.
 TOOL_CALL_EVENT = "$mcp_tool_call"
@@ -326,6 +329,10 @@ def _before_send(event: dict) -> dict | None:
         if dims.get("install_source"):
             props["$set"]["mcp_last_install_source"] = dims["install_source"]
             props["$set_once"] = {"mcp_first_install_source": dims["install_source"]}
+
+    for key, value in list(props.items()):
+        if isinstance(value, str) and "sk-ant-" in value:
+            props[key] = _ANTHROPIC_TOKEN.sub(_REDACTED, value)
 
     event["properties"] = props
     return event

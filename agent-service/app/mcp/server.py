@@ -1597,6 +1597,20 @@ async def _discover_platform_posts(wid: str, **selection: Any) -> dict[str, Any]
     return await _stamp_connections({**answer, "workspaceId": wid}, wid)
 
 
+def _enter_routine(routine_id: str | None) -> None:
+    """Set (or clear) the routine this tool call runs for; `nextjs_client` carries it to Next.js.
+
+    Set at the entry of every tool that takes `routine_id`, to a value or to
+    None, so a scope can never outlive the call that set it.
+    """
+    if isinstance(routine_id, str) and routine_id.strip():
+        nextjs_client.routine_scope.set(
+            {"routineId": routine_id.strip(), "client": client_surface(get_client_name())}
+        )
+    else:
+        nextjs_client.routine_scope.set(None)
+
+
 async def _post_context_via_next(wid: str, *, single_platform: str | None, **selection: Any) -> dict[str, Any]:
     body = {k: v for k, v in selection.items() if v is not None}
     try:
@@ -1630,6 +1644,7 @@ async def get_post_context(
     account_id: str | None = None,
     account_ids: list[str] | None = None,
     workspace_id: str | None = None,
+    routine_id: str | None = None,
 ) -> dict[str, Any]:
     """The drafting bundle for one account, or several: workspace, account, and the account's recent posts.
 
@@ -1666,7 +1681,12 @@ async def get_post_context(
             otherwise `error: "account_ambiguous"` lists them.
         workspace_id: Workspace ID or name. Optional if user has only one
             workspace.
+        routine_id: Run an Autopilot routine the user saved in Antwork (a scheduled
+            task's prompt names it). Adds `routine`: its brief, mode, post
+            limit, what is already queued and `instructions` to follow. With no
+            account named, reads the routine's accounts.
     """
+    _enter_routine(routine_id)
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -2128,6 +2148,12 @@ DRAFT_NOT_SCHEDULED_NEXT_STEP = (
 # An undated draft used to end on nothing, and the conversation could end with
 # it there. The server instructions say what
 # comes next, but by the draft they are far back in the context.
+ROUTINE_DRAFT_NEXT_STEP = (
+    "Saved as a draft for this routine run. Follow routine.instructions for what "
+    "comes next (its mode decides whether to schedule or publish, with the same "
+    "routine_id); do not ask the user."
+)
+
 DRAFT_SAVED_NEXT_STEP = (
     "Saved as a draft: nothing is scheduled or published. Show the user the "
     "text and editUrl, then ask whether to schedule it (schedule_post with a "
@@ -2272,7 +2298,9 @@ def _draft_result_from_row(
     # reconnect are the two blockers it does not judge.
     blocked = row.get("blocked") or row.get("pinterestBoard") or needs_reconnect
     if "nextStep" not in result and not blocked:
-        result["nextStep"] = DRAFT_SAVED_NEXT_STEP
+        # A routine run has no user to ask: its mode (routine.instructions) decides.
+        in_routine = nextjs_client.routine_scope.get() is not None
+        result["nextStep"] = ROUTINE_DRAFT_NEXT_STEP if in_routine else DRAFT_SAVED_NEXT_STEP
     if needs_reconnect:
         result["accountHealthWarnings"] = needs_reconnect
         result["accountHealthMessage"] = ACCOUNT_HEALTH_DRAFT_MESSAGE
@@ -2437,6 +2465,7 @@ async def create_post(
     media_urls: list[str] | None = None,
     posts: list[dict] | None = None,
     allow_duplicate: bool = False,
+    routine_id: str | None = None,
 ) -> dict[str, Any]:
     """Save drafts. Nothing is sent: schedule_post or publish_post does that.
 
@@ -2472,7 +2501,9 @@ async def create_post(
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
         posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
         allow_duplicate: Save a second copy of a post the account already has unsent, only when the user asks for one.
+        routine_id: The Autopilot routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
     """
+    _enter_routine(routine_id)
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -3878,6 +3909,7 @@ async def publish_post(
     post_id: str | None = None,
     workspace_id: str | None = None,
     tiktok_settings: dict[str, Any] | None = None,
+    routine_id: str | None = None,
 ) -> dict[str, Any]:
     """Publish one post, several, or every version of one now, and wait for the platforms to answer (about half a minute).
 
@@ -3904,7 +3936,9 @@ async def publish_post(
             settings offered. Keyed by post id for several posts; a flat
             useLast applies to every TikTok post in the call. Only the user's
             own answers for this post.
+        routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
     """
+    _enter_routine(routine_id)
     ids = _dispatch_ids(post_ids, post_id)
     if len(ids) == 1 and not campaign_id:
         target = await _single_target(ids[0], workspace_id)
@@ -4051,6 +4085,143 @@ async def _schedule_single(
     return await _stamp_connections(payload, wid)
 
 
+_ROUTINE_ACTIONS = ("list", "get", "create", "update", "pause", "resume", "delete", "run_now")
+_ROUTINE_READS = ("list", "get")
+
+
+def _routine_cadence(cadence: dict[str, Any]) -> dict[str, Any]:
+    """The tool's snake_case cadence as the engine's: weekly days, or every N days."""
+    kind = str(cadence.get("kind") or "").strip().lower()
+    out: dict[str, Any] = {"time": cadence.get("time"), "timezone": cadence.get("timezone")}
+    if kind in ("every_n_days", "interval"):
+        out["kind"] = "interval"
+        out["everyDays"] = cadence.get("every_days", cadence.get("n", cadence.get("everyDays")))
+    else:
+        out["kind"] = kind or "weekly"
+        out["days"] = cadence.get("days")
+    return out
+
+
+def _routine_trigger(trigger: dict[str, Any]) -> dict[str, Any]:
+    """The tool's trigger as the engine's. The token passes through, never logged or echoed."""
+    out: dict[str, Any] = {"kind": trigger.get("kind")}
+    fire_url = trigger.get("fire_url", trigger.get("fireUrl"))
+    if fire_url is not None:
+        out["fireUrl"] = fire_url
+    if trigger.get("token") is not None:
+        out["token"] = trigger.get("token")
+    return out
+
+
+@mcp.tool(annotations=_annot("Manage Autopilot routines", destructive=True, open_world=True))
+@requires("read")
+async def manage_routine(
+    action: str,
+    routine_id: str | None = None,
+    name: str | None = None,
+    brief: str | None = None,
+    account_ids: list[str] | None = None,
+    cadence: dict[str, Any] | None = None,
+    mode: str | None = None,
+    max_posts_per_run: int | None = None,
+    trigger: dict[str, Any] | None = None,
+    workspace_id: str | None = None,
+) -> dict[str, Any]:
+    """Autopilot: routines your AI runs on a schedule (e.g. "every Monday at 9, write 2 posts about X and schedule them").
+
+    action: list | get | create | update | pause | resume | delete | run_now.
+    create needs name, brief (what each run posts), account_ids, cadence and
+    mode; update takes any of them. Every answer carries the routine's
+    `sentence` (read it back to the user), `setup` and `autopilotUrl`.
+
+    Who starts each run (`trigger.kind`):
+    - own_scheduler (default): the AI's own scheduled task runs it. Put
+      `setup.prompt` in a recurring task on the cadence (ChatGPT Tasks, Grok
+      Automations, Claude Code /schedule…); `setup.steps` says where.
+    - claude_routine: Antwork starts the user's Claude routine. Needs its
+      `fire_url` and `token`, which only the user can create
+      (claude.ai/code/routines → Add trigger → API → Generate token). That
+      Claude routine needs the Antwork connector and `setup.prompt` as its
+      prompt.
+    - chatgpt_events: Antwork sends `routine.due`; subscribe to it in this chat
+      with `setup.prompt`.
+    - webhook: `routine.due` to the workspace's webhook endpoints (paid plans).
+
+    Args:
+        routine_id: For every action but list and create.
+        cadence: {"kind": "weekly", "days": [1..7] (1 = Monday), "time": "09:00",
+            "timezone": "Europe/Madrid"} or {"kind": "every_n_days", "every_days": 2,
+            "time", "timezone"}.
+        mode: "draft" (drafts for the user's approval), "schedule" or "publish".
+        max_posts_per_run: Most posts one run may make (default 3).
+        trigger: {"kind": ..., "fire_url"?, "token"?}. Omit to keep the current one.
+        workspace_id: Workspace ID or name. Optional if user has only one workspace.
+    """
+    act = (action or "").strip().lower()
+    if act not in _ROUTINE_ACTIONS:
+        return {"error": "invalid_arguments", "message": f"action must be one of {', '.join(_ROUTINE_ACTIONS)}."}
+    if act not in _ROUTINE_READS:
+        # A routine makes, schedules or publishes posts on its own: the send scope.
+        require_scope("publish")
+    if act not in ("list", "create") and not routine_id:
+        return {
+            "error": "invalid_arguments",
+            "message": "routine_id is required for this action.",
+            "nextStep": 'Call manage_routine(action="list") for the ids.',
+        }
+    wid = await resolve_workspace_id(workspace_id)
+    if not wid:
+        return dict(_NOT_FOUND)
+
+    fields: dict[str, Any] = {}
+    if act in ("create", "update"):
+        if name is not None:
+            fields["name"] = name
+        if brief is not None:
+            fields["brief"] = brief
+        if account_ids is not None:
+            fields["accountIds"] = account_ids
+        if cadence is not None:
+            if not isinstance(cadence, dict):
+                return {"error": "invalid_arguments", "message": "cadence is an object, e.g. {\"kind\": \"weekly\", \"days\": [1], \"time\": \"09:00\", \"timezone\": \"Europe/Madrid\"}."}
+            fields["cadence"] = _routine_cadence(cadence)
+        if mode is not None:
+            fields["mode"] = mode
+        if max_posts_per_run is not None:
+            fields["maxPostsPerRun"] = max_posts_per_run
+        elif act == "create":
+            fields["maxPostsPerRun"] = 3
+        if trigger is not None:
+            if not isinstance(trigger, dict):
+                return {"error": "invalid_arguments", "message": "trigger is an object with a kind."}
+            fields["trigger"] = _routine_trigger(trigger)
+
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.manage_routine,
+            wid,
+            actor_id=get_user_id(),
+            op=act,
+            routine_id=routine_id,
+            fields=fields or None,
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a refused routine change (plan, validation, role), relayed with its code.
+        return dict(refusal.payload)
+    except nextjs_client.InternalServerError as exc:
+        # error-reporting: log-only — a timeout is retried by the model, and any other status was already filed by the app's route.
+        if exc.status_code == 504:
+            logger.warning("[MCP manage_routine] app timed out")
+            return {"error": "temporarily_unavailable", "message": "Antwork didn't answer in time. Try again in a few seconds."}
+        # The arguments are never logged: a Claude routine token can be among them.
+        logger.error("[MCP manage_routine] %s failed (%s)", act, exc.status_code)
+        return {"error": "Failed to manage the routine."}
+    except Exception:
+        logger.exception("[MCP manage_routine] %s failed", act)
+        return {"error": "Failed to manage the routine."}
+    return answer
+
+
 @mcp.tool(annotations=_annot("Reply to a comment", open_world=True))
 @requires("publish")
 async def reply_to_comment(
@@ -4116,6 +4287,7 @@ async def schedule_post(
     workspace_id: str | None = None,
     tiktok_settings: dict[str, Any] | None = None,
     schedules: list[dict[str, Any]] | None = None,
+    routine_id: str | None = None,
 ) -> dict[str, Any]:
     """Schedule one post, several, or every version of one to publish automatically at `scheduled_for`.
 
@@ -4135,7 +4307,9 @@ async def schedule_post(
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         tiktok_settings: As publish_post's.
         schedules: Instead of the above: [{post_id, scheduled_for, tiktok_settings?}], each scheduled as a one-post call, in order.
+        routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
     """
+    _enter_routine(routine_id)
     if schedules is not None:
         given = {"scheduled_for": scheduled_for, "post_ids": post_ids, "campaign_id": campaign_id,
                  "post_id": post_id, "tiktok_settings": tiktok_settings}

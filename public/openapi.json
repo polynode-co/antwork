@@ -4693,7 +4693,8 @@
                         "post.published",
                         "post.failed",
                         "account.needs_reconnect",
-                        "account.disconnected"
+                        "account.disconnected",
+                        "routine.due"
                       ]
                     }
                   },
@@ -9803,7 +9804,8 @@
                 "post.published",
                 "post.failed",
                 "account.needs_reconnect",
-                "account.disconnected"
+                "account.disconnected",
+                "routine.due"
               ]
             }
           },

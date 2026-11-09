@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
+from contextvars import ContextVar
 from typing import Any
 
 import httpx
@@ -69,6 +70,18 @@ class InternalServerError(RuntimeError):
     def __init__(self, message: str, status_code: int):
         super().__init__(message)
         self.status_code = status_code
+
+
+# The routine a tool call runs for (`routine_id` on get_post_context,
+# create_post, schedule_post, publish_post), with the client running it. Set by
+# the tool at entry (`server._enter_routine`), read by the four calls below
+# that carry it to Next.js, so the draft-writing paths need no new argument.
+routine_scope: ContextVar[dict[str, str] | None] = ContextVar("routine_scope", default=None)
+
+
+def _with_routine(payload: dict[str, Any]) -> dict[str, Any]:
+    scope = routine_scope.get()
+    return {**payload, **scope} if scope else payload
 
 
 def _call(url: str, payload: dict[str, Any], *, timeout: float = 30) -> dict[str, Any]:
@@ -151,7 +164,7 @@ def publish_post(
         payload["actorId"] = actor_id
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
-    return _call(url, payload)
+    return _call(url, _with_routine(payload))
 
 
 def schedule_post(
@@ -176,7 +189,7 @@ def schedule_post(
         payload["movingPostIds"] = moving_post_ids
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
-    return _call(url, payload)
+    return _call(url, _with_routine(payload))
 
 
 def batch_layout(workspace_id: str, moves: list[dict[str, str]], *, staying: list[str] | None = None) -> dict[str, Any]:
@@ -278,7 +291,7 @@ def create_drafts(
         payload["firstMustSucceed"] = True
     if allow_duplicate:
         payload["allowDuplicate"] = True
-    return _call(url, payload, timeout=20)
+    return _call(url, _with_routine(payload), timeout=20)
 
 
 def update_post(workspace_id: str, post_id: str, *, actor_id: str, **fields: Any) -> dict[str, Any]:
@@ -465,6 +478,33 @@ def recurrence(workspace_id: str, *, actor_id: str, op: str, post_id: str | None
     body: dict[str, Any] = {"actorId": actor_id, "op": op, **fields}
     if post_id:
         body["postId"] = post_id
+    return _call(url, body)
+
+
+def manage_routine(
+    workspace_id: str,
+    *,
+    actor_id: str,
+    op: str,
+    routine_id: str | None = None,
+    fields: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Autopilot routines through Next.js (MCP `manage_routine`).
+
+    `src/lib/routines/routines.ts` behind the internal `routines` route, the
+    engine the Autopilot page uses. *op* is ``list``, ``get``, ``create``,
+    ``update``, ``pause``, ``resume``, ``delete`` or ``run_now``; *fields* are
+    the engine's camelCase routine fields. A Claude routine token in
+    ``fields.trigger.token`` is sealed there and never answered back. A refusal
+    raises `InternalRefusal` (``invalid_routine``, ``routine_limit_reached``
+    with ``upgradeUrl``, ``trigger_requires_upgrade``, ``routine_not_found``, …).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/routines"
+    body: dict[str, Any] = {"actorId": actor_id, "op": op}
+    if routine_id:
+        body["routineId"] = routine_id
+    if fields:
+        body["fields"] = fields
     return _call(url, body)
 
 
@@ -725,4 +765,15 @@ def post_context(workspace_id: str, *, actor_id: str, **selection: Any) -> dict[
     `{result}`: the bundle, or the error the tool returns as it is.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/post-context"
-    return _call(url, {"actorId": actor_id, **selection}, timeout=25)
+    return _call(url, _with_routine({"actorId": actor_id, **selection}), timeout=25)
+
+
+def mcp_events(user_id: str, op: str, params: dict[str, Any]) -> dict[str, Any]:
+    """MCP Events for ChatGPT (`events/list|subscribe|unsubscribe`), answered by Next.js.
+
+    `src/lib/routines/mcp-events.ts` via `/api/internal/user/{id}/mcp-events`.
+    Returns `{"result": …}` or `{"rpcError": {"code", "message"}}`; the
+    subscribe call may wait on the callback's verification, hence the timeout.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/user/{user_id}/mcp-events"
+    return _call(url, {"op": op, "params": params}, timeout=25)

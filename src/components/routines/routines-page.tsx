@@ -1,0 +1,549 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { Link } from '@/i18n/routing'
+import { toast } from 'sonner'
+import { CircleAlert, Ellipsis, Lightbulb, Pencil, Play, Plus, Repeat, Trash2, Wand2, Zap } from 'lucide-react'
+import { useAuth } from '@/components/auth/auth-context'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { BrandedLoading } from '@/components/ui/branded-loading'
+import { PageShell } from '@/components/ui/app-page'
+import { Panel, AppEmptyState } from '@/components/ui/app-surface'
+import { RaisedButton } from '@/components/ui/raised-button'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { reportHandledError } from '@/lib/error-reporting'
+import { cn } from '@/lib/utils'
+import type { PublicRoutine } from '@/lib/routines/routines'
+import {
+  RoutineForm,
+  RunsPanel,
+  SetupPanel,
+  TriggerSetupPanel,
+  cadenceOf,
+  draftFrom,
+  triggerOf,
+  type Draft,
+} from './routine-panels'
+import {
+  aiName,
+  cadencePhrase,
+  nextRunLabel,
+  platformName,
+  problemRun,
+  problemText,
+  routinePlatforms,
+  routineSentence,
+  runDots,
+  runsInLabel,
+  type RunDot,
+} from './routine-sentence'
+
+/**
+ * Routines: plans the user's own AI follows on a schedule (`src/lib/routines/`).
+ *
+ * Built from the Pencil frame "Routines · Concept A2 · Compact rows": one list,
+ * a row per routine read as a sentence, with its switch, its last runs as
+ * dots, the next run and what starts it. A run that went wrong shows under its
+ * row with "Run it now" and "Check setup". Creating, editing and the hand-off
+ * to the user's AI happen in a side panel.
+ */
+
+type DrawerState = { kind: 'new' } | { kind: 'edit'; id: string; focusTrigger?: boolean } | { kind: 'setup'; id: string } | null
+
+function browserZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  } catch {
+    // error-reporting: log-only — an old browser without zone support; UTC is the safe default.
+    return 'UTC'
+  }
+}
+
+const DOT_CLASS: Record<RunDot, string> = {
+  ran: 'bg-[#22A06B]',
+  missed: 'bg-[#E5533D]',
+  pending: 'bg-[#F2B66D]',
+  none: 'bg-[#E5E2DC]',
+}
+
+const COLS = 'flex flex-wrap items-center gap-x-4 gap-y-2 md:grid md:grid-cols-[36px_minmax(0,1fr)_120px_150px_170px_24px] md:gap-4'
+const HEAD = 'font-mono text-[10px] tracking-[0.1em] uppercase text-[#8C857D]'
+
+export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
+  const { user, loading: authLoading } = useAuth()
+  const { currentWorkspace } = useWorkspace()
+  const { socialAccounts } = useSocialAccounts()
+  const t = useTranslations('routines')
+  const locale = useLocale()
+
+  const zone = currentWorkspace?.settings?.defaultPostingSchedule?.timezone || browserZone()
+  const [rows, setRows] = useState<PublicRoutine[] | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [drawer, setDrawer] = useState<DrawerState>(null)
+  const [draft, setDraft] = useState<Draft>(() => draftFrom(null, zone))
+  const [saving, setSaving] = useState(false)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<PublicRoutine | null>(null)
+  const [upgradeUrl, setUpgradeUrl] = useState<string | null>(null)
+
+  const base = `/api/workspace/${workspaceId}/routines`
+
+  const call = useCallback(
+    async (path: string, init: RequestInit = {}) => {
+      if (!user) throw new Error('Not signed in')
+      const token = await user.getIdToken()
+      const res = await fetch(`${base}${path}`, {
+        ...init,
+        headers: { Authorization: `Bearer ${token}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
+      })
+      const data = await res
+        .json()
+        // error-reporting: log-only — a non-JSON answer falls through to the status check below.
+        .catch(() => ({}))
+      if (!res.ok) {
+        if (typeof data?.upgradeUrl === 'string') setUpgradeUrl(data.upgradeUrl)
+        throw new Error(typeof data?.error === 'string' ? data.error : `Request failed (${res.status})`)
+      }
+      return data
+    },
+    [user, base],
+  )
+
+  const load = useCallback(async () => {
+    try {
+      const data = await call('')
+      setRows(data.routines ?? [])
+      setLoadError(null)
+    } catch (error) {
+      // error-reporting: log-only — a non-member is refused here, and the page says so.
+      setLoadError(error instanceof Error ? error.message : t('loadFailed'))
+      setRows([])
+    }
+  }, [call, t])
+
+  useEffect(() => {
+    if (user) void load()
+  }, [user, load])
+
+  const platformOf = useMemo(() => {
+    const map = new Map(socialAccounts.map((a) => [a.id, a.platform as string]))
+    return (id: string) => map.get(id)
+  }, [socialAccounts])
+  const accountLabel = useMemo(() => {
+    const map = new Map(socialAccounts.map((a) => [a.id, `${a.accountName || a.accountHandle} · ${platformName(a.platform)}`]))
+    return (id: string) => map.get(id) ?? id
+  }, [socialAccounts])
+
+  const tr = t as unknown as (key: string, values?: Record<string, string | number>) => string
+  const fmt = (iso: string | null) =>
+    iso ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : ''
+
+  const open = (state: DrawerState) => {
+    const target = state && state.kind !== 'new' ? rows?.find((r) => r.id === state.id) ?? null : null
+    setDraft(draftFrom(state?.kind === 'edit' ? target : null, zone))
+    setUpgradeUrl(null)
+    setDrawer(state)
+  }
+
+  const save = async () => {
+    setSaving(true)
+    setUpgradeUrl(null)
+    const body = JSON.stringify({
+      name: draft.name,
+      brief: draft.brief,
+      accountIds: draft.accountIds,
+      cadence: cadenceOf(draft),
+      mode: draft.mode,
+      maxPostsPerRun: draft.maxPostsPerRun,
+      trigger: triggerOf(draft),
+    })
+    try {
+      const editId = drawer?.kind === 'edit' ? drawer.id : null
+      const data = editId ? await call(`/${editId}`, { method: 'PATCH', body }) : await call('', { method: 'POST', body })
+      toast.success(t('saved'))
+      await load()
+      // A new routine goes straight to its hand-off: it does nothing until the AI side is set up.
+      setDrawer(editId ? null : { kind: 'setup', id: data.routine.id })
+    } catch (error) {
+      // error-reporting: log-only — a refused field or the plan limit, shown as the server worded it.
+      toast.error(error instanceof Error ? error.message : t('actionFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const toggle = async (r: PublicRoutine) => {
+    setBusy(r.id)
+    try {
+      await call(`/${r.id}`, { method: 'PATCH', body: JSON.stringify({ status: r.status === 'active' ? 'paused' : 'active' }) })
+      await load()
+    } catch (error) {
+      reportHandledError(error, 'ui.routines.toggle')
+      toast.error(error instanceof Error ? error.message : t('actionFailed'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const remove = async (r: PublicRoutine) => {
+    setBusy(r.id)
+    try {
+      await call(`/${r.id}`, { method: 'DELETE' })
+      toast.success(t('deleted'))
+      setDeleting(null)
+      if (drawer && drawer.kind !== 'new' && drawer.id === r.id) setDrawer(null)
+      await load()
+    } catch (error) {
+      reportHandledError(error, 'ui.routines.delete')
+      toast.error(error instanceof Error ? error.message : t('actionFailed'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const runNow = async (r: PublicRoutine) => {
+    const antwork = (r.trigger?.kind ?? 'own_scheduler') !== 'own_scheduler'
+    if (!antwork) {
+      // Antwork cannot start an AI it does not reach: the run starts where the prompt is pasted.
+      try {
+        await navigator.clipboard.writeText(t('setup.promptText', { name: r.name, id: r.id }))
+        toast.success(t('runNow.promptCopied', { ai: aiName(r, tr) }))
+      } catch {
+        // error-reporting: log-only — a browser that refuses the clipboard; the setup panel has the prompt.
+        open({ kind: 'setup', id: r.id })
+      }
+      return
+    }
+    setBusy(r.id)
+    try {
+      const data = await call(`/${r.id}/run`, { method: 'POST' })
+      if (data.outcome === 'fired') {
+        // The session link of the run just started (runs are newest first), when the AI returned one (Claude).
+        const session = (data.routine as PublicRoutine | undefined)?.runs?.[0]?.sessionUrl
+        toast.success(
+          t('runNow.started', { ai: aiName(r, tr) }),
+          session ? { action: { label: t('runNow.watch', { ai: aiName(r, tr) }), onClick: () => window.open(session, '_blank', 'noopener') } } : undefined,
+        )
+      }
+      else if (data.outcome === 'already_fired') toast.success(t('runNow.already'))
+      else if (data.outcome === 'retry') toast.message(t('runNow.retry'))
+      else if (data.outcome === 'fire_failed') toast.error(tr(`runsExtra.reasons.${data.reason ?? 'other'}`))
+      await load()
+    } catch (error) {
+      // error-reporting: log-only — a refusal (paused, no access) worded by the server.
+      toast.error(error instanceof Error ? error.message : t('actionFailed'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  if (authLoading || rows === null) return <BrandedLoading />
+
+  const active = rows.filter((r) => r.status === 'active')
+  const soonest = active
+    .filter((r) => r.nextDueAt)
+    .sort((a, b) => (a.nextDueAt ?? '').localeCompare(b.nextDueAt ?? ''))[0]
+  const summary = [
+    t('summary.count', { count: rows.length }),
+    t('summary.on', { count: active.length }),
+    soonest ? t('summary.next', { when: nextRunLabel(soonest.nextDueAt, soonest.cadence.timezone, { locale, t: tr, relative: true }) }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  const drawerRoutine = drawer && drawer.kind !== 'new' ? rows.find((r) => r.id === drawer.id) ?? null : null
+
+  return (
+    <PageShell bleed>
+      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-6 md:px-10 pt-6 md:pt-8 pb-10">
+        <div className="flex flex-col gap-6 w-full">
+          <header className="flex items-end justify-between gap-4 flex-wrap">
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <span className="font-mono text-[11px] tracking-[0.08em] text-flame">{t('eyebrow')}</span>
+              <h1 className="font-sans text-[26px] leading-tight font-semibold text-ink">{t('heading')}</h1>
+              {rows.length > 0 && <p className="font-sans text-[14px] text-ink-muted">{summary}</p>}
+              <Link href="/docs/autopilot" className="font-sans text-[12.5px] font-semibold text-flame hover:underline w-fit">
+                {t('docsLink')} →
+              </Link>
+            </div>
+            {rows.length > 0 && (
+              <RaisedButton variant="primary" onClick={() => open({ kind: 'new' })} className="gap-2 px-4 py-2.5 rounded-[8px] font-sans text-[13px] font-semibold">
+                <Plus className="w-3.5 h-3.5" />
+                {t('new')}
+              </RaisedButton>
+            )}
+          </header>
+
+          {loadError && (
+            <Panel>
+              <AppEmptyState icon={Repeat} title={t('loadFailed')} description={loadError} />
+            </Panel>
+          )}
+
+          {upgradeUrl && !drawer && (
+            <Panel className="flex items-center justify-between gap-3 px-4 py-3">
+              <span className="font-sans text-[13px] text-ink">{t('limitReached')}</span>
+              <a href={upgradeUrl} className="font-sans text-[13px] font-semibold text-flame hover:underline">
+                {t('upgrade')}
+              </a>
+            </Panel>
+          )}
+
+          {!loadError && rows.length === 0 && (
+            <Panel>
+              <AppEmptyState
+                icon={Repeat}
+                title={t('empty.title')}
+                description={t('empty.description')}
+                action={
+                  <RaisedButton variant="primary" onClick={() => open({ kind: 'new' })} className="gap-2 px-4 py-2.5 rounded-[8px] font-sans text-[13px] font-semibold">
+                    <Plus className="w-3.5 h-3.5" />
+                    {t('new')}
+                  </RaisedButton>
+                }
+              />
+            </Panel>
+          )}
+
+          {!loadError && rows.length > 0 && (
+            <div className="bg-white border border-rule rounded-[12px] overflow-hidden">
+              <div className={cn(COLS, 'hidden md:grid px-5 py-2.5 bg-[#FBFAF7] border-b border-rule')}>
+                <span />
+                <span className={HEAD}>{t('columns.routine')}</span>
+                <span className={HEAD}>{t('columns.lastRuns')}</span>
+                <span className={HEAD}>{t('columns.nextRun')}</span>
+                <span className={HEAD}>{t('columns.runsIn')}</span>
+                <span />
+              </div>
+              {rows.map((r) => (
+                <RoutineRow
+                  key={r.id}
+                  routine={r}
+                  busy={busy === r.id}
+                  locale={locale}
+                  t={tr}
+                  platformOf={platformOf}
+                  onToggle={() => void toggle(r)}
+                  onEdit={() => open({ kind: 'edit', id: r.id })}
+                  onSetup={() => open({ kind: 'setup', id: r.id })}
+                  onEditTrigger={() => open({ kind: 'edit', id: r.id, focusTrigger: true })}
+                  onDelete={() => setDeleting(r)}
+                  onRunNow={() => void runNow(r)}
+                />
+              ))}
+            </div>
+          )}
+
+          {!loadError && (
+            <p className="flex items-center gap-2.5 px-1 font-sans text-[12px] text-ink-muted">
+              <Lightbulb className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
+              {t('ideas')}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <Sheet open={drawer !== null} onOpenChange={(o) => !o && setDrawer(null)}>
+        <SheetContent side="right" className="w-full max-w-none sm:max-w-[560px] h-full overflow-y-auto bg-[#FDFCF9] p-0">
+          <SheetTitle className="sr-only">
+            {drawer?.kind === 'setup' ? t('setup.title') : drawer?.kind === 'edit' ? t('form.editTitle') : t('form.createTitle')}
+          </SheetTitle>
+          <div className="flex flex-col gap-4 p-5 pt-12">
+            {upgradeUrl && (
+              <Panel className="flex items-center justify-between gap-3 px-4 py-3">
+                <span className="font-sans text-[13px] text-ink">{t('limitReached')}</span>
+                <a href={upgradeUrl} className="font-sans text-[13px] font-semibold text-flame hover:underline">
+                  {t('upgrade')}
+                </a>
+              </Panel>
+            )}
+            {(drawer?.kind === 'new' || drawer?.kind === 'edit') && (
+              <RoutineForm
+                draft={draft}
+                setDraft={setDraft}
+                accounts={socialAccounts.map((a) => ({ id: a.id, label: accountLabel(a.id) }))}
+                title={drawer.kind === 'edit' ? t('form.editTitle') : t('form.createTitle')}
+                saving={saving}
+                onSave={save}
+                onCancel={() => setDrawer(null)}
+                locale={locale}
+                workspaceId={workspaceId}
+                t={t}
+                focusTrigger={drawer.kind === 'edit' && drawer.focusTrigger}
+              />
+            )}
+            {drawer?.kind === 'setup' && drawerRoutine && (
+              <>
+                <p className="font-sans text-[15px] leading-[1.5] text-ink">
+                  {routineSentence(drawerRoutine, { locale, t: tr, platformOf })}
+                </p>
+                {(drawerRoutine.trigger?.kind ?? 'own_scheduler') === 'own_scheduler' ? (
+                  <SetupPanel routine={drawerRoutine} cadence={cadencePhrase(drawerRoutine.cadence, locale, tr)} t={t} />
+                ) : (
+                  <TriggerSetupPanel routine={drawerRoutine} t={t} onEditTrigger={() => open({ kind: 'edit', id: drawerRoutine.id, focusTrigger: true })} />
+                )}
+                <RunsPanel routine={drawerRoutine} fmt={fmt} t={t} />
+              </>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <AlertDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('form.delete')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('form.confirmDelete')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('form.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleting && void remove(deleting)}>{t('form.delete')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </PageShell>
+  )
+}
+
+function RoutineRow(props: {
+  routine: PublicRoutine
+  busy: boolean
+  locale: string
+  t: (key: string, values?: Record<string, string | number>) => string
+  platformOf: (id: string) => string | undefined
+  onToggle: () => void
+  onEdit: () => void
+  onSetup: () => void
+  onEditTrigger: () => void
+  onDelete: () => void
+  onRunNow: () => void
+}) {
+  const { routine: r, t, locale } = props
+  const on = r.status === 'active'
+  const platforms = routinePlatforms(r.accountIds, props.platformOf).map(platformName)
+  const runsIn = runsInLabel(r, t)
+  const problem = problemRun(r)
+  // Claude refused the token or the trigger: the fix is a new token, so go straight to its field.
+  const tokenProblem =
+    r.trigger?.kind === 'claude_routine' &&
+    !!problem &&
+    ['token_invalid', 'no_access', 'routine_not_found'].includes(problem.fireError ?? '')
+
+  return (
+    <div className="border-b border-rule last:border-b-0">
+      <div className={cn(COLS, 'px-5 py-4', !on && 'opacity-60')}>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={on ? t('form.pause') : t('form.resume')}
+          disabled={props.busy}
+          onClick={props.onToggle}
+          className={cn(
+            'relative w-9 h-5 shrink-0 rounded-full transition-colors disabled:opacity-60 order-1 md:order-none',
+            on ? 'bg-[#22A06B]' : 'bg-[#D9D3C7]',
+          )}
+        >
+          <span className={cn('absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all', on ? 'left-[18px]' : 'left-0.5')} />
+        </button>
+
+        <button type="button" onClick={props.onSetup} className="order-2 md:order-none flex-1 flex flex-col gap-1.5 text-left min-w-0 basis-[calc(100%-96px)] md:basis-auto">
+          {r.name.trim() && <span className="font-sans text-[12px] font-semibold leading-[1.3] text-ink-soft truncate">{r.name}</span>}
+          <span className="font-sans text-[14px] leading-[1.45] text-ink">{routineSentence(r, { locale, t, platformOf: props.platformOf })}</span>
+          <span className="flex flex-wrap gap-1.5">
+            {[...platforms, t(`chips.${r.mode}`)].map((c) => (
+              <span key={c} className="px-1.5 py-0.5 rounded-[5px] bg-[#F1EDE5] font-sans text-[11px] text-ink-muted">
+                {c}
+              </span>
+            ))}
+          </span>
+        </button>
+
+        {/* Mobile: the sentence and its switch and menu first, the run details on a second line under the sentence. */}
+        <span className="order-4 md:order-none ml-[52px] md:ml-0 flex items-center gap-1" aria-label={t('columns.lastRuns')}>
+          {runDots(r.runs).map((d, i) => (
+            <span key={i} className={cn('w-2.5 h-2.5 rounded-full', DOT_CLASS[d])} />
+          ))}
+        </span>
+
+        <span className={cn('order-5 md:order-none font-sans text-[13px] font-medium', on ? 'text-ink' : 'text-ink-muted')}>
+          {on ? nextRunLabel(r.nextDueAt, r.cadence.timezone, { locale, t }) || t('noNextDue') : t('status.paused')}
+        </span>
+
+        <span className="order-6 md:order-none basis-full md:basis-auto pl-[52px] md:pl-0 flex items-center gap-1.5 font-sans text-[12px] text-ink-muted min-w-0">
+          <Zap className={cn('w-3 h-3 shrink-0', runsIn.antwork ? 'text-[#15803D]' : 'text-[#B45309]')} />
+          <span className="truncate">{runsIn.label}</span>
+        </span>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger aria-label={t('menu.label')} className="order-3 md:order-none ml-auto md:ml-0 p-1 -m-1 text-[#8C857D] hover:text-ink">
+            <Ellipsis className="w-4 h-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem
+              disabled={!on || props.busy}
+              title={on ? undefined : t('menu.runNowPaused')}
+              onSelect={props.onRunNow}
+            >
+              <Play className="w-3.5 h-3.5" />
+              {t('menu.runNow')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={props.onEdit}>
+              <Pencil className="w-3.5 h-3.5" />
+              {t('menu.edit')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={props.onSetup}>
+              <Wand2 className="w-3.5 h-3.5" />
+              {t('menu.setup')}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={props.onDelete}>
+              <Trash2 className="w-3.5 h-3.5" />
+              {t('form.delete')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {r.statusReason === 'plan' && (
+        <div className="px-5 pb-3.5 md:pl-[72px]">
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-[8px] bg-band">
+            <CircleAlert className="w-3.5 h-3.5 shrink-0 text-ink-muted" />
+            <span className="font-sans text-[12px] text-ink-soft flex-1 min-w-0">{t('pausedForPlan')}</span>
+            <Link href="/billing?ref=routines" className="font-sans text-[12px] font-semibold text-flame hover:underline">
+              {t('upgrade')}
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {problem && (
+        <div className="px-5 pb-3.5 md:pl-[72px]">
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-[8px] bg-[#FDF0EC]">
+            <CircleAlert className="w-3.5 h-3.5 shrink-0 text-[#C2410C]" />
+            <span className="font-sans text-[12px] text-[#7C2D12] flex-1 min-w-0">{problemText(problem, r, { locale, t })}</span>
+            <button type="button" disabled={props.busy} onClick={props.onRunNow} className="font-sans text-[12px] font-semibold text-[#C2410C] hover:underline disabled:opacity-60">
+              {t('alert.runNow')}
+            </button>
+            <span className="font-sans text-[12px] text-[#C2410C]">·</span>
+            <button type="button" onClick={tokenProblem ? props.onEditTrigger : props.onSetup} className="font-sans text-[12px] font-semibold text-[#C2410C] hover:underline">
+              {tokenProblem ? t('triggerSetup.changeToken') : t('alert.checkSetup')}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -309,6 +309,63 @@ export const CAPABILITIES: readonly Capability[] = [
     ),
   },
 
+  {
+    id: 'routine_manage',
+    group: 'drafting',
+    label: "Save a routine your own AI runs on a schedule (accounts, cadence, brief, mode, post limit)",
+    web: okNote(
+      'Created, edited, paused and deleted on the Routines page, which also gives the prompt to paste into Claude, ChatGPT or Codex and shows each run, missed ones included (src/lib/routines/). Free keeps 1 routine (`routine_limit_reached`), paid plans any number.',
+      'POST /api/workspace/[workspaceId]/routines',
+      'src/app/[locale]/(app)/workspace/[workspaceId]/routines/page.tsx',
+    ),
+    mcp: okNote(
+      'manage_routine (list, get, create, update, pause, resume, delete, run_now) through the internal routines route, the same engine and plan limits as the page; answers carry the sentence, the setup prompt and steps per AI, and autopilotUrl. Approved by Iker 2026-11-09 so Autopilot can be set up from the chat.',
+      'manage_routine',
+    ),
+    api: absent(
+      'No script needs to create a schedule for an AI; the REST API sends posts on its own schedule already.',
+      'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
+    ),
+  },
+  {
+    id: 'routine_run',
+    group: 'drafting',
+    label: 'Run a routine: its brief and limits, posts recorded on the run, mode enforced',
+    web: absent(
+      'A run is the user\'s AI acting on a schedule; the Routines page shows each run and what it made.',
+      'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
+    ),
+    mcp: okNote(
+      '`routine_id` on get_post_context (opens the run, returns `routine` with brief, mode, limits, queued posts, instructions) and on create_post / schedule_post / publish_post (held to the routine\'s accounts, mode and post limit: `routine_*` refusals; recorded on the run).',
+      'get_post_context',
+      'create_post',
+      'schedule_post',
+      'publish_post',
+    ),
+    api: absent(
+      'Routines run in an AI client; a script calling the REST API already decides its own schedule and content.',
+      'Routines v1, approved by Iker 2026-11-07 (src/lib/routines/)',
+    ),
+  },
+  {
+    id: 'routine_trigger',
+    group: 'drafting',
+    label: 'Antwork starts a routine at its due time (Claude routine API trigger, ChatGPT MCP event, webhook)',
+    web: okNote(
+      'Chosen on the Routines page ("Runs from"); the Claude trigger URL and token are pasted there, the token sealed and never shown again. Each run records whether the start went out and why not (src/lib/routines/fire.ts).',
+      'PATCH /api/workspace/[workspaceId]/routines/[routineId]',
+      'src/components/routines/routines-page.tsx',
+    ),
+    mcp: okNote(
+      'ChatGPT subscribes through MCP Events (`events/list`, `events/subscribe`, `events/unsubscribe`, answered in agent-service/app/mcp/events.py; MCP_EVENTS_ENABLED=0 turns them off) to `routine.due`; the run itself is routine_run. Choosing the trigger is part of routine_manage (web or MCP).',
+      'get_post_context',
+    ),
+    api: okNote(
+      'The `routine.due` webhook event, sent to endpoints subscribed to it when a routine started by webhook is due (src/lib/routines/routine-webhook.ts).',
+      'POST /api/v1/webhooks',
+    ),
+  },
+
   // ── Media ───────────────────────────────────────────────────────────────
   {
     id: 'media_upload',

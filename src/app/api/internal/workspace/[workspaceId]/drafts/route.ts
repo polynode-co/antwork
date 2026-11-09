@@ -27,6 +27,8 @@ import {
   type PreparedDraft,
 } from '@/lib/posts/draft-entries';
 import { slackChannelContext } from '@/lib/posts/slack-channel-input';
+import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
+import { routineAgentRefusal } from '@/lib/routines/http';
 
 type Json = Record<string, unknown>;
 
@@ -155,7 +157,7 @@ function describeDuplicate(workspaceId: string, draft: PreparedDraft, post: Targ
  * agent ran (`draft-input.ts`), is written by `createPosts`, and is described
  * by `assessPost`, so the tool results stay what they were.
  *
- * Body: { ownerId, requestId, campaignId?, mediaUrls?, scheduledFor?, firstMustSucceed?, allowDuplicate?,
+ * Body: { ownerId, requestId, campaignId?, mediaUrls?, scheduledFor?, firstMustSucceed?, allowDuplicate?, routineId?, client?,
  *         drafts: [{ accountId, text, hashtags?, goal?, userTags?, pinterestBoardId?, slackChannel?, platformOptions? }] }
  * 200:  { campaignId?, createdCount, posts: [{ status: 'created', postId, … } | { status: 'rejected', accountId, error, … }],
  *         accountWarnings: { [accountId]: issues } } — per new draft's account, what keeps it from
@@ -171,6 +173,10 @@ function describeDuplicate(workspaceId: string, draft: PreparedDraft, post: Targ
  * `firstMustSucceed`, a duplicate first draft writes nothing and comes back
  * alone. Whole-request refusals are coded 400s:
  * `invalid_arguments`, `too_many_posts`, `media_not_in_library`.
+ *
+ * `routineId` (create_post during a routine run): the drafts must be on the
+ * routine's accounts and fit its open run (`routineGate`, 409 `routine_*`,
+ * nothing written); the ones written are recorded on the run.
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -207,6 +213,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
 
     if (!(await isWorkspaceMember(ownerId, workspaceId))) {
       return NextResponse.json({ error: 'Owner is not a member of this workspace' }, { status: 403 });
+    }
+
+    if (body.routineId != null && (typeof body.routineId !== 'string' || !body.routineId)) return invalid('routineId must be a string.');
+    const routineId = typeof body.routineId === 'string' ? body.routineId : null;
+    if (routineId) {
+      const gate = await routineGate({
+        routineId,
+        workspaceId,
+        action: 'draft',
+        accountIds: drafts.map((d) => d.accountId),
+        newPosts: drafts.length,
+      });
+      // error-reporting: log-only — the routine's own limits, a refusal the model relays.
+      if (!gate.ok) return routineAgentRefusal(gate);
     }
 
     const notInLibrary = await assertLibraryMedia(workspaceId, mediaUrls);
@@ -301,6 +321,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     // Per account of a new draft, what keeps it from publishing (a dead token,
     // an unpaid account): named beside the draft, which is still saved.
     const created = rows.filter((r) => r.status === 'created');
+    if (routineId) {
+      await recordRoutinePosts({
+        routineId,
+        kind: 'drafted',
+        postIds: created.map((r) => r.postId as string),
+        client: typeof body.client === 'string' ? body.client : null,
+      });
+    }
     const accountWarnings = await draftAccountWarnings(
       workspaceId,
       created.map((r) => r.accountId as string),

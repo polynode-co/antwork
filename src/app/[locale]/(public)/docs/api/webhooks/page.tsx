@@ -1,4 +1,5 @@
 import React from 'react'
+import { Link } from '@/i18n/routing'
 import { setRequestLocale } from 'next-intl/server'
 import { getMessages, createTranslator } from '@/lib/translations'
 import { P, Pre, List, Callout, renderInlineCode, type DocsSection } from '@/components/docs/docs-page-layout'
@@ -9,7 +10,7 @@ export const revalidate = 3600
 
 const HREF = '/docs/api/webhooks'
 
-const EVENTS = ['post.scheduled', 'post.published', 'post.failed', 'account.needs_reconnect', 'account.disconnected'] as const
+const EVENTS = ['post.scheduled', 'post.published', 'post.failed', 'account.needs_reconnect', 'account.disconnected', 'routine.due'] as const
 
 export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return docsPageMetadata(params, {
@@ -65,6 +66,12 @@ export default async function WebhooksPage({ params }: { params: Promise<{ local
       content: (
         <>
           <List items={EVENTS.map((e) => renderInlineCode(`\`${e}\` — ${t(`events.${e.replace('.', '_')}`)}`))} />
+          <P>
+            {renderInlineCode(t('autopilotNote'))}{' '}
+            <Link href="/docs/autopilot#webhook" className="text-flame underline hover:no-underline">
+              {t('autopilotLink')}
+            </Link>
+          </P>
           <Pre label="POST to your URL">{`{
   "id": "evt_8f3a...",
   "type": "post.published",

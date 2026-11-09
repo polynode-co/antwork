@@ -6,6 +6,8 @@ import { publishPostById } from '@/lib/posts/publish-post';
 import { agentPendingApprovalBody, agentSendRefusal } from '@/lib/posts/send-refusal-payload';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
+import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
+import { routineAgentRefusal } from '@/lib/routines/http';
 
 const adminDb = getAdminDb();
 
@@ -20,7 +22,10 @@ const PUBLISHED_MESSAGE =
  * sequence `POST /api/v1/posts/{id}/publish` shares; this route keeps the
  * workspace check and the payloads the tools relay.
  *
- * Body: { postId: string, actorId: string, tiktokSettings?: object } — a
+ * `routineId` (with `client`): a routine run's publish, held to the routine's
+ * mode and accounts (`routineGate`, 409 `routine_*`) and recorded on its run.
+ *
+ * Body: { postId: string, actorId: string, tiktokSettings?: object, routineId?: string } — a
  * TikTok post's choices, as the user answered them in the chat (MCP
  * `tiktok_settings`). The actor must be a member allowed to send posts
  * (`internalActorRefusal`: 403 `not_a_member`); then the account check
@@ -34,7 +39,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, actorId, tiktokSettings } = await request.json();
+    const { postId, actorId, tiktokSettings, routineId, client } = await request.json();
     if (!postId) {
       return NextResponse.json({ error: 'postId is required' }, { status: 400 });
     }
@@ -51,6 +56,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
     }
 
+    if (routineId != null && (typeof routineId !== 'string' || !routineId)) {
+      return NextResponse.json({ error: 'invalid_arguments', message: 'routineId must be a string.' }, { status: 400 });
+    }
+    if (routineId) {
+      const gate = await routineGate({
+        routineId,
+        workspaceId: params.workspaceId,
+        action: 'publish',
+        accountIds: [String(postAccountId(postData) ?? '')],
+      });
+      // error-reporting: log-only — the routine's own mode, a refusal the model relays.
+      if (!gate.ok) return routineAgentRefusal(gate);
+    }
+
     const accountRefusal = await accountGuard(params.workspaceId, postData, actorId, 'publish');
     if (accountRefusal) return accountRefusal;
 
@@ -65,6 +84,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
     const { platform } = outcome;
     if (outcome.pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, outcome.at));
+
+    if (routineId) {
+      await recordRoutinePosts({ routineId, kind: 'published', postIds: [postId], client: typeof client === 'string' ? client : null });
+    }
 
     return NextResponse.json({
       success: true,

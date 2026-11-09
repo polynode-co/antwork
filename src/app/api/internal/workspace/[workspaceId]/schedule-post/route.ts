@@ -8,6 +8,8 @@ import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard
 import { isBeyondOwnerHorizon, scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import { inPastWindow, refusalTimeZone, tooFarWindow } from '@/lib/posts/schedule-refusal-window';
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
+import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
+import { routineAgentRefusal } from '@/lib/routines/http';
 import { isNextSlot, resolveNextSlot, type NextSlotFallback, type UsedSlot } from '@/lib/posts/next-slot';
 import { movingPostIdsFrom } from '@/lib/posts/posting-guards';
 
@@ -23,9 +25,11 @@ const PUBLISHED_MESSAGE =
  * Creates Cloud Tasks that execute publishing at the scheduled time.
  *
  * Body: { postId: string, scheduledFor: string (ISO 8601, or "next_slot"), actorId: string, tiktokSettings?: object,
- *         movingPostIds?: string[] }
+ *         movingPostIds?: string[], routineId?: string, client?: string }
  * `movingPostIds`: posts of the same `schedule_post(schedules)` call that move
  * after this one; their current times do not count against it (`commitPost`).
+ * `routineId`: a routine run's schedule, held to the routine's mode and accounts
+ * (`routineGate`, 409 `routine_*`) and recorded on its run.
  * `"next_slot"`: the account's next free weekly posting slot (`resolveNextSlot`);
  * the answer names it in `slot`. An account with no slots falls back to the
  * workspace's preferred times, else the soonest time its limits allow, and the
@@ -42,7 +46,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, scheduledFor, actorId, tiktokSettings, movingPostIds } = await request.json();
+    const { postId, scheduledFor, actorId, tiktokSettings, movingPostIds, routineId, client } = await request.json();
     if (!postId || !scheduledFor) {
       return NextResponse.json({ error: 'postId and scheduledFor are required' }, { status: 400 });
     }
@@ -57,6 +61,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const postData = postDoc.data()!;
     if (postData.workspaceId !== params.workspaceId) {
       return NextResponse.json({ error: 'Post does not belong to this workspace' }, { status: 403 });
+    }
+
+    if (routineId != null && (typeof routineId !== 'string' || !routineId)) {
+      return NextResponse.json({ error: 'invalid_arguments', message: 'routineId must be a string.' }, { status: 400 });
+    }
+    if (routineId) {
+      const gate = await routineGate({
+        routineId,
+        workspaceId: params.workspaceId,
+        action: 'schedule',
+        accountIds: [String(postAccountId(postData) ?? '')],
+      });
+      // error-reporting: log-only — the routine's own mode, a refusal the model relays.
+      if (!gate.ok) return routineAgentRefusal(gate);
     }
 
     // First, as the agent checked it before calling here: an account that
@@ -165,6 +183,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
     const { platform } = outcome;
     if (outcome.pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, scheduleDate));
+
+    if (routineId) {
+      await recordRoutinePosts({ routineId, kind: 'scheduled', postIds: [postId], client: typeof client === 'string' ? client : null });
+    }
 
     return NextResponse.json({
       success: true,

@@ -110,6 +110,7 @@
     "signOut": "Sign Out",
     "pricing": "Pricing",
     "analytics": "Analytics",
+    "routines": "Autopilot",
     "brandDna": "Brand DNA",
     "calendar": "Calendar",
     "topics": "Topics",
@@ -1051,6 +1052,11 @@
               "name": "reply_to_comment",
               "kind": "write",
               "desc": "Reply in public, as the account, to a comment on a published post (or to the post itself), once you approved the exact text. X, Mastodon, Bluesky and LinkedIn company pages."
+            },
+            {
+              "name": "manage_routine",
+              "kind": "destructive",
+              "desc": "Set up Autopilot from the chat: list, create, edit, pause, resume, delete or run now a routine your AI runs on a schedule (accounts, cadence, brief, mode, post limit, who starts it). Answers with the routine as a sentence and the prompt or steps to put it on your AI's schedule."
             }
           ],
           "tab": "Publishing"
@@ -1283,6 +1289,28 @@
       "libraryTitle": "Anywhere:",
       "libraryBody": "upload on the Media page at antwork.io, then ask your AI to attach it from your library.",
       "sandboxNote": "`api.antwork.io` is Antwork's own API, so allowing it opens nothing else to the sandbox. Each upload address works once, for one file, for 10 minutes, and its response says which posts the file was attached to. If you'd rather not allow it, the post's `mediaUrl` opens the composer, where you add the file yourself."
+    },
+    "autopilot": {
+      "title": "Autopilot: your AI on a schedule",
+      "intro": "An Autopilot routine is a standing plan you save on the Autopilot page, or ask your AI to set up with `manage_routine`: which accounts, how often, what to post about, and whether a run may leave drafts, schedule or publish. Your AI does the writing; Antwork keeps the plan, holds every run to it and tells you when a run does not happen.",
+      "runTitle": "How a run works",
+      "contextTitle": "Open the run:",
+      "contextBody": "the AI calls `get_post_context` with `routine_id`. The answer carries the routine's brief, accounts, mode, how many posts this run may make and what is already queued.",
+      "writeTitle": "Write and send:",
+      "writeBody": "the AI passes the same `routine_id` to `create_post`, `schedule_post` and `publish_post`, so every post is linked to the run.",
+      "limitsTitle": "Held to the plan:",
+      "limitsBody": "a routine in drafts mode cannot schedule or publish, a run cannot go past its post limit or post to other accounts, and a paused routine refuses. Each refusal says why.",
+      "startTitle": "Who starts each run",
+      "claudeTitle": "Claude:",
+      "claudeBody": "create a routine at claude.ai/code/routines with the Antwork connector, add an API trigger and paste its URL and token into Antwork. Antwork starts every run on time and links the session.",
+      "chatgptTitle": "ChatGPT:",
+      "chatgptBody": "create a scheduled task with the Antwork app on and paste the routine's prompt from its setup panel. Runs that ChatGPT starts by itself are checked like any other; Antwork-started runs through ChatGPT events are being tested and switch on later.",
+      "webhookTitle": "Your own automation:",
+      "webhookBody": "subscribe a webhook endpoint to `routine.due` and start your agent from it (n8n, Make, Zapier or your code). Webhooks are on paid plans.",
+      "ownTitle": "Your AI's own scheduler:",
+      "ownBody": "Grok Automations, Codex automations or any scheduled task can run the routine's prompt on their own schedule. Antwork records each run and notices the ones that did not happen.",
+      "missedNote": "When a run does not happen, the Autopilot page shows why and offers Run it now, and Antwork emails you once per routine per day. The Free plan keeps 1 routine; every paid plan keeps as many as you like.",
+      "docsLink": "Full Autopilot guide"
     },
     "limits": {
       "title": "Limits & quotas",
@@ -9072,6 +9100,10 @@
             "label": "Webhooks",
             "hint": "Antwork calls your URL the moment a post is scheduled, published or fails, or an account needs reconnecting, signed so you can verify it."
           },
+          "routines": {
+            "label": "Autopilot routines",
+            "hint": "A cadence and a brief your own AI follows on its schedule (Claude, ChatGPT, Codex): Antwork keeps the plan, checks each run against it and tells you when one is missed."
+          },
           "teammates": {
             "label": "Teammates",
             "hint": "People you invite into your workspaces. There are no seats to pay for."
@@ -9972,6 +10004,16 @@
         "name": "Webhooks",
         "lede": "Signed events pushed to your server when posts and accounts change.",
         "meta": "POST /v1/webhooks"
+      },
+      "autopilot": {
+        "name": "Autopilot",
+        "lede": "Your AI on a schedule: routines your AI runs, started by Antwork where it can, with every run checked.",
+        "meta": "routine_id"
+      },
+      "tsAutopilot": {
+        "name": "Autopilot didn't run",
+        "lede": "Each reason a routine run was missed, and what fixes it.",
+        "meta": "Autopilot"
       }
     },
     "groups": {
@@ -10393,7 +10435,7 @@
         "media_in_use": "`409` — the file is still attached to a post; `usedInPosts` lists them.",
         "webhook_not_found": "`404` — no such webhook in a workspace whose settings you can change.",
         "invalid_webhook_url": "`400` — `url` is not an https URL on the default port that resolves to a public address.",
-        "invalid_events": "`400` — `events` is not a non-empty array of `post.scheduled`, `post.published`, `post.failed`, `account.needs_reconnect`, `account.disconnected`.",
+        "invalid_events": "`400` — `events` is not a non-empty array of `post.scheduled`, `post.published`, `post.failed`, `account.needs_reconnect`, `account.disconnected`, `routine.due`.",
         "invalid_description": "`400` — `description` is not a string of at most 200 characters.",
         "webhook_limit": "`409` — the workspace already has 5 webhooks. Delete one first.",
         "webhooks_requires_upgrade": "`402` — webhooks are part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link.",
@@ -10746,7 +10788,8 @@
           "post_published": "a post went out; `publishedUrl` links to it.",
           "post_failed": "a post will not publish without you; `error.message` and `error.advice` say why. Sent once, after Antwork's own retries, not per attempt.",
           "account_needs_reconnect": "a social account's connection broke; posts on it fail until it is reconnected.",
-          "account_disconnected": "someone disconnected a social account in Antwork."
+          "account_disconnected": "someone disconnected a social account in Antwork.",
+          "routine_due": "a routine whose trigger is a webhook is due: `data.routine` has its `id`, `name`, `brief`, `accountIds` and `mode`, and `data.dueAt` the time. Have your automation call Antwork with `routine_id` (MCP `get_post_context`) to run it."
         },
         "payloadBody": "`data.post` is the post exactly as `GET /v1/posts/{id}` returns it, and `data.account` the account as `GET /v1/accounts/{id}` does, read the moment the event happened.",
         "verifyTitle": "Verify the signature",
@@ -10759,7 +10802,9 @@
           "refuse": "Any other answer, a redirect included, ends the event at once: redirects are never followed.",
           "disable": "After 20 events in a row end undelivered, the webhook is switched off. Fix the receiver and set `status` back to `active`.",
           "dedupe": "A retry carries the same `webhook-id`; use it to ignore a repeat. Events can arrive out of order."
-        }
+        },
+        "autopilotNote": "`routine.due` starts an Autopilot routine.",
+        "autopilotLink": "How Autopilot works"
       }
     }
   },
@@ -10830,7 +10875,8 @@
       "post_failed": "A post stopped retrying",
       "post_scheduled": "A post was queued",
       "account_needs_reconnect": "An account's sign-in expired",
-      "account_disconnected": "An account was removed"
+      "account_disconnected": "An account was removed",
+      "routine_due": "An Autopilot routine is due"
     },
     "deliveries": {
       "event": "Event",
@@ -10843,6 +10889,216 @@
       "attemptOf": "{n} of {max}",
       "retryNote": "A failed delivery is tried up to {max} times"
     }
+  },
+  "routines": {
+    "title": "Autopilot",
+    "eyebrow": "[AUTOPILOT]",
+    "subtitle": "A routine is a plan your own AI follows on its schedule: which accounts, how often, what to post and whether it may publish. Antwork keeps the plan, holds each run to it and tells you when a run doesn't happen.",
+    "new": "New routine",
+    "empty": {
+      "title": "No autopilot routines yet",
+      "description": "Save a routine once (accounts, cadence, a brief) and your AI runs it on schedule: Antwork can start it in Claude or ChatGPT, or your AI runs it as a scheduled task in Grok or Codex."
+    },
+    "loadFailed": "Couldn't load your routines.",
+    "actionFailed": "Something went wrong. Try again.",
+    "saved": "Routine saved.",
+    "deleted": "Routine deleted.",
+    "status": {
+      "active": "Active",
+      "paused": "Paused"
+    },
+    "missedBadge": "{count, plural, one {# missed run} other {# missed runs}}",
+    "nextDue": "Next run {when}",
+    "noNextDue": "Not scheduled",
+    "lastRun": "Last run {when}: {posts, plural, =0 {no posts} one {# post} other {# posts}}",
+    "neverRan": "Hasn't run yet",
+    "modes": {
+      "draft": "Drafts for my approval",
+      "schedule": "Schedule the posts",
+      "publish": "Schedule or publish without asking"
+    },
+    "modeHints": {
+      "draft": "Your AI writes drafts; you approve them in Antwork.",
+      "schedule": "Your AI schedules what it writes, never publishes on the spot.",
+      "publish": "Your AI may publish or schedule without asking you first."
+    },
+    "form": {
+      "createTitle": "New routine",
+      "editTitle": "Edit routine",
+      "name": "Name",
+      "namePlaceholder": "Weekly product updates",
+      "accounts": "Accounts",
+      "noAccounts": "Connect an account first, on Connections.",
+      "cadence": "How often",
+      "weekly": "On these days",
+      "interval": "Every few days",
+      "everyDays": "Every {count} days",
+      "everyDaysLabel": "Days between runs",
+      "time": "At",
+      "timezone": "Time zone",
+      "brief": "Brief",
+      "briefPlaceholder": "3 X posts a week about what we shipped, one LinkedIn post on Thursdays. Casual tone, no hashtags. Link the changelog.",
+      "briefHint": "What your AI should post each run: topics, how many, tone, links. It reads each account's past posts for the voice.",
+      "mode": "Each run may",
+      "maxPosts": "Most posts per run",
+      "save": "Save routine",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "pause": "Pause",
+      "resume": "Resume",
+      "delete": "Delete",
+      "confirmDelete": "Delete this routine? Your AI's scheduled task will stop working."
+    },
+    "setup": {
+      "title": "Set it up in your AI",
+      "body": "Antwork doesn't run your AI. Create a recurring task in your AI with the Antwork connector on, on this schedule, and paste the prompt.",
+      "schedule": "Schedule",
+      "prompt": "Prompt",
+      "copy": "Copy prompt",
+      "copied": "Copied",
+      "tabs": {
+        "claude": "Claude",
+        "chatgpt": "ChatGPT",
+        "grok": "Grok",
+        "codex": "Codex / Claude Code"
+      },
+      "steps": {
+        "claude": "In Claude, open claude.ai/code/routines (scheduled tasks), create a task with the Antwork connector, set the schedule below and paste the prompt. It runs in the cloud, so your computer can be off.",
+        "chatgpt": "In ChatGPT, ask it to schedule a recurring task at the time below with the Antwork app on, and paste the prompt. Check that your plan's scheduled tasks can use apps.",
+        "codex": "In the Codex app, create an automation with the Antwork MCP server added, or in Claude Code run /schedule. Set the schedule below and paste the prompt. Codex runs locally only while the app is open.",
+        "grok": "In Grok, open Automations (grok.com/automations), add Antwork under Connectors if it isn't there (New Connector → Custom, https://api.antwork.io/mcp), create an automation on the schedule below and paste the prompt."
+      },
+      "promptText": "Run my Antwork routine \"{name}\". Call Antwork's get_post_context with routine_id=\"{id}\", then follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post. Don't ask me anything; if something blocks a post, skip it and say why at the end.",
+      "docsLink": "Setup guide"
+    },
+    "runs": {
+      "title": "Recent runs",
+      "empty": "No runs yet. The first one shows here once your AI runs the task.",
+      "ran": "Ran",
+      "missed": "Missed",
+      "offSchedule": "Off schedule",
+      "posts": "{count, plural, one {# draft} other {# drafts}}",
+      "scheduled": "{count} scheduled",
+      "published": "{count} published",
+      "via": "via {client}"
+    },
+    "limitReached": "Upgrade to keep more routines.",
+    "upgrade": "See plans",
+    "triggers": {
+      "label": "Runs from",
+      "own_scheduler": "My AI's own schedule",
+      "claude_routine": "Antwork starts it: Claude routine",
+      "chatgpt_events": "Antwork starts it: ChatGPT",
+      "webhook": "Antwork starts it: webhook",
+      "hints": {
+        "own_scheduler": "You set a recurring task in Claude, ChatGPT or Codex. Antwork checks each run and tells you when one is missed.",
+        "claude_routine": "At each run time Antwork starts your Claude routine through its API trigger, so a task switched off in Claude can't fail silently. Needs Claude Pro or higher.",
+        "chatgpt_events": "At each run time Antwork sends a ChatGPT task it subscribed to. Needs a ChatGPT plan with event-triggered tasks (Plus or higher).",
+        "webhook": "At each run time Antwork sends a routine.due webhook to your endpoints, for n8n, Make, Zapier or your own code. Part of every paid plan."
+      },
+      "fireUrl": "API trigger URL",
+      "fireUrlPlaceholder": "https://api.anthropic.com/v1/claude_code/routines/trig_…/fire",
+      "token": "API trigger token",
+      "tokenPlaceholder": "sk-ant-oat01-…",
+      "tokenKept": "Saved token ending in {last4}. Leave empty to keep it.",
+      "claudeSteps": "In Claude, open claude.ai/code/routines and create a routine with the Antwork connector. Paste this as its prompt: \"Antwork starts this routine and its message says which Antwork routine is due. Follow the instructions in that message, using the Antwork connector.\" Claude only follows what Antwork sends when the routine's own prompt says to. Under Select a trigger, choose Add another trigger → API → Generate token. Paste the URL and the token here: Antwork stores the token encrypted and never shows it again."
+    },
+    "triggerSetup": {
+      "title": "How it runs",
+      "claude_routine": "Antwork starts your Claude routine at each run time and tells it which Antwork routine to run. The Claude routine needs the Antwork connector and the prompt below: Claude only follows what Antwork sends when its own prompt says to. If Claude refuses the token, the run shows it here: generate a new token in Claude and save it with Change token.",
+      "chatgpt_events": "In a ChatGPT Work chat with the Antwork plugin on, ask ChatGPT to subscribe to the event and run it, with the text below. Antwork sends the event at each run time; ChatGPT runs the task you described.",
+      "webhook": "Add a webhook endpoint subscribed to routine.due (Developer → Webhooks). At each run time Antwork sends it, signed, with the routine and its brief; have your automation call Antwork with routine_id.",
+      "chatgptPrompt": "Subscribe to Antwork's routine.due event for routine_id \"{id}\". Each time it arrives, call Antwork's get_post_context with routine_id=\"{id}\", follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "claudePrompt": "Antwork starts this routine and its message says which Antwork routine is due. Follow the instructions in that message, using the Antwork connector.",
+      "changeToken": "Change token",
+      "tokenSaved": "Saved token ending in {last4}."
+    },
+    "runsExtra": {
+      "firing": "Starting",
+      "fired": "Started",
+      "fire_failed": "Couldn't start",
+      "no_callback": "No answer",
+      "watch": "Watch in Claude",
+      "reasons": {
+        "token_invalid": "Claude refused the token: generate a new one in the routine's API trigger and save it here.",
+        "routine_paused_or_bad_request": "Claude refused the start: check the routine is not paused in Claude.",
+        "no_access": "Your Claude account cannot use routine API triggers.",
+        "routine_not_found": "Claude has no routine at that URL any more.",
+        "no_subscriptions": "No ChatGPT subscription for this routine yet.",
+        "no_endpoints": "No webhook endpoint is subscribed to routine.due.",
+        "delivery_failed": "The event could not be delivered.",
+        "expired": "Could not start it within two hours of its time.",
+        "gave_up": "Gave up after several tries.",
+        "not_sent": "Antwork did not start it in time.",
+        "no_callback": "Your AI got the start but never called Antwork.",
+        "other": "Something went wrong starting it."
+      }
+    },
+    "heading": "Your AI on autopilot",
+    "summary": {
+      "count": "{count, plural, one {# routine} other {# routines}}",
+      "on": "{count} on",
+      "next": "next run {when}"
+    },
+    "columns": {
+      "routine": "Routine",
+      "lastRuns": "Last 8 runs",
+      "nextRun": "Next run",
+      "runsIn": "Runs in"
+    },
+    "chips": {
+      "draft": "Drafts only",
+      "schedule": "Schedules",
+      "publish": "Publishes"
+    },
+    "sentence": {
+      "everyWeekly": "Every {days} at {time}",
+      "everyDay": "Every day at {time}",
+      "everyDays": "Every {count} days at {time}",
+      "yourAi": "your AI",
+      "yourAutomation": "your automation",
+      "noAccounts": "no accounts yet",
+      "mode": {
+        "draft": "{when}, {ai} drafts {count, plural, one {# post} other {up to # posts}} for {platforms}, for you to approve.",
+        "schedule": "{when}, {ai} schedules {count, plural, one {# post} other {up to # posts}} on {platforms}.",
+        "publish": "{when}, {ai} publishes {count, plural, one {# post} other {up to # posts}} on {platforms}."
+      },
+      "accountsCount": "{count, plural, one {# account} other {# accounts}}"
+    },
+    "alert": {
+      "didntRun": "Didn't run on {day}: {reason}",
+      "neverStarted": "{ai} never started it.",
+      "noCallback": "{ai} got the start but never called Antwork.",
+      "runNow": "Run it now",
+      "checkSetup": "Check setup"
+    },
+    "runsIn": {
+      "antwork": "Started by Antwork",
+      "own": "{ai}'s own schedule"
+    },
+    "next": {
+      "today": "today at {time}",
+      "tomorrow": "tomorrow at {time}"
+    },
+    "menu": {
+      "label": "Routine actions",
+      "edit": "Edit",
+      "setup": "Set up in your AI",
+      "runNow": "Run it now",
+      "runNowPaused": "Resume the routine to run it"
+    },
+    "runNow": {
+      "started": "Started. {ai} is running it now.",
+      "already": "Already started this minute.",
+      "retry": "Couldn't reach it right now. Try again in a minute.",
+      "promptCopied": "Prompt copied: paste it into {ai} to run it now.",
+      "watch": "Watch in {ai}"
+    },
+    "ideas": "Ideas: a weekly recap thread on X · a monthly \"what's new\" post · replies to new comments every evening",
+    "pausedForPlan": "Paused: the Free plan keeps 1 active routine. Upgrade to run them all, or pause another one and resume this.",
+    "docsLink": "How Autopilot works"
   },
   "apiKeys": {
     "title": "API keys",
@@ -11643,6 +11899,19 @@
           ]
         },
         {
+          "id": "autopilot",
+          "title": "An Autopilot routine didn't run",
+          "body": [
+            "The Autopilot page and the email say why: usually the task in your AI is off, or a Claude token was regenerated."
+          ],
+          "links": [
+            {
+              "href": "/docs/troubleshooting/autopilot",
+              "label": "Why a routine didn't run"
+            }
+          ]
+        },
+        {
           "id": "limits",
           "title": "Antwork refused to schedule a post",
           "body": [
@@ -11930,6 +12199,103 @@
           ]
         }
       ]
+    },
+    "autopilot": {
+      "meta": {
+        "title": "My Autopilot routine didn't run",
+        "description": "Each reason an Autopilot routine run was missed (the AI never started it, a revoked Claude token, a paused Claude routine, no ChatGPT subscription, no webhook endpoint, a plan limit) and what fixes it."
+      },
+      "header": {
+        "title": "My Autopilot routine didn't run",
+        "subtitle": "The Autopilot page and the email say which of these it was. Here is what fixes each one."
+      },
+      "sections": [
+        {
+          "id": "never-started",
+          "title": "\"Your AI never started it\"",
+          "body": [
+            "The routine runs on your AI's own schedule, and that task didn't run: it may be switched off, or your AI lost its connection to Antwork."
+          ],
+          "steps": [
+            "Open the task in your AI and check it is on and still has the Antwork connector.",
+            "On the Autopilot page, use Run it now to copy the prompt and run it once.",
+            "With Claude, set Runs from to Claude routine so Antwork starts each run itself."
+          ],
+          "links": [
+            {
+              "href": "/docs/autopilot#claude",
+              "label": "Let Antwork start Claude routines"
+            }
+          ]
+        },
+        {
+          "id": "no-callback",
+          "title": "\"Antwork started it, but your AI never got to work on it\"",
+          "body": [
+            "Antwork started the run, but your AI never called Antwork for it. Open the run's session link (Watch in Claude) to see what happened, then use Run it now."
+          ]
+        },
+        {
+          "id": "token",
+          "title": "\"The Claude routine's API token was revoked or regenerated\"",
+          "steps": [
+            "In Claude, open the routine at claude.ai/code/routines and generate a new API token.",
+            "On the Autopilot page, open Check setup on the routine and paste the new token."
+          ]
+        },
+        {
+          "id": "claude-paused",
+          "title": "\"The routine is paused in Claude\" or \"no longer exists\"",
+          "body": [
+            "Claude refused to start it. Turn the routine back on in Claude. If it was deleted, create it again and paste its new URL and token under Check setup."
+          ]
+        },
+        {
+          "id": "claude-access",
+          "title": "\"Claude refused: starting routines needs Claude Code on the web\"",
+          "body": [
+            "Starting routines through Claude's API trigger needs Claude Code on the web, on a Pro plan or higher. On another plan, set Runs from to your AI's own schedule."
+          ]
+        },
+        {
+          "id": "chatgpt",
+          "title": "\"ChatGPT is no longer listening for this routine\"",
+          "body": [
+            "In a ChatGPT Work chat, ask it again to run your Antwork routine when it is due."
+          ]
+        },
+        {
+          "id": "webhook",
+          "title": "\"No webhook endpoint listens for routine.due\"",
+          "steps": [
+            "Under Developer, Webhooks, add an endpoint subscribed to routine.due.",
+            "Webhooks are part of every paid plan. On Free, choose another way to start the routine."
+          ],
+          "links": [
+            {
+              "href": "/docs/api/webhooks",
+              "label": "Webhooks reference"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "title": "\"Paused for your plan\"",
+          "body": [
+            "Your plan keeps fewer active routines than you have, so the newer ones were paused. Upgrade to run them all, or pause another routine and resume this one."
+          ],
+          "links": [
+            {
+              "href": "/pricing",
+              "label": "Pricing"
+            },
+            {
+              "href": "/docs/autopilot#plans",
+              "label": "Autopilot and plans"
+            }
+          ]
+        }
+      ]
     }
   },
   "plans": {
@@ -12210,5 +12576,145 @@
         "webhook": "Every post as it goes live, with a link to it."
       }
     }
+  },
+  "docsAutopilot": {
+    "meta": {
+      "title": "Autopilot: your AI on a schedule",
+      "description": "Set up Autopilot routines: your AI writes the posts on a schedule, Antwork keeps the plan, starts the runs it can (Claude, webhook) and checks every one."
+    },
+    "header": {
+      "title": "Autopilot",
+      "subtitle": "Your AI on autopilot: it writes the posts, Antwork keeps the plan, starts the runs it can and checks every one."
+    },
+    "breadcrumbRoot": "Docs",
+    "toc": "On this page",
+    "sections": [
+      {
+        "id": "what",
+        "title": "What Autopilot is",
+        "body": [
+          "An Autopilot routine is a standing plan: which accounts, how often, what to post about, and how far a run may go (drafts for your approval, scheduled posts, or publishing). You save it once on the Autopilot page.",
+          "Your AI does the writing, in each account's own voice, the same way it does when you ask it in a chat. Antwork never writes the posts. It keeps the plan, holds every run to it, starts the run where your AI allows it, and tells you when a run doesn't happen."
+        ]
+      },
+      {
+        "id": "create",
+        "title": "Create a routine",
+        "steps": [
+          "Open Autopilot in the sidebar and choose New routine.",
+          "Pick the accounts the routine posts to.",
+          "Set the days and the time, in your timezone.",
+          "Write the brief: what the posts are about, and anything your AI should keep in mind.",
+          "Choose what a run may do: Drafts for my approval, Schedule the posts, or Schedule or publish without asking.",
+          "Set the most posts one run may make.",
+          "Choose who starts each run (the sections below), then save. A routine's switch turns it off and on at any time."
+        ]
+      },
+      {
+        "id": "from-your-ai",
+        "title": "Set it up from your AI",
+        "body": [
+          "You can also ask your AI to set up a routine, in plain words: \"every Monday at 9, write 2 posts about our weekly special for Instagram and Facebook and schedule them\". It uses the `manage_routine` tool, with the same limits as the Autopilot page, and reads the routine back to you as one sentence.",
+          "It can list, edit, pause, resume, delete or run a routine now the same way. In ChatGPT or Grok it can then create its own scheduled task with the routine's prompt in the same chat. A Claude routine's API trigger and token are the exception: you create them in Claude (see below) and give them to your AI or paste them on the Autopilot page."
+        ]
+      },
+      {
+        "id": "claude",
+        "title": "Claude: Antwork starts each run",
+        "body": [
+          "With a Claude routine's API trigger, Antwork starts your Claude routine at each run time, so a task switched off in Claude can't fail without you knowing. It needs Claude Code on the web, on a Pro plan or higher."
+        ],
+        "steps": [
+          "In Claude, open claude.ai/code/routines and create a routine with the Antwork connector. Paste this as its prompt: \"Antwork starts this routine and its message says which Antwork routine is due. Follow the instructions in that message, using the Antwork connector.\" Claude treats what Antwork sends as information, and acts on it only because the routine's prompt says to.",
+          "Under Select a trigger, choose Add another trigger, then API, then Generate token.",
+          "In Antwork, open the routine, set Runs from to Claude routine, and paste the URL and the token.",
+          "Save, then use Run it now to try it once."
+        ],
+        "callout": "Antwork stores the token encrypted and never shows it again. If you generate a new token in Claude, paste it with Change token under Check setup."
+      },
+      {
+        "id": "chatgpt",
+        "title": "ChatGPT",
+        "body": [
+          "Create a scheduled task in ChatGPT at the routine's time, with the Antwork app on, and paste the routine's prompt from its setup panel. Antwork checks each run and tells you when one doesn't happen.",
+          "Antwork starting runs in ChatGPT itself, through ChatGPT's event-triggered tasks in a Work chat, is being tested and switches on later."
+        ]
+      },
+      {
+        "id": "grok",
+        "title": "Grok",
+        "body": [
+          "Grok runs the routine on its own schedule. Antwork records each run and notices the ones that didn't happen."
+        ],
+        "steps": [
+          "In Grok, open Automations (grok.com/automations).",
+          "Add Antwork under Connectors if it isn't there: New Connector, then Custom, with https://api.antwork.io/mcp.",
+          "Create an automation at the routine's time and paste the routine's prompt from its setup panel."
+        ]
+      },
+      {
+        "id": "codex",
+        "title": "Codex and Claude Code",
+        "body": [
+          "In the Codex app, create an automation with the Antwork MCP server added; in Claude Code, use `/schedule`. Set the routine's time and paste its prompt from the setup panel. A Codex automation runs while the Codex app is open. Antwork records each run and notices the ones that didn't happen."
+        ]
+      },
+      {
+        "id": "webhook",
+        "title": "Your own automation (webhook)",
+        "body": [
+          "Set Runs from to webhook, and add a webhook endpoint subscribed to `routine.due` under Developer, Webhooks. At each run time Antwork sends it, signed, with the routine and its brief. Start your agent from it (n8n, Make, Zapier or your own code) and have it call Antwork with `routine_id`.",
+          "Webhooks are part of every paid plan."
+        ],
+        "links": [
+          {
+            "href": "/docs/api/webhooks",
+            "label": "Webhooks reference"
+          }
+        ]
+      },
+      {
+        "id": "run",
+        "title": "What your AI does on a run",
+        "body": [
+          "It calls `get_post_context` with `routine_id`. The answer carries the routine's brief, accounts, mode, how many posts this run may make, and what is already queued.",
+          "It passes the same `routine_id` to `create_post`, `schedule_post` and `publish_post`, so every post is linked to the run.",
+          "Antwork holds the run to the plan: a drafts-only routine can't schedule or publish, a run can't go past its post limit or post to other accounts, and a paused routine refuses. Each refusal says why."
+        ],
+        "links": [
+          {
+            "href": "/docs/mcp#autopilot",
+            "label": "MCP reference"
+          }
+        ]
+      },
+      {
+        "id": "missed",
+        "title": "When a run doesn't happen",
+        "body": [
+          "The Autopilot page marks the run as missed and says why, with Run it now and Check setup. Antwork also emails you, once per routine per day."
+        ],
+        "links": [
+          {
+            "href": "/docs/troubleshooting/autopilot",
+            "label": "Why a routine didn't run"
+          }
+        ]
+      },
+      {
+        "id": "plans",
+        "title": "Plans",
+        "body": [
+          "The Free plan keeps {freeRoutines} active routine; every paid plan keeps as many as you like. Starting runs by webhook is part of every paid plan.",
+          "If you move to Free with more routines than it keeps, the newer ones are paused. Resume them after upgrading, or pause another one first."
+        ],
+        "links": [
+          {
+            "href": "/pricing",
+            "label": "Pricing"
+          }
+        ]
+      }
+    ]
   }
 }
