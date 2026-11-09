@@ -49,6 +49,7 @@ import {
   mentionLimitProblem,
   publishBlockers,
   tiktokDraftNextStep,
+  X_PREMIUM_NOTE,
   type MediaLookups,
   type ReadinessPost,
 } from '@/lib/posts/post-readiness';
@@ -187,8 +188,12 @@ const CLAPPER = '\u{1F3AC}';
 interface ExpectedDifference {
   bug: string;
   ids: string[];
-  expected: (python: unknown) => unknown;
+  expected: (python: unknown, args: Args) => unknown;
 }
+
+/** Platforms that publish media with no caption (2026-11-09, `captionOptionalWithMedia`). */
+const MEDIA_ALONE = ['x', 'facebook', 'instagram', 'threads'];
+const MEDIA_ALONE_NAMES: Record<string, string> = { x: 'X (Twitter)', facebook: 'Facebook', instagram: 'Instagram', threads: 'Threads' };
 
 /**
  * A TikTok draft's settings notice tells the AI when to ask (2026-11-07,
@@ -215,6 +220,32 @@ function withTikTokNextStep(python: Args): Args {
 }
 
 const EXPECTED_DIFFERENCES: ExpectedDifference[] = [
+  {
+    bug: 'A post with media needs no caption on X, Facebook, Instagram and Threads: the empty-text guard passes and the media checks run',
+    ids: MEDIA_ALONE.flatMap((p) => [`dispatch_guards/${p}/empty_text/video`, `publish_blockers/${p}/empty_text/video`]),
+    expected: (_python, args) => ({
+      lookups: [{ kind: 'durations', urls: args.post.mediaUrls, workspaceId: args.post.workspaceId }],
+      result: null,
+    }),
+  },
+  {
+    bug: 'Without text or media, those four say either one would do',
+    ids: MEDIA_ALONE.flatMap((p) => ['empty', 'none', 'whitespace'].map((k) => `check_text_for_publish/${p}/${k}`)),
+    expected: (python) => {
+      const p = python as Args;
+      if (!p) return p;
+      const name = MEDIA_ALONE_NAMES[p.platform];
+      return { ...p, message: `This post has no text and no media. ${name} needs one of them: write the copy with update_post, or attach media.` };
+    },
+  },
+  {
+    bug: "X's over-limit refusal at send says 280 holds with Premium too, and where the rest goes (a reply)",
+    ids: ['dispatch_guards/x/over_limit/video', 'dispatch_guards/x/hashtags_push_over/video'],
+    expected: (python) => {
+      const p = python as Args;
+      return { ...p, result: { ...p.result, message: `${p.result.message} ${X_PREMIUM_NOTE}` } };
+    },
+  },
   {
     bug: 'TikTok drafts say when to ask for the settings: while the user reviews the draft (settingsRequired.nextStep)',
     ids: TIKTOK_DRAFT_NEXT_STEP_IDS.filter((id) => id !== 'draft_assessment/tiktok/no_ext_video_in_library'),
@@ -330,7 +361,7 @@ describe('MCP write contract (Python → TypeScript)', () => {
         expect(asJson(got)).toStrictEqual(c.expected);
         return;
       }
-      const fixed = asJson(difference.expected(c.expected));
+      const fixed = asJson(difference.expected(c.expected, expand(c.args) as Args));
       // The case really shows the bug: the Python answered otherwise.
       expect(fixed).not.toStrictEqual(c.expected);
       expect(asJson(got)).toStrictEqual(fixed);

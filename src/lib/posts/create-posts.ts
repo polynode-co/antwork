@@ -662,7 +662,7 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
       // A caption-optional platform (TikTok) or a story (Instagram, Facebook)
       // takes an empty body as-is; there is no length to check either.
       if (!postText) {
-        if (!isTextRequired(platform, { publishType: publishTypeFor(metadataFor(target), target.ref, target.accountId) })) continue;
+        if (!isTextRequired(platform, { publishType: publishTypeFor(metadataFor(target), target.ref, target.accountId), hasMedia: mediaFor(target).length > 0 })) continue;
         diagnostics.emptyTextTargets.push(displayName);
         reject(target, 'text_empty', 'Post text is required for all social platforms');
         continue;

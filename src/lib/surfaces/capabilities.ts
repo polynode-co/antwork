@@ -511,7 +511,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Get one post with its outcome',
     web: ok('GET /api/posts/[postId]'),
-    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call. `post_ids` reads up to 25 in one call, one entry (or error) per id, no comments (2026-11-09).', 'get_post'),
+    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call. `post_ids` reads up to 25 in one call, one entry (or error) per id, no comments (2026-11-09). A soft-deleted (published) post answers a tombstone: `status: "deleted"`, `deletedAt`, `platformDeletion` per network (done / queued / failed / unsupported / not_requested); a TikTok post still to send carries `settingsRequired.tiktokChoices` (2026-11-09).', 'get_post'),
     api: ok('GET /api/v1/posts/[postId]'),
   },
   {
@@ -1065,7 +1065,7 @@ export const CAPABILITIES: readonly Capability[] = [
       COMPOSE_SIDEBAR,
     ),
     mcp: okNote(
-      "Chosen by the user for each post, in the chat: publish_post / schedule_post return `tiktok_choices_needed` (creator nickname, privacy options with no default, interactions off with creator-disabled ones marked, disclosure, max duration, the declaration with TikTok's links), and the model sends the user's answers as `tiktok_settings` with `userConsented: true`. Checked against live creator info by src/lib/platforms/tiktok/post-settings.ts and stored on that post. The account's last answers (`tiktokLastSettings`) come back as `lastUsed`: one yes to 'your usual settings?' sends `tiktok_settings: {useLast: true, userConsented: true}`, never applied without it (one-tap reuse, decided by Iker 2026-10-30). Not at draft time (create_post / update_post refuse with `tiktok_settings_need_the_creator`).",
+      "Chosen by the user for each post, in the chat: publish_post / schedule_post return `tiktok_choices_needed` (creator nickname, privacy options with no default, interactions off with creator-disabled ones marked, disclosure, max duration, the declaration with TikTok's links), and the model sends the user's answers as `tiktok_settings` with `userConsented: true`. Checked against live creator info by src/lib/platforms/tiktok/post-settings.ts and stored on that post. The account's last answers (`tiktokLastSettings`) come back as `lastUsed`: one yes to 'your usual settings?' sends `tiktok_settings: {useLast: true, userConsented: true}`, never applied without it (one-tap reuse, decided by Iker 2026-10-30). Not at draft time (create_post / update_post refuse with `tiktok_settings_need_the_creator`), but a TikTok draft's `settingsRequired` (create_post, and get_post until it is sent) carries the same `tiktokChoices` so the user is asked before the send (2026-11-09; creator info cached 5 min per account).",
       'publish_post',
       'schedule_post',
     ),
@@ -1162,13 +1162,13 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'limits',
     label: "Schedule a post into the account's next free posting slot",
     web: okNote(
-      'The composer\'s "Next posting slot" (one account selected) fills the picker from `resolveNextSlot`; Schedule then commits as for any time.',
+      'The composer\'s "Next posting slot" (one account selected) fills the picker from `resolveNextSlot`; Schedule then commits as for any time. An account with no slots answers `no_posting_slots` here (no fallback): the user is in front of the settings that fix it.',
       'GET /api/socials/[accountId]/next-slot',
       'src/components/workspace/compose/compose-actions.tsx',
       'src/lib/posts/next-slot.ts',
     ),
-    mcp: okNote('`schedule_post(scheduled_for="next_slot")`: the schedule route resolves it with `resolveNextSlot`; a batch takes consecutive free slots one post at a time. The answer names the slot. `get_post_context` answers the account\'s `queue` (`queueStatus`: slots, taken, how many more fit over 7 days), so one batch fills it (2026-11-02).', 'schedule_post', 'get_post_context'),
-    api: okNote('`scheduledFor: "next_slot"` on one post; the answer carries `slot`. A campaign schedule takes an explicit time.', 'POST /api/v1/posts/[postId]/schedule'),
+    mcp: okNote('`schedule_post(scheduled_for="next_slot")`: the schedule route resolves it with `resolveNextSlot`; a batch takes consecutive free slots one post at a time. The answer names the slot. `get_post_context` answers the account\'s `queue` (`queueStatus`: slots, taken, how many more fit over 7 days), so one batch fills it (2026-11-02). An account with no slots falls back to the workspace\'s preferred times, else the soonest time its limits allow, named in `slotFallback` (2026-11-09).', 'schedule_post', 'get_post_context'),
+    api: okNote('`scheduledFor: "next_slot"` on one post; the answer carries `slot` (with `slot.fallback` when the account has no slots and the workspace preferred times or the soonest allowed time answered, as on MCP). A campaign schedule takes an explicit time.', 'POST /api/v1/posts/[postId]/schedule'),
   },
   {
     id: 'similar_recent_posts',

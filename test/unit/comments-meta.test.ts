@@ -342,7 +342,10 @@ describe('through the service', () => {
 
   it('a non-review owner gets coming_soon, with no call', async () => {
     seed('threads', { ownerId: OUTSIDER })
-    expect(await listPostComments(POST, { actorId: 'u1' })).toMatchObject({ code: 'comments_unsupported', reason: 'coming_soon' })
+    const refusal = await listPostComments(POST, { actorId: 'u1' })
+    expect(refusal).toMatchObject({ code: 'comments_unsupported', reason: 'coming_soon' })
+    // Agents re-polled it every few hours: told, agent-facing, not to.
+    expect(refusal).toMatchObject({ nextStep: expect.stringContaining("Don't check again until Antwork announces it") })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

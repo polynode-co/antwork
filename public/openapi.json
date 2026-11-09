@@ -7960,6 +7960,10 @@
               "required": {
                 "type": "boolean"
               },
+              "requiredWithMedia": {
+                "type": "boolean",
+                "description": "Text is still required when media is attached. False: media alone publishes."
+              },
               "counting": {
                 "type": "string",
                 "enum": [

@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const info = await loadTikTokCreatorInfo(accountId, accountData);
+    const info = await loadTikTokCreatorInfo(accountId, accountData, { fresh: true });
     const lastSettings = tiktokLastUsed(accountData?.[TIKTOK_LAST_SETTINGS_FIELD], info);
     return NextResponse.json({ ...info, lastSettings });
   } catch (error) {

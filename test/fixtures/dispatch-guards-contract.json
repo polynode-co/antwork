@@ -523,7 +523,7 @@
         "status": 400,
         "body": {
           "error": "over_character_limit",
-          "message": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "message": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is. Antwork publishes X posts up to 280 characters, with or without X Premium. To say more, trim this one and, once it is published, post the rest as a reply under it with reply_to_comment (post_id, no comment_id).",
           "characterCount": 300,
           "characterLimit": 280,
           "charactersRemaining": -20,
@@ -663,7 +663,7 @@
         "status": 400,
         "body": {
           "error": "over_character_limit",
-          "message": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "message": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is. Antwork publishes X posts up to 280 characters, with or without X Premium. To say more, trim this one and, once it is published, post the rest as a reply under it with reply_to_comment (post_id, no comment_id).",
           "characterCount": 300,
           "characterLimit": 280,
           "charactersRemaining": -20,
@@ -785,7 +785,7 @@
         "status": 400,
         "body": {
           "error": "over_character_limit",
-          "message": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "message": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is. Antwork publishes X posts up to 280 characters, with or without X Premium. To say more, trim this one and, once it is published, post the rest as a reply under it with reply_to_comment (post_id, no comment_id).",
           "characterCount": 300,
           "characterLimit": 280,
           "charactersRemaining": -20,

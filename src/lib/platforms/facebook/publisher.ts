@@ -47,8 +47,10 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     return publishFacebookStory(account, media);
   }
 
-  const postText = post.content?.text?.trim();
-  if (!postText) {
+  // A photo or video post goes out without a message (`captionOptionalWithMedia`);
+  // a text-only one needs it.
+  const postText = post.content?.text?.trim() || '';
+  if (!postText && !(post.content?.mediaUrls?.length)) {
     throw new Error('Post text is required for Facebook');
   }
 
@@ -223,13 +225,13 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   const endpoint = `https://graph.facebook.com/v21.0/${account.accountId}/feed`;
 
   interface FacebookPayload {
-    message: string;
+    message?: string;
     access_token: string;
     attached_media?: Array<{ media_fbid: string }>;
   }
   
   const payload: FacebookPayload = {
-    message: postText,
+    ...(postText ? { message: postText } : {}),
     access_token: account.accessToken
   };
 

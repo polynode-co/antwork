@@ -778,8 +778,8 @@ mcp = MCPServer(
         "link is refused (`x_link_requires_paid`): without the link it "
         "publishes (the profile bio is the usual home for one).\n"
         "- TikTok settings are the user's, per post, never yours: ask while "
-        "they review the draft (`settingsRequired.nextStep`), else a send "
-        "answers `tiktok_choices_needed`. Show the post and creator, ask each choice in `tiktokChoices` "
+        "they review the draft, from `settingsRequired.tiktokChoices` and its "
+        "`nextStep`. Show the post and creator, ask each choice "
         "(no defaults) with the declaration, then send `tiktok_settings` with "
         "`userConsented: true`. With `lastUsed`, ask once: their usual "
         "settings? A yes is `{\"useLast\": true, \"userConsented\": true}`.\n"
@@ -1853,7 +1853,8 @@ async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, An
 _NOT_FOUND: dict[str, Any] = {
     "error": "Post not found.",
     "hint": (
-        "A post id comes from create_post or list_posts; a campaignId "
+        "Deleted or never existed: a deleted unpublished post leaves no "
+        "record. A post id comes from create_post or list_posts; a campaignId "
         "or the platform's own post id is not one. list_posts finds the post."
     ),
 }
@@ -1994,8 +1995,14 @@ async def _read_post_in(post_id: str, user_wid: str) -> dict[str, Any]:
     except Exception:
         logger.exception("[MCP get_post] failed for post %s", post_id)
         return {"error": "Failed to read the post."}
+    if isinstance(read.get("deleted"), dict):
+        # A soft-deleted post: when, and the network-side delete's state.
+        return read["deleted"]
     post = (await asyncio.to_thread(_signed_posts, [read["post"]]))[0]
     post.update(_post_links(user_wid, post.get("id") or post_id))
+    if read.get("settingsRequired"):
+        # A TikTok post with no audience chosen: the choices to ask before a send.
+        post["settingsRequired"] = read["settingsRequired"]
     options_block = platform_settings.describe(post)
     if options_block:
         post["platformOptions"] = options_block
@@ -2386,7 +2393,7 @@ async def create_post(
     they apply: `mediaRequired` (TikTok and YouTube need a video, Instagram
     and Pinterest an image or video), `derivedTitle` (YouTube takes the first
     100 characters unless `platform_options.title` is set), `settingsRequired`
-    (TikTok's audience is chosen by the user at `settingsUrl`),
+    (TikTok: the user's choices to ask, `tiktokChoices`),
     `pinterestBoard`, and `similarRecent`: this account's posts from the last
     30 days that read nearly the same, which the user hears about before it
     goes out (no need to list posts to check for duplicates). The same text
@@ -2394,7 +2401,7 @@ async def create_post(
     is that post (`duplicateOf`, `created: false`), to use instead.
 
     Args:
-        text: Post copy. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels; on Facebook, Pinterest, Discord, Google Business Profile and Slack it stays plain text; on LinkedIn it links only with `user_tags`.
+        text: Post copy; may be empty with media on X, Facebook, Instagram and Threads. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels; on Facebook, Pinterest, Discord, Google Business Profile and Slack it stays plain text; on LinkedIn it links only with `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags). A list or comma/space-separated string.
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
@@ -2430,8 +2437,12 @@ async def create_post(
             result["note"] = leftover
         return result
 
-    if not text or not isinstance(text, str):
-        return {"error": "text is required (or `posts` for several drafts)."}
+    if text is None and media_urls:
+        # Media alone: X, Facebook, Instagram and Threads publish it as is;
+        # the other platforms refuse the draft with `text_empty`.
+        text = ""
+    if not isinstance(text, str) or (not text.strip() and not media_urls):
+        return {"error": "text is required (or `posts` for several drafts), unless media_urls are given."}
     if not account_id or not isinstance(account_id, str):
         return {"error": "account_id is required. Call list_social_accounts to find the right one."}
 
@@ -4012,7 +4023,7 @@ async def schedule_post(
     update_workspace(account_posting=...), and every send then holds it.
 
     Args:
-        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future (Free: up to 30 days ahead; paid plans: any time); or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot`.
+        scheduled_for: ISO 8601 datetime (e.g. "2026-04-01T10:00:00Z"), in the future (Free: up to 30 days ahead; paid plans: any time); or "next_slot": the account's next free posting slot (`posting.slots`, shown by get_post_context), named in the answer's `slot` (no slots: the soonest allowed time, `slotFallback`).
         post_ids: The posts to schedule.
         campaign_id: Every version of one post (its `campaignId` from create_post) instead.
         post_id: One post; the same as `post_ids=[post_id]`.
@@ -4088,6 +4099,9 @@ async def schedule_post(
         }
         if isinstance(answer, dict) and answer.get("slot"):
             entry["slot"] = answer["slot"]
+        if isinstance(answer, dict) and answer.get("slotFallback"):
+            # No posting slots: the time came from preferred times or the limits.
+            entry["slotFallback"] = answer["slotFallback"]
         return entry
 
     if _is_next_slot(scheduled_for):

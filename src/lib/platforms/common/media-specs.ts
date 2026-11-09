@@ -130,11 +130,20 @@ export function shortsMaxDurationSeconds(platform: string): number | undefined {
  * field and Facebook's story endpoints take none. Requiring copy there refused
  * a story nobody could ever have seen the text of (`text_required`, 2026-11-06).
  *
+ * With media attached, `captionOptionalWithMedia` (X, Facebook, Instagram,
+ * Threads) publish without text too: X's `POST /2/tweets` needs `text` only
+ * without `media`, a Facebook photo or video takes no message, Instagram and
+ * Threads media containers have an optional caption. Refused before
+ * (prd 2026-11: a Facebook photo, an X image, an Instagram image). LinkedIn,
+ * Pinterest and YouTube stay required: their posts carry commentary or a
+ * title derived from the text.
+ *
  * Unknown platforms stay required: refusing an empty post is the safe default.
  */
-export function isTextRequired(platform: string, options?: { publishType?: unknown }): boolean {
+export function isTextRequired(platform: string, options?: { publishType?: unknown; hasMedia?: boolean }): boolean {
   const id = platform.toLowerCase();
   if (isStoryPublish(id, options?.publishType)) return false;
+  if (options?.hasMedia && (rules.captionOptionalWithMedia as string[]).includes(id)) return false;
   return !(rules.captionOptional as string[]).includes(id);
 }
 

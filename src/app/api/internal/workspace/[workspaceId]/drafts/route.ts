@@ -66,7 +66,7 @@ async function describeDraft(
   const { account, platform, entry, platformMetadata, prefilled } = draft;
   const assessment = await assessPost(
     { id: postId, platform, accountId: entry.ref, text: entry.text, mediaUrls, platformMetadata, userTags: draft.userTags },
-    { phase: 'draft', workspaceId: ctx.workspaceId }
+    { phase: 'draft', workspaceId: ctx.workspaceId, withTikTokChoices: true }
   );
 
   const row: Json = {

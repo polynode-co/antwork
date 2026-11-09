@@ -36,6 +36,7 @@ import {
   isFacebookMissingPagePermission,
 } from '@/lib/platforms';
 import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-specs';
+import { claimPublish, releasePublishClaim } from '@/lib/posts/publish-claim';
 import { captureServer } from '@/lib/server-analytics';
 import { failureKind } from '@/lib/posts/failure-kind';
 import { isRecoverableOnOurSide } from '@/lib/posts/our-side-failure';
@@ -442,7 +443,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // empty one goes through.
     const postText = post.content?.text?.trim() || '';
     const publishType = publishTypeFor(post.platformMetadata, post.accountId);
-    if (!postText && isTextRequired(platform, { publishType })) {
+    if (!postText && isTextRequired(platform, { publishType, hasMedia: Boolean(post.content?.mediaUrls?.length) })) {
       const platformError: PlatformError = {
         status: 'failed',
         errorMessage: 'Post text is required',
@@ -740,11 +741,21 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       console.warn(`[publish] link tagging skipped for ${postId}:`, error);
     }
 
+    // One delivery at a time on the platform (`publish-claim.ts`): another
+    // one is already posting this, so this one stops without calling it.
+    const claim = await claimPublish(postId, platform, taskRetryCount(request));
+    if (!claim) {
+      console.log(`[publish] ${postId}/${platform} is already being published by another delivery; skipping`);
+      return NextResponse.json({ message: `Platform ${platform} publish already in progress`, postId, platform, status: 'in_progress' });
+    }
+
     // Publish.
     let result: { postId?: string; publishedUrl?: string; publishId?: string } | undefined;
     try {
       result = await publishWithPlatform(platform, account, postToPublish);
     } catch (rawErr) {
+      // Nothing went out: a retry may take the platform call again.
+      await releasePublishClaim(postId, platform);
       const publishError = rawErr instanceof Error ? rawErr : new Error(String(rawErr));
       console.error(`Publish error for ${platform} on post ${postId}:`, publishError);
 
