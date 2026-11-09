@@ -304,7 +304,8 @@ function decodeAgentListCursor(cursor: string): string | null {
 const FILTERED_SCAN = 200;
 
 /**
- * One page of a workspace's posts, newest `scheduledFor` first, resuming
+ * One page of a workspace's posts, newest `scheduledFor` first (soonest first
+ * with `status: 'scheduled'`), resuming
  * after `cursor`. A page takes posts in Firestore order until it has `limit`
  * that pass the filters, then shows them in `byStatusGroup` order; it reads at
  * most `FILTERED_SCAN` when filtered, so a filtered page can be short, and
@@ -321,7 +322,10 @@ async function pageWorkspacePosts(input: {
   const db = getAdminDb();
   let query = db.collection('posts').where('workspaceId', '==', input.workspaceId) as FirebaseFirestore.Query;
   if (input.status) query = query.where('status', '==', input.status);
-  query = query.orderBy('scheduledFor', 'desc');
+  // Scheduled posts page soonest first: with more than one page of them, the
+  // first page is what goes out next, not the furthest-out ones (index
+  // `(workspaceId, status, scheduledFor asc)` already serves the attention view).
+  query = query.orderBy('scheduledFor', input.status === 'scheduled' ? 'asc' : 'desc');
   if (input.cursor) {
     const id = decodeAgentListCursor(input.cursor);
     const after = id ? await db.collection('posts').doc(id).get() : null;
