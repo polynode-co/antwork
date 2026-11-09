@@ -465,6 +465,15 @@ export type AccountStatus =
   | 'collecting'
   | 'live'
 
+/**
+ * Whether Antwork has read this post's numbers at least once. Before the first
+ * read every field the platform does not hand out by default reads as its
+ * capability (`requires_elevated_scope` for YouTube watch time), which is not a
+ * verdict on the token: a channel connected an hour ago is collecting, not
+ * waiting on access.
+ */
+const wasRead = (row: PerformanceRow) => !Object.values(row.metrics).some((cell) => cell.state === 'never_fetched')
+
 const hasCellState = (rows: PerformanceRow[], test: (field: CumulativeMetricField, state: string, reason?: string) => boolean) =>
   rows.some((row) =>
     (Object.entries(row.metrics) as Array<[CumulativeMetricField, PerformanceRow['metrics'][CumulativeMetricField]]>).some(
@@ -487,12 +496,12 @@ export function accountStatus(
   if (hasCellState(rows, (_f, state) => state === 'awaiting_permission') || followers?.reason === 'awaiting_review') {
     return 'review'
   }
-  if (hasCellState(rows, (_f, state, reason) => state === 'unsupported' && reason === 'requires_elevated_scope') &&
+  if (hasCellState(rows.filter(wasRead), (_f, state, reason) => state === 'unsupported' && reason === 'requires_elevated_scope') &&
     (account.platform === 'tiktok' || account.platform === 'youtube')) {
     return 'scope'
   }
   if (followers?.state !== 'measured' && followers?.reason === 'requires_scope') return 'followersUnsupported'
-  if (rows.length === 0 && (!followers || followers.state === 'not_collected')) return 'collecting'
+  if (!rows.some(wasRead) && (!followers || followers.state === 'not_collected')) return 'collecting'
   return 'live'
 }
 
@@ -548,7 +557,7 @@ export function notMeasured(
 
     const fields = (test: (state: string, reason?: string) => boolean): CumulativeMetricField[] => {
       const out = new Set<CumulativeMetricField>()
-      for (const row of accountRows) {
+      for (const row of accountRows.filter(wasRead)) {
         for (const [field, cell] of Object.entries(row.metrics) as Array<[CumulativeMetricField, PerformanceRow['metrics'][CumulativeMetricField]]>) {
           if (test(cell.state, cell.reason)) out.add(field)
         }
