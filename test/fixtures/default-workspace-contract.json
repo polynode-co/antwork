@@ -280,7 +280,18 @@
       },
       "request": null,
       "expected": {
-        "error": "Workspace not found or access denied."
+        "error": "Workspace not found or access denied.",
+        "hint": "No workspace of this user matches 'ws-c'. Retry with one of `workspaces`, by id or name.",
+        "workspaces": [
+          {
+            "id": "ws-a",
+            "name": "Acme"
+          },
+          {
+            "id": "ws-b",
+            "name": "Beta"
+          }
+        ]
       },
       "userAfter": {
         "email": "a@x.com",

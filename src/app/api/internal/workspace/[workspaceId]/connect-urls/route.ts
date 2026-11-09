@@ -13,8 +13,8 @@ import { buildConnectLinks } from '@/lib/connections/connect-links';
  * actor. `accounts` rides along so the agent's connection stamps reuse it;
  * the agent signs their avatars and adds its stamps and `nextStep`.
  *
- * Body: { actorId }
- * 200:  { urls, alreadyConnected, notConnected, comingSoon, requirements, expiresAt, accounts }
+ * Body: { actorId, clientName? } — `clientName`, the asking assistant, goes in the links.
+ * 200:  { urls, copyUrls?, alreadyConnected, notConnected, comingSoon, requirements, expiresAt, accounts }
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   try {
-    const body = (await request.json()) as { actorId?: unknown };
+    const body = (await request.json()) as { actorId?: unknown; clientName?: unknown };
     if (typeof body.actorId !== 'string' || !body.actorId) {
       // error-reporting: log-only — a malformed request from the agent, refused with a code.
       return NextResponse.json({ error: 'invalid_arguments', message: 'actorId is required.' }, { status: 400 });
@@ -30,7 +30,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
-    return NextResponse.json(await buildConnectLinks(body.actorId, workspaceId));
+    return NextResponse.json(
+      await buildConnectLinks(body.actorId, workspaceId, {
+        client: typeof body.clientName === 'string' ? body.clientName : null,
+        copyLinks: true,
+      })
+    );
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.connect_urls', {
       body: { error: 'Failed to build connection URLs.' },

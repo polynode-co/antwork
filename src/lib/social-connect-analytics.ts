@@ -8,7 +8,7 @@ import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { isPayingForAccounts } from '@/lib/billing/account-allowance'
 import { getAccountAllowance } from '@/lib/billing/account-allowance-server'
 import { countBillableAccounts } from '@/lib/quota-helpers'
-import { closeConnectAttempts, recordConnectAttempt } from '@/lib/socials/connect-attempts'
+import { closeConnectAttempts, recordConnectAttempt, type ConnectedNote } from '@/lib/socials/connect-attempts'
 import {
   instagramLoginProps,
   type MetaLoginType,
@@ -60,6 +60,8 @@ type SocialConnectContext = {
   accountCount?: number
   /** Instagram and Facebook only: which Meta flow completed it (`login_type`). */
   loginType?: MetaLoginType
+  /** The picker granted only accounts already connected here (YouTube: `same_channel_again`). */
+  connectedNote?: ConnectedNote
 }
 
 /**
@@ -204,7 +206,7 @@ export async function captureSocialConnectStarted(args: {
 
 /** Never throws. A failed capture must not break an OAuth callback. */
 export async function captureSocialConnected(ctx: SocialConnectContext): Promise<void> {
-  await closeConnectAttempts({ userId: ctx.userId, platform: ctx.platform, status: 'connected' })
+  await closeConnectAttempts({ userId: ctx.userId, platform: ctx.platform, status: 'connected', connectedNote: ctx.connectedNote })
   try {
     const socialCount = await countActiveAccounts(ctx.workspaceId)
     const billableAccounts = await countBillableForPerson(ctx.userId)
@@ -222,6 +224,7 @@ export async function captureSocialConnected(ctx: SocialConnectContext): Promise
         // user fixing an expired token look like a new connection.
         is_reconnect: ctx.isReconnect,
         ...(ctx.accountCount !== undefined ? { account_count: ctx.accountCount } : {}),
+        ...(ctx.connectedNote ? { connected_note: ctx.connectedNote } : {}),
         ...(socialCount !== null ? { social_count_after: socialCount } : {}),
         ...instagramLoginProps(ctx.platform, ctx.loginType),
       },
@@ -278,7 +281,7 @@ export async function captureSocialConnectFailed(args: {
   refusedBeforeOauth?: true
 }): Promise<void> {
   if (args.userId) {
-    await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed' })
+    await closeConnectAttempts({ userId: args.userId, platform: args.platform, status: 'failed', reason: args.reason })
   }
   try {
     await captureServer(args.userId, EVENTS.SOCIAL_CONNECT_FAILED, {

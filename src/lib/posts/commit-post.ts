@@ -87,6 +87,12 @@ export interface CommitPostInput {
   publishNow?: boolean;
   /** Who is sending, for `approval.requestedBy`. Defaults to the post's last editor, then the owner. */
   actorId?: string;
+  /**
+   * Posts of the same batch that move after this one: their current times do
+   * not count against it (gap and daily cap), so a batch is held to its final
+   * layout rather than to the times its own posts are leaving.
+   */
+  movingPostIds?: readonly string[];
 }
 
 /**
@@ -140,6 +146,7 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     ownerId,
     // Our own retry re-sends a post that was accepted before the X link rule.
     enforceXLinkRule: surface !== 'internal_retry',
+    movingPostIds: input.movingPostIds,
   });
 
   // Approvals before the cap and the quota: a held send takes neither, and
@@ -185,6 +192,7 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     accountId: fields.accountId as string | undefined,
     platform: fields.platform as string | undefined,
     deliverAt,
+    movingPostIds: input.movingPostIds,
   });
 
   // Unlimited plans never open a transaction and never run the count query. This

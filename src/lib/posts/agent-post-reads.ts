@@ -6,6 +6,7 @@ import { isDocumentId } from '@/lib/firestore-ids';
 import { approvalSummary, clientLinkNames } from '@/lib/posts/approval-summary';
 import { STALE_DRAFT_DAYS } from '@/lib/home/overview';
 import { isMediaRequired } from '@/lib/platforms/common/media-specs';
+import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
 
 /**
  * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
@@ -263,8 +264,11 @@ export async function listWorkspacePostsForAgent(input: {
 
   const live = docs.filter((d) => !truthy(d.data.deletedAt));
   const names = await clientLinkNames(live.map((d) => d.data));
-  const posts = live.map((d) => agentListedPost(d.id, d.data, names));
+  return byStatusGroup(live.map((d) => agentListedPost(d.id, d.data, names)));
+}
 
+/** Scheduled soonest first, then drafts, published and failed newest first, then the rest. */
+function byStatusGroup(posts: Doc[]): Doc[] {
   const groups: Record<string, Doc[]> = { scheduled: [], draft: [], published: [], failed: [] };
   const other: Doc[] = [];
   for (const p of posts) {
@@ -279,6 +283,77 @@ export async function listWorkspacePostsForAgent(input: {
   desc(groups.failed);
   desc(other);
   return [...groups.scheduled, ...groups.draft, ...groups.published, ...groups.failed, ...other];
+}
+
+/**
+ * `list_posts(cursor=)`: an opaque cursor naming the last post a page took.
+ * Firestore resumes after that document's own `scheduledFor` and id, so a
+ * legacy string-dated post (which the list still shows, after every
+ * timestamp) pages like any other; `GET /api/v1/posts`' `millis:id` cursor
+ * cannot carry one.
+ */
+const encodeAgentListCursor = (postId: string) => Buffer.from(`p:${postId}`).toString('base64url');
+
+function decodeAgentListCursor(cursor: string): string | null {
+  const raw = Buffer.from(cursor, 'base64url').toString('utf8');
+  const id = raw.startsWith('p:') ? raw.slice(2) : '';
+  return isDocumentId(id) ? id : null;
+}
+
+/** Posts a filtered page reads to find its matches, as the unpaged list did. */
+const FILTERED_SCAN = 200;
+
+/**
+ * One page of a workspace's posts, newest `scheduledFor` first (soonest first
+ * with `status: 'scheduled'`), resuming
+ * after `cursor`. A page takes posts in Firestore order until it has `limit`
+ * that pass the filters, then shows them in `byStatusGroup` order; it reads at
+ * most `FILTERED_SCAN` when filtered, so a filtered page can be short, and
+ * `nextCursor` (null at the end) is the only "there is more". Null when the
+ * cursor names no post of this workspace.
+ */
+async function pageWorkspacePosts(input: {
+  workspaceId: string;
+  limit: number;
+  status?: string | null;
+  cursor?: string | null;
+  filters: { query?: string | null; platform?: string | null; dateFrom?: string | null; dateTo?: string | null };
+}): Promise<{ posts: Doc[]; nextCursor: string | null } | null> {
+  const db = getAdminDb();
+  let query = db.collection('posts').where('workspaceId', '==', input.workspaceId) as FirebaseFirestore.Query;
+  if (input.status) query = query.where('status', '==', input.status);
+  // Scheduled posts page soonest first: with more than one page of them, the
+  // first page is what goes out next, not the furthest-out ones (index
+  // `(workspaceId, status, scheduledFor asc)` already serves the attention view).
+  query = query.orderBy('scheduledFor', input.status === 'scheduled' ? 'asc' : 'desc');
+  if (input.cursor) {
+    const id = decodeAgentListCursor(input.cursor);
+    const after = id ? await db.collection('posts').doc(id).get() : null;
+    if (!after?.exists || (after.data() ?? {}).workspaceId !== input.workspaceId) return null;
+    query = query.startAfter(after);
+  }
+  const f = input.filters;
+  const scan = f.query || f.platform || f.dateFrom || f.dateTo ? FILTERED_SCAN : input.limit;
+  // One extra row says whether anything follows the window.
+  const docs = (await query.limit(scan + 1).get()).docs.map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }));
+  const window = docs.slice(0, scan);
+  const live = window.filter((d) => !truthy(d.data.deletedAt));
+  const names = await clientLinkNames(live.map((d) => d.data));
+
+  const picked: Doc[] = [];
+  let last = window.length - 1;
+  for (let i = 0; i < window.length; i++) {
+    if (truthy(window[i].data.deletedAt)) continue;
+    const post = agentListedPost(window[i].id, window[i].data, names);
+    if (!filterPosts([post], f).length) continue;
+    picked.push(post);
+    if (picked.length === input.limit) {
+      last = i;
+      break;
+    }
+  }
+  const more = last >= 0 && last < docs.length - 1;
+  return { posts: byStatusGroup(picked), nextCursor: more ? encodeAgentListCursor(window[last].id) : null };
 }
 
 /** Python's `str.lower()` for a search: close enough for every script Antwork posts in. */
@@ -327,14 +402,14 @@ function isoDate(value: string): { y: number; m: number; d: number } | null {
 }
 
 export type AgentPostList =
-  | { ok: true; kind: 'list'; posts: Doc[]; totalCount: number; query?: string }
+  | { ok: true; kind: 'list'; posts: Doc[]; totalCount: number; hasMore: boolean; nextCursor: string | null; query?: string }
   | { ok: true; kind: 'calendar'; calendar: Record<string, Doc[]>; dateRange: { from: string; to: string }; totalPosts: number }
-  | { ok: false; code: 'invalid_date_from'; message: string };
+  | { ok: false; code: 'invalid_date_from' | 'invalid_cursor'; message: string };
 
 /**
  * `list_posts`: the list, or with `groupByDay` the calendar. `limit` is the
- * tool's clamped limit (1-50). Mirrors the tool body: a campaign or a filter
- * reads the newest 200 and filters in memory; otherwise exactly `limit`.
+ * tool's clamped limit (1-50). A campaign is read whole; anything else is a
+ * page (`pageWorkspacePosts`), its `nextCursor` the next one's `cursor`.
  */
 export async function agentListPosts(input: {
   workspaceId: string;
@@ -346,22 +421,45 @@ export async function agentListPosts(input: {
   dateTo?: string | null;
   limit: number;
   groupByDay?: boolean;
+  cursor?: string | null;
 }): Promise<AgentPostList> {
   if (input.groupByDay) return agentCalendar(input);
 
-  const filtered = Boolean(input.query || input.platform || input.dateFrom || input.dateTo);
-  const candidates = await listWorkspacePostsForAgent({
-    workspaceId: input.workspaceId,
-    limit: input.campaignId || filtered ? 200 : input.limit,
-    status: input.status,
-    campaignId: input.campaignId,
-  });
-  const posts = filterPosts(candidates, input).slice(0, input.limit);
+  let posts: Doc[];
+  let nextCursor: string | null = null;
+  if (input.campaignId) {
+    // A campaign is one post per account, read whole: it has no next page.
+    const candidates = await listWorkspacePostsForAgent({
+      workspaceId: input.workspaceId,
+      limit: 200,
+      status: input.status,
+      campaignId: input.campaignId,
+    });
+    posts = filterPosts(candidates, input).slice(0, input.limit);
+  } else {
+    const page = await pageWorkspacePosts({
+      workspaceId: input.workspaceId,
+      limit: input.limit,
+      status: input.status,
+      cursor: input.cursor,
+      filters: input,
+    });
+    if (!page) {
+      return {
+        ok: false,
+        code: 'invalid_cursor',
+        message: 'cursor is not one list_posts returned for this workspace. Pass the nextCursor of the previous page, or leave it out to start over.',
+      };
+    }
+    ({ posts, nextCursor } = page);
+  }
   return {
     ok: true,
     kind: 'list',
     posts,
     totalCount: posts.length,
+    hasMore: nextCursor !== null,
+    nextCursor,
     ...(input.query ? { query: input.query } : {}),
   };
 }
@@ -435,14 +533,58 @@ async function agentCalendar(input: {
  * keeps the raw `metrics`, as before. Null for a post that is missing, deleted
  * or in another workspace.
  */
+/**
+ * A soft-deleted post as `get_post` answers it, so a question about a deletion
+ * is not answered "Post not found.". A
+ * published post is soft-deleted (`deletePostWithCascade`), so its document
+ * keeps `deletedAt` and what the platform-side delete did:
+ * `platformDeletedAt.<p>` (done), `platformDeletionError.<p>` (failed), and
+ * since 2026-11-09 `platformDeletionQueuedFor` / `platformDeletionUnsupported`
+ * (what was asked for). A queued platform with neither outcome yet is
+ * `queued`; one never asked for is `not_requested` (still live there).
+ */
+export function deletedPostTombstone(id: string, data: Doc): Doc {
+  const done = isDict(data.platformDeletedAt) ? data.platformDeletedAt : {};
+  const failed = isDict(data.platformDeletionError) ? data.platformDeletionError : {};
+  const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  const queued = strings(data.platformDeletionQueuedFor);
+  const unsupported = strings(data.platformDeletionUnsupported);
+  const platform = typeof data.platform === 'string' ? data.platform : '';
+  const recorded = 'platformDeletionQueuedFor' in data;
+  const platforms = new Set<string>([...Object.keys(done), ...Object.keys(failed), ...queued, ...unsupported]);
+  if (platform && recorded) platforms.add(platform);
+  const platformDeletion: Doc = {};
+  for (const p of platforms) {
+    if (p in done) platformDeletion[p] = 'done';
+    else if (p in failed) {
+      const message = isDict(failed[p]) && typeof failed[p].message === 'string' ? failed[p].message : null;
+      platformDeletion[p] = message ? { status: 'failed', message } : 'failed';
+    } else if (unsupported.includes(p)) platformDeletion[p] = 'unsupported';
+    else if (queued.includes(p)) platformDeletion[p] = 'queued';
+    else platformDeletion[p] = 'not_requested';
+  }
+  return {
+    id,
+    status: 'deleted',
+    deletedAt: pythonIsoformat(data.deletedAt),
+    platform: platform || null,
+    accountId: data.accountId ?? null,
+    platformDeletion,
+    message:
+      'Deleted from Antwork. `platformDeletion` is the network side: done, queued (still running), failed, ' +
+      'unsupported (remove it in the network\'s app) or not_requested (still live there).',
+  };
+}
+
 export async function agentReadPost(
   workspaceId: string,
   postId: string,
-): Promise<{ post: Doc; metricCells: PostMetricCells | null } | null> {
+): Promise<{ post: Doc; metricCells: PostMetricCells | null; settingsRequired?: Doc } | { deleted: Doc } | null> {
   if (!isDocumentId(postId)) return null;
   const snap = await getAdminDb().collection('posts').doc(postId).get();
   const data = snap.exists ? ((snap.data() ?? {}) as Doc) : null;
   if (!data || data.workspaceId !== workspaceId) return null;
+  if (truthy(data.deletedAt)) return { deleted: deletedPostTombstone(snap.id ?? postId, data) };
   const post = agentPost(snap.id ?? postId, data, await clientLinkNames([data]));
   if (!post) return null;
   let metricCells: PostMetricCells | null = null;
@@ -455,13 +597,29 @@ export async function agentReadPost(
       console.warn('[agent-post-reads] metric cells unavailable:', error instanceof Error ? error.message : error);
     }
   }
+  // A TikTok post still to go out with no audience chosen: the choices to ask,
+  // as create_post's draft carries them, before a send is refused for them.
+  const unsent = !['published', 'publishing', 'processing'].includes(String(post.status));
+  if (unsent && String(post.platform).toLowerCase() === 'tiktok' && typeof data.accountId === 'string') {
+    const settingsRequired = await tiktokSettingsRequired(
+      {
+        id: snap.id ?? postId,
+        platform: 'tiktok',
+        accountId: data.accountId,
+        mediaUrls: Array.isArray(post.mediaUrls) ? (post.mediaUrls as string[]) : [],
+        platformMetadata: isDict(data.platformMetadata) ? data.platformMetadata : {},
+      },
+      { workspaceId, withChoices: true },
+    );
+    if (settingsRequired) return { post, metricCells, settingsRequired };
+  }
   return { post, metricCells };
 }
 
 /** How far back the `failed` bucket looks: the window `recentFailures` uses (agent `get_recent_failed_posts`). */
 const ATTENTION_FAILURE_WINDOW_MS = 3 * 86_400_000;
 /** The most posts listed per bucket; the counts cover the rest. */
-const ATTENTION_MAX_PER_BUCKET = 10;
+export const ATTENTION_MAX_PER_BUCKET = 10;
 
 export interface AttentionView {
   attentionCounts: { failed: number; pendingApproval: number; drafts: number; upcoming: number };
@@ -471,12 +629,25 @@ export interface AttentionView {
   upcoming: Doc[];
 }
 
+/**
+ * A post's platform. Drafts saved before the post document carried `platform`
+ * have only the legacy single-entry `platforms` list, or nothing but the
+ * account; the caller fills those from the account (`fillPlatformsFromAccounts`).
+ */
+function postPlatform(data: Doc): string {
+  const own = pyGet(data, 'platform', '');
+  if (typeof own === 'string' && own) return own;
+  const legacy = data.platforms;
+  if (Array.isArray(legacy) && legacy.length === 1 && typeof legacy[0] === 'string') return legacy[0];
+  return '';
+}
+
 /** One compact row: enough to name the post and decide, `get_post` for the rest. */
 function attentionItem(id: string, data: Doc, time: unknown): Doc {
   return {
     id,
     accountId: data.accountId ?? null,
-    platform: pyGet(data, 'platform', ''),
+    platform: postPlatform(data),
     status: pyGet(data, 'status', ''),
     time: pythonIsoformat(time),
     text: head(String(pyGet(contentOf(data), 'text', '') || ''), 80),
@@ -541,15 +712,19 @@ export async function agentAttention(input: { workspaceId: string; perBucket: nu
 
   const failedRows = failed.docs.map(({ id, data }) => {
     const item = attentionItem(id, data, data.updatedAt);
-    const platform = pyGet(data, 'platform', '') as string;
+    const platform = item.platform as string;
     const status = isDict(data.platformStatus) ? data.platformStatus[platform] : undefined;
     if (isDict(status) && truthy(status.actionableAdvice)) item.advice = status.actionableAdvice;
     if (truthy(data.ourSideFailure)) item.autoRetrying = true;
     return item;
   });
 
-  const draftRows = drafts.docs.map(({ id, data }) => {
-    const item = attentionItem(id, data, data.scheduledFor);
+  const pendingRows = pending.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor));
+  const upcomingRows = upcoming.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor));
+  const draftItems = drafts.docs.map(({ id, data }) => ({ data, item: attentionItem(id, data, data.scheduledFor) }));
+  await fillPlatformsFromAccounts([...failedRows, ...pendingRows, ...upcomingRows, ...draftItems.map((d) => d.item)]);
+
+  const draftRows = draftItems.map(({ data, item }) => {
     const created = millisOf(data.createdAt);
     const proposed = millisOf(data.scheduledFor);
     if ((created !== null && now - created >= STALE_DRAFT_DAYS * 86_400_000) || (proposed !== null && proposed < now)) {
@@ -569,8 +744,32 @@ export async function agentAttention(input: { workspaceId: string; perBucket: nu
       upcoming: upcoming.count,
     },
     failed: failedRows,
-    pendingApproval: pending.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor)),
+    pendingApproval: pendingRows,
     drafts: draftRows,
-    upcoming: upcoming.docs.map(({ id, data }) => attentionItem(id, data, data.scheduledFor)),
+    upcoming: upcomingRows,
   };
+}
+
+/**
+ * Rows still without a platform take their account's, in one batched read of
+ * at most the distinct accounts on the page (a few documents). A missing or
+ * unreadable account leaves the row as it was.
+ */
+async function fillPlatformsFromAccounts(rows: Doc[]): Promise<void> {
+  const missing = rows.filter((r) => !r.platform && typeof r.accountId === 'string' && r.accountId);
+  if (!missing.length) return;
+  const ids = [...new Set(missing.map((r) => r.accountId as string))];
+  try {
+    const db = getAdminDb();
+    const snaps = await db.getAll(...ids.map((id) => db.collection('social_accounts').doc(id)));
+    const byId = new Map(snaps.map((s) => [s.id, s.exists ? (s.data() as Doc | undefined)?.platform : undefined]));
+    for (const row of missing) {
+      const platform = byId.get(row.accountId as string);
+      if (typeof platform === 'string' && platform) row.platform = platform;
+    }
+  } catch (error) {
+    // error-reporting: log-only — a display field on a read-only view; the rows
+    // are still right without it
+    console.warn('[attention] account platform read failed:', error instanceof Error ? error.message : error);
+  }
 }

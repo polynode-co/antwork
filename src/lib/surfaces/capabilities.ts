@@ -167,7 +167,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Edit an existing post: text, hashtags, account',
     web: okNote('Draft saves and auto-saves go through PUT /api/posts/draft; campaigns and schedules through PUT /api/posts/update.', 'PUT /api/posts/draft', 'PUT /api/posts/update', COMPOSE),
-    mcp: okNote('One post; with `post_ids` the same status, hashtags, goal, campaign, board or options on up to 50; with `updates` up to 50 posts each its own way (text, time, account), each entry the one-post engine and answered alone (2026-11-09).', 'update_post'),
+    mcp: okNote('One post; with `post_ids` the same status, hashtags, goal, campaign, board or options on up to 50; with `updates` up to 50 posts each its own way (text, time, account), each entry the one-post engine and answered alone (2026-11-09); moves run in an order that never crosses a post still waiting, and the old times of posts still to move do not count against the gap or the cap (`movingPostIds`), so the batch is held to its final layout (2026-11-09). `status: "scheduled"` goes through the approval gate like schedule_post (`pending_approval`).', 'update_post'),
     api: okNote('Text and hashtags set, `options` merged, `accountId` rebinds; the same checks as MCP (`edit-input.ts`) and the same writer (`updatePost`).', 'PATCH /api/v1/posts/[postId]'),
   },
   {
@@ -211,7 +211,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'The person typing in the composer is the voice. The bundle exists because on MCP the AI host writes the copy, and Antwork does not generate content.',
       'CLAUDE.md "MCP drafting protocol"; server.py `instructions=` ("The assistant writes the copy")',
     ),
-    mcp: okNote('`postContext` (src/lib/posts/post-context.ts), every read in one call through the internal post-context route.', 'get_post_context'),
+    mcp: okNote('`postContext` (src/lib/posts/post-context.ts), every read in one call through the internal post-context route. A YouTube account carries `channelUrl` beside its name (2026-11-09), as GET /api/v1/accounts/{id} does.', 'get_post_context'),
     api: okNote(
       'Assembled from reads rather than one bundle: GET /api/v1/accounts/{id}?include=recentPosts,bestTimes (the same recent posts as get_post_context, settings, Pinterest boards, `dailyPostCap`), GET /api/v1/workspaces (identity), GET /api/v1/platforms (rules). No `performance.topPosts` ranking; GET /api/v1/analytics/performance has the per-post metrics it ranks.',
       'GET /api/v1/accounts/[accountId]',
@@ -255,7 +255,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Read the comments on a published post',
     web: okNote(COMMENTS_NETWORKS, 'GET /api/posts/[postId]/comments', COMMENTS_PANEL),
-    mcp: okNote('`get_post(include_comments=True)`: the latest 20, through the internal post-comments route.', 'get_post'),
+    mcp: okNote('`get_post(include_comments=True)`: the latest 20, through the internal post-comments route; with `post_ids`, for up to 5 published posts in one call (daily reply routines opened posts one at a time, 2026-11-09).', 'get_post'),
     api: okNote('`limit` 1-50, `cursor` where the network pages.', 'GET /api/v1/posts/[postId]/comments'),
   },
   {
@@ -372,8 +372,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: 'Upload media to the library',
     web: okNote(`${STORAGE_LIMIT_NOTE}: checked at POST /api/media/upload-url before the browser writes the bytes, and again at register; a toast links to /billing?reason=storage_limit. The web takes files from the device only: no link import, so a Drive file is downloaded first.`, 'POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
-    mcp: okNote(`One source per call: ChatGPT \`file\`, \`url\` (or \`urls\`: up to 10 links in order, e.g. a carousel, attached only when all stored, \`_add_from_urls\`), \`upload\` ticket. The agent moves the bytes of a \`file\` or an upload; the library record is \`registerMedia\` (internal media-register route) and the ticket \`mintUploadTicket\` (internal upload-ticket route), as on the web and the API. A \`url\` may be a Google Drive, Docs, Slides, Dropbox or OneDrive share link (\`ingestUrl\` resolves it, \`share-links.ts\`). A \`url\` this workspace stored in the last 24 hours answers with that file (\`reused: true\`, \`findRecentIngest\`), not fetched again and not counted against the agent's URL limit. ${STORAGE_LIMIT_NOTE}: the agent asks the internal storage-check route before it stores, and answers with \`userMessage\` / \`upgradeUrl\`.`, 'add_media'),
-    api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on, reusing a link stored in the last 24 hours the same way; a Google Drive, Docs, Slides, Dropbox or OneDrive share link is fetched from the file behind it, \`share-links.ts\`) or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
+    mcp: okNote(`One source per call: ChatGPT \`file\`, \`url\` (or \`urls\`: up to 10 links in order, e.g. a carousel, attached only when all stored, \`_add_from_urls\`), \`upload\` ticket. The agent moves the bytes of a \`file\` or an upload; the library record is \`registerMedia\` (internal media-register route) and the ticket \`mintUploadTicket\` (internal upload-ticket route), as on the web and the API. A \`url\` may be a Google Drive, Docs, Slides, Dropbox or OneDrive share link (\`ingestUrl\` resolves it, \`share-links.ts\`). A \`url\` this workspace stored in the last 24 hours answers with that file (\`reused: true\`, \`findRecentIngest\`), not fetched again and not counted against the agent's URL limit. A Canva or InVideo page answers \`design_link\` unfetched (\`designToolLink\`); Wikimedia hosts get a bot User-Agent and one short Retry-After. An upload PUT that stored a file gives its rate-limit slot back (\`upload_limiter\`); a 429 carries \`retryAfterSeconds\` and \`nextStep\`. ${STORAGE_LIMIT_NOTE}: the agent asks the internal storage-check route before it stores, and answers with \`userMessage\` / \`upgradeUrl\`.`, 'add_media'),
+    api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on, reusing a link stored in the last 24 hours the same way; a Google Drive, Docs, Slides, Dropbox or OneDrive share link is fetched from the file behind it, \`share-links.ts\`, and a Canva or InVideo page is \`design_link\`) or \`{urls}\` (up to 10 links in order, as \`add_media(urls=…)\`: \`ingestUrlList\` in src/lib/api-v1/ingest-urls.ts fetches each as \`{url}\` does, the URL limit counted per link and the 24-hour reuse answering a limited key, a host that answered 401/403 not asked again in the call; attached only when every link stored a file, otherwise \`incomplete_media_set\` with \`storedMediaIds\`), or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
   },
   {
     id: 'media_attach_on_create',
@@ -388,16 +388,16 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: "Replace or reorder an existing post's media",
     web: ok('PUT /api/posts/update', 'src/components/workspace/compose/sortable-media-item.tsx'),
-    mcp: ok('attach_media', 'add_media'),
+    mcp: okNote('attach_media sets the exact list; `updates` sets up to 25 posts\' lists (media_urls or media_ids) in one call, each the one-post path and answered alone (2026-11-09). REST is one post a request: a shape difference.', 'attach_media', 'add_media'),
     api: okNote('`{media: [...]}` sets the exact list (`attachMedia` replace, as MCP `attach_media`); library files only.', 'PUT /api/v1/posts/[postId]/media'),
   },
   {
     id: 'media_fit',
     group: 'media',
     label: "Fit an image to the platform's aspect ratio (crop or pad)",
-    web: missing('The composer names the ratio (`image_aspect_ratio` in publish-verdict-view.ts) but has no fit button: the user crops the file elsewhere.'),
+    web: okNote('"Crop to fit" / "Fit with background" beside the validation bar\'s `image_aspect_ratio` error: `fitMediaList` (the engine in fit-post-media.ts) stores a fitted copy and answers the list with it swapped in; the composer saves it as any media edit. The original stays in the library.', 'POST /api/workspace/[workspaceId]/media/fit', 'src/components/workspace/compose/validation-bar.tsx'),
     mcp: okNote('`fit="crop"|"pad"` on add_media (with or without a source): `fitPostMedia` (src/lib/posts/fit-post-media.ts, sharp) through the internal post-media-fit route stores a fitted copy and swaps it in; the original stays in the library. Agent-side `image_aspect_ratio` refusals carry `fixWith` (aspect-fit-hint.ts).', 'add_media'),
-    api: missing('No fit on `PUT /api/v1/posts/[postId]/media`: the `image_aspect_ratio` refusal names the allowed ratio and the client crops.'),
+    api: okNote('`{mode: "crop"|"pad"}`: the same `fitPostMedia` as MCP, on the post\'s current images (a new file goes in through POST /api/v1/media first); answers `fitted`, `fitNotes` and the post.', 'POST /api/v1/posts/[postId]/media/fit'),
   },
   {
     id: 'media_list',
@@ -412,7 +412,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'media',
     label: 'Delete from the media library',
     web: okNote('No in-use check: the page only offers unused files.', 'DELETE /api/workspace/[workspaceId]/media', MEDIA_PAGE),
-    mcp: okNote('`deleteMedia` with the in-use refusal, through the internal delete-media route.', 'delete_media'),
+    mcp: okNote('`deleteMedia` with the in-use refusal, through the internal delete-media route. `media_ids` deletes up to 50 in one call, each its own row (`media_in_use` with `usedInPosts`); REST is one per request (2026-11-09).', 'delete_media'),
     api: okNote('Refused with `media_in_use` while a post uses the file, as on MCP.', 'DELETE /api/v1/media/[mediaId]'),
   },
 
@@ -444,7 +444,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: 'Schedule or reschedule an existing post (one, several, a campaign)',
     web: ok('PUT /api/posts/update', 'src/components/posts/dialogs/schedule-post-modal.tsx', CALENDAR_PAGE),
-    mcp: okNote('`post_id`, `post_ids` or `campaign_id`. The route checks the account first (`accountDispatchRefusal`, src/lib/posts/account-guard.ts): a dead token or an unpaid account is refused with its link.', 'schedule_post'),
+    mcp: okNote('`post_id`, `post_ids` or `campaign_id` at one time; `schedules` gives up to 25 posts each its own time, each entry the one-post schedule, held to the final layout of the batch: later moves latest-first, earlier ones earliest-first, and the old times of posts still to move left out of the gap and cap checks (`movingPostIds`; packed X queue, 2026-11-09). REST is one post a request. The route checks the account first (`accountDispatchRefusal`, src/lib/posts/account-guard.ts): a dead token or an unpaid account is refused with its link.', 'schedule_post'),
     api: okNote('One post, or a campaign (at most 10); 202, poll GET. PATCH /api/v1/posts/{id} `scheduledFor` also moves a scheduled post. The account check runs first, as on MCP (`accountIssues`): a dead token is `token_invalid`, an account waiting on payment `account_pending_payment`, both 409.', 'POST /api/v1/posts/[postId]/schedule', 'POST /api/v1/campaigns/[campaignId]/schedule'),
   },
   {
@@ -510,7 +510,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: 'Delete a post from Antwork',
     web: ok('DELETE /api/posts/delete', POSTS_PAGE),
-    mcp: ok('delete_post'),
+    mcp: okNote('`post_ids` deletes up to 50 with the same options, each answered alone (2026-11-09); REST is one per request.', 'delete_post'),
     api: ok('DELETE /api/v1/posts/[postId]'),
   },
   {
@@ -557,7 +557,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'List posts',
     web: ok(POSTS_PAGE),
-    mcp: okNote('Filters: status, query, platform, campaign, date range. `agentListPosts` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route.', 'list_posts'),
+    mcp: okNote('Filters: status, query, platform, campaign, date range. `agentListPosts` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route. Paged by `cursor` / `nextCursor` + `hasMore` (2026-11-09): a document cursor, since the list keeps legacy string-dated posts the REST `millis:id` cursor cannot carry; a filtered page can be short.', 'list_posts'),
     api: okNote(
       'Filters `status`, `workspaceId`, `accountId` (with `status`), `campaignId`, `from`/`to`; index-backed combinations only (src/lib/posts/list-posts.ts). No text or platform filter.',
       'GET /api/v1/posts',
@@ -568,7 +568,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Get one post with its outcome',
     web: ok('GET /api/posts/[postId]'),
-    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call. `post_ids` reads up to 25 in one call, one entry (or error) per id, no comments (2026-11-09).', 'get_post'),
+    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call. `post_ids` reads up to 25 in one call, one entry (or error) per id; with comments, up to 5 (2026-11-09). A soft-deleted (published) post answers a tombstone: `status: "deleted"`, `deletedAt`, `platformDeletion` per network (done / queued / failed / unsupported / not_requested); a TikTok post still to send carries `settingsRequired.tiktokChoices` (2026-11-09).', 'get_post'),
     api: ok('GET /api/v1/posts/[postId]'),
   },
   {
@@ -591,8 +591,9 @@ export const CAPABILITIES: readonly Capability[] = [
       '`attention=true`: `failed` (three days, with `advice` / `autoRetrying`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`, Home\'s definitions) and `upcoming`, five each with `attentionCounts`. `agentAttention` (src/lib/posts/agent-post-reads.ts) through the internal list-posts route; four indexed queries and four counts.',
       'list_posts',
     ),
-    api: missing(
-      'No one-call view: a client reads the same buckets as `GET /api/v1/posts` once per `status` (failed, pending_approval, draft, scheduled with `from`), without `advice` or the counts.',
+    api: okNote(
+      '`attention=true` answers `post_attention`: the same `agentAttention` buckets (`failed` with `advice` / `autoRetrying`, `pendingApproval`, `drafts` with `stale` / `mediaRequired`, `upcoming`) and `attentionCounts`; `limit` is per bucket (default 5, as MCP; at most 10). Takes `workspaceId` and `limit` only; any other list filter is `invalid_filter`.',
+      'GET /api/v1/posts',
     ),
   },
   {
@@ -600,7 +601,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'reading',
     label: 'Read what an account already published on the platform (outside Antwork)',
     web: okNote('Home\'s "Your recent posts".', 'GET /api/workspace/[workspaceId]/recent-posts'),
-    mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API. Posts carry `mediaUrls` where the read gives files (platform-post-media.ts), for add_media(url=…) to repost.', 'fetch_platform_posts'),
+    mcp: okNote('Every account at once: `fetchWorkspacePlatformPosts` (src/lib/platforms/common/workspace-platform-posts.ts) through the internal platform-posts route, each account the same `fetchPlatformPosts` as the API. Posts carry `mediaUrls` where the read gives files (platform-post-media.ts), for add_media(url=…) to repost. A platform with no account answers get_post_context\'s `no_connected_account` (`noConnectedAccount`: what is connected, `connectUrl`, `copyUrl`), never a bare sentence (2026-11-09).', 'fetch_platform_posts'),
     api: okNote('One account per call; its own per-key limit (10 per 10 minutes) because it spends the platform quota. Same `mediaUrls` as MCP.', 'POST /api/v1/accounts/[accountId]/platform-posts:fetch'),
   },
   {
@@ -625,7 +626,7 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Per-post performance metrics',
     web: ok('GET /api/workspace/[workspaceId]/analytics/performance', 'GET /api/posts/[postId]/performance', ANALYTICS_PAGE),
     mcp: okNote('`get_performance` is buildWorkspacePerformance shaped by `performanceTable` (src/lib/metrics/performance-table.ts) through the internal performance-table route; rows carry `goal`. Its `findings` (`performance-findings.ts`, 2026-10-30; `growth` and `digest` 2026-11-02) are the API\'s `findings=true`; the web shows the same comparisons on the analytics page (the period toggle, the timing heatmap, the insights panel).', 'get_performance', 'get_post'),
-    api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; `findings=true` adds MCP get_performance\'s findings; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
+    api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; `findings=true` adds MCP get_performance\'s findings; `coverage` (`scope`, per platform counts, `notThroughAntwork` from `loadReadbackGaps`) is MCP\'s `performanceCoverage`, its note naming the API\'s fields; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
   },
   {
     id: 'performance_sheet',
@@ -669,8 +670,8 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'List connected accounts and their health',
     web: ok(CONNECTIONS_PAGE),
-    mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route.', 'list_social_accounts'),
-    api: okNote('`tokenHealth` per account.', 'GET /api/v1/accounts'),
+    mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route. YouTube accounts carry `channelUrl` (also on create_post\'s echo), to tell a brand channel from the personal one. `connectAttempts`: the last day\'s latest connect per platform and how it ended (`recentConnectAttempts`, 2026-11-09).', 'list_social_accounts'),
+    api: okNote('`tokenHealth` per account; `channelUrl` on YouTube accounts. No `connectAttempts` here: this list spans every workspace the key reaches, and the per-workspace connect-urls carries them.', 'GET /api/v1/accounts'),
   },
   {
     id: 'account_detail',
@@ -685,9 +686,9 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'Connect a new account',
     web: ok(CONNECTIONS_PAGE),
-    mcp: okNote('Per-platform links from `buildConnectLinks` (src/lib/connections/connect-links.ts) through the internal connect-urls route; OAuth finishes in the browser.', 'get_connection_urls'),
+    mcp: okNote('Per-platform links from `buildConnectLinks` (src/lib/connections/connect-links.ts) through the internal connect-urls route; OAuth finishes in the browser. `connectAttempts` says how each platform\'s latest attempt in the last day ended (failure `reason`, `nextStep`; a YouTube connect that granted a channel already here is `connected` with `same_channel_again`), from `social_connect_attempts`. `copyUrls`: each link in ~45 characters (`/api/c/<code>/<platform>`, connect-short-links.ts), for when a tapped link does nothing in ChatGPT on a phone (2026-11-09).', 'get_connection_urls'),
     api: okNote(
-      'Per-platform links from `buildConnectLinks`, the builder MCP uses, signed for the key owner; OAuth finishes in the browser.',
+      'Per-platform links from `buildConnectLinks`, the builder MCP uses, signed for the key owner; OAuth finishes in the browser. `connectAttempts` as on MCP. No `copyUrls`: a developer\'s code hands the link over itself, and each short copy is a Firestore write.',
       'GET /api/v1/workspaces/[workspaceId]/connect-urls',
     ),
   },
@@ -1121,7 +1122,7 @@ export const CAPABILITIES: readonly Capability[] = [
       COMPOSE_SIDEBAR,
     ),
     mcp: okNote(
-      "Chosen by the user for each post, in the chat: publish_post / schedule_post return `tiktok_choices_needed` (creator nickname, privacy options with no default, interactions off with creator-disabled ones marked, disclosure, max duration, the declaration with TikTok's links), and the model sends the user's answers as `tiktok_settings` with `userConsented: true`. Checked against live creator info by src/lib/platforms/tiktok/post-settings.ts and stored on that post. The account's last answers (`tiktokLastSettings`) come back as `lastUsed`: one yes to 'your usual settings?' sends `tiktok_settings: {useLast: true, userConsented: true}`, never applied without it (one-tap reuse, decided by Iker 2026-10-30). Not at draft time (create_post / update_post refuse with `tiktok_settings_need_the_creator`).",
+      "Chosen by the user for each post, in the chat: publish_post / schedule_post return `tiktok_choices_needed` (creator nickname, privacy options with no default, interactions off with creator-disabled ones marked, disclosure, max duration, the declaration with TikTok's links), and the model sends the user's answers as `tiktok_settings` with `userConsented: true`. Checked against live creator info by src/lib/platforms/tiktok/post-settings.ts and stored on that post. The account's last answers (`tiktokLastSettings`) come back as `lastUsed`: one yes to 'your usual settings?' sends `tiktok_settings: {useLast: true, userConsented: true}`, never applied without it (one-tap reuse, decided by Iker 2026-10-30). Not at draft time (create_post / update_post refuse with `tiktok_settings_need_the_creator`), but a TikTok draft's `settingsRequired` (create_post, and get_post until it is sent) carries the same `tiktokChoices` so the user is asked before the send (2026-11-09; creator info cached 5 min per account).",
       'publish_post',
       'schedule_post',
     ),
@@ -1143,11 +1144,19 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
   },
   {
+    id: 'youtube_video_tags',
+    group: 'platforms',
+    label: 'YouTube video tags apart from the visible hashtags',
+    web: okNote('Tags field in the YouTube options (`YouTubeTagsField`): comma-separated, showing what is left of the 500 characters with the server\'s own count (`youtube/tags.ts`); the validation bar holds the post past it. Empty, the hashtags are the tags (2026-11-09).', COMPOSE_SIDEBAR),
+    mcp: okNote('`platform_options.tags` on create_post / update_post: a list (or one comma-separated string), at most 500 characters as YouTube counts them; used for `snippet.tags` instead of the hashtags (`youtubeVideoTags`). A `hashtags` string with a comma splits on commas, so a multi-word tag stays whole (2026-11-09).', 'create_post', 'update_post'),
+    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
+  },
+  {
     id: 'meta_publish_type',
     group: 'platforms',
     label: 'Instagram / Facebook story vs feed, Instagram post-to-grid and Reel cover',
     web: ok(COMPOSE_SIDEBAR),
-    mcp: ok('create_post', 'update_post'),
+    mcp: okNote('A story with several `media_urls` drafts one story post per file, in order, sharing a `campaignId`, proposed times a minute apart, `storySets[].schedules` for one schedule_post(schedules=…) (`_draft_story_frames`, 2026-11-09). The web composer and the API make one story per post; no change there: a set is N posts on every surface.', 'create_post', 'update_post'),
     api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
   },
   {
@@ -1193,12 +1202,12 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/components/workspace/compose/validation-bar.tsx',
     ),
     mcp: okNote(
-      '`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API. Beside it `postsLeftToday` and `nextFreeAt` (`postingCapacity`: the cap and the minimum gaps, read only when there is a gap rule or no room), so an agent posting on its own stops counting recent posts itself (2026-11). A draft created or edited with a proposed time also answers `proposedTimeConflict` (`proposedTimeConflict` in `daily-cap.ts`, the commit check run without committing) when schedule_post would be refused there, with `nextFreeAt`: agents proposing a month of times learnt about a full day one refusal at a time (2026-11-01).',
+      '`dailyPostCap` per account, from `dailyCapForTier`: scheduled posts count, as on the web and the API. Beside it `postsLeftToday` and `nextFreeAt` (`postingCapacity`: the cap and the minimum gaps, read only when there is a gap rule or no room), so an agent posting on its own stops counting recent posts itself (2026-11); both hold the owner\'s own lower `maxPostsPerDay`, named by `limitSource: "owner"` (also on `dailyPostCap`). A draft created or edited with a proposed time also answers `proposedTimeConflict` (`proposedTimeConflict` in `daily-cap.ts`, the commit check run without committing) when schedule_post would be refused there, with `nextFreeAt`, so an agent proposing a month of times does not learn about a full day one refusal at a time.',
       'get_post_context',
       'create_post',
       'update_post',
     ),
-    api: okNote('`dailyPostCap` (`limit`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports; `remaining` is MCP\'s `postsLeftToday`, and there is no `nextFreeAt` yet. A draft\'s time is checked when it is scheduled, not when it is saved.', 'GET /api/v1/accounts/[accountId]'),
+    api: okNote('`dailyPostCap` (`limit`, `limitSource`, `publishedLast24h`, `scheduledNext24h`, `remaining`) from `dailyCapForTier`, the reading every surface reports; `remaining` is MCP\'s `postsLeftToday`, and beside it `nextFreeAt` from the same `postingCapacity` and read-cost rule (also on PATCH\'s answer). Not on GET /api/v1/accounts, as MCP has it on get_post_context only, not list_social_accounts: per account it is two counts and a capacity read. A draft\'s time is checked when it is scheduled, not when it is saved.', 'GET /api/v1/accounts/[accountId]'),
   },
   {
     id: 'account_posting_rules',
@@ -1218,13 +1227,13 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'limits',
     label: "Schedule a post into the account's next free posting slot",
     web: okNote(
-      'The composer\'s "Next posting slot" (one account selected) fills the picker from `resolveNextSlot`; Schedule then commits as for any time.',
+      'The composer\'s "Next posting slot" (one account selected) fills the picker from `resolveNextSlot`; Schedule then commits as for any time. An account with no slots answers `no_posting_slots` here (no fallback): the user is in front of the settings that fix it.',
       'GET /api/socials/[accountId]/next-slot',
       'src/components/workspace/compose/compose-actions.tsx',
       'src/lib/posts/next-slot.ts',
     ),
-    mcp: okNote('`schedule_post(scheduled_for="next_slot")`: the schedule route resolves it with `resolveNextSlot`; a batch takes consecutive free slots one post at a time. The answer names the slot. `get_post_context` answers the account\'s `queue` (`queueStatus`: slots, taken, how many more fit over 7 days), so one batch fills it (2026-11-02).', 'schedule_post', 'get_post_context'),
-    api: okNote('`scheduledFor: "next_slot"` on one post; the answer carries `slot`. A campaign schedule takes an explicit time.', 'POST /api/v1/posts/[postId]/schedule'),
+    mcp: okNote('`schedule_post(scheduled_for="next_slot")`: the schedule route resolves it with `resolveNextSlot`; a batch takes consecutive free slots one post at a time. The answer names the slot. `get_post_context` answers the account\'s `queue` (`queueStatus`: slots, taken, how many more fit over 7 days), so one batch fills it (2026-11-02). An account with no slots falls back to the workspace\'s preferred times, else the soonest time its limits allow, named in `slotFallback` (2026-11-09).', 'schedule_post', 'get_post_context'),
+    api: okNote('`scheduledFor: "next_slot"` on one post; the answer carries `slot` (with `slot.fallback` when the account has no slots and the workspace preferred times or the soonest allowed time answered, as on MCP). A campaign schedule takes an explicit time.', 'POST /api/v1/posts/[postId]/schedule'),
   },
   {
     id: 'similar_recent_posts',

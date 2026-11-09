@@ -177,9 +177,9 @@ describe('stories need no text', () => {
   })
 
   it('every dispatch path passes the post\'s publish type', () => {
-    expect(read('src/app/api/posts/publish/[platform]/route.ts')).toContain('isTextRequired(platform, { publishType })')
+    expect(read('src/app/api/posts/publish/[platform]/route.ts')).toContain('isTextRequired(platform, { publishType, hasMedia:')
     expect(read('src/lib/posts/create-posts.ts')).toContain('publishTypeFor(metadataFor(target)')
-    expect(read('src/lib/api-v1/post-result.ts')).toContain('{ publishType: own.publishType }')
+    expect(read('src/lib/api-v1/post-result.ts')).toContain('{ publishType: own.publishType, hasMedia:')
     expect(read('src/app/[locale]/(app)/workspace/[workspaceId]/compose/page.tsx')).toContain('publishTypes: instagramFacebookPostConfigs')
   })
 })

@@ -75,6 +75,7 @@ export default async function PerformancePage({ params }: { params: Promise<{ lo
   "degradedRows": 0
 }`}</Pre>
           <P>{renderInlineCode(t('pages.performance.cellsBody'))}</P>
+          <P>{renderInlineCode(t('pages.performance.coverageBody'))}</P>
           <Callout>{renderInlineCode(t('pages.performance.freshnessBody'))}</Callout>
         </>
       ),

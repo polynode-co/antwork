@@ -159,7 +159,7 @@
         "destructiveHint": true
       },
       "justifications": {
-        "read_only_justification": "Soft-deletes the post record and cancels any pending scheduled publish task.",
+        "read_only_justification": "Soft-deletes the post record (one, or several in one call) and cancels any pending scheduled publish task.",
         "open_world_justification": "When delete_from_platforms is set, it also removes the already-published post from the social platform, which changes publicly visible state.",
         "destructive_justification": "Removes the post from the workspace and, on request, deletes the live post on the platform, which cannot be recovered."
       }
@@ -195,7 +195,7 @@
         "destructiveHint": true
       },
       "justifications": {
-        "read_only_justification": "Sets the scheduled time on one or several posts (or a whole campaign) and enqueues a Cloud Task per post that will publish it automatically.",
+        "read_only_justification": "Sets the scheduled time on one or several posts (or a whole campaign, or several posts each at its own time) and enqueues a Cloud Task per post that will publish it automatically.",
         "open_world_justification": "Commits the post to be published to a third-party social platform at the scheduled time, where it becomes publicly visible.",
         "destructive_justification": "Arms an automatic publish that will make the content public unless the user cancels or deletes the post beforehand."
       }
@@ -219,7 +219,7 @@
         "destructiveHint": true
       },
       "justifications": {
-        "read_only_justification": "Sets the media attached to an existing post by updating that post's media field.",
+        "read_only_justification": "Sets the media attached to an existing post, or to several in one call, by updating each post's media field.",
         "open_world_justification": "Changes only the stored draft in the private workspace.",
         "destructive_justification": "Sets the full list of media on a draft, so any attachment not in the new list is removed from the post, and an empty list removes them all. The files stay in the media library."
       }
@@ -243,7 +243,7 @@
         "destructiveHint": true
       },
       "justifications": {
-        "read_only_justification": "Removes a media item from the workspace library.",
+        "read_only_justification": "Removes a media item, or several in one call, from the workspace library.",
         "open_world_justification": "Deletes from Antwork's own private storage only and changes nothing on any social platform.",
         "destructive_justification": "The media item is removed from the library and cannot be restored from within the app."
       }

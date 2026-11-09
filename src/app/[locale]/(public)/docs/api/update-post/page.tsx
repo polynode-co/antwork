@@ -98,6 +98,8 @@ export default async function UpdatePostPage({ params }: { params: Promise<{ loc
             )}
           />
           <P>{renderInlineCode(t('pages.update.mediaResponseBody'))}</P>
+          <P>{renderInlineCode(t('pages.update.fitBody'))}</P>
+          <CodeTabs samples={bodySamples('POST', '/posts/pQ7x.../media/fit', { mode: 'crop' }, 'post')} />
         </>
       ),
     },

@@ -3,6 +3,8 @@ import { getAdminDb } from '@/lib/firebase-admin'
 import { captureServer } from '@/lib/server-analytics'
 import { EVENTS } from '@/lib/events'
 import { instagramLoginProps, type MetaLoginType } from '@/lib/socials/instagram-login-type'
+import { STATE_TTL_SECONDS } from '@/lib/socials/oauth-state'
+import { SOCIAL_CONNECT_TTL_SECONDS } from '@/lib/mcp-connect-token'
 
 /**
  * A server-side record of every social connect attempt.
@@ -96,7 +98,8 @@ async function moveLiveAttempts(
   userId: string,
   platform: string,
   from: ConnectAttemptStatus[],
-  to: ConnectAttemptStatus
+  to: ConnectAttemptStatus,
+  extra: Record<string, unknown> = {}
 ): Promise<number> {
   const db = getAdminDb()
   const snap = await db
@@ -110,7 +113,7 @@ async function moveLiveAttempts(
   const batch = db.batch()
   const now = Timestamp.now()
   for (const doc of snap.docs) {
-    batch.update(doc.ref, to === 'picker' ? { status: to, pickerAt: now } : { status: to, resolvedAt: now })
+    batch.update(doc.ref, to === 'picker' ? { status: to, pickerAt: now } : { status: to, resolvedAt: now, ...extra })
   }
   await batch.commit()
   return snap.size
@@ -125,9 +128,23 @@ export async function closeConnectAttempts(args: {
   userId: string
   platform: string
   status: 'connected' | 'failed'
+  /** A failure's `social_connect_failed` reason, kept for `recentConnectAttempts`. */
+  reason?: string
+  /** A connect that only granted accounts already connected here (`same_channel_again`). */
+  connectedNote?: ConnectedNote
 }): Promise<void> {
   try {
-    await moveLiveAttempts(args.userId, args.platform, LIVE_STATUSES, args.status)
+    await moveLiveAttempts(
+      args.userId,
+      args.platform,
+      LIVE_STATUSES,
+      args.status,
+      args.status === 'failed' && args.reason
+        ? { failureReason: args.reason.slice(0, 80) }
+        : args.status === 'connected' && args.connectedNote
+          ? { connectedNote: args.connectedNote }
+          : {}
+    )
   } catch (error) {
     // error-reporting: log-only — bookkeeping; the worst case is one spurious
     // abandon from the sweep, and the callback this runs in must not fail.
@@ -198,4 +215,128 @@ export async function sweepAbandonedConnectAttempts(
   }
 
   return { attemptsSwept: snap.size, batchFull: snap.size >= SWEEP_BATCH_SIZE }
+}
+
+// ---------------------------------------------------------------------------
+// The outcome, for the AI that handed out the link.
+// ---------------------------------------------------------------------------
+
+/** How far back `recentConnectAttempts` looks. */
+const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000
+
+/** One bounded read: a workspace makes a handful of attempts a day, never this many. */
+const RECENT_LIMIT = 30
+
+/**
+ * `same_channel_again`: a YouTube connect whose picked channel was already
+ * connected in this workspace. Google signs in to one identity at a time, and
+ * a second channel lives on its Brand Account, so a connect meant for the second
+ * channel can grant the first one again.
+ */
+export type ConnectedNote = 'same_channel_again'
+
+export interface ConnectAttemptSummary {
+  platform: string
+  outcome: 'started' | 'abandoned' | 'failed' | 'connected'
+  /** A failure's `social_connect_failed` reason, or on `connected` a `ConnectedNote`. */
+  reason?: string
+  /** When it ended, or when it started while still open. */
+  at: string | null
+  /** What gets the user past it; absent on `connected`. */
+  nextStep?: string
+}
+
+const minutes = (seconds: number) => Math.round(seconds / 60)
+
+const NO_PAGES =
+  'Facebook found no Page to connect. In Meta\'s dialog the user picks the Business portfolio that owns the Page and ticks the Page itself; with no Page yet, they create one at facebook.com/pages/create first. Then a fresh link from get_connection_urls.'
+
+const FAILURE_NEXT_STEP: Record<string, string> = {
+  no_facebook_pages: NO_PAGES,
+  no_facebook_pages_retry_business: NO_PAGES,
+  no_channel_found:
+    'That Google account has no YouTube channel. The user picks the brand account that owns the channel in Google\'s account chooser, or creates a channel at youtube.com first. Then a fresh link from get_connection_urls.',
+  user_denied:
+    'The user declined on the platform\'s consent screen. A fresh link from get_connection_urls, allowing every permission asked: Antwork cannot post without them.',
+  state_expired: `The connect expired: a link lasts ${minutes(SOCIAL_CONNECT_TTL_SECONDS)} minutes and the platform sign-in ${minutes(STATE_TTL_SECONDS)}. A fresh link from get_connection_urls, opened right away.`,
+}
+
+const SAME_CHANNEL_AGAIN =
+  'Google granted a channel this workspace already had, so nothing new was connected. To add the other channel, a fresh link from get_connection_urls; in Google\'s account chooser the user picks that channel\'s Brand Account (listed under their email), not their own name. Tell them which channel is connected (list_social_accounts `channelUrl`) before anything is posted.'
+
+const GENERIC_FAILURE =
+  'The connect failed. A fresh link from get_connection_urls; its `requirements` say what the account needs.'
+
+const OUTCOME_NEXT_STEP = {
+  started:
+    'The user has not finished the platform\'s sign-in. Nothing appears until they do; ask them to say when they are done.',
+  abandoned:
+    'The user left the platform\'s sign-in without finishing. Ask what they saw; a fresh link from get_connection_urls if they retry.',
+} as const
+
+function isoOf(value: unknown): string | null {
+  const ms = toMillis(value)
+  return ms === null ? null : new Date(ms).toISOString()
+}
+
+/**
+ * The latest connect attempt per platform in this workspace over the last day:
+ * how it ended and what to do next. MCP `list_social_accounts` /
+ * `get_connection_urls` and the REST connect-urls carry it, so an AI that
+ * handed out a link reads the outcome instead of polling the account list.
+ *
+ * One bounded query on (workspaceId, startedAt). Never throws: it is advice,
+ * and the answer it rides on stands without it.
+ */
+export async function recentConnectAttempts(
+  workspaceId: string,
+  nowMs: number = Date.now()
+): Promise<ConnectAttemptSummary[]> {
+  try {
+    const snap = await getAdminDb()
+      .collection(CONNECT_ATTEMPTS_COLLECTION)
+      .where('workspaceId', '==', workspaceId)
+      .where('startedAt', '>=', Timestamp.fromMillis(nowMs - RECENT_WINDOW_MS))
+      .orderBy('startedAt', 'desc')
+      .limit(RECENT_LIMIT)
+      .get()
+    const latest = new Map<string, ConnectAttemptSummary>()
+    for (const doc of snap.docs) {
+      const data = doc.data() as Record<string, unknown>
+      const platform = typeof data.platform === 'string' ? data.platform : ''
+      // Superseded: a newer attempt on the platform replaced it.
+      if (!platform || latest.has(platform) || data.status === 'superseded') continue
+      const status = data.status as ConnectAttemptStatus
+      if (status === 'connected' && data.connectedNote === 'same_channel_again') {
+        latest.set(platform, {
+          platform,
+          outcome: 'connected',
+          reason: 'same_channel_again',
+          at: isoOf(data.resolvedAt),
+          nextStep: SAME_CHANNEL_AGAIN,
+        })
+      } else if (status === 'connected') {
+        latest.set(platform, { platform, outcome: 'connected', at: isoOf(data.resolvedAt) })
+      } else if (status === 'failed') {
+        const reason = typeof data.failureReason === 'string' ? data.failureReason : undefined
+        latest.set(platform, {
+          platform,
+          outcome: 'failed',
+          ...(reason ? { reason } : {}),
+          at: isoOf(data.resolvedAt),
+          nextStep: (reason && FAILURE_NEXT_STEP[reason]) || GENERIC_FAILURE,
+        })
+      } else if (status === 'abandoned') {
+        latest.set(platform, { platform, outcome: 'abandoned', at: isoOf(data.resolvedAt), nextStep: OUTCOME_NEXT_STEP.abandoned })
+      } else {
+        latest.set(platform, { platform, outcome: 'started', at: isoOf(data.startedAt), nextStep: OUTCOME_NEXT_STEP.started })
+      }
+    }
+    return [...latest.values()]
+  } catch (error) {
+    // error-reporting: log-only — advice riding on an account list; the list
+    // stands without it, and an index still building ends on its own.
+    console.warn('[connect-attempts] recent read failed:', error instanceof Error ? error.message : error)
+    return []
+  }
 }

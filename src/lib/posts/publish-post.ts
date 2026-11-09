@@ -204,7 +204,9 @@ export async function publishPostById(input: SendInput): Promise<SendOutcome> {
  * the window): the same checks as a publish, then `schedulePostById`, which
  * commits, mints the task, replaces an old one and emits `post_scheduled`.
  */
-export async function scheduleStoredPost(input: SendInput & { at: Date }): Promise<SendOutcome> {
+export async function scheduleStoredPost(
+  input: SendInput & { at: Date; movingPostIds?: readonly string[] },
+): Promise<SendOutcome> {
   const { postId, post, workspaceId, surface, at } = input;
   const checked = await sendRefusal(input);
   if (checked.refusal) return { ok: false, refusal: checked.refusal };
@@ -220,6 +222,7 @@ export async function scheduleStoredPost(input: SendInput & { at: Date }): Promi
       surface,
       previous: post,
       actorId: input.actorId,
+      movingPostIds: input.movingPostIds,
     });
     return { ok: true, platform, at, cloudTaskName, ...(pendingApproval ? { pendingApproval } : {}) };
   } catch (error) {

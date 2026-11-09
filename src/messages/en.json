@@ -1004,7 +1004,7 @@
             {
               "name": "list_posts",
               "kind": "read",
-              "desc": "List drafts, scheduled, published and failed posts. Filter by status, keyword, platform, campaign, or date range; `group_by_day` lays them out as a calendar with a link to the calendar page; `attention` answers in one call what needs you: recent failures, posts awaiting approval, drafts and what goes out next."
+              "desc": "List drafts, scheduled, published and failed posts. Filter by status, keyword, platform, campaign, or date range; `group_by_day` lays them out as a calendar with a link to the calendar page; `attention` answers in one call what needs you: recent failures, posts awaiting approval, drafts and what goes out next. Long lists page with `cursor`."
             },
             {
               "name": "get_post",
@@ -1030,7 +1030,7 @@
             {
               "name": "delete_post",
               "kind": "destructive",
-              "desc": "Soft-delete a post. For published posts also enqueues platform-side deletion when the connector supports it."
+              "desc": "Soft-delete a post. For published posts also enqueues platform-side deletion when the connector supports it. `post_ids` deletes up to 50 in one call."
             }
           ],
           "tab": "Posts · write"
@@ -1046,7 +1046,7 @@
             {
               "name": "schedule_post",
               "kind": "destructive",
-              "desc": "Schedule one post, several, or a whole campaign for a future time. A post that cannot be scheduled is reported on its own and the rest still go. TikTok posts take your answers as `tiktok_settings`, as on publish_post."
+              "desc": "Schedule one post, several, or a whole campaign for a future time. A post that cannot be scheduled is reported on its own and the rest still go. TikTok posts take your answers as `tiktok_settings`, as on publish_post. `schedules` gives up to 25 posts each its own time in one call."
             },
             {
               "name": "reply_to_comment",
@@ -1088,12 +1088,12 @@
             {
               "name": "attach_media",
               "kind": "write",
-              "desc": "Set a post's exact media list: reorder, remove, or clear with an empty list."
+              "desc": "Set a post's exact media list: reorder, remove, or clear with an empty list. `updates` sets up to 25 posts in one call."
             },
             {
               "name": "delete_media",
               "kind": "destructive",
-              "desc": "Soft-delete a media item; does not affect posts that already reference it."
+              "desc": "Soft-delete a media item; does not affect posts that already reference it. `media_ids` deletes up to 50 in one call."
             }
           ],
           "tab": "Media"
@@ -3820,6 +3820,7 @@
         "youtubeTitle": "The video's title on YouTube. Left empty, the first 100 characters of your post are used, which is what Antwork has always done.",
         "youtubeCategory": "How YouTube files the video. People & Blogs is the default and is a safe choice for most content.",
         "youtubeMadeForKids": "Required by YouTube on every upload. Turn this on only if the video is directed at children — it disables comments and personalised ads.",
+        "youtubeTags": "Search tags YouTube viewers never see, separated by commas. Left empty, your hashtags are used.",
         "youtubeSyntheticMedia": "YouTube asks you to disclose realistic content that was made or altered with AI, such as a real person saying something they did not say. Not needed for clearly unrealistic or animated content, or for AI used only for scripts or captions.",
         "pinterestLink": "Where people land when they click the pin. Pins with a link send traffic to your site.",
         "youtubeThumbnail": "A JPEG or PNG under 2 MB, ideally 1280×720. YouTube allows custom thumbnails only on channels with a verified phone number; otherwise the video keeps its automatic one.",
@@ -3843,6 +3844,9 @@
       "needsVideo": "Video only",
       "needsMedia": "Needs media",
       "youtubeTitlePlaceholder": "Leave empty to use the start of your post",
+      "youtubeTags": "Tags",
+      "youtubeTagsPlaceholder": "home battery, solar power",
+      "youtubeTagsRemaining": "{count} left",
       "youtubeCategory": "Category",
       "youtubeMadeForKids": "Made for kids",
       "youtubeSyntheticMedia": "Altered or synthetic content",
@@ -3983,6 +3987,8 @@
       "characterLimitExceeded": "Trim {overBy} characters. {platform} allows {maxLength} and this post is {characterCount}.",
       "pinterestNoBoards": "This Pinterest account has no boards, and a pin needs one. Create a board in the sidebar.",
       "tiktokPrivacyRequired": "TikTok requires you to choose who can see this post. Pick an audience in the sidebar.",
+      "youtubeTagsTooLong": "YouTube tags come to {length} characters; the limit is {max}. Commas, and quotes around a tag with a space, count.",
+      "youtubeTagsAngleBrackets": "YouTube tags cannot contain < or >.",
       "tiktokBrandedNotPrivate": "TikTok does not allow paid partnership content to be posted privately.",
       "sendBlocked": "Fix {platform} before sending: {problem}",
       "titleTruncated": "{platform} builds the video title from the first {limit} characters of your post, so it will be titled “{title}”.",
@@ -4000,7 +4006,9 @@
       "tooManyCashtags": "X allows one cashtag ($SYMBOL) per post and this one has {count}. Remove {overBy}.",
       "mentionsOverLimit": "{platform} cannot publish this many @mentions. Remove some.",
       "dailyCapLow": "{left} of {limit} posts left on this account in the next 24 hours, counting the ones already scheduled.",
-      "dailyCapFull": "No posts left on this account in the next 24 hours: published and scheduled posts fill its daily maximum of {limit}. A post sent in that window may be refused; the draft is kept and the refusal names the earliest time it fits."
+      "dailyCapFull": "No posts left on this account in the next 24 hours: published and scheduled posts fill its daily maximum of {limit}. A post sent in that window may be refused; the draft is kept and the refusal names the earliest time it fits.",
+      "fitCrop": "Crop to fit",
+      "fitPad": "Fit with background"
     },
     "postIdea": {
       "title": "Post Idea",
@@ -4078,7 +4086,11 @@
         "uploadPartial": "{count, plural, one {# file was} other {# files were}} attached.",
         "retryUpload": "Retry",
         "keepScreenOpen": "Keep this screen open until it finishes.",
-        "uploadResuming": "Upload paused while the screen was hidden. Retrying…"
+        "uploadResuming": "Upload paused while the screen was hidden. Retrying…",
+        "fitCropped": "Image cropped to fit. The original is still in your library.",
+        "fitPadded": "Image fitted on a background. The original is still in your library.",
+        "fitNothing": "This image couldn't be fitted. Try another image or crop it yourself.",
+        "fitFailed": "Couldn't fit the image. Try again."
       },
       "aiHint": {
         "notConnected": {
@@ -8490,8 +8502,6 @@
       "reconnect": "Reconnect"
     },
     "developer": "Developer",
-    "collapse": "Collapse sidebar",
-    "expand": "Expand sidebar",
     "resize": "Drag to resize, double-click to reset"
   },
   "aiNative": {
@@ -10449,6 +10459,7 @@
         "fetch_failed": "`400` — the host could not be reached (DNS, TLS or connection error).",
         "private_link": "`400` — a Google Drive, Docs, Slides, Dropbox or OneDrive link whose file the drive withholds: it is not shared as 'Anyone with the link', was deleted, or the link is wrong.",
         "folder_link": "`400` — a Google Drive, Dropbox or OneDrive folder link; send the link of a file in it.",
+        "design_link": "`400` — a Canva or InVideo design, share or watch page; export the file from the tool and upload it.",
         "url_ingest_rate_limited": "`429` — this key fetched too many links in 10 minutes. Wait for `Retry-After`.",
         "platform_read_rate_limited": "`429` — this key made too many reads that go to a platform (`platform-posts:fetch`, `include=recentPosts`) in 10 minutes. Wait for `Retry-After`.",
         "storage_failed": "`500` — the file downloaded but could not be stored. Retry.",
@@ -10482,6 +10493,7 @@
         "media_required": "The platform needs an image or video and none was attached.",
         "unsupported_media": "The platform does not accept one of the attached file types, or this mix of them (Facebook takes photos or one video, not both).",
         "video_too_long": "The video is longer than the platform allows.",
+        "video_too_short": "The video is shorter than the platform allows (Instagram: 3 seconds).",
         "video_unsupported": "The video's frame rate or resolution is one the platform does not accept.",
         "media_too_large": "A file is larger than the platform accepts.",
         "image_aspect_ratio": "The image's aspect ratio is outside what the platform accepts.",
@@ -10604,6 +10616,7 @@
           "from": "Scheduled at or after this ISO 8601 time. Needs `workspaceId` or `accountId`.",
           "to": "Scheduled at or before this ISO 8601 time. Needs `workspaceId` or `accountId`.",
           "updatedSince": "Changed at or after this ISO 8601 time: the feed a polling trigger reads, as in `status=published&updatedSince=<last poll>`. Needs `status`, combines only with `workspaceId`, ordered by `updatedAt`. An edited post comes back, so dedupe on its id.",
+          "attention": "`true` answers what needs you in one call instead of a page: `failed` (the last three days, each with the platform's `advice`), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) and `upcoming`, `limit` per bucket (default 5, at most 10), with `attentionCounts` for the totals. The same view as the MCP `list_posts(attention=true)`. Takes only `workspaceId` and `limit`.",
           "orderBody": "Unfiltered and campaign lists are ordered by `createdAt`; workspace and account lists by `scheduledFor`, which with `from` and `to` makes a calendar. A workspace or account that is not yours answers `404`."
         }
       },
@@ -10641,6 +10654,7 @@
         "boardsBody": "On Pinterest, `boards` is the account's live board list. A pin goes to a board, and this is where its id comes from. If Pinterest refuses the lookup, `boards` is null and `boardsError` says why; `reconnect: true` means the account needs reconnecting in Antwork.",
         "notFoundBody": "An account that does not exist or is not yours answers `404` with `account_not_found`.",
         "capBody": "`dailyPostCap` is how many posts this account may publish in any 24 hours on your plan, what it has published in the last 24 and has scheduled in the next 24, and what is left after both: `limit`, `publishedLast24h`, `scheduledNext24h` and `remaining`. It is the cap `publish` and `schedule` enforce (`daily_cap_reached`). The figures per platform are on `GET /api/v1/platforms`.",
+        "capNextFreeBody": "`nextFreeAt` beside `remaining` is the earliest time a new post fits both the cap and the minimum gap between posts: now when there is room, or null when nothing fits in the next two days. Schedule there instead of counting the account's recent posts yourself.",
         "includeBody": "`include=recentPosts` adds up to {count} of the account's posts with their metrics, the same list the MCP `get_post_context` tool hands an AI as the account's voice. They are read from the platform (X reads are kept a week), so this counts toward the platform-read limit, 10 per key per 10 minutes. A LinkedIn personal profile cannot be read back, so its posts are the ones published through Antwork. `include=bestTimes` adds the suggested posting times the composer shows. Combine them with a comma."
       },
       "platformPosts": {
@@ -10656,6 +10670,7 @@
         "description": "GET /api/v1/analytics/performance: lifetime likes, comments, shares, impressions and engagement rate per published post and per platform, over a date window.",
         "body": "The same numbers as the Antwork analytics page and the MCP `get_performance` tool. Choose the window with `days` (1 to {max}, default 30) or `from` and `to` as `YYYY-MM-DD`. Narrow with `platform` or `accountId`; `compare=true` adds `previous`, the totals over the window before; `findings=true` adds the findings MCP `get_performance` returns (the change against the previous window, top and bottom posts, best windows, follower change, today against the daily cap). `format=table` answers a compact table instead, for a sheet or dashboard: one flat row per post (account, url, likes, comments, shares, impressions, reach, saves, clicks) and each account's follower count and change. At most 500 rows, set with `limit`. Needs the `read` scope.",
         "cellsBody": "Each metric is a cell, not a bare number. `state: \"measured\"` carries a `value`. `unsupported` means the platform cannot supply that counter at all (Pinterest has no likes). `unreadable` is a value carried forward from an earlier read, with `asOf` saying how old it is. An unknown is never reported as 0.",
+        "coverageBody": "`coverage` says what the report counts: only posts published through Antwork (`scope`), with per platform how many posts have impressions measured. `notThroughAntwork` lists, per account, posts the platform showed in the window that were not published through Antwork, when Antwork already holds a read of them; it is absent when nothing is known, which is not the same as none.",
         "freshnessBody": "Metrics refresh every six hours. `syncedAt` on a platform is when its numbers were last read."
       },
       "daily": {
@@ -10724,7 +10739,8 @@
         "refusalsBody": "The reasons are the ones `POST /api/v1/posts` gives per target, so one handler covers both. See Errors for the full list.",
         "mediaTitle": "Setting the media",
         "mediaBody": "`PUT /api/v1/posts/{id}/media` with `{\"media\": [...]}` makes the post's media exactly that list (library media ids or URLs), in that order: reorder it, trim it, or send `[]` to clear it. Each file must be in the workspace's media library (`media_not_in_library` otherwise); a file already on the post is always accepted. Needs the `media` scope. Sending the same list twice changes nothing, so no Idempotency-Key is needed.",
-        "mediaResponseBody": "`200` with the post, its `readiness` saying whether the platform's media rule is now met. On Instagram, `originalityWarning` lists the account's other posts that already carried the same file: Instagram shows reposted media to fewer people."
+        "mediaResponseBody": "`200` with the post, its `readiness` saying whether the platform's media rule is now met. On Instagram, `originalityWarning` lists the account's other posts that already carried the same file: Instagram shows reposted media to fewer people.",
+        "fitBody": "`POST /api/v1/posts/{id}/media/fit` with `{\"mode\": \"crop\"}` or `{\"mode\": \"pad\"}` fixes an `image_aspect_ratio` refusal: each image the platform refuses for its shape is replaced on the post by a copy fitted to the nearest ratio it takes (`crop` cuts the edges, `pad` adds white bars). The copy is a new library item and the original stays. `fitted` lists what changed, `fitNotes` what was left and why. Needs the `media` scope; the same fit as the MCP `add_media(fit=...)`."
       },
       "send": {
         "subtitle": "Publish or schedule a post you already created, one at a time or a whole campaign, without waiting for the platform.",
@@ -10747,8 +10763,9 @@
         "description": "POST /api/v1/media: add an image, video or PDF to your Antwork media library from a public URL or as a one-time upload of a file you hold, and attach it to posts.",
         "urlBody": "`POST /api/v1/media` with `{\"url\": \"https://...\"}` fetches the file and stores it in the workspace's media library. The link must be a public http(s) address on the default port; every redirect is checked again. The type is read from the file's bytes, never from its name or the host's headers: PNG, JPEG, GIF, WebP and AVIF images up to {image} MB, MP4, MOV and WebM video and PDF up to {link} MB. With more than one workspace, send `workspaceId`. Needs the `media` scope. Send an `Idempotency-Key`: a retried request stores nothing twice.",
         "attachBody": "`attachToPostIds` (at most 20 of your posts in that workspace) adds the file to the end of each post's media, as the MCP `add_media` tool does. A published post is listed in `notAttached` and left alone; one that is not yours answers `404` before anything is fetched. `PUT /api/v1/posts/{id}/media` sets a post's exact list afterwards.",
+        "urlsBody": "`{\"urls\": [...]}` takes up to 10 links in one call, fetched in order, each exactly as `url` is (a link stored in the last 24 hours is reused, and only links that store nothing count toward the limit). The answer lists every link in `results`. The files are attached to `attachToPostIds` only when every link stored one: otherwise nothing is attached, the first failure's status and code lead, and `storedMediaIds` names the files already in the library. A host that refuses one link with 401 or 403 is not asked for the others.",
         "responseBody": "`201` with the library item. Its `url` is what a post's `media` takes. A video's `durationSec` is filled when its length can be read from the file, and is null otherwise; an unknown length never blocks a publish.",
-        "failuresBody": "A link that does not become a file is a `400` with the reason in `code`, the same codes the MCP `add_media` tool gives: `remote_http_error` (the host answered something other than the file), `not_a_file` (a web page, such as a chat share link), `unsupported_type`, `too_large`, `empty_file`, `blocked_url` (not a public address), `fetch_timeout`, `fetch_failed`, `private_link` (a Google Drive, Docs, Slides, Dropbox or OneDrive file not shared as 'Anyone with the link') and `folder_link`. A Google Drive, Docs, Slides, Dropbox or OneDrive share link works as it is: Antwork fetches the file behind it, a Doc or Slides deck as a PDF. Each key can fetch 20 links every 10 minutes; past that the answer is `429` `url_ingest_rate_limited` with `Retry-After`.",
+        "failuresBody": "A link that does not become a file is a `400` with the reason in `code`, the same codes the MCP `add_media` tool gives: `remote_http_error` (the host answered something other than the file), `not_a_file` (a web page, such as a chat share link), `unsupported_type`, `too_large`, `empty_file`, `blocked_url` (not a public address), `fetch_timeout`, `fetch_failed`, `private_link` (a Google Drive, Docs, Slides, Dropbox or OneDrive file not shared as 'Anyone with the link'), `folder_link` and `design_link` (a Canva or InVideo page: export the file and upload it). A Google Drive, Docs, Slides, Dropbox or OneDrive share link works as it is: Antwork fetches the file behind it, a Doc or Slides deck as a PDF. Each key can fetch 20 links every 10 minutes; past that the answer is `429` `url_ingest_rate_limited` with `Retry-After`.",
         "uploadTitle": "Uploading a file you hold",
         "uploadBody": "`POST /api/v1/media` with `{\"upload\": {\"filename\": \"demo.mp4\", \"mimeType\": \"video/mp4\", \"size\": 48213044}}` answers `201` with a one-time `uploadUrl`. Send the file's bytes to it in one `PUT` within 10 minutes; a long upload may finish after that. That request stores the file, adds it to the library and appends it to `attachToPostIds`, and its JSON answer carries the `mediaId` and `url`. Images up to {image} MB, video and PDF up to {video}. The address works once, and the bytes go straight to the upload endpoint the MCP `add_media` tool uses. An unsupported `mimeType` is refused with `unsupported_type`, a `size` over the limit with `too_large`."
       },
@@ -11406,6 +11423,7 @@
   },
   "firstAccount": {
     "yourAi": "your AI",
+    "yourAiStart": "Your AI",
     "tabTitle": {
       "pick": "Last step: pick where {client} posts · Antwork",
       "connected": "Connected · go back to {client} · Antwork"
@@ -11571,6 +11589,8 @@
     "openInBrowser": "Open in my browser",
     "copyLink": "Copy link",
     "copied": "Link copied. Paste it in your browser.",
+    "inAppMeta": "{platform}'s login can't finish inside this app's browser. Copy the link and paste it into Safari or Chrome.",
+    "linkLabel": "Link to paste in your browser",
     "expiry": "The link works for 15 minutes. After that, ask your AI for a new one.",
     "opening": "Opening {platform}…",
     "unknown": "This connect link isn't valid. Ask your AI for a new one.",

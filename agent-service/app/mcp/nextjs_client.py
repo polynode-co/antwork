@@ -174,15 +174,36 @@ def schedule_post(
     tiktok_settings: dict[str, Any] | None = None,
     *,
     actor_id: str | None = None,
+    moving_post_ids: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings and actor as `publish_post`)."""
+    """Call Next.js to schedule a post via Cloud Tasks (TikTok settings and actor as `publish_post`).
+
+    *moving_post_ids*: posts of the same `schedules` batch that move after this
+    one, whose current times the gap and daily-cap checks leave out.
+    """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/schedule-post"
     payload: dict[str, Any] = {"postId": post_id, "scheduledFor": scheduled_for}
     if actor_id:
         payload["actorId"] = actor_id
+    if moving_post_ids:
+        payload["movingPostIds"] = moving_post_ids
     if tiktok_settings is not None:
         payload["tiktokSettings"] = tiktok_settings
     return _call(url, _with_routine(payload))
+
+
+def batch_layout(workspace_id: str, moves: list[dict[str, str]], *, staying: list[str] | None = None) -> dict[str, Any]:
+    """Which moves of a batch must not be made (`checkBatchLayout`, `src/lib/posts/batch-layout.ts`).
+
+    *moves*: ``{postId, scheduledFor}`` in the order the batch applies them;
+    *staying*: batch posts whose own change was refused, at their current
+    times. Returns ``{refused: [{postId, error, message, ...}]}``; writes nothing.
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/batch-layout"
+    payload: dict[str, Any] = {"moves": moves}
+    if staying:
+        payload["staying"] = staying
+    return _call(url, payload, timeout=15)
 
 
 def attach_media(
@@ -278,7 +299,7 @@ def update_post(workspace_id: str, post_id: str, *, actor_id: str, **fields: Any
 
     *fields* are the route's optional body keys (`text`, `hashtags`,
     `accountId`, `goal`, `campaignId`, `status`, `scheduledFor`,
-    `pinterestBoardId`, `platformOptions`); a ``None`` is left out. Returns the
+    `pinterestBoardId`, `platformOptions`, `movingPostIds`); a ``None`` is left out. Returns the
     saved post's notices, or ``{"refused": <tool result>, "guard"?: True}`` when
     the edit was declined. A 5xx carries the sentence the tool returns.
     20s, under the hosts' 25s tool timeout.
@@ -679,7 +700,7 @@ def set_default_workspace(
     return _call(url, {"workspaceId": workspace_id, "onlyIfUnset": only_if_unset}, timeout=10)
 
 
-def connect_urls(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
+def connect_urls(workspace_id: str, *, actor_id: str, client_name: str | None = None) -> dict[str, Any]:
     """MCP `get_connection_urls`' links, built by Next.js.
 
     `buildConnectLinks` in `src/lib/connections/connect-links.ts`, the builder
@@ -688,7 +709,11 @@ def connect_urls(workspace_id: str, *, actor_id: str) -> dict[str, Any]:
     accounts}`, the links signed for *actor_id*, the accounts unsigned.
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/connect-urls"
-    return _call(url, {"actorId": actor_id}, timeout=20)
+    body: dict[str, Any] = {"actorId": actor_id}
+    if client_name:
+        # Shown on the step after the platform's login ("go back to Claude").
+        body["clientName"] = client_name
+    return _call(url, body, timeout=20)
 
 
 def social_accounts(workspace_id: str, *, actor_id: str) -> dict[str, Any]:

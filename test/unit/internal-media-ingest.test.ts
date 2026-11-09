@@ -112,6 +112,7 @@ import {
   remoteErrorCode,
   sniffMediaType,
   sourceUrlHash,
+  WIKIMEDIA_FETCH_HEADERS,
 } from '@/lib/media/ingest-url'
 import { checkMediaStorage } from '@/lib/media/storage-limit'
 
@@ -381,5 +382,43 @@ describe('drive share links', () => {
     await ingest('https://cdn.example.com/a/photo.png', { bytes: PNG, headers: { 'content-disposition': 'attachment; filename="other.png"' } })
     expect((ssrfSafeFetch as jest.Mock).mock.calls[0][0]).toBe('https://cdn.example.com/a/photo.png')
     expect(added[0]).toMatchObject({ name: 'photo.png' })
+  })
+
+  it.each([
+    ['https://www.canva.com/design/DAGabc123/xyz/edit', 'canva'],
+    ['https://canva.link/abc123', 'canva'],
+    ['https://ai.invideo.io/watch/abc', 'invideo'],
+  ])('refuses the design-tool page %s as design_link without fetching it', async (url, provider) => {
+    const { body } = await ingest(url, { bytes: PAGE })
+    expect(body).toEqual({ failure: { code: 'design_link', provider } })
+    expect(ssrfSafeFetch).not.toHaveBeenCalled()
+  })
+
+  it("fetches a Canva export link, which is a file on Canva's download host", async () => {
+    await ingest('https://export-download.canva.com/abc/1.png?X-Amz-Signature=x', { bytes: PNG })
+    expect(ssrfSafeFetch).toHaveBeenCalledTimes(1)
+  })
+
+  const COMMONS = 'https://upload.wikimedia.org/wikipedia/commons/a/a9/Example.png'
+
+  it("names itself to Wikimedia as its User-Agent policy asks, and waits out one short Retry-After", async () => {
+    ;(ssrfSafeFetch as jest.Mock).mockImplementationOnce(async () => ({
+      status: 429, ok: false, headers: new Headers({ 'retry-after': '0' }), body: Buffer.from('slow down'), finalUrl: COMMONS,
+    }))
+    const { body } = await ingest(COMMONS, { bytes: PNG })
+    expect(ssrfSafeFetch).toHaveBeenCalledTimes(2)
+    expect((ssrfSafeFetch as jest.Mock).mock.calls[0][1].headers).toBe(WIKIMEDIA_FETCH_HEADERS)
+    expect(WIKIMEDIA_FETCH_HEADERS['User-Agent']).toMatch(/^AntworkBot\/1\.0 \(https:\/\/antwork\.io; .+@antwork\.io\)$/)
+    expect(body).toMatchObject({ mediaId: 'm1', type: 'image' })
+  })
+
+  it('does not wait out a long Retry-After from Wikimedia, nor retry any other host', async () => {
+    const long = await ingest(COMMONS, { bytes: PNG, status: 429, headers: { 'retry-after': '60' } })
+    expect(long.body).toEqual({ failure: { code: 'remote_http_error', status: 429 } })
+    expect(ssrfSafeFetch).toHaveBeenCalledTimes(1)
+    jest.clearAllMocks()
+    await ingest('https://cdn.example.com/a.png', { bytes: PNG, status: 429, headers: { 'retry-after': '0' } })
+    expect(ssrfSafeFetch).toHaveBeenCalledTimes(1)
+    expect((ssrfSafeFetch as jest.Mock).mock.calls[0][1].headers).toBe(MEDIA_FETCH_HEADERS)
   })
 })

@@ -10,7 +10,8 @@ import { inPastWindow, refusalTimeZone, tooFarWindow } from '@/lib/posts/schedul
 import { internalActorRefusal } from '@/lib/mcp/internal-actor';
 import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
 import { routineAgentRefusal } from '@/lib/routines/http';
-import { isNextSlot, resolveNextSlot, type UsedSlot } from '@/lib/posts/next-slot';
+import { isNextSlot, resolveNextSlot, type NextSlotFallback, type UsedSlot } from '@/lib/posts/next-slot';
+import { movingPostIdsFrom } from '@/lib/posts/posting-guards';
 
 const adminDb = getAdminDb();
 
@@ -23,12 +24,17 @@ const PUBLISHED_MESSAGE =
  * Internal endpoint called by the agent service (OIDC auth) to schedule a post.
  * Creates Cloud Tasks that execute publishing at the scheduled time.
  *
- * Body: { postId: string, scheduledFor: string (ISO 8601, or "next_slot"), actorId: string, tiktokSettings?: object, routineId?: string, client?: string }
+ * Body: { postId: string, scheduledFor: string (ISO 8601, or "next_slot"), actorId: string, tiktokSettings?: object,
+ *         movingPostIds?: string[], routineId?: string, client?: string }
+ * `movingPostIds`: posts of the same `schedule_post(schedules)` call that move
+ * after this one; their current times do not count against it (`commitPost`).
  * `routineId`: a routine run's schedule, held to the routine's mode and accounts
  * (`routineGate`, 409 `routine_*`) and recorded on its run.
  * `"next_slot"`: the account's next free weekly posting slot (`resolveNextSlot`);
- * the answer names it in `slot`. No slots, or none free: 409 `no_posting_slots` /
- * `no_free_slot`, nothing written.
+ * the answer names it in `slot`. An account with no slots falls back to the
+ * workspace's preferred times, else the soonest time its limits allow, and the
+ * answer says which in `slotFallback`. None free: 409 `no_free_slot` (or
+ * `no_posting_slots` with nothing to fall back to), nothing written.
  * The actor must be a member allowed to send posts (`internalActorRefusal`:
  * 403 `not_a_member`); then the account check (`accountDispatchRefusal`) runs
  * before the time is checked, its reconnect links signed for the actor.
@@ -40,7 +46,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
   }
 
   try {
-    const { postId, scheduledFor, actorId, tiktokSettings, routineId, client } = await request.json();
+    const { postId, scheduledFor, actorId, tiktokSettings, movingPostIds, routineId, client } = await request.json();
     if (!postId || !scheduledFor) {
       return NextResponse.json({ error: 'postId and scheduledFor are required' }, { status: 400 });
     }
@@ -86,6 +92,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     // (prd, 2026-10-13: five posts, one past timestamp). `serverTime` is there so
     // the model can see how far off its clock or timezone was.
     let slot: UsedSlot | undefined;
+    let slotFallback: NextSlotFallback | undefined;
     let scheduleDate: Date;
     if (isNextSlot(scheduledFor)) {
       const next = await resolveNextSlot({
@@ -93,6 +100,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         accountId: postAccountId(postData) ?? undefined,
         platform: typeof postData.platform === 'string' ? postData.platform : undefined,
         postId,
+        fallback: true,
       });
       // error-reporting: log-only — no slot set or none free: the user's settings, refused with a code.
       if (!next.ok) {
@@ -103,6 +111,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       }
       scheduleDate = next.at;
       slot = next.slot;
+      slotFallback = next.fallback;
     } else {
       scheduleDate = new Date(scheduledFor);
     }
@@ -169,6 +178,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       tiktokSettings,
       at: scheduleDate,
       actorId: typeof actorId === 'string' && actorId ? actorId : undefined,
+      movingPostIds: movingPostIdsFrom(movingPostIds),
     });
     if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
     const { platform } = outcome;
@@ -184,6 +194,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       scheduledFor: scheduleDate.toISOString(),
       platform,
       ...(slot ? { slot } : {}),
+      ...(slotFallback ? { slotFallback } : {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.schedule_post', {

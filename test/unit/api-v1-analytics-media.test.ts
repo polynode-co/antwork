@@ -31,6 +31,7 @@ jest.mock('@/lib/metrics/engagement-history', () => ({
   })),
 }))
 jest.mock('@/lib/metrics/performance-findings', () => ({ buildPerformanceFindings: jest.fn(async () => ({ timezone: 'UTC' })) }))
+jest.mock('@/lib/metrics/readback-gap', () => ({ loadReadbackGaps: jest.fn(async () => []) }))
 
 type Row = { id: string; data: Record<string, unknown> }
 let docs: Record<string, Record<string, Record<string, unknown>>>
@@ -140,6 +141,39 @@ describe('GET /api/v1/analytics/performance', () => {
     expect(workspaceId).toBe('ws-1')
     expect(query).toMatchObject({ platform: 'linkedin', compare: true, limit: 200 })
     expect((query.to.getTime() - query.from.getTime()) / 864e5).toBeLessThan(7)
+  })
+
+  it("carries MCP get_performance's coverage: the scope, per-platform counts and notThroughAntwork for the accounts in view", async () => {
+    const { loadReadbackGaps } = jest.requireMock('@/lib/metrics/readback-gap')
+    const gap = { accountId: 'a1', platform: 'linkedin', posts: 3, atLeast: false, readAt: '2026-10-22T10:00:00.000Z' }
+    loadReadbackGaps.mockResolvedValueOnce([gap])
+    const rows = [{ postId: 'p1', platform: 'linkedin', accountId: 'a1', publishedAt: '2026-10-20T09:00:00.000Z', metrics: { impressions: { state: 'measured', value: 9 } } }]
+    perf.mockResolvedValue({
+      window: { from: '2026-10-17T00:00:00.000Z', to: '2026-10-23T12:00:00.000Z' },
+      accounts: [{ id: 'a1', platform: 'linkedin' }, { id: 'a2', platform: 'x' }],
+      platforms: [],
+      rows,
+      rowCount: 1,
+      degradedRows: 0,
+    })
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?days=7&platform=linkedin')))
+    expect(status).toBe(200)
+    expect(loadReadbackGaps).toHaveBeenCalledWith([{ id: 'a1', platform: 'linkedin' }], rows, { from: '2026-10-17T00:00:00.000Z', to: '2026-10-23T12:00:00.000Z' })
+    expect(body.coverage).toMatchObject({
+      scope: 'published_through_antwork',
+      from: '2026-10-17T00:00:00.000Z',
+      platforms: [{ platform: 'linkedin', posts: 1, impressionsMeasured: 1, impressionsNotMeasured: 0 }],
+      notThroughAntwork: [gap],
+    })
+    // The note names this answer's fields, not the MCP tool's.
+    expect(body.coverage.note).toContain('platform-posts:fetch')
+    expect(body.coverage.note).not.toContain('fetch_platform_posts')
+  })
+
+  it('leaves notThroughAntwork out when nothing is known', async () => {
+    const { body } = await json(await performanceRoute(req('/analytics/performance')))
+    expect(body.coverage.scope).toBe('published_through_antwork')
+    expect(body.coverage).not.toHaveProperty('notThroughAntwork')
   })
 
   it('adds the findings MCP get_performance returns, with the previous window', async () => {

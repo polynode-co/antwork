@@ -1,8 +1,9 @@
 /**
  * The agent's way out of `image_aspect_ratio`: `add_media(fit=…)`, which
  * replaces the image with a copy fitted to the platform's ratio
- * (`fit-post-media.ts`). Added only on the agent's internal routes; the REST
- * API and the composer have no fit yet, so their refusal keeps its own words.
+ * (`fit-post-media.ts`). Added only on the agent's internal routes. The
+ * composer offers its own buttons beside the error (validation-bar.tsx); the
+ * REST API has no fit yet, so its refusal keeps its own words.
  *
  * `mediaUrl` is the image when it is not on the post yet (an append a
  * scheduled post refused): the call then adds it, fitted.

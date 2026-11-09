@@ -75,6 +75,7 @@ _EXPECTED_CODES = frozenset(
         "text_required",
         "unsupported_media",
         "video_too_long",
+        "video_too_short",
         "video_unsupported",
         "media_too_large",
         "image_aspect_ratio",
@@ -183,6 +184,9 @@ _EXPECTED_CODES = frozenset(
         # of another. Refusals the model acts on by rewording or rescheduling.
         "duplicate_post",
         "posting_too_close",
+        # A batch move that would land next to a post whose own change in the
+        # same call was refused (batch-layout.ts): not made, `dependsOn` names it.
+        "batch_conflict",
         # An X post with a link from a free account (posting-guards.ts): the
         # model removes the link or tells the user it needs a paid plan.
         "x_link_requires_paid",
@@ -197,6 +201,8 @@ _EXPECTED_CODES = frozenset(
         # A batched publish_post / schedule_post (10) or create_post(posts=...)
         # (25) past its bound; the refusal says to send the rest in another call.
         "too_many_posts",
+        # A story set over `_MAX_STORY_FRAMES` files: the model splits it.
+        "too_many_story_frames",
         # The retry route finding the post no longer failed (publish_post
         # retries a failed post): it is already queued or published.
         "post_not_failed",
@@ -235,6 +241,7 @@ _EXPECTED_CODES = frozenset(
         "not_a_file",
         "private_link",
         "folder_link",
+        "design_link",
         "unsupported_type",
         "too_large",
         "empty_file",

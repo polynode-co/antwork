@@ -1,8 +1,12 @@
+import { parseSetupClient } from '@/lib/connections/first-account-setup';
+import { matchMcpClient } from '@/lib/mcp-install';
 import { SOCIAL_CONNECT_TTL_SECONDS, mintConnectToken } from '@/lib/mcp-connect-token';
 import { COMING_SOON_PLATFORMS, isConnectComingSoon } from '@/lib/connections/connect-intent';
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import rules from '@/lib/platforms/common/platform-rules.json';
 import { canUsePlatformById } from '@/lib/platforms/gated-server';
+import { recentConnectAttempts, type ConnectAttemptSummary } from '@/lib/socials/connect-attempts';
+import { mintConnectShortCode } from '@/lib/connections/connect-short-links';
 
 /**
  * The links that connect (or reconnect) a social account to a workspace from
@@ -29,6 +33,12 @@ type Doc = Record<string, unknown>;
 export interface ConnectLinks {
   /** Platform → link, for every platform that takes a new connection now. */
   urls: Record<string, string>;
+  /**
+   * With `copyLinks`: platform → the same link in ~45 characters
+   * (`/api/c/<code>/<platform>`, connect-short-links.ts), to paste into a
+   * browser when tapping the long one does nothing. Absent when it could not be saved.
+   */
+  copyUrls?: Record<string, string>;
   /** Platforms with an active account here, sorted. */
   alreadyConnected: string[];
   /** Platforms with a link and no active account, sorted. */
@@ -41,6 +51,11 @@ export interface ConnectLinks {
   expiresAt: string;
   /** The workspace's active accounts (`workspaceSocialAccountsForAgent`), avatars unsigned. */
   accounts: Doc[];
+  /**
+   * The latest connect attempt per platform over the last day, with how it
+   * ended and the next step (`recentConnectAttempts`). Only when there were any.
+   */
+  connectAttempts?: ConnectAttemptSummary[];
 }
 
 /**
@@ -50,11 +65,20 @@ export interface ConnectLinks {
 export async function buildConnectLinks(
   userId: string,
   workspaceId: string,
-  { nowMs = Date.now() }: { nowMs?: number } = {}
+  {
+    nowMs = Date.now(),
+    client,
+    copyLinks = false,
+  }: { nowMs?: number; client?: string | null; copyLinks?: boolean } = {}
 ): Promise<ConnectLinks> {
   const token = mintConnectToken(userId, workspaceId, { nowMs });
   const base = (process.env.APP_URL || 'https://antwork.io').replace(/\/+$/, '');
-  const query = new URLSearchParams({ workspaceId, userId, mcpToken: token }).toString();
+  const params = new URLSearchParams({ workspaceId, userId, mcpToken: token });
+  // The assistant asking, by the name people know it ("Claude Code"), so the
+  // step after the login can say where to go back to. Display only, unsigned.
+  const clientName = client ? parseSetupClient(matchMcpClient(client)?.name ?? client) : null;
+  if (clientName) params.set('client', clientName);
+  const query = params.toString();
 
   const comingSoon: Record<string, string> = {};
   for (const p of COMING_SOON_PLATFORMS) {
@@ -67,16 +91,35 @@ export async function buildConnectLinks(
   const linked = LINK_PLATFORMS.filter((p) => allowed.has(p) && !(p in comingSoon));
   const urls = Object.fromEntries(linked.map((p) => [p, `${base}/connect/${p}?${query}`]));
 
-  const accounts = await workspaceSocialAccountsForAgent(workspaceId);
+  const expiresAtMs = Math.floor(nowMs / 1000) * 1000 + SOCIAL_CONNECT_TTL_SECONDS * 1000;
+  const [accounts, connectAttempts, code] = await Promise.all([
+    workspaceSocialAccountsForAgent(workspaceId),
+    recentConnectAttempts(workspaceId, nowMs),
+    copyLinks && linked.length ? shortCode(query, workspaceId, expiresAtMs) : Promise.resolve(null),
+  ]);
   const connected = new Set(accounts.map((a) => String(a.platform)));
 
   return {
     urls,
+    ...(code ? { copyUrls: Object.fromEntries(linked.map((p) => [p, `${base}/api/c/${code}/${p}`])) } : {}),
     alreadyConnected: [...connected].sort(),
     notConnected: linked.filter((p) => !connected.has(p)).sort(),
     comingSoon,
     requirements: Object.fromEntries(Object.entries(CONNECT_REQUIREMENTS).filter(([p]) => p in urls)),
-    expiresAt: new Date(Math.floor(nowMs / 1000) * 1000 + SOCIAL_CONNECT_TTL_SECONDS * 1000).toISOString(),
+    expiresAt: new Date(expiresAtMs).toISOString(),
     accounts,
+    ...(connectAttempts.length ? { connectAttempts } : {}),
   };
+}
+
+/** The short code, or null when it could not be saved: the long links still work. */
+async function shortCode(query: string, workspaceId: string, expiresAtMs: number): Promise<string | null> {
+  try {
+    return await mintConnectShortCode({ query, workspaceId, expiresAtMs });
+  } catch (error) {
+    // error-reporting: log-only — a convenience copy of links that are in the
+    // same answer; the answer stands without it.
+    console.warn('[connect-links] short link not saved:', error instanceof Error ? error.message : error);
+    return null;
+  }
 }

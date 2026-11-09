@@ -64,6 +64,8 @@ export interface CommentsRefusal {
   /** `comments_requires_upgrade` only: the sentence an AI relays, and the plan page. */
   userMessage?: string;
   upgradeUrl?: string;
+  /** `coming_soon` only: for the AI, not the user (agents re-polled it every few hours). */
+  nextStep?: string;
 }
 
 export interface CommentsActor {
@@ -137,8 +139,16 @@ function unsupportedRefusal(ability: Extract<CommentAbility, { ok: false }>): Co
   return refuse('comments_unsupported', ability.message, {
     reason: ability.reason,
     ...(ability.scopes ? { scopes: ability.scopes } : {}),
+    ...(ability.reason === 'coming_soon' ? { nextStep: COMING_SOON_NEXT_STEP } : {}),
   });
 }
+
+/**
+ * Agents re-checked a `coming_soon` network every few hours,
+ * as if it could open mid-conversation.
+ */
+export const COMING_SOON_NEXT_STEP =
+  "Don't check again until Antwork announces it; it won't change today.";
 
 /** `platformStatus[platform].postId` once the network accepted the post. */
 function platformPostIdOf(post: Record<string, unknown>, platform: string): string | null {

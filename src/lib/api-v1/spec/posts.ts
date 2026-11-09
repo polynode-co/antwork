@@ -102,10 +102,17 @@ export const listPosts: EndpointSpec = {
     },
     { name: 'limit', in: 'query', description: 'Page size, 1 to 100.', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
     { name: 'cursor', in: 'query', description: '`nextCursor` from the previous page.', schema: { type: 'string' } },
+    {
+      name: 'attention',
+      in: 'query',
+      description:
+        '`true` answers `PostAttention` instead: what needs a person in one call (failed in the last three days with `advice`, pending approval, drafts with `stale` and `mediaRequired`, upcoming), `limit` per bucket (1 to 10, default 5) with `attentionCounts`. Takes `workspaceId` (required with more than one workspace) and `limit` only.',
+      schema: { type: 'boolean' },
+    },
   ],
   responses: {
-    '200': { description: 'One page of posts.', schema: { $ref: 'PostList' } },
+    '200': { description: 'One page of posts, or with `attention=true` the attention buckets.', schema: { oneOf: [{ $ref: 'PostList' }, { $ref: 'PostAttention' }] } },
   },
-  codes: ['invalid_status', 'invalid_limit', 'invalid_cursor', 'invalid_filter', 'workspace_not_found', 'account_not_found'],
+  codes: ['invalid_status', 'invalid_limit', 'invalid_cursor', 'invalid_filter', 'workspace_required', 'workspace_not_found', 'account_not_found'],
   statuses: { workspace_not_found: 404, account_not_found: 404 },
 }

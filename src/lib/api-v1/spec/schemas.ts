@@ -112,6 +112,49 @@ export const schemas: { [name: string]: JsonSchema } = {
       nextCursor: { type: ['string', 'null'], description: 'Pass as `cursor` for the next page; null on the last.' },
     },
   },
+  PostAttention: {
+    type: 'object',
+    description:
+      'With `attention=true`: what needs a person, as MCP list_posts(attention=true) and the web Home\'s "Needs you". Each bucket lists up to `limit` posts (default 5); `attentionCounts` has the totals. Rows are compact: GET /posts/{id} has the rest.',
+    required: ['object', 'workspaceId', 'attentionCounts', 'failed', 'pendingApproval', 'drafts', 'upcoming'],
+    properties: {
+      object: { const: 'post_attention' },
+      workspaceId: { type: 'string' },
+      attentionCounts: {
+        type: 'object',
+        properties: {
+          failed: { type: 'integer' },
+          pendingApproval: { type: 'integer' },
+          drafts: { type: 'integer' },
+          upcoming: { type: 'integer' },
+        },
+      },
+      failed: {
+        type: 'array',
+        description: 'Failed in the last three days, newest first.',
+        items: { $ref: 'AttentionItem' },
+      },
+      pendingApproval: { type: 'array', description: 'Waiting for a person to approve, last sent first.', items: { $ref: 'AttentionItem' } },
+      drafts: { type: 'array', description: 'Every draft, last edited first.', items: { $ref: 'AttentionItem' } },
+      upcoming: { type: 'array', description: 'Scheduled from now on, soonest first.', items: { $ref: 'AttentionItem' } },
+    },
+  },
+  AttentionItem: {
+    type: 'object',
+    required: ['id', 'accountId', 'platform', 'status', 'time', 'text'],
+    properties: {
+      id: { type: 'string' },
+      accountId: { type: ['string', 'null'] },
+      platform: { type: 'string' },
+      status: { type: 'string' },
+      time: { type: ['string', 'null'], description: 'When it failed (`failed`), or its scheduled or proposed time.' },
+      text: { type: 'string', description: 'The first 80 characters.' },
+      advice: { type: 'string', description: '`failed`: what the platform error means and what to do.' },
+      autoRetrying: { type: 'boolean', description: '`failed`: the failure was ours and Antwork is already retrying it.' },
+      stale: { type: 'boolean', description: '`drafts`: created at least 7 days ago, or its proposed time has passed.' },
+      mediaRequired: { type: 'boolean', description: '`drafts`: the platform refuses it without media, and it has none.' },
+    },
+  },
   PostEntry: {
     type: 'object',
     required: ['accountId'],
@@ -489,6 +532,11 @@ export const schemas: { [name: string]: JsonSchema } = {
           advice: { type: 'string' },
         },
       },
+      channelUrl: {
+        type: 'string',
+        format: 'uri',
+        description: "YouTube only: the channel's public URL, to tell a brand account's channel from the personal one.",
+      },
     },
   },
   AccountList: {
@@ -505,7 +553,7 @@ export const schemas: { [name: string]: JsonSchema } = {
     properties: {
       key: { type: 'string' },
       label: { type: 'string' },
-      type: { type: 'string', enum: ['enum', 'bool', 'text', 'url'] },
+      type: { type: 'string', enum: ['enum', 'bool', 'text', 'url', 'tags'], description: '`tags`: a list of strings (or one comma-separated string); `maxLength` is their total as the platform counts it.' },
       options: { type: 'array', items: { type: 'object', properties: { value: { type: 'string' }, label: { type: 'string' } } } },
       default: {},
       maxLength: { type: 'integer' },
@@ -587,7 +635,13 @@ export const schemas: { [name: string]: JsonSchema } = {
               remaining: { type: 'integer' },
               platformLimit: { type: 'integer', description: "The platform's maximum on the plan, when the owner set a lower `accountLimit`." },
               accountLimit: { type: 'integer', description: 'The owner’s own daily maximum (`posting.maxPostsPerDay`); then it is `limit`.' },
+              limitSource: { type: 'string', enum: ['plan', 'owner'], description: 'Whose limit `limit` is: the plan’s platform cap, or the owner’s lower `accountLimit`.' },
               minGapMinutes: { type: 'integer', description: 'The owner’s minimum gap between this account’s posts.' },
+              nextFreeAt: {
+                type: ['string', 'null'],
+                format: 'date-time',
+                description: 'The earliest time a new post fits the cap and the minimum gaps (now, when there is room and no gap rule), or null when nothing fits in the next two days. Absent when it could not be read. MCP get_post_context’s `nextFreeAt`.',
+              },
             },
           },
           posting: { oneOf: [{ $ref: 'PostingSettings' }, { type: 'null' }] },
@@ -840,6 +894,7 @@ export const schemas: { [name: string]: JsonSchema } = {
         properties: {
           limit: { type: ['integer', 'null'] },
           required: { type: 'boolean' },
+          requiredWithMedia: { type: 'boolean', description: 'Text is still required when media is attached. False: media alone publishes.' },
           counting: { type: 'string', enum: ['weighted', 'graphemes', 'characters'] },
         },
       },
@@ -902,9 +957,16 @@ export const schemas: { [name: string]: JsonSchema } = {
   },
   MediaCreate: {
     type: 'object',
-    description: 'Exactly one of `url` and `upload`.',
+    description: 'Exactly one of `url`, `urls` and `upload`.',
     properties: {
       url: { type: 'string', description: 'A public link to the image, video or PDF itself; the server fetches it.' },
+      urls: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 10,
+        items: { type: 'string' },
+        description: 'Up to 10 public links, fetched in order (a carousel). Attached to `attachToPostIds` only when every link stored a file.',
+      },
       upload: {
         type: 'object',
         required: ['filename', 'mimeType', 'size'],
@@ -937,6 +999,90 @@ export const schemas: { [name: string]: JsonSchema } = {
         },
       },
     ],
+  },
+  MediaBatch: {
+    type: 'object',
+    description:
+      'With `urls`: every link stored a file (201), `media` in the order sent. When any link failed the answer is that first failure\'s status with `error`, `failedCount`, `storedMediaIds` (files already in the library) and nothing attached. MCP add_media(urls=[...]).',
+    required: ['object', 'results'],
+    properties: {
+      object: { const: 'media_batch' },
+      media: { type: 'array', items: { $ref: 'Media' } },
+      results: {
+        type: 'array',
+        description: 'One per link, in order.',
+        items: {
+          type: 'object',
+          required: ['sourceUrl', 'status'],
+          properties: {
+            sourceUrl: { type: 'string' },
+            status: { type: 'string', enum: ['stored', 'failed'] },
+            reused: { type: 'boolean', description: 'Stored from this link in the last 24 hours, so not fetched again.' },
+            media: { $ref: 'Media' },
+            code: { type: 'string', description: 'Why this link stored nothing: the code `{url}` answers alone.' },
+            message: { type: 'string' },
+            remoteStatus: { type: 'integer', description: 'With `remote_http_error`: the host\'s HTTP status.' },
+            skipped: { type: 'boolean', description: 'Not fetched: its host answered 401/403 to an earlier link in this call.' },
+          },
+        },
+      },
+      failedCount: { type: 'integer' },
+      storedMediaIds: { type: 'array', items: { type: 'string' } },
+      attached: { type: 'array', items: { type: 'string' } },
+      notAttached: {
+        type: 'array',
+        items: { type: 'object', properties: { postId: { type: 'string' }, reason: { type: 'string' }, message: { type: 'string' } } },
+        description: 'A published post, or `incomplete_media_set` when a link failed.',
+      },
+    },
+  },
+  PostMediaFit: {
+    type: 'object',
+    required: ['object', 'mode', 'fitted', 'fitNotes', 'post'],
+    properties: {
+      object: { const: 'post_media_fit' },
+      mode: { type: 'string', enum: ['crop', 'pad'] },
+      fitted: {
+        type: 'array',
+        description: 'Each image replaced on the post by its fitted copy, a new library item.',
+        items: {
+          type: 'object',
+          properties: {
+            from: { type: 'string', description: 'The image it replaced; it stays in the library.' },
+            url: { type: 'string' },
+            mediaId: { type: 'string' },
+            width: { type: 'integer' },
+            height: { type: 'integer' },
+          },
+        },
+      },
+      fitNotes: {
+        type: 'array',
+        description: 'Images left as they were, and why.',
+        items: {
+          type: 'object',
+          properties: {
+            url: { type: 'string' },
+            reason: { type: 'string', enum: ['no_ratio_rule', 'not_in_storage', 'unreadable', 'storage_limit_reached', 'store_failed'] },
+            message: { type: 'string' },
+          },
+        },
+      },
+      notApplied: {
+        type: 'object',
+        description: 'A scheduled post the fitted list would not publish with: it kept its media (`publish_blocked`).',
+        properties: { reason: { type: 'string' }, message: { type: 'string' }, refusal: { type: 'object' } },
+      },
+      originalityWarning: { type: 'object' },
+      post: { $ref: 'PostDetail' },
+    },
+  },
+  PostMediaFitBody: {
+    type: 'object',
+    required: ['mode'],
+    properties: {
+      mode: { type: 'string', enum: ['crop', 'pad'], description: '`crop` cuts the edges to the ratio; `pad` keeps the whole image and adds white bars.' },
+    },
   },
   MediaUpload: {
     type: 'object',
@@ -1059,6 +1205,42 @@ export const schemas: { [name: string]: JsonSchema } = {
       rowCount: { type: 'integer' },
       degradedRows: { type: 'integer' },
       previous: { type: 'array', description: 'With `compare`: the platform totals over the preceding window.' },
+      coverage: {
+        type: 'object',
+        description: 'What these numbers count, as MCP get_performance\'s `coverage`: only posts published through Antwork, and per account how many the platform listed that are not (from reads Antwork already holds; no platform call).',
+        properties: {
+          from: { type: ['string', 'null'] },
+          to: { type: ['string', 'null'] },
+          scope: { const: 'published_through_antwork' },
+          platforms: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                platform: { type: 'string' },
+                posts: { type: 'integer' },
+                impressionsMeasured: { type: 'integer' },
+                impressionsNotMeasured: { type: 'integer' },
+              },
+            },
+          },
+          notThroughAntwork: {
+            type: 'array',
+            description: 'Absent when nothing is known; absence is not "none".',
+            items: {
+              type: 'object',
+              properties: {
+                accountId: { type: 'string' },
+                platform: { type: 'string' },
+                posts: { type: 'integer', description: 'Posts the platform listed in the window that were not published through Antwork.' },
+                atLeast: { type: 'boolean', description: 'The stored read was full, so there may be more.' },
+                readAt: { type: 'string', format: 'date-time' },
+              },
+            },
+          },
+          note: { type: 'string' },
+        },
+      },
       findings: { $ref: 'PerformanceFindings' },
     },
   },
@@ -1163,6 +1345,22 @@ export const schemas: { [name: string]: JsonSchema } = {
       notConnected: { type: 'array', items: { type: 'string' } },
       requirements: { type: 'object', additionalProperties: { type: 'string' }, description: 'What an account must be for its connect to succeed.' },
       expiresAt: { type: 'string', format: 'date-time' },
+      connectAttempts: {
+        type: 'array',
+        description:
+          "Present when the workspace started a connect in the last 24 hours: per platform, the latest attempt, how it ended (`reason` is the failure code, e.g. `no_facebook_pages`, `no_channel_found`, `user_denied`, `state_expired`; on `connected`, `same_channel_again` when YouTube granted a channel already connected) and `nextStep`, what gets the user past it.",
+        items: {
+          type: 'object',
+          required: ['platform', 'outcome', 'at'],
+          properties: {
+            platform: { type: 'string' },
+            outcome: { enum: ['started', 'abandoned', 'failed', 'connected'] },
+            reason: { type: 'string' },
+            at: { type: ['string', 'null'], format: 'date-time' },
+            nextStep: { type: 'string' },
+          },
+        },
+      },
     },
   },
   Webhook: {

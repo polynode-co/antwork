@@ -602,6 +602,64 @@ export function ComposeCanvas({
     }
   }, [mode])
 
+  /**
+   * "Crop to fit" / "Fit with background" from the validation bar, for an
+   * image the account's platform refuses for its aspect ratio: the server
+   * stores a fitted copy (`/api/workspace/[id]/media/fit`, the engine behind
+   * MCP `add_media(fit=…)`) and answers the list with it swapped in. The list
+   * goes in as any media edit does, and the draft save writes it; the server
+   * writes no post, so a save in flight cannot undo it.
+   */
+  const [fittingMedia, setFittingMedia] = React.useState(false)
+  const handleFitMedia = React.useCallback(async (accountId: string, fitMode: 'crop' | 'pad') => {
+    const sent = keptMediaUrlsRef.current.filter((url) => !url.startsWith('blob:') && url.startsWith('http'))
+    if (!workspaceId || sent.length === 0) return
+    setFittingMedia(true)
+    try {
+      const { getAuth } = await import('firebase/auth')
+      const token = await getAuth().currentUser?.getIdToken()
+      const publishType = instagramFacebookPostConfigs[accountId]?.publishType
+      const response = await fetch(`/api/workspace/${workspaceId}/media/fit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({
+          accountId,
+          mediaUrls: sent,
+          mode: fitMode,
+          ...(publishType ? { platformMetadata: { [accountId]: { publishType } } } : {}),
+        }),
+      })
+      // error-reporting: log-only — an unreadable body is handled as a failure below
+      const data = await response.json().catch(() => null) as { mediaUrls?: string[]; fitted?: unknown[] } | null
+      if (!response.ok || !Array.isArray(data?.mediaUrls)) {
+        // error-reporting: log-only — the route reports its own 5xx; a 4xx is a refusal the toast states.
+        toast.error(tMedia('fitFailed'))
+        return
+      }
+      if (!data.fitted?.length) {
+        toast.error(tMedia('fitNothing'))
+        return
+      }
+      // Only the files sent are swapped; anything added meanwhile stays.
+      const swap = new Map(sent.map((url, i) => [url, data.mediaUrls![i]]))
+      const updated = keptMediaUrlsRef.current.map((url) => swap.get(url) ?? url)
+      keptMediaUrlsRef.current = updated
+      setKeptMediaUrls(updated)
+      const current = draftPostRef.current
+      if (mode === 'compose' && onDraftUpdateRef.current && current) {
+        onDraftUpdateRef.current({
+          content: { ...current.content, mediaUrls: updated.filter((url) => !url.startsWith('blob:') && url.startsWith('http')) },
+        })
+      }
+      toast.success(tMedia(fitMode === 'crop' ? 'fitCropped' : 'fitPadded'))
+    } catch (error) {
+      reportHandledError(error, 'compose_canvas.media_fit')
+      toast.error(tMedia('fitFailed'))
+    } finally {
+      setFittingMedia(false)
+    }
+  }, [workspaceId, instagramFacebookPostConfigs, mode, tMedia])
+
   // What the post carries, for the picker's per-post limits (TikTok: one video).
   const attachedTypesForPicker = React.useMemo(
     () => attachedMediaTypes(keptMediaUrls),
@@ -1713,6 +1771,8 @@ export function ComposeCanvas({
                   onTailor={isReadOnly ? undefined : handleTailor}
                   serverReadiness={serverReadiness}
                   onSendBlockChange={setSendBlockedReason}
+                  onFitMedia={isReadOnly ? undefined : handleFitMedia}
+                  fittingMedia={fittingMedia}
                 />
               )}
               </div>

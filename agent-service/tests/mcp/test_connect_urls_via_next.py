@@ -45,7 +45,7 @@ async def _run(monkeypatch, case, answer):
 
     calls, cached = [], {}
 
-    def route(wid, *, actor_id):
+    def route(wid, *, actor_id, client_name=None):
         calls.append({"wid": wid, "actor": actor_id})
         if isinstance(answer, Exception):
             raise answer
@@ -89,8 +89,27 @@ def test_the_client_posts_to_the_connect_urls_route(monkeypatch):
     assert sent[0][0].endswith("/api/internal/workspace/ws1/connect-urls")
 
 
+def test_the_asking_client_rides_along(monkeypatch):
+    sent = []
+    monkeypatch.setattr(nextjs_client, "_call", lambda url, payload, *, timeout=30: sent.append(payload) or {})
+    nextjs_client.connect_urls("ws1", actor_id="u1", client_name="Claude Code (antwork)")
+    assert sent == [{"actorId": "u1", "clientName": "Claude Code (antwork)"}]
+
+
 async def test_the_link_expiry_reaches_the_agent(monkeypatch):
     case = CASES[0]
     out, _, _ = await _run(monkeypatch, case, case["route"]["body"])
     assert out["expiresAt"] == case["route"]["body"]["expiresAt"]
     assert "15 minutes" in out["nextStep"]
+
+
+async def test_short_copies_ride_along_with_how_to_use_them(monkeypatch):
+    """In ChatGPT on a phone a tapped link sometimes does nothing (2026-11)."""
+    case = CASES[0]
+    body = {**case["route"]["body"], "copyUrls": {"instagram": "https://antwork.io/api/c/AbCdEfGhJkMn/instagram"}}
+    out, _, _ = await _run(monkeypatch, case, body)
+    assert out["copyUrls"] == body["copyUrls"]
+    assert out["nextStep"].startswith(server.CONNECT_WAIT_NEXT_STEP)
+    assert "Safari or Chrome" in out["nextStep"]
+    plain, _, _ = await _run(monkeypatch, case, case["route"]["body"])
+    assert "copyUrls" not in plain and plain["nextStep"] == server.CONNECT_WAIT_NEXT_STEP

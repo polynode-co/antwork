@@ -87,6 +87,13 @@ describe('accounts never leak credentials', () => {
   it('does not carry ownerId, so a response cannot identify the account holder', () => {
     expect(json).not.toContain('user-1')
   })
+
+  it("names a YouTube channel's URL, and only a YouTube channel's", () => {
+    const yt = serializeAccount('acc-yt', { ...ACCOUNT, platform: 'youtube', accountId: 'UC' + 'a'.repeat(22), accountHandle: '@brandchan' })
+    expect(yt.channelUrl).toBe('https://www.youtube.com/@brandchan')
+    expect(JSON.stringify(yt)).not.toContain(ACCOUNT.accessToken)
+    expect('channelUrl' in serialized).toBe(false)
+  })
 })
 
 describe('posts never leak internals', () => {

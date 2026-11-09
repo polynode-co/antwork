@@ -517,6 +517,7 @@
               "characterCount": 199,
               "characterLimit": 5000,
               "charactersRemaining": 4801,
+              "channelUrl": "https://www.youtube.com/@antwork",
               "platformMetadata": {
                 "acc_yt": {
                   "privacyStatus": "private",
@@ -639,6 +640,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {
@@ -782,6 +789,7 @@
               "characterCount": 199,
               "characterLimit": 5000,
               "charactersRemaining": 4801,
+              "channelUrl": "https://www.youtube.com/@antwork",
               "platformMetadata": {
                 "acc_yt": {
                   "title": "How we built it"
@@ -903,6 +911,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {
@@ -1037,6 +1051,7 @@
               "characterCount": 13,
               "characterLimit": 5000,
               "charactersRemaining": 4987,
+              "channelUrl": "https://www.youtube.com/@antwork2",
               "platformMetadata": {
                 "acc_yt_used": {
                   "privacyStatus": "public",
@@ -1167,6 +1182,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {
@@ -1302,6 +1323,7 @@
               "characterCount": 60,
               "characterLimit": 5000,
               "charactersRemaining": 4940,
+              "channelUrl": "https://www.youtube.com/@antwork",
               "platformOptions": {
                 "platform": "youtube",
                 "fields": [
@@ -1418,6 +1440,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {}
@@ -1541,7 +1569,7 @@
             {
               "status": "rejected",
               "accountId": "acc_yt",
-              "error": "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, thumbnailUrl, title."
+              "error": "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, madeForKids, privacyStatus, tags, thumbnailUrl, title."
             }
           ]
         },
@@ -5312,6 +5340,7 @@
               "characterCount": 4,
               "characterLimit": 5000,
               "charactersRemaining": 4996,
+              "channelUrl": "https://www.youtube.com/@antwork",
               "platformOptions": {
                 "platform": "youtube",
                 "fields": [
@@ -5428,6 +5457,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {}
@@ -5840,6 +5875,7 @@
               "characterCount": 20,
               "characterLimit": 5000,
               "charactersRemaining": 4980,
+              "channelUrl": "https://www.youtube.com/@antwork",
               "platformOptions": {
                 "platform": "youtube",
                 "fields": [
@@ -5956,6 +5992,12 @@
                     "type": "url",
                     "maxLength": 2048,
                     "placeholder": "https://…"
+                  },
+                  {
+                    "key": "tags",
+                    "label": "Video tags",
+                    "type": "tags",
+                    "maxLength": 500
                   }
                 ],
                 "values": {}

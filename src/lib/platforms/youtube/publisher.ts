@@ -5,10 +5,11 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshYouTubeToken, isYouTubeTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { checkDurationSeconds } from '../common/video-duration-check';
-import { readStoredVideoDurationSeconds } from '../common/storage-stream';
+import { readStoredVideoTrackInfo } from '../common/storage-stream';
+import { videoOrientation, type VideoTrackInfo } from '../common/video-metadata';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { uploadInChunks, gcsRangeSource, CHUNK_BYTES } from './resumable-upload';
-import { readYouTubeConfig } from './config';
+import { readYouTubeConfig, youtubeVideoTags } from './config';
 import { setYouTubeThumbnail } from './thumbnail';
 import { shortsMaxDurationSeconds } from '../common/media-specs';
 
@@ -188,19 +189,22 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     durationSeconds = known.get(videoMediaUrl) ?? null;
   }
 
+  // The picture's shape, and the length when the library did not have it.
+  // Only the file's `moov` box is read, never the whole video: a full
+  // download here can take the instance over its memory limit
+  // (`storage-stream.ts`). Skipped when the caller already decided the Shorts
+  // tag and the length is known, since then nothing below needs it.
+  let track: VideoTrackInfo | null = null;
+  if (config.shorts === undefined || durationSeconds === null) {
+    track = await readStoredVideoTrackInfo(file, videoSize);
+    durationSeconds ??= track?.durationSeconds ?? null;
+  }
+
   let durationError: string | null = null;
   if (durationSeconds !== null) {
     durationError = checkDurationSeconds('youtube', durationSeconds, {
       displayName: 'YouTube',
     });
-  } else {
-    // Only the file's `moov` box is read, never the whole video: a full
-    // download here can take the instance over its memory limit
-    // (`storage-stream.ts`). The length found also decides the Shorts tag.
-    durationSeconds = await readStoredVideoDurationSeconds(file, videoSize);
-    if (durationSeconds !== null) {
-      durationError = checkDurationSeconds('youtube', durationSeconds, { displayName: 'YouTube' });
-    }
   }
 
   // Over YouTube's own ceiling — twelve hours — nothing can be done. That is a
@@ -213,9 +217,10 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
    * Is this a Short?
    *
    * There is no flag for it: YouTube classifies from duration and aspect
-   * ratio, and we do not measure aspect ratio anywhere. So this decides one
-   * thing only — whether to add the `#Shorts` hashtag and tag — and never the
-   * outcome.
+   * ratio, a vertical or square video of three minutes or less. So this
+   * decides one thing only — whether to add the `#Shorts` hashtag and tag —
+   * and never the outcome. Both are checked: a 90-second landscape tutorial
+   * is a regular video, and used to come out titled "… #Shorts".
    *
    * The default is inferred from length rather than assumed, which is the
    * behaviour change. Every video published before this was tagged `#Shorts`
@@ -224,10 +229,11 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
    * Short is worse than leaving the label off a genuine one.
    */
   const shortsBoundary = shortsMaxDurationSeconds('youtube');
+  const orientation = videoOrientation(track);
   const isShort =
     config.shorts ??
-    (durationSeconds !== null && shortsBoundary !== undefined
-      ? durationSeconds <= shortsBoundary
+    (durationSeconds !== null && shortsBoundary !== undefined && orientation !== null
+      ? durationSeconds <= shortsBoundary && orientation !== 'landscape'
       : false);
 
   // Title and description are separate fields now. They were the same string,
@@ -237,10 +243,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   const videoTitle = isShort ? ensureShortsInTitle(rawTitle) : (rawTitle || `Video from ${new Date().toLocaleDateString()}`);
   const videoDescription = isShort ? ensureShortsInDescription(rawDescription) : rawDescription;
 
-  const normalizedTags =
-    post.content?.hashtags
-      ?.map(tag => truncateChars(tag.replace(/^#/, '').trim(), 30))
-      .filter(Boolean) ?? [];
+  const normalizedTags = youtubeVideoTags(config, post.content?.hashtags);
   if (isShort && !normalizedTags.some(tag => tag.toLowerCase() === 'shorts')) {
     normalizedTags.push('Shorts');
   }
@@ -257,6 +260,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
 
   console.log('YouTube video settings:', {
     isShort,
+    orientation,
     privacyStatus: effectivePrivacy,
     categoryId,
     hasExplicitTitle: Boolean(config.title),

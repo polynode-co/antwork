@@ -37,7 +37,12 @@ import {
 } from '@/lib/platforms/common/media-specs';
 import { findMentions, mentionLimitProblem as mentionLimit, mentionLinking } from '@/lib/platforms/common/mention-rules';
 import { cashtagLimitMessage, cashtagLimitProblem } from '@/lib/platforms/common/cashtag-rules';
-import { checkDurationSeconds, maxDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
+import {
+  checkDurationSeconds,
+  checkDurationTooShort,
+  maxDurationSecondsFor,
+  minDurationSecondsFor,
+} from '@/lib/platforms/common/video-duration-check';
 import {
   checkMediaFiles,
   mediaFactsNeeded,
@@ -67,6 +72,7 @@ import {
   TIKTOK_PRIVACY_FIX_HINT,
   TIKTOK_PRIVACY_MESSAGE,
   VIDEO_TOO_LONG_FIX_HINT,
+  VIDEO_TOO_SHORT_NEXT_STEP,
   MEDIA_FILE_FIX_HINT,
   characterLimitWarning,
   derivedTitleMessage,
@@ -116,6 +122,12 @@ export interface MediaLookups {
    * account doc.
    */
   tiktokLastSettings?(accountId: string): Promise<unknown>;
+  /**
+   * The TikTok choices to ask for a draft (`draftTikTokChoices`), read only
+   * when the caller asks for them (`withTikTokChoices`): they cost a TikTok
+   * call. Optional: defaults to creator info for the account.
+   */
+  tiktokChoices?(accountId: string, workspaceId: string, mediaUrls: string[]): Promise<Json | null>;
 }
 
 /** A Slack account's default channel, read from its doc. An unreadable doc is let through: the publisher decides again. */
@@ -142,12 +154,22 @@ async function readTikTokLastSettings(accountId: string): Promise<unknown> {
   }
 }
 
+/**
+ * Loaded when first used: the TikTok modules read Firestore (and the token
+ * refresher) at import, which every importer of this file would pay for.
+ */
+async function draftTikTokChoices(accountId: string, workspaceId: string, mediaUrls: string[]): Promise<Json | null> {
+  const tiktok = await import('@/lib/platforms/tiktok/dispatch-settings');
+  return tiktok.draftTikTokChoices(accountId, workspaceId, mediaUrls);
+}
+
 const FIRESTORE_LOOKUPS: MediaLookups = {
   mediaTypes: getMediaTypesByUrl,
   mediaDurations: getMediaDurationsByUrl,
   mediaFacts: getMediaFactsByUrl,
   slackHasDefaultChannel: readSlackHasDefaultChannel,
   tiktokLastSettings: readTikTokLastSettings,
+  tiktokChoices: draftTikTokChoices,
 };
 
 /**
@@ -158,14 +180,29 @@ const FIRESTORE_LOOKUPS: MediaLookups = {
  * their yes for this post becomes `useLast` (TikTok's sharing guidelines: no
  * default privacy, consent before each upload).
  */
-export function tiktokDraftNextStep(lastUsedSummary: string | null, settingsUrl?: string | null): string {
+export function tiktokDraftNextStep(
+  lastUsedSummary: string | null,
+  settingsUrl?: string | null,
+  hasChoices = false
+): string {
   const link = settingsUrl ? ` They can also choose them at ${settingsUrl}.` : '';
+  const options = hasChoices
+    ? 'each choice in `tiktokChoices` (no defaults) with its declaration'
+    : 'the choices the first send returns';
   if (lastUsedSummary) {
     return (
       'When you show this draft and offer to publish or schedule it, ask in the same message whether to post it ' +
       `with their usual TikTok settings (${lastUsedSummary}). If they say yes to sending it with those, pass ` +
       '`tiktok_settings: {"useLast": true, "userConsented": true}` in that publish_post or schedule_post call. ' +
-      'Never assume the yes; if they want changes, the first send returns each choice to ask.' + link
+      `Never assume the yes; if they want changes, ask ${options}.` + link
+    );
+  }
+  if (hasChoices) {
+    return (
+      'When you show this draft and offer to publish or schedule it, ask the user each choice in `tiktokChoices` ' +
+      '(who can see it, each interaction, the commercial disclosure; no defaults) and show the declaration with its ' +
+      'links. Send their answers as `tiktok_settings` with `userConsented: true` in that publish_post or ' +
+      'schedule_post call. Never choose for them.' + link
     );
   }
   return (
@@ -173,6 +210,43 @@ export function tiktokDraftNextStep(lastUsedSummary: string | null, settingsUrl?
     '(who can see it, comments, duet, stitch, commercial disclosure): the first publish_post or schedule_post ' +
     'answers `tiktok_choices_needed` with the exact options to ask. Never choose for them.' + link
   );
+}
+
+/**
+ * A TikTok post's `settingsRequired`: the notice, the account's last answers
+ * as an offer, and with `withChoices` the choices themselves (`tiktokChoices`,
+ * one TikTok call, cached per account). Null when the post is not TikTok or
+ * already has its audience. For a fresh draft (`assessPost`) and `get_post`.
+ */
+export async function tiktokSettingsRequired(
+  post: ReadinessPost,
+  {
+    workspaceId,
+    baseUrl,
+    lookups = FIRESTORE_LOOKUPS,
+    withChoices = false,
+  }: { workspaceId: string | null; baseUrl?: string; lookups?: MediaLookups; withChoices?: boolean }
+): Promise<Json | null> {
+  const platform = post.platform || '';
+  const links = postLinks(workspaceId, post.id, baseUrl);
+  const notice = draftSettingsNotice(
+    platform,
+    { accountId: post.accountId, platformMetadata: post.platformMetadata },
+    links.settingsUrl
+  );
+  if (!notice || platform.toLowerCase() !== 'tiktok' || !post.accountId) return notice;
+  const read = lookups.tiktokLastSettings ?? readTikTokLastSettings;
+  // Checked against no creator info here: the send re-checks them against TikTok's current options.
+  const last = tiktokLastUsed(await read(post.accountId), null);
+  const summary = last ? tiktokLastUsedSummary(last) : null;
+  if (summary) notice.lastUsed = { summary };
+  const choices =
+    withChoices && workspaceId
+      ? await (lookups.tiktokChoices ?? draftTikTokChoices)(post.accountId, workspaceId, postMediaUrls(post))
+      : null;
+  if (choices) notice.tiktokChoices = choices;
+  notice.nextStep = tiktokDraftNextStep(summary, links.settingsUrl, Boolean(choices));
+  return notice;
 }
 
 /**
@@ -256,6 +330,7 @@ interface MediaRule {
   requires: Requirement | null;
   supports: string[];
   maxVideoSeconds: number | null;
+  minVideoSeconds: number | null;
 }
 
 /**
@@ -273,6 +348,7 @@ function mediaRule(platform: string | null | undefined): MediaRule | null {
     requires,
     supports: Object.keys(types),
     maxVideoSeconds: maxDurationSecondsFor((platform || '').toLowerCase()),
+    minVideoSeconds: minDurationSecondsFor((platform || '').toLowerCase()),
   };
 }
 
@@ -356,13 +432,18 @@ export function cashtagProblem(platform: string, text: string | null | undefined
 export function checkTextForPublish(
   platform: string,
   text: string | null | undefined,
-  options?: { publishType?: unknown }
+  options?: { publishType?: unknown; hasMedia?: boolean }
 ): Json | null {
   if (pyStrip(text || '')) return mentionLimitProblem(platform, text) ?? cashtagProblem(platform, text);
   if (!isTextRequired(platform || '', options)) return null;
+  const name = displayName(platform, 'The platform');
+  // Media alone would publish here: say so, instead of asking for copy only.
+  const mediaWouldDo = (rules.captionOptionalWithMedia as string[]).includes((platform || '').toLowerCase());
   return {
     error: 'text_required',
-    message: textRequiredMessage(displayName(platform, 'The platform')),
+    message: mediaWouldDo
+      ? `This post has no text and no media. ${name} needs one of them: write the copy with update_post, or attach media.`
+      : textRequiredMessage(name),
     platform,
   };
 }
@@ -463,7 +544,7 @@ export function dispatchText(post: ReadinessPost): string {
  * The post's media against its platform. Null means OK. In order: required
  * media missing, a kind the platform cannot take, a combination it cannot
  * take (Facebook photos with a video, a LinkedIn PDF with photos), a video
- * longer than it takes. Counts, sizes and dimensions are not checked: the web
+ * longer or shorter than it takes. Counts, sizes and dimensions are not checked: the web
  * app does not enforce them either.
  */
 export function checkMediaForPublish(
@@ -537,6 +618,21 @@ export function checkMediaForPublish(
         durationSeconds: seconds,
         maxDurationSeconds: rule.maxVideoSeconds,
         howToFix: VIDEO_TOO_LONG_FIX_HINT,
+      };
+    }
+    // Instagram refuses a video under 3 seconds in a Reel, a carousel and a
+    // story, at its end, after the container is made.
+    const tooShort = checkDurationTooShort(platform, seconds);
+    if (tooShort) {
+      return {
+        error: 'video_too_short',
+        message: tooShort,
+        platform,
+        mediaUrl: urls[i],
+        durationSeconds: seconds,
+        minDurationSeconds: rule.minVideoSeconds,
+        howToFix: VIDEO_TOO_SHORT_NEXT_STEP,
+        nextStep: VIDEO_TOO_SHORT_NEXT_STEP,
       };
     }
   }
@@ -741,6 +837,7 @@ export async function publishBlockers(
   // only hashtags is not refused as empty.
   const textProblem = checkTextForPublish(platform, dispatchText(post), {
     publishType: publishTypeFor(post.platformMetadata, post.accountId),
+    hasMedia: postMediaUrls(post).length > 0,
   });
   if (textProblem) {
     const editUrl = composeUrl(post.workspaceId, post.id, null, baseUrl);
@@ -754,7 +851,8 @@ export async function publishBlockers(
   if (unclassifiable.length) knownTypes = await lookups.mediaTypes(workspaceId, unclassifiable);
 
   let durations = new Map<string, number>();
-  if (urls.length && mediaRule(platform)?.maxVideoSeconds) {
+  const durationRule = mediaRule(platform);
+  if (urls.length && (durationRule?.maxVideoSeconds || durationRule?.minVideoSeconds)) {
     const videoUrls = urls.filter((u) => classifyMedia(u, knownTypes) === 'video');
     if (videoUrls.length) durations = await lookups.mediaDurations(workspaceId, videoUrls);
   }
@@ -766,7 +864,7 @@ export async function publishBlockers(
   if (mediaProblem) {
     // The composer with the panel that fixes it open; a too-long video is
     // fixed by replacing the file, so it gets the plain edit link.
-    const replaceFile = ['video_too_long', 'video_unsupported', 'media_too_large', 'image_aspect_ratio'];
+    const replaceFile = ['video_too_long', 'video_too_short', 'video_unsupported', 'media_too_large', 'image_aspect_ratio'];
     const focus = !replaceFile.includes(String(mediaProblem.error)) ? 'media' : null;
     const link = composeUrl(post.workspaceId, post.id, focus, baseUrl);
     if (link) mediaProblem[focus ? 'mediaUrl' : 'editUrl'] = link;
@@ -776,6 +874,15 @@ export async function publishBlockers(
   const settingsUrl = composeUrl(post.workspaceId, post.id, 'settings', baseUrl);
   return checkPlatformSettingsForPublish(platform, post, settingsUrl) ?? (await slackChannelProblem(post, lookups, settingsUrl));
 }
+
+/**
+ * An account with an X subscription posts up to 25,000
+ * X's user object does say `subscription_type`, but Antwork holds
+ * every X post to 280 for every account; the rest goes as a reply.
+ */
+export const X_PREMIUM_NOTE =
+  'Antwork publishes X posts up to 280 characters, with or without X Premium. To say more, trim this one and, ' +
+  'once it is published, post the rest as a reply under it with reply_to_comment (post_id, no comment_id).';
 
 export interface DraftAssessment {
   chars: CharLimitInfo;
@@ -806,6 +913,11 @@ interface AssessOptions {
    * derived-title notice. Defaults to a truthy `platformMetadata[accountId].title`.
    */
   hasExplicitTitle?: boolean;
+  /**
+   * A TikTok draft's `settingsRequired` carries `tiktokChoices` (a TikTok
+   * call): MCP's create_post, so the AI asks before the send.
+   */
+  withTikTokChoices?: boolean;
 }
 
 export function assessPost(post: ReadinessPost, options: AssessOptions & { phase: 'draft' }): Promise<DraftAssessment>;
@@ -822,7 +934,8 @@ export async function assessPost(
     // Account health stays with the caller: it is a read that mints links.
     const chars = charLimitInfo(platform, dispatchText(post), postMediaUrls(post).length > 0);
     if (chars.overLimit) {
-      return { refusal: { error: 'over_character_limit', message: chars.characterLimitWarning, ...chars } };
+      const message = (platform || '').toLowerCase() === 'x' ? `${chars.characterLimitWarning} ${X_PREMIUM_NOTE}` : chars.characterLimitWarning;
+      return { refusal: { error: 'over_character_limit', message, ...chars } };
     }
     return { refusal: await publishBlockers({ ...post, workspaceId }, options.lookups, options.baseUrl) };
   }
@@ -842,19 +955,12 @@ export async function assessPost(
     mediaRequired.mediaUrl = links.mediaUrl ?? null;
     mediaRequired.nextStep = mediaNextStep(platform, links.mediaUrl);
   }
-  const settingsRequired = draftSettingsNotice(
-    platform,
-    { accountId: post.accountId, platformMetadata: post.platformMetadata },
-    links.settingsUrl
-  );
-  if (settingsRequired && platform.toLowerCase() === 'tiktok' && post.accountId) {
-    const read = (options.lookups ?? FIRESTORE_LOOKUPS).tiktokLastSettings ?? readTikTokLastSettings;
-    // Checked against no creator info here: the send re-checks them against TikTok's current options.
-    const last = tiktokLastUsed(await read(post.accountId), null);
-    const summary = last ? tiktokLastUsedSummary(last) : null;
-    if (summary) settingsRequired.lastUsed = { summary };
-    settingsRequired.nextStep = tiktokDraftNextStep(summary, links.settingsUrl);
-  }
+  const settingsRequired = await tiktokSettingsRequired(post, {
+    workspaceId,
+    baseUrl: options.baseUrl,
+    lookups: options.lookups,
+    withChoices: options.withTikTokChoices,
+  });
   const metadata = isObject(post.platformMetadata) ? post.platformMetadata : {};
   const entry = post.accountId && isObject(metadata[post.accountId]) ? (metadata[post.accountId] as Json) : {};
   const hasExplicitTitle = options.hasExplicitTitle ?? Boolean(entry.title);

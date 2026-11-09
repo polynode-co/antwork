@@ -1004,7 +1004,7 @@
             {
               "name": "list_posts",
               "kind": "read",
-              "desc": "Lista borradores, programados, publicados y fallidos. Filtra por estado, palabra clave, plataforma, campaña o rango de fechas; `group_by_day` los ordena como un calendario con enlace a la página Calendario; `attention` responde en una llamada qué necesita tu atención: fallos recientes, posts pendientes de aprobación, borradores y lo próximo que sale."
+              "desc": "Lista borradores, programados, publicados y fallidos. Filtra por estado, palabra clave, plataforma, campaña o rango de fechas; `group_by_day` los ordena como un calendario con enlace a la página Calendario; `attention` responde en una llamada qué necesita tu atención: fallos recientes, posts pendientes de aprobación, borradores y lo próximo que sale. Las listas largas se paginan con `cursor`."
             },
             {
               "name": "get_post",
@@ -1030,7 +1030,7 @@
             {
               "name": "delete_post",
               "kind": "destructive",
-              "desc": "Soft-delete de un post. Para publicados, encola también el borrado en la plataforma cuando el conector lo soporta."
+              "desc": "Soft-delete de un post. Para publicados, encola también el borrado en la plataforma cuando el conector lo soporta. `post_ids` borra hasta 50 en una llamada."
             }
           ],
           "tab": "Posts · escritura"
@@ -1046,7 +1046,7 @@
             {
               "name": "schedule_post",
               "kind": "destructive",
-              "desc": "Programa una publicación, varias o una campaña entera para una hora futura. La que no se pueda programar se informa por separado y las demás salen igual. Las de TikTok reciben tus respuestas como `tiktok_settings`, igual que en publish_post."
+              "desc": "Programa una publicación, varias o una campaña entera para una hora futura. La que no se pueda programar se informa por separado y las demás salen igual. Las de TikTok reciben tus respuestas como `tiktok_settings`, igual que en publish_post. `schedules` programa hasta 25, cada una a su hora, en una llamada."
             },
             {
               "name": "reply_to_comment",
@@ -1088,12 +1088,12 @@
             {
               "name": "attach_media",
               "kind": "write",
-              "desc": "Fija la lista exacta de media de un post: reordenar, quitar o vaciar con una lista vacía."
+              "desc": "Fija la lista exacta de media de un post: reordenar, quitar o vaciar con una lista vacía. `updates` fija hasta 25 posts en una llamada."
             },
             {
               "name": "delete_media",
               "kind": "destructive",
-              "desc": "Soft-delete de un item de media; no afecta a posts que ya lo referencian."
+              "desc": "Soft-delete de un item de media; no afecta a posts que ya lo referencian. `media_ids` borra hasta 50 en una llamada."
             }
           ],
           "tab": "Media"
@@ -3838,6 +3838,7 @@
         "youtubeTitle": "El título del vídeo en YouTube. Si lo dejas vacío se usan los primeros 100 caracteres de tu post, que es lo que Antwork ha hecho siempre.",
         "youtubeCategory": "Cómo clasifica YouTube el vídeo. Gente y blogs es la opción por defecto y es segura para la mayoría de contenidos.",
         "youtubeMadeForKids": "YouTube lo exige en cada subida. Actívalo solo si el vídeo está dirigido a niños: desactiva los comentarios y los anuncios personalizados.",
+        "youtubeTags": "Etiquetas de búsqueda que nadie ve en YouTube, separadas por comas. Si lo dejas vacío, se usan tus hashtags.",
         "youtubeSyntheticMedia": "YouTube pide declarar el contenido realista creado o alterado con IA, como una persona real diciendo algo que no dijo. No hace falta para contenido claramente irreal o animado, ni si la IA solo se usó para guiones o subtítulos.",
         "pinterestLink": "Adónde llega la gente al hacer clic en el pin. Los pines con enlace llevan tráfico a tu web.",
         "youtubeThumbnail": "Un JPEG o PNG de menos de 2 MB, idealmente 1280×720. YouTube solo permite miniaturas personalizadas en canales con un teléfono verificado; si no, el vídeo mantiene la automática.",
@@ -3880,6 +3881,9 @@
       "needsVideo": "Solo vídeo",
       "needsMedia": "Necesita archivo",
       "youtubeTitlePlaceholder": "Déjalo vacío para usar el inicio de tu post",
+      "youtubeTags": "Etiquetas",
+      "youtubeTagsPlaceholder": "batería doméstica, energía solar",
+      "youtubeTagsRemaining": "quedan {count}",
       "youtubeCategory": "Categoría",
       "youtubeMadeForKids": "Contenido para niños",
       "youtubeSyntheticMedia": "Contenido alterado o sintético",
@@ -3999,6 +4003,8 @@
       "characterLimitExceeded": "Recorta {overBy} caracteres. {platform} permite {maxLength} y esta publicación tiene {characterCount}.",
       "pinterestNoBoards": "Esta cuenta de Pinterest no tiene tableros, y un pin necesita uno. Crea un tablero en la barra lateral.",
       "tiktokPrivacyRequired": "TikTok necesita que elijas quién puede ver esta publicación. Elige un público en la barra lateral.",
+      "youtubeTagsTooLong": "Las etiquetas de YouTube suman {length} caracteres; el límite es {max}. Cuentan las comas y las comillas de una etiqueta con espacio.",
+      "youtubeTagsAngleBrackets": "Las etiquetas de YouTube no pueden llevar < ni >.",
       "tiktokBrandedNotPrivate": "TikTok no permite publicar contenido de colaboración pagada en privado.",
       "sendBlocked": "Corrige {platform} antes de enviar: {problem}",
       "titleTruncated": "{platform} crea el título del vídeo con los primeros {limit} caracteres de tu publicación, así que se titulará “{title}”.",
@@ -4016,7 +4022,9 @@
       "tooManyCashtags": "X permite un cashtag ($SÍMBOLO) por publicación y esta tiene {count}. Quita {overBy}.",
       "mentionsOverLimit": "{platform} no puede publicar tantas @menciones. Quita algunas.",
       "dailyCapLow": "Quedan {left} de {limit} publicaciones en esta cuenta en las próximas 24 horas, contando las ya programadas.",
-      "dailyCapFull": "No quedan publicaciones en esta cuenta en las próximas 24 horas: las publicadas y las programadas llenan su máximo diario de {limit}. Una publicación enviada en ese periodo puede rechazarse; el borrador se guarda y el rechazo indica la primera hora en la que cabe."
+      "dailyCapFull": "No quedan publicaciones en esta cuenta en las próximas 24 horas: las publicadas y las programadas llenan su máximo diario de {limit}. Una publicación enviada en ese periodo puede rechazarse; el borrador se guarda y el rechazo indica la primera hora en la que cabe.",
+      "fitCrop": "Recortar para ajustar",
+      "fitPad": "Ajustar con fondo"
     },
     "postIdea": {
       "title": "Idea de Post",
@@ -4094,7 +4102,11 @@
         "uploadPartial": "{count, plural, one {Se adjuntó # archivo} other {Se adjuntaron # archivos}}.",
         "retryUpload": "Reintentar",
         "keepScreenOpen": "Mantén esta pantalla abierta hasta que termine.",
-        "uploadResuming": "La subida se pausó con la pantalla oculta. Reintentando…"
+        "uploadResuming": "La subida se pausó con la pantalla oculta. Reintentando…",
+        "fitCropped": "Imagen recortada para ajustarse. La original sigue en tu biblioteca.",
+        "fitPadded": "Imagen ajustada sobre un fondo. La original sigue en tu biblioteca.",
+        "fitNothing": "No se pudo ajustar esta imagen. Prueba con otra o recórtala tú.",
+        "fitFailed": "No se pudo ajustar la imagen. Inténtalo de nuevo."
       },
       "aiHint": {
         "notConnected": {
@@ -8490,8 +8502,6 @@
       "reconnect": "Reconectar"
     },
     "developer": "Desarrollador",
-    "collapse": "Contraer barra lateral",
-    "expand": "Expandir barra lateral",
     "resize": "Arrastra para cambiar el ancho, doble clic para restablecer"
   },
   "aiNative": {
@@ -10449,6 +10459,7 @@
         "fetch_failed": "`400` — no se pudo conectar con el servidor (error de DNS, TLS o conexión).",
         "private_link": "`400` — un enlace de Google Drive, Docs, Presentaciones, Dropbox u OneDrive cuyo archivo la nube no entrega: no está compartido como 'Cualquier persona con el enlace', se ha eliminado o el enlace está mal.",
         "folder_link": "`400` — un enlace a una carpeta de Google Drive, Dropbox u OneDrive; envía el enlace de un archivo de dentro.",
+        "design_link": "`400` — una página de diseño, para compartir o de reproducción de Canva o InVideo; exporta el archivo desde la herramienta y súbelo.",
         "url_ingest_rate_limited": "`429` — esta clave descargó demasiados enlaces en 10 minutos. Espera lo que indique `Retry-After`.",
         "platform_read_rate_limited": "`429` — esta clave hizo demasiadas lecturas que van a una plataforma (`platform-posts:fetch`, `include=recentPosts`) en 10 minutos. Espera lo que indique `Retry-After`.",
         "storage_failed": "`500` — el archivo se descargó pero no se pudo guardar. Reinténtalo.",
@@ -10482,6 +10493,7 @@
         "media_required": "La plataforma necesita una imagen o un vídeo y no se adjuntó ninguno.",
         "unsupported_media": "La plataforma no acepta uno de los tipos de archivo adjuntos, o esta combinación de ellos (Facebook lleva fotos o un vídeo, no ambos).",
         "video_too_long": "El vídeo es más largo de lo que permite la plataforma.",
+        "video_too_short": "El vídeo es más corto de lo que permite la plataforma (Instagram: 3 segundos).",
         "video_unsupported": "La plataforma no acepta la velocidad de fotogramas o la resolución del vídeo.",
         "media_too_large": "Un archivo supera el tamaño que acepta la plataforma.",
         "image_aspect_ratio": "La proporción de la imagen está fuera de lo que acepta la plataforma.",
@@ -10604,6 +10616,7 @@
           "from": "Programadas en este momento ISO 8601 o después. Requiere `workspaceId` o `accountId`.",
           "to": "Programadas en este momento ISO 8601 o antes. Requiere `workspaceId` o `accountId`.",
           "updatedSince": "Modificadas en este momento ISO 8601 o después: el feed que lee un disparador por sondeo, como `status=published&updatedSince=<último sondeo>`. Requiere `status`, solo se combina con `workspaceId` y se ordena por `updatedAt`. Una publicación editada vuelve a aparecer, así que deduplica por su id.",
+          "attention": "`true` responde en una sola llamada lo que necesita tu atención en lugar de una página: `failed` (los últimos tres días, cada una con el `advice` de la plataforma), `pendingApproval`, `drafts` (`stale`, `mediaRequired`) y `upcoming`, `limit` por grupo (5 por defecto, como mucho 10), con `attentionCounts` para los totales. La misma vista que `list_posts(attention=true)` en MCP. Solo admite `workspaceId` y `limit`.",
           "orderBody": "Las listas sin filtro y las de campaña se ordenan por `createdAt`; las de espacio y de cuenta, por `scheduledFor`, que con `from` y `to` da un calendario. Un espacio o una cuenta que no son tuyos responden `404`."
         }
       },
@@ -10641,6 +10654,7 @@
         "boardsBody": "En Pinterest, `boards` es la lista de tableros de la cuenta en este momento. Un pin va a un tablero, y de aquí sale su id. Si Pinterest rechaza la consulta, `boards` es null y `boardsError` dice por qué; `reconnect: true` significa que hay que volver a conectar la cuenta en Antwork.",
         "notFoundBody": "Una cuenta que no existe o no es tuya responde `404` con `account_not_found`.",
         "capBody": "`dailyPostCap` es cuántas publicaciones puede hacer esta cuenta en cualquier periodo de 24 horas con tu plan, lo que ha publicado en las últimas 24 y tiene programado en las próximas 24, y lo que queda tras ambas: `limit`, `publishedLast24h`, `scheduledNext24h` y `remaining`. Es el límite que aplican `publish` y `schedule` (`daily_cap_reached`). Las cifras por plataforma están en `GET /api/v1/platforms`.",
+        "capNextFreeBody": "`nextFreeAt`, junto a `remaining`, es el primer momento en que una publicación nueva cabe en el límite y en el intervalo mínimo entre publicaciones: ahora si queda margen, o null si nada cabe en los próximos dos días. Programa ahí en lugar de contar tú las publicaciones recientes de la cuenta.",
         "includeBody": "`include=recentPosts` añade hasta {count} publicaciones de la cuenta con sus métricas, la misma lista que la herramienta MCP `get_post_context` da a una IA como la voz de la cuenta. Se leen de la plataforma (las lecturas de X se guardan una semana), así que cuentan para el límite de lecturas de plataforma, 10 por clave cada 10 minutos. Un perfil personal de LinkedIn no se puede leer, así que sus publicaciones son las publicadas con Antwork. `include=bestTimes` añade las horas sugeridas que muestra el editor. Combínalos con una coma."
       },
       "platformPosts": {
@@ -10656,6 +10670,7 @@
         "description": "GET /api/v1/analytics/performance: me gusta, comentarios, compartidos, impresiones y tasa de interacción acumulados por publicación y por plataforma, en un periodo de fechas.",
         "body": "Las mismas cifras que la página de analítica de Antwork y la herramienta MCP `get_performance`. Elige el periodo con `days` (de 1 a {max}, 30 por defecto) o con `from` y `to` en formato `YYYY-MM-DD`. Acota con `platform` o `accountId`; `compare=true` añade `previous`, los totales del periodo anterior; `findings=true` añade las conclusiones que devuelve la herramienta MCP `get_performance` (el cambio frente al periodo anterior, los mejores y peores posts, las mejores franjas, el cambio de seguidores y lo de hoy frente al límite diario). `format=table` devuelve en su lugar una tabla compacta, para una hoja de cálculo o un panel: una fila plana por publicación (cuenta, url, me gusta, comentarios, compartidos, impresiones, alcance, guardados, clics) y los seguidores de cada cuenta con su cambio. Como mucho 500 filas, según `limit`. Requiere el permiso `read`.",
         "cellsBody": "Cada métrica es una celda, no un número suelto. `state: \"measured\"` lleva un `value`. `unsupported` significa que la plataforma no puede dar ese contador (Pinterest no tiene me gusta). `unreadable` es un valor arrastrado de una lectura anterior, con `asOf` indicando su antigüedad. Un dato desconocido nunca se da como 0.",
+        "coverageBody": "`coverage` dice qué cuenta el informe: solo publicaciones hechas a través de Antwork (`scope`), y por plataforma cuántas tienen impresiones medidas. `notThroughAntwork` lista, por cuenta, las publicaciones que la plataforma mostró en el periodo y no se publicaron con Antwork, cuando Antwork ya tiene una lectura de ellas; si no se sabe nada no aparece, y eso no significa que no haya ninguna.",
         "freshnessBody": "Las métricas se actualizan cada seis horas. `syncedAt` en una plataforma indica cuándo se leyeron sus cifras por última vez."
       },
       "daily": {
@@ -10724,7 +10739,8 @@
         "refusalsBody": "Los motivos son los mismos que `POST /api/v1/posts` da por destino, así que un mismo manejador sirve para ambos. Consulta Errores para la lista completa.",
         "mediaTitle": "Fijar los medios",
         "mediaBody": "`PUT /api/v1/posts/{id}/media` con `{\"media\": [...]}` deja los medios de la publicación exactamente en esa lista (ids de la biblioteca o URLs) y en ese orden: reordénalos, quita alguno o envía `[]` para vaciarlos. Cada archivo debe estar en la biblioteca de medios del espacio de trabajo (si no, `media_not_in_library`); un archivo que ya está en la publicación siempre se acepta. Necesita el permiso `media`. Enviar la misma lista dos veces no cambia nada, así que no hace falta Idempotency-Key.",
-        "mediaResponseBody": "`200` con la publicación; su `readiness` dice si ya se cumple la regla de medios de la plataforma. En Instagram, `originalityWarning` lista las otras publicaciones de la cuenta que ya llevaban el mismo archivo: Instagram muestra a menos gente los medios repetidos."
+        "mediaResponseBody": "`200` con la publicación; su `readiness` dice si ya se cumple la regla de medios de la plataforma. En Instagram, `originalityWarning` lista las otras publicaciones de la cuenta que ya llevaban el mismo archivo: Instagram muestra a menos gente los medios repetidos.",
+        "fitBody": "`POST /api/v1/posts/{id}/media/fit` con `{\"mode\": \"crop\"}` o `{\"mode\": \"pad\"}` resuelve un rechazo `image_aspect_ratio`: cada imagen que la plataforma rechaza por su forma se sustituye en la publicación por una copia ajustada a la proporción admitida más cercana (`crop` recorta los bordes, `pad` añade bandas blancas). La copia es un archivo nuevo de la biblioteca y el original se queda. `fitted` dice qué cambió y `fitNotes` qué se dejó y por qué. Necesita el permiso `media`; es el mismo ajuste que `add_media(fit=...)` en MCP."
       },
       "send": {
         "subtitle": "Publica o programa una publicación que ya creaste, una a una o una campaña entera, sin esperar a la plataforma.",
@@ -10747,8 +10763,9 @@
         "description": "POST /api/v1/media: añade una imagen, un vídeo o un PDF a tu biblioteca de medios de Antwork desde una URL pública o con una subida de un solo uso de un archivo que tengas, y adjúntalo a publicaciones.",
         "urlBody": "`POST /api/v1/media` con `{\"url\": \"https://...\"}` descarga el archivo y lo guarda en la biblioteca de medios del espacio de trabajo. El enlace debe ser una dirección http(s) pública en el puerto por defecto; cada redirección se vuelve a comprobar. El tipo se lee de los bytes del archivo, nunca de su nombre ni de las cabeceras del servidor: imágenes PNG, JPEG, GIF, WebP y AVIF de hasta {image} MB, y vídeo MP4, MOV y WebM y PDF de hasta {link} MB. Con más de un espacio de trabajo, envía `workspaceId`. Necesita el permiso `media`. Envía una `Idempotency-Key`: una petición repetida no guarda nada dos veces.",
         "attachBody": "`attachToPostIds` (como mucho 20 de tus publicaciones en ese espacio de trabajo) añade el archivo al final de los medios de cada publicación, como hace la herramienta MCP `add_media`. Una publicación ya publicada aparece en `notAttached` y no se toca; una que no es tuya responde `404` antes de descargar nada. `PUT /api/v1/posts/{id}/media` fija después la lista exacta de una publicación.",
+        "urlsBody": "`{\"urls\": [...]}` admite hasta 10 enlaces en una llamada, descargados en orden, cada uno igual que `url` (un enlace guardado en las últimas 24 horas se reutiliza, y solo cuentan para el límite los enlaces que no guardan nada). La respuesta lista cada enlace en `results`. Los archivos se añaden a `attachToPostIds` solo si todos los enlaces guardaron uno: si no, no se añade nada, mandan el estado y el código del primer fallo, y `storedMediaIds` nombra los archivos que ya están en la biblioteca. A un servidor que rechaza un enlace con 401 o 403 no se le piden los demás.",
         "responseBody": "`201` con el elemento de la biblioteca. Su `url` es lo que acepta `media` en una publicación. El `durationSec` de un vídeo se rellena cuando su duración se puede leer del archivo, y es null si no; una duración desconocida nunca bloquea una publicación.",
-        "failuresBody": "Un enlace que no se convierte en archivo es un `400` con el motivo en `code`, los mismos códigos que da la herramienta MCP `add_media`: `remote_http_error` (el servidor respondió algo distinto del archivo), `not_a_file` (una página web, como un enlace para compartir un chat), `unsupported_type`, `too_large`, `empty_file`, `blocked_url` (no es una dirección pública), `fetch_timeout`, `fetch_failed`, `private_link` (un archivo de Google Drive, Docs, Presentaciones, Dropbox u OneDrive no compartido como 'Cualquier persona con el enlace') y `folder_link`. Un enlace para compartir de Google Drive, Docs, Presentaciones, Dropbox u OneDrive funciona tal cual: Antwork descarga el archivo que hay detrás, y un documento o una presentación como PDF. Cada clave puede descargar 20 enlaces cada 10 minutos; a partir de ahí la respuesta es `429` `url_ingest_rate_limited` con `Retry-After`.",
+        "failuresBody": "Un enlace que no se convierte en archivo es un `400` con el motivo en `code`, los mismos códigos que da la herramienta MCP `add_media`: `remote_http_error` (el servidor respondió algo distinto del archivo), `not_a_file` (una página web, como un enlace para compartir un chat), `unsupported_type`, `too_large`, `empty_file`, `blocked_url` (no es una dirección pública), `fetch_timeout`, `fetch_failed`, `private_link` (un archivo de Google Drive, Docs, Presentaciones, Dropbox u OneDrive no compartido como 'Cualquier persona con el enlace'), `folder_link` y `design_link` (una página de Canva o InVideo: exporta el archivo y súbelo). Un enlace para compartir de Google Drive, Docs, Presentaciones, Dropbox u OneDrive funciona tal cual: Antwork descarga el archivo que hay detrás, y un documento o una presentación como PDF. Cada clave puede descargar 20 enlaces cada 10 minutos; a partir de ahí la respuesta es `429` `url_ingest_rate_limited` con `Retry-After`.",
         "uploadTitle": "Subir un archivo que tienes",
         "uploadBody": "`POST /api/v1/media` con `{\"upload\": {\"filename\": \"demo.mp4\", \"mimeType\": \"video/mp4\", \"size\": 48213044}}` responde `201` con un `uploadUrl` de un solo uso. Envía los bytes del archivo en un único `PUT` antes de 10 minutos; una subida larga puede terminar después. Esa petición guarda el archivo, lo añade a la biblioteca y lo añade a `attachToPostIds`, y su respuesta JSON trae el `mediaId` y la `url`. Imágenes de hasta {image} MB, vídeo y PDF de hasta {video}. La dirección funciona una vez, y los bytes van directos al endpoint de subida que usa la herramienta MCP `add_media`. Un `mimeType` no admitido se rechaza con `unsupported_type`, y un `size` por encima del límite con `too_large`."
       },
@@ -11406,6 +11423,7 @@
   },
   "firstAccount": {
     "yourAi": "tu IA",
+    "yourAiStart": "Tu IA",
     "tabTitle": {
       "pick": "Último paso: elige dónde publica {client} · Antwork",
       "connected": "Conectada · vuelve a {client} · Antwork"
@@ -11571,6 +11589,8 @@
     "openInBrowser": "Abrir en mi navegador",
     "copyLink": "Copiar enlace",
     "copied": "Enlace copiado. Pégalo en tu navegador.",
+    "inAppMeta": "El inicio de sesión de {platform} no puede terminar dentro del navegador de esta app. Copia el enlace y pégalo en Safari o Chrome.",
+    "linkLabel": "Enlace para pegar en tu navegador",
     "expiry": "El enlace funciona durante 15 minutos. Después, pide uno nuevo a tu IA.",
     "opening": "Abriendo {platform}…",
     "unknown": "Este enlace de conexión no es válido. Pide uno nuevo a tu IA.",

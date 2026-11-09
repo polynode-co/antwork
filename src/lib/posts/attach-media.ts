@@ -30,7 +30,9 @@
 import { FieldValue, type DocumentData } from 'firebase-admin/firestore';
 import { pythonIsoformat } from '@/lib/mcp/python-format';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { detectMediaTypeFromUrl, getMediaTypesByUrl, unquote } from '@/lib/media/media-types';
+import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl, unquote } from '@/lib/media/media-types';
+import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
+import { maxDurationSecondsFor, minDurationSecondsFor } from '@/lib/platforms/common/video-duration-check';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { checkMediaForPublish, mediaFileBlocker } from './post-readiness';
 import { dispatchRefusal } from './dispatch-guards';
@@ -351,10 +353,18 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
       for (const u of unknown) looked.add(u);
       for (const [u, type] of await getMediaTypesByUrl(workspaceId, unknown)) knownTypes.set(u, type);
     }
+    // Recorded video lengths, where the platform has a cap or a floor: an
+    // Instagram video under 3 seconds is said here, not at its time.
+    const platform = (data.platform as string) || '';
+    const videos = resulting.filter((u) => classifyMedia(u, knownTypes) === 'video');
+    const durations =
+      videos.length && (maxDurationSecondsFor(platform) || minDurationSecondsFor(platform))
+        ? await getMediaDurationsByUrl(workspaceId, videos)
+        : null;
     // The kind of media first, then the files themselves (a size, an
     // Instagram feed image's aspect ratio), read only where a rule applies.
     const blocker =
-      checkMediaForPublish((data.platform as string) || '', resulting, knownTypes) ??
+      checkMediaForPublish(platform, resulting, knownTypes, durations) ??
       (await mediaFileBlocker(
         {
           platform: (data.platform as string) || '',

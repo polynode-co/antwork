@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, PanelLeftClose, PanelLeftOpen, Plug, Plus, Repeat, Settings, TriangleAlert, Webhook } from 'lucide-react'
+import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Plug, Plus, Repeat, Settings, TriangleAlert, Webhook } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -466,7 +466,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { subscription } = useSubscription()
   // Desktop only: on a phone the sidebar is the off-canvas sheet, always full.
   // ⌘B / Ctrl+B toggles it too (SidebarProvider), and the choice is kept.
-  const { state, toggleSidebar, setOpen } = useSidebar()
+  const { state, setOpen } = useSidebar()
   const compact = !isMobile && state === "collapsed"
   // Drag the right edge to widen or narrow it; past half the minimum it
   // collapses to the icon rail, and dragging the rail out opens it again.
@@ -533,6 +533,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const developerItems: NavItem[] = [
     { key: "apiKeys", labelKey: "apiKeys", href: `/workspace/${wsId}/api-keys`, match: "/api-keys", icon: KeyRound },
     { key: "webhooks", labelKey: "webhooks", href: `/workspace/${wsId}/webhooks`, match: "/webhooks", icon: Webhook },
+  ]
+
+  const footerItems: (NavItem & { label: string })[] = [
+    { key: "support", labelKey: "support", label: t("support"), href: `/workspace/${wsId}/support`, match: "/support", icon: LifeBuoy },
+    { key: "docs", labelKey: "docs", label: ts("docs"), href: "/docs/mcp", match: "/docs", icon: BookOpen },
   ]
 
   // Counts come from context the sidebar already has — no request is added for
@@ -622,47 +627,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
       <SidebarFooter className={cn("pt-0 pb-3 bg-band shrink-0 flex flex-col gap-2.5", compact ? "px-2" : "px-3")}>
         <ReconnectAlert workspaceId={wsId} accounts={allAccounts} compact={compact} />
-        <div
-          className={cn(
-            "flex gap-1 pt-2.5 border-t border-rule",
-            compact ? "flex-col items-center" : "items-center",
-          )}
-        >
+        {/* Support and Docs as labelled rows above the profile, like the pages
+            above them. Collapsing is ⌘B or dragging the rail's edge. */}
+        <div className="flex flex-col gap-0.5">
+          {footerItems.map((item) => (
+            <NavLink
+              key={item.key}
+              item={item}
+              isActive={pathname?.includes(item.match) || false}
+              label={item.label}
+              onClick={() => router.push(item.href)}
+              compact={compact}
+            />
+          ))}
+        </div>
+        <div className={cn("flex pt-2.5 border-t border-rule", compact ? "justify-center" : "items-center")}>
           <UserMenu variant={compact ? "avatar" : "row"} />
-          <Link
-            href={`/workspace/${wsId}/support` as never}
-            aria-label={t("support")}
-            title={t("support")}
-            className={cn(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-[#8C857D] hover:bg-ink/[0.04] hover:text-ink transition-colors",
-              pathname?.includes("/support") && "text-flame",
-            )}
-          >
-            <LifeBuoy className="w-4 h-4" strokeWidth={1.75} />
-          </Link>
-          <Link
-            href={"/docs/mcp" as never}
-            aria-label={ts("docs")}
-            title={ts("docs")}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-[#8C857D] hover:bg-ink/[0.04] hover:text-ink transition-colors"
-          >
-            <BookOpen className="w-4 h-4" strokeWidth={1.75} />
-          </Link>
-          {!isMobile && (
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              aria-label={compact ? ts("expand") : ts("collapse")}
-              title={`${compact ? ts("expand") : ts("collapse")} (⌘B)`}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] text-[#8C857D] hover:bg-ink/[0.04] hover:text-ink transition-colors"
-            >
-              {compact ? (
-                <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
-              ) : (
-                <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
-              )}
-            </button>
-          )}
         </div>
       </SidebarFooter>
       <WorkspaceIdentityModal open={workspaceModalOpen} onOpenChange={setWorkspaceModalOpen} />

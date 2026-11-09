@@ -27,6 +27,7 @@ export const DISPATCH_GUARD_CODES = [
   'media_required',
   'unsupported_media',
   'video_too_long',
+  'video_too_short',
   'video_unsupported',
   'media_too_large',
   'image_aspect_ratio',

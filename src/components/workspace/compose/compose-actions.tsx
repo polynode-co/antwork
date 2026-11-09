@@ -31,6 +31,7 @@ import { SocialAccount, UserTag } from '@/types/database'
 import { useTranslations } from 'next-intl'
 import { InstagramTagsField } from './instagram-tags-field'
 import { SlackChannelField } from './slack-channel-field'
+import { YouTubeTagsField } from './youtube-tags-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -1585,6 +1586,14 @@ export function ComposeActions({
                         </SelectContent>
                       </Select>
                     </PlatformOptionField>
+
+                    {/* Search tags apart from the visible hashtags; empty, the
+                        hashtags are the tags. Counted as the server counts them. */}
+                    <YouTubeTagsField
+                      tags={youtubeConfig.tags}
+                      disabled={isReadOnly}
+                      onTagsChange={(tags) => onYoutubeConfigChange?.(account.id, { tags })}
+                    />
 
                     {/* YouTube requires this on every upload. We were never
                         sending it, so it silently took the channel default. */}

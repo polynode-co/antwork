@@ -39,6 +39,7 @@ import { API_BOARD_KEY, API_SLACK_CHANNEL_KEY } from '@/lib/platforms/common/pla
 import { mediaOutsideWorkspace } from './attach-media';
 import { boardInstruction } from './mcp-hints';
 import { pyStrip } from './post-readiness';
+import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags';
 
 type Json = Record<string, unknown>;
 
@@ -101,7 +102,7 @@ export function createDraftContext(workspaceId: string): DraftContext {
 interface SettingField {
   key: string;
   label: string;
-  type: 'enum' | 'bool' | 'text' | 'url';
+  type: 'enum' | 'bool' | 'text' | 'url' | 'tags';
   options?: Array<{ value: string; label: string }>;
   default?: unknown;
   maxLength?: number;
@@ -170,6 +171,16 @@ function resolveAlias(field: SettingField, value: unknown): unknown {
 function checkSetting(field: SettingField, value: unknown): string | null {
   const { key } = field;
   switch (field.type) {
+    case 'tags': {
+      const tags = normalizeTagList(value);
+      if (!tags) return `${key} must be a list of strings.`;
+      const problem = youtubeTagsProblem(tags, field.maxLength ?? Infinity);
+      if (problem?.code === 'angle_brackets') return `${key} cannot contain < or >.`;
+      if (problem?.code === 'too_long') {
+        return `${key} come to ${problem.length} characters (commas, and quotes around a tag with a space, count); the limit is ${problem.max}.`;
+      }
+      return null;
+    }
     case 'bool':
       return typeof value === 'boolean' ? null : `${key} must be true or false.`;
     case 'enum': {
@@ -348,6 +359,12 @@ export function normalizePlatformOptions(
     if (problem) {
       if (!api) return { error: problem };
       problems.push({ field: key, message: problem });
+      continue;
+    }
+    if (field.type === 'tags') {
+      // An empty list clears the setting: the hashtags are the tags again.
+      const tags = value === null || value === undefined ? null : normalizeTagList(value);
+      patch[key] = tags && tags.length ? tags : null;
       continue;
     }
     // An emptied text field clears the setting rather than storing "".

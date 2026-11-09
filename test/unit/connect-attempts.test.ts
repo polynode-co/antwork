@@ -97,6 +97,7 @@ import {
   SWEEP_BATCH_SIZE,
   closeConnectAttempts,
   markConnectAttemptsAtPicker,
+  recentConnectAttempts,
   recordConnectAttempt,
   sweepAbandonedConnectAttempts,
 } from '@/lib/socials/connect-attempts'
@@ -189,6 +190,24 @@ describe('connect attempts', () => {
       expect(update.resolvedAt).toBeDefined()
     }
     expect(state.committed).toBe(1)
+  })
+
+  it("keeps a failure's reason on the attempt, and only a failure's", async () => {
+    state.docs = [doc({ status: 'open' })]
+    await closeConnectAttempts({ userId: 'u1', platform: 'facebook', status: 'failed', reason: 'no_facebook_pages' })
+    expect(state.batchUpdates[0]).toMatchObject({ status: 'failed', failureReason: 'no_facebook_pages' })
+    state.batchUpdates.length = 0
+    await closeConnectAttempts({ userId: 'u1', platform: 'facebook', status: 'connected', reason: 'ignored' })
+    expect(state.batchUpdates[0].failureReason).toBeUndefined()
+  })
+
+  it("keeps a connect's same-channel note on a connected attempt, and only there", async () => {
+    state.docs = [doc({ status: 'picker' })]
+    await closeConnectAttempts({ userId: 'u1', platform: 'youtube', status: 'connected', connectedNote: 'same_channel_again' })
+    expect(state.batchUpdates[0]).toMatchObject({ status: 'connected', connectedNote: 'same_channel_again' })
+    state.batchUpdates.length = 0
+    await closeConnectAttempts({ userId: 'u1', platform: 'youtube', status: 'failed', connectedNote: 'same_channel_again' })
+    expect(state.batchUpdates[0].connectedNote).toBeUndefined()
   })
 
   it('writes nothing when there is nothing to close', async () => {
@@ -305,6 +324,67 @@ describe('connect attempts', () => {
     it('throws on a Firestore failure so the route can report it', async () => {
       state.failGet = true
       await expect(sweepAbandonedConnectAttempts(NOW)).rejects.toThrow('firestore down')
+    })
+  })
+
+  describe('recentConnectAttempts', () => {
+    const NOW = 2_000_000_000_000
+    const ts = (ms: number) => ({ toMillis: () => ms })
+
+    it('reads one bounded window of this workspace, newest first', async () => {
+      await recentConnectAttempts('w1', NOW)
+      expect(collectionNames).toEqual([CONNECT_ATTEMPTS_COLLECTION])
+      expect(state.wheres[0]).toEqual(['workspaceId', '==', 'w1'])
+      expect(state.wheres[1][0]).toBe('startedAt')
+      expect(state.wheres[1][1]).toBe('>=')
+      expect((state.wheres[1][2] as { toMillis: () => number }).toMillis()).toBe(NOW - 24 * 60 * 60 * 1000)
+      expect(state.orderBy).toEqual(['startedAt'])
+      expect(state.limit).toBe(30)
+    })
+
+    it('answers the latest attempt per platform with what fixes it', async () => {
+      state.docs = [
+        doc({ platform: 'facebook', status: 'failed', failureReason: 'no_facebook_pages_retry_business', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+        doc({ platform: 'facebook', status: 'connected', startedAt: ts(NOW - 600_000), resolvedAt: ts(NOW - 500_000) }),
+        doc({ platform: 'youtube', status: 'superseded', startedAt: ts(NOW - 70_000) }),
+        doc({ platform: 'youtube', status: 'failed', failureReason: 'no_channel_found', startedAt: ts(NOW - 80_000), resolvedAt: ts(NOW - 75_000) }),
+        doc({ platform: 'x', status: 'failed', failureReason: 'user_denied', startedAt: ts(NOW - 90_000), resolvedAt: ts(NOW - 85_000) }),
+        doc({ platform: 'linkedin', status: 'failed', failureReason: 'state_expired', startedAt: ts(NOW - 95_000), resolvedAt: ts(NOW - 92_000) }),
+        doc({ platform: 'instagram', status: 'abandoned', startedAt: ts(NOW - 99_000), resolvedAt: ts(NOW - 98_000) }),
+        doc({ platform: 'threads', status: 'picker', startedAt: ts(NOW - 100_000) }),
+        doc({ platform: 'tiktok', status: 'connected', startedAt: ts(NOW - 110_000), resolvedAt: ts(NOW - 105_000) }),
+        doc({ platform: 'pinterest', status: 'failed', startedAt: ts(NOW - 120_000), resolvedAt: ts(NOW - 115_000) }),
+      ]
+      const out = await recentConnectAttempts('w1', NOW)
+      const by = Object.fromEntries(out.map((a) => [a.platform, a]))
+      expect(out.map((a) => a.platform)).toEqual(['facebook', 'youtube', 'x', 'linkedin', 'instagram', 'threads', 'tiktok', 'pinterest'])
+      expect(by.facebook).toMatchObject({ outcome: 'failed', reason: 'no_facebook_pages_retry_business', at: new Date(NOW - 30_000).toISOString() })
+      expect(by.facebook.nextStep).toContain('Business portfolio')
+      expect(by.youtube).toMatchObject({ outcome: 'failed', reason: 'no_channel_found' })
+      expect(by.youtube.nextStep).toContain('brand account')
+      expect(by.x.nextStep).toContain('every permission')
+      expect(by.linkedin.nextStep).toMatch(/15 minutes.*30/)
+      expect(by.instagram).toMatchObject({ outcome: 'abandoned' })
+      expect(by.threads).toMatchObject({ outcome: 'started', at: new Date(NOW - 100_000).toISOString() })
+      expect(by.tiktok).toEqual({ platform: 'tiktok', outcome: 'connected', at: new Date(NOW - 105_000).toISOString() })
+      expect(by.pinterest.reason).toBeUndefined()
+      expect(by.pinterest.nextStep).toContain('requirements')
+    })
+
+    it('says a YouTube connect that granted the channel already here, and how to pick the other one', async () => {
+      state.docs = [
+        doc({ platform: 'youtube', status: 'connected', connectedNote: 'same_channel_again', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+      ]
+      const [yt] = await recentConnectAttempts('w1', NOW)
+      expect(yt).toMatchObject({ platform: 'youtube', outcome: 'connected', reason: 'same_channel_again' })
+      expect(yt.nextStep).toContain('Brand Account')
+    })
+
+    it('answers nothing, never throws, when the read fails', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+      state.failGet = true
+      await expect(recentConnectAttempts('w1', NOW)).resolves.toEqual([])
+      warn.mockRestore()
     })
   })
 })

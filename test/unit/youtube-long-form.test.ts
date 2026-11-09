@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { readYouTubeConfig } from '@/lib/platforms/youtube/config'
+import { readYouTubeConfig, youtubeVideoTags } from '@/lib/platforms/youtube/config'
 import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor'
 import { getPlatformSpecs, shortsMaxDurationSeconds } from '@/lib/platforms/common/media-specs'
 import { MAX_VIDEO_PDF_UPLOAD_BYTES, formatUploadCap } from '@/lib/media/upload-limits'
@@ -101,6 +101,17 @@ describe('readYouTubeConfig', () => {
   })
 })
 
+describe('youtubeVideoTags', () => {
+  it("uses the post's own tags over its hashtags", () => {
+    expect(youtubeVideoTags({ tags: ['home battery', 'solar power'] }, ['#solar'])).toEqual(['home battery', 'solar power'])
+  })
+
+  it('falls back to the hashtags, as before, without the # and cut to 30', () => {
+    expect(youtubeVideoTags({}, ['#solar', 'x'.repeat(40)])).toEqual(['solar', 'x'.repeat(30)])
+    expect(youtubeVideoTags({ tags: [] }, undefined)).toEqual([])
+  })
+})
+
 /**
  * Source guards. Reaching the publisher's body needs Firestore, GCS and a live
  * OAuth token, so the codebase tests this file by reading it — the same way
@@ -127,6 +138,16 @@ describe('the publisher stops assuming every video is a Short', () => {
     )
     expect(block).toContain('durationSeconds !== null')
     expect(block).toMatch(/:\s*false\)/)
+  })
+
+  it('tags only a vertical or square video, never a landscape one of any length', () => {
+    // A 90-second landscape tutorial went out titled "… #Shorts" (2026-11-09).
+    const block = publisher.slice(
+      publisher.indexOf('const isShort ='),
+      publisher.indexOf('// Title and description are separate')
+    )
+    expect(block).toContain("orientation !== null")
+    expect(block).toContain("orientation !== 'landscape'")
   })
 
   it('takes title, description and category from config instead of hardcoding', () => {

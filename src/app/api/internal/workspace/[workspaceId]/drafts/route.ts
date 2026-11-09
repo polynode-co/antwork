@@ -17,6 +17,7 @@ import {
   type DraftContext,
 } from '@/lib/posts/draft-input';
 import type { SocialAccount } from '@/types/database';
+import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
 import {
   loadDraftAccounts,
   mintCampaignId,
@@ -67,7 +68,7 @@ async function describeDraft(
   const { account, platform, entry, platformMetadata, prefilled } = draft;
   const assessment = await assessPost(
     { id: postId, platform, accountId: entry.ref, text: entry.text, mediaUrls, platformMetadata, userTags: draft.userTags },
-    { phase: 'draft', workspaceId: ctx.workspaceId }
+    { phase: 'draft', workspaceId: ctx.workspaceId, withTikTokChoices: true }
   );
 
   const row: Json = {
@@ -81,6 +82,9 @@ async function describeDraft(
     hashtags: entry.hashtags,
     ...assessment.chars,
   };
+  // Which YouTube channel, for a Google login holding several (brand accounts).
+  const channelUrl = youtubeChannelUrl(account);
+  if (channelUrl) row.channelUrl = channelUrl;
   if (draft.userTags?.length) row.userTags = draft.userTags;
   if (draft.tagChecks?.length) row.tagChecks = draft.tagChecks;
   if (platformMetadata) row.platformMetadata = platformMetadata;

@@ -183,6 +183,10 @@ export async function deletePostWithCascade(
     await postRef.update({
       deletedAt: Timestamp.now(),
       deletedBy: options.userId ?? null,
+      // What was asked of the networks, so get_post can say whether the
+      // platform-side delete is still queued (`deletedPostTombstone`).
+      platformDeletionQueuedFor: queuedPlatforms,
+      platformDeletionUnsupported: unsupportedPlatforms,
       updatedAt: Timestamp.now(),
     });
   } else {

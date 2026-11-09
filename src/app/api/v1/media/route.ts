@@ -17,6 +17,7 @@ import { formatUploadCap } from '@/lib/media/upload-limits';
 import { MAX_TICKET_POSTS, UPLOAD_MIME_TYPES, mintUploadTicket, uploadCapForMime } from '@/lib/media/upload-ticket';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 import { checkMediaStorage } from '@/lib/media/storage-limit';
+import { MAX_INGEST_URLS, ingestUrlList, wantedUrls } from '@/lib/api-v1/ingest-urls';
 
 /** Posts one upload attaches to, as the agent's upload ticket. */
 const MAX_ATTACH_POSTS = MAX_TICKET_POSTS;
@@ -144,6 +145,12 @@ async function handleGet(request: NextRequest) {
  * video or PDF up to the link cap. Each failure carries the code
  * `add_media(url=…)` gives it.
  *
+ * `{urls: [...]}`: up to 10 links, fetched in order, as MCP
+ * `add_media(urls=[...])` (`ingest-urls.ts`): each as `{url}` fetches one, the
+ * URL limit counted per link, a host that answered 401/403 not asked again in
+ * the call. 201 with every file in order; otherwise the first failure's status
+ * and code, every link's outcome in `results`, and nothing attached.
+ *
  * `{upload: {filename, mimeType, size}}`: a file the caller holds. The answer
  * is a one-time `uploadUrl` on the agent's `PUT /uploads/{ticket}` (10 minutes
  * to start, one use), the same endpoint MCP `add_media(upload=…)` hands out:
@@ -181,19 +188,35 @@ async function handlePost(request: NextRequest) {
       return apiError(400, 'invalid_request_error', 'invalid_body', 'Body must be a JSON object: `{"url": "https://..."}`.', undefined, headers);
     }
     const hasUrl = body.url !== undefined;
+    const hasUrls = body.urls !== undefined;
     const hasUpload = body.upload !== undefined;
-    if (hasUrl === hasUpload) {
+    const sources = [hasUrl && 'url', hasUrls && 'urls', hasUpload && 'upload'].filter((s): s is string => !!s);
+    if (sources.length !== 1) {
       return apiError(
         400,
         'invalid_request_error',
         'invalid_body',
-        'Send exactly one source: `url` (a public link the server fetches) or `upload` (a file you send yourself).',
-        hasUrl ? 'upload' : 'url',
+        'Send exactly one source: `url` (a public link the server fetches), `urls` (up to 10 links, in order) or `upload` (a file you send yourself).',
+        sources[1] ?? 'url',
         headers,
       );
     }
     if (hasUrl && (typeof body.url !== 'string' || !body.url.trim())) {
       return apiError(400, 'invalid_request_error', 'invalid_body', '`url` must be the public link to the file.', 'url', headers);
+    }
+    const links = hasUrls && Array.isArray(body.urls) ? wantedUrls(body.urls) : [];
+    if (hasUrls && (!Array.isArray(body.urls) || body.urls.some((u) => typeof u !== 'string') || links.length === 0)) {
+      return apiError(400, 'invalid_request_error', 'invalid_body', '`urls` must be a non-empty array of public links to the files.', 'urls', headers);
+    }
+    if (links.length > MAX_INGEST_URLS) {
+      return apiError(
+        400,
+        'invalid_request_error',
+        'invalid_body',
+        `\`urls\` takes at most ${MAX_INGEST_URLS} links per call; got ${links.length}.`,
+        'urls',
+        headers,
+      );
     }
     const upload = hasUpload ? parseUpload(body.upload) : null;
     if (upload && !upload.ok) {
@@ -261,6 +284,68 @@ async function handlePost(request: NextRequest) {
     // that store nothing count, as on MCP add_media(url) (a scan through us is
     // all failures, a migration all stored files).
     const limitKey = `api-v1-url-ingest:${auth.principal.keyId}`;
+
+    // `{urls}`: MCP add_media(urls=[...]), link for link (`ingestUrlList`), the
+    // limit counted per link. Attached only when every link stored a file.
+    if (hasUrls) {
+      return await withIdempotency(request, ownerId, { action: 'media', ...body }, headers, async () => {
+        const results = await ingestUrlList({ workspaceId, userId: ownerId!, urls: links, limitKey });
+        const rows = await Promise.all(
+          results.map(async (r) => {
+            if (r.status === 'failed') {
+              const { httpStatus: _status, ...row } = r;
+              return row;
+            }
+            const stored = (await getMedia(r.media.mediaId)) ?? { workspaceId, url: r.media.url, type: r.media.type };
+            return { sourceUrl: r.sourceUrl, status: r.status, reused: r.reused, media: serializeMedia(r.media.mediaId, stored) };
+          }),
+        );
+        const failed = results.filter((r) => r.status === 'failed');
+        if (!failed.length) {
+          const urls = results.map((r) => (r.status === 'stored' ? r.media.url : ''));
+          const attached = postIds.length
+            ? await attachMedia({ postIds, urls, mode: 'append', actorId: ownerId!, workspaceId })
+            : null;
+          return {
+            status: 201,
+            body: {
+              object: 'media_batch',
+              media: rows.map((r) => ('media' in r ? r.media : null)),
+              results: rows,
+              ...(attached && attached.ok ? { attached: attached.attached, notAttached: attached.notAttached } : {}),
+            },
+          };
+        }
+        // The first failure's status and code lead, as that link would answer
+        // alone; every link's outcome is in `results`.
+        const first = failed[0];
+        return {
+          status: first.httpStatus,
+          body: {
+            error: {
+              type: first.httpStatus === 500 ? 'api_error' : first.httpStatus === 429 ? 'rate_limit_error' : 'invalid_request_error',
+              code: first.code,
+              message: `${failed.length} of ${results.length} links did not store a file${postIds.length ? ', so none was attached' : ''}. First: ${first.message}`,
+              param: 'urls',
+            },
+            object: 'media_batch',
+            failedCount: failed.length,
+            storedMediaIds: results.flatMap((r) => (r.status === 'stored' ? [r.media.mediaId] : [])),
+            results: rows,
+            ...(postIds.length
+              ? {
+                  attached: [],
+                  notAttached: postIds.map((postId) => ({
+                    postId,
+                    reason: 'incomplete_media_set',
+                    message: `${failed.length} of ${results.length} links failed, so none was attached: the post would go out with files missing. Replace the failing links, then set the whole list in order with PUT /api/v1/posts/{id}/media; \`storedMediaIds\` are already in the library.`,
+                  })),
+                }
+              : {}),
+          },
+        };
+      });
+    }
     const limited = rateLimit(limitKey, URL_INGEST_PER_WINDOW, URL_INGEST_WINDOW_MS);
     if (!limited.allowed) {
       return apiError(

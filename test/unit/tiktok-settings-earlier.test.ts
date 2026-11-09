@@ -155,3 +155,48 @@ describe('the send', () => {
     expect(captureServer).toHaveBeenCalledWith('user_1', 'tiktok_settings_confirmed', expect.objectContaining({ via: 'answered' }))
   })
 })
+
+describe('a TikTok draft carries the choices themselves (2026-11-09)', () => {
+  const choices = { privacyLevel: { default: null, options: [{ value: 'SELF_ONLY', label: 'Only me' }] }, maxVideoPostDurationSec: 600 }
+
+  function withChoices(found: unknown): MediaLookups & { asked: string[] } {
+    const asked: string[] = []
+    return {
+      ...lookups(null),
+      asked,
+      tiktokChoices: async (accountId: string) => {
+        asked.push(accountId)
+        return found as Record<string, unknown> | null
+      },
+    }
+  }
+
+  const assess = (l: MediaLookups, withTikTokChoices: boolean) =>
+    assessPost(
+      { id: 'p1', platform: 'tiktok', accountId: 'acc_tt', text: 'Hi', mediaUrls: ['https://x.test/v.mp4'], platformMetadata: {} },
+      { phase: 'draft', workspaceId: 'ws1', baseUrl: BASE, lookups: l, withTikTokChoices }
+    )
+
+  it('puts `tiktokChoices` in settingsRequired and asks from them, not from a failing send', async () => {
+    const l = withChoices(choices)
+    const result = (await assess(l, true)) as Loose
+    expect(result.settingsRequired.tiktokChoices).toEqual(choices)
+    expect(result.settingsRequired.nextStep).toContain('each choice in `tiktokChoices`')
+    expect(result.settingsRequired.nextStep).not.toContain('tiktok_choices_needed')
+    expect(result.settingsRequired.nextStep).toContain('Never choose for them')
+    expect(l.asked).toEqual(['acc_tt'])
+  })
+
+  it('asks TikTok only when the caller wants the choices (the composer does not)', async () => {
+    const l = withChoices(choices)
+    const result = (await assess(l, false)) as Loose
+    expect(result.settingsRequired.tiktokChoices).toBeUndefined()
+    expect(l.asked).toEqual([])
+  })
+
+  it('falls back to the first send when TikTok does not answer', async () => {
+    const result = (await assess(withChoices(null), true)) as Loose
+    expect(result.settingsRequired.tiktokChoices).toBeUndefined()
+    expect(result.settingsRequired.nextStep).toContain('tiktok_choices_needed')
+  })
+})

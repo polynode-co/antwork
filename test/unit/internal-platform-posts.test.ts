@@ -57,6 +57,19 @@ jest.mock('@/lib/api-error', () => ({
     new Response(JSON.stringify(o.body ?? {}), { status: 500 }),
   ),
 }))
+// The connect links a platform with no account hands over (`noConnectedAccount`).
+jest.mock('@/lib/connections/connect-links', () => ({
+  buildConnectLinks: jest.fn(async (_actor: string, wid: string) => {
+    const accounts = Object.values(fixture.store.social_accounts).filter((a) => a.workspaceId === wid && a.isActive !== false)
+    return {
+      urls: { pinterest: 'https://antwork.io/connect/pinterest?token=t' },
+      copyUrls: { pinterest: 'https://antwork.io/api/c/AbCdEfGhJkMn/pinterest' },
+      alreadyConnected: [...new Set(accounts.map((a) => String(a.platform)))].sort(),
+      comingSoon: {},
+      expiresAt: '2026-10-23T15:15:00.000Z',
+    }
+  }),
+}))
 jest.mock('@/lib/platforms/common/fetch-platform-posts', () => ({
   ...jest.requireActual('@/lib/platforms/common/fetch-platform-posts'),
   fetchPlatformPosts: jest.fn(async ({ accountId, maxPosts }: { accountId: string; maxPosts: number }) => {
@@ -89,7 +102,10 @@ describe('platform-posts contract fixture (the MCP tool calls)', () => {
   it.each(routed.map((c) => [c.name, c] as const))('%s', async (_name, c) => {
     const answer = await call({ actorId: 'u1', ...c.request })
     // The entries and the total the old Python merge made, or its sentence.
-    if ('error' in c.expected) {
+    if (c.expected.error === 'no_connected_account') {
+      // A platform with no account: get_post_context's answer, connect link included.
+      expect(answer).toEqual({ status: 404, body: c.expected })
+    } else if ('error' in c.expected) {
       expect(answer).toEqual({ status: 404, body: { error: 'no_connected_account', message: c.expected.error } })
     } else {
       expect(answer.body.accounts).toEqual(c.expected.accounts)

@@ -1395,7 +1395,7 @@
       "post": {
         "operationId": "createMedia",
         "summary": "Add a file to the media library: from a public link, or a one-time address to upload one.",
-        "description": "`upload: {filename, mimeType, size}` answers a one-time `uploadUrl` (10 minutes to start, one use) on the endpoint MCP `add_media(upload=…)` uses: one PUT of the bytes stores, registers and attaches the file. Otherwise the server fetches `url` (public http(s) hosts on the default port only; every redirect re-checked), reads the type from the bytes and stores it. PNG, JPEG, GIF, WebP, AVIF up to 10 MB; MP4, MOV, WebM and PDF up to 100 MB. `attachToPostIds` appends it to those posts. Each failure carries the code MCP `add_media(url=…)` gives it. At most 20 links that store nothing (a failed fetch, not a file) per key per 10 minutes; a link that stores a file does not count. A file that would take the workspace owner's media storage (across all their workspaces) past their plan's limit is refused before it is stored, `storage_limit_reached`; nothing already stored is touched.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/upload-media",
+        "description": "`upload: {filename, mimeType, size}` answers a one-time `uploadUrl` (10 minutes to start, one use) on the endpoint MCP `add_media(upload=…)` uses: one PUT of the bytes stores, registers and attaches the file. `urls` (up to 10, in order) fetches each link as `url` does and answers `MediaBatch`, attaching only when every link stored a file, as MCP `add_media(urls=[…])`. Otherwise the server fetches `url` (public http(s) hosts on the default port only; every redirect re-checked), reads the type from the bytes and stores it. PNG, JPEG, GIF, WebP, AVIF up to 10 MB; MP4, MOV, WebM and PDF up to 100 MB. `attachToPostIds` appends it to those posts. Each failure carries the code MCP `add_media(url=…)` gives it. At most 20 links that store nothing (a failed fetch, not a file) per key per 10 minutes; a link that stores a file does not count. A file that would take the workspace owner's media storage (across all their workspaces) past their plan's limit is refused before it is stored, `storage_limit_reached`; nothing already stored is touched.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/upload-media",
         "x-antwork-scope": "media",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/upload-media"
@@ -1423,13 +1423,16 @@
         },
         "responses": {
           "201": {
-            "description": "`url`: stored, and attached where asked. `upload`: the address to PUT the file to.",
+            "description": "`url`: stored, and attached where asked. `urls`: every link stored, in order. `upload`: the address to PUT the file to.",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/MediaCreated"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MediaBatch"
                     },
                     {
                       "$ref": "#/components/schemas/MediaUpload"
@@ -1440,7 +1443,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `workspace_required`, `workspace_not_found`, `remote_http_error`, `not_a_file`, `unsupported_type`, `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`, `private_link`, `folder_link`.",
+            "description": "The request was refused. Codes: `invalid_body`, `workspace_required`, `workspace_not_found`, `remote_http_error`, `not_a_file`, `unsupported_type`, `too_large`, `empty_file`, `blocked_url`, `fetch_timeout`, `fetch_failed`, `private_link`, `folder_link`, `design_link`.",
             "x-error-codes": [
               "invalid_body",
               "workspace_required",
@@ -1454,7 +1457,8 @@
               "fetch_timeout",
               "fetch_failed",
               "private_link",
-              "folder_link"
+              "folder_link",
+              "design_link"
             ],
             "content": {
               "application/json": {
@@ -1877,26 +1881,43 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "attention",
+            "in": "query",
+            "required": false,
+            "description": "`true` answers `PostAttention` instead: what needs a person in one call (failed in the last three days with `advice`, pending approval, drafts with `stale` and `mediaRequired`, upcoming), `limit` per bucket (1 to 10, default 5) with `attentionCounts`. Takes `workspaceId` (required with more than one workspace) and `limit` only.",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "One page of posts.",
+            "description": "One page of posts, or with `attention=true` the attention buckets.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PostList"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PostList"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PostAttention"
+                    }
+                  ]
                 }
               }
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_status`, `invalid_limit`, `invalid_cursor`, `invalid_filter`.",
+            "description": "The request was refused. Codes: `invalid_status`, `invalid_limit`, `invalid_cursor`, `invalid_filter`, `workspace_required`.",
             "x-error-codes": [
               "invalid_status",
               "invalid_limit",
               "invalid_cursor",
-              "invalid_filter"
+              "invalid_filter",
+              "workspace_required"
             ],
             "content": {
               "application/json": {
@@ -2458,7 +2479,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`, `invalid_hashtags`, `invalid_option`, `invalid_status`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `tiktok_settings_need_the_creator`, `unknown_pinterest_board`, `unknown_slack_channel`, `pinterest_board_create_failed`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`, `invalid_hashtags`, `invalid_option`, `invalid_status`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `tiktok_settings_need_the_creator`, `unknown_pinterest_board`, `unknown_slack_channel`, `pinterest_board_create_failed`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_text",
@@ -2478,6 +2499,7 @@
               "media_required",
               "unsupported_media",
               "video_too_long",
+              "video_too_short",
               "video_unsupported",
               "media_too_large",
               "image_aspect_ratio",
@@ -3137,6 +3159,148 @@
         }
       }
     },
+    "/posts/{postId}/media/fit": {
+      "post": {
+        "operationId": "fitPostMedia",
+        "summary": "Fit a post's images to its platform's aspect ratio (crop or pad).",
+        "description": "Each image the platform refuses for its ratio (the `image_aspect_ratio` refusal; Instagram feed posts) is replaced in place by a copy fitted to the nearest ratio it takes: `crop` cuts the edges, `pad` adds white bars. The copy is a new library item and the original stays in the library. Videos are never touched; an image that cannot be fitted is left as it was and named in `fitNotes`. The same fit as MCP `add_media(fit=…)`. Fitting twice finds nothing left to fit, so no Idempotency-Key is read.\n\nScope: `media`.\n\nDocs: https://antwork.io/docs/api/update-post",
+        "x-antwork-scope": "media",
+        "externalDocs": {
+          "url": "https://antwork.io/docs/api/update-post"
+        },
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "description": "A post id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostMediaFitBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was fitted, what was left, and the post with its new media.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostMediaFit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused. Codes: `invalid_body`, `media_not_in_library`.",
+            "x-error-codes": [
+              "invalid_body",
+              "media_not_in_library"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable API key. Codes: `api_key_missing`, `api_key_malformed`, `api_key_unknown`, `api_key_revoked`.",
+            "x-error-codes": [
+              "api_key_missing",
+              "api_key_malformed",
+              "api_key_unknown",
+              "api_key_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key cannot do this. Codes: `insufficient_scope`, `subscription_inactive`.",
+            "x-error-codes": [
+              "insufficient_scope",
+              "subscription_inactive"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found on this account. Codes: `post_not_found`.",
+            "x-error-codes": [
+              "post_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict. Codes: `post_already_published`, `post_not_editable`.",
+            "x-error-codes": [
+              "post_already_published",
+              "post_not_editable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. See the X-RateLimit-* and Retry-After headers. Codes: `rate_limit_burst`, `rate_limit_daily`.",
+            "x-error-codes": [
+              "rate_limit_burst",
+              "rate_limit_daily"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our end. Codes: `internal_error`.",
+            "x-error-codes": [
+              "internal_error"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/posts/{postId}/publish": {
       "post": {
         "operationId": "publishPost",
@@ -3188,7 +3352,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
+            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "account_unresolved",
               "text_too_long",
@@ -3196,6 +3360,7 @@
               "media_required",
               "unsupported_media",
               "video_too_long",
+              "video_too_short",
               "video_unsupported",
               "media_too_large",
               "image_aspect_ratio",
@@ -3765,7 +3930,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_scheduled_for",
@@ -3777,6 +3942,7 @@
               "media_required",
               "unsupported_media",
               "video_too_long",
+              "video_too_short",
               "video_unsupported",
               "media_too_large",
               "image_aspect_ratio",
@@ -5972,6 +6138,11 @@
                 "type": "string"
               }
             }
+          },
+          "channelUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "YouTube only: the channel's public URL, to tell a brand account's channel from the personal one."
           }
         }
       },
@@ -6089,9 +6260,25 @@
                     "type": "integer",
                     "description": "The owner’s own daily maximum (`posting.maxPostsPerDay`); then it is `limit`."
                   },
+                  "limitSource": {
+                    "type": "string",
+                    "enum": [
+                      "plan",
+                      "owner"
+                    ],
+                    "description": "Whose limit `limit` is: the plan’s platform cap, or the owner’s lower `accountLimit`."
+                  },
                   "minGapMinutes": {
                     "type": "integer",
                     "description": "The owner’s minimum gap between this account’s posts."
+                  },
+                  "nextFreeAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "The earliest time a new post fits the cap and the minimum gaps (now, when there is room and no gap rule), or null when nothing fits in the next two days. Absent when it could not be read. MCP get_post_context’s `nextFreeAt`."
                   }
                 }
               },
@@ -6198,6 +6385,61 @@
                 }
               }
             }
+          }
+        }
+      },
+      "AttentionItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "accountId",
+          "platform",
+          "status",
+          "time",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "platform": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When it failed (`failed`), or its scheduled or proposed time."
+          },
+          "text": {
+            "type": "string",
+            "description": "The first 80 characters."
+          },
+          "advice": {
+            "type": "string",
+            "description": "`failed`: what the platform error means and what to do."
+          },
+          "autoRetrying": {
+            "type": "boolean",
+            "description": "`failed`: the failure was ours and Antwork is already retrying it."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "`drafts`: created at least 7 days ago, or its proposed time has passed."
+          },
+          "mediaRequired": {
+            "type": "boolean",
+            "description": "`drafts`: the platform refuses it without media, and it has none."
           }
         }
       },
@@ -6477,6 +6719,44 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "connectAttempts": {
+            "type": "array",
+            "description": "Present when the workspace started a connect in the last 24 hours: per platform, the latest attempt, how it ended (`reason` is the failure code, e.g. `no_facebook_pages`, `no_channel_found`, `user_denied`, `state_expired`; on `connected`, `same_channel_again` when YouTube granted a channel already connected) and `nextStep`, what gets the user past it.",
+            "items": {
+              "type": "object",
+              "required": [
+                "platform",
+                "outcome",
+                "at"
+              ],
+              "properties": {
+                "platform": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "enum": [
+                    "started",
+                    "abandoned",
+                    "failed",
+                    "connected"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "nextStep": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       },
@@ -6867,13 +7147,119 @@
           }
         }
       },
+      "MediaBatch": {
+        "type": "object",
+        "description": "With `urls`: every link stored a file (201), `media` in the order sent. When any link failed the answer is that first failure's status with `error`, `failedCount`, `storedMediaIds` (files already in the library) and nothing attached. MCP add_media(urls=[...]).",
+        "required": [
+          "object",
+          "results"
+        ],
+        "properties": {
+          "object": {
+            "const": "media_batch"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Media"
+            }
+          },
+          "results": {
+            "type": "array",
+            "description": "One per link, in order.",
+            "items": {
+              "type": "object",
+              "required": [
+                "sourceUrl",
+                "status"
+              ],
+              "properties": {
+                "sourceUrl": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "stored",
+                    "failed"
+                  ]
+                },
+                "reused": {
+                  "type": "boolean",
+                  "description": "Stored from this link in the last 24 hours, so not fetched again."
+                },
+                "media": {
+                  "$ref": "#/components/schemas/Media"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Why this link stored nothing: the code `{url}` answers alone."
+                },
+                "message": {
+                  "type": "string"
+                },
+                "remoteStatus": {
+                  "type": "integer",
+                  "description": "With `remote_http_error`: the host's HTTP status."
+                },
+                "skipped": {
+                  "type": "boolean",
+                  "description": "Not fetched: its host answered 401/403 to an earlier link in this call."
+                }
+              }
+            }
+          },
+          "failedCount": {
+            "type": "integer"
+          },
+          "storedMediaIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attached": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notAttached": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "postId": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A published post, or `incomplete_media_set` when a link failed."
+          }
+        }
+      },
       "MediaCreate": {
         "type": "object",
-        "description": "Exactly one of `url` and `upload`.",
+        "description": "Exactly one of `url`, `urls` and `upload`.",
         "properties": {
           "url": {
             "type": "string",
             "description": "A public link to the image, video or PDF itself; the server fetches it."
+          },
+          "urls": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 10 public links, fetched in order (a carousel). Attached to `attachToPostIds` only when every link stored a file."
           },
           "upload": {
             "type": "object",
@@ -7225,6 +7611,77 @@
             "type": "array",
             "description": "With `compare`: the platform totals over the preceding window."
           },
+          "coverage": {
+            "type": "object",
+            "description": "What these numbers count, as MCP get_performance's `coverage`: only posts published through Antwork, and per account how many the platform listed that are not (from reads Antwork already holds; no platform call).",
+            "properties": {
+              "from": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "to": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope": {
+                "const": "published_through_antwork"
+              },
+              "platforms": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "platform": {
+                      "type": "string"
+                    },
+                    "posts": {
+                      "type": "integer"
+                    },
+                    "impressionsMeasured": {
+                      "type": "integer"
+                    },
+                    "impressionsNotMeasured": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "notThroughAntwork": {
+                "type": "array",
+                "description": "Absent when nothing is known; absence is not \"none\".",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accountId": {
+                      "type": "string"
+                    },
+                    "platform": {
+                      "type": "string"
+                    },
+                    "posts": {
+                      "type": "integer",
+                      "description": "Posts the platform listed in the window that were not published through Antwork."
+                    },
+                    "atLeast": {
+                      "type": "boolean",
+                      "description": "The stored read was full, so there may be more."
+                    },
+                    "readAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
           "findings": {
             "$ref": "#/components/schemas/PerformanceFindings"
           }
@@ -7515,6 +7972,10 @@
               },
               "required": {
                 "type": "boolean"
+              },
+              "requiredWithMedia": {
+                "type": "boolean",
+                "description": "Text is still required when media is attached. False: media alone publishes."
               },
               "counting": {
                 "type": "string",
@@ -7939,6 +8400,72 @@
           }
         }
       },
+      "PostAttention": {
+        "type": "object",
+        "description": "With `attention=true`: what needs a person, as MCP list_posts(attention=true) and the web Home's \"Needs you\". Each bucket lists up to `limit` posts (default 5); `attentionCounts` has the totals. Rows are compact: GET /posts/{id} has the rest.",
+        "required": [
+          "object",
+          "workspaceId",
+          "attentionCounts",
+          "failed",
+          "pendingApproval",
+          "drafts",
+          "upcoming"
+        ],
+        "properties": {
+          "object": {
+            "const": "post_attention"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "attentionCounts": {
+            "type": "object",
+            "properties": {
+              "failed": {
+                "type": "integer"
+              },
+              "pendingApproval": {
+                "type": "integer"
+              },
+              "drafts": {
+                "type": "integer"
+              },
+              "upcoming": {
+                "type": "integer"
+              }
+            }
+          },
+          "failed": {
+            "type": "array",
+            "description": "Failed in the last three days, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/AttentionItem"
+            }
+          },
+          "pendingApproval": {
+            "type": "array",
+            "description": "Waiting for a person to approve, last sent first.",
+            "items": {
+              "$ref": "#/components/schemas/AttentionItem"
+            }
+          },
+          "drafts": {
+            "type": "array",
+            "description": "Every draft, last edited first.",
+            "items": {
+              "$ref": "#/components/schemas/AttentionItem"
+            }
+          },
+          "upcoming": {
+            "type": "array",
+            "description": "Scheduled from now on, soonest first.",
+            "items": {
+              "$ref": "#/components/schemas/AttentionItem"
+            }
+          }
+        }
+      },
       "PostBatch": {
         "type": "object",
         "required": [
@@ -8164,6 +8691,115 @@
               "type": "string"
             },
             "description": "Media ids or URLs from this workspace's library, in order. `[]` clears them."
+          }
+        }
+      },
+      "PostMediaFit": {
+        "type": "object",
+        "required": [
+          "object",
+          "mode",
+          "fitted",
+          "fitNotes",
+          "post"
+        ],
+        "properties": {
+          "object": {
+            "const": "post_media_fit"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "crop",
+              "pad"
+            ]
+          },
+          "fitted": {
+            "type": "array",
+            "description": "Each image replaced on the post by its fitted copy, a new library item.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "description": "The image it replaced; it stays in the library."
+                },
+                "url": {
+                  "type": "string"
+                },
+                "mediaId": {
+                  "type": "string"
+                },
+                "width": {
+                  "type": "integer"
+                },
+                "height": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "fitNotes": {
+            "type": "array",
+            "description": "Images left as they were, and why.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "no_ratio_rule",
+                    "not_in_storage",
+                    "unreadable",
+                    "storage_limit_reached",
+                    "store_failed"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "notApplied": {
+            "type": "object",
+            "description": "A scheduled post the fitted list would not publish with: it kept its media (`publish_blocked`).",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "refusal": {
+                "type": "object"
+              }
+            }
+          },
+          "originalityWarning": {
+            "type": "object"
+          },
+          "post": {
+            "$ref": "#/components/schemas/PostDetail"
+          }
+        }
+      },
+      "PostMediaFitBody": {
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "crop",
+              "pad"
+            ],
+            "description": "`crop` cuts the edges to the ratio; `pad` keeps the whole image and adds white bars."
           }
         }
       },
@@ -8672,8 +9308,10 @@
               "enum",
               "bool",
               "text",
-              "url"
-            ]
+              "url",
+              "tags"
+            ],
+            "description": "`tags`: a list of strings (or one comma-separated string); `maxLength` is their total as the platform counts it."
           },
           "options": {
             "type": "array",

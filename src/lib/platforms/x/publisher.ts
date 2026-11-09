@@ -335,8 +335,10 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
     throw new Error(`No X access token found for account: ${account.accountName}`);
   }
 
-  const tweetText = post.content?.text?.trim();
-  if (!tweetText) {
+  // X takes a media-only post: `text` is required only without `media`
+  // (`captionOptionalWithMedia`).
+  const tweetText = post.content?.text?.trim() || '';
+  if (!tweetText && !(post.content?.mediaUrls?.length)) {
     throw new Error('Tweet text is required');
   }
 
@@ -621,9 +623,7 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
   // Create tweet with optional media. Never into an X Community: that option
   // was removed from every surface, and a `communityId` left on an old post's
   // platformMetadata is ignored here on purpose.
-  const tweetPayload: { text: string; media?: { media_ids: string[] } } = {
-    text: tweetText
-  };
+  const tweetPayload: { text?: string; media?: { media_ids: string[] } } = tweetText ? { text: tweetText } : {};
 
   if (mediaIds.length > 0) {
     tweetPayload.media = { media_ids: mediaIds };

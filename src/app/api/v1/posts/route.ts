@@ -23,6 +23,7 @@ import {
 } from '@/lib/api-v1/constants';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { listPosts, type ListPostsFilters } from '@/lib/posts/list-posts';
+import { ATTENTION_MAX_PER_BUCKET, agentAttention } from '@/lib/posts/agent-post-reads';
 import {
   beginIdempotent,
   completeIdempotent,
@@ -643,6 +644,11 @@ async function idempotencyGate(
  * reason. Unfiltered, it stays what it always was: every post the owner has,
  * newest first.
  */
+/** Rows per bucket with `attention=true`, as MCP's `ATTENTION_PER_BUCKET`; `attentionCounts` has the totals. */
+const ATTENTION_DEFAULT_PER_BUCKET = 5;
+/** List filters that mean nothing to the fixed attention buckets. */
+const ATTENTION_EXCLUSIVE = ['status', 'accountId', 'campaignId', 'from', 'to', 'updatedSince', 'cursor'] as const;
+
 async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
 
@@ -656,6 +662,54 @@ async function handleGet(request: NextRequest) {
     const q = (name: string) => url.searchParams.get(name) || undefined;
     const status = q('status');
     const rawLimit = url.searchParams.get('limit');
+
+    // `attention=true`: what needs a person, in one call. MCP
+    // `list_posts(attention=true)`, the same `agentAttention` (four indexed
+    // queries and four counts), so a client stops listing once per status.
+    const rawAttention = url.searchParams.get('attention');
+    if (rawAttention !== null && rawAttention !== 'true' && rawAttention !== 'false') {
+      return apiError(400, 'invalid_request_error', 'invalid_filter', '`attention` must be `true` or `false`.', 'attention', headers);
+    }
+    if (rawAttention === 'true') {
+      const mixed = ATTENTION_EXCLUSIVE.find((name) => url.searchParams.has(name));
+      if (mixed) {
+        return apiError(
+          400,
+          'invalid_request_error',
+          'invalid_filter',
+          `\`attention=true\` answers fixed buckets; \`${mixed}\` does not combine with it.`,
+          mixed,
+          headers,
+        );
+      }
+      let perBucket = ATTENTION_DEFAULT_PER_BUCKET;
+      if (rawLimit !== null) {
+        perBucket = Number(rawLimit);
+        if (!Number.isInteger(perBucket) || perBucket < 1 || perBucket > ATTENTION_MAX_PER_BUCKET) {
+          return apiError(
+            400,
+            'invalid_request_error',
+            'invalid_limit',
+            `With \`attention=true\`, \`limit\` is posts per bucket: an integer between 1 and ${ATTENTION_MAX_PER_BUCKET}.`,
+            'limit',
+            headers,
+          );
+        }
+      }
+      const workspace = await resolveWorkspace(ownerId, q('workspaceId'));
+      if (!workspace.ok) {
+        return apiError(
+          workspace.code === 'workspace_not_found' ? 404 : 400,
+          'invalid_request_error',
+          workspace.code,
+          workspace.message,
+          'workspaceId',
+          headers,
+        );
+      }
+      const view = await agentAttention({ workspaceId: workspace.workspaceId, perBucket });
+      return NextResponse.json({ object: 'post_attention', workspaceId: workspace.workspaceId, ...view }, { headers });
+    }
 
     if (status && !(POST_STATUSES as readonly string[]).includes(status)) {
       return apiError(
