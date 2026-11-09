@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
+  RefreshCw,
 } from 'lucide-react'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { AppEmptyState, agentPanelClass } from '@/components/ui/app-surface'
@@ -293,6 +294,20 @@ export default function WorkspaceCalendar() {
   const isMobile = useIsMobile()
   
   const [currentDate, setCurrentDate] = useState(new Date())
+  // The same refresh the Posts page has: re-reads the workspace's posts, so a
+  // post an AI scheduled elsewhere shows without reloading the page.
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const handleRefresh = async () => {
+    setIsRefreshing(true)
+    try {
+      await refreshPosts()
+    } catch (error) {
+      // Reported: the spinner stops and the calendar is unchanged, with no toast.
+      reportHandledError(error, 'calendar_page.refresh')
+    } finally {
+      setIsRefreshing(false)
+    }
+  }
   const [viewMode, setViewMode] = useState<CalendarView>('month')
   // A month grid is unreadable at phone width (each cell ~50px), so a phone
   // opens on the list. Read once on mount: a later switch is the user's.
@@ -843,6 +858,16 @@ export default function WorkspaceCalendar() {
           }
           actions={
             <>
+              {/* Icon only, raised like the Posts page's refresh beside its actions. */}
+              <RaisedButton
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                aria-label={t('refresh')}
+                title={t('refresh')}
+                className="flex h-10 cursor-pointer items-center justify-center px-3"
+              >
+                <RefreshCw className={cn('w-3.5 h-3.5', isRefreshing && 'animate-spin')} />
+              </RaisedButton>
               <div className="flex" role="group" aria-label={t('viewModes.label')}>
                 {CALENDAR_VIEWS.map((view, i) => (
                   <button
