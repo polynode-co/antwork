@@ -14,7 +14,8 @@ import { workspaceBlock } from '@/lib/workspaces/update-workspace';
 import { followerSummariesForAgent, workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import type { SocialAccount } from '@/types/database';
 import { reportServerError } from '@/lib/server-error-reporting';
-import { buildConnectLinks } from '@/lib/connections/connect-links';
+import { noConnectedAccount } from '@/lib/connections/no-connected-account';
+import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
 
 /**
  * MCP `get_post_context`: the drafting bundle, in one call, behind the internal
@@ -136,49 +137,6 @@ async function resolveAccountForPlatform(
     };
   }
   return candidates[0];
-}
-
-/**
- * The answer for a platform this workspace has no active account on: a
- * stable code, what is connected, and that platform's connect link (the
- * links get_connection_urls returns, `buildConnectLinks`). The bare sentence
- * it replaced ended the conversation for people: the
- * model had nothing to offer next.
- */
-async function noConnectedAccount(workspaceId: string, actorId: string, platform: string): Promise<Doc> {
-  let links: Awaited<ReturnType<typeof buildConnectLinks>> | null = null;
-  try {
-    links = await buildConnectLinks(actorId, workspaceId);
-  } catch (error) {
-    // error-reporting: log-only — the refusal stands without the link (an unset
-    // connect secret is reported where the links are built for get_connection_urls).
-    console.warn('[post-context] connect link unavailable:', error instanceof Error ? error.message : error);
-  }
-  const connected =
-    links?.alreadyConnected ??
-    [...new Set((await workspaceSocialAccountsForAgent(workspaceId)).map((a) => String(a.platform ?? '')).filter(Boolean))].sort();
-  const connectUrl = links?.urls[platform];
-  const comingSoon = links?.comingSoon[platform];
-  return {
-    error: 'no_connected_account',
-    message:
-      `No active ${platform} account in this workspace` +
-      (connected.length ? ` (connected: ${connected.join(', ')}).` : ' (no accounts connected yet).') +
-      (connectUrl
-        ? ` To draft for ${platform}, the user connects it first: give them connectUrl.`
-        : comingSoon
-          ? ` ${comingSoon}`
-          : ''),
-    platform,
-    connectedPlatforms: connected,
-    ...(connectUrl ? { connectUrl, connectUrlExpiresAt: links?.expiresAt } : {}),
-    nextStep: connectUrl
-      ? 'Give the user connectUrl and ask them to say when they are done, then call list_social_accounts once.' +
-        (connected.length ? ` Or draft for a connected platform (${connected.join(', ')}) instead.` : '')
-      : connected.length
-        ? `Draft for a connected platform (${connected.join(', ')}) instead.`
-        : 'get_connection_urls lists the platforms that can be connected.',
-  };
 }
 
 function connectedPlatformsError(accounts: Doc[]): Doc {
@@ -630,6 +588,16 @@ async function readWorkspace(workspaceId: string): Promise<Doc | null> {
 
 const tokenHealth = (a: Doc) => a.tokenHealthStatus || 'healthy';
 
+/**
+ * A YouTube account's `channelUrl`, beside its `accountName` (the channel's
+ * name): which channel the draft goes to, for a Google login holding a
+ * personal and a Brand Account channel, where a draft can go to the wrong one.
+ */
+function channelOf(account: Doc): Doc {
+  const channelUrl = youtubeChannelUrl(account);
+  return channelUrl ? { channelUrl } : {};
+}
+
 export interface PostContextInput {
   workspaceId: string;
   actorId: string;
@@ -675,6 +643,7 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
       accountId: sid,
       accountName: pyGet(account, 'accountName', ''),
       accountHandle: pyGet(account, 'accountHandle', ''),
+      ...channelOf(asPlatform),
       tokenHealthStatus: tokenHealth(account),
       ...boards,
       ...cap,
@@ -729,6 +698,7 @@ async function multiAccountContext(workspaceId: string, actorId: string, account
         accountId: id,
         accountName: pyGet(account, 'accountName', ''),
         accountHandle: pyGet(account, 'accountHandle', ''),
+        ...channelOf(account),
         tokenHealthStatus: tokenHealth(account),
         ...boards[i],
         ...caps[i],

@@ -6,6 +6,7 @@ import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspac
 import rules from '@/lib/platforms/common/platform-rules.json';
 import { canUsePlatformById } from '@/lib/platforms/gated-server';
 import { recentConnectAttempts, type ConnectAttemptSummary } from '@/lib/socials/connect-attempts';
+import { mintConnectShortCode } from '@/lib/connections/connect-short-links';
 
 /**
  * The links that connect (or reconnect) a social account to a workspace from
@@ -32,6 +33,12 @@ type Doc = Record<string, unknown>;
 export interface ConnectLinks {
   /** Platform → link, for every platform that takes a new connection now. */
   urls: Record<string, string>;
+  /**
+   * With `copyLinks`: platform → the same link in ~45 characters
+   * (`/api/c/<code>/<platform>`, connect-short-links.ts), to paste into a
+   * browser when tapping the long one does nothing. Absent when it could not be saved.
+   */
+  copyUrls?: Record<string, string>;
   /** Platforms with an active account here, sorted. */
   alreadyConnected: string[];
   /** Platforms with a link and no active account, sorted. */
@@ -58,7 +65,11 @@ export interface ConnectLinks {
 export async function buildConnectLinks(
   userId: string,
   workspaceId: string,
-  { nowMs = Date.now(), client }: { nowMs?: number; client?: string | null } = {}
+  {
+    nowMs = Date.now(),
+    client,
+    copyLinks = false,
+  }: { nowMs?: number; client?: string | null; copyLinks?: boolean } = {}
 ): Promise<ConnectLinks> {
   const token = mintConnectToken(userId, workspaceId, { nowMs });
   const base = (process.env.APP_URL || 'https://antwork.io').replace(/\/+$/, '');
@@ -80,20 +91,35 @@ export async function buildConnectLinks(
   const linked = LINK_PLATFORMS.filter((p) => allowed.has(p) && !(p in comingSoon));
   const urls = Object.fromEntries(linked.map((p) => [p, `${base}/connect/${p}?${query}`]));
 
-  const [accounts, connectAttempts] = await Promise.all([
+  const expiresAtMs = Math.floor(nowMs / 1000) * 1000 + SOCIAL_CONNECT_TTL_SECONDS * 1000;
+  const [accounts, connectAttempts, code] = await Promise.all([
     workspaceSocialAccountsForAgent(workspaceId),
     recentConnectAttempts(workspaceId, nowMs),
+    copyLinks && linked.length ? shortCode(query, workspaceId, expiresAtMs) : Promise.resolve(null),
   ]);
   const connected = new Set(accounts.map((a) => String(a.platform)));
 
   return {
     urls,
+    ...(code ? { copyUrls: Object.fromEntries(linked.map((p) => [p, `${base}/api/c/${code}/${p}`])) } : {}),
     alreadyConnected: [...connected].sort(),
     notConnected: linked.filter((p) => !connected.has(p)).sort(),
     comingSoon,
     requirements: Object.fromEntries(Object.entries(CONNECT_REQUIREMENTS).filter(([p]) => p in urls)),
-    expiresAt: new Date(Math.floor(nowMs / 1000) * 1000 + SOCIAL_CONNECT_TTL_SECONDS * 1000).toISOString(),
+    expiresAt: new Date(expiresAtMs).toISOString(),
     accounts,
     ...(connectAttempts.length ? { connectAttempts } : {}),
   };
+}
+
+/** The short code, or null when it could not be saved: the long links still work. */
+async function shortCode(query: string, workspaceId: string, expiresAtMs: number): Promise<string | null> {
+  try {
+    return await mintConnectShortCode({ query, workspaceId, expiresAtMs });
+  } catch (error) {
+    // error-reporting: log-only — a convenience copy of links that are in the
+    // same answer; the answer stands without it.
+    console.warn('[connect-links] short link not saved:', error instanceof Error ? error.message : error);
+    return null;
+  }
 }

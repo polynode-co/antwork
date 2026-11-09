@@ -17,6 +17,13 @@ import {
 import { Link } from '@/i18n/routing';
 import { markFirstAccountSetup, parseSetupClient } from '@/lib/connections/first-account-setup';
 
+/**
+ * Meta's login does not finish inside another app's browser: the Facebook
+ * Page hand-off can fail in ChatGPT's webview.
+ * In a webview we can recognise, the copy-link step comes first for these.
+ */
+const META_PLATFORMS = new Set(['facebook', 'instagram', 'threads']);
+
 const PLATFORMS = new Set(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business', 'slack']);
 
 /**
@@ -108,6 +115,7 @@ export default function ConnectHandoffPage() {
 
   const pageUrl = typeof window === 'undefined' ? '' : window.location.href;
   const handoff = pageUrl ? externalBrowserUrl(pageUrl) : null;
+  const metaInApp = mobile === true && META_PLATFORMS.has(platform) && getInAppBrowser() !== null;
 
   const openInBrowser = () => {
     if (!handoff) return;
@@ -202,8 +210,30 @@ export default function ConnectHandoffPage() {
           {t('title', { platform: name })}
         </h1>
         <p className="font-sans text-[15px] leading-[1.5] text-ink-soft">{t('body', { platform: name })}</p>
+        {metaInApp && (
+          <div className="flex flex-col gap-3 rounded-[4px] border border-rule bg-flame-tint p-4">
+            <p className="font-sans text-[15px] font-semibold leading-[1.5] text-ink">{t('inAppMeta', { platform: name })}</p>
+            <label className="flex flex-col gap-1.5 font-sans text-[13px] text-ink-muted">
+              {t('linkLabel')}
+              <input
+                readOnly
+                value={pageUrl}
+                onFocus={(e) => e.currentTarget.select()}
+                className="w-full rounded-[4px] border border-rule bg-white px-3 py-2 font-mono text-[12px] text-ink"
+              />
+            </label>
+            <RaisedButton
+              variant="primary"
+              onClick={copyLink}
+              className="w-full justify-center gap-2 px-4 py-3 text-[15px] font-semibold"
+            >
+              <Copy className="h-4 w-4" aria-hidden />
+              {copied ? t('copied') : t('copyLink')}
+            </RaisedButton>
+          </div>
+        )}
         <RaisedButton
-          variant="primary"
+          variant={metaInApp ? 'neutral' : 'primary'}
           onClick={continueHere}
           className="w-full justify-center px-4 py-3 text-[15px] font-semibold"
         >
@@ -219,14 +249,16 @@ export default function ConnectHandoffPage() {
             {t('openInBrowser')}
           </RaisedButton>
         )}
-        <button
-          type="button"
-          onClick={copyLink}
-          className="inline-flex items-center justify-center gap-2 font-sans text-[14px] text-ink underline underline-offset-2"
-        >
-          <Copy className="h-4 w-4" aria-hidden />
-          {copied ? t('copied') : t('copyLink')}
-        </button>
+        {!metaInApp && (
+          <button
+            type="button"
+            onClick={copyLink}
+            className="inline-flex items-center justify-center gap-2 font-sans text-[14px] text-ink underline underline-offset-2"
+          >
+            <Copy className="h-4 w-4" aria-hidden />
+            {copied ? t('copied') : t('copyLink')}
+          </button>
+        )}
         <p className="font-sans text-[12px] leading-[1.5] text-ink-muted">{t('expiry')}</p>
       </div>
     </main>

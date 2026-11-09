@@ -21,6 +21,16 @@ jest.mock('@/lib/socials/connect-attempts', () => ({
   recentConnectAttempts: jest.fn(async () => attempts),
 }))
 
+let shortCodeFails = false
+const minted: Array<Record<string, unknown>> = []
+jest.mock('@/lib/connections/connect-short-links', () => ({
+  mintConnectShortCode: jest.fn(async (args: Record<string, unknown>) => {
+    if (shortCodeFails) throw new Error('firestore down')
+    minted.push(args)
+    return 'AbCdEfGhJkMn'
+  }),
+}))
+
 import { buildConnectLinks } from '@/lib/connections/connect-links'
 import { verifyMcpConnectToken } from '@/lib/mcp-connect-token'
 import rules from '@/lib/platforms/common/platform-rules.json'
@@ -37,9 +47,32 @@ beforeEach(() => {
   comingSoon = []
   accounts = []
   attempts = []
+  shortCodeFails = false
+  minted.length = 0
 })
 
 describe('buildConnectLinks', () => {
+  it('with copyLinks, gives each link a short copy that holds the same query, valid as long as the token', async () => {
+    const links = await buildConnectLinks('u1', 'ws1', { copyLinks: true, nowMs: Date.parse('2026-11-09T10:00:00Z') })
+    expect(Object.keys(links.copyUrls ?? {})).toEqual(Object.keys(links.urls))
+    expect(links.copyUrls?.instagram).toBe('https://dev.antwork.io/api/c/AbCdEfGhJkMn/instagram')
+    expect(minted).toHaveLength(1)
+    expect(minted[0].query).toBe(new URL(links.urls.instagram).search.slice(1))
+    expect(minted[0].workspaceId).toBe('ws1')
+    expect(new Date(minted[0].expiresAtMs as number).toISOString()).toBe(links.expiresAt)
+  })
+
+  it('writes no short copy unless asked, and answers without one when it cannot be saved', async () => {
+    expect((await buildConnectLinks('u1', 'ws1')).copyUrls).toBeUndefined()
+    expect(minted).toHaveLength(0)
+    shortCodeFails = true
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const links = await buildConnectLinks('u1', 'ws1', { copyLinks: true })
+    expect(links.copyUrls).toBeUndefined()
+    expect(links.urls.instagram).toEqual(expect.any(String))
+    warn.mockRestore()
+  })
+
   it('links every platform, TikTok, Bluesky, Telegram and Google Business Profile included, to /connect/<platform> with a token for this user and workspace', async () => {
     const links = await buildConnectLinks('u1', 'ws1')
     expect(Object.keys(links.urls)).toEqual(['linkedin', 'x', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'bluesky', 'discord', 'mastodon', 'telegram', 'google_business', 'slack'])

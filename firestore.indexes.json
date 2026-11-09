@@ -785,6 +785,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "connect_short_links",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "comment_cache",
       "fieldPath": "expireAt",
       "ttl": true,

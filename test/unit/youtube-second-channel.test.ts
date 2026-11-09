@@ -20,6 +20,19 @@ describe('youtube select keeps channels it did not offer', () => {
   })
 })
 
+/**
+ * A connect meant for a second channel can grant the first one again; the select closes
+ * its attempt with `same_channel_again`, which connectAttempts tells the AI.
+ */
+describe('youtube select says when it granted the same channel again', () => {
+  const route = read('src/app/api/socials/youtube/select/route.ts')
+
+  it('flags a fresh connect whose every pick was already live here', () => {
+    expect(route).toMatch(/!sessionData\.reauthAccountId &&\s+selectedAccounts\.length > 0 &&\s+selectedAccounts\.every\(\(acc: \{ id: string \}\) => liveChannelIds\.has\(acc\.id\)\)/)
+    expect(route).toContain("connectedNote: 'same_channel_again' as const")
+  })
+})
+
 describe('youtubeSignupRequired', () => {
   const error = new Error('YouTube API error (401): {"error":{"code":401,"errors":[{"reason":"youtubeSignupRequired"}]}}')
 

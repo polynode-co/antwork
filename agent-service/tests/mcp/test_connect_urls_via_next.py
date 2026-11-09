@@ -101,3 +101,15 @@ async def test_the_link_expiry_reaches_the_agent(monkeypatch):
     out, _, _ = await _run(monkeypatch, case, case["route"]["body"])
     assert out["expiresAt"] == case["route"]["body"]["expiresAt"]
     assert "15 minutes" in out["nextStep"]
+
+
+async def test_short_copies_ride_along_with_how_to_use_them(monkeypatch):
+    """In ChatGPT on a phone a tapped link sometimes does nothing (2026-11)."""
+    case = CASES[0]
+    body = {**case["route"]["body"], "copyUrls": {"instagram": "https://antwork.io/api/c/AbCdEfGhJkMn/instagram"}}
+    out, _, _ = await _run(monkeypatch, case, body)
+    assert out["copyUrls"] == body["copyUrls"]
+    assert out["nextStep"].startswith(server.CONNECT_WAIT_NEXT_STEP)
+    assert "Safari or Chrome" in out["nextStep"]
+    plain, _, _ = await _run(monkeypatch, case, case["route"]["body"])
+    assert "copyUrls" not in plain and plain["nextStep"] == server.CONNECT_WAIT_NEXT_STEP

@@ -201,6 +201,15 @@ describe('connect attempts', () => {
     expect(state.batchUpdates[0].failureReason).toBeUndefined()
   })
 
+  it("keeps a connect's same-channel note on a connected attempt, and only there", async () => {
+    state.docs = [doc({ status: 'picker' })]
+    await closeConnectAttempts({ userId: 'u1', platform: 'youtube', status: 'connected', connectedNote: 'same_channel_again' })
+    expect(state.batchUpdates[0]).toMatchObject({ status: 'connected', connectedNote: 'same_channel_again' })
+    state.batchUpdates.length = 0
+    await closeConnectAttempts({ userId: 'u1', platform: 'youtube', status: 'failed', connectedNote: 'same_channel_again' })
+    expect(state.batchUpdates[0].connectedNote).toBeUndefined()
+  })
+
   it('writes nothing when there is nothing to close', async () => {
     await closeConnectAttempts({ userId: 'u1', platform: 'x', status: 'failed' })
     expect(state.committed).toBe(0)
@@ -360,6 +369,15 @@ describe('connect attempts', () => {
       expect(by.tiktok).toEqual({ platform: 'tiktok', outcome: 'connected', at: new Date(NOW - 105_000).toISOString() })
       expect(by.pinterest.reason).toBeUndefined()
       expect(by.pinterest.nextStep).toContain('requirements')
+    })
+
+    it('says a YouTube connect that granted the channel already here, and how to pick the other one', async () => {
+      state.docs = [
+        doc({ platform: 'youtube', status: 'connected', connectedNote: 'same_channel_again', startedAt: ts(NOW - 60_000), resolvedAt: ts(NOW - 30_000) }),
+      ]
+      const [yt] = await recentConnectAttempts('w1', NOW)
+      expect(yt).toMatchObject({ platform: 'youtube', outcome: 'connected', reason: 'same_channel_again' })
+      expect(yt.nextStep).toContain('Brand Account')
     })
 
     it('answers nothing, never throws, when the read fails', async () => {

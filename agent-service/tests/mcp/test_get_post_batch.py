@@ -68,7 +68,8 @@ async def test_without_a_workspace_each_id_names_where_it_lives(monkeypatch):
 
 async def test_comments_the_bound_and_no_id_are_refused(monkeypatch):
     reads = _wire(monkeypatch)
-    assert (await server.get_post(post_ids=["p1"], include_comments=True))["error"] == "invalid_arguments"
+    six = [f"p{i}" for i in range(6)]
+    assert (await server.get_post(post_ids=six, include_comments=True))["error"] == "too_many_posts"
     many = [f"p{i}" for i in range(26)]
     assert (await server.get_post(post_ids=many))["error"] == "too_many_posts"
     assert (await server.get_post(post_ids=[]))["error"] == "invalid_arguments"
@@ -89,3 +90,32 @@ async def test_a_read_that_raises_fails_that_post_alone(monkeypatch):
     out = await server.get_post(post_ids=["boom", "p1"])
     assert out["posts"][0] == {"postId": "boom", "error": "Failed to read the post."}
     assert out["posts"][1]["id"] == "p1"
+
+
+async def test_comments_for_a_few_posts_in_one_call_published_ones_only(monkeypatch):
+    """Daily "anything to answer?" routines opened posts one get_post at a time."""
+    _wire(monkeypatch)
+
+    async def read(post_id, _wid):
+        if post_id == "gone":
+            return dict(server._NOT_FOUND)
+        return {"id": post_id, "status": "draft" if post_id == "d1" else "published"}
+
+    asked = []
+
+    async def comments(post_id, workspace_id):
+        asked.append(post_id)
+        if post_id == "meta":
+            return {"commentsUnavailable": {"error": "comments_unsupported", "reason": "coming_soon"}}
+        return {"comments": [{"id": f"c-{post_id}"}], "commentReply": {"allowed": True}}
+
+    monkeypatch.setattr(server, "_read_post_in", read)
+    monkeypatch.setattr(server, "_post_comments", comments)
+    out = await server.get_post(post_ids=["p1", "d1", "gone", "meta", "p2"], include_comments=True)
+    assert sorted(asked) == ["meta", "p1", "p2"]
+    by = {r.get("id") or r["postId"]: r for r in out["posts"]}
+    assert by["p1"]["comments"] == [{"id": "c-p1"}]
+    assert "comments" not in by["d1"] and "commentsUnavailable" not in by["d1"]
+    assert by["gone"]["error"] == "Post not found."
+    assert by["meta"]["commentsUnavailable"]["reason"] == "coming_soon"
+    assert out["activeWorkspace"] == {"id": "ws1"}

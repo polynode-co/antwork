@@ -3,6 +3,7 @@ import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
+import { noConnectedAccount } from '@/lib/connections/no-connected-account';
 
 /**
  * MCP `fetch_platform_posts`: a workspace's accounts read back from their
@@ -35,7 +36,8 @@ export type FetchError = {
 type Read = { posts: unknown[]; fetchError?: FetchError; cachedAt?: string };
 
 export type WorkspacePlatformPosts =
-  | { ok: false; message: string }
+  /** `refusal`: a platform with no account, the `no_connected_account` answer get_post_context gives. */
+  | { ok: false; message: string; refusal?: Doc }
   | {
       ok: true;
       entries: Doc[];
@@ -46,7 +48,12 @@ export type WorkspacePlatformPosts =
 
 export async function fetchWorkspacePlatformPosts(
   workspaceId: string,
-  { platform, accountId, maxPosts }: { platform?: string; accountId?: string; maxPosts: number }
+  {
+    platform,
+    accountId,
+    maxPosts,
+    actorId,
+  }: { platform?: string; accountId?: string; maxPosts: number; actorId: string }
 ): Promise<WorkspacePlatformPosts> {
   const accounts = await workspaceSocialAccountsForAgent(workspaceId);
   let targets = accounts;
@@ -60,7 +67,12 @@ export async function fetchWorkspacePlatformPosts(
         message: `No connected account found with id ${accountId}. Call list_social_accounts for this workspace's account ids.`,
       };
     }
-    if (platform) return { ok: false, message: `No connected ${platform} account found.` };
+    if (platform) {
+      // "No connected pinterest account found." can read as "Antwork cannot
+      // read Pinterest": say what is connected and hand over the connect link.
+      const refusal = await noConnectedAccount(workspaceId, actorId, platform, 'read');
+      return { ok: false, message: String(refusal.message), refusal };
+    }
     return { ok: false, message: 'No social accounts connected.' };
   }
 
