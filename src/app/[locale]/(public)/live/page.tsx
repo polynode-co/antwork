@@ -8,8 +8,13 @@ import { LandingFooter } from '@/components/landing/ai-native/landing-footer'
 import { PublishedChart } from '@/components/live/published-chart'
 import { getPublishedByDay } from '@/lib/live/published-by-day'
 
-// The chart's own cache is 5 minutes; the page follows it.
-export const revalidate = 300
+// Rendered per request, never prerendered (#2658). The build has no PostHog
+// key (it is a Cloud Run runtime secret), so an ISR copy was baked without
+// figures at every deploy and served, "Live figures are not available", until
+// a visit past its 5 minutes regenerated it.
+// The PostHog read keeps its own 5-minute cache (`published-by-day.ts`), so
+// PostHog sees at most one query per instance per 5 minutes either way.
+export const dynamic = 'force-dynamic'
 
 /**
  * `/live` (antwork.pen "/live · Alt 2", 2026-11-07): how many posts were published
