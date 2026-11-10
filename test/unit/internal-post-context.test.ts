@@ -245,3 +245,19 @@ describe('post-context route', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('media-first networks', () => {
+  // Without it, an AI on Instagram or YouTube can read the account "before
+  // drafting a first post" and never call create_post.
+  it('says what the network needs and that a caption-only draft still saves', async () => {
+    const body = ((await (await call('ws-1', { actorId: 'u1', accountId: 'ig-1' })).json()) as Doc).result as Doc
+    const media = (body.account as Doc).media as Doc
+    expect(media.requires).toBe('image or video')
+    expect(String(media.whenNoFileYet)).toMatch(/create_post still saves the caption as a draft/)
+  })
+
+  it('stays out of networks that publish text', async () => {
+    const body = ((await (await call('ws-1', { actorId: 'u1', accountId: 'li-org' })).json()) as Doc).result as Doc
+    expect((body.account as Doc).media).toBeUndefined()
+  })
+})

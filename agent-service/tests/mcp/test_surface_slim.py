@@ -129,6 +129,9 @@ def test_video_platforms_get_the_file_before_the_captions():
     # (asked in the chat since 2026-10-23; since 2026-11-09 from the draft's
     # `settingsRequired.tiktokChoices`, not a failing send).
     text = server.mcp.instructions or ""
-    assert "the video or image comes first" in text
+    assert "ask the user for the file" in text
+    # And one draft still saves without it: an AI that waits for the file
+    # before a first post may never draft at all.
+    assert "still draft the one post now" in text
     assert "never draft a series of them with nothing attached" in text
     assert "`settingsRequired.tiktokChoices`" in text and "never yours" in text

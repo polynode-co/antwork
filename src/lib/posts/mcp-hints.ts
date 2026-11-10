@@ -132,6 +132,19 @@ function mediaWord(requires: 'video' | 'media'): string {
   return requires === 'video' ? 'a video' : 'an image or video';
 }
 
+/**
+ * `get_post_context` on a network that cannot publish without media, read
+ * before the first caption is written. Facts, not
+ * orders (ChatGPT flags imperative tool output).
+ */
+export function mediaFirstNote(displayName: string, requires: 'video' | 'media'): string {
+  return (
+    `${displayName} posts need ${mediaWord(requires)}. When the user has none to hand yet, ` +
+    'create_post still saves the caption as a draft, and its `mediaUrl` opens that draft ' +
+    'where they add the file later, from a phone or a computer.'
+  );
+}
+
 const CHAT_MEDIA_PATHS =
   '`add_media` attaches a file to every post listed in `attach_to_post_ids` in one call.';
 
