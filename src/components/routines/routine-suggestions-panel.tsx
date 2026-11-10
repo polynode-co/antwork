@@ -120,7 +120,7 @@ const LOOK: Record<SuggestionKey, { icon: LucideIcon; tint: string }> = {
   monthlyNews: { icon: Sparkles, tint: 'bg-[#F5EEFB]' },
 }
 
-const MAX_PLATFORM_LOGOS = 6
+const MAX_PLATFORM_LOGOS = 8
 
 /** "Fri 16:00", "Mon, Wed 09:00", "Every weekday at 12:00", "Every 30 days at 11:00". */
 function whenLabel(s: RoutineSuggestion, timezone: string, locale: string, t: Translate): string {
