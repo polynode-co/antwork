@@ -315,12 +315,12 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: "Save a routine your own AI runs on a schedule (accounts, cadence, brief, mode, post limit)",
     web: okNote(
-      'Created, edited, paused and deleted on the Routines page, which also gives the prompt to paste into Claude, ChatGPT or Codex and shows each run, missed ones included (src/lib/routines/). Every plan keeps any number of routines (Free unlimited since 2026-11-10; `routine_limit_reached` stays for a plan that sets a limit).',
+      'Created, edited, paused and deleted on the Routines page, which also gives the prompt to paste into Claude, ChatGPT or Codex and shows each run, missed ones included (src/lib/routines/). Every plan keeps any number of routines (Free unlimited since 2026-11-10; `routine_limit_reached` stays for a plan that sets a limit). First offered after a workspace’s first published post (#2640): a toast from the composer (GET /api/workspace/[workspaceId]/autopilot-offer).',
       'POST /api/workspace/[workspaceId]/routines',
       'src/app/[locale]/(app)/workspace/[workspaceId]/routines/page.tsx',
     ),
     mcp: okNote(
-      'manage_routine (list, get, create, update, pause, resume, delete, run_now) through the internal routines route, the same engine and plan limits as the page; answers carry the sentence, the setup prompt and steps per AI, and autopilotUrl. Approved by Iker 2026-11-09 so Autopilot can be set up from the chat.',
+      'manage_routine (list, get, create, update, pause, resume, delete, run_now) through the internal routines route, the same engine and plan limits as the page; answers carry the sentence, the setup prompt and steps per AI, and autopilotUrl. Approved by Iker 2026-11-09 so Autopilot can be set up from the chat. the publish_post result for a workspace’s first published post offers it (`nextStep` + `autopilotUrl`, #2640).',
       'manage_routine',
     ),
     api: absent(

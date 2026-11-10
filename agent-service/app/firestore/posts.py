@@ -275,6 +275,35 @@ def workspace_has_posts(workspace_id: str) -> bool:
     return any(True for _ in docs)
 
 
+def is_first_publish(workspace_id: str, published_ids: list[str]) -> bool:
+    """Whether `published_ids` are the workspace's only published posts and it has no routine.
+
+    The moment Autopilot is first offered (decided 2026-11-10, #2640). Two
+    reads at most: published posts limited to one more than were just
+    published, and a `.limit(1)` existence check on `routines`.
+    """
+    if not published_ids:
+        return False
+    db = get_db()
+    published = (
+        db.collection("posts")
+        .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+        .where(filter=FieldFilter("status", "==", "published"))
+        .limit(len(published_ids) + 1)
+        .stream()
+    )
+    ids = set(published_ids)
+    if any(doc.id not in ids for doc in published):
+        return False
+    routines = (
+        db.collection("routines")
+        .where(filter=FieldFilter("workspaceId", "==", workspace_id))
+        .limit(1)
+        .stream()
+    )
+    return not any(True for _ in routines)
+
+
 RECENT_FAILURE_WINDOW_S = 3 * 24 * 3600
 RECENT_FAILURE_LIMIT = 5
 

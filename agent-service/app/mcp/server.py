@@ -38,6 +38,7 @@ from app.firestore.posts import (
     get_posts_replacing,
     get_recent_failed_posts,
     get_workspace_posts,
+    is_first_publish,
     workspace_has_posts,
 )
 from app.firestore.social_accounts import (
@@ -480,6 +481,48 @@ NO_ACCOUNTS_NEXT_STEP = (
     "is done, after which list_social_accounts shows the account; then a first "
     "draft for it with get_post_context and create_post."
 )
+
+
+#: Decided 2026-11-10 (#2640): Autopilot is first offered right after the
+#: user's first published post.
+AUTOPILOT_OFFER_NEXT_STEP = (
+    "This is the workspace's first published post. After confirming it is live, offer "
+    "Autopilot once, as a choice: a routine that drafts posts like this on a rhythm "
+    "(e.g. \"2 posts every Monday\"), saved as drafts for the user's approval unless "
+    "they say otherwise. If they want it, set it up with manage_routine(action=\"create\"); "
+    "`autopilotUrl` opens it on the web. If not, drop it."
+)
+
+
+async def _with_autopilot_offer(
+    payload: dict[str, Any], wid: str, published_ids: list[str]
+) -> dict[str, Any]:
+    """Add the Autopilot offer to a publish result when it is the workspace's first live post.
+
+    Skips routine runs (Autopilot is already on), errors, and a payload that
+    already carries a `nextStep`. Best-effort: a failed read ships the payload
+    without it.
+    """
+    if (
+        not published_ids
+        or not isinstance(payload, dict)
+        or payload.get("error")
+        or "nextStep" in payload
+        or nextjs_client.routine_scope.get() is not None
+    ):
+        return payload
+    try:
+        if not await asyncio.to_thread(is_first_publish, wid, published_ids):
+            return payload
+    except Exception as e:
+        # error-reporting: log-only — an advisory hint; the publish result is complete without it.
+        logger.warning("[MCP autopilot offer] read failed: %s", e)
+        return payload
+    from app.config import NEXTJS_PUBLIC_URL
+
+    payload["nextStep"] = AUTOPILOT_OFFER_NEXT_STEP
+    payload["autopilotUrl"] = f"{NEXTJS_PUBLIC_URL.rstrip('/')}/workspace/{wid}/routines"
+    return payload
 
 
 async def _with_first_draft_hint(
@@ -3935,6 +3978,8 @@ async def _publish_single(
         response["pending"] = True
         response["message"] = "Publish is still in progress; it finishes on its own."
         response.update(publish_timing.pending_publish_hint(post, elapsed_seconds=_PUBLISH_POLL_TIMEOUT))
+    if per_platform.get(target_platform, {}).get("status") == "success":
+        response = await _with_autopilot_offer(response, wid, [post_id])
     return await _stamp_connections(response, wid)
 
 
@@ -4075,6 +4120,7 @@ async def publish_post(
             f"check once after about {check_after} seconds (checkAfterSeconds) with get_post(post_ids=[...]) "
             "for the posts still `pending`."
         )
+    payload = await _with_autopilot_offer(payload, wid, [r["postId"] for r in published])
     return await _stamp_connections(payload, wid)
 
 
