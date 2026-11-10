@@ -11118,9 +11118,48 @@
       "promptCopied": "Prompt copiado: pégalo en {ai} para ejecutarla ahora.",
       "watch": "Verla en {ai}"
     },
-    "ideas": "Ideas: un hilo resumen semanal en X · un post mensual de novedades · respuestas a comentarios nuevos cada tarde",
     "pausedForPlan": "En pausa: el plan Free mantiene 1 rutina activa. Mejora tu plan para ejecutarlas todas, o pausa otra y reanuda esta.",
-    "docsLink": "Cómo funciona el piloto automático"
+    "docsLink": "Cómo funciona el piloto automático",
+    "suggestions": {
+      "title": "Sugerencias para ti",
+      "forAi": "Para",
+      "connectAi": "Conecta tu IA para ejecutarlas",
+      "use": "Usar",
+      "howItRuns": {
+        "claude_routine": "Antwork la inicia en {ai} a cada hora programada (Claude Pro o superior).",
+        "chatgpt_events": "Antwork la inicia en {ai} a cada hora programada (ChatGPT Plus o superior).",
+        "own_scheduler": "{ai} la ejecuta como tarea programada. Antwork revisa cada ejecución.",
+        "webhook": "Antwork la envía a tu automatización a cada hora programada.",
+        "none": "Conecta Claude, ChatGPT u otra IA en Conexiones y las ejecutará por ti."
+      },
+      "presets": {
+        "weeklyRecap": {
+          "name": "Resumen semanal",
+          "why": "Cada viernes, una publicación por cuenta sobre lo que pasó esta semana.",
+          "brief": "Escribe una publicación por cuenta sobre lo que hice, lancé o aprendí esta semana. Mantén la voz de cada cuenta. Si no hay nada nuevo, salta esa cuenta en lugar de inventar."
+        },
+        "linkedinRhythm": {
+          "name": "Dos publicaciones en LinkedIn a la semana",
+          "why": "Lunes y miércoles por la mañana, un ritmo constante en LinkedIn.",
+          "brief": "Escribe una publicación de LinkedIn por ejecución sobre mi trabajo: una lección, un resultado o algo de detrás de escena. Un ángulo distinto cada vez, sin repetir publicaciones recientes. Sin muros de hashtags."
+        },
+        "xWeekdays": {
+          "name": "Una publicación diaria en X",
+          "why": "Una publicación corta en X cada día laborable a mediodía.",
+          "brief": "Escribe una publicación corta de X por ejecución: una idea, un consejo o una pequeña novedad de mi trabajo. Menos de 280 caracteres, sin enlaces, sin hashtags."
+        },
+        "bestPostAgain": {
+          "name": "Más de lo que funcionó",
+          "why": "Cada martes, una versión nueva de tu mejor publicación reciente.",
+          "brief": "Mira cuáles de mis publicaciones recientes funcionaron mejor en cada cuenta y escribe una nueva sobre el mismo tema, con otro ángulo y otras palabras. Nunca vuelvas a publicar el texto antiguo."
+        },
+        "monthlyNews": {
+          "name": "Novedades del mes",
+          "why": "Una vez al mes, un resumen de lo que cambió.",
+          "brief": "Escribe una publicación por cuenta resumiendo las novedades del mes: qué cambió, qué lancé y qué viene después. Breve y concreto."
+        }
+      }
+    }
   },
   "apiKeys": {
     "title": "Claves de API",

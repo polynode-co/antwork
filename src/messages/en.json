@@ -11118,9 +11118,48 @@
       "promptCopied": "Prompt copied: paste it into {ai} to run it now.",
       "watch": "Watch in {ai}"
     },
-    "ideas": "Ideas: a weekly recap thread on X · a monthly \"what's new\" post · replies to new comments every evening",
     "pausedForPlan": "Paused: the Free plan keeps 1 active routine. Upgrade to run them all, or pause another one and resume this.",
-    "docsLink": "How Autopilot works"
+    "docsLink": "How Autopilot works",
+    "suggestions": {
+      "title": "Suggested for you",
+      "forAi": "Set up for",
+      "connectAi": "Connect your AI to run these",
+      "use": "Use this",
+      "howItRuns": {
+        "claude_routine": "Antwork starts it in {ai} at each run time (Claude Pro or higher).",
+        "chatgpt_events": "Antwork starts it in {ai} at each run time (ChatGPT Plus or higher).",
+        "own_scheduler": "{ai} runs it as a scheduled task. Antwork checks each run.",
+        "webhook": "Antwork sends it to your automation at each run time.",
+        "none": "Connect Claude, ChatGPT or another AI on Connections, and it runs these for you."
+      },
+      "presets": {
+        "weeklyRecap": {
+          "name": "Weekly recap",
+          "why": "Every Friday, one post per account about what happened this week.",
+          "brief": "Write one post per account about what I did, shipped or learned this week. Keep each account's own voice. If there is nothing new, skip that account instead of making something up."
+        },
+        "linkedinRhythm": {
+          "name": "Two LinkedIn posts a week",
+          "why": "Monday and Wednesday mornings, a steady rhythm on LinkedIn.",
+          "brief": "Write one LinkedIn post per run about my work: a lesson, a result or a behind the scenes moment. Different angle each time, no repeats of recent posts. No hashtag walls."
+        },
+        "xWeekdays": {
+          "name": "Daily X post",
+          "why": "One short post on X every weekday at noon.",
+          "brief": "Write one short X post per run: a thought, a tip or a small update from my work. Under 280 characters, no links, no hashtags."
+        },
+        "bestPostAgain": {
+          "name": "More of what worked",
+          "why": "Every Tuesday, a fresh take on your best recent post.",
+          "brief": "Look at which of my recent posts did best on each account and write a new post on the same theme, with a new angle and new words. Never repost the old text."
+        },
+        "monthlyNews": {
+          "name": "Monthly what's new",
+          "why": "Once a month, a roundup of what changed.",
+          "brief": "Write one post per account summing up what is new this month: what changed, what I shipped, what is coming next. Short and concrete."
+        }
+      }
+    }
   },
   "apiKeys": {
     "title": "API keys",

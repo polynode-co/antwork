@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import { toast } from 'sonner'
-import { CircleAlert, Ellipsis, Lightbulb, Pencil, Play, Plus, Repeat, Trash2, Wand2, X, Zap } from 'lucide-react'
+import { CircleAlert, Ellipsis, Pencil, Play, Plus, Repeat, Trash2, Wand2, X, Zap } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -50,6 +50,8 @@ import {
   runsInLabel,
   type RunDot,
 } from './routine-sentence'
+import { connectedAis, suggestRoutines, type SuggestedAi, type SuggestionKey } from './routine-suggestions'
+import { RoutineSuggestionsPanel } from './routine-suggestions-panel'
 
 /**
  * Routines: plans the user's own AI follows on a schedule (`src/lib/routines/`).
@@ -70,7 +72,7 @@ function accountChipLabel(a: { platform: string; accountName?: string; accountHa
   return a.accountName || handle || platformName(a.platform)
 }
 
-type DrawerState = { kind: 'new' } | { kind: 'edit'; id: string; focusTrigger?: boolean } | { kind: 'setup'; id: string } | null
+type DrawerState = { kind: 'new'; preset?: Partial<Draft> } | { kind: 'edit'; id: string; focusTrigger?: boolean } | { kind: 'setup'; id: string } | null
 
 const DOT_CLASS: Record<RunDot, string> = {
   ran: 'bg-[#22A06B]',
@@ -98,6 +100,9 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<PublicRoutine | null>(null)
   const [upgradeUrl, setUpgradeUrl] = useState<string | null>(null)
+  // The AIs on the user's account, for "Suggested for you". Empty until read, and if the read fails.
+  const [ais, setAis] = useState<SuggestedAi[]>([])
+  const [aiId, setAiId] = useState<string | null>(null)
 
   const base = `/api/workspace/${workspaceId}/routines`
 
@@ -138,6 +143,24 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
     if (user) void load()
   }, [user, load])
 
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await fetch('/api/user/mcp-clients', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } })
+        if (!res.ok) return
+        const data = (await res.json()) as { clients?: Array<{ clientName: string; surface?: string | null }> }
+        if (!cancelled) setAis(connectedAis(data.clients ?? []))
+      } catch {
+        // error-reporting: log-only — suggestions then read as "connect your AI"; the page works without them.
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
   const platformOf = useMemo(() => {
     const map = new Map(socialAccounts.map((a) => [a.id, a.platform as string]))
     return (id: string) => map.get(id)
@@ -149,7 +172,8 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
 
   const open = (state: DrawerState) => {
     const target = state && state.kind !== 'new' ? rows?.find((r) => r.id === state.id) ?? null : null
-    setDraft(draftFrom(state?.kind === 'edit' ? target : null, zone))
+    const fresh = draftFrom(state?.kind === 'edit' ? target : null, zone)
+    setDraft(state?.kind === 'new' && state.preset ? { ...fresh, ...state.preset } : fresh)
     setUpgradeUrl(null)
     setDrawer(state)
   }
@@ -262,6 +286,28 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
 
   const drawerRoutine = drawer && drawer.kind !== 'new' ? rows.find((r) => r.id === drawer.id) ?? null : null
 
+  const ai = ais.find((a) => a.id === aiId) ?? ais[0] ?? null
+  const suggestions = suggestRoutines({
+    accounts: socialAccounts.map((a) => ({ id: a.id, platform: a.platform as string })),
+    nameOf: (key: SuggestionKey) => t(`suggestions.presets.${key}.name`),
+    existingNames: rows.map((r) => r.name),
+  })
+  const suggestionsPanel = (compact: boolean) => (
+    <RoutineSuggestionsPanel
+      suggestions={suggestions}
+      ais={ais}
+      ai={ai}
+      onPickAi={setAiId}
+      onUse={(preset) => open({ kind: 'new', preset })}
+      platformOf={platformOf}
+      workspaceId={workspaceId}
+      timezone={zone}
+      locale={locale}
+      compact={compact}
+      t={tr}
+    />
+  )
+
   return (
     <PageShell bleed>
       <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-6 md:px-10 pt-6 md:pt-8 pb-10">
@@ -343,12 +389,7 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
             </div>
           )}
 
-          {!loadError && (
-            <p className="flex items-center gap-2.5 px-1 font-sans text-[12px] text-ink-muted">
-              <Lightbulb className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
-              {t('ideas')}
-            </p>
-          )}
+          {!loadError && suggestionsPanel(rows.length > 0)}
         </div>
       </div>
 
