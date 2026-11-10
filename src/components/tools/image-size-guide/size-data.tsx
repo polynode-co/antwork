@@ -107,7 +107,7 @@ export const platformSizesData: Record<Platform, ImageSize[]> = {
   facebook: [
     { nameKey: 'profilePicture', width: 180, height: 180, aspectRatio: '1:1', noteKey: 'displaysAs', noteParams: { size: '170x170' } },
     { nameKey: 'coverPhoto', width: 820, height: 312, aspectRatio: '2.7:1', noteKey: 'desktopMobile', noteParams: { desktop: '820x312', mobile: '640x360' } },
-    { nameKey: 'feedPost', width: 1200, height: 630, aspectRatio: '1.91:1' },
+    { nameKey: 'feedPost', width: 1080, height: 1350, aspectRatio: '4:5' },
     { nameKey: 'stories', width: 1080, height: 1920, aspectRatio: '9:16' },
     { nameKey: 'eventCover', width: 1920, height: 1080, aspectRatio: '16:9' },
     { nameKey: 'linkPreview', width: 1200, height: 630, aspectRatio: '1.91:1' },

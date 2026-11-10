@@ -185,8 +185,8 @@
           "maxSizeBytes": 4194304,
           "maxSizeHuman": "4 MB",
           "maxResolution": {
-            "width": 1200,
-            "height": 630
+            "width": 2048,
+            "height": 2048
           },
           "maxItemsPerPost": 10,
           "canMixWith": [],
