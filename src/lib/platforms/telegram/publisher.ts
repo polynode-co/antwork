@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { getAdminStorage } from '@/lib/firebase-admin';
+import { getAdminDb, getAdminStorage } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import {
   MEDIA_DELETED_MESSAGE,
@@ -8,10 +8,10 @@ import {
 } from '../common/error-parser';
 import { extractFirebaseStorageUrl, isPathMediaType, resolveMediaContentType } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
-import { callTelegram, encodeMessageIds, telegramPostUrl, type TelegramMessage } from './api';
+import { TelegramApiError, callTelegram, encodeMessageIds, telegramPostUrl, type TelegramMessage } from './api';
 
 /**
- * Publish one post to a Telegram channel, through Antwork's bot.
+ * Publish one post to a Telegram channel or group, through Antwork's bot.
  *
  *   no media     `sendMessage`, plain text (no parse_mode), up to 4096 chars
  *   one file     `sendPhoto` / `sendVideo` with the text as caption
@@ -97,6 +97,18 @@ export async function preparePhoto(photo: LoadedMedia): Promise<LoadedMedia> {
   return { ...photo, buffer, contentType: 'image/jpeg', fileName: photo.fileName.replace(/\.[^.]+$/, '') + '.jpg' };
 }
 
+/** The account follows its group to the supergroup id Telegram moved it to. */
+async function rememberMigratedChat(account: SocialAccount, newId: string): Promise<void> {
+  if (!account.id) return;
+  try {
+    await getAdminDb().collection('social_accounts').doc(account.id).update({ accountId: newId });
+  } catch (error) {
+    // error-reporting: log-only — the post went out; the nightly health check
+    // moves the account to the new id as well
+    console.warn(`[telegram] could not store the upgraded group id for ${account.id}:`, error);
+  }
+}
+
 function attach(form: FormData, field: string, media: LoadedMedia) {
   form.append(field, new Blob([new Uint8Array(media.buffer)], { type: media.contentType }), media.fileName);
 }
@@ -123,21 +135,17 @@ export async function publishToTelegram(
   }
   if (!text && !hasMedia) throw new PreflightRejectionError('A Telegram post needs text, a photo or a video.');
 
-  const chatId = account.accountId;
-  let messages: TelegramMessage[];
-
-  if (!hasMedia) {
-    messages = [await callTelegram<TelegramMessage>('sendMessage', { chat_id: chatId, text })];
-  } else {
-    const media = await Promise.all(
-      (await loadMedia(mediaUrls)).map(async (m) => (m.kind === 'photo' ? preparePhoto(m) : m)),
-    );
-    for (const m of media) {
-      if (m.kind === 'video' && m.buffer.length > TELEGRAM_VIDEO_MAX_BYTES) {
-        throw new PreflightRejectionError('Telegram bots can send videos up to 50 MB. Use a shorter or smaller video.');
-      }
+  const media = hasMedia
+    ? await Promise.all((await loadMedia(mediaUrls)).map(async (m) => (m.kind === 'photo' ? preparePhoto(m) : m)))
+    : [];
+  for (const m of media) {
+    if (m.kind === 'video' && m.buffer.length > TELEGRAM_VIDEO_MAX_BYTES) {
+      throw new PreflightRejectionError('Telegram bots can send videos up to 50 MB. Use a shorter or smaller video.');
     }
+  }
 
+  const send = async (chatId: string): Promise<TelegramMessage[]> => {
+    if (!media.length) return [await callTelegram<TelegramMessage>('sendMessage', { chat_id: chatId, text })];
     const form = new FormData();
     form.append('chat_id', chatId);
     if (media.length === 1) {
@@ -146,22 +154,36 @@ export async function publishToTelegram(
       if (text) form.append('caption', text);
       if (only.kind === 'video') form.append('supports_streaming', 'true');
       const method = only.kind === 'photo' ? 'sendPhoto' : 'sendVideo';
-      messages = [await callTelegram<TelegramMessage>(method, form, { timeoutMs: UPLOAD_TIMEOUT_MS })];
-    } else {
-      const items = media.map((m, i) => {
-        attach(form, `file${i}`, m);
-        return {
-          type: m.kind,
-          media: `attach://file${i}`,
-          ...(i === 0 && text ? { caption: text } : {}),
-          ...(m.kind === 'video' ? { supports_streaming: true } : {}),
-        };
-      });
-      form.append('media', JSON.stringify(items));
-      messages = await callTelegram<TelegramMessage[]>('sendMediaGroup', form, { timeoutMs: UPLOAD_TIMEOUT_MS });
+      return [await callTelegram<TelegramMessage>(method, form, { timeoutMs: UPLOAD_TIMEOUT_MS })];
     }
+    const items = media.map((m, i) => {
+      attach(form, `file${i}`, m);
+      return {
+        type: m.kind,
+        media: `attach://file${i}`,
+        ...(i === 0 && text ? { caption: text } : {}),
+        ...(m.kind === 'video' ? { supports_streaming: true } : {}),
+      };
+    });
+    form.append('media', JSON.stringify(items));
+    return callTelegram<TelegramMessage[]>('sendMediaGroup', form, { timeoutMs: UPLOAD_TIMEOUT_MS });
+  };
+
+  let messages: TelegramMessage[];
+  let target = account;
+  try {
+    messages = await send(account.accountId);
+  } catch (error) {
+    // error-reporting: log-only — a group Telegram upgraded to a supergroup
+    // answers 400 with its new id: send there and keep the account on it.
+    // Every other failure rethrows to the publish route, which classifies it.
+    if (!(error instanceof TelegramApiError) || !error.migrateToChatId) throw error;
+    const newId = String(error.migrateToChatId);
+    messages = await send(newId);
+    target = { ...account, accountId: newId };
+    await rememberMigratedChat(account, newId);
   }
 
   const postId = encodeMessageIds(messages.map((m) => m.message_id));
-  return { postId, publishedUrl: telegramPostUrl(account, postId) };
+  return { postId, publishedUrl: telegramPostUrl(target, postId) };
 }

@@ -1,10 +1,11 @@
 /**
  * Telegram Bot API over plain `fetch` (core.telegram.org/bots/api).
  *
- * Telegram channels publish through ONE bot that Antwork owns. The user does
- * not hand us a token: they add our bot to their channel as an administrator
- * with "Post messages", and the account we store is the channel itself
- * (`accountId` = the chat id, `accountHandle` = its public @username, if any).
+ * Telegram channels and groups publish through ONE bot that Antwork owns. The
+ * user does not hand us a token: they add our bot to their channel as an
+ * administrator with "Post messages", or to their group as a member that may
+ * send messages, and the account we store is the chat itself (`accountId` =
+ * the chat id, `accountHandle` = its public @username, if any).
  * The bot token is a server secret, `TELEGRAM_BOT_TOKEN`, and never reaches a
  * Firestore document, a log line or the browser.
  *
@@ -35,6 +36,8 @@ export class TelegramApiError extends Error {
     public readonly description: string,
     /** `parameters.retry_after` on a 429. */
     public readonly retryAfter?: number,
+    /** `parameters.migrate_to_chat_id`: a group Telegram upgraded to a supergroup, under its new id. */
+    public readonly migrateToChatId?: number,
   ) {
     super(
       code === 401
@@ -128,7 +131,7 @@ export async function callTelegram<T>(
   if (!body?.ok) {
     const code = body?.error_code ?? (res.ok ? 502 : res.status);
     const description = (body?.description || res.statusText || 'no description').slice(0, 300);
-    throw new TelegramApiError(code, method, description, body?.parameters?.retry_after);
+    throw new TelegramApiError(code, method, description, body?.parameters?.retry_after, body?.parameters?.migrate_to_chat_id);
   }
   return body.result as T;
 }
@@ -149,6 +152,8 @@ export interface TelegramChatMember {
   status: 'creator' | 'administrator' | 'member' | 'restricted' | 'left' | 'kicked';
   can_post_messages?: boolean;
   can_delete_messages?: boolean;
+  /** On a `restricted` member of a group: whether it may still send messages. */
+  can_send_messages?: boolean;
 }
 
 export interface TelegramMessage {
@@ -168,18 +173,35 @@ export function getChatMember(chatId: string | number, userId: number): Promise<
   return callTelegram<TelegramChatMember>('getChatMember', { chat_id: chatId, user_id: userId });
 }
 
-/** Why the bot cannot publish to a channel, as codes the connect form translates. */
-export type ChannelAccessProblem = 'not_found' | 'not_channel' | 'bot_not_admin' | 'missing_post_right';
+/** Why the bot cannot publish to a chat, as codes the connect form translates. */
+export type ChannelAccessProblem =
+  | 'not_found'
+  // A personal chat: there is no channel or group to post to.
+  | 'not_channel'
+  | 'bot_not_admin'
+  | 'missing_post_right'
+  // A group the bot is not (or no longer) a member of.
+  | 'bot_not_member'
+  // A group that restricts the bot from sending messages.
+  | 'missing_send_right';
 
 export type ChannelAccess =
   | { ok: true; chat: TelegramChat; member: TelegramChatMember }
   | { ok: false; problem: ChannelAccessProblem };
 
+/** A group or supergroup, as opposed to a channel or a personal chat. */
+export function isTelegramGroup(chat: Pick<TelegramChat, 'type'>): boolean {
+  return chat.type === 'group' || chat.type === 'supergroup';
+}
+
 /**
- * Can our bot post to this channel? `getChat` (exists, is a channel), then
- * `getChatMember` for the bot itself (an administrator with
- * `can_post_messages`). Used by the connect callback and the nightly health
- * check. Telegram's own failures other than "not there" are rethrown.
+ * Can our bot post to this chat? `getChat` (exists, is a channel or a group),
+ * then `getChatMember` for the bot itself. In a channel it must be an
+ * administrator with `can_post_messages`; in a group, any member Telegram lets
+ * send messages (groups were added 2026-11-10).
+ * A group Telegram upgraded to a supergroup answers under its new id, which
+ * the returned `chat.id` carries. Used by the connect callback and the nightly
+ * health check. Telegram's own failures other than "not there" are rethrown.
  */
 export async function checkChannelAccess(chatId: string | number): Promise<ChannelAccess> {
   let chat: TelegramChat;
@@ -187,24 +209,37 @@ export async function checkChannelAccess(chatId: string | number): Promise<Chann
     chat = await getChat(chatId);
   } catch (error) {
     // error-reporting: log-only — "chat not found" is the answer to the
-    // question; anything else rethrows to the caller
+    // question, and an upgraded group is asked again under its new id;
+    // anything else rethrows to the caller
+    if (error instanceof TelegramApiError && error.migrateToChatId && String(error.migrateToChatId) !== String(chatId)) {
+      return checkChannelAccess(error.migrateToChatId);
+    }
     if (error instanceof TelegramApiError && (error.code === 400 || error.code === 403)) {
       return { ok: false, problem: 'not_found' };
     }
     throw error;
   }
-  if (chat.type !== 'channel') return { ok: false, problem: 'not_channel' };
+  if (chat.type === 'private') return { ok: false, problem: 'not_channel' };
+  const group = isTelegramGroup(chat);
 
   let member: TelegramChatMember;
   try {
     member = await getChatMember(chat.id, telegramBotId());
   } catch (error) {
     // error-reporting: log-only — a bot that is not in the chat at all reads
-    // as "not an admin", which is what the user has to fix
+    // as "add the bot", which is what the user has to fix
     if (error instanceof TelegramApiError && (error.code === 400 || error.code === 403)) {
-      return { ok: false, problem: 'bot_not_admin' };
+      return { ok: false, problem: group ? 'bot_not_member' : 'bot_not_admin' };
     }
     throw error;
+  }
+
+  if (group) {
+    if (member.status === 'left' || member.status === 'kicked') return { ok: false, problem: 'bot_not_member' };
+    if (member.status === 'restricted' && member.can_send_messages === false) {
+      return { ok: false, problem: 'missing_send_right' };
+    }
+    return { ok: true, chat, member };
   }
   if (member.status !== 'administrator' && member.status !== 'creator') {
     return { ok: false, problem: 'bot_not_admin' };
@@ -237,8 +272,9 @@ export function decodeMessageIds(postId: string): number[] {
 }
 
 /**
- * `https://t.me/<username>/<id>` for a public channel; for a private one,
- * `https://t.me/c/<id without -100>/<id>`, which opens for its members.
+ * `https://t.me/<username>/<id>` for a public channel or group; for a private
+ * channel or supergroup, `https://t.me/c/<id without -100>/<id>`, which opens
+ * for its members. A basic group (no `-100`) has no message links.
  */
 export function telegramPostUrl(
   account: { accountHandle?: string | null; accountId?: string | null },

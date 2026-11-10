@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RaisedButton, raisedButtonClass } from '@/components/ui/raised-button';
 import { reportClientFailure } from '@/lib/client-failure';
-import { addBotToChannelUrl, channelInputShape, normalizeChannelRef } from '@/lib/platforms/telegram/channel-ref';
+import { addBotToChannelUrl, addBotToGroupUrl, channelInputShape, normalizeChannelRef } from '@/lib/platforms/telegram/channel-ref';
 
 const KNOWN_ERRORS = new Set([
   'invalid_request',
@@ -20,12 +20,14 @@ const KNOWN_ERRORS = new Set([
   'not_channel',
   'bot_not_admin',
   'missing_post_right',
+  'bot_not_member',
+  'missing_send_right',
   'rate_limited',
   'connection_failed',
 ]);
 
 /**
- * The Telegram channel form, at `/connect/telegram/sign-in`.
+ * The Telegram channel or group form, at `/connect/telegram/sign-in`.
  *
  * Reached from `/api/socials/telegram/connect`, which authenticated the user
  * and put the signed connect `state` (and the bot's @username, `bot`) in this
@@ -60,6 +62,7 @@ export function TelegramChannelForm() {
 
   const botName = bot ?? t('botFallback');
   const addBotUrl = botParam ? addBotToChannelUrl(botParam) : null;
+  const addToGroupUrl = botParam ? addBotToGroupUrl(botParam) : null;
   const typed = channel.trim();
   const channelRef = typed ? normalizeChannelRef(typed) : null;
   // A refusal the server would give for this input, shown before submitting.
@@ -108,15 +111,28 @@ export function TelegramChannelForm() {
             <li>
               <div className="flex flex-col items-start gap-2.5">
               <span>{t('addBotStep', { bot: botName })}</span>
-              <a
-                href={addBotUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={raisedButtonClass('neutral', 'md')}
-              >
-                <Image src="/telegram-logo.svg" alt="" width={18} height={18} />
-                {t('addBotButton', { bot: botName })}
-              </a>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={addBotUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={raisedButtonClass('neutral', 'md')}
+                >
+                  <Image src="/telegram-logo.svg" alt="" width={18} height={18} />
+                  {t('addBotButton', { bot: botName })}
+                </a>
+                {addToGroupUrl && (
+                  <a
+                    href={addToGroupUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={raisedButtonClass('neutral', 'md')}
+                  >
+                    <Image src="/telegram-logo.svg" alt="" width={18} height={18} />
+                    {t('addBotGroupButton')}
+                  </a>
+                )}
+              </div>
               <span className="text-[13px] text-ink-soft">{t('addBotHint')}</span>
               <details className="text-[13px] text-ink-soft">
                 <summary className="cursor-pointer select-none underline underline-offset-2">{t('manualSummary')}</summary>

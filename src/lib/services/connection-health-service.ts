@@ -342,9 +342,10 @@ async function judgeAccountHealth(account: SocialAccount): Promise<HealthCheckRe
 }
 
 /**
- * A Telegram channel has no token of its own: it publishes through Antwork's
- * bot. Healthy is "the bot is still an administrator there with Post
- * messages", asked of Telegram (`getChat` + `getChatMember`). The bot losing
+ * A Telegram channel or group has no token of its own: it publishes through
+ * Antwork's bot. Healthy is "the bot can still post there" (an administrator
+ * with Post messages in a channel, a member that may send in a group), asked
+ * of Telegram (`getChat` + `getChatMember`). The bot losing
  * the channel, its admin role or the right is `needs_reconnection`, which
  * only the channel owner can fix. A Telegram outage or our own token failing
  * is not the account's fault, so it leaves the account healthy.
@@ -353,8 +354,12 @@ async function judgeTelegramHealth(account: SocialAccount, result: HealthCheckRe
   try {
     const access = await checkChannelAccess(account.accountId);
     if (!access.ok) {
-      result.error = `Telegram bot cannot post to the channel: ${access.problem}`;
+      result.error = `Telegram bot cannot post to the chat: ${access.problem}`;
       return result;
+    }
+    // A group Telegram upgraded to a supergroup lives on under a new id.
+    if (account.id && String(access.chat.id) !== String(account.accountId)) {
+      await adminDb.collection('social_accounts').doc(account.id).update({ accountId: String(access.chat.id) });
     }
   } catch (error) {
     // error-reporting: log-only — Telegram or our bot token failing says

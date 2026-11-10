@@ -4,7 +4,13 @@
  * and the delete and URL helpers that read the stored message ids back.
  */
 const files: Record<string, { buffer: Buffer; contentType: string }> = {}
+const accountUpdates: Array<{ id: string; data: Record<string, unknown> }> = []
 jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({
+    collection: () => ({
+      doc: (id: string) => ({ update: async (data: Record<string, unknown>) => void accountUpdates.push({ id, data }) }),
+    }),
+  }),
   getAdminStorage: () => ({
     bucket: () => ({
       file: (path: string) => ({
@@ -252,5 +258,27 @@ describe('channel refs and post URLs', () => {
     expect(telegramPostUrl(account, '100,101')).toBe('https://t.me/acmenews/100')
     expect(telegramPostUrl({ accountHandle: '', accountId: '-1009876543210' }, '7')).toBe('https://t.me/c/9876543210/7')
     expect(constructPlatformUrl('telegram', '42', account)).toBe('https://t.me/acmenews/42')
+  })
+})
+
+describe('a group Telegram upgraded to a supergroup', () => {
+  it('sends to the new id and keeps the account on it', async () => {
+    accountUpdates.length = 0
+    fetchMock.mockImplementation(async (input: string | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body))
+      if (body.chat_id === '-123456789') {
+        return new Response(
+          JSON.stringify({ ok: false, error_code: 400, description: 'Bad Request: group chat was upgraded to a supergroup chat', parameters: { migrate_to_chat_id: -1009998887776 } }),
+          { status: 400 },
+        )
+      }
+      sent.push({ method: String(input).split('/').pop()!, json: body })
+      return new Response(JSON.stringify({ ok: true, result: { message_id: 7, date: 0, chat: { id: -1009998887776, type: 'supergroup' } } }))
+    })
+    const group = { ...account, accountId: '-123456789', accountHandle: '' } as SocialAccount
+    const out = await publishToTelegram(group, post('hello group'))
+    expect(sent.at(-1)?.json).toMatchObject({ chat_id: '-1009998887776', text: 'hello group' })
+    expect(out?.publishedUrl).toBe('https://t.me/c/9998887776/7')
+    expect(accountUpdates).toEqual([{ id: 'acc1', data: { accountId: '-1009998887776' } }])
   })
 })

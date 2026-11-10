@@ -160,7 +160,9 @@ describe('POST /api/socials/telegram/callback', () => {
 
   it.each([
     ['a chat Telegram cannot find', { chat: null }, 'not_found', 404],
-    ['a group', { chat: { id: -100555, type: 'supergroup', title: 'G' } }, 'not_channel', 400],
+    ['a personal chat', { chat: { id: 555, type: 'private', first_name: 'Ana' } }, 'not_channel', 400],
+    ['a group the bot is not in', { chat: { id: -1005551234567, type: 'supergroup', title: 'G' }, member: { status: 'left' } }, 'bot_not_member', 403],
+    ['a group that mutes the bot', { chat: { id: -1005551234567, type: 'supergroup', title: 'G' }, member: { status: 'restricted', can_send_messages: false } }, 'missing_send_right', 403],
     ['a bot that is only a member', { member: { status: 'member' } }, 'bot_not_admin', 403],
     ['a bot that is not in the channel', { member: { error: 400, description: 'Bad Request: user not found' } }, 'bot_not_admin', 403],
     ['an admin bot without Post messages', { member: { status: 'administrator', can_post_messages: false } }, 'missing_post_right', 403],
@@ -171,6 +173,58 @@ describe('POST /api/socials/telegram/callback', () => {
     expect(await res.json()).toEqual({ ok: false, code })
     expect(captureFailed).toHaveBeenCalledWith(expect.objectContaining({ platform: 'telegram', reason: code }))
     expect(added).toHaveLength(0)
+  })
+
+  it('stores a group the bot is a member of, as a group (2026-11-10: groups are allowed)', async () => {
+    scenario.chat = { id: -1007778889990, type: 'supergroup', title: 'Example Club', username: 'exampleclub' }
+    scenario.member = { status: 'member' }
+    const res = await POST(request({ state: 'good', channel: '@exampleclub' }))
+    expect((await res.json()).ok).toBe(true)
+    expect(added[0]).toMatchObject({ platform: 'telegram', accountId: '-1007778889990', accountType: 'group', accountName: 'Example Club' })
+  })
+
+  it('a channel is stored as a channel', async () => {
+    await POST(request({ state: 'good', channel: '@acmenews' }))
+    expect(added[0]).toMatchObject({ accountType: 'channel' })
+  })
+
+  it("takes a private basic group by its own id, which has no -100", async () => {
+    // Read first as Telegram Web K's channel address (-100 added), then asked again as typed.
+    scenario.chat = null
+    fetchMock.mockImplementation(async (input: string | URL, init?: RequestInit) => {
+      const url = String(input)
+      const body = JSON.parse(String(init?.body))
+      const ok = (result: unknown) => new Response(JSON.stringify({ ok: true, result }))
+      if (url.endsWith('/getChat')) {
+        return body.chat_id === '-4123456789'
+          ? ok({ id: -4123456789, type: 'group', title: 'Family' })
+          : new Response(JSON.stringify({ ok: false, error_code: 400, description: 'Bad Request: chat not found' }), { status: 400 })
+      }
+      return ok({ status: 'member' })
+    })
+    const res = await POST(request({ state: 'good', channel: '-4123456789' }))
+    expect((await res.json()).ok).toBe(true)
+    expect(added[0]).toMatchObject({ accountId: '-4123456789', accountType: 'group' })
+  })
+
+  it('follows a group Telegram upgraded to a supergroup to its new id', async () => {
+    fetchMock.mockImplementation(async (input: string | URL, init?: RequestInit) => {
+      const url = String(input)
+      const body = JSON.parse(String(init?.body))
+      const ok = (result: unknown) => new Response(JSON.stringify({ ok: true, result }))
+      if (url.endsWith('/getChat')) {
+        return body.chat_id === -1001112223334
+          ? ok({ id: -1001112223334, type: 'supergroup', title: 'Upgraded' })
+          : new Response(
+              JSON.stringify({ ok: false, error_code: 400, description: 'Bad Request: group chat was upgraded to a supergroup chat', parameters: { migrate_to_chat_id: -1001112223334 } }),
+              { status: 400 },
+            )
+      }
+      return ok({ status: 'member' })
+    })
+    const res = await POST(request({ state: 'good', channel: '-123456789' }))
+    expect((await res.json()).ok).toBe(true)
+    expect(added[0]).toMatchObject({ accountId: '-1001112223334', accountType: 'group' })
   })
 
   it('reports our own bot token being refused, without blaming the channel', async () => {
