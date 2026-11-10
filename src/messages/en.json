@@ -4822,6 +4822,22 @@
       "swapped": "Swapped. The new account is connected.",
       "swapError": "Couldn't swap the accounts. Please try again."
     },
+    "chooseActive": {
+      "open": "Choose active accounts",
+      "title": "Choose which accounts stay active",
+      "body": "Your plan keeps {limit, plural, one {# account} other {# accounts}} active. The others stay connected but paused: they do not publish until you choose them again or upgrade.",
+      "hint": "{chosen} of {limit} chosen. Posts scheduled on an account you pause go back to drafts and return when it is active again.",
+      "active": "Active",
+      "paused": "Paused",
+      "loading": "Loading your accounts…",
+      "empty": "Only the workspace owner can choose which accounts stay active.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Active accounts updated",
+      "savedPosts": "{held, plural, =0 {} one {# scheduled post moved to drafts. } other {# scheduled posts moved to drafts. }}{restored, plural, =0 {} one {# held post back on schedule.} other {# held posts back on schedule.}}",
+      "saveError": "Could not change which accounts are active. Try again."
+    },
     "sections": {
       "add": "Connect a network",
       "addHint": "Several profiles on one network? Add each one."
@@ -10129,7 +10145,7 @@
       "ceilingTitle": "The self-serve ceiling",
       "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price.",
       "trial": "During the trial: as many accounts as the plan being tried includes, {builder} on Pro, the plan every sign-up starts on. More than that needs a paid plan.",
-      "paused": "When the trial ends without paying, or a paid plan ends: accounts above {free} are paused. They stay connected but do not publish, and nothing is deleted. Disconnect one to bring the next back, or upgrade."
+      "paused": "When the trial ends without paying, or a paid plan ends: accounts above {free} are paused. They stay connected but do not publish, and nothing is deleted. Choose which ones stay active on Connections, or upgrade."
     },
     "posts": {
       "title": "Posts",
@@ -12480,7 +12496,7 @@
       "trialFailed": "Could not start the trial. Please try again."
     },
     "paused": {
-      "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Disconnect one to bring the next back, or upgrade.",
+      "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Choose which ones stay active on Connections, or upgrade.",
       "badge": "Paused",
       "upgrade": "Upgrade"
     },

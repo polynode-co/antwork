@@ -671,7 +671,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'accounts',
     label: 'List connected accounts and their health',
     web: ok(CONNECTIONS_PAGE),
-    mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route. YouTube accounts carry `channelUrl` (also on create_post\'s echo), to tell a brand channel from the personal one. `connectAttempts`: the last day\'s latest connect per platform and how it ended (`recentConnectAttempts`, 2026-11-09).', 'list_social_accounts'),
+    mcp: okNote('`socialAccountsForAgent` (src/lib/workspaces/agent-workspace-reads.ts) through the internal social-accounts route. YouTube accounts carry `channelUrl` (also on create_post\'s echo), to tell a brand channel from the personal one. `connectAttempts`: the last day\'s latest connect per platform and how it ended (`recentConnectAttempts`, 2026-11-09). `pausedAccounts` + `chooseActiveUrl`: accounts paused above the plan limit and the picker link (2026-11-10).', 'list_social_accounts'),
     api: okNote('`tokenHealth` per account; `channelUrl` on YouTube accounts. No `connectAttempts` here: this list spans every workspace the key reaches, and the per-workspace connect-urls carries them.', 'GET /api/v1/accounts'),
   },
   {
@@ -708,6 +708,14 @@ export const CAPABILITIES: readonly Capability[] = [
     web: ok('POST /api/socials/[accountId]/disconnect', 'src/components/workspace/socials-tab.tsx'),
     mcp: absent('A disconnect can move the Stripe quantity, so it happens in the web app only.', 'CLAUDE.md "Do NOT reintroduce": `disconnect_social_account` cut 2026-10-17'),
     api: absent('A disconnect can move the Stripe quantity, so it happens in the web app only.', 'CLAUDE.md "Do NOT reintroduce": `disconnect_social_account` cut 2026-10-17'),
+  },
+  {
+    id: 'choose_active_accounts',
+    group: 'accounts',
+    label: 'Choose which accounts stay active when the plan holds fewer than are connected',
+    web: okNote('The paused banner on Connections opens the picker (`?choose=active` opens it too); the others stay paused with their tokens, and their scheduled posts go back to drafts until they return (src/lib/billing/choose-active-accounts.ts, 2026-11-10).', 'POST /api/socials/active-accounts', 'src/components/connections/choose-active-dialog.tsx'),
+    mcp: absent('A plan choice the owner makes in the web app; list_social_accounts lists `pausedAccounts` with `chooseActiveUrl`, the link to the picker. A tool would load into every session for a once-per-downgrade action.', 'Issue #2629, 2026-11-10'),
+    api: absent('A plan choice the owner makes in the web app, like disconnecting.', 'Issue #2629, 2026-11-10'),
   },
 
   // ── Workspaces ──────────────────────────────────────────────────────────

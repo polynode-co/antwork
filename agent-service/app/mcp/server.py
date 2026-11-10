@@ -656,6 +656,21 @@ def _build_resume_checkout_url(wid: str) -> str:
     return f"{base}/workspace/{wid}/connections"
 
 
+def _build_choose_active_url(wid: str) -> str:
+    """Connections with the picker open (`?choose=active`), where the workspace owner chooses which accounts stay active."""
+    from app.config import NEXTJS_PUBLIC_URL
+
+    return f"{NEXTJS_PUBLIC_URL.rstrip('/')}/workspace/{wid}/connections?choose=active"
+
+
+PAUSED_ACCOUNTS_ADVICE = (
+    "These accounts are paused because the owner's plan includes fewer accounts "
+    "than are connected. They stay connected but cannot publish. The workspace "
+    "owner chooses which accounts stay active at chooseActiveUrl (no disconnect "
+    "needed), or upgrades. There is no tool for it."
+)
+
+
 PENDING_PAYMENT_MESSAGE = (
     "Connected beyond the plan's free account allowance and waiting on payment. "
     "It cannot publish until checkout is finished. Share the resumeCheckoutUrl "
@@ -1247,8 +1262,10 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     `advice`) means the platform is holding a working connection, e.g. an
     Instagram checkpoint: its posts fail until the owner acts in the
     platform's app, and reconnecting does not help. Accounts waiting on
-    payment are listed apart in `pendingPaymentAccounts`. Connecting a new
-    account is get_connection_urls.
+    payment are listed apart in `pendingPaymentAccounts`; accounts paused
+    above the plan's account limit in `pausedAccounts`, with the
+    `chooseActiveUrl` where the owner picks which stay active. Connecting a
+    new account is get_connection_urls.
 
     `followers` is the latest daily count (`count`, `asOf`) and its net
     `change` since `changeSince` over the last 30 days; a null `count` comes
@@ -1306,6 +1323,12 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     result: dict[str, Any] = {"accounts": accounts, "totalCount": len(accounts), "workspaceId": wid}
     if answer.get("connectAttempts"):
         result["connectAttempts"] = answer["connectAttempts"]
+    if answer.get("pausedAccounts"):
+        # Paused above the owner's plan limit: connected, not publishing, so
+        # absent from `accounts`. The owner swaps them on Connections.
+        result["pausedAccounts"] = answer["pausedAccounts"]
+        result["chooseActiveUrl"] = _build_choose_active_url(wid)
+        result["pausedAdvice"] = PAUSED_ACCOUNTS_ADVICE
     # Accounts connected past the allowance and not yet paid for are
     # `isActive: false`, so absent from `accounts`; the stamp lists them apart
     # with the link that finishes checkout. `accounts` IS the account list, so
