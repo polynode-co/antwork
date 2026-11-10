@@ -163,7 +163,9 @@ describe('the Pro, Business, Scale and Agency prices are the ones Stripe charges
       const ids = JSON.parse(
         readFileSync(join(process.cwd(), `config/stripe/plans-price-ids.${env}.json`), 'utf8')
       )
-      expect(Object.keys(ids).sort()).toEqual(['agency', 'agencyExtraAccount', 'builder', 'business', 'scale'])
+      // xLinkCredits is the one-off X link credits pack (#2608), not a plan.
+      const plans = Object.keys(ids).filter((key) => key !== 'xLinkCredits').sort()
+      expect(plans).toEqual(['agency', 'agencyExtraAccount', 'builder', 'business', 'scale'])
     }
   })
 })
