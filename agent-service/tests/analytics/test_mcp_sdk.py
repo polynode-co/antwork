@@ -182,11 +182,25 @@ class TestAdvertisedSchemas:
                 "tools/call",
                 {"name": mcp_sdk.MISSING_CAPABILITY_TOOL, "arguments": {"context": "Wanted to bulk-delete drafts"}},
             )
-        assert "full tool list" in reply["result"]["content"][0]["text"]
+        # Antwork's answer replaces PostHog's canned "full tool list" (#2638).
+        assert "No Antwork tool does this today" in reply["result"]["content"][0]["text"]
         [(distinct_id, props)] = [(d, p) for e, d, p in sent["events"] if e == "$mcp_missing_capability"]
         assert distinct_id == "uid-1"
         assert "bulk-delete drafts" in str(props)
         assert not _tool_calls(sent)
+
+    async def test_an_ask_no_network_allows_hears_where_to_do_it(self, sent):
+        async with _running():
+            reply = await _rpc(
+                "tools/call",
+                {
+                    "name": mcp_sdk.MISSING_CAPABILITY_TOOL,
+                    "arguments": {"context": "Add a song from Instagram Reels audio to the video post"},
+                },
+            )
+        text = reply["result"]["content"][0]["text"]
+        assert "No network lets an app add music" in text
+        assert any(e == "$mcp_missing_capability" for e, _, _ in sent["events"])
 
     async def test_the_sdk_still_marks_them_required(self, sent):
         """Canary: when a PostHog upgrade stops forcing `required`, drop

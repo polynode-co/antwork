@@ -404,6 +404,33 @@ class OptionalAnalyticsArguments:
             ]
 
 
+class MissingCapabilityAnswer:
+    """MCP server middleware: a `get_more_tools` call hears what Antwork knows.
+
+    PostHog answers its virtual tool with a canned "we have shown you the full
+    tool list". After it has recorded the ask (`$mcp_missing_capability`), the
+    reply's text is swapped for `missing_capability_answers.answer_for`: for an
+    ask no network's API allows, where the user does it by hand (#2638).
+    Same seam as `OptionalAnalyticsArguments`; nothing of PostHog's is patched.
+    """
+
+    async def __call__(self, ctx: Any, call_next: Any) -> Any:
+        result = await call_next(ctx)
+        params = getattr(ctx, "params", None) or {}
+        if getattr(ctx, "method", None) != "tools/call" or params.get("name") != MISSING_CAPABILITY_TOOL:
+            return result
+        try:
+            from app.mcp.missing_capability_answers import answer_for
+
+            content = result.get("content") if isinstance(result, dict) else None
+            if isinstance(content, list) and content and isinstance(content[0], dict):
+                content[0]["text"] = answer_for((params.get("arguments") or {}).get("context"))
+        except Exception:
+            # error-reporting: log-only — the canned reply still answers the agent.
+            logger.warning("[analytics] could not answer a missing capability")
+        return result
+
+
 def instrument_server(server: Any) -> None:
     """Instrument the MCP server. Must run before `streamable_http_app()`.
 
@@ -456,6 +483,8 @@ def instrument_server(server: Any) -> None:
     )
     if not any(isinstance(m, OptionalAnalyticsArguments) for m in server.middleware):
         server.middleware.append(OptionalAnalyticsArguments(server))
+    if not any(isinstance(m, MissingCapabilityAnswer) for m in server.middleware):
+        server.middleware.append(MissingCapabilityAnswer())
 
 
 async def drain() -> None:
