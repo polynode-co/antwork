@@ -180,6 +180,7 @@ const OPERATIONS = [
     parameters: [
       {
         name: 'body', in: 'body', required: true,
+        'x-ms-summary': 'Post', description: 'The post to create: the account, the text and any media.',
         schema: {
           type: 'object',
           required: ['accounts', 'text', 'draft'],
@@ -213,6 +214,7 @@ const OPERATIONS = [
     parameters: [
       {
         name: 'body', in: 'body', required: true,
+        'x-ms-summary': 'Media', description: 'The public link to the file, and the posts to attach it to.',
         schema: {
           type: 'object',
           required: ['url'],
@@ -240,6 +242,7 @@ const OPERATIONS = [
       postIdParam,
       {
         name: 'body', in: 'body', required: true,
+        'x-ms-summary': 'Schedule', description: 'When to publish the post.',
         schema: {
           type: 'object',
           required: ['scheduledFor'],
