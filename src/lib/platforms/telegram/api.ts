@@ -102,6 +102,22 @@ interface TelegramResponse<T> {
 }
 
 /**
+ * Methods that only read. A network failure on one of them is retried once,
+ * then answered as a `TelegramApiError` (503): Telegram unreachable is their
+ * side, not a defect of ours (one `fetch failed` on a channel check filed a
+ * `$exception`; the user's retry seconds later connected). Sends are never retried here: the request may
+ * have reached Telegram before the connection dropped, and a second one
+ * would post twice.
+ */
+const READ_METHODS = new Set(['getChat', 'getChatMember', 'getChatAdministrators', 'getChatMemberCount', 'getMe', 'getFile']);
+const NETWORK_RETRY_DELAY_MS = 500;
+
+/** A failure before any HTTP answer: DNS, connect, reset (undici's `TypeError: fetch failed`). */
+export function isNetworkFailure(error: unknown): boolean {
+  return error instanceof TypeError && /fetch failed/i.test(error.message);
+}
+
+/**
  * One Bot API call. `params` goes as JSON; a `FormData` body goes as
  * multipart (file uploads). Throws `TelegramApiError` for `ok: false`.
  */
@@ -112,12 +128,32 @@ export async function callTelegram<T>(
 ): Promise<T> {
   const token = telegramBotToken();
   const isForm = typeof FormData !== 'undefined' && params instanceof FormData;
-  const res = await fetch(`${TELEGRAM_API}/bot${token}/${method}`, {
-    method: 'POST',
-    headers: isForm ? undefined : { 'Content-Type': 'application/json' },
-    body: isForm ? (params as FormData) : JSON.stringify(params),
-    signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-  });
+  const send = () =>
+    fetch(`${TELEGRAM_API}/bot${token}/${method}`, {
+      method: 'POST',
+      headers: isForm ? undefined : { 'Content-Type': 'application/json' },
+      body: isForm ? (params as FormData) : JSON.stringify(params),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    });
+
+  let res: Response;
+  try {
+    res = await send();
+  } catch (error) {
+    // error-reporting: log-only — a network failure on a read is retried
+    // below; anything else is rethrown to the caller, which reports it.
+    if (!READ_METHODS.has(method) || !isNetworkFailure(error)) throw error;
+    console.warn(`[telegram] ${method}: network failure, retrying once`);
+    await new Promise((r) => setTimeout(r, NETWORK_RETRY_DELAY_MS));
+    try {
+      res = await send();
+    } catch (again) {
+      // error-reporting: log-only — Telegram unreachable twice, answered as
+      // their 503 so callers treat it as a platform outage, not our defect.
+      if (!isNetworkFailure(again)) throw again;
+      throw new TelegramApiError(503, method, 'Telegram could not be reached');
+    }
+  }
 
   let body: TelegramResponse<T> | null = null;
   try {
