@@ -136,6 +136,8 @@
             "name": "body",
             "in": "body",
             "required": true,
+            "x-ms-summary": "Post",
+            "description": "The post to create: the account, the text and any media.",
             "schema": {
               "type": "object",
               "required": [
@@ -351,6 +353,8 @@
             "name": "body",
             "in": "body",
             "required": true,
+            "x-ms-summary": "Media",
+            "description": "The public link to the file, and the posts to attach it to.",
             "schema": {
               "type": "object",
               "required": [
@@ -442,6 +446,8 @@
             "name": "body",
             "in": "body",
             "required": true,
+            "x-ms-summary": "Schedule",
+            "description": "When to publish the post.",
             "schema": {
               "type": "object",
               "required": [
