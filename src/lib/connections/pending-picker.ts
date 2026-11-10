@@ -50,11 +50,45 @@ let held: HeldPicker | null = null
  */
 const spent = new Set<string>()
 
+/**
+ * `spent` also lives in the tab's sessionStorage, because another network's
+ * OAuth is a full page load that empties module state. On prd 2026-11-09 a
+ * YouTube channel connected from the first-account step, the user went on to
+ * connect TikTok, and Connections came back with the spent YouTube session:
+ * the picker opened onto a 404 (`accounts_fetch_failed`) for a channel already
+ * connected. A spent session can never be used again, so outliving a reload
+ * costs nothing; `held` above stays module-only on purpose.
+ */
+const SPENT_KEY = 'antwork:spent-picker-sessions'
+const SPENT_KEEP = 20
+let spentLoaded = false
+
+function loadSpent(): void {
+  if (spentLoaded) return
+  spentLoaded = true
+  try {
+    const raw = window.sessionStorage.getItem(SPENT_KEY)
+    const ids: unknown = raw ? JSON.parse(raw) : []
+    if (Array.isArray(ids)) for (const id of ids) if (typeof id === 'string') spent.add(id)
+  } catch {
+    // error-reporting: log-only — storage blocked or a malformed entry; the in-memory set still works for this page load.
+  }
+}
+
+function saveSpent(): void {
+  try {
+    window.sessionStorage.setItem(SPENT_KEY, JSON.stringify([...spent].slice(-SPENT_KEEP)))
+  } catch {
+    // error-reporting: log-only — storage full or blocked; the in-memory set still works for this page load.
+  }
+}
+
 /** Record the picker the URL asked for, before the URL is stripped. */
 export function holdPendingPicker(platform: string, sessionId: string, now = Date.now()): void {
   // Server renders share module state across requests. Nothing calls this
   // outside an effect, but a leak here would hand one user's picker to another.
   if (typeof window === 'undefined') return
+  loadSpent()
   if (spent.has(sessionId)) return
   held = { platform, sessionId, heldAt: now }
 }
@@ -62,17 +96,21 @@ export function holdPendingPicker(platform: string, sessionId: string, now = Dat
 /** The select used this session up; never open a picker on it again. */
 export function markPickerSessionSpent(sessionId: string): void {
   if (typeof window === 'undefined') return
+  loadSpent()
   spent.add(sessionId)
+  saveSpent()
   if (held?.sessionId === sessionId) held = null
 }
 
 export function isPickerSessionSpent(sessionId: string): boolean {
+  if (typeof window !== 'undefined') loadSpent()
   return spent.has(sessionId)
 }
 
 /** The picker to restore on (re)mount, or null when there is none or it has expired. */
 export function readPendingPicker(now = Date.now()): { platform: string; sessionId: string } | null {
   if (typeof window === 'undefined' || held === null) return null
+  loadSpent()
   if (spent.has(held.sessionId)) {
     held = null
     return null
