@@ -44,6 +44,8 @@ export interface WatchOptions {
   navigate: (path: string) => void
   /** Re-queues a failed post. Resolves true when the server accepted it. */
   retry: (postId: string) => Promise<boolean>
+  /** Called once with the posts that went live, after their toast shows. */
+  onLive?: (postIds: string[]) => void
 }
 
 export function watchPublishOutcomes(targets: PublishTarget[], options: WatchOptions): void {
@@ -85,6 +87,7 @@ export function watchPublishOutcomes(targets: PublishTarget[], options: WatchOpt
     if (single) {
       showOutcome(target, outcome, groupId, options)
       finish()
+      if (outcome.state === 'live') options.onLive?.([target.postId])
       return
     }
 
@@ -106,6 +109,8 @@ export function watchPublishOutcomes(targets: PublishTarget[], options: WatchOpt
       toast.dismiss(groupId)
     }
     finish()
+    const liveIds = [...settled].filter(([, o]) => o.state === 'live').map(([id]) => id)
+    if (liveIds.length > 0) options.onLive?.(liveIds)
   }
 
   const giveUp = () => {

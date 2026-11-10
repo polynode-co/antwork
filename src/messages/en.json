@@ -3720,7 +3720,12 @@
         "sentForApprovalDescription": "{count, plural, one {It goes out once someone approves it.} other {# posts go out once someone approves them.}}",
         "viewPosts": "View posts"
       },
-      "similarRecent": "This reads nearly like {count, plural, one {another recent post} other {# recent posts}} on this account. Check it is not a repeat."
+      "similarRecent": "This reads nearly like {count, plural, one {another recent post} other {# recent posts}} on this account. Check it is not a repeat.",
+      "autopilotOffer": {
+        "title": "Your first post is live. Want the next ones on Autopilot?",
+        "description": "Your AI drafts posts like this on a rhythm you pick, and you approve each one.",
+        "action": "Set up Autopilot"
+      }
     },
     "draftSelection": {
       "title": "Load Draft",

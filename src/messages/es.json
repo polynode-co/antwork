@@ -3720,7 +3720,12 @@
         "sentForApprovalDescription": "{count, plural, one {Sale cuando alguien la apruebe.} other {# publicaciones salen cuando alguien las apruebe.}}",
         "viewPosts": "Ver publicaciones"
       },
-      "similarRecent": "Se parece mucho a {count, plural, one {otra publicación reciente} other {# publicaciones recientes}} de esta cuenta. Comprueba que no sea una repetición."
+      "similarRecent": "Se parece mucho a {count, plural, one {otra publicación reciente} other {# publicaciones recientes}} de esta cuenta. Comprueba que no sea una repetición.",
+      "autopilotOffer": {
+        "title": "Tu primer post ya está publicado. ¿Quieres los siguientes en Autopilot?",
+        "description": "Tu IA prepara posts como este con el ritmo que elijas, y tú apruebas cada uno.",
+        "action": "Configurar Autopilot"
+      }
     },
     "aiChat": {
       "welcome": "Bienvenido al Chat de IA",

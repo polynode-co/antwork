@@ -19,6 +19,7 @@ import { ScheduledPost, UserTag } from '@/types/database'
 import { mergeUserTags } from '@/lib/posts/user-tags'
 import { toast } from 'sonner'
 import { watchPublishOutcomes } from '@/components/posts/publish-outcome-toasts'
+import { offerAutopilotAfterFirstPublish } from '@/components/routines/autopilot-offer-toast'
 import { tiktokProfileUrl } from '@/lib/platforms/tiktok/post-url'
 import { shortPlatformName } from '@/lib/posts/publish-outcome'
 import { Save, X } from 'lucide-react'
@@ -149,6 +150,7 @@ export default function ComposePage() {
   const tToasts = useTranslations('compose.toasts')
   const tStorage = useTranslations('media.storage')
   const tOutcome = useTranslations('compose.toasts.outcome')
+  const tAutopilotOffer = useTranslations('compose.toasts.autopilotOffer')
   const router = useRouter()
   // The failed-publish toast's Retry. Same endpoint the posts list uses.
   const retryPost = useCallback(async (postId: string) => {
@@ -1922,7 +1924,23 @@ export default function ComposePage() {
               profileUrl: platform === 'tiktok' ? tiktokProfileUrl(account?.accountHandle) : null,
             }
           }),
-        { t: tOutcome, workspaceId, navigate: (path) => router.push(path), retry: retryPost }
+        {
+          t: tOutcome,
+          workspaceId,
+          navigate: (path) => router.push(path),
+          retry: retryPost,
+          onLive: (postIds) => {
+            const current = user
+            if (!current) return
+            void offerAutopilotAfterFirstPublish({
+              workspaceId,
+              postIds,
+              getToken: () => current.getIdToken(),
+              t: tAutopilotOffer,
+              navigate: (path) => router.push(path),
+            })
+          },
+        }
       )
       return
     }
