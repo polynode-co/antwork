@@ -38,7 +38,7 @@ import { currentApiV1Request } from '@/lib/api-v1/request-context'
  */
 const internalByUid = new Map<string, boolean>()
 
-async function isInternalUser(distinctId: string): Promise<boolean> {
+export async function isInternalUser(distinctId: string): Promise<boolean> {
   const cached = internalByUid.get(distinctId)
   if (cached !== undefined) {
     return cached

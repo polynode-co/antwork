@@ -18,6 +18,7 @@ import {
 } from './cadence';
 import { isAntworkStarted, publicTrigger, validateTrigger, type PublicRoutineTrigger, type RoutineTriggerKind, type StoredRoutineTrigger } from './trigger';
 import { FIRE_GIVE_UP_MS, fireRoutineDue, nextTriggerGen, scheduleNextFire } from './fire';
+import { logRoutineRunFailure } from './run-failure-log';
 
 /**
  * Routines: a cadence and a brief the user's own AI follows on its own
@@ -825,6 +826,13 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
           trigger: r.trigger ?? null,
           ...routineAlertProps(d, r.dueAt, r.outcome === 'no_callback' ? 'no_callback' : r.fireError ?? 'gave_up'),
         });
+        await logRoutineRunFailure({
+          routineId: docSnap.id,
+          doc: d,
+          outcome: r.outcome === 'no_callback' ? 'no_callback' : 'fire_failed',
+          reason: r.outcome === 'no_callback' ? 'no_callback' : r.fireError ?? 'gave_up',
+          dueAt: r.dueAt,
+        });
       }
     }
     const runs = settledRuns.runs;
@@ -860,6 +868,13 @@ export async function markMissedRoutineRuns(now: number = Date.now()): Promise<{
       mode: d.mode,
       trigger: d.trigger?.kind ?? 'own_scheduler',
       ...routineAlertProps(d, due, isAntworkStarted(d.trigger) ? 'not_sent' : null),
+    });
+    await logRoutineRunFailure({
+      routineId: docSnap.id,
+      doc: d,
+      outcome: 'missed',
+      reason: isAntworkStarted(d.trigger) ? 'not_sent' : 'missed',
+      dueAt: due,
     });
   }
   return { checked: snap.size, missed, settled, queued };
