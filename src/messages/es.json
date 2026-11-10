@@ -11260,6 +11260,29 @@
           "brief": "Escribe una publicación por cuenta resumiendo las novedades del mes: qué cambió, qué lancé y qué viene después. Breve y concreto."
         }
       }
+    },
+    "howItRuns": {
+      "label": "Cómo se ejecuta",
+      "startsTitle": "Antwork la inicia en {ai}",
+      "mostReliable": "La más fiable",
+      "startsSub": "A cada hora prevista Antwork despierta tu rutina de {ai}, así que una tarea desactivada en {ai} no puede fallar en silencio.",
+      "chatgptSub": "A cada hora prevista Antwork envía a ChatGPT una tarea a la que se suscribió. Requiere un plan de ChatGPT con tareas activadas por eventos.",
+      "claudeStep1": "En claude.ai/code/routines, crea una rutina con el conector de Antwork y nuestro prompt, y añade un activador por API.",
+      "claudeStep2": "Pega aquí su URL y su token",
+      "promptLink": "Prompt",
+      "ownTitle": "{ai} la ejecuta con su propia programación",
+      "ownSubForced": "A {ai} no se le puede iniciar desde fuera, así que su propia tarea programada ejecuta la rutina.",
+      "ownSub": "Su propia tarea programada ejecuta la rutina.",
+      "ownNext1": "Al guardar, recibes el prompt y los pasos exactos para {ai}.",
+      "ownNext2": "Antwork comprueba cada ejecución y te avisa por email si alguna no ocurre.",
+      "nothingElse": "No hay nada más que rellenar aquí.",
+      "useOwn": "Usar la programación de {ai}",
+      "useAntwork": "Que Antwork la inicie",
+      "advancedWebhook": "Avanzado: webhook",
+      "webhookTitle": "Antwork envía un webhook",
+      "backToAi": "Volver a {ai}",
+      "yourAi": "Tu IA",
+      "yourAiLower": "tu IA"
     }
   },
   "apiKeys": {
