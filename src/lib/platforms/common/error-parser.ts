@@ -183,6 +183,18 @@ export function isFacebookMissingPagePermission(message: string): boolean {
 }
 
 /**
+ * Facebook holding a Page until its admin confirms their identity: 400,
+ * "Confirm your identity before you can publish as this Page. Open the
+ * Facebook app on your phone…" (reported by a user's AI with
+ * report_issue). Nothing in the post is wrong and the connection is fine, so it
+ * must not read as bad content (the 400 branch) or as a reconnect.
+ */
+export function isFacebookIdentityCheck(message: string): boolean {
+  const lower = message.toLowerCase()
+  return lower.includes('confirm your identity') && lower.includes('page')
+}
+
+/**
  * Facebook refusing a Page token for an upload: 400, "This Page access token
  * belongs to a Page that …" (prd 2026-11-07, one photo post). The same post
  * published on its next attempt, so it is not a broken connection: advice to
@@ -347,6 +359,10 @@ export function parsePlatformError(
   // Before the 400 branch, which would call either one bad content.
   else if (platform === 'instagram' && isInstagramCheckpoint(errorMessage)) {
     actionableAdvice = 'Instagram is asking you to confirm something on this account before apps can post. Open instagram.com or the Instagram app, follow the notice there, then publish again.';
+  }
+  // Before the 400 branch, which would call it bad content.
+  else if (platform === 'facebook' && isFacebookIdentityCheck(errorMessage)) {
+    actionableAdvice = "Facebook is asking this Page's admin to confirm their identity before anything can be published as the Page. Nothing is wrong with the post, and reconnecting will not help. Open the Facebook app on your phone, follow the identity confirmation it shows, then publish again.";
   }
   // Before the 400 branch, which would call it bad content.
   else if (platform === 'facebook' && isFacebookMissingPagePermission(errorMessage)) {
