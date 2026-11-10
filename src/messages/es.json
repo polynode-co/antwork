@@ -4030,6 +4030,9 @@
       "tiktokVideoResolution": "Este vídeo mide {width} x {height} píxeles. TikTok acepta de 360 a 4096 píxeles por lado: expórtalo de nuevo a 1080 x 1920 y adjunta el archivo nuevo.",
       "mediaTooLarge": "{platform} acepta archivos de hasta {max}, y uno de estos ocupa {size}. Usa un archivo más pequeño o más corto.",
       "instagramAspectRatio": "Esta imagen mide {width} x {height} píxeles. Las publicaciones del feed de Instagram aceptan de 4:5 a 1,91:1: recórtala (por ejemplo a 1080 x 1350) o publícala como historia.",
+      "xLinksNeedPaid": "Los enlaces en publicaciones de X están incluidos en los planes de pago, porque X cobra unas 13 veces más por una publicación con enlace. Quita el enlace o mejora tu plan en Facturación.",
+      "xFairUseReached": "Tu plan incluye {limit} publicaciones en X por ciclo de facturación en uso razonable, y ya están usadas. Se renuevan con tu ciclo; tus otras redes no se ven afectadas.",
+      "xLinkCreditsNeeded": "Las {limit} publicaciones de X con enlace incluidas en tu plan este ciclo ya están usadas. Compra créditos de enlaces de X en Facturación o quita el enlace.",
       "tooManyMentions": "Instagram permite {limit} @menciones por texto y este tiene {count}. Quita {overBy}.",
       "tooManyCashtags": "X permite un cashtag ($SÍMBOLO) por publicación y esta tiene {count}. Quita {overBy}.",
       "mentionsOverLimit": "{platform} no puede publicar tantas @menciones. Quita algunas.",
@@ -9046,7 +9049,10 @@
           "notIncluded": "No incluido",
           "moreInfo": "Sobre {row}",
           "days": "{value} días",
-          "anytime": "Sin límite"
+          "anytime": "Sin límite",
+          "withinPosts": "Dentro de tus publicaciones",
+          "fairUse": "Ilimitado (uso razonable: {value}/mes)",
+          "xLinks": "{included}/mes, luego {pack} por {price} $"
         },
         "rows": {
           "accounts": {
@@ -9064,6 +9070,14 @@
           "daily": {
             "label": "Límites diarios",
             "hint": "Cuántas publicaciones puede publicar cada cuenta al día, por plataforma. La tabla completa está en la página de Límites."
+          },
+          "xPosts": {
+            "label": "Publicaciones en X",
+            "hint": "X cobra por cada publicación enviada a través de su API. Los planes de pago publican en X sin un límite fijo, con un tope mensual de uso razonable; en Free, las publicaciones en X cuentan para tus publicaciones del mes."
+          },
+          "xLinks": {
+            "label": "Enlaces en X",
+            "hint": "X cobra unas 13 veces más por una publicación con enlace. Los planes de pago incluyen algunas cada ciclo de facturación; después, los créditos de enlaces de X se venden en paquetes en la página de Facturación. Las publicaciones sin enlace no se ven afectadas."
           },
           "drafts": {
             "label": "Borradores y campañas",
@@ -10140,6 +10154,17 @@
       "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en Free, y {paid} en los planes de pago. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
       "spacingTitle": "X y Threads",
       "spacingBody": "Las dos restringen las cuentas que se repiten o publican a ráfagas. En X y Threads, una publicación que repite otra reciente de la misma cuenta se rechaza con `duplicate_post`, y una que saldría a menos de 30 minutos de otra publicación de esa cuenta se rechaza con `posting_too_close`."
+    },
+    "x": {
+      "title": "Publicaciones en X",
+      "meta": "Uso razonable y publicaciones con enlace",
+      "intro": "X cobra a Antwork por cada publicación enviada a través de su API, y unas 13 veces más por una publicación con enlace. En Free, las publicaciones en X cuentan para tus publicaciones del mes y los enlaces no están incluidos. Los planes de pago publican en X sin un límite fijo, con un tope mensual de uso razonable, e incluyen algunas publicaciones con enlace cada ciclo de facturación.",
+      "colPlan": "Plan",
+      "colLimit": "Por ciclo de facturación",
+      "row": "Hasta {ceiling} publicaciones en X, {links} de ellas con enlace",
+      "credits": "Pasadas las publicaciones con enlace incluidas, cada publicación de X con enlace usa un crédito de enlace de X. Los créditos se venden en paquetes de {pack} por {price} $ en la página de Facturación, no caducan y se devuelven si la publicación se borra antes de salir.",
+      "refusedTitle": "Cuándo se rechaza",
+      "refusedBody": "Una publicación por encima del tope de uso razonable se rechaza con `x_fair_use_reached`, y una con enlace sin publicaciones incluidas ni créditos con `x_link_credits_needed`, al programarla o publicarla. Ambos se renuevan con tu ciclo de facturación; tus otras redes no se ven afectadas."
     }
   },
   "docsInstagramProfessional": {
@@ -10519,6 +10544,8 @@
         "duplicate_post": "El texto repite una publicación reciente de esta cuenta de X o Threads, y ambas lo tratan como spam.",
         "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 30 minutos de diferencia. Sepáralas más.",
         "x_link_requires_paid": "Una publicación de X con un enlace, desde una cuenta del plan Free. Los enlaces en X están incluidos en los planes de pago; quita el enlace o mejora tu plan.",
+        "x_fair_use_reached": "El propietario ha llegado al límite de uso razonable de publicaciones en X de su plan en este ciclo de facturación. Se renueva con el ciclo; las demás redes no se ven afectadas.",
+        "x_link_credits_needed": "Una publicación de X con un enlace, por encima de las publicaciones con enlace que incluye el plan en este ciclo, sin créditos de enlaces de X. Compra créditos en la página de facturación o quita el enlace.",
         "schedule_failed": "La publicación se creó pero no se pudo poner en cola (`failed`). Existe y no se enviará.",
         "invalid_option": "Un ajuste de `options` es desconocido, tiene un valor que la plataforma no admite o es de una plataforma que no está en la petición. En la forma `accounts` rechaza toda la petición (`400`, con `param`); en `posts` rechaza esa publicación.",
         "tiktok_settings_need_the_creator": "Se enviaron ajustes de TikTok donde se compartirían o quedarían en la edición de un borrador (`options.tiktok` en la forma `accounts`, o `PATCH /posts/{id}`). TikTok exige que el usuario los elija en cada publicación: envíalos en el `posts[].options` de esa publicación, o como `tiktokSettings` en /publish o /schedule.",
@@ -12503,7 +12530,18 @@
         "text": "{percent}% de descuento el primer año en los planes anuales, hasta el {date}",
         "applied": "Se aplica al pagar"
       },
-      "compareAll": "Comparar todos los planes"
+      "compareAll": "Comparar todos los planes",
+      "xLinks": {
+        "title": "X en este ciclo de facturación",
+        "posts": "{used} de {ceiling} publicaciones en X (uso razonable)",
+        "postsNoCeiling": "{used} publicaciones en X",
+        "links": "{used} de {included} publicaciones de X con enlace incluidas",
+        "credits": "{count, plural, =0 {Sin créditos de enlaces de X} one {# crédito de enlace de X} other {# créditos de enlaces de X}}",
+        "why": "X cobra unas 13 veces más por una publicación con enlace. Pasadas las incluidas, cada publicación de X con enlace usa un crédito. Los créditos no caducan.",
+        "buy": "Comprar {pack} créditos de enlace por {price}",
+        "working": "Abriendo el pago...",
+        "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento."
+      }
     },
     "switch": {
       "eyebrow": "Cambiar a {plan}",

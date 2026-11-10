@@ -35,6 +35,8 @@ const SEND_CODES = [
   'duplicate_post',
   'posting_too_close',
   'x_link_requires_paid',
+  'x_fair_use_reached',
+  'x_link_credits_needed',
   'idempotency_in_flight',
   'idempotency_key_reused',
 ] as const
@@ -50,6 +52,8 @@ const SEND_STATUSES = {
   duplicate_post: 409,
   posting_too_close: 409,
   x_link_requires_paid: 403,
+  x_fair_use_reached: 409,
+  x_link_credits_needed: 409,
 }
 
 export const publishPost: EndpointSpec = {

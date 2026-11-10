@@ -12,6 +12,10 @@
     "workspaces": 1,
     "teammates": false,
     "mediaStorageGb": 1,
+    "x": {
+      "fairUsePostsPerMonth": null,
+      "linkPostsPerMonth": 0
+    },
     "features": {
       "approvals": false,
       "clientLinks": false,
@@ -33,6 +37,10 @@
     "workspaces": null,
     "teammates": true,
     "mediaStorageGb": 10,
+    "x": {
+      "fairUsePostsPerMonth": 150,
+      "linkPostsPerMonth": 5
+    },
     "monthlyUsd": 19,
     "yearlyUsd": 180,
     "features": {
@@ -56,6 +64,10 @@
     "workspaces": null,
     "teammates": true,
     "mediaStorageGb": 25,
+    "x": {
+      "fairUsePostsPerMonth": 250,
+      "linkPostsPerMonth": 10
+    },
     "monthlyUsd": 29,
     "yearlyUsd": 276,
     "features": {
@@ -79,6 +91,10 @@
     "workspaces": null,
     "teammates": true,
     "mediaStorageGb": 50,
+    "x": {
+      "fairUsePostsPerMonth": 400,
+      "linkPostsPerMonth": 15
+    },
     "monthlyUsd": 39,
     "yearlyUsd": 372,
     "features": {
@@ -102,6 +118,10 @@
     "workspaces": null,
     "teammates": true,
     "mediaStorageGb": 100,
+    "x": {
+      "fairUsePostsPerMonth": 1000,
+      "linkPostsPerMonth": 30
+    },
     "monthlyUsd": 89,
     "yearlyUsd": 852,
     "extraAccountMonthlyUsd": 1,
@@ -121,5 +141,9 @@
   "foundingOffer": {
     "couponId": "founding-50-first-year",
     "percentOff": 50
+  },
+  "xLinkCredits": {
+    "pack": 10,
+    "usd": 3
   }
 }

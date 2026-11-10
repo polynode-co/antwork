@@ -93,7 +93,7 @@ describe('the compare table', () => {
 
   it('puts limits first and the Agency rows last', () => {
     const keys = compareRows().map((row) => row.key)
-    expect(keys.slice(0, 8)).toEqual(['accounts', 'posts', 'queue', 'daily', 'drafts', 'storage', 'workspaces', 'scheduleAhead'])
+    expect(keys.slice(0, 10)).toEqual(['accounts', 'posts', 'queue', 'daily', 'xPosts', 'xLinks', 'drafts', 'storage', 'workspaces', 'scheduleAhead'])
     expect(keys.slice(-5)).toEqual(['roles', 'approvals', 'clientLink', 'reports', 'allClients'])
   })
 

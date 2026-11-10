@@ -310,6 +310,10 @@ export const EVENTS = {
   // `trial_plan_switched` a trial moved to another plan, same end date
   // (`from`, `to`). `plan_accounts_paused` counts accounts paused above a
   // tier's limit.
+  // X link credits (`x-link-credits.ts`): a pack's checkout opened, and the
+  // credits added once Stripe confirmed the payment (`packs`, `credits`).
+  X_LINK_CREDITS_CHECKOUT_STARTED: 'x_link_credits_checkout_started',
+  X_LINK_CREDITS_PURCHASED: 'x_link_credits_purchased',
   PRO_CHECKOUT_STARTED: 'pro_checkout_started',
   PRO_SUBSCRIBED: 'pro_subscribed',
   PRO_ENDED: 'pro_ended',

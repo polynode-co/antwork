@@ -36,8 +36,22 @@ describe('publishVerdictView', () => {
       tiktok: null,
       videoUnsupported: null,
       mediaFile: null,
+      x: null,
       tiktokVideoChecked: false,
       dailyCap: null,
+    })
+  })
+
+  it('reads the X plan rules, the Free link rule first', () => {
+    expect(publishVerdictView(verdict({ blockers: [{ code: 'x_link_requires_paid' }] })).x).toEqual({ problem: 'links_need_paid' })
+    expect(publishVerdictView(verdict({ blockers: [{ code: 'x_fair_use_reached', limit: 300, used: 300 }] })).x).toEqual({
+      problem: 'fair_use',
+      limit: 300,
+      used: 300,
+    })
+    expect(publishVerdictView(verdict({ blockers: [{ code: 'x_link_credits_needed', limit: 5, used: 5 }] })).x).toEqual({
+      problem: 'link_credits',
+      limit: 5,
     })
   })
 

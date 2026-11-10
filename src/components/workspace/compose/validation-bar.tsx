@@ -508,6 +508,20 @@ export function ValidationBar({
           : t('instagramAspectRatio', { width: mediaFile.width, height: mediaFile.height })
       }
 
+      // X bills Antwork per post (`x-allowance.ts`): a link on Free, past the
+      // fair-use ceiling, or a link with no included post or credit left. The
+      // commit refuses these, so Post and Schedule wait for a fix.
+      const xRule = send.x
+      if (xRule && configValid) {
+        configValid = false
+        sendBlock = true
+        configError = xRule.problem === 'links_need_paid'
+          ? t('xLinksNeedPaid')
+          : xRule.problem === 'fair_use'
+            ? t('xFairUseReached', { limit: xRule.limit })
+            : t('xLinkCreditsNeeded', { limit: xRule.limit })
+      }
+
       // Advisory only — deliberately not folded into overallValid.
       //
       // Suppressed once the account has a title of its own, because the notice

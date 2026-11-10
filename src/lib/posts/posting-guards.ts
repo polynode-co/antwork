@@ -3,6 +3,7 @@ import { capTierFromUser } from '@/lib/posts/daily-cap-limits';
 import { limitReply } from '@/lib/billing/limit-reply';
 import { CADENCE_HINT } from '@/lib/posts/posting-settings';
 import { isDocumentId } from '@/lib/firestore-ids';
+import { checkXAllowance } from '@/lib/posts/x-allowance';
 
 /**
  * Guards that keep a connected account in good standing with its platform.
@@ -45,7 +46,22 @@ const SIMILARITY_THRESHOLD = 0.85;
 /** Below this many distinct words, only an exact match counts: short posts legitimately overlap. */
 const MIN_WORDS_FOR_SIMILARITY = 8;
 
-export type PostingGuardCode = 'duplicate_post' | 'posting_too_close' | 'x_link_requires_paid';
+export type PostingGuardCode =
+  | 'duplicate_post'
+  | 'posting_too_close'
+  | 'x_link_requires_paid'
+  | 'x_fair_use_reached'
+  | 'x_link_credits_needed';
+
+/** For the X allowance refusals: where the owner stands this billing cycle. */
+export interface XAllowanceFigures {
+  /** The fair-use ceiling, or the included link posts, whichever refused. */
+  limit: number;
+  used: number;
+  /** Prepaid link credits left (always 0 on `x_link_credits_needed`). */
+  linkCredits: number;
+  resetsAt: Date;
+}
 
 /**
  * A guard declined the commit.
@@ -61,12 +77,15 @@ export class PostingGuardRefusal extends Error {
   readonly nextAvailableAt?: Date;
   /** For `duplicate_post`: the earlier post it repeats. */
   readonly duplicateOf?: string;
+  /** For `x_fair_use_reached` and `x_link_credits_needed`. */
+  readonly xAllowance?: XAllowanceFigures;
 
   constructor(opts: {
     code: PostingGuardCode;
     platform: string;
     nextAvailableAt?: Date;
     duplicateOf?: string;
+    xAllowance?: XAllowanceFigures;
   }) {
     super(opts.code);
     this.name = 'PostingGuardRefusal';
@@ -74,6 +93,7 @@ export class PostingGuardRefusal extends Error {
     this.platform = opts.platform;
     this.nextAvailableAt = opts.nextAvailableAt;
     this.duplicateOf = opts.duplicateOf;
+    this.xAllowance = opts.xAllowance;
   }
 }
 
@@ -88,6 +108,14 @@ export function postingGuardMessage(refusal: PostingGuardRefusal): string {
   const name = PLATFORM_NAME[refusal.platform] ?? refusal.platform;
   if (refusal.code === 'x_link_requires_paid') {
     return 'Links in X posts are included on paid plans, because X charges about 13 times more for a post with a link. Remove the link (your profile bio is the usual place for it) or upgrade to post it.';
+  }
+  if (refusal.code === 'x_fair_use_reached') {
+    const x = refusal.xAllowance;
+    return `This account owner has posted ${x?.used ?? 'the'} X posts this billing cycle, the fair-use ceiling of their plan${x ? ` (${x.limit})` : ''}. X charges Antwork for every post, so more X posts wait for the cycle to reset${x ? ` on ${x.resetsAt.toISOString().slice(0, 10)}` : ''} or a larger plan. Other networks are not affected.`;
+  }
+  if (refusal.code === 'x_link_credits_needed') {
+    const x = refusal.xAllowance;
+    return `The X posts with a link included in this plan${x ? ` (${x.limit} per billing cycle)` : ''} are used, because X charges about 13 times more for a post with a link. Buy X link credits to post it with its link, or post it without the link (your profile bio is the usual place for it).`;
   }
   if (refusal.code === 'duplicate_post') {
     return `This repeats a post already on this ${name} account. ${name} treats repeated posts as spam, so change the wording before posting it again.`;
@@ -108,8 +136,16 @@ export const POSTING_TOO_CLOSE_NEXT_STEP =
 
 /** Refusal body for the internal routes, which the agent service dispatches on by `error`. */
 export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
-  // The one guard a plan lifts: worded and linked like every plan limit.
-  const plan = refusal.code === 'x_link_requires_paid' ? limitReply('x_links') : null;
+  // The guards a plan lifts: worded and linked like every plan limit.
+  const x = refusal.xAllowance;
+  const plan =
+    refusal.code === 'x_link_requires_paid'
+      ? limitReply('x_links')
+      : refusal.code === 'x_fair_use_reached'
+      ? limitReply('x_fair_use', { limit: x?.limit, resetsAt: x?.resetsAt })
+      : refusal.code === 'x_link_credits_needed'
+      ? limitReply('x_link_credits', { limit: x?.limit })
+      : null;
   return {
     error: refusal.code,
     message: plan
@@ -118,6 +154,7 @@ export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
         ? `${postingGuardMessage(refusal)} ${POSTING_TOO_CLOSE_NEXT_STEP}`
         : postingGuardMessage(refusal),
     ...(plan ? { userMessage: plan.userMessage, upgradeUrl: plan.upgradeUrl } : {}),
+    ...(x ? { limit: x.limit, used: x.used, linkCredits: x.linkCredits, resetsAt: x.resetsAt.toISOString() } : {}),
     platform: refusal.platform,
     ...(refusal.nextAvailableAt ? { nextAvailableAt: refusal.nextAvailableAt.toISOString() } : {}),
     ...(refusal.duplicateOf ? { duplicateOf: refusal.duplicateOf } : {}),
@@ -204,18 +241,32 @@ export function hasLink(text: string): boolean {
   return LINK.test(text);
 }
 
+/** What `commitPost` writes because of the guards: the X link stamp, and whether to spend a link credit. */
+export interface PostingGuardOutcome {
+  /** For an X post: whether it carries a link, stored as `xLink` (the X allowance counts on it). */
+  xLink?: boolean;
+  /** This X link post is past the plan's included links: spend one `xLinkCredits` with the commit. */
+  spendLinkCredit?: boolean;
+}
+
 /**
  * Throw `PostingGuardRefusal` when committing this post would break a rule.
  *
- * Besides duplicates and bursts, an X post with a link from a free account is
- * refused (`x_link_requires_paid`): links are what X bills us 13x for. Posts
- * re-sent by our own retry (`enforceXLinkRule: false`) were accepted before
- * the rule and are not refused now.
+ * Besides duplicates and bursts, X posts answer to the owner's plan, because X
+ * bills Antwork per post (`x-allowance.ts`):
+ * - a link from a free account is refused (`x_link_requires_paid`): links are
+ *   what X bills us 13x for;
+ * - a paid plan's fair-use ceiling (`x_fair_use_reached`);
+ * - a link past the plan's included links with no credit left
+ *   (`x_link_credits_needed`).
+ * Posts re-sent by our own retry (`enforceXLinkRule: false`) were accepted
+ * before and are not refused now.
  *
  * One query, on the existing `accountId + status + workspaceId + scheduledFor`
  * index: the account's committed posts from two weeks back to half an hour past
  * delivery. At most 60 reads per commit, plus up to 200 more on a
- * `posting_too_close` refusal to name a slot that is really free.
+ * `posting_too_close` refusal to name a slot that is really free. An X post
+ * adds the owner read and two `count()` reads.
  */
 export async function assertPostingAllowed(input: {
   postId?: string;
@@ -224,7 +275,7 @@ export async function assertPostingAllowed(input: {
   platform?: string;
   text?: string;
   deliverAt: Date;
-  /** The billing owner, whose tier decides the X link rule. */
+  /** The billing owner, whose plan decides the X rules. */
   ownerId?: string;
   /** False for a post our retry re-sends: it was accepted before. Default true. */
   enforceXLinkRule?: boolean;
@@ -236,16 +287,43 @@ export async function assertPostingAllowed(input: {
    * its final layout. Still compared for duplicates.
    */
   movingPostIds?: readonly string[];
-}): Promise<void> {
+}): Promise<PostingGuardOutcome> {
   const { postId, workspaceId, accountId, platform, deliverAt } = input;
   const moving = new Set(input.movingPostIds ?? []);
-  if (!accountId || !platform || !GUARDED_PLATFORMS.has(platform)) return;
+  if (!accountId || !platform || !GUARDED_PLATFORMS.has(platform)) return {};
 
-  // Read the owner only for an X post that has a link, which is the rare case.
-  if (platform === 'x' && input.ownerId && input.enforceXLinkRule !== false && hasLink(input.text ?? '')) {
-    const owner = (await getAdminDb().collection('users').doc(input.ownerId).get()).data();
-    if (capTierFromUser(owner) === 'free') {
-      throw new PostingGuardRefusal({ code: 'x_link_requires_paid', platform });
+  const outcome: PostingGuardOutcome = {};
+  if (platform === 'x') {
+    const link = hasLink(input.text ?? '');
+    outcome.xLink = link;
+    if (input.ownerId && input.enforceXLinkRule !== false) {
+      const ownerDoc = await getAdminDb().collection('users').doc(input.ownerId).get();
+      const owner = ownerDoc.data();
+      if (link && capTierFromUser(owner) === 'free') {
+        throw new PostingGuardRefusal({ code: 'x_link_requires_paid', platform });
+      }
+      const x = await checkXAllowance({
+        owner,
+        ownerCreatedAtMs: ownerDoc.createTime ? ownerDoc.createTime.toMillis() : null,
+        ownerId: input.ownerId,
+        postId,
+        link,
+        deliverAt,
+      });
+      if (x?.refusal) {
+        const fairUse = x.refusal === 'x_fair_use_reached';
+        throw new PostingGuardRefusal({
+          code: x.refusal,
+          platform,
+          xAllowance: {
+            limit: (fairUse ? x.limits.fairUsePostsPerMonth : x.limits.linkPostsPerMonth) ?? 0,
+            used: fairUse ? x.posts : x.linkPosts ?? 0,
+            linkCredits: x.linkCredits,
+            resetsAt: x.cycle.end,
+          },
+        });
+      }
+      if (x?.needsLinkCredit) outcome.spendLinkCredit = true;
     }
   }
 
@@ -281,6 +359,7 @@ export async function assertPostingAllowed(input: {
       nextAvailableAt: nextFreeSlot(deliverAt, [...others, ...ahead].filter(staying).map((o) => o.at)),
     });
   }
+  return outcome;
 }
 
 /**

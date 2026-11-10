@@ -144,6 +144,8 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'duplicate_post',
   'posting_too_close',
   'x_link_requires_paid',
+  'x_fair_use_reached',
+  'x_link_credits_needed',
   'schedule_failed',
 ] as const
 

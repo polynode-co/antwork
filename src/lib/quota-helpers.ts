@@ -83,7 +83,7 @@ export interface QuotaSnapshot {
 }
 
 /** Firestore reports a missing or still-building composite index as FAILED_PRECONDITION (gRPC 9). */
-function isMissingIndex(error: unknown): boolean {
+export function isMissingIndex(error: unknown): boolean {
   const code = (error as { code?: number | string })?.code;
   if (code === 9 || code === 'failed-precondition') return true;
   const message = error instanceof Error ? error.message : '';
@@ -161,7 +161,7 @@ function planFromUser(userData: FirebaseFirestore.DocumentData | undefined): Pla
   );
 }
 
-function cycleFromUser(userData: FirebaseFirestore.DocumentData | undefined, now: Date): BillingCycle {
+export function cycleFromUser(userData: FirebaseFirestore.DocumentData | undefined, now: Date): BillingCycle {
   return resolveBillingCycle({
     currentPeriodStart: toDate(userData?.currentPeriodStart),
     now,

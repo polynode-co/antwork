@@ -779,10 +779,10 @@ mcp = MCPServer(
         "takes it from the chat, a URL or an upload) before writing captions, "
         "and never draft a series of them with nothing attached. Without a "
         "file in reach, draft one and hand over its `mediaUrl`.\n"
-        "- X: a link appears only when the user gave one. X bills a post with "
-        "a link about 13 times more, and on the Free plan an X post with a "
-        "link is refused (`x_link_requires_paid`): without the link it "
-        "publishes (the profile bio is the usual home for one).\n"
+        "- X: a link only when the user gave one. A link post costs 13x: "
+        "refused on Free (`x_link_requires_paid`); paid plans include a few, "
+        "then credits (`x_link_credits_needed`). Monthly X fair-use ceiling: "
+        "`x_fair_use_reached`. See `xUsage` (get_post_context).\n"
         "- TikTok settings are the user's, per post, never yours: ask while "
         "they review the draft, from `settingsRequired.tiktokChoices` and its "
         "`nextStep`. Show the post and creator, ask each choice "
@@ -1659,6 +1659,9 @@ async def get_post_context(
       the next 7 days, `nextFree`), for Pinterest its `boards`, for Slack
       its `slackChannels` and `defaultSlackChannel`, for Instagram
       `recentTags` (handles it tagged).
+    - `xUsage` (X accounts only): this billing cycle's X posts against the
+      plan's fair-use ceiling, link posts against those included, and the
+      owner's prepaid X link credits.
     - `recentPosts`: up to 15 of the account's published posts with their
       metrics. They are the account's voice. Empty means no history.
     - `performance`: what performed, from Antwork's measured metrics over 90

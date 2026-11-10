@@ -6,7 +6,8 @@ import {
   type QuotaSurface,
 } from '@/lib/quota-helpers';
 import { assertDailyCapRoom } from '@/lib/posts/daily-cap';
-import { assertPostingAllowed } from '@/lib/posts/posting-guards';
+import { assertPostingAllowed, PostingGuardRefusal } from '@/lib/posts/posting-guards';
+import { FieldValue } from 'firebase-admin/firestore';
 import { limitReply } from '@/lib/billing/limit-reply';
 import { approvalHold, holdForApproval } from '@/lib/posts/approval-gate';
 
@@ -141,7 +142,7 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
 
   // Platform-standing guards (duplicates, bursts) before the quota: a refused
   // post must not consume a slot. Throws `PostingGuardRefusal`.
-  await assertPostingAllowed({
+  const guards = await assertPostingAllowed({
     ...(await guardSubject(postId, workspaceId, deliverAt, fields)),
     ownerId,
     // Our own retry re-sends a post that was accepted before the X link rule.
@@ -174,13 +175,15 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     }
   }
 
-  const writeFields = {
+  const writeFields: Record<string, unknown> = {
     ...fields,
     status: toStatus,
     scheduledFor: deliverAt,
     workspaceId,
     ownerId,
     updatedAt: new Date(),
+    // What the X allowance counts link posts by (`x-allowance.ts`).
+    ...(guards.xLink !== undefined ? { xLink: guards.xLink } : {}),
   };
 
   // Per-account daily cap, before the plan quota: it applies to every plan, and
@@ -200,7 +203,14 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
   const plan = await getPostQuotaSnapshot(ownerId);
   if (plan.limit === null) {
     const ref = postId ? adminDb.collection('posts').doc(postId) : adminDb.collection('posts').doc();
-    await ref.set(writeFields, { merge: true });
+    if (guards.spendLinkCredit) {
+      await adminDb.runTransaction(async (tx) => {
+        spendXLinkCredit(tx, await tx.get(adminDb.collection('users').doc(ownerId)));
+        tx.set(ref, { ...writeFields, xLinkCredit: true }, { merge: true });
+      });
+    } else {
+      await ref.set(writeFields, { merge: true });
+    }
     return { postId: ref.id, status: toStatus, quota: plan };
   }
 
@@ -210,6 +220,7 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     // commit into the same cycle forces a retry instead of an overshoot — which is
     // what makes batch scheduling from the calendar skill safe.
     const quota = await getPostQuotaSnapshot(ownerId, { readWithin: tx });
+    const ownerSnap = guards.spendLinkCredit ? await tx.get(adminDb.collection('users').doc(ownerId)) : null;
 
     const ref = postId ? adminDb.collection('posts').doc(postId) : adminDb.collection('posts').doc();
 
@@ -250,8 +261,21 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
       throw new PostQuotaExceededError(quota, postId);
     }
 
-    tx.set(ref, writeFields, { merge: true });
+    if (ownerSnap) spendXLinkCredit(tx, ownerSnap);
+    tx.set(ref, ownerSnap ? { ...writeFields, xLinkCredit: true } : writeFields, { merge: true });
 
     return { postId: ref.id, status: toStatus, quota };
   });
+}
+
+/**
+ * Take one prepaid X link credit inside the commit's transaction, so two link
+ * posts committed at once cannot both spend the last one. The post is stamped
+ * `xLinkCredit`, which a reschedule reads (no second charge) and deleting it
+ * before it publishes refunds (`delete-post.ts`).
+ */
+function spendXLinkCredit(tx: FirebaseFirestore.Transaction, owner: FirebaseFirestore.DocumentSnapshot) {
+  const credits = Number(owner.get('xLinkCredits')) || 0;
+  if (credits < 1) throw new PostingGuardRefusal({ code: 'x_link_credits_needed', platform: 'x' });
+  tx.update(owner.ref, { xLinkCredits: FieldValue.increment(-1) });
 }

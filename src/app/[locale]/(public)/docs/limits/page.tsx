@@ -17,7 +17,7 @@ import {
   ToolTable,
 } from '@/components/docs/docs-page-layout'
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits'
-import { PLANS } from '@/lib/billing/entitlements'
+import { PAID_PLANS, PAID_PLAN_NAMES, PLANS } from '@/lib/billing/entitlements'
 import {
   MAX_IMAGE_UPLOAD_BYTES,
   MAX_VIDEO_PDF_UPLOAD_BYTES,
@@ -139,6 +139,15 @@ export default async function LimitsDocsPage({
     desc: t(`lifecycle.status.${status}`),
   }))
 
+  // X bills Antwork per post, more with a link (`x-allowance.ts`).
+  const xRows = PAID_PLANS.map((paid) => ({
+    name: PAID_PLAN_NAMES[paid],
+    desc: t('x.row', {
+      ceiling: num(PLANS[paid].x.fairUsePostsPerMonth as number),
+      links: num(PLANS[paid].x.linkPostsPerMonth),
+    }),
+  }))
+
   const sections: DocsSection[] = [
     {
       id: 'accounts',
@@ -197,6 +206,20 @@ export default async function LimitsDocsPage({
           </P>
           <Sub>{t('daily.spacingTitle')}</Sub>
           <P>{renderInlineCode(t('daily.spacingBody'))}</P>
+        </>
+      ),
+    },
+    {
+      id: 'x',
+      title: t('x.title'),
+      headMeta: t('x.meta'),
+      content: (
+        <>
+          <P>{t('x.intro')}</P>
+          <ToolTable headers={{ name: t('x.colPlan'), desc: t('x.colLimit') }} rows={xRows} />
+          <P>{t('x.credits', { pack: num(PLANS.xLinkCredits.pack), price: usd(PLANS.xLinkCredits.usd) })}</P>
+          <Sub>{t('x.refusedTitle')}</Sub>
+          <P>{renderInlineCode(t('x.refusedBody'))}</P>
         </>
       ),
     },

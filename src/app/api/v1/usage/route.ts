@@ -8,6 +8,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { billingContext } from '@/lib/billing/billing-context';
 import { trialNotice } from '@/lib/billing/trial-notice';
+import { xUsageForOwner } from '@/lib/posts/x-allowance';
 
 /**
  * `GET /api/v1/usage` — the key owner's plan and quota position.
@@ -46,6 +47,9 @@ async function handleGet(request: NextRequest) {
         : null;
     // MCP's `account.trialNotice`: the trial's end, in the same words.
     const notice = billing ? await trialNotice(ownerId, user, Date.now(), createdAtMs) : null;
+    // MCP's `xUsage` (get_post_context): the X fair-use ceiling, link posts and credits.
+    // error-reporting: log-only — optional figures; `xUsageUnavailable` logs and leaves them out.
+    const x = billing ? await xUsageForOwner(ownerId).catch(xUsageUnavailable) : null;
 
     return NextResponse.json(
       {
@@ -69,12 +73,21 @@ async function handleGet(request: NextRequest) {
         },
         ...(billing ? { billing } : {}),
         ...(notice ? { trialNotice: notice } : {}),
+        ...(x ? { x } : {}),
       },
       { headers },
     );
   } catch (error) {
     return apiServerError(error, 'api.v1.usage', ownerId);
   }
+}
+
+/** The X figures are extra: an unreadable count leaves them out rather than failing the usage read. */
+function xUsageUnavailable(error: unknown): null {
+  // error-reporting: log-only — the commit enforces the same rules and reports
+  // its own failures; this read only describes them.
+  console.warn('[api.v1.usage] x usage unavailable:', error instanceof Error ? error.message : error);
+  return null;
 }
 
 export const GET = withApiRequestAnalytics('GET /v1/usage', handleGet);

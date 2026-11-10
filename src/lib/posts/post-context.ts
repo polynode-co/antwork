@@ -9,6 +9,7 @@ import { refreshPinterestToken } from '@/lib/platforms/pinterest/token';
 import { slackChannelContext } from './slack-channel-input';
 import { ensureValidToken } from '@/lib/platforms/common/token-utils';
 import { capTierFromUser, dailyCapForTier, postingCapacity, queueStatus } from '@/lib/posts/daily-cap';
+import { xUsageForOwner } from './x-allowance';
 import { parsePostingSettings } from '@/lib/posts/posting-settings';
 import { workspaceBlock } from '@/lib/workspaces/update-workspace';
 import { followerSummariesForAgent, workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
@@ -490,6 +491,25 @@ async function tagContext(workspaceId: string, account: Doc): Promise<Doc> {
   }
 }
 
+/**
+ * Where the workspace's billing owner stands on X this cycle (`xUsageForOwner`):
+ * the fair-use ceiling, included link posts and link credits, so the model can
+ * tell the user before a schedule is refused. Only when an X account is in play.
+ */
+async function xUsageContext(workspaceId: string): Promise<Doc> {
+  try {
+    const ownerId = (await getAdminDb().collection('workspaces').doc(workspaceId).get()).get('ownerId');
+    if (typeof ownerId !== 'string' || !ownerId) return {};
+    const usage = await xUsageForOwner(ownerId);
+    return usage ? { xUsage: usage } : {};
+  } catch (error) {
+    // error-reporting: log-only — advice for drafting; the commit enforces the
+    // same rules and answers for itself.
+    console.warn('[post-context] x usage read failed:', error instanceof Error ? error.message : error);
+    return {};
+  }
+}
+
 async function capTier(userId: string): Promise<'free' | 'paid'> {
   if (!userId) return 'free';
   try {
@@ -627,17 +647,19 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
   if (!workspace) return { error: 'Workspace not found.' };
 
   const asPlatform = { ...account, platform };
-  const [postsBy, performance, timing, boards, cap, tagged] = await Promise.all([
+  const [postsBy, performance, timing, boards, cap, tagged, xUsage] = await Promise.all([
     contextPosts(workspaceId, [account], CONTEXT_POST_COUNT),
     performanceContext(workspaceId, [asPlatform], TOP_POSTS),
     bestTimesContext(workspaceId, [account]),
     boardContext(account),
     capTier(input.actorId).then((tier) => dailyCapContext(asPlatform, tier, workspaceTimeZoneOf(workspace))),
     tagContext(workspaceId, asPlatform),
+    platform === 'x' ? xUsageContext(workspaceId) : Promise.resolve({}),
   ]);
 
   return {
     workspace,
+    ...xUsage,
     account: {
       platform,
       accountId: sid,
@@ -679,18 +701,20 @@ async function multiAccountContext(workspaceId: string, actorId: string, account
   }
 
   const perAccount = accounts.length === 1 ? CONTEXT_POST_COUNT : CONTEXT_POST_COUNT_MULTI;
-  const [postsBy, performance, timing, boards, tier, tagged] = await Promise.all([
+  const [postsBy, performance, timing, boards, tier, tagged, xUsage] = await Promise.all([
     contextPosts(workspaceId, accounts, perAccount),
     performanceContext(workspaceId, accounts, TOP_POSTS_MULTI),
     bestTimesContext(workspaceId, accounts),
     Promise.all(accounts.map((a) => boardContext(a))),
     capTier(actorId),
     Promise.all(accounts.map((a) => tagContext(workspaceId, a))),
+    accounts.some((a) => a.platform === 'x') ? xUsageContext(workspaceId) : Promise.resolve({}),
   ]);
   const caps = await Promise.all(accounts.map((a) => dailyCapContext(a, tier, workspaceTimeZoneOf(workspace))));
 
   const payload: Doc = {
     workspace,
+    ...xUsage,
     accounts: accounts.map((account, i) => {
       const id = account.id as string;
       return {

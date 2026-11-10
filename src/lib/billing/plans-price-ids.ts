@@ -35,10 +35,12 @@ interface PlansPriceIds {
   scale?: PriceSet;
   agency?: PriceSet;
   agencyExtraAccount?: PriceSet;
+  /** One-off: a pack of X link credits (`x-link-credits.ts`). */
+  xLinkCredits?: { productId?: string | null; price?: string | null };
 }
 
 /** Which key of the file holds each plan's extra-account prices. */
-const EXTRA_ACCOUNT_KEY: Record<ExtraAccountPlan, keyof PlansPriceIds> = {
+const EXTRA_ACCOUNT_KEY: Record<ExtraAccountPlan, 'agencyExtraAccount'> = {
   agency: 'agencyExtraAccount',
 };
 
@@ -119,4 +121,13 @@ export function plansPriceKind(priceId: string | null | undefined): PlansPriceKi
     if (priceId === set?.yearly) return { item: 'extra_account', interval: 'year', plan };
   }
   return null;
+}
+
+/**
+ * The one-off price of a pack of X link credits, or null until Terraform has
+ * created it in this environment (the billing page then offers no purchase).
+ */
+export function getXLinkCreditsPriceId(): string | null {
+  const id = raw.xLinkCredits?.price;
+  return isPrice(id) ? id : null;
 }

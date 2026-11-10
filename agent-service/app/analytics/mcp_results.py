@@ -193,6 +193,11 @@ _EXPECTED_CODES = frozenset(
         # An X post with a link from a free account (posting-guards.ts): the
         # model removes the link or tells the user it needs a paid plan.
         "x_link_requires_paid",
+        # An X post past the plan's fair-use ceiling, or a link past its
+        # included links with no credit (x-allowance.ts): the model tells the
+        # user, who buys credits, drops the link or waits for the cycle.
+        "x_fair_use_reached",
+        "x_link_credits_needed",
         # `add_media` given no source or more than one, or library items with
         # no target post. The refusal names the sources; the model retries.
         "invalid_arguments",

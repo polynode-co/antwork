@@ -1192,6 +1192,18 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('Same `getPostQuotaSnapshot` / `getWorkspaceQuota`, and `billing` from the same `billingContext`, and `trialNotice` from the same `trialNotice`.', 'GET /api/v1/usage'),
   },
   {
+    id: 'x_usage',
+    group: 'limits',
+    label: "See the owner's X fair-use position, link posts and link credits this billing cycle",
+    web: okNote(
+      'The composer refuses an X post past the fair-use ceiling or a link post with no included post or credit left (`publishVerdict` X part, the rules `assertPostingAllowed` enforces); the credit balance and the buy button are on Billing.',
+      'src/lib/posts/publish-verdict.ts',
+      'src/components/workspace/compose/validation-bar.tsx',
+    ),
+    mcp: okNote('`xUsage` in get_post_context when an X account is in play, from `xUsageForOwner`.', 'get_post_context'),
+    api: okNote('`x` from the same `xUsageForOwner`.', 'GET /api/v1/usage'),
+  },
+  {
     id: 'daily_caps',
     group: 'limits',
     label: "See an account's daily post cap and what is left today",

@@ -115,7 +115,10 @@ export type RejectionReason =
   | 'duplicate_post'
   | 'posting_too_close'
   // An X post with a link from a free account: X bills links 13x.
-  | 'x_link_requires_paid';
+  | 'x_link_requires_paid'
+  // Past the plan's X fair-use ceiling, or a link past its included links with no credit.
+  | 'x_fair_use_reached'
+  | 'x_link_credits_needed';
 
 /** A dispatch-guard refusal (`dispatch-guards.ts`) as a rejection reason the API documents. */
 const GUARD_REASONS: Record<string, RejectionReason> = {

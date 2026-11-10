@@ -112,6 +112,11 @@ const PRO_STATUSES = new Set(['active', 'trialing', 'past_due']);
 
 export type PlanTier = 'free' | 'trial' | PaidPlan | 'comped';
 
+export interface XLimits {
+  fairUsePostsPerMonth: number | null;
+  linkPostsPerMonth: number | null;
+}
+
 export interface PlanEntitlements {
   /**
    * The plan whose limits apply. A comp at a plan (`compPlan`) reads as that
@@ -165,6 +170,15 @@ export interface PlanEntitlements {
    * owns (`src/lib/media/storage-limit.ts`). `null` = no limit (a comp).
    */
   mediaStorageGb: number | null;
+  /**
+   * X, which bills Antwork per post ($0.015, $0.20 with a link): the most X
+   * posts per billing cycle (`null` = no ceiling; Free is bounded by
+   * `postsPerMonth` instead), and the link posts included per cycle (0 =
+   * links need a paid plan, `x_link_requires_paid`; `null` = unlimited, a
+   * comp). Past the included links, a link post spends a link credit
+   * (`xLinkCredits` on the user).
+   */
+  x: XLimits;
   /** The Agency features (approvals, client links, roles, reports, all clients). */
   features: Record<PlanFeature, boolean>;
   /** When the no-card trial ends (ms), or `null` outside it. */
@@ -335,6 +349,7 @@ function planLimits(plan: 'free' | PaidPlan) {
     workspaceLimit: p.workspaces,
     teammates: p.teammates,
     mediaStorageGb: p.mediaStorageGb,
+    x: { ...p.x },
     features: { ...p.features },
   };
 }
@@ -380,6 +395,7 @@ export function resolvePlanEntitlements(
       workspaceLimit: null,
       teammates: true,
       mediaStorageGb: null,
+      x: { fairUsePostsPerMonth: null, linkPostsPerMonth: null },
       features: { ...ALL_FEATURES },
       trialEndsAt: null,
       trialPlan: null,
@@ -404,6 +420,9 @@ export function resolvePlanEntitlements(
       comped: false,
       ...planLimits('builder'),
       accountLimit: PLANS.free.accounts,
+      // X stays on Free's rules through the grace (no links, the free daily
+      // cap): X bills every post, and the grace was never a promise about X.
+      x: { ...PLANS.free.x },
       trialEndsAt: null,
       trialPlan: null,
     };
