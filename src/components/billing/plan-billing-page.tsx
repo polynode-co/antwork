@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
@@ -12,7 +12,7 @@ import { useSubscription } from '@/hooks/use-subscription';
 import { PLANS, billsExtraAccounts, isPaidPlan, type PaidPlan } from '@/lib/billing/entitlements';
 import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
-import { readBillingFocus } from '@/lib/billing/billing-link';
+import { readBillingFocus, unlockPlanFor } from '@/lib/billing/billing-link';
 import { accountLimitNotice } from '@/lib/billing/account-limit-notice';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
 import { startPlanTrial } from '@/lib/billing/start-plan-trial';
@@ -111,11 +111,20 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per visit
   }, [user?.uid]);
 
-  // A link that named a plan lands on its card.
+  /**
+   * The plan a limit or a named plan sent them to (#2642): shown first, with
+   * what it unlocks and its own checkout button, so the way out is one click
+   * from landing. The link's plan, else the plan that answers its reason
+   * (`recommendedPlan`). Never the plan they already pay for, and nothing
+   * for a comp, which has nothing to buy.
+   */
+  const unlockPlan = unlockPlanFor(focus, { tier, comped: compPlan !== null, paid, trialPlan, accountsHeld });
+
+  // A link that named a plan lands on its card, unless the panel above already offers it.
   useEffect(() => {
-    if (!focus.plan) return;
+    if (!focus.plan || unlockPlan) return;
     document.getElementById(`plan-${focus.plan}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [focus.plan]);
+  }, [focus.plan, unlockPlan]);
 
   const date = (iso: string | null, withYear = true) =>
     iso
@@ -259,9 +268,10 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     };
   };
 
-  const paidAction = (plan: PaidPlan, discounted: boolean): { button: ReactNode; sub?: ReactNode } => {
+  /** `onDarkPanel`: drawn on the dark unlock panel, so the buttons take the dark card's styles. */
+  const paidAction = (plan: PaidPlan, discounted: boolean, onDarkPanel = false): { button: ReactNode; sub?: ReactNode } => {
     const name = t(`tier.${plan}`);
-    const onDark = plan === featured;
+    const onDark = onDarkPanel || plan === featured;
     const isCurrent = paid === plan;
     // A comp: its own plan is current at either period, and nothing else is for sale.
     if (compPlan) {
@@ -350,10 +360,10 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
     );
   };
 
-  const parts = (plan: CardPlan): PlanParts => {
+  const parts = (plan: CardPlan, onDarkPanel = false): PlanParts => {
     const discounted = plan !== 'free' && interval === 'year' && offerPercent !== null;
     const price = planCardPrice(plan, interval, discounted ? offerPercent : null);
-    const { button, sub } = plan === 'free' ? freeAction() : paidAction(plan, discounted);
+    const { button, sub } = plan === 'free' ? freeAction() : paidAction(plan, discounted, onDarkPanel);
     let note: string;
     if (plan === 'free') {
       note = tier === 'trial' ? tCard('free.landOn', { date: date(plans.trialEndsAt, false) }) : tCard('free.noCard');
@@ -467,10 +477,24 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
             )}
           </div>
         )}
-        {focus.reason && (
-          <p className="mt-4 max-w-[620px] border-l-[3px] border-flame pl-3 font-sans text-[14px] leading-[1.5] text-ink">
-            {tUpgrade(`reason.${focus.reason}`, PLAN_COPY_VARS)}
-          </p>
+        {unlockPlan ? (
+          <UnlockPanel
+            reason={focus.reason ? tUpgrade(`reason.${focus.reason}`, PLAN_COPY_VARS) : null}
+            label={
+              unlockPlan === trialPlan
+                ? tUpgrade('unlock.keeps', { plan: t(`tier.${unlockPlan}`) })
+                : tUpgrade('unlock.unlocks', { plan: t(`tier.${unlockPlan}`) })
+            }
+            features={copy.features(unlockPlan, interval)}
+            parts={parts(unlockPlan, true)}
+            perMonth={t('panel.perMonth')}
+          />
+        ) : (
+          focus.reason && (
+            <p className="mt-4 max-w-[620px] border-l-[3px] border-flame pl-3 font-sans text-[14px] leading-[1.5] text-ink">
+              {tUpgrade(`reason.${focus.reason}`, PLAN_COPY_VARS)}
+            </p>
+          )
         )}
 
         {/* --- Your plan --- */}
@@ -849,5 +873,54 @@ function SwitchConfirm({
       onConfirm={onConfirm}
       onCancel={onCancel}
     />
+  );
+}
+
+/**
+ * The plan a limit sent them to, first on the page: why they are here, what
+ * that plan unlocks (its card's checklist), its price, and the card's own
+ * button (checkout, a trial switch, or the switch confirm for a payer).
+ */
+function UnlockPanel({
+  reason,
+  label,
+  features,
+  parts,
+  perMonth,
+}: {
+  reason: string | null;
+  label: string;
+  features: string[];
+  parts: PlanParts;
+  perMonth: string;
+}) {
+  return (
+    <div
+      className="mt-6 flex max-w-[860px] flex-col gap-6 rounded-[4px] border-[1.5px] border-ink bg-ink px-5 py-6 sm:px-8 md:flex-row md:items-center md:justify-between md:gap-10"
+      data-testid="plan-unlock"
+    >
+      <div className="flex min-w-0 flex-col gap-3">
+        {reason && <p className="font-sans text-[15px] font-semibold leading-[1.5] text-paper">{reason}</p>}
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.13em] text-flame">[{label}]</span>
+        <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+          {features.map((feature) => (
+            <li key={feature} className="flex items-start gap-2 font-sans text-[14px] leading-[1.45] text-[#E8E3DA]">
+              <Check className="mt-[3px] h-3.5 w-3.5 shrink-0 text-flame" aria-hidden />
+              {feature}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex shrink-0 flex-col items-stretch gap-2.5 md:w-[240px]">
+        <span className="flex items-baseline gap-1.5">
+          {parts.was && <span className="font-sans text-[16px] text-[#6F6A62] line-through">{parts.was}</span>}
+          <span className="font-ibm-plex text-[32px] font-light leading-none text-paper">{parts.price}</span>
+          <span className="font-sans text-[13px] text-[#A8A39A]">{perMonth}</span>
+        </span>
+        <span className={cn('font-sans text-[12px]', parts.noteAccent ? 'text-flame' : 'text-[#A8A39A]')}>{parts.note}</span>
+        {parts.button}
+        {parts.sub && <span className="text-center font-sans text-[12px] text-[#A8A39A]">{parts.sub}</span>}
+      </div>
+    </div>
   );
 }

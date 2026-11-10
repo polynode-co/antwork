@@ -12527,7 +12527,11 @@
       "starting": "Abriendo el pago…",
       "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
       "trialOn": "Estás probando {plan} hasta el {date}. Sin tarjeta.",
-      "trialFailed": "No se pudo empezar la prueba. Vuelve a intentarlo."
+      "trialFailed": "No se pudo empezar la prueba. Vuelve a intentarlo.",
+      "unlock": {
+        "unlocks": "Lo que desbloquea {plan}",
+        "keeps": "Lo que mantienes con {plan}"
+      }
     },
     "paused": {
       "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Elige en Conexiones cuáles siguen activas, o mejora el plan.",
