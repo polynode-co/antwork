@@ -8,6 +8,7 @@ import {
   pausedOnFreeLine,
   pitchedPlan,
   plainText,
+  freeKeepsProAddsLines,
   planFitLine,
   planPricesLine,
   postsToDraftsLine,
@@ -66,6 +67,15 @@ const offerBranch = (offer: string, plain: string) => `{% if ${OFFER} %}${offer}
  * all, with its accounts and price, and the button opens that plan instead of
  * the trial's (`planFitLine`).
  */
+/**
+ * What Free keeps and what Pro adds (#2641), then every plan's price without
+ * repeating Pro's list.
+ */
+function keepsAdds(locale: Locale) {
+  const { keeps, adds } = freeKeepsProAddsLines(locale, `{{ ${P}.free_posts_per_month }}`)
+  return { keeps, adds: `${adds} ${planPricesLine(locale, { proDetail: false })}` }
+}
+
 /** Something on Free differs from the trial: a paused account, a moved post, or posts past the cap. */
 const CHANGES = `${P}.accounts_over_free > 0 or ${P}.posts_to_drafts > 0 or ${P}.posts_over_free > 0`
 
@@ -85,7 +95,7 @@ const COPY = {
     used: `{% if ${P}.accounts > 0 %}During your trial you have scheduled or published ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, and you have ${plural(`${P}.accounts`, '1 account', `{{ ${P}.accounts }} accounts`)} connected.{% else %}You have not connected a social account yet. Free covers ${F.accounts}, so you can still connect one and start posting without paying.{% endif %}`,
     postsOver: `You posted more than Free's ${F.postsPerMonth} a month during the trial. On Free, once ${F.postsPerMonth} posts are scheduled or published in a month, <strong>new ones wait for the next month</strong>{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: you have already used {{ ${P}.posts_this_month }} this month, so your next post would wait until {{ ${P}.posts_reset_on_en }}{% endif %}.`,
     nothing: `<strong>Nothing you have set up changes on Free</strong>: your accounts keep publishing and your scheduled posts stay scheduled.`,
-    free: `Free keeps ${F.accounts} accounts and {{ ` + P + `.free_posts_per_month }} posts a month, without analytics. ${planPricesLine('en')}`,
+    ...keepsAdds('en'),
     cta: `{% if ${outgrowsTrialPlan(P)} %}Move to {{ ${P}.recommended_plan }}{% else %}Keep {{ ${P}.trial_plan_name }}{% endif %}`,
     alt: 'Happy on Free? You do not need to do anything.',
     reason: 'You get this because your Antwork trial is ending.',
@@ -105,7 +115,7 @@ const COPY = {
     used: `{% if ${P}.accounts > 0 %}Durante tu prueba has programado o publicado ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, y tienes ${plural(`${P}.accounts`, '1 cuenta conectada', `{{ ${P}.accounts }} cuentas conectadas`)}.{% else %}Todavía no has conectado ninguna red social. El plan Free incluye ${F.accounts}, así que puedes conectar una y empezar a publicar sin pagar.{% endif %}`,
     postsOver: `En la prueba publicaste más de los ${F.postsPerMonth} posts al mes del plan Free. En el plan Free, cuando llegas a ${F.postsPerMonth} posts programados o publicados en un mes, <strong>los nuevos esperan al mes siguiente</strong>{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: este mes ya llevas {{ ${P}.posts_this_month }}, así que tu próximo post esperaría hasta el {{ ${P}.posts_reset_on_es }}{% endif %}.`,
     nothing: `<strong>En el plan Free no cambia nada de lo que tienes</strong>: tus cuentas siguen publicando y tus posts programados siguen programados.`,
-    free: `El plan Free mantiene ${F.accounts} cuentas y {{ ` + P + `.free_posts_per_month }} posts al mes, sin analíticas. ${planPricesLine('es')}`,
+    ...keepsAdds('es'),
     cta: `{% if ${outgrowsTrialPlan(P)} %}Pasar a {{ ${P}.recommended_plan }}{% else %}Mantener {{ ${P}.trial_plan_name }}{% endif %}`,
     alt: '¿Te basta el plan Free? No tienes que hacer nada.',
     reason: 'Recibes esto porque tu prueba de Antwork está terminando.',
@@ -137,7 +147,8 @@ function render(locale: Locale): LocalizedEmail {
       emailText(c.used),
       planFitLine(locale, P, 'notice', (s) => emailText(s), false),
       consequences((s) => emailText(s)),
-      emailText(c.free),
+      emailText(c.keeps),
+      emailText(c.adds),
       emailButton(url, c.cta),
       emailText(c.alt, { last: true }),
     ].join('\n'),
@@ -146,7 +157,8 @@ function render(locale: Locale): LocalizedEmail {
         c.greeting, '',
         `{% if ${OFFER} %}${c.offer}\n\n{% endif %}${c.lead}`, '',
         c.used, '',
-        `${planFitLine(locale, P, 'notice', (s) => `${s}\n\n`, false)}${consequences((s) => `${s}\n\n`)}${c.free}`, '',
+        `${planFitLine(locale, P, 'notice', (s) => `${s}\n\n`, false)}${consequences((s) => `${s}\n\n`)}${c.keeps}`, '',
+        c.adds, '',
         `${c.cta}: ${url}`, '',
         c.alt,
       ].join('\n')

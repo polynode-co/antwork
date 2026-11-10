@@ -95,7 +95,9 @@ describe('pro-trial-ending email', () => {
     for (const body of bodies(proTrialEnding)) {
       for (const plan of PAID_PLANS) {
         expect(body).toContain(
-          `${PAID_PLAN_NAMES[plan]} ${plan === 'builder' ? 'is ' : ''}$${usd(PLANS[plan].monthlyUsd)} a month ($${usd(PLANS[plan].yearlyUsd)} a year) for ${PLANS[plan].accounts}`
+          plan === 'builder'
+            ? `Pro is $${usd(PLANS[plan].monthlyUsd)} a month ($${usd(PLANS[plan].yearlyUsd)} a year).`
+            : `${PAID_PLAN_NAMES[plan]} $${usd(PLANS[plan].monthlyUsd)} a month ($${usd(PLANS[plan].yearlyUsd)} a year) for ${PLANS[plan].accounts}`
         )
       }
     }
@@ -209,6 +211,17 @@ describe('what each trial email asks for, by situation', () => {
       expect(paused).toBeGreaterThan(used)
       expect(nothing).toBeGreaterThan(paused)
       expect(prices).toBeGreaterThan(nothing)
+      // What Pro adds comes after what Free keeps (#2641).
+      expect(body.indexOf('5 accounts, unlimited posts, analytics on every post')).toBeGreaterThan(prices)
+    }
+  })
+
+  it('ending: Free keeps Autopilot, and Pro adds only what Free lacks', () => {
+    for (const body of bodies(proTrialEnding)) {
+      expect(body).toContain('Autopilot with as many routines as you like')
+      expect(body).toContain(`${PLANS.builder.accounts} accounts, unlimited posts, analytics on every post`)
+      expect(body).toContain(`${PLANS.builder.x.linkPostsPerMonth} X posts with a link a month`)
+      expect(body).not.toContain('Pro is $19 a month ($180 a year) for 5 accounts')
     }
   })
 
