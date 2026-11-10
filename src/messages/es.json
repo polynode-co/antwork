@@ -10987,85 +10987,134 @@
     }
   },
   "webhooks": {
-    "eyebrow": "Webhooks · este espacio",
+    "eyebrow": "Desarrolladores",
     "title": "Webhooks",
-    "subtitle": "Antwork envía un evento firmado a tu URL cuando una publicación de este espacio se programa, se publica o falla, o cuando una cuenta necesita reconectarse. Para Zapier, n8n o tu propio servidor.",
+    "subtitle": "Antwork avisa a tus herramientas en cuanto una publicación sale, falla o una cuenta te necesita.",
+    "docs": "Documentación de webhooks",
+    "add": "Añadir webhook",
+    "full": "Este espacio de trabajo ya tiene sus {max} webhooks. Borra uno para añadir otro.",
+    "count": "{count} de {max} webhooks",
     "createFailed": "No se pudo añadir el webhook.",
     "actionFailed": "No ha funcionado. Inténtalo de nuevo.",
-    "testQueued": "Evento de prueba enviado. Su resultado aparece abajo en unos segundos.",
+    "testQueued": "Prueba enviada. Aparece en Envíos recientes en unos segundos.",
+    "testFailedAfterAdd": "Webhook añadido, pero no se pudo enviar la prueba. Prueba con Enviar prueba.",
+    "refusedTitle": "Los webhooks no están disponibles para ti aquí",
+    "steps": {
+      "paste": {
+        "title": "Pega una URL",
+        "body": "De Zapier, n8n, Make o tu propio servidor."
+      },
+      "pick": {
+        "title": "Elige de qué enterarte",
+        "body": "Una publicación sale o falla, una cuenta te necesita."
+      },
+      "test": {
+        "title": "Enviamos una prueba",
+        "body": "La ves llegar antes de cualquier evento real."
+      }
+    },
+    "create": {
+      "firstTitle": "Añade tu primer webhook",
+      "title": "Añadir un webhook",
+      "limit": "Hasta {max} por espacio de trabajo",
+      "url": "Tu URL",
+      "urlHint": "Debe empezar por https://",
+      "description": "Nombre (opcional)",
+      "descriptionPlaceholder": "Zapier · avisar en Slack cuando falle una publicación",
+      "events": "Avísame cuando…",
+      "retryNote": "Si tu URL no responde, reintentamos durante una hora aproximadamente. Tras {failures} fallos seguidos se pausa.",
+      "button": "Añadir webhook y enviar una prueba",
+      "cancel": "Cancelar"
+    },
+    "where": {
+      "title": "¿A dónde va?",
+      "hint": "Elige uno para ver dónde encontrar la URL.",
+      "zapier": {
+        "label": "Zapier",
+        "hint": "En Zapier, empieza un Zap con Webhooks by Zapier → Catch Hook y copia la URL que te da."
+      },
+      "n8n": {
+        "label": "n8n",
+        "hint": "En n8n, añade un nodo Webhook con método POST y copia su Production URL."
+      },
+      "make": {
+        "label": "Make",
+        "hint": "En Make, añade un módulo Webhooks → Custom webhook y copia su dirección."
+      },
+      "server": {
+        "label": "Mi propio servidor",
+        "hint": "Cualquier URL https que responda 2xx. Comprueba la firma con tu secreto de firma (mira la documentación)."
+      }
+    },
+    "groups": {
+      "posts": "Publicaciones",
+      "accounts": "Cuentas",
+      "autopilot": "Piloto automático"
+    },
+    "events": {
+      "post_published": "Se publica una publicación",
+      "post_failed": "Falla una publicación",
+      "post_scheduled": "Se programa una publicación",
+      "account_needs_reconnect": "Hay que reconectar una cuenta",
+      "account_disconnected": "Se elimina una cuenta",
+      "routine_due": "Toca una rutina"
+    },
+    "status": {
+      "on": "Activo",
+      "paused": "En pausa"
+    },
+    "row": {
+      "allEvents": "Todos los eventos",
+      "delivered": "Entregado",
+      "failing": "Tu URL respondió {status}",
+      "nothingYet": "Aún no se ha enviado nada",
+      "nothingYetHint": "Envía una prueba para comprobarlo",
+      "paused": "En pausa",
+      "pausedFailures": "Tu URL falló {failures} veces seguidas",
+      "pausedByYou": "Lo pausaste tú",
+      "test": "Enviar prueba",
+      "turnOn": "Volver a activar",
+      "expand": "Ver envíos y ajustes",
+      "collapse": "Ocultar envíos y ajustes"
+    },
+    "detail": {
+      "deliveries": "Envíos recientes",
+      "last30": "Últimos 30 días",
+      "refresh": "Actualizar",
+      "noDeliveries": "Aún no se ha enviado nada. Envía una prueba para verla aquí.",
+      "thisWebhook": "Este webhook",
+      "changeEvents": "Cambiar eventos",
+      "done": "Hecho",
+      "pause": "Pausar",
+      "delete": "Borrar",
+      "confirmDelete": "Sí, borrarlo"
+    },
+    "delivery": {
+      "test": "Evento de prueba",
+      "delivered": "Entregado",
+      "deliveredOnTry": "Entregado en el intento {n}",
+      "answered": "Tu URL respondió {status}",
+      "noAnswer": "Tu URL no respondió",
+      "willRetry": "reintentando",
+      "gaveUp": "se dejó de intentar"
+    },
+    "secret": {
+      "title": "Secreto de firma",
+      "hint": "Compruébalo en tu servidor para saber que la petición viene de verdad de Antwork.",
+      "new": "Nuevo secreto"
+    },
     "reveal": {
       "eyebrow": "Cópialo ahora",
       "title": "Secreto de firma",
-      "body": "Úsalo para verificar la cabecera webhook-signature de los envíos a {url}. Solo se muestra esta vez; rótalo para obtener uno nuevo.",
+      "body": "Úsalo para comprobar la cabecera webhook-signature de las peticiones a {url}. Solo se muestra esta vez; Nuevo secreto te da otro.",
       "copy": "Copiar",
       "copied": "Copiado",
       "dismiss": "Ya lo he copiado"
     },
-    "create": {
-      "title": "Añadir un webhook",
-      "body": "Una URL https que responda 2xx. Los envíos fallidos se reintentan durante una hora aproximadamente; tras 20 eventos seguidos sin entregar, el webhook se desactiva.",
-      "url": "URL",
-      "events": "Eventos",
-      "description": "Descripción (opcional)",
-      "descriptionPlaceholder": "Zapier: avisar en Slack",
-      "button": "Añadir webhook",
-      "cancel": "Cancelar"
-    },
-    "list": {
-      "title": "Webhooks",
-      "emptyTitle": "Aún no hay webhooks",
-      "emptyBody": "Añade uno para recibir en tu servidor los eventos de este espacio.",
-      "lastDelivery": "Último envío {status} · {date}",
-      "noDeliveries": "Aún no hay envíos",
-      "noEvents": "Aún no hay eventos",
-      "disabled": "Desactivado",
-      "disabledFailures": "Desactivado tras fallos repetidos. Arregla el receptor y vuelve a activarlo.",
-      "test": "Enviar evento de prueba",
-      "enable": "Activar",
-      "disable": "Desactivar",
-      "rotate": "Rotar secreto",
-      "delete": "Borrar",
-      "confirmDelete": "Confirmar borrado",
-      "deliveries": "Envíos recientes",
-      "refresh": "Actualizar",
-      "willRetry": "(reintentando)",
-      "eventCount": "{count, plural, one {# evento} other {# eventos}}"
-    },
-    "docs": "Documentación de webhooks",
-    "add": "Añadir endpoint",
-    "addSlot": "Añadir endpoint · quedan {left}",
-    "countChip": "{count} de {max} endpoints",
-    "refusedTitle": "Los webhooks no están disponibles para ti aquí",
-    "status": {
-      "active": "Activo",
-      "disabled": "Apagado"
-    },
-    "switch": {
-      "on": "Activado",
-      "off": "Apagado"
-    },
-    "secret": {
-      "title": "Secreto de firma",
-      "hint": "Se muestra una vez al crearlo. Verifica con él la cabecera webhook-signature de cada envío; rótalo para obtener uno nuevo."
-    },
-    "events": {
-      "post_published": "Una publicación salió",
-      "post_failed": "Una publicación dejó de reintentarse",
-      "post_scheduled": "Una publicación se programó",
-      "account_needs_reconnect": "El acceso de una cuenta caducó",
-      "account_disconnected": "Se quitó una cuenta",
-      "routine_due": "Toca ejecutar una rutina del piloto automático"
-    },
-    "deliveries": {
-      "event": "Evento",
-      "response": "Respuesta",
-      "attempt": "Intento",
-      "time": "Tiempo",
-      "when": "Cuándo",
-      "retrying": "Reintentando",
-      "notRetried": "No se reintenta",
-      "attemptOf": "{n} de {max}",
-      "retryNote": "Un envío fallido se intenta hasta {max} veces"
+    "time": {
+      "justNow": "Ahora mismo",
+      "minutes": "hace {n} min",
+      "hours": "hace {n} h"
     }
   },
   "routines": {
