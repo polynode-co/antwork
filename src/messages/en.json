@@ -8520,7 +8520,8 @@
       "reconnect": "Reconnect"
     },
     "developer": "Developer",
-    "resize": "Drag to resize, double-click to reset"
+    "resize": "Drag to resize, double-click to reset",
+    "new": "New"
   },
   "aiNative": {
     "header": {
