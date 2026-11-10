@@ -2,7 +2,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { getPostHogServerClient } from '@/lib/posthog-server-client';
 import { signConnectState, verifyConnectState } from '@/lib/socials/oauth-state';
 import { isInstagramUnifiedTester } from '@/lib/socials/instagram-unified-login';
-import type { InstagramLoginType, InstagramLoginVariantSource } from '@/lib/socials/instagram-login-type';
+import { INSTAGRAM_LOGIN_VIA_PARAM, type InstagramLoginType, type InstagramLoginVariantSource } from '@/lib/socials/instagram-login-type';
 
 /**
  * Which flow a Connect Instagram takes: Instagram Login or Unified Login
@@ -16,6 +16,9 @@ import type { InstagramLoginType, InstagramLoginVariantSource } from '@/lib/soci
  *    gets Unified Login, a reconnect of an Instagram Login account included:
  *    it is the one way such an account moves, and the Unified callback lands
  *    it on its existing doc (`pickUnifiedTargetDoc`), so posts carry over;
+ *    The opposite, `loginVia=instagram`, gets Instagram Login for anyone who
+ *    does not want Facebook's screen (it asks for a Meta Business portfolio;
+ *    a user whose portfolio has ad restrictions was stuck on it, 2026-11-10);
  * 3. a Unified Login tester always gets Unified Login;
  * 4. a reconnect keeps the account's flow: `loginType: 'unified_login'`
  *    reconnects through Unified Login, anything else through Instagram Login;
@@ -83,12 +86,15 @@ export async function instagramLoginVariant(
     reauthAccountId?: string | null;
     /** The user asked for Unified Login (`wantsUnifiedOptIn`). */
     optIn?: boolean;
+    /** The user asked for Instagram's own login (`wantsInstagramLogin`). */
+    optOut?: boolean;
   },
 ): Promise<InstagramLoginDecision> {
   if (options.clientLinkId || !userId || userId.startsWith('client:')) {
     return { variant: 'instagram', source: 'client_link' };
   }
   if (options.optIn) return { variant: 'unified', source: 'opt_in' };
+  if (options.optOut) return { variant: 'instagram', source: 'opt_out' };
   if (isInstagramUnifiedTester(userId)) return { variant: 'unified', source: 'tester' };
 
   try {
@@ -123,14 +129,15 @@ export async function instagramLoginVariant(
   return { variant: enabled ? 'unified' : 'instagram', source: 'flag' };
 }
 
-/**
- * The connect parameter that opts into Unified Login: `loginVia=unified`,
- * exactly. Any other value is ignored, and a client link never honours it.
- */
-export const INSTAGRAM_LOGIN_VIA_PARAM = 'loginVia';
+export { INSTAGRAM_LOGIN_VIA_PARAM };
 
 export function wantsUnifiedOptIn(searchParams: URLSearchParams): boolean {
   return searchParams.get(INSTAGRAM_LOGIN_VIA_PARAM) === 'unified';
+}
+
+/** `loginVia=instagram`, exactly: Instagram's own login, no Facebook screen. */
+export function wantsInstagramLogin(searchParams: URLSearchParams): boolean {
+  return searchParams.get(INSTAGRAM_LOGIN_VIA_PARAM) === 'instagram';
 }
 
 /**

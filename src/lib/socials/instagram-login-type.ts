@@ -30,6 +30,7 @@ export type InstagramLoginVariantSource =
   | 'existing_account'
   | 'client_link'
   | 'opt_in'
+  | 'opt_out'
   | 'fallback';
 
 const LOGIN_TYPES: ReadonlySet<string> = new Set<InstagramLoginType>(['unified', 'instagram']);
@@ -40,6 +41,7 @@ const VARIANT_SOURCES: ReadonlySet<string> = new Set<InstagramLoginVariantSource
   'existing_account',
   'client_link',
   'opt_in',
+  'opt_out',
   'fallback',
 ]);
 
@@ -79,3 +81,12 @@ export function instagramLoginProps(
       : {}),
   };
 }
+
+/**
+ * The connect parameter that picks the flow: `loginVia=unified` opts into
+ * Unified Login, `loginVia=instagram` into Instagram's own login. Any other
+ * value is ignored, and a client link never honours it. Here, not in
+ * `instagram-login-variant.ts`, so the browser can import it without
+ * pulling in firebase-admin.
+ */
+export const INSTAGRAM_LOGIN_VIA_PARAM = 'loginVia';

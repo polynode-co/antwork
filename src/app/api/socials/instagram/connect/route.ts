@@ -10,6 +10,7 @@ import {
   INSTAGRAM_UNIFIED_HANDOFF_PARAM,
   instagramLoginVariant,
   wantsUnifiedOptIn,
+  wantsInstagramLogin,
   signUnifiedHandoff,
 } from '@/lib/socials/instagram-login-variant';
 
@@ -52,6 +53,7 @@ export async function GET(request: NextRequest) {
     isReconnect: reauthenticate,
     reauthAccountId,
     optIn: wantsUnifiedOptIn(searchParams),
+    optOut: wantsInstagramLogin(searchParams),
   });
   if (decision.variant === 'unified') {
     const handoff = signUnifiedHandoff(userId, decision.source);
