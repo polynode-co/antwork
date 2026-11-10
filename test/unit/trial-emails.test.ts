@@ -220,7 +220,8 @@ describe('what each trial email asks for, by situation', () => {
     for (const body of bodies(proTrialEnding)) {
       expect(body).toContain('Autopilot with as many routines as you like')
       expect(body).toContain(`${PLANS.builder.accounts} accounts, unlimited posts, analytics on every post`)
-      expect(body).toContain(`${PLANS.builder.x.linkPostsPerMonth} X posts with a link a month`)
+      expect(body).not.toContain('X posts with a link')
+      expect(body).not.toContain('GB of media')
       expect(body).not.toContain('Pro is $19 a month ($180 a year) for 5 accounts')
     }
   })

@@ -243,8 +243,6 @@ export function freeKeepsProAddsLines(locale: Locale, freePosts: string): { keep
   if (p.scheduleAheadDays === null && f.scheduleAheadDays !== null) adds.push(es ? 'programar sin límite de fecha' : 'scheduling as far ahead as you want')
   if (p.workspaces === null && f.workspaces !== null) adds.push(es ? 'espacios de trabajo ilimitados' : 'unlimited workspaces')
   if (p.teammates && !f.teammates) adds.push(es ? 'compañeros sin coste extra' : 'teammates at no extra cost')
-  if (p.mediaStorageGb > f.mediaStorageGb) adds.push(es ? `${p.mediaStorageGb} GB de archivos` : `${p.mediaStorageGb} GB of media`)
-  if (p.x.linkPostsPerMonth > f.x.linkPostsPerMonth) adds.push(es ? `${p.x.linkPostsPerMonth} posts de X con enlace al mes` : `${p.x.linkPostsPerMonth} X posts with a link a month`)
   return es
     ? {
         keeps: `El plan Free mantiene ${listJoin('es', keeps)}. Tus borradores, posts y archivos se quedan donde están.`,
