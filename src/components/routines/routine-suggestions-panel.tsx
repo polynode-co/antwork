@@ -92,7 +92,7 @@ export function RoutineSuggestionsPanel(props: {
         )}
       </div>
 
-      <div className={cn('grid gap-3', compact ? 'sm:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-2')}>
+      <div className="grid gap-3 md:grid-cols-2">
         {suggestions.map((s) => (
           <SuggestionCard
             key={s.key}
@@ -153,7 +153,7 @@ function SuggestionCard(props: {
     <button
       type="button"
       onClick={props.onUse}
-      className="group flex flex-col text-left bg-white border border-rule rounded-[8px] overflow-hidden hover:border-ink transition-colors"
+      className="group flex flex-col h-full text-left bg-white border border-rule rounded-[8px] overflow-hidden hover:border-ink transition-colors"
     >
       <span className={cn('flex items-center justify-between gap-3 px-4 py-3', look.tint)}>
         <span className="flex items-center gap-2 min-w-0">
@@ -161,7 +161,7 @@ function SuggestionCard(props: {
             {ai ? <AiLogo ai={ai} size={20} /> : <Bot className="w-5 h-5 text-[#8C857D]" />}
           </span>
           <ArrowRight className="w-4 h-4 shrink-0 text-[#8C857D]" aria-hidden />
-          <span className="flex flex-wrap items-center gap-[5px]" aria-label={props.platforms.map(platformName).join(', ')}>
+          <span className="flex items-center gap-[5px] min-w-0 overflow-hidden" aria-label={props.platforms.map(platformName).join(', ')}>
             {shown.map((p) => (
               <PlatformDot key={p} platform={p} />
             ))}
@@ -175,14 +175,12 @@ function SuggestionCard(props: {
         {weekly && <WeekStrip days={s.draft.days} />}
       </span>
 
-      <span className="flex flex-col gap-1.5 px-4 pt-3.5 pb-1">
+      <span className="flex flex-col flex-1 gap-1.5 px-4 pt-3.5 pb-1">
         <span className="flex items-center gap-2">
           <Icon className="w-4 h-4 shrink-0 text-flame" aria-hidden />
           <span className="font-ibm-plex text-[15px] font-bold leading-[1.3] text-ink">{t(`suggestions.presets.${key}.name`)}</span>
         </span>
-        {!props.compact && (
-          <span className="font-sans text-[13px] leading-[1.45] text-ink-soft">{t(`suggestions.presets.${key}.why`)}</span>
-        )}
+        <span className="font-sans text-[13px] leading-[1.45] text-ink-soft">{t(`suggestions.presets.${key}.why`)}</span>
         {!props.compact && (
           <span className="flex items-center gap-1.5 pt-0.5 font-sans text-[12px] text-ink-muted">
             {ai && <AiLogo ai={ai} size={13} />}
@@ -191,12 +189,12 @@ function SuggestionCard(props: {
         )}
       </span>
 
-      <span className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2.5 pb-3.5">
-        <span className="flex flex-wrap items-center gap-1.5">
+      <span className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-3.5">
+        <span className="flex flex-wrap items-center gap-1.5 min-w-0">
           <Chip icon={AlarmClock} label={props.when} />
           <Chip icon={FilePenLine} label={t('chips.draft')} />
         </span>
-        <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-flame font-sans text-[13px] font-semibold text-white group-hover:bg-[#FF8A4C] transition-colors">
+        <span className="flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-[6px] bg-flame font-sans text-[13px] font-semibold text-white group-hover:bg-[#FF8A4C] transition-colors">
           {t('suggestions.use')}
           <ArrowRight className="w-3.5 h-3.5" aria-hidden />
         </span>

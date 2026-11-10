@@ -8551,6 +8551,7 @@
     },
     "developer": "Developer",
     "resize": "Drag to resize, double-click to reset",
+    "new": "New",
     "featureRequest": {
       "button": "Request a feature",
       "eyebrow": "Feature request",

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Lightbulb, Plug, Plus, Repeat, Settings, TriangleAlert, Webhook } from 'lucide-react'
+import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Lightbulb, Plug, Plane, Plus, Settings, TriangleAlert, Webhook } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -58,6 +58,8 @@ type NavItem = {
   href: string
   match: string
   icon: LucideIcon
+  /** A recently shipped page: a small "New" label beside it (a dot on the rail). */
+  isNew?: boolean
 }
 
 function NavLink({
@@ -66,6 +68,7 @@ function NavLink({
   label,
   count,
   badge,
+  newLabel,
   onClick,
   compact = false,
 }: {
@@ -78,6 +81,8 @@ function NavLink({
   count?: number
   /** Something to fix, in red. Wins over `count`. */
   badge?: number
+  /** The "New" label's text, shown when `item.isNew`. */
+  newLabel?: string
   onClick: () => void
 }) {
   if (compact) {
@@ -95,8 +100,10 @@ function NavLink({
           className={cn("h-4 w-4", isActive ? "text-flame" : "text-ink-muted")}
           strokeWidth={isActive ? 2.25 : 1.75}
         />
-        {badge !== undefined && badge > 0 && (
+        {badge !== undefined && badge > 0 ? (
           <span aria-hidden className="absolute top-1.5 right-2.5 w-[7px] h-[7px] rounded-full bg-danger" />
+        ) : (
+          item.isNew && <span aria-hidden className="absolute top-1.5 right-2.5 w-[7px] h-[7px] rounded-full bg-flame" />
         )}
       </button>
     )
@@ -126,6 +133,10 @@ function NavLink({
       {badge !== undefined && badge > 0 ? (
         <span className="min-w-[18px] h-[18px] px-1.5 rounded-full bg-danger font-mono text-[10.5px] font-semibold leading-[18px] text-center text-white tabular-nums shrink-0">
           {badge}
+        </span>
+      ) : item.isNew && newLabel ? (
+        <span className="px-1.5 py-[1px] rounded-[4px] bg-flame/10 border border-flame/30 font-mono text-[9.5px] font-semibold uppercase tracking-[0.08em] text-flame shrink-0">
+          {newLabel}
         </span>
       ) : (
         count !== undefined && count > 0 && (
@@ -519,10 +530,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { key: "home", labelKey: "home", href: `/workspace/${wsId}/home`, match: "/home", icon: House },
     { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
     { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },
+    // Autopilot (`src/lib/routines/`): the plans the user's own AI runs on its
+    // schedule. Under Posts, what it makes, and labelled New since its launch
+    // (2026-11-09); drop `isNew` once it has settled.
+    { key: "routines", labelKey: "routines", href: `/workspace/${wsId}/routines`, match: "/routines", icon: Plane, isNew: true },
     { key: "media", labelKey: "media", href: `/workspace/${wsId}/media`, match: "/media", icon: ImageIcon },
     { key: "analytics", labelKey: "analytics", href: `/workspace/${wsId}/analytics`, match: "/analytics", icon: ChartColumn },
-    // Routines: the plans the user's own AI runs on its schedule (`src/lib/routines/`).
-    { key: "routines", labelKey: "routines", href: `/workspace/${wsId}/routines`, match: "/routines", icon: Repeat },
     // Connections: your AI and your networks, both setup. One row instead of
     // two lists; the badge is the part of it that cannot wait.
     { key: "connections", labelKey: "connections", href: `/workspace/${wsId}/connections`, match: "/connections", icon: Plug },
@@ -601,6 +614,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               label={t(item.labelKey)}
               count={counts[item.key]}
               badge={item.key === "connections" ? needReconnect : undefined}
+              newLabel={ts("new")}
               onClick={() => router.push(item.href)}
               compact={compact}
             />

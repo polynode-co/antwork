@@ -8551,6 +8551,7 @@
     },
     "developer": "Desarrollador",
     "resize": "Arrastra para cambiar el ancho, doble clic para restablecer",
+    "new": "Nuevo",
     "featureRequest": {
       "button": "Pedir una función",
       "eyebrow": "Petición de función",
