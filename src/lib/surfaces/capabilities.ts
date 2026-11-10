@@ -1072,10 +1072,21 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'google_business_post_types',
     group: 'platforms',
-    label: 'Google Business Profile events, offers and buttons',
-    web: missing('Standard updates only (text and one photo). EVENT and OFFER posts and call-to-action buttons are not built yet.'),
+    label: 'Google Business Profile events and offers',
+    web: missing('Standard updates only (text, one photo and an optional button). EVENT and OFFER posts are not built yet.'),
     mcp: missing('Standard updates only, as on the web.'),
     api: missing('Standard updates only, as on the web.'),
+  },
+  {
+    id: 'google_business_call_to_action',
+    group: 'platforms',
+    label: 'A call-to-action button on a Google Business Profile post (Learn more, Book, Order online, Buy, Sign up, Call now)',
+    // Asked for over MCP 2026-11-09 (#2630). One rule for every surface:
+    // src/lib/platforms/google-business/call-to-action.ts, refused at dispatch
+    // when a button has no link (`call_to_action_url_required`).
+    web: okNote('Button and link in the composer\'s options.', COMPOSE_ACTIONS),
+    mcp: okNote('`platform_options.callToAction` / `callToActionUrl` on create_post / update_post.', 'create_post', 'update_post'),
+    api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),
   },
   {
     id: 'pinterest_board_pick',

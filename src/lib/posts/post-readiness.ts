@@ -61,6 +61,7 @@ import {
   slackDefaultChannel,
 } from '@/lib/platforms/slack/channels';
 import { getMediaFactsByUrl } from '@/lib/media/media-facts';
+import { googleBusinessCallToAction } from '@/lib/platforms/google-business/call-to-action';
 import { TIKTOK_LAST_SETTINGS_FIELD } from '@/lib/platforms/tiktok/last-settings';
 import { tiktokLastUsed, tiktokLastUsedSummary } from '@/lib/platforms/tiktok/post-settings';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
@@ -217,7 +218,8 @@ export function tiktokDraftNextStep(
  * A TikTok post's `settingsRequired`: the notice, the account's last answers
  * as an offer, and with `withChoices` the choices themselves (`tiktokChoices`,
  * one TikTok call, cached per account). Null when the post is not TikTok or
- * already has its audience. For a fresh draft (`assessPost`) and `get_post`.
+ * already has its audience. A Google Business Profile button with no link
+ * gets the plain notice. For a fresh draft (`assessPost`) and `get_post`.
  */
 export async function tiktokSettingsRequired(
   post: ReadinessPost,
@@ -754,20 +756,40 @@ export function mediaRulesFor(platform: string): Json | null {
 // Platform settings
 // ---------------------------------------------------------------------------
 
+/** How to fix a Google Business Profile button that cannot go out. */
+export const GOOGLE_BUSINESS_CTA_FIX_HINT =
+  'Set platform_options.callToActionUrl to the https page the button opens, or remove the button (callToAction: null).';
+
 /**
- * Settings a post cannot publish without. TikTok only: `privacyLevel` must be
- * chosen by the account owner, per post, from the options TikTok offers that
- * creator, so no value can be assumed for them.
+ * Settings a post cannot publish without, or set so it cannot publish.
+ * TikTok: `privacyLevel` must be chosen by the account owner, per post, from
+ * the options TikTok offers that creator, so no value can be assumed for them.
+ * Google Business Profile: a button other than Call needs its link
+ * (`google-business/call-to-action.ts`), which Google would refuse at publish.
  */
 export function checkPlatformSettingsForPublish(
   platform: string,
   post: ReadinessPost,
   settingsUrl?: string | null
 ): Json | null {
-  if ((platform || '').toLowerCase() !== 'tiktok') return null;
+  const name = (platform || '').toLowerCase();
+  if (name !== 'tiktok' && name !== 'google_business') return null;
   const metadata = post.platformMetadata || {};
   const accountId = post.accountId || '';
   const settings = isObject(metadata) ? (metadata[accountId] || {}) : {};
+  if (name === 'google_business') {
+    const verdict = googleBusinessCallToAction(settings);
+    if (!verdict.problem) return null;
+    const problem: Json = {
+      error: verdict.problem.code,
+      message: verdict.problem.message,
+      platform,
+      postId: post.id ?? null,
+      howToFix: GOOGLE_BUSINESS_CTA_FIX_HINT,
+    };
+    if (settingsUrl) problem.settingsUrl = settingsUrl;
+    return problem;
+  }
   if (isObject(settings) && settings.privacyLevel) return null;
   const problem: Json = {
     error: 'tiktok_privacy_required',
@@ -780,7 +802,7 @@ export function checkPlatformSettingsForPublish(
   return problem;
 }
 
-/** Draft-time form of `checkPlatformSettingsForPublish`: a notice, the choice stays the owner's. */
+/** Draft-time form of `checkPlatformSettingsForPublish`: a notice, nothing refused yet. */
 export function draftSettingsNotice(
   platform: string,
   post: ReadinessPost,
@@ -788,10 +810,11 @@ export function draftSettingsNotice(
 ): Json | null {
   const problem = checkPlatformSettingsForPublish(platform, post, settingsUrl);
   if (!problem) return null;
+  const tiktok = (platform || '').toLowerCase() === 'tiktok';
   const notice: Json = {
-    setting: 'privacyLevel',
+    setting: tiktok ? 'privacyLevel' : 'callToActionUrl',
     message: problem.message,
-    howToFix: TIKTOK_PRIVACY_DRAFT_FIX_HINT,
+    howToFix: tiktok ? TIKTOK_PRIVACY_DRAFT_FIX_HINT : GOOGLE_BUSINESS_CTA_FIX_HINT,
     blocksPublish: true,
   };
   if (settingsUrl) notice.settingsUrl = settingsUrl;

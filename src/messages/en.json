@@ -3838,7 +3838,8 @@
         "youtubeThumbnail": "A JPEG or PNG under 2 MB, ideally 1280×720. YouTube allows custom thumbnails only on channels with a verified phone number; otherwise the video keeps its automatic one.",
         "firstComment": "Posted as a comment on the post right after it goes live. Useful for a link or hashtags you want out of the caption. If the network refuses it, the post still counts as published.",
         "firstCommentYoutube": "Posted as a comment on the video right after it goes live. Links in comments on YouTube Shorts are not clickable; on regular videos they are. If YouTube refuses it, the video still counts as published.",
-        "instagramCover": "The image the Reel shows on your profile and in feeds, instead of a frame from the video."
+        "instagramCover": "The image the Reel shows on your profile and in feeds, instead of a frame from the video.",
+        "gbpButton": "A button under the update on Google Search and Maps. Every button but Call now opens the link you give."
       },
       "disabledReasons": {
         "noAccountsConnected": "Connect a social account first to publish",
@@ -3911,7 +3912,20 @@
       "coverRemove": "Remove",
       "coverUploadFailed": "The image didn't upload. Try again.",
       "youtubeThumbnail": "Custom thumbnail",
-      "instagramCover": "Reel cover"
+      "instagramCover": "Reel cover",
+      "gbpButton": "Button",
+      "gbpButtonNone": "No button",
+      "gbpButtonLink": "Button link",
+      "gbpButtonLinkRequired": "This button needs the page it opens.",
+      "gbpButtonCallNote": "Call now dials the phone number on your Business Profile.",
+      "gbpButtonActions": {
+        "learn_more": "Learn more",
+        "book": "Book",
+        "order": "Order online",
+        "shop": "Buy",
+        "sign_up": "Sign up",
+        "call": "Call now"
+      }
     },
     "sidebar": {
       "preview": "Preview",

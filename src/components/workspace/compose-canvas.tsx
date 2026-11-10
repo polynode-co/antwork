@@ -48,7 +48,7 @@ import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 import type { LiveReadiness } from './compose/server-readiness'
-import type { InstagramReelConfig } from '@/hooks/use-post-editor'
+import type { GoogleBusinessCtaConfig, InstagramReelConfig } from '@/hooks/use-post-editor'
 
 // Stable default values to prevent infinite re-render loops.
 // Using `prop = {}` in destructuring creates a new object reference every render,
@@ -151,6 +151,9 @@ interface ComposeCanvasProps {
   // The first comment, per account (every platform that takes one)
   firstComments?: Record<string, string>
   onFirstCommentChange?: (accountId: string, text: string) => void
+  /** Google Business Profile: the post's button, per account. */
+  googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
+  onGoogleBusinessCtaChange?: (accountId: string, config: GoogleBusinessCtaConfig) => void
   /**
    * Per-account copy, keyed by account ID.
    *
@@ -320,6 +323,8 @@ export function ComposeCanvas({
   onSlackChannelChange,
   firstComments,
   onFirstCommentChange,
+  googleBusinessCtas,
+  onGoogleBusinessCtaChange,
   forkedTexts = EMPTY_FORKED_TEXTS,
   onPlatformTextsChange,
   onAccountsChange,
@@ -1853,6 +1858,8 @@ export function ComposeCanvas({
           onSlackChannelChange={onSlackChannelChange}
           firstComments={firstComments}
           onFirstCommentChange={onFirstCommentChange}
+          googleBusinessCtas={googleBusinessCtas}
+          onGoogleBusinessCtaChange={onGoogleBusinessCtaChange}
           isReadOnly={isReadOnly}
           onPlatformSelect={(platformId) => {
             const postId = displayPost?.id || draftPost?.id || 'draft-preview'
@@ -2020,6 +2027,8 @@ export function ComposeCanvas({
                   onSlackChannelChange={onSlackChannelChange}
                   firstComments={firstComments}
                   onFirstCommentChange={onFirstCommentChange}
+                  googleBusinessCtas={googleBusinessCtas}
+                  onGoogleBusinessCtaChange={onGoogleBusinessCtaChange}
                   isReadOnly={isReadOnly}
                   onPlatformSelect={(platformId) => {
                     const postId = displayPost?.id || draftPost?.id || 'draft-preview'

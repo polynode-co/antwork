@@ -89,6 +89,25 @@ describe('publishToGoogleBusiness', () => {
     expect(result).toEqual({ postId: POST_NAME, publishedUrl: 'https://local.google.com/place?id=1&use=posts&lpsid=555' })
   })
 
+  it('sends the call-to-action button with its link', async () => {
+    const withButton = { ...post('Book a table for Friday.'), platformMetadata: { acc1: { callToAction: 'book', callToActionUrl: 'https://cafe.example/book' } } } as unknown as ScheduledPost
+    await publishToGoogleBusiness(baseAccount(), withButton)
+    expect(sent().callToAction).toEqual({ actionType: 'BOOK', url: 'https://cafe.example/book' })
+  })
+
+  it('sends a Call button without a link', async () => {
+    const withButton = { ...post('Call us.'), platformMetadata: { acc1: { callToAction: 'call', callToActionUrl: 'https://ignored.example' } } } as unknown as ScheduledPost
+    await publishToGoogleBusiness(baseAccount(), withButton)
+    expect(sent().callToAction).toEqual({ actionType: 'CALL' })
+  })
+
+  it('refuses a button with no link before calling Google', async () => {
+    const withButton = { ...post('Order now.'), platformMetadata: { acc1: { callToAction: 'order' } } } as unknown as ScheduledPost
+    const error = await publishToGoogleBusiness(baseAccount(), withButton).catch((e) => e)
+    expect(isPreflightRejection(error)).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('sends one photo as a URL Google can fetch', async () => {
     files['ws/media/terrace.jpg'] = { buffer: Buffer.alloc(40_000), contentType: 'image/jpeg' }
     await publishToGoogleBusiness(baseAccount(), post('The terrace is open.', [storageUrl('ws/media/terrace.jpg')]))
