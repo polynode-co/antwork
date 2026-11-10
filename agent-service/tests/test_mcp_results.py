@@ -352,6 +352,20 @@ class TestFailureClass:
         assert outcome.code == "account_ambiguous"
         assert outcome.expected is True
 
+    def test_a_platform_with_no_account_is_expected(self):
+        """`get_post_context` for an unconnected platform answers with the connect link.
+
+        Such refusals scored `unexpected` before they carried a code.
+        """
+        outcome = mcp_results.read_tool_outcome(
+            200,
+            "application/json",
+            _result({"error": "no_connected_account", "platform": "pinterest", "connectUrl": "https://antwork.io/connect/pinterest"}),
+        )
+        assert outcome.ok is False
+        assert outcome.code == "no_connected_account"
+        assert outcome.expected is True
+
     def test_platform_content_rules_are_expected(self):
         """`platform_rules.py` refusals are the platform's spec, not our defect.
 

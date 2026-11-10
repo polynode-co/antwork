@@ -148,6 +148,9 @@ _EXPECTED_CODES = frozenset(
         # because it was prose that the message heuristic below used to match
         # and no longer did after a copy edit.
         "account_ambiguous",
+        # `get_post_context` for a platform with no account connected: the
+        # answer is the connect link (`connectUrl`), the product working.
+        "no_connected_account",
         # `schedule_post` (one post or a campaign) past the 30-day Cloud Tasks
         # horizon, refused by the Next.js schedule route before anything is
         # written (#1436). The user picks an earlier date; nothing of ours to fix.

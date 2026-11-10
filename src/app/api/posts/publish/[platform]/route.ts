@@ -36,6 +36,7 @@ import {
   isThreadsContainerNotReady,
   googleQuotaKind,
   isTikTokUnauditedClient,
+  isTikTokApiRateLimit,
   isInstagramActionBlocked,
   isXSpendCap,
   isXContentRefusal,
@@ -819,7 +820,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         !isRetryLater &&
         // Nor is a Threads container that was not ready yet: a 400 that a
         // later attempt publishes (see `isThreadsContainerNotReady`).
-        !(platform === 'threads' && isThreadsContainerNotReady(publishError.message));
+        !(platform === 'threads' && isThreadsContainerNotReady(publishError.message)) &&
+        // Nor TikTok's per-minute API limit: a minute later (the queue's
+        // `min_backoff`) the same post goes through. Its day cap stays final.
+        !(platform === 'tiktok' && isTikTokApiRateLimit(publishError.message));
       const isInvalidToken =
         errMsgLower.includes('invalid') && (errMsgLower.includes('token') || errMsgLower.includes('refresh'));
       const isValidation =
