@@ -4167,8 +4167,8 @@ async def manage_routine(
     """Autopilot: routines your AI runs on a schedule (e.g. "every Monday at 9, write 2 posts about X and schedule them").
 
     action: list | get | create | update | pause | resume | delete | run_now.
-    create needs name, brief (what each run posts), account_ids, cadence and
-    mode; update takes any of them. Every answer carries the routine's
+    create needs name, brief (what each run posts), account_ids and cadence;
+    mode defaults to "draft" (drafts for the user's approval); update takes any of them. Every answer carries the routine's
     `sentence` (read it back to the user), `setup` and `autopilotUrl`.
 
     Who starts each run (`trigger.kind`):
