@@ -266,10 +266,11 @@ infographic-assets/
 !.claude/commands/
 !.claude/agents/
 # Skills are per-user by default (the vendored marketplace ones are installed from
-# skills-lock.json, not committed). Only a skill a workflow invokes on the runner needs
-# to ship in the repo, and none do since signal-triage was removed — so nothing is
-# whitelisted here. Re-add `!.claude/skills/<name>/` if a workflow ever needs one again.
-.claude/skills/
+# skills-lock.json, not committed). Only a skill something runs from a fresh checkout
+# needs to ship in the repo.
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/signal-scout/
 
 # Seeded design canvas — 2.2 MB of editor payload wrapped around the artboards.
 # The `.dc.html` sources and canvas.json beside it are the real inputs; this file
