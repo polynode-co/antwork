@@ -3,6 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { sendAdminNotice } from '@/lib/admin-notice';
 import { captureSignUpOnce } from '@/lib/signup-event';
+import { recordReferral } from '@/lib/referrals/record-referral';
 import { normalizeAuthMethod } from '@/lib/auth-method';
 import { describeChannel, describeCountry, describeLanding, sanitizeSignupContext } from '@/lib/signup-acquisition';
 
@@ -71,6 +72,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, alreadyHandled: true });
     }
 
+    // A referral link on the first page credits its owner (never throws).
+    const referredBy = await recordReferral(authResult.userId, source.landingUrl);
+
     // The heads-up to Iker, through PostHog (`admin-notice.ts`). Prd only, as
     // it was: workflows exist only there.
     const acquisition = acquisitionLines(source);
@@ -87,6 +91,7 @@ export async function POST(request: NextRequest) {
         ['Channel', acquisition.channel],
         ['First page', acquisition.landingPage],
         ['Country', acquisition.country],
+        ['Referred by', referredBy ?? undefined],
       ],
     });
 

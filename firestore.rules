@@ -31,7 +31,8 @@ service cloud.firestore {
         !request.resource.data.keys().hasAny([
           'stripeCustomerId', 'accountAllowance', 'accountSubscriptionId',
           'proTrialEndsAt', 'proTrialStartedAt', 'trialPlan', 'proSubscriptionId', 'proStatus', 'proInterval',
-          'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents']) &&
+          'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents',
+          'referredBy', 'referredAt']) &&
         (!('billingModel' in request.resource.data) ||
          request.resource.data.billingModel == 'usage');
       
@@ -45,6 +46,9 @@ service cloud.firestore {
       // change, which sends `role: ''` for anyone who never set a title.
       // Without this guard a client could grant itself a paid plan via
       // updateDoc(users/<uid>, {subscriptionStatus: 'active'}).
+      // `referredBy` / `referredAt` are the referral program's link (written by
+      // `lib/referrals/record-referral.ts`); a client writing them could claim
+      // another user's referral payouts.
       // `signupTrackedAt` is write-once: it is the latch that keeps the
       // `sign_up` analytics event to one per account, and the signup write is a
       // merge, which is an *update* when a skeleton doc already exists — so the
@@ -55,7 +59,8 @@ service cloud.firestore {
           .hasAny(['subscriptionStatus', 'stripeCustomerId', 'billingModel',
                    'accountAllowance', 'accountSubscriptionId', 'proTrialEndsAt',
                    'proTrialStartedAt', 'trialPlan', 'proSubscriptionId', 'proStatus', 'proInterval',
-                   'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents']) &&
+                   'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents',
+                   'referredBy', 'referredAt']) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
          || !('signupTrackedAt' in resource.data));
       
