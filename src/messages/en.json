@@ -4948,8 +4948,7 @@
       "anotherProfessional": "The new account has to be a Professional account too.",
       "anotherContinue": "Continue to Instagram",
       "anotherRetry": "Try again",
-      "portfolioAsked": "Facebook asked for a Meta Business portfolio?",
-      "useInstagramLogin": "Use Instagram's own login instead"
+      "fallbackNext": "Your next try uses Instagram's own login, without Facebook's screen."
     },
     "nextAccount": {
       "eyebrow": "Account {count}",
@@ -5012,7 +5011,11 @@
       "whatItNeeds": "What it needs",
       "beforeYouConnect": "Before you connect",
       "connect": "Connect {name}",
-      "pick": "Network"
+      "pick": "Network",
+      "instagramViaFacebook": "Connect Instagram signs in through Facebook. Best if your Instagram is in a Meta Business portfolio.",
+      "instagramOwnLoginLead": "No Business portfolio, or don't want to use it?",
+      "instagramOwnLoginCta": "Connect with Instagram's own login",
+      "instagramOwnLoginBody": "You only need a Professional account, and nothing in your Meta business settings changes."
     },
     "networkGuide": {
       "linkedin": {
@@ -5033,13 +5036,13 @@
       },
       "instagram": {
         "need": "Requires a Professional account (Business or Creator).",
-        "needBody": "No Facebook Page is needed: a Professional account on its own is enough. If Facebook's screen opens and asks for a Meta Business portfolio, choose \"Use Instagram's own login instead\" on Connections.",
+        "needBody": "No Facebook Page is needed: a Professional account on its own is enough. If you have no Meta Business portfolio, or don't want to use it, connect with Instagram's own login (the link under Connect Instagram).",
         "step1Title": "Check the account type",
         "step1Body": "Open your profile in the Instagram app. A Professional account shows \"Professional dashboard\" under your bio.",
         "step2Title": "Switch if it's personal",
         "step2Body": "Settings > Account type and tools > Switch to professional account > Creator. It's free, takes about 30 seconds, and your posts and followers stay.",
         "step3Title": "Connect",
-        "step3Body": "Press Connect Instagram and sign in with that account on Instagram's own screen.",
+        "step3Body": "Press Connect Instagram and approve on Facebook's screen, or use Instagram's own login under the button.",
         "guide": "Switch Instagram to a Professional account"
       },
       "threads": {
@@ -10242,7 +10245,7 @@
     "why": {
       "title": "Why Instagram asks for it",
       "intro": "Instagram's publishing API works only with Professional accounts, Creator or Business. When a personal account signs in to connect, Instagram refuses it on its own sign-in screen, so you never come back to Antwork to see why.",
-      "callout": "No Facebook Page is needed: a Professional account on its own is enough. If Facebook's screen opens and asks for a Meta Business portfolio, choose \"Use Instagram's own login instead\" on Connections."
+      "callout": "No Facebook Page is needed: a Professional account on its own is enough. If you have no Meta Business portfolio, or don't want to use it, connect with Instagram's own login."
     },
     "steps": {
       "title": "Switch in the Instagram app",

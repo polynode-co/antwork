@@ -37,6 +37,8 @@ import {
   InstagramAccountCheck,
   forgetInstagramConfirmed,
   instagramCheckNeeded,
+  preferInstagramLoginNext,
+  takeInstagramLoginNext,
 } from '@/components/socials/instagram-account-check';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { INSTAGRAM_LOGIN_VIA_PARAM } from '@/lib/socials/instagram-login-type';
@@ -54,6 +56,7 @@ import {
   type SocialPlatform,
 } from '@/components/socials/platform-brand';
 import { AddNetworkPanel } from '@/components/connections/add-network-panel';
+import { InstagramLoginChoice } from '@/components/connections/instagram-login-choice';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { PaywallDialog } from '@/components/connections/paywall-dialog';
 import { NextAccountDialog } from '@/components/connections/next-account-dialog';
@@ -362,6 +365,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           // result. Reopen the question with the switch first, and ask it again
           // next time too.
           forgetInstagramConfirmed();
+          preferInstagramLoginNext();
           setInstagramReturned(true);
           setInstagramCheckOpen(true);
           setPickedPlatform('instagram');
@@ -509,6 +513,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           // The user pressed Cancel on the provider's consent screen. A choice,
           // not a failure, so it is not red.
           case 'connect_cancelled':
+            // Cancelled Instagram: Facebook's screen asks for a Business
+            // portfolio the user may not have or want to use, so the next try
+            // is Instagram's own login.
+            if (searchParams.get('platform') === 'instagram') preferInstagramLoginNext();
             if (platformName) {
               toast.info(tErrorToasts('connectCancelled', { platform: platformName }), { duration: 6000 });
             } else {
@@ -985,8 +993,16 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     }
     // Instagram only: Instagram's own login instead of Facebook's screen,
     // which asks for a Meta Business portfolio (`instagram-login-variant.ts`).
-    if (options?.instagramLogin) {
-      url.searchParams.set(INSTAGRAM_LOGIN_VIA_PARAM, 'instagram');
+    // Chosen under the Connect button, or the automatic fallback after a
+    // return without an account (`preferInstagramLoginNext`).
+    if (platform === 'instagram') {
+      const fallback = takeInstagramLoginNext();
+      if (options?.instagramLogin || fallback) {
+        url.searchParams.set(INSTAGRAM_LOGIN_VIA_PARAM, 'instagram');
+        if (!options?.recovery) {
+          url.searchParams.set('recovery', options?.instagramLogin ? 'instagram_login_chosen' : 'instagram_login_fallback');
+        }
+      }
     }
     // Which recovery path sent this connect, for `social_connect_started`.
     if (options?.recovery) {
@@ -1180,6 +1196,28 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     } finally {
       setReleasingPendingId(null);
     }
+  };
+
+  // The Connect button on the network pane, and its Instagram second choice.
+  const connectFromPanel = (platform: SocialPlatform, choice?: { instagramLogin?: boolean }) => {
+    // Remembered for the connect this starts, whichever step comes first (the
+    // price, the plan, the Instagram check): `handleConnect` reads it.
+    if (choice?.instagramLogin) preferInstagramLoginNext();
+
+    // Plans: past the tier's limit, the upgrade first. Said before
+    // the platform's sign-in, not after it: a refusal once the
+    // user has authorised reads as a bait and switch.
+    if (atPlanLimit) {
+      openPlans(planLimitReason);
+      return;
+    }
+    // Past the allowance, the price first (`NextAccountDialog`),
+    // before the platform's sign-in. Inside it, straight on.
+    if (nextAccountPrice !== null) {
+      setNextAccountPlatform(platform);
+      return;
+    }
+    startConnect(platform);
   };
 
   // Instagram first asks whether the account is a professional one; every
@@ -1420,22 +1458,15 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               limitReached={isLimitReached}
               isComingSoon={(platform) => isConnectComingSoon(platform, user?.uid)}
               platforms={offeredPlatforms}
-              onConnect={(platform) => {
-                // Plans: past the tier's limit, the upgrade first. Said before
-                // the platform's sign-in, not after it: a refusal once the
-                // user has authorised reads as a bait and switch.
-                if (atPlanLimit) {
-                  openPlans(planLimitReason);
-                  return;
-                }
-                // Past the allowance, the price first (`NextAccountDialog`),
-                // before the platform's sign-in. Inside it, straight on.
-                if (nextAccountPrice !== null) {
-                  setNextAccountPlatform(platform);
-                  return;
-                }
-                startConnect(platform);
-              }}
+              onConnect={(platform) => connectFromPanel(platform)}
+              belowConnect={
+                selectedPlatform === 'instagram' && !isConnectComingSoon('instagram', user?.uid) ? (
+                  <InstagramLoginChoice
+                    disabled={isLimitReached}
+                    onChoose={() => connectFromPanel('instagram', { instagramLogin: true })}
+                  />
+                ) : null
+              }
               notice={
                 instagramCheckOpen && selectedPlatform === 'instagram' ? (
                   <InstagramAccountCheck
@@ -1448,15 +1479,6 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
                       // A second account needs the login screen, not the
                       // session already logged in (`switch-account.ts`).
                       void handleConnect('instagram', hasInstagram ? { switchAccount: true } : undefined);
-                    }}
-                    onInstagramLogin={() => {
-                      setInstagramCheckOpen(false);
-                      setInstagramReturned(false);
-                      void handleConnect('instagram', {
-                        instagramLogin: true,
-                        ...(hasInstagram ? { switchAccount: true } : {}),
-                        recovery: 'instagram_login',
-                      });
                     }}
                     onCancel={() => {
                       setInstagramCheckOpen(false);
