@@ -38,6 +38,7 @@ export function AddNetworkPanel({
   isComingSoon,
   platforms = PLATFORM_ORDER,
   notice,
+  belowConnect,
 }: {
   /** This workspace's active accounts: the counts and handles per network. */
   accounts: SocialAccount[]
@@ -55,6 +56,8 @@ export function AddNetworkPanel({
   platforms?: readonly SocialPlatform[]
   /** Shown in the detail pane under its head (the Instagram account check). */
   notice?: ReactNode
+  /** Right under the Connect button's row (Instagram's second sign-in choice). */
+  belowConnect?: ReactNode
 }) {
   const t = useTranslations('socials.addNetwork')
   const tGuide = useTranslations('socials.networkGuide')
@@ -186,6 +189,8 @@ export function AddNetworkPanel({
             {comingSoon ? tPlatforms('comingSoon') : t('connect', { name: brand.name })}
           </button>
         </div>
+
+        {belowConnect}
 
         {notice}
 

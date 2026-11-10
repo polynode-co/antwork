@@ -61,6 +61,36 @@ export function forgetInstagramConfirmed() {
   }
 }
 
+/**
+ * "Use Instagram's own login on the next Instagram connect" (`loginVia=instagram`),
+ * for this tab. Set by the "Connect with Instagram's own login" choice and, as
+ * the automatic fallback, whenever someone comes back from an Instagram connect
+ * without an account: cancelled Facebook's screen, or never came back at all.
+ * Facebook's screen asks for a Meta Business portfolio; Instagram's own login only for
+ * a Professional account. Read once by the next connect (`takeInstagramLoginNext`).
+ * Session storage, because the return is a full page load.
+ */
+const INSTAGRAM_LOGIN_NEXT_KEY = 'antwork:instagram-login-next';
+
+export function preferInstagramLoginNext() {
+  try {
+    window.sessionStorage.setItem(INSTAGRAM_LOGIN_NEXT_KEY, '1');
+  } catch {
+    // error-reporting: log-only — storage blocked: the next try is Facebook's screen again.
+  }
+}
+
+export function takeInstagramLoginNext(): boolean {
+  try {
+    const set = window.sessionStorage.getItem(INSTAGRAM_LOGIN_NEXT_KEY) === '1';
+    window.sessionStorage.removeItem(INSTAGRAM_LOGIN_NEXT_KEY);
+    return set;
+  } catch {
+    // error-reporting: log-only — see `preferInstagramLoginNext`.
+    return false;
+  }
+}
+
 function rememberConfirmed() {
   try {
     window.localStorage.setItem(STORAGE_KEY, '1');
@@ -75,7 +105,6 @@ export function InstagramAccountCheck({
   another = false,
   onContinue,
   onCancel,
-  onInstagramLogin,
 }: {
   /** Where the question was asked, for `social_connect_prereq_answered`. */
   surface: 'connections' | 'first_account' | 'connect_link';
@@ -85,8 +114,6 @@ export function InstagramAccountCheck({
   another?: boolean;
   onContinue: () => void;
   onCancel: () => void;
-  /** Connect with Instagram's own login, for whoever Facebook's screen stops. */
-  onInstagramLogin?: () => void;
 }) {
   const t = useTranslations('socials.instagramCheck');
   const ref = useRef<HTMLDivElement | null>(null);
@@ -160,6 +187,9 @@ export function InstagramAccountCheck({
           {returned && !another && (
             <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('returnedBody')}</p>
           )}
+          {returned && (
+            <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('fallbackNext')}</p>
+          )}
           {!returned && !another && (
             <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('howToCheck')}</p>
           )}
@@ -192,21 +222,6 @@ export function InstagramAccountCheck({
           {t(returned || another ? 'notNow' : 'notYet')}
         </button>
       </div>
-      {onInstagramLogin && (
-        <p className="pl-[29px] font-sans text-[12px] leading-[1.5] text-ink-soft">
-          {t('portfolioAsked')}{' '}
-          <button
-            type="button"
-            onClick={() => {
-              trackEvent(EVENTS.SOCIAL_CONNECT_PREREQ_ANSWERED, { platform: 'instagram', answer: 'instagram_login', surface, returned, another });
-              onInstagramLogin();
-            }}
-            className="font-semibold text-ink underline underline-offset-2 hover:text-flame"
-          >
-            {t('useInstagramLogin')}
-          </button>
-        </p>
-      )}
     </div>
   );
 }
