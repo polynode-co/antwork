@@ -172,6 +172,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Ideas (src/lib/ideas/): notes for a post not yet bound to an account.
+    // Read and written through the app's routes and the agent's internal
+    // route only, which check membership and role.
+    match /ideas/{ideaId} {
+      allow read, write: if false;
+    }
+
     // ChatGPT's MCP Events subscriptions (src/lib/routines/mcp-events.ts):
     // callback URLs with sealed signing secrets. Server-only.
     match /mcp_event_subscriptions/{subscriptionId} {

@@ -481,6 +481,19 @@ def recurrence(workspace_id: str, *, actor_id: str, op: str, post_id: str | None
     return _call(url, body)
 
 
+def ideas(workspace_id: str, *, actor_id: str, op: str, **fields: Any) -> dict[str, Any]:
+    """Ideas (notes for a post with no account yet) through Next.js.
+
+    `src/lib/ideas/ideas.ts` behind the internal `ideas` route, the engine the
+    Posts page's Ideas & drafts tab shares. *op* is ``list``, ``create`` (with
+    ``notes``, ``links``, ``mediaUrls``, ``source``) or ``convert`` (with
+    ``ideaId``, ``postIds``). Returns ``{ideas}`` or ``{idea}``; a refusal
+    raises `InternalRefusal` (``invalid_idea``, ``idea_not_found``, ...).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/ideas"
+    return _call(url, {"actorId": actor_id, "op": op, **fields})
+
+
 def manage_routine(
     workspace_id: str,
     *,
