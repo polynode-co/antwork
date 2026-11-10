@@ -8534,7 +8534,27 @@
       "reconnect": "Reconectar"
     },
     "developer": "Desarrollador",
-    "resize": "Arrastra para cambiar el ancho, doble clic para restablecer"
+    "resize": "Arrastra para cambiar el ancho, doble clic para restablecer",
+    "featureRequest": {
+      "button": "Pedir una función",
+      "eyebrow": "Petición de función",
+      "title": "¿Qué debería hacer Antwork ahora?",
+      "intro": "Cuéntame qué te gustaría que hiciera Antwork. Leo cada petición y respondo por email.",
+      "whatLabel": "¿Qué quieres hacer?",
+      "whatPlaceholder": "p. ej. Publicar un PDF en LinkedIn como carrusel, directamente desde Claude.",
+      "whyLabel": "¿Por qué es importante para ti?",
+      "whyPlaceholder": "Me ayuda a decidir qué construir primero.",
+      "optional": "Opcional",
+      "replyTo": "Las respuestas van a {email}",
+      "cancel": "Cancelar",
+      "submit": "Enviar petición",
+      "close": "Cerrar",
+      "sentTitle": "Gracias, está en mi lista",
+      "sentBody": "Te responderé por email cuando lo lea, normalmente en uno o dos días.",
+      "done": "Hecho",
+      "failed": "Tu petición no se envió. Inténtalo de nuevo en un momento.",
+      "rateLimited": "Son muchas peticiones en una hora. Inténtalo un poco más tarde."
+    }
   },
   "aiNative": {
     "header": {
