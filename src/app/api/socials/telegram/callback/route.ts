@@ -21,6 +21,7 @@ import {
   TelegramApiError,
   checkChannelAccess,
   channelInputShape,
+  isTelegramGroup,
   normalizeChannelRef,
   type ChannelAccess,
   type TelegramChat,
@@ -30,15 +31,16 @@ import { workspaceBillingOwner } from '@/lib/workspace-access';
 export const dynamic = 'force-dynamic';
 
 /**
- * Telegram channel connect: the form at `/connect/telegram/sign-in` posts the
- * signed connect state and the channel (`@username`, `t.me/…` or a numeric
- * `-100…` id) here.
+ * Telegram channel or group connect: the form at `/connect/telegram/sign-in`
+ * posts the signed connect state and the chat (`@username`, `t.me/…` or a
+ * numeric id) here.
  *
  * Nothing of the user's is sent or stored: no password, no token. Antwork's
- * bot (`TELEGRAM_BOT_TOKEN`) asks Telegram whether the chat is a channel and
- * whether the bot is an administrator there with "Post messages". If so, the
- * channel is stored as the account: `accountId` is its numeric chat id (stable
- * across a username change), `accountHandle` its public username, if any.
+ * bot (`TELEGRAM_BOT_TOKEN`) asks Telegram whether the chat is a channel (the
+ * bot an administrator with "Post messages") or a group (the bot a member that
+ * may send messages). If so, the chat is stored as the account: `accountId` is
+ * its numeric chat id (stable across a username change), `accountHandle` its
+ * public username, if any, and `accountType` `channel` or `group`.
  *
  * Answers JSON, not redirects, because the form posts with `fetch` and shows
  * a refusal inline. `redirectTo` is where the browser goes next.
@@ -62,6 +64,8 @@ type FailureCode =
   | 'not_channel'
   | 'bot_not_admin'
   | 'missing_post_right'
+  | 'bot_not_member'
+  | 'missing_send_right'
   | 'rate_limited'
   | 'connection_failed';
 
@@ -86,7 +90,19 @@ const PROBLEM_STATUS: Record<Exclude<ChannelAccess, { ok: true }>['problem'], nu
   not_channel: 400,
   bot_not_admin: 403,
   missing_post_right: 403,
+  bot_not_member: 403,
+  missing_send_right: 403,
 };
+
+/**
+ * The id as typed, when it is a plain negative id. `normalizeChannelRef` reads
+ * `-123…` as Telegram Web K's channel address and adds the `-100`; a basic
+ * group's own id has no `-100`, so a miss on the first is asked again as typed.
+ */
+function typedGroupId(raw: string, chatRef: string): string | null {
+  const digits = raw.trim().replace(/[\s\u2212\u2013]/g, (c) => (c.trim() ? '-' : ''));
+  return /^-\d{6,}$/.test(digits) && !digits.startsWith('-100') && digits !== chatRef ? digits : null;
+}
 
 export async function POST(request: NextRequest) {
   let body: { state?: unknown; channel?: unknown };
@@ -125,7 +141,9 @@ export async function POST(request: NextRequest) {
 
   let chat: TelegramChat;
   try {
-    const access = await checkChannelAccess(chatRef);
+    let access = await checkChannelAccess(chatRef);
+    const asTyped = !access.ok && access.problem === 'not_found' ? typedGroupId(raw, chatRef) : null;
+    if (asTyped) access = await checkChannelAccess(asTyped);
     if (!access.ok) return fail(access.problem, PROBLEM_STATUS[access.problem]);
     chat = access.chat;
   } catch (error) {
@@ -190,8 +208,8 @@ async function saveTelegramChannel(input: {
   const db = getAdminDb();
   const chatId = String(chat.id);
 
-  // No token fields: the channel publishes through Antwork's bot. The channel
-  // photo is left out on purpose: its download URL embeds the bot token.
+  // No token fields: the chat publishes through Antwork's bot. Its photo is
+  // left out on purpose: the download URL embeds the bot token.
   const account: Record<string, unknown> = {
     workspaceId,
     ownerId: userId,
@@ -200,6 +218,7 @@ async function saveTelegramChannel(input: {
     accountId: chatId,
     accountName: chat.title?.trim() || (chat.username ? `@${chat.username}` : chatId),
     accountHandle: chat.username ?? '',
+    accountType: isTelegramGroup(chat) ? 'group' : 'channel',
     isActive: true,
     connectedAt: new Date(),
     lastSyncAt: new Date(),

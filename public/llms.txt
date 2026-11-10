@@ -83,7 +83,7 @@ One person running one brand's or one page's social media with the AI assistant 
 - [Bluesky](https://antwork.io/socials/bluesky): Bluesky post scheduler, connected with an app password
 - [Mastodon](https://antwork.io/socials/mastodon): Mastodon post scheduler for any server
 - [Discord](https://antwork.io/socials/discord): Discord channel announcements through a channel webhook
-- [Telegram](https://antwork.io/socials/telegram): Telegram channel post scheduler, through Antwork's bot (driving Antwork from a Telegram chat is https://antwork.io/automate/telegram)
+- [Telegram](https://antwork.io/socials/telegram): Telegram channel and group post scheduler, through Antwork's bot (driving Antwork from a Telegram chat is https://antwork.io/automate/telegram)
 - [Google Business Profile](https://antwork.io/socials/google-business-profile): Google Business Profile post scheduler: updates with up to one photo to the locations you pick
 - [Slack](https://antwork.io/socials/slack): Slack post scheduler: messages to the channel you pick on each post, posted as you
 

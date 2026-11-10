@@ -4545,8 +4545,8 @@
         "requirement": "Asks which Mastodon server your account is on (like mastodon.social), then you sign in there."
       },
       "telegram": {
-        "description": "Connect a Telegram channel you run",
-        "requirement": "Publishes to a channel through Antwork's bot: add the bot as an admin of the channel first."
+        "description": "Connect a Telegram channel or group you run",
+        "requirement": "Posts to a channel or group through Antwork's bot: add the bot to it first (as an administrator in a channel)."
       },
       "accountLimitReached": "Account limit reached. Upgrade your plan to connect more accounts.",
       "accountLimitAction": "See billing",
@@ -4669,7 +4669,7 @@
         "bluesky": "Bluesky connected",
         "discord": "Discord connected",
         "mastodon": "Mastodon connected",
-        "telegram": "Telegram channel connected",
+        "telegram": "Telegram connected",
         "default": "Account connected",
         "addedToSubscription": "Account connected. It has been added to your subscription — no checkout needed.",
         "billingStarted": "Payment complete. Your accounts are being activated and will be ready in a moment.",
@@ -4688,7 +4688,7 @@
         "bluesky": "Bluesky wasn't connected",
         "discord": "Discord wasn't connected",
         "mastodon": "Mastodon wasn't connected",
-        "telegram": "Telegram channel wasn't connected",
+        "telegram": "Telegram wasn't connected",
         "default": "The account wasn't connected",
         "google_business": "Google Business Profile wasn't connected",
         "slack": "Slack channel wasn't connected"
@@ -5083,14 +5083,14 @@
         "step3Body": "Sign in on your server's own page and approve Antwork."
       },
       "telegram": {
-        "need": "Publishes to a channel through Antwork's bot: add the bot as an admin of the channel first.",
-        "needBody": "Only channels can be connected, not groups or personal chats. Antwork never sees your Telegram login.",
+        "need": "Posts to a channel or group through Antwork's bot: add the bot to it first (as an administrator in a channel).",
+        "needBody": "Channels and groups can be connected, not personal chats. Antwork never sees your Telegram login.",
         "step1Title": "Connect",
         "step1Body": "Press Connect Telegram. The next screen names Antwork's bot.",
-        "step2Title": "Add the bot as an admin",
-        "step2Body": "In Telegram, open your channel's info page, then Administrators, tap Add Admin, find the bot and leave Post messages on.",
-        "step3Title": "Name the channel",
-        "step3Body": "Enter the channel's @username or its t.me link, and Antwork checks that the bot can post there."
+        "step2Title": "Add the bot",
+        "step2Body": "In Telegram, add the bot to your channel as an administrator with Post messages on, or to your group as a member.",
+        "step3Title": "Name the channel or group",
+        "step3Body": "Type the channel's or group's @username or t.me link, and Antwork checks the bot can post there."
       },
       "google_business": {
         "need": "Requires a Google Business Profile location that your Google account owns or manages.",
@@ -11731,36 +11731,39 @@
       }
     },
     "telegram": {
-      "title": "Connect a Telegram channel",
-      "intro": "Antwork posts to your channel through its own bot, {bot}. You add the bot to the channel as an administrator; Antwork never sees your Telegram login.",
+      "title": "Connect a Telegram channel or group",
+      "intro": "Antwork posts through its own bot, {bot}. You add the bot to your channel as an administrator, or to your group as a member; Antwork never sees your Telegram login.",
       "botFallback": "Antwork's bot",
-      "step1": "In Telegram, open your channel, then its info page, then Administrators.",
-      "step2": "Tap Add Admin, search for {bot}, and leave Post messages and Delete messages on.",
-      "step3": "Type the channel's @username below. For a private channel, open it in web.telegram.org and paste the address from your browser.",
-      "addBotStep": "Add {bot} to your channel as an administrator.",
+      "step1": "In Telegram, open your channel or group, then its info page.",
+      "step2": "For a channel: Administrators, Add Admin, search for {bot}, and leave Post messages and Delete messages on. For a group: Add Members and search for {bot}.",
+      "step3": "Type the channel's or group's @username below. For a private one, open it in web.telegram.org and paste the address from your browser.",
+      "addBotStep": "Add {bot} to your channel as an administrator, or to your group.",
       "addBotButton": "Add {bot} to a channel",
-      "addBotHint": "Telegram opens and asks which channel. Pick yours and confirm: Post messages and Delete messages are already ticked.",
+      "addBotHint": "Telegram opens and asks which channel or group. Pick yours and confirm. In a channel, Post messages and Delete messages are already ticked; in a group the bot only needs to be a member.",
       "manualSummary": "Button not working? Add the bot by hand",
       "willCheck": "Antwork will check {channel}.",
-      "channelLabel": "Channel",
+      "channelLabel": "Channel or group",
       "channelPlaceholder": "@yourchannel",
-      "channelHint": "A t.me/yourchannel link or a numeric id starting with -100 works too. Groups and personal chats cannot be connected.",
-      "submit": "Connect channel",
+      "channelHint": "A t.me link or a numeric id works too (private groups too: open them in web.telegram.org and paste the address). Personal chats cannot be connected.",
+      "submit": "Connect",
       "submitting": "Checking…",
-      "storedNote": "Antwork stores the channel, not a password or token. Removing {bot} from the channel disconnects Antwork.",
+      "storedNote": "Antwork stores the channel or group, not a password or token. Removing {bot} from it disconnects Antwork.",
       "errors": {
-        "invalid_request": "Enter your channel's @username.",
+        "invalid_request": "Enter your channel's or group's @username.",
         "state_expired": "This connect link has expired. Start connecting Telegram again from Antwork.",
-        "invalid_channel": "That doesn't look like a channel. Enter its @username, a t.me link, or a numeric id that starts with -100.",
-        "invite_link": "That is an invite link, which Telegram doesn't let bots open. For a public channel enter its @username. For a private one, open it in web.telegram.org and paste the address from your browser, or the numeric id that starts with -100.",
-        "channel_title": "That looks like the channel's name. Enter its @username instead (on its info page, under Link), or for a private channel open it in web.telegram.org and paste the address from your browser.",
-        "not_found": "Telegram couldn't find that channel, or {bot} isn't in it yet. Check the username and add the bot as an administrator first.",
-        "not_channel": "That is a group or a personal chat. Antwork publishes to Telegram channels only.",
+        "invalid_channel": "That doesn't look like a channel or group. Enter its @username, a t.me link, or its numeric id.",
+        "invite_link": "That is an invite link, which Telegram doesn't let bots open. For a public channel or group enter its @username. For a private one, open it in web.telegram.org and paste the address from your browser, or its numeric id.",
+        "channel_title": "That looks like the name. Enter the @username instead (on the info page, under Link), or for a private channel or group open it in web.telegram.org and paste the address from your browser.",
+        "not_found": "Telegram couldn't find that channel or group, or {bot} isn't in it yet. Check the username and add the bot first.",
+        "not_channel": "That is a personal chat. Antwork publishes to Telegram channels and groups.",
         "bot_not_admin": "{bot} is not an administrator of this channel. Add it under Administrators, then try again.",
         "missing_post_right": "{bot} is an administrator but cannot post. Turn on Post messages for it, then try again.",
         "rate_limited": "Telegram is limiting requests. Wait a minute and try again.",
-        "connection_failed": "Couldn't reach Telegram. Try again in a moment."
-      }
+        "connection_failed": "Couldn't reach Telegram. Try again in a moment.",
+        "bot_not_member": "{bot} is not a member of this group. Add it under Add Members, then try again.",
+        "missing_send_right": "{bot} is in this group but not allowed to send messages. Let members (or the bot) send messages, then try again."
+      },
+      "addBotGroupButton": "Add to a group"
     }
   },
   "invite": {

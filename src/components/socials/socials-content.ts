@@ -1768,10 +1768,10 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
         a: { en: 'With Antwork, yes: up to {days} days ahead on Free, any time on a paid plan, from ChatGPT, Claude or the web app, next to your other accounts.', es: 'Con Antwork, sí: hasta con {days} días en Free, sin límite en un plan de pago, desde ChatGPT, Claude o la web, junto a tus otras cuentas.' },
       },
       {
-        q: { en: 'How do I connect my channel?', es: '¿Cómo conecto mi canal?' },
+        q: { en: 'How do I connect my channel or group?', es: '¿Cómo conecto mi canal o grupo?' },
         a: {
-          en: 'Add Antwork\'s bot to the channel as an administrator with the Post messages right, and Delete messages too if you want a post deleted in Antwork to leave the channel. Then enter the channel\'s @username, or its numeric id for a private channel. Antwork stores no Telegram password or token of yours. Groups and personal chats cannot be connected.',
-          es: 'Añade el bot de Antwork al canal como administrador con el permiso Publicar mensajes, y también Eliminar mensajes si quieres que un post borrado en Antwork desaparezca del canal. Luego indica el @usuario del canal, o su id numérico si es privado. Antwork no guarda ninguna contraseña ni token tuyo de Telegram. No se pueden conectar grupos ni chats personales.',
+          en: 'Add Antwork\'s bot to the channel as an administrator with the Post messages right, and Delete messages too if you want a post deleted in Antwork to leave the channel. For a group, add the bot as a member. Then enter the channel\'s or group\'s @username, or its numeric id for a private one. Antwork stores no Telegram password or token of yours. Personal chats cannot be connected.',
+          es: 'Añade el bot de Antwork al canal como administrador con el permiso Publicar mensajes, y también Eliminar mensajes si quieres que un post borrado en Antwork desaparezca del canal. En un grupo, añade el bot como miembro. Luego indica el @usuario del canal o grupo, o su id numérico si es privado. Antwork no guarda ninguna contraseña ni token tuyo de Telegram. Los chats personales no se pueden conectar.',
         },
       },
       {

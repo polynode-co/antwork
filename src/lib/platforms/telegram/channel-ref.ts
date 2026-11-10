@@ -1,5 +1,5 @@
 /**
- * Reading a Telegram channel reference the way people type or paste it.
+ * Reading a Telegram channel or group reference the way people type or paste it.
  *
  * Pure and browser-safe: the connect form imports it to tell the user, as
  * they type, whether Antwork can read what they entered, and the callback
@@ -11,8 +11,10 @@ const USERNAME = /^[a-z][a-z0-9_]{3,31}$/i;
 const NUMERIC_ID = /^-100\d{5,}$/;
 
 /**
- * The channel as typed, as a Bot API `chat_id`: `@name` for a public channel,
- * the numeric `-100…` id for a private one.
+ * The chat as typed, as a Bot API `chat_id`: `@name` for a public channel or
+ * group, the numeric `-100…` id for a private channel or supergroup. A basic
+ * group's own id (`-123…`, no `-100`) reads as Telegram Web K's channel
+ * address and gains the `-100`; the connect callback asks again as typed.
  *
  * Takes what people actually paste: `name`, `@name`, `t.me/name`, a web
  * preview `t.me/s/name`, a post link `t.me/name/123`, `telegram.me` /
@@ -30,6 +32,8 @@ export function normalizeChannelRef(raw: string): string | null {
 
   const digits = value.replace(/[\s\u2212\u2013]/g, (c) => (c.trim() ? '-' : ''));
   if (NUMERIC_ID.test(digits)) return digits;
+  // An older basic group's own id: negative, short, never a channel's.
+  if (/^-\d{6,8}$/.test(digits)) return digits;
   // Telegram Web K shows a channel as `-<id>`; the Bot API wants `-100<id>`.
   // A copied id that lost its minus sign is the same channel.
   if (/^-\d{9,}$/.test(digits)) return `-100${digits.slice(1)}`;
@@ -70,4 +74,15 @@ export function addBotToChannelUrl(botUsername: string): string | null {
   const name = botUsername.trim().replace(/^@/, '');
   if (!/^[a-z][a-z0-9_]{3,31}$/i.test(name)) return null;
   return `https://t.me/${name}?startchannel&admin=post_messages+delete_messages`;
+}
+
+/**
+ * Telegram's "add this bot to a group" deep link (`startgroup`). In a group the
+ * bot needs no admin rights to post, only to be a member; `delete_messages`
+ * is asked so a post deleted in Antwork leaves the group too.
+ */
+export function addBotToGroupUrl(botUsername: string): string | null {
+  const name = botUsername.trim().replace(/^@/, '');
+  if (!/^[a-z][a-z0-9_]{3,31}$/i.test(name)) return null;
+  return `https://t.me/${name}?startgroup&admin=delete_messages`;
 }

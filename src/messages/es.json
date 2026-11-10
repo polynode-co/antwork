@@ -4545,8 +4545,8 @@
         "requirement": "Te pregunta en qué servidor de Mastodon está tu cuenta (como mastodon.social) y luego inicias sesión allí."
       },
       "telegram": {
-        "description": "Conecta un canal de Telegram que gestionas",
-        "requirement": "Publica en un canal a través del bot de Antwork: primero añade el bot como administrador del canal."
+        "description": "Conecta un canal o grupo de Telegram que gestionas",
+        "requirement": "Publica en un canal o grupo a través del bot de Antwork: primero añade el bot (como administrador si es un canal)."
       },
       "accountLimitReached": "Límite de cuentas alcanzado. Actualiza tu plan para conectar más cuentas.",
       "accountLimitAction": "Ver facturación",
@@ -4669,7 +4669,7 @@
         "bluesky": "Bluesky conectado",
         "discord": "Discord conectado",
         "mastodon": "Mastodon conectado",
-        "telegram": "Canal de Telegram conectado",
+        "telegram": "Telegram conectado",
         "default": "Cuenta conectada",
         "addedToSubscription": "Cuenta conectada. Se ha añadido a tu suscripción, sin pasar por el pago.",
         "billingStarted": "Pago completado. Tus cuentas se están activando y estarán listas en un momento.",
@@ -4688,7 +4688,7 @@
         "bluesky": "Bluesky no se conectó",
         "discord": "Discord no se conectó",
         "mastodon": "Mastodon no se conectó",
-        "telegram": "El canal de Telegram no se conectó",
+        "telegram": "Telegram no se conectó",
         "default": "La cuenta no se conectó",
         "google_business": "No se ha conectado el Perfil de Empresa de Google",
         "slack": "No se conectó el canal de Slack"
@@ -5083,14 +5083,14 @@
         "step3Body": "Inicia sesión en la página de tu servidor y aprueba Antwork."
       },
       "telegram": {
-        "need": "Publica en un canal a través del bot de Antwork: primero añade el bot como administrador del canal.",
-        "needBody": "Solo se pueden conectar canales, no grupos ni chats personales. Antwork nunca ve tu inicio de sesión de Telegram.",
+        "need": "Publica en un canal o grupo a través del bot de Antwork: primero añade el bot (como administrador si es un canal).",
+        "needBody": "Se pueden conectar canales y grupos, no chats personales. Antwork nunca ve tu inicio de sesión de Telegram.",
         "step1Title": "Conecta",
         "step1Body": "Pulsa Conectar Telegram. La siguiente pantalla te dice cuál es el bot de Antwork.",
-        "step2Title": "Añade el bot como administrador",
-        "step2Body": "En Telegram, abre la información del canal, luego Administradores, toca Añadir administrador, busca el bot y deja activado Publicar mensajes.",
-        "step3Title": "Indica el canal",
-        "step3Body": "Escribe el @usuario del canal o su enlace t.me, y Antwork comprueba que el bot puede publicar allí."
+        "step2Title": "Añade el bot",
+        "step2Body": "En Telegram, añade el bot a tu canal como administrador con Publicar mensajes activado, o a tu grupo como miembro.",
+        "step3Title": "Indica el canal o grupo",
+        "step3Body": "Escribe el @usuario del canal o grupo o su enlace t.me, y Antwork comprueba que el bot puede publicar allí."
       },
       "google_business": {
         "need": "Necesitas una ubicación del Perfil de Empresa de Google que tu cuenta de Google posea o gestione.",
@@ -11731,36 +11731,39 @@
       }
     },
     "telegram": {
-      "title": "Conectar un canal de Telegram",
-      "intro": "Antwork publica en tu canal a través de su propio bot, {bot}. Tú añades el bot al canal como administrador; Antwork nunca ve tu inicio de sesión de Telegram.",
+      "title": "Conecta un canal o grupo de Telegram",
+      "intro": "Antwork publica con su propio bot, {bot}. Añades el bot a tu canal como administrador, o a tu grupo como miembro; Antwork nunca ve tu acceso a Telegram.",
       "botFallback": "el bot de Antwork",
-      "step1": "En Telegram, abre tu canal, luego su página de información, luego Administradores.",
-      "step2": "Toca Añadir administrador, busca {bot} y deja activados Publicar mensajes y Eliminar mensajes.",
-      "step3": "Escribe abajo el @usuario del canal. Para un canal privado, ábrelo en web.telegram.org y pega la dirección del navegador.",
-      "addBotStep": "Añade {bot} a tu canal como administrador.",
+      "step1": "En Telegram, abre tu canal o grupo y luego su página de información.",
+      "step2": "En un canal: Administradores, Añadir administrador, busca {bot} y deja activados Publicar mensajes y Eliminar mensajes. En un grupo: Añadir miembros y busca {bot}.",
+      "step3": "Escribe abajo el @usuario del canal o grupo. Si es privado, ábrelo en web.telegram.org y pega la dirección del navegador.",
+      "addBotStep": "Añade {bot} a tu canal como administrador, o a tu grupo.",
       "addBotButton": "Añadir {bot} a un canal",
-      "addBotHint": "Telegram se abre y te pregunta qué canal. Elige el tuyo y confirma: Publicar mensajes y Eliminar mensajes ya vienen marcados.",
+      "addBotHint": "Telegram se abre y te pregunta qué canal o grupo. Elige el tuyo y confirma. En un canal, Publicar mensajes y Eliminar mensajes ya vienen marcados; en un grupo el bot solo necesita ser miembro.",
       "manualSummary": "¿No funciona el botón? Añade el bot a mano",
       "willCheck": "Antwork comprobará {channel}.",
-      "channelLabel": "Canal",
+      "channelLabel": "Canal o grupo",
       "channelPlaceholder": "@tucanal",
-      "channelHint": "También sirve un enlace t.me/tucanal o un id numérico que empiece por -100. No se pueden conectar grupos ni chats personales.",
-      "submit": "Conectar canal",
+      "channelHint": "También vale un enlace t.me o un id numérico (los grupos privados también: ábrelos en web.telegram.org y pega la dirección). Los chats personales no se pueden conectar.",
+      "submit": "Conectar",
       "submitting": "Comprobando…",
-      "storedNote": "Antwork guarda el canal, no una contraseña ni un token. Quitar {bot} del canal desconecta Antwork.",
+      "storedNote": "Antwork guarda el canal o grupo, no una contraseña ni un token. Si quitas {bot}, Antwork se desconecta.",
       "errors": {
-        "invalid_request": "Escribe el @usuario de tu canal.",
+        "invalid_request": "Escribe el @usuario de tu canal o grupo.",
         "state_expired": "Este enlace de conexión ha caducado. Vuelve a conectar Telegram desde Antwork.",
-        "invalid_channel": "Eso no parece un canal. Escribe su @usuario, un enlace t.me o un id numérico que empiece por -100.",
-        "invite_link": "Es un enlace de invitación, y Telegram no deja que los bots lo abran. Para un canal público escribe su @usuario. Para uno privado, ábrelo en web.telegram.org y pega la dirección del navegador, o el id numérico que empieza por -100.",
-        "channel_title": "Parece el nombre del canal. Escribe su @usuario (en su página de información, bajo Enlace), o para un canal privado ábrelo en web.telegram.org y pega la dirección del navegador.",
-        "not_found": "Telegram no encontró ese canal, o {bot} aún no está en él. Revisa el usuario y añade primero el bot como administrador.",
-        "not_channel": "Eso es un grupo o un chat personal. Antwork solo publica en canales de Telegram.",
+        "invalid_channel": "Eso no parece un canal ni un grupo. Escribe su @usuario, un enlace t.me o su id numérico.",
+        "invite_link": "Eso es un enlace de invitación, y Telegram no deja que los bots los abran. Si el canal o grupo es público, escribe su @usuario. Si es privado, ábrelo en web.telegram.org y pega la dirección del navegador, o su id numérico.",
+        "channel_title": "Eso parece el nombre. Escribe el @usuario (en la página de información, en Enlace) o, si el canal o grupo es privado, ábrelo en web.telegram.org y pega la dirección del navegador.",
+        "not_found": "Telegram no encuentra ese canal o grupo, o {bot} todavía no está dentro. Revisa el usuario y añade primero el bot.",
+        "not_channel": "Eso es un chat personal. Antwork publica en canales y grupos de Telegram.",
         "bot_not_admin": "{bot} no es administrador de este canal. Añádelo en Administradores y vuelve a intentarlo.",
         "missing_post_right": "{bot} es administrador pero no puede publicar. Activa Publicar mensajes para él y vuelve a intentarlo.",
         "rate_limited": "Telegram está limitando las peticiones. Espera un minuto y vuelve a intentarlo.",
-        "connection_failed": "No se pudo conectar con Telegram. Inténtalo de nuevo en un momento."
-      }
+        "connection_failed": "No se pudo conectar con Telegram. Inténtalo de nuevo en un momento.",
+        "bot_not_member": "{bot} no es miembro de este grupo. Añádelo en Añadir miembros y vuelve a intentarlo.",
+        "missing_send_right": "{bot} está en el grupo pero no puede enviar mensajes. Permite que los miembros (o el bot) envíen mensajes y vuelve a intentarlo."
+      },
+      "addBotGroupButton": "Añadir a un grupo"
     }
   },
   "invite": {

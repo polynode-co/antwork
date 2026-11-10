@@ -428,7 +428,7 @@ const LABELS = {
       {
         question: 'Can Antwork post to my Telegram channel?',
         answer:
-          "Yes. Add Antwork's bot to the channel as an administrator with the Post messages right, then connect the channel from Connections in Antwork. From then on the channel is one more account your agent can draft, schedule and publish to. Groups and personal chats cannot be connected.",
+          "Yes. Add Antwork's bot to the channel as an administrator with the Post messages right, then connect the channel from Connections in Antwork. From then on the channel is one more account your agent can draft, schedule and publish to. Groups work too: add the bot as a member. Personal chats cannot be connected.",
       },
       {
         question: 'How do photos and videos get onto the post?',
@@ -565,7 +565,7 @@ const LABELS = {
       {
         question: '¿Puede Antwork publicar en mi canal de Telegram?',
         answer:
-          'Sí. Añade el bot de Antwork al canal como administrador con el permiso de publicar mensajes y conecta el canal desde Conexiones en Antwork. A partir de ahí el canal es una cuenta más en la que tu agente puede redactar, programar y publicar. Los grupos y los chats personales no se pueden conectar.',
+          'Sí. Añade el bot de Antwork al canal como administrador con el permiso de publicar mensajes y conecta el canal desde Conexiones en Antwork. A partir de ahí el canal es una cuenta más en la que tu agente puede redactar, programar y publicar. Los grupos también sirven: añade el bot como miembro. Los chats personales no se pueden conectar.',
       },
       {
         question: '¿Cómo llegan las fotos y los vídeos a la publicación?',

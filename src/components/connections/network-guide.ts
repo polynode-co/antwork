@@ -31,8 +31,8 @@ import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socia
  *   bluesky   — signs in with an app password; the form refuses the main one.
  *   discord   — a channel webhook, which needs Manage Webhooks on the server.
  *   mastodon  — asks for the server first (`/connect/mastodon/server`).
- *   telegram  — a channel (not a group) with Antwork's bot as an admin with
- *               Post messages; the connect form checks both.
+ *   telegram  — a channel with Antwork's bot as an admin with Post messages,
+ *               or a group with the bot as a member; the connect form checks.
  *   google_business — a location the Google account owns or manages
  *               (`no_locations_found` otherwise); the picker lists them, and
  *               Google refuses a post to an unverified one.
