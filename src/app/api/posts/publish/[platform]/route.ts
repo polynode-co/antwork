@@ -803,10 +803,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       const quotaKind = googleQuotaKind(publishError.message);
       const isQuotaDaily = quotaKind === 'daily';
       const isQuotaRate = quotaKind === 'rate';
+      const isTikTokRateLimit = platform === 'tiktok' &&
+        (errMsgLower.includes('spam_risk') || errMsgLower.includes('too_many_posts') || errMsgLower.includes('too many posts'));
+      // A 429 is "too many requests, try again later": the one 4xx a retry
+      // exists for. TikTok answered `rate_limit_exceeded` (429) to several
+      // posts one user sent within seconds, and the
+      // blanket 4xx rule below marked every one failed for good. TikTok's
+      // daily cap (`spam_risk_too_many_posts`) stays permanent via
+      // `isTikTokRateLimit`, which no retry inside the backoff can outwait.
+      const isRetryLater = parsed.statusCode === 429 && !isTikTokRateLimit;
       const isPermanentStatus =
         parsed.statusCode !== undefined && parsed.statusCode >= 400 && parsed.statusCode < 500 &&
         // A 403 that is really a transient rate limit is not a permanent 4xx.
         !isQuotaRate &&
+        !isRetryLater &&
         // Nor is a Threads container that was not ready yet: a 400 that a
         // later attempt publishes (see `isThreadsContainerNotReady`).
         !(platform === 'threads' && isThreadsContainerNotReady(publishError.message));
@@ -817,8 +827,6 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         errMsgLower.includes('image is too small') ||
         errMsgLower.includes('image too small') ||
         (errMsgLower.includes('media') && (errMsgLower.includes('too small') || errMsgLower.includes('invalid format')));
-      const isTikTokRateLimit = platform === 'tiktok' &&
-        (errMsgLower.includes('spam_risk') || errMsgLower.includes('too_many_posts') || errMsgLower.includes('too many posts'));
       // A 403 TikTok gives an unaudited client, not about the user's token. Without the
       // exclusion it reads as `token_invalid` and tells them to reconnect.
       const isTikTokUnaudited = platform === 'tiktok' && isTikTokUnauditedClient(publishError.message);
