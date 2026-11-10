@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import { toast } from 'sonner'
-import { CircleAlert, Ellipsis, Pencil, Play, Plus, Repeat, Trash2, Wand2, X, Zap } from 'lucide-react'
+import { ArrowRight, Bot, CircleAlert, Ellipsis, Pencil, Play, Plus, Repeat, Trash2, Wand2, X, Zap } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -51,6 +51,7 @@ import {
   type RunDot,
 } from './routine-sentence'
 import { connectedAis, suggestRoutines, type SuggestedAi, type SuggestionKey } from './routine-suggestions'
+import { AiLogo, PlatformDot, WeekStrip } from './routine-visuals'
 import { RoutineSuggestionsPanel } from './routine-suggestions-panel'
 
 /**
@@ -428,13 +429,11 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
           )}
           {drawer?.kind === 'setup' && drawerRoutine && (
             <div className="flex flex-col min-w-0 max-h-[calc(100vh-2rem)]">
-              <div className="flex items-start justify-between gap-5 px-6 py-[19px] border-b-[1.5px] border-ink shrink-0">
+              <div className="flex items-start justify-between gap-5 px-6 pt-[18px] pb-3.5 shrink-0">
                 <div className="flex flex-col items-start gap-[7px] min-w-0">
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">{t('form.eyebrow')}</span>
                   <DialogTitle className="font-ibm-plex text-[21px] font-bold leading-tight text-ink">{drawerRoutine.name || t('setup.title')}</DialogTitle>
-                  <DialogDescription className="font-sans text-[13.5px] leading-[1.5] text-ink-soft">
-                    {routineSentence(drawerRoutine, { locale, t: tr, platformOf })}
-                  </DialogDescription>
+                  <DialogDescription className="sr-only">{routineSentence(drawerRoutine, { locale, t: tr, platformOf })}</DialogDescription>
                 </div>
                 <button
                   type="button"
@@ -445,9 +444,39 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
                   <X className="w-[15px] h-[15px]" />
                 </button>
               </div>
+              {/* The routine as a picture (Pencil EdZL5): AI → networks, and the week. */}
+              <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-band border-y-[1.5px] border-b-ink border-t-rule shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="flex items-center justify-center w-[34px] h-[34px] shrink-0 bg-white border border-rule rounded-[8px]">
+                    {(() => {
+                      // Antwork-started triggers name their AI; an own-schedule routine shows the one chosen.
+                      const kind = drawerRoutine.trigger?.kind ?? 'own_scheduler'
+                      const logo =
+                        kind === 'claude_routine' ? '/claude-logo.png' : kind === 'chatgpt_events' ? '/mcp-clients/chatgpt-logo.png' : kind === 'webhook' ? null : ai?.logo
+                      return logo ? (
+                        <AiLogo ai={{ logo, invert: kind === 'own_scheduler' ? ai?.invert : false }} size={20} />
+                      ) : (
+                        <Bot className="w-5 h-5 text-[#8C857D]" />
+                      )
+                    })()}
+                  </span>
+                  <ArrowRight className="w-4 h-4 shrink-0 text-[#8C857D]" aria-hidden />
+                  <span className="flex flex-wrap items-center gap-[5px]">
+                    {routinePlatforms(drawerRoutine.accountIds, platformOf).map((p) => (
+                      <PlatformDot key={p} platform={p} />
+                    ))}
+                  </span>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  {drawerRoutine.cadence.kind === 'weekly' && <WeekStrip days={drawerRoutine.cadence.days} />}
+                  <span className="font-sans text-[11.5px] text-ink-muted">
+                    {cadencePhrase(drawerRoutine.cadence, locale, tr)} · {t(`modes.${drawerRoutine.mode}`)}
+                  </span>
+                </div>
+              </div>
               <div className="flex flex-col gap-4 p-6 overflow-y-auto">
                 {(drawerRoutine.trigger?.kind ?? 'own_scheduler') === 'own_scheduler' ? (
-                  <SetupPanel routine={drawerRoutine} cadence={cadencePhrase(drawerRoutine.cadence, locale, tr)} t={t} />
+                  <SetupPanel key={`${drawerRoutine.id}:${ai?.id ?? ''}`} routine={drawerRoutine} cadence={cadencePhrase(drawerRoutine.cadence, locale, tr)} t={t} ai={ai} />
                 ) : (
                   <TriggerSetupPanel routine={drawerRoutine} t={t} onEditTrigger={() => open({ kind: 'edit', id: drawerRoutine.id, focusTrigger: true })} />
                 )}
