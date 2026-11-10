@@ -10987,85 +10987,134 @@
     }
   },
   "webhooks": {
-    "eyebrow": "Webhooks · this workspace",
+    "eyebrow": "Developer",
     "title": "Webhooks",
-    "subtitle": "Antwork POSTs a signed event to your URL when a post in this workspace is scheduled, published or fails, or when an account needs reconnecting. For Zapier, n8n or your own server.",
+    "subtitle": "Antwork tells your tools the moment a post goes live, fails, or an account needs you.",
+    "docs": "Webhook docs",
+    "add": "Add webhook",
+    "full": "This workspace has its {max} webhooks. Delete one to add another.",
+    "count": "{count} of {max} webhooks",
     "createFailed": "Could not add the webhook.",
     "actionFailed": "That did not work. Try again.",
-    "testQueued": "Test event sent. Its result appears below in a few seconds.",
+    "testQueued": "Test sent. It shows up under Recent deliveries in a few seconds.",
+    "testFailedAfterAdd": "Webhook added, but the test could not be sent. Try Send test on it.",
+    "refusedTitle": "Webhooks are not available to you here",
+    "steps": {
+      "paste": {
+        "title": "Paste a URL",
+        "body": "From Zapier, n8n, Make, or your own server."
+      },
+      "pick": {
+        "title": "Pick what to hear about",
+        "body": "A post goes live or fails, an account needs you."
+      },
+      "test": {
+        "title": "We send a test",
+        "body": "You see it arrive before any real event."
+      }
+    },
+    "create": {
+      "firstTitle": "Add your first webhook",
+      "title": "Add a webhook",
+      "limit": "Up to {max} per workspace",
+      "url": "Your URL",
+      "urlHint": "Must start with https://",
+      "description": "Name (optional)",
+      "descriptionPlaceholder": "Zapier · tell Slack when a post fails",
+      "events": "Tell me when…",
+      "retryNote": "If your URL is down, we keep retrying for about an hour. After {failures} failures in a row it is paused.",
+      "button": "Add webhook and send a test",
+      "cancel": "Cancel"
+    },
+    "where": {
+      "title": "Where does it go?",
+      "hint": "Pick one to see where to find the URL.",
+      "zapier": {
+        "label": "Zapier",
+        "hint": "In Zapier, start a Zap with Webhooks by Zapier → Catch Hook, and copy the URL it gives you."
+      },
+      "n8n": {
+        "label": "n8n",
+        "hint": "In n8n, add a Webhook node set to POST, and copy its Production URL."
+      },
+      "make": {
+        "label": "Make",
+        "hint": "In Make, add a Webhooks → Custom webhook module, and copy its address."
+      },
+      "server": {
+        "label": "My own server",
+        "hint": "Any https URL that answers 2xx. Check the signature with your signing secret (see the docs)."
+      }
+    },
+    "groups": {
+      "posts": "Posts",
+      "accounts": "Accounts",
+      "autopilot": "Autopilot"
+    },
+    "events": {
+      "post_published": "A post is published",
+      "post_failed": "A post fails",
+      "post_scheduled": "A post is scheduled",
+      "account_needs_reconnect": "An account needs reconnecting",
+      "account_disconnected": "An account is removed",
+      "routine_due": "A routine is due"
+    },
+    "status": {
+      "on": "On",
+      "paused": "Paused"
+    },
+    "row": {
+      "allEvents": "All events",
+      "delivered": "Delivered",
+      "failing": "Your URL answered {status}",
+      "nothingYet": "Nothing sent yet",
+      "nothingYetHint": "Send a test to check it",
+      "paused": "Paused",
+      "pausedFailures": "Your URL failed {failures} times in a row",
+      "pausedByYou": "Paused by you",
+      "test": "Send test",
+      "turnOn": "Turn back on",
+      "expand": "Show deliveries and settings",
+      "collapse": "Hide deliveries and settings"
+    },
+    "detail": {
+      "deliveries": "Recent deliveries",
+      "last30": "Last 30 days",
+      "refresh": "Refresh",
+      "noDeliveries": "Nothing sent yet. Send a test to see one here.",
+      "thisWebhook": "This webhook",
+      "changeEvents": "Change events",
+      "done": "Done",
+      "pause": "Pause",
+      "delete": "Delete",
+      "confirmDelete": "Yes, delete it"
+    },
+    "delivery": {
+      "test": "Test event",
+      "delivered": "Delivered",
+      "deliveredOnTry": "Delivered on try {n}",
+      "answered": "Your URL answered {status}",
+      "noAnswer": "No answer from your URL",
+      "willRetry": "retrying",
+      "gaveUp": "gave up"
+    },
+    "secret": {
+      "title": "Signing secret",
+      "hint": "Check it on your server to know a request really came from Antwork.",
+      "new": "New secret"
+    },
     "reveal": {
       "eyebrow": "Copy it now",
       "title": "Signing secret",
-      "body": "Use it to verify the webhook-signature header on deliveries to {url}. It is shown this once; rotate it to get a new one.",
+      "body": "Use it to check the webhook-signature header on requests to {url}. It is shown this once; New secret gives you another.",
       "copy": "Copy",
       "copied": "Copied",
       "dismiss": "I have copied it"
     },
-    "create": {
-      "title": "Add a webhook",
-      "body": "An https URL that answers 2xx. Failed deliveries are retried for about an hour; after 20 undelivered events in a row the webhook is switched off.",
-      "url": "URL",
-      "events": "Events",
-      "description": "Description (optional)",
-      "descriptionPlaceholder": "Zapier: notify Slack",
-      "button": "Add webhook",
-      "cancel": "Cancel"
-    },
-    "list": {
-      "title": "Webhooks",
-      "emptyTitle": "No webhooks yet",
-      "emptyBody": "Add one to get events from this workspace pushed to your server.",
-      "lastDelivery": "Last delivery {status} · {date}",
-      "noDeliveries": "No deliveries yet",
-      "noEvents": "No events yet",
-      "disabled": "Switched off",
-      "disabledFailures": "Switched off after repeated failures. Fix the receiver, then switch it back on.",
-      "test": "Send test event",
-      "enable": "Switch on",
-      "disable": "Switch off",
-      "rotate": "Rotate secret",
-      "delete": "Delete",
-      "confirmDelete": "Confirm delete",
-      "deliveries": "Recent deliveries",
-      "refresh": "Refresh",
-      "willRetry": "(retrying)",
-      "eventCount": "{count, plural, one {# event} other {# events}}"
-    },
-    "docs": "Webhook docs",
-    "add": "Add endpoint",
-    "addSlot": "Add endpoint · {left} left",
-    "countChip": "{count} of {max} endpoints",
-    "refusedTitle": "Webhooks are not available to you here",
-    "status": {
-      "active": "Active",
-      "disabled": "Off"
-    },
-    "switch": {
-      "on": "On",
-      "off": "Off"
-    },
-    "secret": {
-      "title": "Signing secret",
-      "hint": "Shown once when created. Verify each request's webhook-signature header with it; rotate to get a new one."
-    },
-    "events": {
-      "post_published": "A post went live",
-      "post_failed": "A post stopped retrying",
-      "post_scheduled": "A post was queued",
-      "account_needs_reconnect": "An account's sign-in expired",
-      "account_disconnected": "An account was removed",
-      "routine_due": "An Autopilot routine is due"
-    },
-    "deliveries": {
-      "event": "Event",
-      "response": "Response",
-      "attempt": "Attempt",
-      "time": "Time",
-      "when": "When",
-      "retrying": "Retrying",
-      "notRetried": "Not retried",
-      "attemptOf": "{n} of {max}",
-      "retryNote": "A failed delivery is tried up to {max} times"
+    "time": {
+      "justNow": "Just now",
+      "minutes": "{n} min ago",
+      "hours": "{n} h ago"
     }
   },
   "routines": {
