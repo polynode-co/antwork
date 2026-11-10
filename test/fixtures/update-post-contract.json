@@ -2746,8 +2746,8 @@
         "body": {
           "refused": {
             "error": "daily_cap_reached",
-            "userMessage": "Your Free plan posts up to 3 times a day on this LinkedIn account and that's reached, so I can't send this one right now. The draft is saved. I can schedule it for 2026-11-06 10:00 UTC, the next time it fits, or you can upgrade to post up to 10 a day: https://antwork.io/billing?ref=mcp_daily_cap. Once you've upgraded, let me know and I'll pick up from here.",
-            "upgradeUrl": "https://antwork.io/billing?ref=mcp_daily_cap",
+            "userMessage": "Your Free plan posts up to 3 times a day on this LinkedIn account and that's reached, so I can't send this one right now. The draft is saved. I can schedule it for 2026-11-06 10:00 UTC, the next time it fits, or you can upgrade to post up to 10 a day: https://antwork.io/billing?plan=pro&reason=daily_cap&ref=mcp_daily_cap. Once you've upgraded, let me know and I'll pick up from here.",
+            "upgradeUrl": "https://antwork.io/billing?plan=pro&reason=daily_cap&ref=mcp_daily_cap",
             "message": "A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose. To schedule, call schedule_post on this same post at `nextFreeAt`. Do not create the post again. This linkedin account already has 3 posts in the 24 hours before this time, the most Antwork sends to one account in a day. The draft is saved. The earliest time it fits is 2026-11-06 10:00 UTC; or spread the posts out so no 24 hours holds more than 3. Accounts on a paid plan can post up to 10 a day.",
             "platform": "linkedin",
             "dailyCap": 3,
@@ -2804,13 +2804,13 @@
           "refused": {
             "error": "post_quota_exceeded",
             "message": "A plan limit, not an error: tell the user `userMessage` as written, with its link, and do not retry. The free plan allows 10 scheduled or published posts per billing cycle. 10 of 10 are used for the cycle ending 2026-11-15T00:00:00.000Z. The draft is saved; deleting a scheduled post frees a slot, and the cycle reset is another way.",
-            "userMessage": "You've used the 10 posts a month included in your Free plan, so I can't schedule or publish this one right now. The draft is saved. To keep going, upgrade here: https://antwork.io/billing?ref=mcp_posts. Once you've upgraded, let me know and I'll pick up from here.",
+            "userMessage": "You've used the 10 posts a month included in your Free plan, so I can't schedule or publish this one right now. The draft is saved. To keep going, upgrade here: https://antwork.io/billing?plan=pro&reason=post_limit&ref=mcp_posts. Once you've upgraded, let me know and I'll pick up from here.",
             "plan": "free",
             "used": 10,
             "limit": 10,
             "cycleStart": "2026-10-15T00:00:00.000Z",
             "cycleEnd": "2026-11-15T00:00:00.000Z",
-            "upgradeUrl": "https://antwork.io/billing?ref=mcp_posts",
+            "upgradeUrl": "https://antwork.io/billing?plan=pro&reason=post_limit&ref=mcp_posts",
             "postId": "p_ig_draft"
           }
         },
@@ -2965,10 +2965,10 @@
         "body": {
           "refused": {
             "error": "schedule_too_far",
-            "message": "On Free, posts can be scheduled up to 30 days ahead; every paid plan schedules any time. The latest time accepted now is 2026-12-01T12:00:00.000Z. The draft is saved. Tell the user: they can pick a time within 30 days, or upgrade to schedule any time (https://antwork.io/billing?ref=schedule_ahead).",
+            "message": "On Free, posts can be scheduled up to 30 days ahead; every paid plan schedules any time. The latest time accepted now is 2026-12-01T12:00:00.000Z. The draft is saved. Tell the user: they can pick a time within 30 days, or upgrade to schedule any time (https://antwork.io/billing?plan=pro&reason=schedule_ahead&ref=schedule_ahead).",
             "maxDays": 30,
             "latestAt": "2026-12-01T12:00:00.000Z",
-            "upgradeUrl": "https://antwork.io/billing?ref=schedule_ahead",
+            "upgradeUrl": "https://antwork.io/billing?plan=pro&reason=schedule_ahead&ref=schedule_ahead",
             "postId": "p_x_draft",
             "timezone": "UTC",
             "nowLocal": "2026-11-01 12:00",

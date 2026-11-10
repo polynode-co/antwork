@@ -257,7 +257,7 @@ describe('links in X posts are a paid feature', () => {
     expect(postingGuardRefusalPayload(r!).message).toMatch(/paid plan|upgrade/i);
     // Worded and linked like every plan limit, both ways forward named.
     const body = postingGuardRefusalPayload(r!) as Record<string, unknown>;
-    expect(String(body.upgradeUrl)).toContain('/billing?ref=mcp_x_links');
+    expect(String(body.upgradeUrl)).toContain('/billing?plan=pro&reason=x_links&ref=mcp_x_links');
     expect(String(body.userMessage)).toMatch(/without the link/);
     expect(body.retryable).toBe(false);
   });

@@ -73,7 +73,7 @@ const REFUSAL: StorageRefusal = {
   code: 'storage_limit_reached',
   message: 'This file would take media storage past the 1 GB included in the Free plan (0.9 GB used across all the owner\'s workspaces).',
   userMessage: 'Your Free plan includes 1 GB of media storage across your workspaces, and this file would go past it.',
-  upgradeUrl: 'https://antwork.io/billing?ref=mcp_storage',
+  upgradeUrl: 'https://antwork.io/billing?reason=storage_limit&ref=mcp_storage',
   upgradeHref: '/billing?plan=builder&reason=storage_limit',
   nextPlan: 'builder',
       topPlan: false,

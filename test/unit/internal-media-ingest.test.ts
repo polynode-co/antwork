@@ -208,7 +208,7 @@ describe('POST /api/internal/workspace/[workspaceId]/media-ingest', () => {
         code: 'storage_limit_reached',
         message: 'The 1 GB of media storage included in the Free plan is full.',
         userMessage: 'Your Free plan includes 1 GB of media storage across your workspaces.',
-        upgradeUrl: 'https://antwork.io/billing?ref=mcp_storage',
+        upgradeUrl: 'https://antwork.io/billing?reason=storage_limit&ref=mcp_storage',
         upgradeHref: '/billing?plan=builder&reason=storage_limit',
         nextPlan: 'builder',
         usedBytes: 1,
@@ -221,7 +221,7 @@ describe('POST /api/internal/workspace/[workspaceId]/media-ingest', () => {
     expect(await res.json()).toMatchObject({
       error: 'storage_limit_reached',
       userMessage: 'Your Free plan includes 1 GB of media storage across your workspaces.',
-      upgradeUrl: 'https://antwork.io/billing?ref=mcp_storage',
+      upgradeUrl: 'https://antwork.io/billing?reason=storage_limit&ref=mcp_storage',
     })
     expect(checkMediaStorage).toHaveBeenCalledWith({ workspaceId: WID, actorId: 'u1', incomingBytes: expect.any(Number) })
     expect((checkMediaStorage as jest.Mock).mock.calls[0][0].incomingBytes).toBeGreaterThan(0)

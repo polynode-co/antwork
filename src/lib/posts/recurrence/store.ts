@@ -117,7 +117,7 @@ export function recurrenceRefusalAnswer(refusal: RecurrenceRefusal): {
     case 'forbidden':
       return { status: 403, code: 'forbidden', message: 'You do not have access to this post.' };
     case 'requires_upgrade': {
-      const upgradeUrl = billingUrl('recurring');
+      const upgradeUrl = billingUrl('recurring', { plan: 'builder', reason: 'recurring' });
       return {
         status: 402,
         code: 'recurring_requires_upgrade',

@@ -10,13 +10,36 @@
  * `upgradeUrl` here, so the wording cannot drift between tools.
  */
 
+import { billingHref, type UpgradeReason } from './billing-link';
+import type { PaidPlan } from './entitlements';
+
 export type LimitKind = 'posts' | 'workspaces' | 'analytics' | 'comments' | 'discovery' | 'storage' | 'x_links' | 'daily_cap';
 
-/** The plan page, tagged with where the user came from. */
-export function billingUrl(ref?: string): string {
+/**
+ * The plan page, tagged with where the user came from (`ref`), and with the
+ * card to highlight and the line saying why (`plan`, `reason`): the same
+ * landing the app's own upgrade prompts give (`billingHref`). A link carrying
+ * only `ref`, which the page never reads, left a user stopped by a limit on the
+ * bare plan list.
+ */
+export function billingUrl(ref?: string, focus: { plan?: PaidPlan | null; reason?: UpgradeReason | null } = {}): string {
   const base = (process.env.APP_URL ?? 'https://antwork.io').replace(/\/$/, '');
-  return ref ? `${base}/billing?ref=${encodeURIComponent(ref)}` : `${base}/billing`;
+  const href = billingHref(focus);
+  if (!ref) return `${base}${href}`;
+  return `${base}${href}${href.includes('?') ? '&' : '?'}ref=${encodeURIComponent(ref)}`;
 }
+
+/** The reason each AI limit shows on the plan page. */
+const LIMIT_REASON: Record<LimitKind, UpgradeReason> = {
+  posts: 'post_limit',
+  workspaces: 'workspaces',
+  analytics: 'analytics',
+  comments: 'comments',
+  discovery: 'discovery',
+  storage: 'storage_limit',
+  x_links: 'x_links',
+  daily_cap: 'daily_cap',
+};
 
 const SUPPORT_EMAIL = 'iker.gonzalez@antwork.io';
 
@@ -40,7 +63,12 @@ export function limitReply(
     nextFreeLabel?: string;
   } = {}
 ): { userMessage: string; upgradeUrl: string; instruction: string } {
-  const upgradeUrl = billingUrl(`mcp_${kind}`);
+  // Every limit here is answered by Pro, the cheapest paid plan, except a full
+  // media library, where the page works out the next plan up from the reader's.
+  const upgradeUrl = billingUrl(`mcp_${kind}`, {
+    plan: kind === 'storage' ? null : 'builder',
+    reason: LIMIT_REASON[kind],
+  });
   const plan = vars.plan ?? 'Free';
   let userMessage: string;
   if (kind === 'posts') {

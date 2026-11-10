@@ -133,7 +133,7 @@ describe('the window', () => {
     expect(r.latestAt).toBe(inDays(30).toISOString())
     expect(r.message).toMatch(/Free/)
     expect(r.message).toMatch(/any time/)
-    expect(r.upgradeUrl).toMatch(/\/billing\?ref=schedule_ahead$/)
+    expect(r.upgradeUrl).toMatch(/\/billing\?plan=pro&reason=schedule_ahead&ref=schedule_ahead$/)
   })
 })
 

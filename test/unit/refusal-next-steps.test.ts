@@ -41,7 +41,7 @@ describe('daily_cap_reached', () => {
 
   it('offers a Free account both ways forward: the next free time and the upgrade', () => {
     const payload = dailyCapRefusalPayload(free()) as Record<string, unknown>
-    expect(payload.upgradeUrl).toBe('https://antwork.io/billing?ref=mcp_daily_cap')
+    expect(payload.upgradeUrl).toBe('https://antwork.io/billing?plan=pro&reason=daily_cap&ref=mcp_daily_cap')
     expect(payload.userMessage).toContain('2026-11-08 10:00 UTC')
     expect(payload.userMessage).toContain('15 a day')
     expect(payload.userMessage).toContain('Free plan')

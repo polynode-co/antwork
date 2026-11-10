@@ -12374,7 +12374,15 @@
         "analytics": "Las analíticas forman parte de todos los planes de pago. En Free sigues redactando, programando y publicando.",
         "comments": "Leer y responder comentarios forma parte de todos los planes de pago. Free sigue redactando, programando y publicando.",
         "all_clients": "Ver todos tus clientes en un solo lugar, con una sola cola de aprobación, es parte del plan Agency.",
-        "choose": "Elige el plan que te encaje. Puedes cambiar, o pasar a Free, cuando quieras."
+        "choose": "Elige el plan que te encaje. Puedes cambiar, o pasar a Free, cuando quieras.",
+        "discovery": "Buscar publicaciones que se hicieron virales en tu nicho está en todos los planes de pago. Free sigue creando, programando y publicando tus propias publicaciones.",
+        "x_links": "Los enlaces en publicaciones de X están en todos los planes de pago, porque X cobra unas 13 veces más por una publicación con enlace. En Free, las publicaciones de X salen sin enlaces.",
+        "daily_cap": "Free publica unas pocas veces al día en cada cuenta. Los planes de pago publican muchas más veces al día.",
+        "workspaces": "Free incluye 1 espacio de trabajo. Todos los planes de pago tienen los que necesites.",
+        "recurring": "Las publicaciones que se repiten y las evergreen están en todos los planes de pago.",
+        "schedule_ahead": "Free programa hasta 30 días vista. Los planes de pago programan con la antelación que quieras.",
+        "webhooks": "Los webhooks están en todos los planes de pago.",
+        "routines": "Free guarda 1 rutina de Autopilot. Todos los planes de pago guardan las que quieras."
       },
       "accountUsage": "Estás usando {used} de {limit} cuentas en {plan}. Mejora tu plan o quita una cuenta en Conexiones para hacer sitio.",
       "accountUsageTrial": "Estás usando {used} de {limit} cuentas en tu prueba de {plan}. Cambia tu prueba a {next} gratis ({nextLimit} cuentas, misma fecha de fin) o quita una cuenta para hacer sitio.",
