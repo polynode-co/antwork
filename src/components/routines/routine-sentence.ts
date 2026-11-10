@@ -27,10 +27,13 @@ function joinList(items: string[], locale: string): string {
   }
 }
 
-/** "Every Monday at 9:00", "Every Tuesday and Thursday at 8:30", "Every day at 9:00", "Every 3 days at 9:00". */
+/** "Every Monday at 9:00", "Every Tuesday and Thursday at 8:30", "Every weekday at 12:00", "Every day at 9:00", "Every 3 days at 9:00". */
 export function cadencePhrase(c: RoutineCadence, locale: string, t: Translate): string {
   if (c.kind === 'interval') return t('sentence.everyDays', { count: c.everyDays, time: c.time })
   if (c.days.length === 7) return t('sentence.everyDay', { time: c.time })
+  // Monday to Friday reads as one word, not five names (the Daily X post suggestion).
+  const set = new Set(c.days)
+  if (set.size === 5 && [1, 2, 3, 4, 5].every((d) => set.has(d))) return t('sentence.everyWeekday', { time: c.time })
   const days = joinList([...c.days].sort((a, b) => a - b).map((d) => weekdayName(d, locale)), locale)
   return t('sentence.everyWeekly', { days, time: c.time })
 }

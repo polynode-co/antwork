@@ -11078,6 +11078,7 @@
     "sentence": {
       "everyWeekly": "Cada {days} a las {time}",
       "everyDay": "Cada día a las {time}",
+      "everyWeekday": "De lunes a viernes a las {time}",
       "everyDays": "Cada {count} días a las {time}",
       "yourAi": "tu IA",
       "yourAutomation": "tu automatización",

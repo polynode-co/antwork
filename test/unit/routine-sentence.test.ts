@@ -94,6 +94,7 @@ describe('the routine as a sentence', () => {
 
   it('every day and every few days', () => {
     expect(cadencePhrase({ kind: 'weekly', days: [1, 2, 3, 4, 5, 6, 7], time: '09:00', timezone: 'UTC' }, 'en', t)).toBe('Every day at 09:00')
+    expect(cadencePhrase({ kind: 'weekly', days: [5, 1, 2, 3, 4], time: '12:00', timezone: 'UTC' }, 'en', t)).toBe('Every weekday at 12:00')
     expect(cadencePhrase({ kind: 'interval', everyDays: 3, time: '18:00', timezone: 'UTC' }, 'en', t)).toBe('Every 3 days at 18:00')
   })
 
