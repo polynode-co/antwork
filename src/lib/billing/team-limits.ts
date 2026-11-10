@@ -35,9 +35,12 @@ export async function ownerTeamLimits(ownerId: string | undefined): Promise<Team
   }
 }
 
-/** The plan page; signed out, it signs in first. */
+/**
+ * The plan page on Pro, saying the workspace limit is why (#2642): every
+ * caller is a workspace refused at the limit. Signed out, it signs in first.
+ */
 export function upgradeUrl(): string {
-  return billingUrl();
+  return billingUrl('workspaces', { plan: 'builder', reason: 'workspaces' });
 }
 
 /**

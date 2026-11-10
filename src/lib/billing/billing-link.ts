@@ -183,3 +183,19 @@ export function readBillingFocus(params: { get(name: string): string | null }): 
     interval: interval === 'month' || interval === 'year' ? interval : null,
   };
 }
+
+/**
+ * The plan `/billing` offers first, with what it unlocks and one-click
+ * checkout (#2642): the link's plan, else the plan that answers its reason.
+ * `null` with neither, for a comp (nothing to buy), and for the plan they
+ * already pay for.
+ */
+export function unlockPlanFor(
+  focus: Pick<BillingFocus, 'plan' | 'reason'>,
+  account: { tier: PlanTier; comped: boolean; paid: PaidPlan | null; trialPlan: PaidPlan | null; accountsHeld: number }
+): PaidPlan | null {
+  if (account.comped || account.tier === 'comped') return null;
+  const plan =
+    focus.plan ?? (focus.reason ? recommendedPlan(focus.reason, account.accountsHeld, account.tier, account.trialPlan) : null);
+  return plan && plan !== account.paid ? plan : null;
+}

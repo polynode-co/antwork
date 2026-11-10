@@ -12527,7 +12527,11 @@
       "starting": "Opening checkout…",
       "failed": "Could not open checkout. Try again in a moment.",
       "trialOn": "You are trying {plan} until {date}. No card needed.",
-      "trialFailed": "Could not start the trial. Please try again."
+      "trialFailed": "Could not start the trial. Please try again.",
+      "unlock": {
+        "unlocks": "What {plan} unlocks",
+        "keeps": "What you keep on {plan}"
+      }
     },
     "paused": {
       "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Choose which ones stay active on Connections, or upgrade.",

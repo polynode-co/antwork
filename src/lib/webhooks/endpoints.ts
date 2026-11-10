@@ -155,7 +155,7 @@ async function planGate(workspaceId: string): Promise<WebhookRefusal | null> {
   if (await ownerHasWebhooks(owner)) return null;
   return refuse(
     'webhooks_requires_upgrade',
-    `Webhooks are part of every paid plan, and this workspace's owner is on Free. Upgrade: ${billingUrl('webhooks')}`,
+    `Webhooks are part of every paid plan, and this workspace's owner is on Free. Upgrade: ${billingUrl('webhooks', { plan: 'builder', reason: 'webhooks' })}`,
   );
 }
 
