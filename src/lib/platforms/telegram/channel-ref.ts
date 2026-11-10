@@ -51,6 +51,21 @@ export function normalizeChannelRef(raw: string): string | null {
 }
 
 /**
+ * A basic group's own id, when the input names one: a plain `-123…` or the
+ * same in a Telegram Web address (`web.telegram.org/a/#-5000000001`). Web A
+ * shows a basic group and Web K a channel the same way, so
+ * `normalizeChannelRef` reads it as a channel (`-100` added) and the connect
+ * callback asks again with this. Null for anything already `-100…`.
+ * Live test 2026-11-10: a new private group pasted from Web A was refused.
+ */
+export function basicGroupIdFrom(raw: string): string | null {
+  const value = raw.trim();
+  const web = value.match(/web\.telegram\.org\/[a-z]\/#(-\d+)/i);
+  const digits = (web ? web[1] : value).replace(/[\s\u2212\u2013]/g, (c) => (c.trim() ? '-' : ''));
+  return /^-\d{6,}$/.test(digits) && !digits.startsWith('-100') ? digits : null;
+}
+
+/**
  * What a refused channel input looks like, never the input itself: the
  * `input_shape` on `social_connect_failed`, and the error the form shows.
  */
