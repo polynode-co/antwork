@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   Calendar,
@@ -11,6 +11,7 @@ import {
   Image as ImageIcon,
   KeyRound,
   LifeBuoy,
+  Lightbulb,
   Menu,
   Plus,
   Share2,
@@ -22,6 +23,7 @@ import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { useSidebar } from '@/components/ui/sidebar'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { UserMenu } from '@/components/navigation/user-menu'
+import { FeatureRequestModal } from '@/components/navigation/feature-request-modal'
 import { cn } from '@/lib/utils'
 
 /**
@@ -61,6 +63,7 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations('navigation')
   const section = sectionOf(useSafePathname())
   const [moreOpen, setMoreOpen] = useState(false)
+  const [featureRequestOpen, setFeatureRequestOpen] = useState(false)
   const base = `/workspace/${workspaceId}`
 
   // Compose brings its own bottom bar (Schedule / Post), so the tabs step aside.
@@ -94,7 +97,17 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
           <span className="font-sans text-[11px] font-semibold">{t('more')}</span>
         </button>
       </nav>
-      <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} base={base} section={section} />
+      <MoreSheet
+        open={moreOpen}
+        onOpenChange={setMoreOpen}
+        base={base}
+        section={section}
+        onRequestFeature={() => {
+          setMoreOpen(false)
+          setFeatureRequestOpen(true)
+        }}
+      />
+      <FeatureRequestModal open={featureRequestOpen} onOpenChange={setFeatureRequestOpen} workspaceId={workspaceId} />
     </>
   )
 }
@@ -117,13 +130,16 @@ function MoreSheet({
   onOpenChange,
   base,
   section,
+  onRequestFeature,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   base: string
   section: Section | null
+  onRequestFeature: () => void
 }) {
   const t = useTranslations('navigation')
+  const ts = useTranslations('sidebar')
   const { setOpenMobile } = useSidebar()
   const items: Array<{ key: Section; icon: LucideIcon }> = [
     { key: 'analytics', icon: ChartColumn },
@@ -168,7 +184,22 @@ function MoreSheet({
           </div>
           <ul className="flex flex-col">
             {items.map(({ key, icon: Icon }) => (
-              <li key={key}>
+              <Fragment key={key}>
+                {/* Just above Support, as in the desktop sidebar: it opens the
+                    feature-request modal rather than a page. */}
+                {key === 'support' && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={onRequestFeature}
+                      className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
+                    >
+                      <Lightbulb className="w-[19px] h-[19px] text-flame" />
+                      {ts('featureRequest.button')}
+                    </button>
+                  </li>
+                )}
+              <li>
                 <Link
                   href={`${base}/${key}` as never}
                   onClick={() => onOpenChange(false)}
@@ -182,6 +213,7 @@ function MoreSheet({
                   {t(TITLE_KEYS[key])}
                 </Link>
               </li>
+              </Fragment>
             ))}
           </ul>
         </div>
