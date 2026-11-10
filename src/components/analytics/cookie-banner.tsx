@@ -10,6 +10,7 @@ import { raisedButtonClass } from '@/components/ui/raised-button'
 import { useAuth } from '@/components/auth/auth-context'
 import { whenPostHogReady } from '@/lib/posthog-ready'
 import { surfaceFor } from '@/lib/surface'
+import { posthogAnalytics } from '@/lib/analytics'
 import {
   COOKIE_SETTINGS_EVENT,
   needsConsentAnswer,
@@ -81,6 +82,8 @@ export function CookieBanner() {
 
   const choose = (accepted: boolean) => {
     recordConsentChoice(posthog, accepted, surface, window.location.pathname)
+    // A signed-in session was identified before this answer existed.
+    posthogAnalytics.reapplyIdentity()
     setUnanswered(false)
     setReopened(false)
   }

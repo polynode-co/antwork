@@ -84,10 +84,17 @@ export { isInternalEmail }
  * Queued tasks run in the order they were registered, so a reset that precedes
  * an identify still precedes it when they fire.
  */
+/**
+ * The signed-in user this page last identified, kept so a later cookie answer
+ * can apply it again (`reapplyIdentity`). Memory only, like `app_user_id`.
+ */
+let currentIdentity: { userId: string; properties?: Record<string, unknown> } | null = null
+
 export const posthogAnalytics = {
   // Identify a user in PostHog
   identify: (userId: string, properties?: Record<string, unknown>) => {
     const config = getConfig()
+    currentIdentity = { userId, properties }
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
       whenPostHogReady(() => {
         // Only in prd. Applying this everywhere meant the one person who can
@@ -136,8 +143,24 @@ export const posthogAnalytics = {
     }
   },
 
+  /**
+   * Identify again after a cookie answer, for a session that is signed in.
+   *
+   * Identity is decided once, when auth resolves, and in the EU the cookie
+   * question is still pending then, so the session only gets the cookieless
+   * `app_user_id` tag. "Accept" afterwards switched PostHog to a fresh
+   * anonymous id with neither the tag nor an identify, and every later event
+   * of a signed-in user landed on an unknown person (prd, 2026-11-10). After
+   * "Accept" this identifies (linking that anonymous id to the user); after
+   * "No thanks" it puts the cookieless tag back.
+   */
+  reapplyIdentity: () => {
+    if (currentIdentity) posthogAnalytics.identify(currentIdentity.userId, currentIdentity.properties)
+  },
+
   // Reset user identification (on logout)
   reset: () => {
+    currentIdentity = null
     const config = getConfig()
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
       whenPostHogReady(() => {
