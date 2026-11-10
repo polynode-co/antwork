@@ -467,11 +467,18 @@ FIRST_DRAFT_NEXT_STEP = (
 
 # The step before the first draft. A sign-up without a social account can connect an AI client
 # and never ask it anything: the model
-# saw an empty account list and nothing said what comes next. Facts only, for
+# saw an empty account list and nothing said what comes next. Since
+# 2026-11-10 (decided: "the AI walks them through it in the chat") it lays out
+# the walkthrough one step at a time, ending at a first draft. Facts only, for
 # the same ChatGPT reason as above.
 NO_ACCOUNTS_NEXT_STEP = (
-    "This workspace has no connected social accounts yet; get_connection_urls "
-    "returns a connect link for each platform."
+    "This workspace has no connected social account yet, so there is nothing to "
+    "draft for or publish to. Connecting one goes step by step with the user: "
+    "the network they post on first; that network's link from "
+    "get_connection_urls, where they sign in to the platform and allow Antwork "
+    "(and pick the Page or channel when it lists several); their word that it "
+    "is done, after which list_social_accounts shows the account; then a first "
+    "draft for it with get_post_context and create_post."
 )
 
 
