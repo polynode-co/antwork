@@ -28,6 +28,7 @@ import {
 } from '@/lib/posts/draft-entries';
 import { slackChannelContext } from '@/lib/posts/slack-channel-input';
 import { recordRoutinePosts, routineGate } from '@/lib/routines/routines';
+import { firstCommentPlanCheck } from '@/lib/comments/first-comment-plan';
 import { routineAgentRefusal } from '@/lib/routines/http';
 
 type Json = Record<string, unknown>;
@@ -63,7 +64,8 @@ async function describeDraft(
   ctx: DraftContext,
   draft: PreparedDraft,
   postId: string,
-  mediaUrls: string[]
+  mediaUrls: string[],
+  firstCommentPlan: ReturnType<typeof firstCommentPlanCheck>
 ): Promise<Json> {
   const { account, platform, entry, platformMetadata, prefilled } = draft;
   const assessment = await assessPost(
@@ -121,6 +123,9 @@ async function describeDraft(
   if (assessment.platformMediaRules) row.platformMediaRules = assessment.platformMediaRules;
   if (assessment.derivedTitle) row.derivedTitle = assessment.derivedTitle;
   if (draft.note) row.note = draft.note;
+  // Free keeps a first comment but does not post it (`paid_plan` at publish).
+  const planNotice = await firstCommentPlan(platformMetadata, entry.ref);
+  if (planNotice) Object.assign(row, planNotice);
   if (assessment.mentions) row.mentions = assessment.mentions;
   // What the readiness checks found blocking. The agent adds the two it owns
   // the answer to — a Pinterest board question (`pinterestBoard`) and an
@@ -243,6 +248,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const accounts = await loadDraftAccounts(drafts.map((d) => d.accountId));
 
     const ctx = createDraftContext(workspaceId);
+    const firstCommentPlan = firstCommentPlanCheck(workspaceId);
     const rows: Json[] = [];
     const prepared: PreparedDraft[] = [];
     for (const [index, spec] of drafts.entries()) {
@@ -310,7 +316,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         rows[draft.index] =
           post.status === 'queued' && post.postId
             ? {
-                ...(await describeDraft(ctx, draft, post.postId, mediaUrls)),
+                ...(await describeDraft(ctx, draft, post.postId, mediaUrls, firstCommentPlan)),
                 ...(post.similarRecent ? { similarRecent: post.similarRecent } : {}),
                 ...(conflict ? { proposedTimeConflict: conflict } : {}),
               }

@@ -270,10 +270,10 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'first_comment',
     group: 'drafting',
-    label: 'First comment (posted automatically right after publishing)',
-    web: okNote(`A "First comment" field in the post's options on every platform that takes one (${FIRST_COMMENT_NETWORKS}); the post details show it and how it went.`, COMPOSE_ACTIONS),
-    mcp: okNote('`platform_options.firstComment`, a `postSettings` field like the rest, on create_post and update_post.', 'create_post', 'update_post'),
-    api: okNote(`${API_OPTIONS_NOTE} \`options.<platform>.firstComment\`.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
+    label: 'First comment (posted automatically right after publishing; paid plans)',
+    web: okNote(`A "First comment" field in the post's options on every platform that takes one (${FIRST_COMMENT_NETWORKS}), locked with a plan link for a Free owner; the post details show it and how it went.`, COMPOSE_ACTIONS),
+    mcp: okNote('`platform_options.firstComment`, a `postSettings` field like the rest, on create_post and update_post; on Free it is kept, not posted, and the result carries `firstCommentNote` + `upgradeUrl`.', 'create_post', 'update_post'),
+    api: okNote(`${API_OPTIONS_NOTE} \`options.<platform>.firstComment\`; on Free the \`post_result\` carries \`firstCommentNote\` and the publish skips it.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
   },
 
   {

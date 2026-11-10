@@ -31,6 +31,9 @@ export interface PostResultRow {
   problems?: unknown[];
   /** Instagram: each tagged handle looked up on Instagram. */
   tagChecks?: InstagramTagCheck[];
+  /** A first comment set on Free: kept, not posted (`paid_plan`). */
+  firstCommentNote?: string;
+  upgradeUrl?: string;
 }
 
 export const rejectedRow = (accountId: string | null, platform: string | null, reason: string, message: string): PostResultRow => ({

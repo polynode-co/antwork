@@ -974,6 +974,16 @@
             }
           },
           "x-ms-summary": "Similar recent posts"
+        },
+        "firstCommentNote": {
+          "type": "string",
+          "description": "Set when the post has options.<platform>.firstComment and the workspace owner is on Free: the setting is kept, but the first comment is a paid-plan feature, so the post publishes without it until the owner upgrades.",
+          "x-ms-summary": "First comment note"
+        },
+        "upgradeUrl": {
+          "type": "string",
+          "description": "With firstCommentNote: the plan page.",
+          "x-ms-summary": "Upgrade URL"
         }
       },
       "required": [

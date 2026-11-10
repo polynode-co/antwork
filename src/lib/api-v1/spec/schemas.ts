@@ -227,6 +227,13 @@ export const schemas: { [name: string]: JsonSchema } = {
       },
       tiktokChoices: { $ref: 'TikTokChoices' },
       problems: { type: 'array', items: { type: 'object' }, description: 'With `tiktok_choices_needed` after settings were sent.' },
+      firstCommentNote: {
+        type: 'string',
+        description:
+          'Set when the post has `options.<platform>.firstComment` and the workspace owner is on Free: the setting is kept, but the first comment ' +
+          'is a paid-plan feature, so the post publishes without it until the owner upgrades.',
+      },
+      upgradeUrl: { type: 'string', description: 'With `firstCommentNote`: the plan page.' },
       tagChecks: {
         type: 'array',
         description:

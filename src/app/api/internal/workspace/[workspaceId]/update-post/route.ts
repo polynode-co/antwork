@@ -33,6 +33,7 @@ import { publishedEditGuidance } from '@/lib/posts/published-edit-guidance';
 import { inPastWindow, refusalTimeZone, tooFarWindow } from '@/lib/posts/schedule-refusal-window';
 import { PENDING_APPROVAL_MESSAGE } from '@/lib/posts/send-refusal-payload';
 import { isDocumentId } from '@/lib/firestore-ids';
+import { firstCommentPlanCheck } from '@/lib/comments/first-comment-plan';
 
 type Json = Record<string, unknown>;
 
@@ -360,6 +361,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (createdBoard) response.pinterestBoardCreated = createdBoard;
     const options = describePlatformOptions(readiness);
     if (options) response.platformOptions = options;
+    // Setting a first comment on Free: kept, not posted (`paid_plan` at publish).
+    if (body.platformOptions !== undefined) {
+      const planNotice = await firstCommentPlanCheck(workspaceId)(readiness.platformMetadata, readiness.accountId);
+      if (planNotice) Object.assign(response, planNotice);
+    }
     const title = derivedTitleNotice(platform, freshText, hasExplicitYoutubeTitle(readiness));
     if (title) response.derivedTitle = title;
     // The schedule was held for a person to approve: not scheduled yet.

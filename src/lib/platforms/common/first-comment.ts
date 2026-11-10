@@ -12,6 +12,10 @@ import rules from './platform-rules.json';
  *
  * Client-safe: no platform calls. Posting it is `src/lib/comments/first-comment.ts`.
  *
+ * A paid-plan feature, like reading and replying to comments (`plans.json`
+ * `comments`): on Free the setting is kept, and the publish skips it with
+ * `paid_plan`, so an upgrade later posts it with nothing to re-enter.
+ *
  * X is left out on purpose: a self-reply is a billed X post, and one with a
  * link would get around `x_link_requires_paid`.
  */
@@ -59,10 +63,20 @@ export type FirstCommentSkip =
   /** A story has no comments. */
   | 'story'
   /** This network, or this account, does not let Antwork comment yet. */
-  | 'unsupported';
+  | 'unsupported'
+  /** The workspace owner is on Free: the first comment is part of every paid plan, like comment replies. */
+  | 'paid_plan';
 
 /** What happened to the first comment, written on the post by the publish route. */
 export type FirstCommentOutcome =
   | { status: 'posted'; commentId?: string }
   | { status: 'skipped'; reason: FirstCommentSkip; message: string }
   | { status: 'failed'; reason: FirstCommentFailure; message: string };
+
+/** Written on a post published on Free with a first comment set (`paid_plan`). */
+export const FIRST_COMMENT_PAID_PLAN_MESSAGE =
+  "The post went out without its first comment: first comments are part of every paid plan, and this workspace's owner is on Free. Upgrading posts it on the next post that has one.";
+
+/** Said to an AI or an API caller who sets a first comment on Free. The setting is kept. */
+export const FIRST_COMMENT_PAID_PLAN_NOTE =
+  "firstComment was saved, but it will not be posted while this workspace's owner is on Free: first comments are part of every paid plan, like comment replies. The post itself publishes as usual. Tell the user once, with the upgradeUrl.";

@@ -38,6 +38,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/components/auth/auth-context'
+import { useSubscription } from '@/hooks/use-subscription'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { billingHref } from '@/lib/billing/billing-link'
 import { toast } from 'sonner'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -244,6 +247,8 @@ export function ComposeActions({
   // A Reel cover only means something when the post is a video.
   const hasVideo = attachedMediaTypes(mediaUrls).includes('video')
   const { user } = useAuth()
+  const { subscription } = useSubscription()
+  const { currentWorkspace } = useWorkspace()
   const params = useParams()
   const workspaceId = params.workspaceId as string
   // "Next posting slot": the one selected account's next free weekly slot
@@ -422,6 +427,12 @@ export function ComposeActions({
     })
   }, [socialAccounts, optionAccountIds])
 
+  // A paid-plan feature, like comment replies: locked on Free. Only the
+  // owner's own plan is known here, so a member sees it open and the publish
+  // decides (`paid_plan`), as it does for every surface.
+  const firstCommentLocked =
+    subscription?.plans?.comments === false && !!user?.uid && currentWorkspace?.ownerId === user.uid
+
   // The first comment, posted once the post is live. The post counts as
   // published whatever the comment does.
   const renderFirstCommentField = (account: SocialAccount) => {
@@ -442,9 +453,17 @@ export function ComposeActions({
           placeholder={t('firstCommentPlaceholder')}
           maxLength={max || undefined}
           rows={3}
-          disabled={isReadOnly}
-          className={cn(platformOptionInputClass, 'resize-y min-h-[72px]', isReadOnly && "opacity-50 cursor-not-allowed")}
+          disabled={isReadOnly || firstCommentLocked}
+          className={cn(platformOptionInputClass, 'resize-y min-h-[72px]', (isReadOnly || firstCommentLocked) && "opacity-50 cursor-not-allowed")}
         />
+        {firstCommentLocked && (
+          <p className="font-sans text-[11.5px] leading-4 text-ink-muted">
+            {t('firstCommentLocked')}{' '}
+            <Link href={billingHref({ plan: 'builder', reason: 'comments' })} className="underline underline-offset-2 text-ink">
+              {t('firstCommentLockedCta')}
+            </Link>
+          </p>
+        )}
       </PlatformOptionField>
     )
   }

@@ -3769,6 +3769,8 @@
       "pinTitlePlaceholder": "Enter pin title (optional)",
       "firstComment": "First comment",
       "firstCommentPlaceholder": "A link, hashtags, a follow-up line (optional)",
+      "firstCommentLocked": "First comments are part of every paid plan. A comment written here is kept and posts once you upgrade.",
+      "firstCommentLockedCta": "See plans",
       "tiktokConfiguration": "TikTok Configuration",
       "privacy": "Privacy",
       "privacyPublic": "Public",
@@ -9116,8 +9118,8 @@
             "hint": "Repeat a post every few days or weeks, or keep a queue of evergreen posts that fills your empty posting slots, each sent like any other post."
           },
           "comments": {
-            "label": "Reply to comments",
-            "hint": "Read and answer comments on published posts, from the web or your AI. X, LinkedIn pages, Bluesky and Mastodon today, and reading on YouTube; more as networks approve it."
+            "label": "Comments & first comment",
+            "hint": "Read and answer comments on published posts, from the web or your AI, and have a first comment posted the moment a post goes live. X, LinkedIn pages, Bluesky and Mastodon today, and reading on YouTube; more as networks approve it."
           },
           "api": {
             "label": "REST API",
@@ -12403,7 +12405,7 @@
         "paused": "Some of your accounts are paused because they are over your plan's limit. Upgrading brings them back.",
         "trial": "Keep everything you use in your trial.",
         "analytics": "Analytics are part of every paid plan. Free keeps drafting, scheduling and publishing.",
-        "comments": "Reading and replying to comments is part of every paid plan. Free keeps drafting, scheduling and publishing.",
+        "comments": "Reading and replying to comments, and the first comment, are part of every paid plan. Free keeps drafting, scheduling and publishing.",
         "all_clients": "Seeing every client in one place, with one approval queue, is part of the Agency plan.",
         "choose": "Pick the plan that fits. You can switch, or move to Free, at any time.",
         "discovery": "Finding posts that went viral in your niche is part of every paid plan. Free keeps drafting, scheduling and publishing your own posts.",
