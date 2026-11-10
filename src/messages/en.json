@@ -11078,6 +11078,7 @@
     "sentence": {
       "everyWeekly": "Every {days} at {time}",
       "everyDay": "Every day at {time}",
+      "everyWeekday": "Every weekday at {time}",
       "everyDays": "Every {count} days at {time}",
       "yourAi": "your AI",
       "yourAutomation": "your automation",
