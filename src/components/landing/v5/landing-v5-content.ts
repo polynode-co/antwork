@@ -243,6 +243,8 @@ export const LANDING_V5 = {
     hubDetail: { en: 'Setup on the {client} page', es: 'Configuración en la página de {client}' },
     other: { en: 'Another agent? Any MCP client connects with one URL.', es: '¿Otro agente? Cualquier cliente MCP se conecta con una URL.' },
     otherLink: { en: 'See the MCP docs', es: 'Ver la documentación MCP' },
+    live: { en: 'Every post sent through Antwork is counted as it goes out.', es: 'Cada post enviado con Antwork se cuenta al salir.' },
+    liveLink: { en: "See today's count", es: 'Ver la cifra de hoy' },
   },
   pricing: {
     fullLink: { en: 'See full pricing & FAQ', es: 'Ver precios y preguntas frecuentes' },

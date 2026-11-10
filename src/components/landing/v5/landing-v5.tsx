@@ -376,6 +376,14 @@ export function LandingV5({ locale }: { locale: string }) {
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </p>
+          {/* Proof the posts go out: /live counts every post sent, per day and network (decided 2026-11-10). */}
+          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[14px] text-ink-soft">
+            {t(C.postFromAi.live)}
+            <Link href={'/live' as never} className="inline-flex items-center gap-1 font-semibold text-ink hover:text-flame">
+              {t(C.postFromAi.liveLink)}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          </p>
         </Section>
 
         {/* Pricing */}
