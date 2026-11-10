@@ -585,7 +585,7 @@ export async function openRoutineRun(input: {
   if (loaded.doc.status !== 'active') {
     const why =
       loaded.doc.statusReason === 'plan'
-        ? `Routine "${loaded.doc.name}" is paused: the Free plan keeps 1 active routine. Nothing to do now; the user can upgrade (${billingUrl('routines', { plan: 'builder', reason: 'routines' })}) or pause another routine and resume this one.`
+        ? `Routine "${loaded.doc.name}" was paused when the user's plan kept fewer routines. Every plan keeps any number now: the user can resume it on the Autopilot page.`
         : `Routine "${loaded.doc.name}" is paused in Antwork, so this run does nothing. The user can resume it on the Routines page.`;
     return refuse('routine_paused', why, loaded.doc.statusReason === 'plan' ? { upgradeUrl: billingUrl('routines', { plan: 'builder', reason: 'routines' }) } : {});
   }

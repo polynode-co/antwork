@@ -1314,7 +1314,7 @@
       "webhookBody": "suscribe un endpoint de webhook a `routine.due` e inicia tu agente desde él (n8n, Make, Zapier o tu código). Los webhooks están en los planes de pago.",
       "ownTitle": "El programador de tu IA:",
       "ownBody": "Grok Automations, las automatizaciones de Codex o cualquier tarea programada pueden ejecutar el prompt de la rutina con su propio horario. Antwork registra cada ejecución y detecta las que no ocurrieron.",
-      "missedNote": "Cuando una ejecución no ocurre, la página de Piloto automático muestra por qué y ofrece Ejecutar ahora, y Antwork te envía un email una vez por rutina y día. El plan Free mantiene 1 rutina; todos los planes de pago, las que quieras.",
+      "missedNote": "Cuando una ejecución no ocurre, la página de Piloto automático muestra por qué y ofrece Ejecutar ahora, y Antwork te envía un email una vez por rutina y día. Todos los planes, Free incluido, guardan las rutinas que quieras.",
       "docsLink": "Guía completa del piloto automático"
     },
     "limits": {
@@ -11148,7 +11148,7 @@
       "promptCopied": "Prompt copiado: pégalo en {ai} para ejecutarla ahora.",
       "watch": "Verla en {ai}"
     },
-    "pausedForPlan": "En pausa: el plan Free mantiene 1 rutina activa. Mejora tu plan para ejecutarlas todas, o pausa otra y reanuda esta.",
+    "pausedForPlan": "Se pausó cuando tu plan guardaba menos rutinas. Ahora todos los planes guardan las que quieras: reanúdala cuando quieras.",
     "docsLink": "Cómo funciona el piloto automático",
     "suggestions": {
       "title": "Sugerencias para ti",
@@ -12415,7 +12415,7 @@
         "recurring": "Las publicaciones que se repiten y las evergreen están en todos los planes de pago.",
         "schedule_ahead": "Free programa hasta 30 días vista. Los planes de pago programan con la antelación que quieras.",
         "webhooks": "Los webhooks están en todos los planes de pago.",
-        "routines": "Free guarda 1 rutina de Autopilot. Todos los planes de pago guardan las que quieras."
+        "routines": "Todos los planes, Free incluido, guardan las rutinas de Piloto automático que quieras."
       },
       "accountUsage": "Estás usando {used} de {limit} cuentas en {plan}. Mejora tu plan o quita una cuenta en Conexiones para hacer sitio.",
       "accountUsageTrial": "Estás usando {used} de {limit} cuentas en tu prueba de {plan}. Cambia tu prueba a {next} gratis ({nextLimit} cuentas, misma fecha de fin) o quita una cuenta para hacer sitio.",
