@@ -12335,7 +12335,15 @@
         "analytics": "Analytics are part of every paid plan. Free keeps drafting, scheduling and publishing.",
         "comments": "Reading and replying to comments is part of every paid plan. Free keeps drafting, scheduling and publishing.",
         "all_clients": "Seeing every client in one place, with one approval queue, is part of the Agency plan.",
-        "choose": "Pick the plan that fits. You can switch, or move to Free, at any time."
+        "choose": "Pick the plan that fits. You can switch, or move to Free, at any time.",
+        "discovery": "Finding posts that went viral in your niche is part of every paid plan. Free keeps drafting, scheduling and publishing your own posts.",
+        "x_links": "Links in X posts are part of every paid plan, because X charges about 13 times more for a post with a link. On Free, X posts go out without links.",
+        "daily_cap": "Free posts a few times a day on each account. Paid plans post many more times a day.",
+        "workspaces": "Free includes 1 workspace. Every paid plan has as many as you need.",
+        "recurring": "Repeating and evergreen posts are part of every paid plan.",
+        "schedule_ahead": "Free schedules up to 30 days ahead. Paid plans schedule as far ahead as you like.",
+        "webhooks": "Webhooks are part of every paid plan.",
+        "routines": "Free keeps 1 Autopilot routine. Every paid plan keeps as many as you like."
       },
       "accountUsage": "You're using {used} of {limit} accounts on {plan}. Upgrade, or remove an account in Connections to make room.",
       "accountUsageTrial": "You're using {used} of {limit} accounts on your {plan} trial. Switch your trial to {next} for free ({nextLimit} accounts, same end date), or remove an account to make room.",

@@ -53,7 +53,7 @@ const REFUSAL: StorageRefusal = {
   code: 'storage_limit_reached',
   message: 'This file would take media storage past the 10 GB included in the Pro plan (9.9 GB used across all the owner\'s workspaces).',
   userMessage: 'Your Pro plan includes 10 GB of media storage across your workspaces.',
-  upgradeUrl: 'https://antwork.io/billing?ref=mcp_storage',
+  upgradeUrl: 'https://antwork.io/billing?reason=storage_limit&ref=mcp_storage',
   upgradeHref: '/billing?plan=business&reason=storage_limit',
   nextPlan: 'business',
       topPlan: false,

@@ -86,12 +86,12 @@ describe('internal routines route', () => {
       ok: false,
       code: 'routine_limit_reached',
       message: 'The Free plan keeps 1 routine.',
-      upgradeUrl: 'https://antwork.io/billing?ref=routines',
+      upgradeUrl: 'https://antwork.io/billing?plan=pro&reason=routines&ref=routines',
     })
     const res = await call({ actorId: 'u1', op: 'create', fields: {} })
     expect(res.status).toBe(402)
-    expect(res.body).toMatchObject({ error: 'routine_limit_reached', upgradeUrl: 'https://antwork.io/billing?ref=routines' })
-    expect(String(res.body.nextStep)).toContain('https://antwork.io/billing?ref=routines')
+    expect(res.body).toMatchObject({ error: 'routine_limit_reached', upgradeUrl: 'https://antwork.io/billing?plan=pro&reason=routines&ref=routines' })
+    expect(String(res.body.nextStep)).toContain('https://antwork.io/billing?plan=pro&reason=routines&ref=routines')
   })
 
   it('a missing Claude token explains that only the user can create it', async () => {

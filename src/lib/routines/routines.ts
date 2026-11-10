@@ -299,8 +299,8 @@ async function webhookTriggerGate(trigger: StoredRoutineTrigger, ownerId: string
   if (trigger.kind !== 'webhook' || (await ownerHasWebhooks(ownerId))) return null;
   return refuse(
     'trigger_requires_upgrade',
-    `Starting a routine with a webhook needs webhooks, part of every paid plan: ${billingUrl('webhooks')}`,
-    { param: 'trigger.kind', upgradeUrl: billingUrl('webhooks') },
+    `Starting a routine with a webhook needs webhooks, part of every paid plan: ${billingUrl('webhooks', { plan: 'builder', reason: 'webhooks' })}`,
+    { param: 'trigger.kind', upgradeUrl: billingUrl('webhooks', { plan: 'builder', reason: 'webhooks' }) },
   );
 }
 
@@ -375,8 +375,8 @@ export async function createRoutine(userId: string, workspaceId: string, input: 
     if (owned.size >= limit) {
       return refuse(
         'routine_limit_reached',
-        `The Free plan keeps ${limit} routine. Every paid plan keeps as many as you like: ${billingUrl('routines')}`,
-        { upgradeUrl: billingUrl('routines') },
+        `The Free plan keeps ${limit} routine. Every paid plan keeps as many as you like: ${billingUrl('routines', { plan: 'builder', reason: 'routines' })}`,
+        { upgradeUrl: billingUrl('routines', { plan: 'builder', reason: 'routines' }) },
       );
     }
   }
@@ -438,8 +438,8 @@ export async function updateRoutine(userId: string, workspaceId: string, routine
         if (active.size >= limit) {
           return refuse(
             'routine_limit_reached',
-            `The Free plan keeps ${limit} active routine. Pause another one first, or upgrade to keep as many as you like: ${billingUrl('routines')}`,
-            { upgradeUrl: billingUrl('routines') },
+            `The Free plan keeps ${limit} active routine. Pause another one first, or upgrade to keep as many as you like: ${billingUrl('routines', { plan: 'builder', reason: 'routines' })}`,
+            { upgradeUrl: billingUrl('routines', { plan: 'builder', reason: 'routines' }) },
           );
         }
       }
@@ -585,9 +585,9 @@ export async function openRoutineRun(input: {
   if (loaded.doc.status !== 'active') {
     const why =
       loaded.doc.statusReason === 'plan'
-        ? `Routine "${loaded.doc.name}" is paused: the Free plan keeps 1 active routine. Nothing to do now; the user can upgrade (${billingUrl('routines')}) or pause another routine and resume this one.`
+        ? `Routine "${loaded.doc.name}" is paused: the Free plan keeps 1 active routine. Nothing to do now; the user can upgrade (${billingUrl('routines', { plan: 'builder', reason: 'routines' })}) or pause another routine and resume this one.`
         : `Routine "${loaded.doc.name}" is paused in Antwork, so this run does nothing. The user can resume it on the Routines page.`;
-    return refuse('routine_paused', why, loaded.doc.statusReason === 'plan' ? { upgradeUrl: billingUrl('routines') } : {});
+    return refuse('routine_paused', why, loaded.doc.statusReason === 'plan' ? { upgradeUrl: billingUrl('routines', { plan: 'builder', reason: 'routines' }) } : {});
   }
 
   const db = getAdminDb();

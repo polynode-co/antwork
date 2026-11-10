@@ -28,6 +28,15 @@ export type UpgradeReason =
   | 'comments'
   /** The all-clients view (`/agency`), an Agency feature. */
   | 'all_clients'
+  /** Reasons an AI's refusal sends (`limitReply`), each a paid-plan feature or a Free limit. */
+  | 'discovery'
+  | 'x_links'
+  | 'daily_cap'
+  | 'workspaces'
+  | 'recurring'
+  | 'schedule_ahead'
+  | 'webhooks'
+  | 'routines'
   | 'choose';
 
 const REASONS: readonly UpgradeReason[] = [
@@ -43,6 +52,14 @@ const REASONS: readonly UpgradeReason[] = [
   'analytics',
   'comments',
   'all_clients',
+  'discovery',
+  'x_links',
+  'daily_cap',
+  'workspaces',
+  'recurring',
+  'schedule_ahead',
+  'webhooks',
+  'routines',
   'choose',
 ];
 

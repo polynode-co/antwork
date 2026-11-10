@@ -186,7 +186,7 @@ describe('checkMediaStorage', () => {
       incomingBytes: 0.2 * GB,
     })
     expect(refused.refusal.userMessage).toContain('Your Free plan includes 1 GB of media storage')
-    expect(refused.refusal.upgradeUrl).toContain('/billing?ref=mcp_storage')
+    expect(refused.refusal.upgradeUrl).toContain('/billing?reason=storage_limit&ref=mcp_storage')
     expect(refused.refusal.message).toContain('0.9 GB used')
   })
 
