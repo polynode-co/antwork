@@ -39,6 +39,7 @@ import {
   instagramCheckNeeded,
 } from '@/components/socials/instagram-account-check';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
+import { INSTAGRAM_LOGIN_VIA_PARAM } from '@/lib/socials/instagram-login-type';
 import { AccountAttentionBanner } from '@/components/socials/account-attention-banner';
 import {
   FacebookPageRecovery,
@@ -967,7 +968,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     // puts a portfolio wizard in front of every user. This is the escalation
     // for the ones whose page turns out to be owned by a portfolio, offered
     // only after a first attempt came back with no pages.
-    options?: { businessAccess?: boolean; switchAccount?: boolean; recovery?: string }
+    options?: { businessAccess?: boolean; switchAccount?: boolean; recovery?: string; instagramLogin?: boolean }
   ) => {
     if (!user?.uid) {
       toast.error(tToasts('mustBeLoggedIn'));
@@ -981,6 +982,11 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     url.searchParams.set('userId', user.uid);
     if (options?.businessAccess) {
       url.searchParams.set('businessAccess', 'true');
+    }
+    // Instagram only: Instagram's own login instead of Facebook's screen,
+    // which asks for a Meta Business portfolio (`instagram-login-variant.ts`).
+    if (options?.instagramLogin) {
+      url.searchParams.set(INSTAGRAM_LOGIN_VIA_PARAM, 'instagram');
     }
     // Which recovery path sent this connect, for `social_connect_started`.
     if (options?.recovery) {
@@ -1442,6 +1448,15 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
                       // A second account needs the login screen, not the
                       // session already logged in (`switch-account.ts`).
                       void handleConnect('instagram', hasInstagram ? { switchAccount: true } : undefined);
+                    }}
+                    onInstagramLogin={() => {
+                      setInstagramCheckOpen(false);
+                      setInstagramReturned(false);
+                      void handleConnect('instagram', {
+                        instagramLogin: true,
+                        ...(hasInstagram ? { switchAccount: true } : {}),
+                        recovery: 'instagram_login',
+                      });
                     }}
                     onCancel={() => {
                       setInstagramCheckOpen(false);

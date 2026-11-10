@@ -4947,7 +4947,9 @@
       "anotherReturnedBody": "Instagram kept the account already logged in here. Log out of Instagram in this browser, or switch to the other account on instagram.com, then try again. If Facebook's screen opened, choose Edit access and tick the new account.",
       "anotherProfessional": "The new account has to be a Professional account too.",
       "anotherContinue": "Continue to Instagram",
-      "anotherRetry": "Try again"
+      "anotherRetry": "Try again",
+      "portfolioAsked": "Facebook asked for a Meta Business portfolio?",
+      "useInstagramLogin": "Use Instagram's own login instead"
     },
     "nextAccount": {
       "eyebrow": "Account {count}",
@@ -5031,7 +5033,7 @@
       },
       "instagram": {
         "need": "Requires a Professional account (Business or Creator).",
-        "needBody": "No Facebook Page is needed. Antwork connects through Instagram's own login, so a Professional account on its own is enough.",
+        "needBody": "No Facebook Page is needed: a Professional account on its own is enough. If Facebook's screen opens and asks for a Meta Business portfolio, choose \"Use Instagram's own login instead\" on Connections.",
         "step1Title": "Check the account type",
         "step1Body": "Open your profile in the Instagram app. A Professional account shows \"Professional dashboard\" under your bio.",
         "step2Title": "Switch if it's personal",
@@ -10240,7 +10242,7 @@
     "why": {
       "title": "Why Instagram asks for it",
       "intro": "Instagram's publishing API works only with Professional accounts, Creator or Business. When a personal account signs in to connect, Instagram refuses it on its own sign-in screen, so you never come back to Antwork to see why.",
-      "callout": "No Facebook Page is needed. Antwork connects through Instagram's own login, so a Professional account on its own is enough."
+      "callout": "No Facebook Page is needed: a Professional account on its own is enough. If Facebook's screen opens and asks for a Meta Business portfolio, choose \"Use Instagram's own login instead\" on Connections."
     },
     "steps": {
       "title": "Switch in the Instagram app",

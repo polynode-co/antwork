@@ -75,6 +75,7 @@ export function InstagramAccountCheck({
   another = false,
   onContinue,
   onCancel,
+  onInstagramLogin,
 }: {
   /** Where the question was asked, for `social_connect_prereq_answered`. */
   surface: 'connections' | 'first_account' | 'connect_link';
@@ -84,6 +85,8 @@ export function InstagramAccountCheck({
   another?: boolean;
   onContinue: () => void;
   onCancel: () => void;
+  /** Connect with Instagram's own login, for whoever Facebook's screen stops. */
+  onInstagramLogin?: () => void;
 }) {
   const t = useTranslations('socials.instagramCheck');
   const ref = useRef<HTMLDivElement | null>(null);
@@ -189,6 +192,21 @@ export function InstagramAccountCheck({
           {t(returned || another ? 'notNow' : 'notYet')}
         </button>
       </div>
+      {onInstagramLogin && (
+        <p className="pl-[29px] font-sans text-[12px] leading-[1.5] text-ink-soft">
+          {t('portfolioAsked')}{' '}
+          <button
+            type="button"
+            onClick={() => {
+              trackEvent(EVENTS.SOCIAL_CONNECT_PREREQ_ANSWERED, { platform: 'instagram', answer: 'instagram_login', surface, returned, another });
+              onInstagramLogin();
+            }}
+            className="font-semibold text-ink underline underline-offset-2 hover:text-flame"
+          >
+            {t('useInstagramLogin')}
+          </button>
+        </p>
+      )}
     </div>
   );
 }

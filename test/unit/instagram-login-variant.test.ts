@@ -55,6 +55,7 @@ import {
   INSTAGRAM_UNIFIED_FLAG_TIMEOUT_MS,
   instagramLoginVariant,
   wantsUnifiedOptIn,
+  wantsInstagramLogin,
   readUnifiedHandoff,
   signUnifiedHandoff,
 } from '@/lib/socials/instagram-login-variant'
@@ -111,6 +112,16 @@ describe('instagramLoginVariant', () => {
     expect(await reconnect('missing')).toEqual({ variant: 'instagram', source: 'reconnect' })
     expect(await reconnect(null)).toEqual({ variant: 'instagram', source: 'reconnect' })
     expect(evaluateFlags).not.toHaveBeenCalled()
+  })
+
+  it("honours loginVia=instagram over the flag and a Unified tester, for a portfolio the user won't use", async () => {
+    flagValue = true
+    expect(await decide('someone', { optOut: true })).toEqual({ variant: 'instagram', source: 'opt_out' })
+    expect(evaluateFlags).not.toHaveBeenCalled()
+    expect(wantsInstagramLogin(new URLSearchParams('loginVia=instagram'))).toBe(true)
+    for (const q of ['loginVia=unified', 'loginVia=Instagram', '']) {
+      expect(wantsInstagramLogin(new URLSearchParams(q))).toBe(false)
+    }
   })
 
   it('honours an explicit opt-in over the flag and over an Instagram Login reconnect, never for a client link', async () => {

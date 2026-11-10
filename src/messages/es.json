@@ -4947,7 +4947,9 @@
       "anotherReturnedBody": "Instagram mantuvo la cuenta que ya tenía la sesión iniciada aquí. Cierra sesión en Instagram en este navegador, o cambia a la otra cuenta en instagram.com, y vuelve a intentarlo. Si se abrió la pantalla de Facebook, elige Editar acceso y marca la cuenta nueva.",
       "anotherProfessional": "La cuenta nueva también tiene que ser profesional.",
       "anotherContinue": "Continuar a Instagram",
-      "anotherRetry": "Volver a intentarlo"
+      "anotherRetry": "Volver a intentarlo",
+      "portfolioAsked": "¿Facebook te pide un portfolio empresarial de Meta?",
+      "useInstagramLogin": "Usa el inicio de sesión de Instagram"
     },
     "nextAccount": {
       "eyebrow": "Cuenta {count}",
@@ -5031,7 +5033,7 @@
       },
       "instagram": {
         "need": "Necesitas una cuenta profesional (empresa o creador).",
-        "needBody": "No hace falta una página de Facebook. Antwork se conecta con el inicio de sesión de Instagram, así que basta con una cuenta profesional.",
+        "needBody": "No hace falta una página de Facebook: basta con una cuenta profesional. Si se abre la pantalla de Facebook y te pide un portfolio empresarial de Meta, elige \"Usa el inicio de sesión de Instagram\" en Conexiones.",
         "step1Title": "Comprueba el tipo de cuenta",
         "step1Body": "Abre tu perfil en la app de Instagram. Una cuenta profesional muestra \"Panel profesional\" bajo tu biografía.",
         "step2Title": "Cámbiala si es personal",
@@ -10240,7 +10242,7 @@
     "why": {
       "title": "Por qué lo pide Instagram",
       "intro": "La API de publicación de Instagram solo funciona con cuentas profesionales, de Creador o de Empresa. Cuando una cuenta personal inicia sesión para conectarse, Instagram la rechaza en su propia pantalla, así que nunca vuelves a Antwork para ver el motivo.",
-      "callout": "No hace falta una página de Facebook. Antwork se conecta con el inicio de sesión de Instagram, así que basta con una cuenta profesional."
+      "callout": "No hace falta una página de Facebook: basta con una cuenta profesional. Si se abre la pantalla de Facebook y te pide un portfolio empresarial de Meta, elige \"Usa el inicio de sesión de Instagram\" en Conexiones."
     },
     "steps": {
       "title": "Cámbiala en la app de Instagram",
