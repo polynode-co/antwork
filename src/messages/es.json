@@ -4948,7 +4948,7 @@
       "anotherProfessional": "La cuenta nueva también tiene que ser profesional.",
       "anotherContinue": "Continuar a Instagram",
       "anotherRetry": "Volver a intentarlo",
-      "fallbackNext": "El siguiente intento usa el inicio de sesión de Instagram, sin la pantalla de Facebook."
+      "fallbackNext": "El siguiente intento usa el inicio de sesión de Instagram en vez de Facebook."
     },
     "nextAccount": {
       "eyebrow": "Cuenta {count}",
@@ -5012,10 +5012,10 @@
       "beforeYouConnect": "Antes de conectar",
       "connect": "Conectar {name}",
       "pick": "Red",
-      "instagramViaFacebook": "Conectar Instagram inicia sesión con Facebook. Es lo mejor si tu Instagram está en un portfolio empresarial de Meta.",
-      "instagramOwnLoginLead": "¿No tienes portfolio empresarial o no quieres usarlo?",
+      "instagramViaFacebook": "Conectar Instagram inicia sesión con Facebook y un portfolio empresarial de Meta.",
+      "instagramOwnLoginLead": "¿No tienes portfolio empresarial o prefieres no usarlo?",
       "instagramOwnLoginCta": "Conecta con el inicio de sesión de Instagram",
-      "instagramOwnLoginBody": "Solo necesitas una cuenta profesional, y no cambia nada en tu configuración empresarial de Meta."
+      "instagramOwnLoginBody": "Solo necesita una cuenta profesional."
     },
     "networkGuide": {
       "linkedin": {
@@ -5036,13 +5036,13 @@
       },
       "instagram": {
         "need": "Necesitas una cuenta profesional (empresa o creador).",
-        "needBody": "No hace falta una página de Facebook: basta con una cuenta profesional. Si no tienes portfolio empresarial de Meta o no quieres usarlo, conecta con el inicio de sesión de Instagram (el enlace bajo Conectar Instagram).",
+        "needBody": "No hace falta una página de Facebook: basta con una cuenta profesional.",
         "step1Title": "Comprueba el tipo de cuenta",
         "step1Body": "Abre tu perfil en la app de Instagram. Una cuenta profesional muestra \"Panel profesional\" bajo tu biografía.",
         "step2Title": "Cámbiala si es personal",
         "step2Body": "Configuración > Tipo de cuenta y herramientas > Cambiar a cuenta profesional > Creador. Es gratis, lleva unos 30 segundos y conservas tus publicaciones y seguidores.",
         "step3Title": "Conecta",
-        "step3Body": "Pulsa Conectar Instagram y acepta en la pantalla de Facebook, o usa el inicio de sesión de Instagram bajo el botón.",
+        "step3Body": "Pulsa Conectar Instagram, o el inicio de sesión de Instagram si no tienes portfolio empresarial.",
         "guide": "Cambia Instagram a una cuenta profesional"
       },
       "threads": {
@@ -10245,7 +10245,7 @@
     "why": {
       "title": "Por qué lo pide Instagram",
       "intro": "La API de publicación de Instagram solo funciona con cuentas profesionales, de Creador o de Empresa. Cuando una cuenta personal inicia sesión para conectarse, Instagram la rechaza en su propia pantalla, así que nunca vuelves a Antwork para ver el motivo.",
-      "callout": "No hace falta una página de Facebook: basta con una cuenta profesional. Si no tienes portfolio empresarial de Meta o no quieres usarlo, conecta con el inicio de sesión de Instagram."
+      "callout": "No hace falta una página de Facebook: basta con una cuenta profesional."
     },
     "steps": {
       "title": "Cámbiala en la app de Instagram",
