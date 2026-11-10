@@ -22,6 +22,7 @@ import {
   checkChannelAccess,
   channelInputShape,
   isTelegramGroup,
+  basicGroupIdFrom,
   normalizeChannelRef,
   type ChannelAccess,
   type TelegramChat,
@@ -94,16 +95,6 @@ const PROBLEM_STATUS: Record<Exclude<ChannelAccess, { ok: true }>['problem'], nu
   missing_send_right: 403,
 };
 
-/**
- * The id as typed, when it is a plain negative id. `normalizeChannelRef` reads
- * `-123…` as Telegram Web K's channel address and adds the `-100`; a basic
- * group's own id has no `-100`, so a miss on the first is asked again as typed.
- */
-function typedGroupId(raw: string, chatRef: string): string | null {
-  const digits = raw.trim().replace(/[\s\u2212\u2013]/g, (c) => (c.trim() ? '-' : ''));
-  return /^-\d{6,}$/.test(digits) && !digits.startsWith('-100') && digits !== chatRef ? digits : null;
-}
-
 export async function POST(request: NextRequest) {
   let body: { state?: unknown; channel?: unknown };
   try {
@@ -142,7 +133,8 @@ export async function POST(request: NextRequest) {
   let chat: TelegramChat;
   try {
     let access = await checkChannelAccess(chatRef);
-    const asTyped = !access.ok && access.problem === 'not_found' ? typedGroupId(raw, chatRef) : null;
+    const basicGroupId = basicGroupIdFrom(raw);
+    const asTyped = !access.ok && access.problem === 'not_found' && basicGroupId && basicGroupId !== chatRef ? basicGroupId : null;
     if (asTyped) access = await checkChannelAccess(asTyped);
     if (!access.ok) return fail(access.problem, PROBLEM_STATUS[access.problem]);
     chat = access.chat;

@@ -207,6 +207,23 @@ describe('POST /api/socials/telegram/callback', () => {
     expect(added[0]).toMatchObject({ accountId: '-4123456789', accountType: 'group' })
   })
 
+  it('takes a basic group pasted as its Telegram Web A address (live test 2026-11-10)', async () => {
+    fetchMock.mockImplementation(async (input: string | URL, init?: RequestInit) => {
+      const url = String(input)
+      const body = JSON.parse(String(init?.body))
+      const ok = (result: unknown) => new Response(JSON.stringify({ ok: true, result }))
+      if (url.endsWith('/getChat')) {
+        return body.chat_id === '-5000000001'
+          ? ok({ id: -5000000001, type: 'group', title: 'Example group' })
+          : new Response(JSON.stringify({ ok: false, error_code: 400, description: 'Bad Request: chat not found' }), { status: 400 })
+      }
+      return ok({ status: 'member' })
+    })
+    const res = await POST(request({ state: 'good', channel: 'https://web.telegram.org/a/#-5000000001' }))
+    expect((await res.json()).ok).toBe(true)
+    expect(added[0]).toMatchObject({ accountId: '-5000000001', accountType: 'group', accountName: 'Example group' })
+  })
+
   it('follows a group Telegram upgraded to a supergroup to its new id', async () => {
     fetchMock.mockImplementation(async (input: string | URL, init?: RequestInit) => {
       const url = String(input)

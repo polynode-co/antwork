@@ -163,7 +163,7 @@ export interface TelegramMessage {
   media_group_id?: string;
 }
 
-export { channelInputShape, normalizeChannelRef, type ChannelInputShape } from './channel-ref';
+export { basicGroupIdFrom, channelInputShape, normalizeChannelRef, type ChannelInputShape } from './channel-ref';
 
 export function getChat(chatId: string | number): Promise<TelegramChat> {
   return callTelegram<TelegramChat>('getChat', { chat_id: chatId });
