@@ -124,6 +124,13 @@ export const LISTINGS: readonly Listing[] = [
     status: 'live',
   },
   {
+    id: 'launchmcp',
+    name: 'Launch MCP',
+    landingPath: '/',
+    profileUrl: 'https://launchmcp.co/mcp/servers/library/ai-social-media-manager-for-chatgpt-and-claude',
+    status: 'live',
+  },
+  {
     id: 'github-mcp-registry',
     name: 'GitHub MCP Registry',
     landingPath: '/',
