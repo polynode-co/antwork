@@ -179,6 +179,11 @@ describe('cadence', () => {
       param: 'cadence.time',
     })
     expect(validateRoutineFields(input({ mode: 'whenever' }))).toMatchObject({ param: 'mode' })
+    // #2639: a new routine without a mode is a drafts routine; an edit leaves it alone.
+    const noMode = input({})
+    delete (noMode as Record<string, unknown>).mode
+    expect(validateRoutineFields(noMode)).toMatchObject({ ok: true, fields: { mode: 'draft' } })
+    expect(validateRoutineFields({ name: 'X' }, true)).toEqual({ ok: true, fields: { name: 'X' } })
     expect(validateRoutineFields(input({ maxPostsPerRun: 0 }))).toMatchObject({ param: 'maxPostsPerRun' })
     expect(validateRoutineFields({ status: 'paused' }, true)).toEqual({ ok: true, fields: {} })
   })

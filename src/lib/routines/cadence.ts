@@ -100,7 +100,10 @@ export function validateRoutineFields(
     if (!cadence.ok) return cadence
     out.cadence = cadence.cadence
   }
-  if (!partial || has('mode')) {
+  // A new routine without a mode leaves drafts for approval (decided 2026-11-10, #2639).
+  if (!partial && !has('mode')) {
+    out.mode = 'draft'
+  } else if (has('mode')) {
     if (!ROUTINE_MODES.includes(input.mode as RoutineMode)) {
       return bad('mode', '`mode` must be `draft` (drafts for approval), `schedule` or `publish`.')
     }
