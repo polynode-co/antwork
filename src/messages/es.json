@@ -4808,6 +4808,22 @@
       "swapped": "Hecho. La nueva cuenta ya está conectada.",
       "swapError": "No se pudieron cambiar las cuentas. Inténtalo de nuevo."
     },
+    "chooseActive": {
+      "open": "Elegir cuentas activas",
+      "title": "Elige qué cuentas siguen activas",
+      "body": "Tu plan mantiene {limit, plural, one {# cuenta activa} other {# cuentas activas}}. Las demás siguen conectadas pero en pausa: no publican hasta que las vuelvas a elegir o mejores el plan.",
+      "hint": "{chosen} de {limit} elegidas. Las publicaciones programadas en una cuenta que pauses vuelven a borradores y regresan cuando esté activa de nuevo.",
+      "active": "Activa",
+      "paused": "En pausa",
+      "loading": "Cargando tus cuentas…",
+      "empty": "Solo la persona propietaria del espacio de trabajo puede elegir qué cuentas siguen activas.",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Cuentas activas actualizadas",
+      "savedPosts": "{held, plural, =0 {} one {# publicación programada pasó a borradores. } other {# publicaciones programadas pasaron a borradores. }}{restored, plural, =0 {} one {# publicación retenida vuelve a estar programada.} other {# publicaciones retenidas vuelven a estar programadas.}}",
+      "saveError": "No se pudo cambiar qué cuentas están activas. Inténtalo de nuevo."
+    },
     "sections": {
       "add": "Conectar una red",
       "addHint": "¿Varios perfiles en una red? Añade cada uno."
@@ -10095,7 +10111,7 @@
       "ceilingTitle": "El techo de autoservicio",
       "ceilingBody": "Pasadas {count} cuentas conectadas, el autoservicio termina y la respuesta pasa a ser una conversación en vez de un precio.",
       "trial": "Durante la prueba: tantas cuentas como incluya el plan que pruebas, {builder} en Pro, el plan con el que empieza cada registro. Para más hace falta un plan de pago.",
-      "paused": "Cuando termina la prueba sin pagar, o cuando termina un plan de pago: las cuentas por encima de {free} se pausan. Siguen conectadas pero no publican, y no se borra nada. Desconecta una para recuperar la siguiente, o mejora de plan."
+      "paused": "Cuando termina la prueba sin pagar, o cuando termina un plan de pago: las cuentas por encima de {free} se pausan. Siguen conectadas pero no publican, y no se borra nada. Elige en Conexiones cuáles siguen activas, o mejora de plan."
     },
     "posts": {
       "title": "Publicaciones",
@@ -12446,7 +12462,7 @@
       "trialFailed": "No se pudo empezar la prueba. Vuelve a intentarlo."
     },
     "paused": {
-      "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Desconecta una para recuperar la siguiente, o mejora el plan.",
+      "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Elige en Conexiones cuáles siguen activas, o mejora el plan.",
       "badge": "En pausa",
       "upgrade": "Mejorar plan"
     },

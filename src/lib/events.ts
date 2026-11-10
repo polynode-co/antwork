@@ -338,6 +338,8 @@ export const EVENTS = {
   // Drives the "your 50% off ends soon" email.
   FOUNDING_OFFER_ENDING: 'founding_offer_ending',
   PLAN_ACCOUNTS_PAUSED: 'plan_accounts_paused',
+  // The owner picked which accounts their plan keeps active (Connections, `choose-active-accounts.ts`).
+  ACTIVE_ACCOUNTS_CHOSEN: 'active_accounts_chosen',
 
   // The churn signal, and the partner of `social_account_connected`.
   //

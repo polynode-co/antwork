@@ -250,12 +250,40 @@ export async function followerSummariesForAgent(accountIds: string[], days = 30)
  * (`connectAttempts`, only when there were any). A failed follower read leaves
  * `followers` empty: it is enrichment, and the account list stands without it.
  */
+/**
+ * The workspace's accounts paused above the owner's plan limit
+ * (`pausedAccountBillingFields`): connected, not publishing. The owner picks
+ * which stay active on Connections (`choose-active-accounts.ts`).
+ */
+export async function pausedSocialAccountsForAgent(workspaceId: string): Promise<Doc[]> {
+  const snap = await getAdminDb()
+    .collection('social_accounts')
+    .where('workspaceId', '==', workspaceId)
+    .where('billingState', '==', 'paused')
+    .get();
+  return snap.docs.map((doc) => {
+    const data = (doc.data() ?? {}) as Doc;
+    return {
+      id: doc.id,
+      platform: pyGet(data, 'platform', ''),
+      accountName: pyGet(data, 'accountName', ''),
+      accountHandle: pyGet(data, 'accountHandle', ''),
+    };
+  });
+}
+
 export async function socialAccountsForAgent(
   workspaceId: string,
-): Promise<{ accounts: Doc[]; followers: Record<string, Doc>; connectAttempts?: ConnectAttemptSummary[] }> {
-  const [accounts, connectAttempts] = await Promise.all([
+): Promise<{
+  accounts: Doc[];
+  followers: Record<string, Doc>;
+  connectAttempts?: ConnectAttemptSummary[];
+  pausedAccounts?: Doc[];
+}> {
+  const [accounts, connectAttempts, pausedAccounts] = await Promise.all([
     workspaceSocialAccountsForAgent(workspaceId),
     recentConnectAttempts(workspaceId),
+    pausedSocialAccountsForAgent(workspaceId),
   ]);
   let followers: Record<string, Doc> = {};
   try {
@@ -264,5 +292,10 @@ export async function socialAccountsForAgent(
     // error-reporting: log-only — best-effort enrichment, as in the agent.
     console.warn('[agent-workspace-reads] follower summaries unavailable:', error instanceof Error ? error.message : error);
   }
-  return { accounts, followers, ...(connectAttempts.length ? { connectAttempts } : {}) };
+  return {
+    accounts,
+    followers,
+    ...(connectAttempts.length ? { connectAttempts } : {}),
+    ...(pausedAccounts.length ? { pausedAccounts } : {}),
+  };
 }

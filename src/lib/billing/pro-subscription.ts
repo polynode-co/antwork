@@ -81,7 +81,7 @@ export class CompedPlanError extends Error {
 }
 
 /** Accounts the user holds, oldest first: billable ones and ones paused by the plan. */
-async function accountsByAge(userId: string) {
+export async function accountsByAge(userId: string) {
   const snapshot = await getAdminDb()
     .collection('social_accounts')
     .where('ownerId', '==', userId)
@@ -854,6 +854,28 @@ export async function syncProSubscription(subscription: Stripe.Subscription): Pr
   }
 }
 
+async function pausingLimitOf(userId: string) {
+  const userSnap = await getAdminDb().collection('users').doc(userId).get();
+  const entitlements = resolvePlanEntitlements(
+    userSnap.data(),
+    Date.now(),
+    userSnap.createTime ? userSnap.createTime.toMillis() : null
+  );
+  const limit =
+    billsExtraAccounts(entitlements.tier) || entitlements.accountLimit === null ? null : entitlements.accountLimit;
+  return { entitlements, limit };
+}
+
+/**
+ * How many accounts the user's plan keeps active before it pauses the rest,
+ * or `null` when nothing is ever paused (outside the plans model, a plan that
+ * bills extra accounts, or no limit). The limit `enforcePlanAccountLimit` uses.
+ */
+export async function pausingAccountLimit(userId: string): Promise<number | null> {
+  if ((await getBillingModel(userId)) !== 'plans') return null;
+  return (await pausingLimitOf(userId)).limit;
+}
+
 /**
  * Pause or restore accounts so the user holds what their tier allows.
  *
@@ -872,16 +894,8 @@ export async function enforcePlanAccountLimit(
 ): Promise<{ paused: number; restored: number }> {
   if ((await getBillingModel(userId)) !== 'plans') return { paused: 0, restored: 0 };
   const db = getAdminDb();
-  const userSnap = await db.collection('users').doc(userId).get();
-  const entitlements = resolvePlanEntitlements(
-    userSnap.data(),
-    Date.now(),
-    userSnap.createTime ? userSnap.createTime.toMillis() : null
-  );
-  const limit =
-    billsExtraAccounts(entitlements.tier) || entitlements.accountLimit === null
-      ? Infinity
-      : entitlements.accountLimit;
+  const { entitlements, limit: pausingLimit } = await pausingLimitOf(userId);
+  const limit = pausingLimit ?? Infinity;
 
   const { live, paused } = await accountsByAge(userId);
   const workspaces = new Set<string>();
