@@ -38,6 +38,8 @@ export interface PlansSummary {
   postsUsed: number;
   /** Whether the analytics page and the MCP analytics tools are open. */
   analytics: boolean;
+  /** Whether comments are included: reading and replying, and the first comment. */
+  comments: boolean;
   /** Active workspaces the user owns, and how many the plan allows (`null` = unlimited). */
   workspacesOwned: number;
   workspaceLimit: number | null;
@@ -135,6 +137,7 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       postsPerMonth: entitlements.postsPerMonth,
       postsUsed: posts.used,
       analytics: entitlements.analytics,
+      comments: entitlements.comments,
       workspacesOwned: team.workspaces,
       workspaceLimit: entitlements.workspaceLimit,
       teammatesUsed: team.teammates,

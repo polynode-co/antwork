@@ -3787,6 +3787,8 @@
       "pinTitlePlaceholder": "Ingresa el título del pin (opcional)",
       "firstComment": "Primer comentario",
       "firstCommentPlaceholder": "Un enlace, hashtags, una línea extra (opcional)",
+      "firstCommentLocked": "Los primeros comentarios forman parte de todos los planes de pago. Lo que escribas aquí se guarda y se publica cuando mejores tu plan.",
+      "firstCommentLockedCta": "Ver planes",
       "tiktokConfiguration": "Configuración de TikTok",
       "privacy": "Privacidad",
       "privacyPublic": "Público",
@@ -9116,8 +9118,8 @@
             "hint": "Repite un post cada pocos días o semanas, o ten una cola de posts evergreen que rellena tus huecos de publicación libres; cada uno se envía como cualquier otro post."
           },
           "comments": {
-            "label": "Responder comentarios",
-            "hint": "Lee y responde comentarios de publicaciones ya publicadas, desde la web o tu IA. Hoy en X, páginas de LinkedIn, Bluesky y Mastodon, y lectura en YouTube; más redes a medida que lo aprueben."
+            "label": "Comentarios y primer comentario",
+            "hint": "Lee y responde comentarios de publicaciones ya publicadas, desde la web o tu IA, y publica un primer comentario en cuanto se publica. Hoy en X, páginas de LinkedIn, Bluesky y Mastodon, y lectura en YouTube; más redes a medida que lo aprueben."
           },
           "api": {
             "label": "API REST",
@@ -12403,7 +12405,7 @@
         "paused": "Algunas de tus cuentas están en pausa porque superan el límite de tu plan. Al mejorar el plan vuelven todas.",
         "trial": "Conserva todo lo que usas en tu prueba.",
         "analytics": "Las analíticas forman parte de todos los planes de pago. En Free sigues redactando, programando y publicando.",
-        "comments": "Leer y responder comentarios forma parte de todos los planes de pago. Free sigue redactando, programando y publicando.",
+        "comments": "Leer y responder comentarios, y el primer comentario, forman parte de todos los planes de pago. Free sigue redactando, programando y publicando.",
         "all_clients": "Ver todos tus clientes en un solo lugar, con una sola cola de aprobación, es parte del plan Agency.",
         "choose": "Elige el plan que te encaje. Puedes cambiar, o pasar a Free, cuando quieras.",
         "discovery": "Buscar publicaciones que se hicieron virales en tu nicho está en todos los planes de pago. Free sigue creando, programando y publicando tus propias publicaciones.",

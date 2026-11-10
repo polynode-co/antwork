@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isComped } from '@/lib/billing/entitlements';
+import { ownerHasComments } from '@/lib/billing/analytics-access';
 import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
@@ -9,6 +10,7 @@ import {
   firstCommentFor,
   firstCommentMax,
   supportsFirstComment,
+  FIRST_COMMENT_PAID_PLAN_MESSAGE,
   type FirstCommentOutcome,
 } from '@/lib/platforms/common/first-comment';
 import { postFirstComment } from '@/lib/comments/first-comment';
@@ -732,9 +734,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // The first comment, if any, posted once the post is live (below), with
     // the same link tagging as the text.
     let firstComment = supportsFirstComment(platform) ? firstCommentFor(post.platformMetadata, post.accountId) : undefined;
+    // The workspace owner's plan decides the first comment, as it does comment
+    // replies; unread (a failed read below) fails open like `ownerHasComments`.
+    let workspaceOwnerId: string | undefined;
     try {
       const wsSnap = await adminDb.collection('workspaces').doc(workspaceId).get();
       const ws = wsSnap.data();
+      workspaceOwnerId = typeof ws?.ownerId === 'string' ? ws.ownerId : undefined;
       if (ws?.settings?.tagOutboundLinks && ws?.website) {
         const tagged = tagPostText(post.content?.text ?? '', {
           platform,
@@ -1078,15 +1084,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // `alreadySuccess` rather than publishing again for a comment.
     let firstCommentOutcome: FirstCommentOutcome | null = null;
     if (firstComment) {
-      firstCommentOutcome = await postFirstComment({
-        platform,
-        account,
-        platformPostId: result?.postId,
-        text: firstComment,
-        publishType: post.accountId
-          ? (post.platformMetadata as Record<string, Record<string, unknown>> | undefined)?.[post.accountId]?.publishType
-          : undefined,
-      });
+      firstCommentOutcome = !(await ownerHasComments(workspaceOwnerId))
+        ? { status: 'skipped', reason: 'paid_plan', message: FIRST_COMMENT_PAID_PLAN_MESSAGE }
+        : await postFirstComment({
+            platform,
+            account,
+            platformPostId: result?.postId,
+            text: firstComment,
+            publishType: post.accountId
+              ? (post.platformMetadata as Record<string, Record<string, unknown>> | undefined)?.[post.accountId]?.publishType
+              : undefined,
+          });
       try {
         await postRef.update({
           firstCommentStatus: { ...firstCommentOutcome, at: Timestamp.now() },
