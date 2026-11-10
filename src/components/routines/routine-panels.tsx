@@ -3,9 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
-import { Check, ChevronDown, Copy, Loader2, Lock, Minus, Plus, Sparkles, X } from 'lucide-react'
-import { segmentClass } from '@/components/ui/app-page'
-import { Panel, PanelHeader, inputClass, labelClass, readoutClass } from '@/components/ui/app-surface'
+import { AlarmClock, BookOpen, Bot, Check, ChevronDown, Copy, Globe, Loader2, Lock, Minus, Plus, Sparkles, X } from 'lucide-react'
+import { Panel, PanelHeader, readoutClass } from '@/components/ui/app-surface'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Link } from '@/i18n/routing'
@@ -25,6 +24,7 @@ import {
 import type { PublicRoutine, PublicRoutineRun } from '@/lib/routines/routines'
 import { ROUTINE_TRIGGER_KINDS, type RoutineTriggerKind } from '@/lib/routines/trigger'
 import { clientLabel, routineSentence, weekdayName } from './routine-sentence'
+import { AiLogo } from './routine-visuals'
 
 /**
  * The Routines page's side panel: the routine form, the "Set it up in your
@@ -49,7 +49,6 @@ export type Draft = {
   tokenLast4: string | null
 }
 
-type SetupTab = 'claude' | 'chatgpt' | 'grok' | 'codex'
 
 const mono = 'font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]'
 
@@ -88,15 +87,6 @@ export function cadenceOf(d: Draft): RoutineCadence {
 }
 
 export type T = ReturnType<typeof useTranslations>
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid gap-1 sm:grid-cols-[160px_minmax(0,1fr)]">
-      <span className={labelClass}>{label}</span>
-      <span className="font-sans text-[13px] text-ink">{children}</span>
-    </div>
-  )
-}
 
 export type RoutineAccount = { id: string; label: string; platform: string }
 
@@ -483,8 +473,52 @@ export function RoutineForm(props: {
   )
 }
 
-export function SetupPanel({ routine, cadence, t }: { routine: PublicRoutine; cadence: string; t: T }) {
-  const [tab, setTab] = useState<SetupTab>('claude')
+type SetupTabId = 'claude' | 'claudecode' | 'chatgpt' | 'grok' | 'codex' | 'other'
+
+/** The AI a routine is being set up for (`SuggestedAi`), when the page knows it. */
+export type SetupAi = { id: string; name: string; logo: string; invert?: boolean }
+
+const SETUP_TABS: { id: SetupTabId; logo: string | null; docs: string }[] = [
+  { id: 'claude', logo: '/claude-logo.png', docs: 'claude' },
+  { id: 'claudecode', logo: '/claude-code-bot-icon.png', docs: 'codex' },
+  { id: 'chatgpt', logo: '/mcp-clients/chatgpt-logo.png', docs: 'chatgpt' },
+  { id: 'grok', logo: '/mcp-clients/grok-logo.png', docs: 'grok' },
+  { id: 'codex', logo: '/mcp-clients/codex-logo.png', docs: 'codex' },
+  { id: 'other', logo: null, docs: '' },
+]
+
+/** The tab for an MCP client id (`mcp-install.ts`); any other AI gets "Other", under its own name. */
+export function setupTabFor(aiId: string | null | undefined): SetupTabId {
+  switch (aiId) {
+    case 'claude-desktop':
+    case 'claude-duet':
+      return 'claude'
+    case 'claude-code':
+      return 'claudecode'
+    case 'chatgpt':
+    case 'openai-dots':
+      return 'chatgpt'
+    case 'grok':
+    case 'grok-bot':
+      return 'grok'
+    case 'codex':
+      return 'codex'
+    case null:
+    case undefined:
+      return 'claude'
+    default:
+      return 'other'
+  }
+}
+
+/**
+ * "Set it up in your AI" (Pencil EdZL5): a tab per AI with its logo, opened on
+ * the AI the user chose in the suggestions switcher (`ai`), and the setup as
+ * four numbered steps: where to create the task, the connector, the schedule,
+ * the prompt to paste.
+ */
+export function SetupPanel({ routine, cadence, t, ai }: { routine: PublicRoutine; cadence: string; t: T; ai?: SetupAi | null }) {
+  const [tab, setTab] = useState<SetupTabId>(() => setupTabFor(ai?.id))
   const [copied, setCopied] = useState(false)
   const prompt = t('setup.promptText', { name: routine.name, id: routine.id })
   const copy = async () => {
@@ -492,35 +526,97 @@ export function SetupPanel({ routine, cadence, t }: { routine: PublicRoutine; ca
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
+  // "Other" carries the chosen AI's own name and logo when it has no tab of its own.
+  const otherAi = ai && setupTabFor(ai.id) === 'other' ? ai : null
+  const tabLabel = (id: SetupTabId) => (id === 'other' && otherAi ? otherAi.name : t(`setup.tabs.${id}`))
+  const connectorKey = tab === 'chatgpt' || tab === 'grok' || tab === 'codex' ? tab : 'default'
+  const docs = SETUP_TABS.find((x) => x.id === tab)?.docs ?? ''
+  const steps: React.ReactNode[] = [
+    tab === 'other' ? t('setup.where.other', { ai: otherAi?.name ?? t('setup.yourAi') }) : t(`setup.where.${tab}`),
+    t(`setup.connector.${connectorKey}`),
+    <span key="when" className="flex flex-wrap items-center gap-1.5">
+      {t('setup.scheduleStep')}
+      <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-band font-sans text-[12px] text-ink">
+        <AlarmClock className="w-3 h-3 text-[#8C857D]" aria-hidden />
+        {cadence}
+      </span>
+      <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-band font-sans text-[12px] text-ink">
+        <Globe className="w-3 h-3 text-[#8C857D]" aria-hidden />
+        {routine.cadence.timezone}
+      </span>
+    </span>,
+    t('setup.pasteStep'),
+  ]
   return (
-    <Panel>
-      <PanelHeader title={t('setup.title')} />
-      <div className="flex flex-col gap-3 p-4">
-        <p className="font-sans text-[12.5px] leading-[1.55] text-ink-muted">{t('setup.body')}</p>
-        <div className="flex gap-1.5">
-          {(['claude', 'chatgpt', 'grok', 'codex'] as const).map((k) => (
-            <button key={k} type="button" onClick={() => setTab(k)} className={segmentClass(tab === k)}>
-              {t(`setup.tabs.${k}`)}
-            </button>
-          ))}
-        </div>
-        <p className="font-sans text-[13px] leading-[1.55] text-ink">{t(`setup.steps.${tab}`)}</p>
-        <Link href={`/docs/autopilot#${tab}`} className="font-sans text-[12px] font-semibold text-flame hover:underline w-fit">
-          {t('setup.docsLink')} →
-        </Link>
-        <Row label={t('setup.schedule')}>{cadence}</Row>
-        <div className="flex flex-col gap-1.5">
-          <span className={labelClass}>{t('setup.prompt')}</span>
-          <code className={readoutClass('bg-paper font-mono text-[12px] leading-[1.55] whitespace-pre-wrap break-words')}>{prompt}</code>
-          <div>
-            <RaisedButton onClick={copy} variant="primary" className="gap-2">
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              {copied ? t('setup.copied') : t('setup.copy')}
-            </RaisedButton>
-          </div>
-        </div>
+    <section className="flex flex-col gap-4" aria-label={t('setup.title')}>
+      <div className="flex flex-col gap-1">
+        <h3 className="font-ibm-plex text-[16px] font-bold text-ink">{t('setup.title')}</h3>
+        <p className="font-sans text-[13.5px] leading-[1.45] text-ink-soft">{t('setup.lead')}</p>
       </div>
-    </Panel>
+
+      <div role="tablist" className="grid grid-cols-3 sm:grid-cols-6 gap-1 p-[3px] bg-band border border-[#D8D3C9] rounded-[6px]">
+        {SETUP_TABS.map((x) => {
+          const on = tab === x.id
+          const logo = x.id === 'other' && otherAi ? otherAi.logo : x.logo
+          return (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setTab(x.id)}
+              className={cn(
+                'flex items-center justify-center gap-1.5 px-1.5 py-2 rounded-[4px] font-sans text-[12.5px] min-w-0 transition-colors',
+                on ? 'bg-paper border-[1.5px] border-ink font-semibold text-ink' : 'border-[1.5px] border-transparent text-ink-soft hover:text-ink',
+              )}
+            >
+              {logo ? (
+                <AiLogo ai={{ logo, invert: x.id === 'other' ? otherAi?.invert : false }} size={16} />
+              ) : (
+                <Bot className="w-4 h-4 shrink-0 text-[#8C857D]" aria-hidden />
+              )}
+              <span className="truncate">{tabLabel(x.id)}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      <ol className="flex flex-col gap-3">
+        {steps.map((step, i) => (
+          <li key={i} className="flex items-center gap-3">
+            <span
+              className={cn(
+                'flex items-center justify-center w-6 h-6 shrink-0 rounded-full font-sans text-[12px] font-bold text-white',
+                i === steps.length - 1 ? 'bg-flame' : 'bg-ink',
+              )}
+            >
+              {i + 1}
+            </span>
+            <span className="font-sans text-[14px] leading-[1.45] text-ink min-w-0">{step}</span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="flex flex-col border border-[#D8D3C9] rounded-[6px] overflow-hidden">
+        <div className="flex items-center justify-between gap-3 px-3 py-2 bg-band border-b border-rule">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8C857D]">{t('setup.prompt')}</span>
+          <button
+            type="button"
+            onClick={copy}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-flame font-sans text-[12.5px] font-semibold text-white hover:bg-[#FF8A4C] transition-colors"
+          >
+            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? t('setup.copied') : t('setup.copy')}
+          </button>
+        </div>
+        <code className="px-3.5 py-3 bg-paper font-mono text-[12px] leading-[1.55] text-ink whitespace-pre-wrap break-words">{prompt}</code>
+      </div>
+
+      <Link href={`/docs/autopilot${docs ? `#${docs}` : ''}`} className="flex items-center gap-1.5 font-sans text-[13px] font-semibold text-flame hover:underline w-fit">
+        <BookOpen className="w-3.5 h-3.5" aria-hidden />
+        {t('setup.docsLink')} →
+      </Link>
+    </section>
   )
 }
 

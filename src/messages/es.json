@@ -11011,7 +11011,9 @@
         "claude": "Claude",
         "chatgpt": "ChatGPT",
         "grok": "Grok",
-        "codex": "Codex / Claude Code"
+        "codex": "Codex",
+        "claudecode": "Claude Code",
+        "other": "Otra IA"
       },
       "steps": {
         "claude": "En Claude, abre claude.ai/code/routines (tareas programadas), crea una tarea con el conector de Antwork, pon el horario de abajo y pega el prompt. Se ejecuta en la nube, así que tu ordenador puede estar apagado.",
@@ -11020,7 +11022,25 @@
         "grok": "En Grok, abre Automations (grok.com/automations), añade Antwork en Connectors si no está (New Connector → Custom, https://api.antwork.io/mcp), crea una automatización con el horario de abajo y pega el prompt."
       },
       "promptText": "Ejecuta mi rutina de Antwork \"{name}\". Llama a get_post_context de Antwork con routine_id=\"{id}\", sigue routine.instructions al pie de la letra y pasa routine_id=\"{id}\" en cada create_post, schedule_post y publish_post. No me preguntes nada; si algo bloquea un post, sáltalo y explícalo al final.",
-      "docsLink": "Guía de configuración"
+      "docsLink": "Guía de configuración",
+      "lead": "Tu IA ejecuta la rutina con su propia programación y el conector de Antwork activado. Cuatro pasos, unos dos minutos.",
+      "where": {
+        "claude": "En Claude, abre claude.ai/code/routines y crea una tarea programada. Se ejecuta en la nube, así que tu ordenador puede estar apagado.",
+        "claudecode": "En Claude Code, ejecuta /schedule (o abre claude.ai/code/routines).",
+        "chatgpt": "En ChatGPT, pídele que programe una tarea recurrente. Comprueba que las tareas programadas de tu plan pueden usar apps.",
+        "grok": "En Grok, abre Automations (grok.com/automations) y crea una automatización.",
+        "codex": "En la app de Codex, crea una automatización. Solo se ejecuta con la app abierta.",
+        "other": "En {ai}, crea una tarea recurrente o programada."
+      },
+      "connector": {
+        "default": "Activa el conector de Antwork para ella.",
+        "chatgpt": "Activa la app de Antwork para ella.",
+        "grok": "Añade Antwork en Connectors si no está (New Connector → Custom, https://api.antwork.io/mcp).",
+        "codex": "Añade el servidor MCP de Antwork (https://api.antwork.io/mcp)."
+      },
+      "scheduleStep": "Programa que se ejecute",
+      "pasteStep": "Pega este prompt y guarda.",
+      "yourAi": "tu IA"
     },
     "runs": {
       "title": "Ejecuciones recientes",

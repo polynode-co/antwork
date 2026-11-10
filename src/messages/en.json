@@ -11011,7 +11011,9 @@
         "claude": "Claude",
         "chatgpt": "ChatGPT",
         "grok": "Grok",
-        "codex": "Codex / Claude Code"
+        "codex": "Codex",
+        "claudecode": "Claude Code",
+        "other": "Other AI"
       },
       "steps": {
         "claude": "In Claude, open claude.ai/code/routines (scheduled tasks), create a task with the Antwork connector, set the schedule below and paste the prompt. It runs in the cloud, so your computer can be off.",
@@ -11020,7 +11022,25 @@
         "grok": "In Grok, open Automations (grok.com/automations), add Antwork under Connectors if it isn't there (New Connector → Custom, https://api.antwork.io/mcp), create an automation on the schedule below and paste the prompt."
       },
       "promptText": "Run my Antwork routine \"{name}\". Call Antwork's get_post_context with routine_id=\"{id}\", then follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post. Don't ask me anything; if something blocks a post, skip it and say why at the end.",
-      "docsLink": "Setup guide"
+      "docsLink": "Setup guide",
+      "lead": "Your AI runs the routine on its own schedule with the Antwork connector on. Four steps, about two minutes.",
+      "where": {
+        "claude": "In Claude, open claude.ai/code/routines and create a scheduled task. It runs in the cloud, so your computer can be off.",
+        "claudecode": "In Claude Code, run /schedule (or open claude.ai/code/routines).",
+        "chatgpt": "In ChatGPT, ask it to schedule a recurring task. Check that your plan's scheduled tasks can use apps.",
+        "grok": "In Grok, open Automations (grok.com/automations) and create an automation.",
+        "codex": "In the Codex app, create an automation. It runs only while the app is open.",
+        "other": "In {ai}, create a recurring or scheduled task."
+      },
+      "connector": {
+        "default": "Turn the Antwork connector on for it.",
+        "chatgpt": "Turn the Antwork app on for it.",
+        "grok": "Add Antwork under Connectors if it isn't there (New Connector → Custom, https://api.antwork.io/mcp).",
+        "codex": "Add the Antwork MCP server (https://api.antwork.io/mcp)."
+      },
+      "scheduleStep": "Set it to run",
+      "pasteStep": "Paste this prompt and save.",
+      "yourAi": "your AI"
     },
     "runs": {
       "title": "Recent runs",
