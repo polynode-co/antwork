@@ -430,15 +430,16 @@ const nextConfig = {
         destination: '/:locale/automate/:client',
         permanent: true,
       },
-      // Claude Code keeps a leaf for LinkedIn and Instagram (2026-10-23), so
+      // Claude Code keeps a leaf for LinkedIn and Instagram (2026-10-23) and X
+      // (2026-11-10), so
       // its group lists every other platform, on the rule above.
       {
-        source: '/automate/:client(claude-code)/:platform(x|threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram|google_business|slack)',
+        source: '/automate/:client(claude-code)/:platform(threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram|google_business|slack)',
         destination: '/automate/:client',
         permanent: true,
       },
       {
-        source: '/:locale(en|es)/automate/:client(claude-code)/:platform(x|threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram|google_business|slack)',
+        source: '/:locale(en|es)/automate/:client(claude-code)/:platform(threads|tiktok|youtube|facebook|pinterest|bluesky|discord|mastodon|telegram|google_business|slack)',
         destination: '/:locale/automate/:client',
         permanent: true,
       },
