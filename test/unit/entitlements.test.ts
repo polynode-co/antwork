@@ -39,7 +39,7 @@ describe('plan figures', () => {
       webhooks: false,
       recurring: false,
       scheduleAheadDays: 30,
-      routines: 1,
+      routines: null, // unlimited on Free since 2026-11-10
       workspaces: 1,
       teammates: false,
       mediaStorageGb: 1,
@@ -167,7 +167,7 @@ describe('resolvePlanEntitlements', () => {
       webhooks: false,
       recurring: false,
       scheduleAheadDays: 30,
-      routines: 1,
+      routines: null,
       workspaceLimit: 1,
       teammates: false,
       mediaStorageGb: 1,

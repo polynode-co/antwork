@@ -134,7 +134,7 @@ export function compareRows(): CompareRow[] {
     { key: 'comments', cells: each((plan) => flag(PLANS[plan].comments)) },
     { key: 'api', cells: each(() => YES) },
     { key: 'webhooks', cells: each((plan) => flag(PLANS[plan].webhooks)) },
-    // Routines your AI runs on a schedule (`src/lib/routines/`): Free keeps one.
+    // Routines your AI runs on a schedule (`src/lib/routines/`): unlimited on every plan since 2026-11-10.
     { key: 'routines', cells: each((plan) => countOrUnlimited(PLANS[plan].routines)) },
     { key: 'teammates', cells: each((plan) => (PLANS[plan].teammates ? { kind: 'word', word: 'free' } : NO)) },
     // Agency

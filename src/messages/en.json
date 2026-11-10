@@ -1314,7 +1314,7 @@
       "webhookBody": "subscribe a webhook endpoint to `routine.due` and start your agent from it (n8n, Make, Zapier or your code). Webhooks are on paid plans.",
       "ownTitle": "Your AI's own scheduler:",
       "ownBody": "Grok Automations, Codex automations or any scheduled task can run the routine's prompt on their own schedule. Antwork records each run and notices the ones that did not happen.",
-      "missedNote": "When a run does not happen, the Autopilot page shows why and offers Run it now, and Antwork emails you once per routine per day. The Free plan keeps 1 routine; every paid plan keeps as many as you like.",
+      "missedNote": "When a run does not happen, the Autopilot page shows why and offers Run it now, and Antwork emails you once per routine per day. Every plan, Free included, keeps as many routines as you like.",
       "docsLink": "Full Autopilot guide"
     },
     "limits": {
@@ -11148,7 +11148,7 @@
       "promptCopied": "Prompt copied: paste it into {ai} to run it now.",
       "watch": "Watch in {ai}"
     },
-    "pausedForPlan": "Paused: the Free plan keeps 1 active routine. Upgrade to run them all, or pause another one and resume this.",
+    "pausedForPlan": "Paused when your plan kept fewer routines. Every plan keeps as many as you like now: resume it any time.",
     "docsLink": "How Autopilot works",
     "suggestions": {
       "title": "Suggested for you",
@@ -12415,7 +12415,7 @@
         "recurring": "Repeating and evergreen posts are part of every paid plan.",
         "schedule_ahead": "Free schedules up to 30 days ahead. Paid plans schedule as far ahead as you like.",
         "webhooks": "Webhooks are part of every paid plan.",
-        "routines": "Free keeps 1 Autopilot routine. Every paid plan keeps as many as you like."
+        "routines": "Every plan, Free included, keeps as many Autopilot routines as you like."
       },
       "accountUsage": "You're using {used} of {limit} accounts on {plan}. Upgrade, or remove an account in Connections to make room.",
       "accountUsageTrial": "You're using {used} of {limit} accounts on your {plan} trial. Switch your trial to {next} for free ({nextLimit} accounts, same end date), or remove an account to make room.",

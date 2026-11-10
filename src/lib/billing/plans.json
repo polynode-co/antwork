@@ -8,7 +8,7 @@
     "webhooks": false,
     "recurring": false,
     "scheduleAheadDays": 30,
-    "routines": 1,
+    "routines": null,
     "workspaces": 1,
     "teammates": false,
     "mediaStorageGb": 1,
