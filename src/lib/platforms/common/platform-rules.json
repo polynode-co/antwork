@@ -1290,6 +1290,28 @@
           "maxLength": 500,
           "placeholder": "Posted as a comment right after the post goes live"
         }
+      ],
+      "google_business": [
+        {
+          "key": "callToAction",
+          "label": "Button",
+          "type": "enum",
+          "options": [
+            { "value": "learn_more", "label": "Learn more" },
+            { "value": "book", "label": "Book" },
+            { "value": "order", "label": "Order online" },
+            { "value": "shop", "label": "Buy" },
+            { "value": "sign_up", "label": "Sign up" },
+            { "value": "call", "label": "Call now" }
+          ]
+        },
+        {
+          "key": "callToActionUrl",
+          "label": "Button link",
+          "type": "url",
+          "maxLength": 2048,
+          "placeholder": "https://… (not used by Call now)"
+        }
       ]
     }
   },

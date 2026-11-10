@@ -100,6 +100,9 @@ describe('billingState durability', () => {
       // send with the checkout link instead of a reconnect, and reports the
       // state it read. Names no state to write.
       'src/lib/posts/account-guard.ts',
+      // MCP list_social_accounts' read: queries `paused` to list the accounts
+      // above the plan limit with the picker link (#2629). Names no state to write.
+      'src/lib/workspaces/agent-workspace-reads.ts',
     ]
     const referencing = walk('src', (p) => /\.tsx?$/.test(p)).filter((p) =>
       readFileSync(join(process.cwd(), p), 'utf8').includes('billingState')

@@ -13,10 +13,13 @@ import type { TikTokPostConfig as TiktokConfig } from '@/lib/platforms/tiktok/cr
 /** `coverUrl`: the Reel's cover image (Instagram's `cover_url`). */
 export type InstagramReelConfig = { postToGrid?: boolean; coverUrl?: string }
 export type InstagramFacebookPostConfig = { publishType?: 'timeline' | 'story' }
+/** A Business Profile post's button (`google-business/call-to-action.ts`). */
+export type GoogleBusinessCtaConfig = { callToAction?: string; callToActionUrl?: string }
 // Same reason as TikTok's above: the publisher reads this exact shape.
 export type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { isPinterestLink } from '@/lib/platforms/pinterest/link'
+import { isCtaUrl } from '@/lib/platforms/google-business/call-to-action'
 import { supportsFirstComment } from '@/lib/platforms/common/first-comment'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 
@@ -33,6 +36,8 @@ export interface PlatformConfigsSnapshot {
   slackChannels?: Record<string, SlackChannelChoice>
   /** The first comment per account, posted right after the post goes live. */
   firstComments?: Record<string, string>
+  /** Google Business Profile: the post's button and the page it opens. */
+  googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
 }
 
 export interface UsePostEditorOptions {
@@ -66,6 +71,8 @@ export interface UsePostEditorReturn {
   handleSlackChannelChange: (accountId: string, channel: SlackChannelChoice) => void
   firstComments: Record<string, string>
   handleFirstCommentChange: (accountId: string, text: string) => void
+  googleBusinessCtas: Record<string, GoogleBusinessCtaConfig>
+  handleGoogleBusinessCtaChange: (accountId: string, config: GoogleBusinessCtaConfig) => void
 
   // Utilities
   buildPlatformMetadata: (selectedPlatforms: string[]) => Record<string, Record<string, unknown>>
@@ -114,6 +121,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const [firstComments, setFirstComments] = useState<Record<string, string>>(
     initialPlatformConfigs?.firstComments || {}
   )
+  const [googleBusinessCtas, setGoogleBusinessCtas] = useState<Record<string, GoogleBusinessCtaConfig>>(
+    initialPlatformConfigs?.googleBusinessCtas || {}
+  )
 
   // Which accounts' remembered settings have been applied to this draft (see
   // "Per-account defaults" below).
@@ -132,6 +142,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
   const handleFirstCommentChange = useCallback((accountId: string, text: string) => {
     setFirstComments(prev => ({ ...prev, [accountId]: text }))
+  }, [])
+
+  const handleGoogleBusinessCtaChange = useCallback((accountId: string, config: GoogleBusinessCtaConfig) => {
+    setGoogleBusinessCtas(prev => ({ ...prev, [accountId]: { ...prev[accountId], ...config } }))
   }, [])
 
   const handlePinterestBoardChange = useCallback((accountId: string, boardId: string) => {
@@ -217,6 +231,13 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       } else if (platform === 'facebook') {
         const postConfig = instagramFacebookPostConfigs[accountId]
         if (postConfig?.publishType) metadata.publishType = postConfig.publishType
+      } else if (platform === 'google_business') {
+        // The button, and its link only once it is a real address: a
+        // half-typed one is the composer's warning, not a stored setting.
+        const cta = googleBusinessCtas[accountId]
+        if (cta?.callToAction) metadata.callToAction = cta.callToAction
+        const url = cta?.callToActionUrl?.trim()
+        if (url && isCtaUrl(url)) metadata.callToActionUrl = url
       } else if (platform === 'slack') {
         // Unset is a choice too: the account's default channel at send time.
         const channel = slackChannels[accountId]
@@ -237,7 +258,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       }
     })
     return platformMetadata
-  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels, firstComments])
+  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels, firstComments, googleBusinessCtas])
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
@@ -251,6 +272,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       const newYoutubeConfigs: Record<string, YoutubeConfig> = {}
       const newSlackChannels: Record<string, SlackChannelChoice> = {}
       const newFirstComments: Record<string, string> = {}
+      const newGoogleBusinessCtas: Record<string, GoogleBusinessCtaConfig> = {}
 
       Object.entries(post.platformMetadata).forEach(([accountId, meta]) => {
         const m = meta as Record<string, unknown>
@@ -261,6 +283,12 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (m.pinTitle) newPinterestPinTitles[accountId] = m.pinTitle as string
         if (typeof m.firstComment === 'string' && m.firstComment) newFirstComments[accountId] = m.firstComment
         if (typeof m.link === 'string' && m.link) newPinterestLinks[accountId] = m.link
+        if (typeof m.callToAction === 'string' || typeof m.callToActionUrl === 'string') {
+          newGoogleBusinessCtas[accountId] = {
+            ...(typeof m.callToAction === 'string' ? { callToAction: m.callToAction } : {}),
+            ...(typeof m.callToActionUrl === 'string' ? { callToActionUrl: m.callToActionUrl } : {}),
+          }
+        }
         // Every TikTok key has to appear in this predicate AND in the object
         // below, because it replaces the whole config rather than merging. A
         // key missing from either is silently dropped when the post is
@@ -320,6 +348,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setYoutubeConfigs(newYoutubeConfigs)
       setSlackChannels(newSlackChannels)
       setFirstComments(newFirstComments)
+      setGoogleBusinessCtas(newGoogleBusinessCtas)
     } else {
       setPinterestBoardIds({})
       setPinterestPinTitles({})
@@ -330,6 +359,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setYoutubeConfigs({})
       setSlackChannels({})
       setFirstComments({})
+      setGoogleBusinessCtas({})
     }
     reseed()
   }, [reseed, socialAccounts])
@@ -345,6 +375,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setYoutubeConfigs(configs.youtubeConfigs || {})
     setSlackChannels(configs.slackChannels || {})
     setFirstComments(configs.firstComments || {})
+    setGoogleBusinessCtas(configs.googleBusinessCtas || {})
     reseed()
   }, [reseed])
 
@@ -360,6 +391,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setYoutubeConfigs({})
     setSlackChannels({})
     setFirstComments({})
+    setGoogleBusinessCtas({})
     reseed()
   }, [reseed])
 
@@ -431,6 +463,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handleSlackChannelChange,
     firstComments,
     handleFirstCommentChange,
+    googleBusinessCtas,
+    handleGoogleBusinessCtaChange,
 
     // Utilities
     buildPlatformMetadata,

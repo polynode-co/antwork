@@ -55,7 +55,7 @@ import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
 import { FailedPostNotice, LoadingPostNotice } from '@/components/workspace/compose/post-notices'
 import { failureAdviceOf } from '@/lib/posts/failure-advice'
-import { usePostEditor } from '@/hooks/use-post-editor'
+import { usePostEditor, type GoogleBusinessCtaConfig } from '@/hooks/use-post-editor'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -215,6 +215,7 @@ export default function ComposePage() {
     youtubeConfigs?: Record<string, { privacyStatus?: string }>
     slackChannels?: Record<string, { id: string; name: string }>
     firstComments?: Record<string, string>
+    googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
     forkedTexts?: Record<string, string>
     // LinkedIn mention chips. Without these a reload kept the "@Acme" text and
     // lost the URN behind it, so the post went out as plain text.
@@ -337,6 +338,7 @@ export default function ComposePage() {
       youtubeConfigs: persistedState?.youtubeConfigs || {},
       slackChannels: persistedState?.slackChannels || {},
       firstComments: persistedState?.firstComments || {},
+      googleBusinessCtas: persistedState?.googleBusinessCtas || {},
     },
   })
 
@@ -367,6 +369,7 @@ export default function ComposePage() {
     youtubeConfigs, handleYoutubeConfigChange,
     slackChannels, handleSlackChannelChange,
     firstComments, handleFirstCommentChange,
+    googleBusinessCtas, handleGoogleBusinessCtaChange,
     loadPlatformConfigsFromPost, restorePlatformConfigs, buildPlatformMetadata,
   } = editor
 
@@ -1090,13 +1093,14 @@ export default function ComposePage() {
         youtubeConfigs,
         slackChannels,
         firstComments,
+        googleBusinessCtas,
         forkedTexts,
         userTags,
       }, draftId)
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, slackChannels, firstComments, forkedTexts, userTags, draftId, savePersistedState])
+  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, instagramReelConfigs, instagramFacebookPostConfigs, youtubeConfigs, slackChannels, firstComments, googleBusinessCtas, forkedTexts, userTags, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -2792,6 +2796,8 @@ export default function ComposePage() {
               onSlackChannelChange={handleSlackChannelChange}
               firstComments={firstComments}
               onFirstCommentChange={handleFirstCommentChange}
+              googleBusinessCtas={googleBusinessCtas}
+              onGoogleBusinessCtaChange={handleGoogleBusinessCtaChange}
               forceReadOnly={loadedPostStatus === 'scheduled'}
               // Only while the box is blank: that is the moment someone who
               // came for AI-written posts is looking for the button that is

@@ -35,6 +35,9 @@ export const EVENTS = {
   // properties that make it worth counting. Email remains the ground truth for
   // "did a message arrive"; this event only answers "how many, and from where".
   CONTACT_MESSAGE_SENT: 'contact_message_sent',
+  // In-app feature request (sidebar → "Request a feature"), fired by the
+  // server once the email to Iker is accepted. `has_why`, `length`.
+  FEATURE_REQUEST_SENT: 'feature_request_sent',
   // The Agency card on /pricing: a fake door that measures whether agencies
   // want a plan before one is built. Its contact link carries `from=agency_card`.
   AGENCY_PLAN_CLICKED: 'agency_plan_clicked',
@@ -338,6 +341,8 @@ export const EVENTS = {
   // Drives the "your 50% off ends soon" email.
   FOUNDING_OFFER_ENDING: 'founding_offer_ending',
   PLAN_ACCOUNTS_PAUSED: 'plan_accounts_paused',
+  // The owner picked which accounts their plan keeps active (Connections, `choose-active-accounts.ts`).
+  ACTIVE_ACCOUNTS_CHOSEN: 'active_accounts_chosen',
 
   // The churn signal, and the partner of `social_account_connected`.
   //

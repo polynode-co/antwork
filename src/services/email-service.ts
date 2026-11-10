@@ -35,6 +35,17 @@ export interface ContactMessageData {
   type: string;
 }
 
+export interface FeatureRequestData {
+  /** The signed-in user's address; replies go here. */
+  email: string;
+  name: string;
+  userId: string;
+  workspaceId: string | null;
+  request: string;
+  /** Optional: why it matters to them. */
+  why: string;
+}
+
 export class EmailService {
   // Using mail.antwork.io subdomain (verified in Resend)
   // Same sender name as the PostHog lifecycle emails (`EMAIL_FROM_NAME`).
@@ -106,6 +117,40 @@ export class EmailService {
     // a bad key or an unverified domain would otherwise look like success.
     if (error) {
       throw new Error(`Resend refused the contact message: ${error.message}`);
+    }
+  }
+
+  /**
+   * Deliver an in-app feature request (sidebar → "Request a feature") to the
+   * admin inbox. Same shape and reasons as `sendContactMessage`: plain text,
+   * `replyTo` the requester so answering is a reply, sent in every environment
+   * with the environment stamped in the body. Throws when Resend refuses it.
+   */
+  static async sendFeatureRequest(data: FeatureRequestData): Promise<void> {
+    const resend = this.getResendClient();
+    const firstLine = data.request.split('\n')[0].slice(0, 80);
+
+    const { error } = await resend.emails.send({
+      from: this.fromEmail,
+      replyTo: data.email,
+      to: this.adminEmail,
+      subject: `💡 Feature request: ${firstLine}`,
+      text: [
+        `From: ${data.name} <${data.email}>`,
+        `User: ${data.userId}`,
+        `Workspace: ${data.workspaceId ?? '-'}`,
+        `Env: ${process.env.NEXT_PUBLIC_ENV || 'dev'}`,
+        '',
+        'What they want to do:',
+        data.request,
+        '',
+        'Why it matters:',
+        data.why || '-',
+      ].join('\n'),
+    });
+
+    if (error) {
+      throw new Error(`Resend refused the feature request: ${error.message}`);
     }
   }
 

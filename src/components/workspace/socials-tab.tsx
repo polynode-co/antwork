@@ -56,6 +56,7 @@ import { AddNetworkPanel } from '@/components/connections/add-network-panel';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { PaywallDialog } from '@/components/connections/paywall-dialog';
 import { NextAccountDialog } from '@/components/connections/next-account-dialog';
+import { ChooseActiveDialog } from '@/components/connections/choose-active-dialog';
 import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/account-allowance';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
@@ -119,7 +120,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
 
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
-  const { subscription, getSubscriptionLimits, loading: subscriptionLoading } = useSubscription();
+  const { subscription, getSubscriptionLimits, loading: subscriptionLoading, refreshSubscription } = useSubscription();
+  const tChoose = useTranslations('socials.chooseActive');
   const router = useRouter();
   const locale = useLocale();
   const searchParams = useSearchParams();
@@ -234,6 +236,18 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // Set from `?paywall=` when an OAuth connect came back past the allowance;
   // see `PaywallDialog`. Held in state so cleaning the URL does not close it.
   const [paywall, setPaywall] = useState<{ id: string; platform: string } | null>(null);
+  // `?choose=active` (the link the AI gives when accounts are paused) opens the picker once.
+  const [chooseActiveOpen, setChooseActiveOpen] = useState(false);
+  const chooseIntentRef = useRef(false);
+  useEffect(() => {
+    if (chooseIntentRef.current || searchParams.get('choose') !== 'active') return;
+    chooseIntentRef.current = true;
+    setChooseActiveOpen(true);
+    const clean = new URLSearchParams(window.location.search);
+    clean.delete('choose');
+    const rest = clean.toString();
+    window.history.replaceState({}, '', window.location.pathname + (rest ? `?${rest}` : ''));
+  }, [searchParams]);
 
   // Fresh by default: nearly every call follows something that changed the
   // accounts (a connect, a disconnect, an OAuth return). The first load on
@@ -1350,13 +1364,22 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
                   limit: plans.accountLimit ?? plans.accountsUsed,
                 })}
               </p>
-              <button
-                type="button"
-                onClick={() => openPlans('paused')}
-                className="shrink-0 bg-flame px-4 py-2 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
-              >
-                {tPlans('paused.upgrade')}
-              </button>
+              <div className="flex shrink-0 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setChooseActiveOpen(true)}
+                  className="border border-ink bg-white px-4 py-2 font-sans text-[13px] font-semibold text-ink hover:bg-band"
+                >
+                  {tChoose('open')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openPlans('paused')}
+                  className="bg-flame px-4 py-2 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
+                >
+                  {tPlans('paused.upgrade')}
+                </button>
+              </div>
             </div>
           )}
 
@@ -1446,6 +1469,14 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           const platform = nextAccountPlatform;
           setNextAccountPlatform(null);
           if (platform) startConnect(platform);
+        }}
+      />
+
+      <ChooseActiveDialog
+        open={chooseActiveOpen}
+        onOpenChange={setChooseActiveOpen}
+        onDone={async () => {
+          await Promise.all([loadSocialAccounts(), refreshSubscription()]);
         }}
       />
 

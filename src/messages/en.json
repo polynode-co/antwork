@@ -3838,7 +3838,8 @@
         "youtubeThumbnail": "A JPEG or PNG under 2 MB, ideally 1280×720. YouTube allows custom thumbnails only on channels with a verified phone number; otherwise the video keeps its automatic one.",
         "firstComment": "Posted as a comment on the post right after it goes live. Useful for a link or hashtags you want out of the caption. If the network refuses it, the post still counts as published.",
         "firstCommentYoutube": "Posted as a comment on the video right after it goes live. Links in comments on YouTube Shorts are not clickable; on regular videos they are. If YouTube refuses it, the video still counts as published.",
-        "instagramCover": "The image the Reel shows on your profile and in feeds, instead of a frame from the video."
+        "instagramCover": "The image the Reel shows on your profile and in feeds, instead of a frame from the video.",
+        "gbpButton": "A button under the update on Google Search and Maps. Every button but Call now opens the link you give."
       },
       "disabledReasons": {
         "noAccountsConnected": "Connect a social account first to publish",
@@ -3911,7 +3912,20 @@
       "coverRemove": "Remove",
       "coverUploadFailed": "The image didn't upload. Try again.",
       "youtubeThumbnail": "Custom thumbnail",
-      "instagramCover": "Reel cover"
+      "instagramCover": "Reel cover",
+      "gbpButton": "Button",
+      "gbpButtonNone": "No button",
+      "gbpButtonLink": "Button link",
+      "gbpButtonLinkRequired": "This button needs the page it opens.",
+      "gbpButtonCallNote": "Call now dials the phone number on your Business Profile.",
+      "gbpButtonActions": {
+        "learn_more": "Learn more",
+        "book": "Book",
+        "order": "Order online",
+        "shop": "Buy",
+        "sign_up": "Sign up",
+        "call": "Call now"
+      }
     },
     "sidebar": {
       "preview": "Preview",
@@ -4807,6 +4821,22 @@
       "swapConfirmFallback": "it",
       "swapped": "Swapped. The new account is connected.",
       "swapError": "Couldn't swap the accounts. Please try again."
+    },
+    "chooseActive": {
+      "open": "Choose active accounts",
+      "title": "Choose which accounts stay active",
+      "body": "Your plan keeps {limit, plural, one {# account} other {# accounts}} active. The others stay connected but paused: they do not publish until you choose them again or upgrade.",
+      "hint": "{chosen} of {limit} chosen. Posts scheduled on an account you pause go back to drafts and return when it is active again.",
+      "active": "Active",
+      "paused": "Paused",
+      "loading": "Loading your accounts…",
+      "empty": "Only the workspace owner can choose which accounts stay active.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Active accounts updated",
+      "savedPosts": "{held, plural, =0 {} one {# scheduled post moved to drafts. } other {# scheduled posts moved to drafts. }}{restored, plural, =0 {} one {# held post back on schedule.} other {# held posts back on schedule.}}",
+      "saveError": "Could not change which accounts are active. Try again."
     },
     "sections": {
       "add": "Connect a network",
@@ -8521,7 +8551,27 @@
     },
     "developer": "Developer",
     "resize": "Drag to resize, double-click to reset",
-    "new": "New"
+    "new": "New",
+    "featureRequest": {
+      "button": "Request a feature",
+      "eyebrow": "Feature request",
+      "title": "What should Antwork do next?",
+      "intro": "Tell me what you wish Antwork did. I read every request and reply by email.",
+      "whatLabel": "What do you want to do?",
+      "whatPlaceholder": "e.g. Post a PDF to LinkedIn as a carousel, straight from Claude.",
+      "whyLabel": "Why does it matter to you?",
+      "whyPlaceholder": "It helps me decide what to build first.",
+      "optional": "Optional",
+      "replyTo": "Replies go to {email}",
+      "cancel": "Cancel",
+      "submit": "Send request",
+      "close": "Close",
+      "sentTitle": "Thanks, it's on my list",
+      "sentBody": "I'll reply by email once I've read it, usually within a day or two.",
+      "done": "Done",
+      "failed": "Your request didn't send. Try again in a moment.",
+      "rateLimited": "That's a lot of requests in an hour. Try again a little later."
+    }
   },
   "aiNative": {
     "header": {
@@ -10096,7 +10146,7 @@
       "ceilingTitle": "The self-serve ceiling",
       "ceilingBody": "Past {count} connected accounts, self-serve stops and the answer becomes a conversation rather than a price.",
       "trial": "During the trial: as many accounts as the plan being tried includes, {builder} on Pro, the plan every sign-up starts on. More than that needs a paid plan.",
-      "paused": "When the trial ends without paying, or a paid plan ends: accounts above {free} are paused. They stay connected but do not publish, and nothing is deleted. Disconnect one to bring the next back, or upgrade."
+      "paused": "When the trial ends without paying, or a paid plan ends: accounts above {free} are paused. They stay connected but do not publish, and nothing is deleted. Choose which ones stay active on Connections, or upgrade."
     },
     "posts": {
       "title": "Posts",
@@ -12447,7 +12497,7 @@
       "trialFailed": "Could not start the trial. Please try again."
     },
     "paused": {
-      "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Disconnect one to bring the next back, or upgrade.",
+      "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Choose which ones stay active on Connections, or upgrade.",
       "badge": "Paused",
       "upgrade": "Upgrade"
     },

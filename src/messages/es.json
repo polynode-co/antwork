@@ -3856,7 +3856,8 @@
         "youtubeThumbnail": "Un JPEG o PNG de menos de 2 MB, idealmente 1280×720. YouTube solo permite miniaturas personalizadas en canales con un teléfono verificado; si no, el vídeo mantiene la automática.",
         "firstComment": "Se publica como comentario en la publicación justo después de que salga. Útil para un enlace o hashtags que no quieres en el texto. Si la red lo rechaza, la publicación cuenta igualmente como publicada.",
         "firstCommentYoutube": "Se publica como comentario en el vídeo justo después de que salga. Los enlaces en comentarios de YouTube Shorts no se pueden pulsar; en los vídeos normales, sí. Si YouTube lo rechaza, el vídeo cuenta igualmente como publicado.",
-        "instagramCover": "La imagen que muestra el Reel en tu perfil y en el feed, en lugar de un fotograma del vídeo."
+        "instagramCover": "La imagen que muestra el Reel en tu perfil y en el feed, en lugar de un fotograma del vídeo.",
+        "gbpButton": "Un botón bajo la novedad en la Búsqueda y Maps de Google. Todos menos Llamar ahora abren el enlace que indiques."
       },
       "disabledReasons": {
         "noAccountsConnected": "Conecta una cuenta social primero para publicar",
@@ -3948,7 +3949,20 @@
       "coverRemove": "Quitar",
       "coverUploadFailed": "La imagen no se ha subido. Inténtalo de nuevo.",
       "youtubeThumbnail": "Miniatura personalizada",
-      "instagramCover": "Portada del Reel"
+      "instagramCover": "Portada del Reel",
+      "gbpButton": "Botón",
+      "gbpButtonNone": "Sin botón",
+      "gbpButtonLink": "Enlace del botón",
+      "gbpButtonLinkRequired": "Este botón necesita la página que abre.",
+      "gbpButtonCallNote": "Llamar ahora marca el teléfono de tu Perfil de Empresa.",
+      "gbpButtonActions": {
+        "learn_more": "Más información",
+        "book": "Reservar",
+        "order": "Pedir online",
+        "shop": "Comprar",
+        "sign_up": "Registrarse",
+        "call": "Llamar ahora"
+      }
     },
     "sidebar": {
       "preview": "Vista Previa",
@@ -4807,6 +4821,22 @@
       "swapConfirmFallback": "esta cuenta",
       "swapped": "Hecho. La nueva cuenta ya está conectada.",
       "swapError": "No se pudieron cambiar las cuentas. Inténtalo de nuevo."
+    },
+    "chooseActive": {
+      "open": "Elegir cuentas activas",
+      "title": "Elige qué cuentas siguen activas",
+      "body": "Tu plan mantiene {limit, plural, one {# cuenta activa} other {# cuentas activas}}. Las demás siguen conectadas pero en pausa: no publican hasta que las vuelvas a elegir o mejores el plan.",
+      "hint": "{chosen} de {limit} elegidas. Las publicaciones programadas en una cuenta que pauses vuelven a borradores y regresan cuando esté activa de nuevo.",
+      "active": "Activa",
+      "paused": "En pausa",
+      "loading": "Cargando tus cuentas…",
+      "empty": "Solo la persona propietaria del espacio de trabajo puede elegir qué cuentas siguen activas.",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Cuentas activas actualizadas",
+      "savedPosts": "{held, plural, =0 {} one {# publicación programada pasó a borradores. } other {# publicaciones programadas pasaron a borradores. }}{restored, plural, =0 {} one {# publicación retenida vuelve a estar programada.} other {# publicaciones retenidas vuelven a estar programadas.}}",
+      "saveError": "No se pudo cambiar qué cuentas están activas. Inténtalo de nuevo."
     },
     "sections": {
       "add": "Conectar una red",
@@ -8521,7 +8551,27 @@
     },
     "developer": "Desarrollador",
     "resize": "Arrastra para cambiar el ancho, doble clic para restablecer",
-    "new": "Nuevo"
+    "new": "Nuevo",
+    "featureRequest": {
+      "button": "Pedir una función",
+      "eyebrow": "Petición de función",
+      "title": "¿Qué debería hacer Antwork ahora?",
+      "intro": "Cuéntame qué te gustaría que hiciera Antwork. Leo cada petición y respondo por email.",
+      "whatLabel": "¿Qué quieres hacer?",
+      "whatPlaceholder": "p. ej. Publicar un PDF en LinkedIn como carrusel, directamente desde Claude.",
+      "whyLabel": "¿Por qué es importante para ti?",
+      "whyPlaceholder": "Me ayuda a decidir qué construir primero.",
+      "optional": "Opcional",
+      "replyTo": "Las respuestas van a {email}",
+      "cancel": "Cancelar",
+      "submit": "Enviar petición",
+      "close": "Cerrar",
+      "sentTitle": "Gracias, está en mi lista",
+      "sentBody": "Te responderé por email cuando lo lea, normalmente en uno o dos días.",
+      "done": "Hecho",
+      "failed": "Tu petición no se envió. Inténtalo de nuevo en un momento.",
+      "rateLimited": "Son muchas peticiones en una hora. Inténtalo un poco más tarde."
+    }
   },
   "aiNative": {
     "header": {
@@ -10096,7 +10146,7 @@
       "ceilingTitle": "El techo de autoservicio",
       "ceilingBody": "Pasadas {count} cuentas conectadas, el autoservicio termina y la respuesta pasa a ser una conversación en vez de un precio.",
       "trial": "Durante la prueba: tantas cuentas como incluya el plan que pruebas, {builder} en Pro, el plan con el que empieza cada registro. Para más hace falta un plan de pago.",
-      "paused": "Cuando termina la prueba sin pagar, o cuando termina un plan de pago: las cuentas por encima de {free} se pausan. Siguen conectadas pero no publican, y no se borra nada. Desconecta una para recuperar la siguiente, o mejora de plan."
+      "paused": "Cuando termina la prueba sin pagar, o cuando termina un plan de pago: las cuentas por encima de {free} se pausan. Siguen conectadas pero no publican, y no se borra nada. Elige en Conexiones cuáles siguen activas, o mejora de plan."
     },
     "posts": {
       "title": "Publicaciones",
@@ -12447,7 +12497,7 @@
       "trialFailed": "No se pudo empezar la prueba. Vuelve a intentarlo."
     },
     "paused": {
-      "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Desconecta una para recuperar la siguiente, o mejora el plan.",
+      "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Elige en Conexiones cuáles siguen activas, o mejora el plan.",
       "badge": "En pausa",
       "upgrade": "Mejorar plan"
     },
