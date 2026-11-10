@@ -13,6 +13,7 @@ import { PLANS } from '@/lib/billing/entitlements'
 import { NETWORKS_PARAM, SETUP_PARAM, parseNetworks } from '@/lib/connections/first-account-setup'
 import { isTouchDevice } from '@/lib/touch-device'
 import { useAuth } from '@/components/auth/auth-context'
+import { isBrandNewAuthUser } from '@/lib/auth-metadata'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { matchMcpClient } from '@/lib/mcp-install'
@@ -215,7 +216,10 @@ export default function OAuthConsentPage() {
   // before the step existed. Lazy, not an effect: nothing that reads it renders
   // before auth resolves, which is client-side only.
   const [opensTabs] = useState(() => !isTouchDevice())
-  const offersSetupStep = needsFirstAccount && opensTabs
+  // Only for an account created in the last day (decided 2026-11-10): an
+  // existing user with nothing connected gets the plain hand-back, no tab.
+  const brandNew = isBrandNewAuthUser(user?.metadata)
+  const offersSetupStep = needsFirstAccount && opensTabs && brandNew
 
   // This user's allowance, never the default: a comped account has no "first
   // N free", and saying so would be wrong. Signed out it is the default, which

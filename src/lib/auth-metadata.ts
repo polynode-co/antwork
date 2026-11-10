@@ -53,3 +53,23 @@ export function isNewlyCreatedAuthUser(metadata: AuthUserMetadata | undefined): 
 
   return createdMs === lastSignInMs
 }
+
+/** How long an account counts as brand new for the first-account step. */
+export const BRAND_NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Was this Firebase Auth account created within the last day?
+ *
+ * The first-account step is for someone who just signed up (decided
+ * 2026-11-10: "only brand-new users see it"). An existing user who connects
+ * another AI with no account left to post to gets the plain hand-back instead.
+ * A window rather than `isNewlyCreatedAuthUser`, because a signup often signs in
+ * again (a magic link in a second tab) before it reaches the consent page.
+ * Absent or unreadable metadata is "not new", the same rule as above.
+ */
+export function isBrandNewAuthUser(metadata: AuthUserMetadata | undefined, now: number = Date.now()): boolean {
+  const created = Date.parse(metadata?.creationTime ?? '')
+  if (Number.isNaN(created)) return false
+  const age = now - created
+  return age >= 0 && age <= BRAND_NEW_ACCOUNT_MS
+}

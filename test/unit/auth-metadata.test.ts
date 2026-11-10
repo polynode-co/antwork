@@ -1,4 +1,4 @@
-import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata'
+import { isBrandNewAuthUser, isNewlyCreatedAuthUser } from '@/lib/auth-metadata'
 
 describe('isNewlyCreatedAuthUser', () => {
   it('is true when Firebase stamps creation and first sign-in identically', () => {
@@ -45,5 +45,19 @@ describe('isNewlyCreatedAuthUser', () => {
         lastSignInTime: '2026-08-01T16:02:58.000Z',
       })
     ).toBe(false)
+  })
+})
+
+describe('isBrandNewAuthUser: who the first-account step is for (2026-11-10)', () => {
+  const now = Date.parse('2026-11-10T12:00:00Z')
+  it('a signup from today is brand new, even after signing in again', () => {
+    expect(isBrandNewAuthUser({ creationTime: 'Tue, 10 Nov 2026 09:00:00 GMT', lastSignInTime: 'Tue, 10 Nov 2026 11:00:00 GMT' }, now)).toBe(true)
+  })
+  it('an account older than a day is not', () => {
+    expect(isBrandNewAuthUser({ creationTime: 'Sat, 07 Nov 2026 09:00:00 GMT' }, now)).toBe(false)
+  })
+  it('missing or unreadable metadata is not', () => {
+    expect(isBrandNewAuthUser(undefined, now)).toBe(false)
+    expect(isBrandNewAuthUser({ creationTime: 'nonsense' }, now)).toBe(false)
   })
 })
