@@ -7,12 +7,12 @@ import { cn } from '@/lib/utils'
 import { LIVE_RANGES, type LiveRange, type PublishedByDay } from '@/lib/live/published-by-day-types'
 
 /**
- * `/live`'s figures and chart (antwork.pen "/live · Alt 2 · Top three networks
- * + other", 2026-11-07): a strip of four figures, then one stacked column per
- * day where only the three biggest networks get a colour and the rest share
- * one grey, so the bars stay readable with a dozen networks. A legend entry
- * shows only that network; hovering a day lists its split. The range switch
- * refetches `/api/public/published-by-day`. Counts only, never content.
+ * `/live`'s figures and chart (antwork.pen "/live · Alt 2", 2026-11-07): a
+ * strip of four figures, then one stacked column per day with every network
+ * that has posts in the range in its own colour, biggest first (Iker,
+ * 2026-11-10: no "other networks" bucket). A legend entry shows only that
+ * network; hovering a day lists its split. The range switch refetches
+ * `/api/public/published-by-day`. Counts only, never content.
  */
 
 export interface PublishedChartLabels {
@@ -28,17 +28,17 @@ export interface PublishedChartLabels {
   networks: string
   leads: string
   chartTitle: string
-  others: string
   showAll: string
   hint: string
   rangeDays: string
 }
 
 const CHART_H = 340
-/** The top three networks, then everything else. */
-const TOP_COLORS = ['#FF6D1F', '#5B6B7A', '#C9A88E'] as const
-const OTHER_COLOR = '#E5E0D8'
-const OTHER = '__other'
+/** One colour per network, biggest first; the first three are the design's. */
+const COLORS = [
+  '#FF6D1F', '#5B6B7A', '#C9A88E', '#2F7D6D', '#8E5BB5', '#D9A400', '#3E7CC1',
+  '#B5485F', '#6E9E3A', '#8A6A4F', '#4FB3BF', '#9AA0A6', '#E58FA8', '#3B3B3B',
+] as const
 
 function dayLabel(date: string, locale: string) {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
@@ -119,15 +119,10 @@ export function PublishedChart({ initial, labels }: { initial: PublishedByDay | 
     )
   }
 
-  // Three named groups and "the rest", each with its colour, logo and total.
-  const top = data.networks.slice(0, 3)
-  const rest = data.networks.slice(3)
-  const groups = [
-    ...top.map((n, i) => ({ key: n.id, ids: [n.id], name: n.name, logo: n.logo, color: TOP_COLORS[i], total: n.total })),
-    ...(rest.length
-      ? [{ key: OTHER, ids: rest.map((n) => n.id), name: fill(labels.others, { count: rest.length }), logo: '', color: OTHER_COLOR, total: rest.reduce((a, n) => a + n.total, 0) }]
-      : []),
-  ]
+  // Every network with posts in the range, each with its colour, logo and total.
+  const groups = data.networks
+    .filter((n) => n.total > 0)
+    .map((n, i) => ({ key: n.id, ids: [n.id], name: n.name, logo: n.logo, color: COLORS[i % COLORS.length], total: n.total }))
   const shown = only ? groups.filter((g) => g.key === only) : groups
   const groupCount = (counts: Record<string, number>, ids: string[]) => ids.reduce((a, id) => a + (counts[id] ?? 0), 0)
   const dayTotal = (counts: Record<string, number>) => shown.reduce((a, g) => a + groupCount(counts, g.ids), 0)
@@ -194,7 +189,6 @@ export function PublishedChart({ initial, labels }: { initial: PublishedByDay | 
                 type="button"
                 onClick={() => setOnly(on ? null : g.key)}
                 aria-pressed={on}
-                title={g.key === OTHER ? rest.map((n) => n.name).join(', ') : undefined}
                 className={cn(
                   'flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] transition-colors',
                   on ? 'border-ink bg-[#FAF7F1]' : 'border-[#E6E1D6] hover:border-[#D8D3C9]',
@@ -259,7 +253,7 @@ export function PublishedChart({ initial, labels }: { initial: PublishedByDay | 
                 <span>{hover === last ? labels.today : dayLabel(hovered.date, labels.locale)}</span>
                 <span className="tabular-nums">{nf.format(dayTotal(hovered.counts))}</span>
               </div>
-              {shown.map((g) => (
+              {shown.filter((g) => groupCount(hovered.counts, g.ids) > 0).map((g) => (
                 <div key={g.key} className="flex items-center gap-2 py-[2px] text-[12px]">
                   <span className="h-2 w-2 rounded-[2px]" style={{ background: g.color }} />
                   <span className="text-ink-soft">{g.name}</span>
