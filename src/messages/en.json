@@ -8520,7 +8520,27 @@
       "reconnect": "Reconnect"
     },
     "developer": "Developer",
-    "resize": "Drag to resize, double-click to reset"
+    "resize": "Drag to resize, double-click to reset",
+    "featureRequest": {
+      "button": "Request a feature",
+      "eyebrow": "Feature request",
+      "title": "What should Antwork do next?",
+      "intro": "Tell me what you wish Antwork did. I read every request and reply by email.",
+      "whatLabel": "What do you want to do?",
+      "whatPlaceholder": "e.g. Post a PDF to LinkedIn as a carousel, straight from Claude.",
+      "whyLabel": "Why does it matter to you?",
+      "whyPlaceholder": "It helps me decide what to build first.",
+      "optional": "Optional",
+      "replyTo": "Replies go to {email}",
+      "cancel": "Cancel",
+      "submit": "Send request",
+      "close": "Close",
+      "sentTitle": "Thanks, it's on my list",
+      "sentBody": "I'll reply by email once I've read it, usually within a day or two.",
+      "done": "Done",
+      "failed": "Your request didn't send. Try again in a moment.",
+      "rateLimited": "That's a lot of requests in an hour. Try again a little later."
+    }
   },
   "aiNative": {
     "header": {
