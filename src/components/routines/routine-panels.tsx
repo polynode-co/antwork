@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
-import { AlarmClock, BookOpen, Bot, Check, ChevronDown, Copy, Globe, Loader2, Lock, Minus, Plus, Sparkles, X } from 'lucide-react'
+import { AlarmClock, BellRing, BookOpen, Bot, Check, ChevronDown, Copy, Globe, Loader2, Lock, Minus, MousePointerClick, Plus, Repeat, ShieldCheck, Sparkles, Webhook, X, Zap } from 'lucide-react'
 import { Panel, PanelHeader, readoutClass } from '@/components/ui/app-surface'
 import { RaisedButton } from '@/components/ui/raised-button'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -22,7 +22,7 @@ import {
   type RoutineMode,
 } from '@/lib/routines/cadence'
 import type { PublicRoutine, PublicRoutineRun } from '@/lib/routines/routines'
-import { ROUTINE_TRIGGER_KINDS, type RoutineTriggerKind } from '@/lib/routines/trigger'
+import { type RoutineTriggerKind } from '@/lib/routines/trigger'
 import { clientLabel, routineSentence, weekdayName } from './routine-sentence'
 import { AiLogo } from './routine-visuals'
 
@@ -138,6 +138,8 @@ export function RoutineForm(props: {
   t: T
   /** Shown above the form when the plan's routine limit refused a save. */
   notice?: React.ReactNode
+  /** The AI chosen on the page (suggestions switcher): it decides how the routine runs. */
+  ai?: SetupAi | null
   /** Opened from "Change token": land on the token field. */
   focusTrigger?: boolean
 }) {
@@ -383,72 +385,15 @@ export function RoutineForm(props: {
               </Field>
             </div>
 
-            <Field label={t('triggers.label')}>
-              <div role="radiogroup" className="flex flex-col bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] divide-y divide-rule overflow-hidden">
-                {ROUTINE_TRIGGER_KINDS.map((k) => {
-                  const on = draft.triggerKind === k
-                  return (
-                    <div key={k} className="flex flex-col">
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => set({ triggerKind: k })}
-                        className="flex items-start gap-2.5 px-3 py-2.5 text-left hover:bg-band/60 transition-colors"
-                      >
-                        <span
-                          className={cn(
-                            'mt-[2px] w-4 h-4 shrink-0 rounded-full bg-paper',
-                            on ? 'border-[5px] border-flame' : 'border-[1.5px] border-[#D8D3C9]',
-                          )}
-                        />
-                        <span className="flex flex-col gap-0.5 min-w-0">
-                          <span className="font-sans text-[13px] font-semibold text-ink">{t(`triggers.${k}`)}</span>
-                          <span className="font-sans text-[11.5px] leading-[1.45] text-ink-muted">{t(`triggers.hints.${k}`)}</span>
-                        </span>
-                      </button>
-                      {on && k === 'claude_routine' && (
-                        <div className="flex flex-col gap-2 pl-[38px] pr-3 pb-3">
-                          <div className="flex items-start gap-2 px-2.5 py-2 bg-band rounded-[4px]">
-                            <p className="flex-1 font-sans text-[11.5px] leading-[1.5] text-ink-soft">{t('triggers.claudeSteps')}</p>
-                            <button type="button" onClick={copyPrompt} className="flex items-center gap-1 shrink-0 font-sans text-[12px] font-semibold text-flame hover:underline">
-                              {promptCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                              {promptCopied ? t('setup.copied') : t('setup.copy')}
-                            </button>
-                          </div>
-                          <Link href="/docs/autopilot#claude" className="font-sans text-[12px] font-semibold text-flame hover:underline w-fit">
-                            {t('setup.docsLink')} →
-                          </Link>
-                          <label htmlFor="routine-fire-url" className="sr-only">{t('triggers.fireUrl')}</label>
-                          <input
-                            id="routine-fire-url"
-                            className={cn(fieldClass, 'py-2 font-mono text-[11.5px]')}
-                            value={draft.fireUrl}
-                            placeholder={`${t('triggers.fireUrl')} · ${t('triggers.fireUrlPlaceholder')}`}
-                            onChange={(e) => set({ fireUrl: e.target.value })}
-                          />
-                          <label htmlFor="routine-token" className="sr-only">{t('triggers.token')}</label>
-                          <div className="relative">
-                            <input
-                              id="routine-token"
-                              type="password"
-                              autoComplete="off"
-                              className={cn(fieldClass, 'py-2 pr-8 font-mono text-[11.5px]')}
-                              value={draft.token}
-                              placeholder={`${t('triggers.token')} · ${t('triggers.tokenPlaceholder')}`}
-                              onChange={(e) => set({ token: e.target.value })}
-                            />
-                            <Lock className="absolute right-2.5 top-1/2 -translate-y-1/2 w-[13px] h-[13px] text-[#8C857D]" />
-                          </div>
-                          {draft.tokenLast4 && !draft.token && (
-                            <span className={hintClass}>{t('triggers.tokenKept', { last4: draft.tokenLast4 })}</span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
+            <Field label={t('howItRuns.label')}>
+              <HowItRuns
+                draft={draft}
+                set={set}
+                ai={props.ai ?? null}
+                t={t}
+                promptCopied={promptCopied}
+                onCopyPrompt={copyPrompt}
+              />
             </Field>
           </div>
         </div>
@@ -470,6 +415,188 @@ export function RoutineForm(props: {
         </div>
       </div>
     </form>
+  )
+}
+
+/** The trigger the chosen AI can be started with, or `own_scheduler` when it has none. */
+function antworkTriggerFor(ai: SetupAi | null): RoutineTriggerKind | null {
+  const tab = setupTabFor(ai?.id)
+  if (!ai) return null
+  if (tab === 'claude' || tab === 'claudecode') return 'claude_routine'
+  if (tab === 'chatgpt') return 'chatgpt_events'
+  return null
+}
+
+/**
+ * "How it runs" in the routine form (Pencil Y4qj3o): one card, chosen by the AI,
+ * instead of four radio options. Claude (a Claude routine's API trigger) and
+ * ChatGPT (event-triggered tasks) are started by Antwork; every other AI runs
+ * the routine on its own schedule. The other way and webhook stay one click away.
+ */
+function HowItRuns(props: {
+  draft: Draft
+  set: (patch: Partial<Draft>) => void
+  ai: SetupAi | null
+  t: T
+  promptCopied: boolean
+  onCopyPrompt: () => void
+}) {
+  const { draft, set, ai, t } = props
+  const kind = draft.triggerKind
+  const antwork = antworkTriggerFor(ai)
+  const aiName = ai?.name ?? t('howItRuns.yourAi')
+  const aiLower = ai?.name ?? t('howItRuns.yourAiLower')
+  const badge = (logo: string | null, invert?: boolean) => (
+    <span className="flex items-center justify-center w-[38px] h-[38px] shrink-0 bg-paper border border-rule rounded-[8px]">
+      {logo ? <AiLogo ai={{ logo, invert }} size={22} /> : <Bot className="w-5 h-5 text-[#8C857D]" />}
+    </span>
+  )
+  const linkClass = 'flex items-center gap-1.5 font-sans text-[12px] text-ink-soft underline underline-offset-2 hover:text-ink'
+  const links = (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
+      {kind !== 'own_scheduler' && kind !== 'webhook' && (
+        <button type="button" className={linkClass} onClick={() => set({ triggerKind: 'own_scheduler' })}>
+          <Repeat className="w-3 h-3" aria-hidden />
+          {t('howItRuns.useOwn', { ai: aiLower })}
+        </button>
+      )}
+      {kind === 'own_scheduler' && antwork && (
+        <button type="button" className={linkClass} onClick={() => set({ triggerKind: antwork })}>
+          <Zap className="w-3 h-3" aria-hidden />
+          {t('howItRuns.useAntwork')}
+        </button>
+      )}
+      {kind === 'webhook' ? (
+        <button type="button" className={linkClass} onClick={() => set({ triggerKind: antwork ?? 'own_scheduler' })}>
+          <Repeat className="w-3 h-3" aria-hidden />
+          {t('howItRuns.backToAi', { ai: aiLower })}
+        </button>
+      ) : (
+        <button type="button" className={linkClass} onClick={() => set({ triggerKind: 'webhook' })}>
+          <Webhook className="w-3 h-3" aria-hidden />
+          {t('howItRuns.advancedWebhook')}
+        </button>
+      )}
+    </div>
+  )
+
+  if (kind === 'claude_routine' || kind === 'chatgpt_events') {
+    const claude = kind === 'claude_routine'
+    const name = claude ? (ai && antwork === 'claude_routine' ? ai.name : 'Claude') : 'ChatGPT'
+    const logo = claude ? (ai && antwork === 'claude_routine' ? ai.logo : '/claude-logo.png') : '/mcp-clients/chatgpt-logo.png'
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3 p-4 rounded-[8px] bg-[#FFF1E8] border-[1.5px] border-flame">
+          <div className="flex items-center gap-3">
+            {badge(logo)}
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-sans text-[14.5px] font-bold text-ink">{t('howItRuns.startsTitle', { ai: name })}</span>
+                <span className="flex items-center gap-1 px-2 py-[1px] rounded-full bg-paper font-sans text-[10.5px] font-semibold text-[#1F7A3D]">
+                  <ShieldCheck className="w-[11px] h-[11px]" aria-hidden />
+                  {t('howItRuns.mostReliable')}
+                </span>
+              </span>
+              <span className="font-sans text-[12.5px] leading-[1.4] text-ink-soft">
+                {claude ? t('howItRuns.startsSub', { ai: name }) : t('howItRuns.chatgptSub')}
+              </span>
+            </div>
+          </div>
+          {claude && (
+            <>
+              <div className="flex items-center gap-2.5 px-3 py-2.5 bg-paper rounded-[6px]">
+                <span className="flex items-center justify-center w-[22px] h-[22px] shrink-0 rounded-full bg-ink font-sans text-[11px] font-bold text-white">1</span>
+                <span className="flex-1 font-sans text-[12.5px] leading-[1.4] text-ink">{t('howItRuns.claudeStep1')}</span>
+                <button type="button" onClick={props.onCopyPrompt} className="flex items-center gap-1 shrink-0 font-sans text-[12px] font-semibold text-flame hover:underline">
+                  {props.promptCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  {props.promptCopied ? t('setup.copied') : t('howItRuns.promptLink')}
+                </button>
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="flex items-center gap-2.5 font-sans text-[12.5px] text-ink">
+                  <span className="flex items-center justify-center w-[22px] h-[22px] shrink-0 rounded-full bg-flame font-sans text-[11px] font-bold text-white">2</span>
+                  {t('howItRuns.claudeStep2')}
+                </span>
+                <label htmlFor="routine-fire-url" className="sr-only">{t('triggers.fireUrl')}</label>
+                <input
+                  id="routine-fire-url"
+                  className={cn(fieldClass, 'py-2 font-mono text-[11.5px]')}
+                  value={draft.fireUrl}
+                  placeholder={`${t('triggers.fireUrl')} · ${t('triggers.fireUrlPlaceholder')}`}
+                  onChange={(e) => set({ fireUrl: e.target.value })}
+                />
+                <label htmlFor="routine-token" className="sr-only">{t('triggers.token')}</label>
+                <div className="relative">
+                  <input
+                    id="routine-token"
+                    type="password"
+                    autoComplete="off"
+                    className={cn(fieldClass, 'py-2 pr-8 font-mono text-[11.5px]')}
+                    value={draft.token}
+                    placeholder={`${t('triggers.token')} · ${t('triggers.tokenPlaceholder')}`}
+                    onChange={(e) => set({ token: e.target.value })}
+                  />
+                  <Lock className="absolute right-2.5 top-1/2 -translate-y-1/2 w-[13px] h-[13px] text-[#8C857D]" />
+                </div>
+                {draft.tokenLast4 && !draft.token && (
+                  <span className={hintClass}>{t('triggers.tokenKept', { last4: draft.tokenLast4 })}</span>
+                )}
+              </div>
+            </>
+          )}
+          <Link href={`/docs/autopilot#${claude ? 'claude' : 'chatgpt'}`} className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-flame hover:underline w-fit">
+            <BookOpen className="w-3 h-3" aria-hidden />
+            {t('setup.docsLink')} →
+          </Link>
+        </div>
+        {links}
+      </div>
+    )
+  }
+
+  if (kind === 'webhook') {
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3 p-4 rounded-[8px] bg-paper border-[1.5px] border-ink">
+          <span className="flex items-center justify-center w-[38px] h-[38px] shrink-0 bg-band border border-rule rounded-[8px]">
+            <Webhook className="w-5 h-5 text-ink-soft" aria-hidden />
+          </span>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="font-sans text-[14.5px] font-bold text-ink">{t('howItRuns.webhookTitle')}</span>
+            <span className="font-sans text-[12.5px] leading-[1.4] text-ink-soft">{t('triggers.hints.webhook')}</span>
+          </div>
+        </div>
+        {links}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3 p-4 rounded-[8px] bg-band border-[1.5px] border-ink">
+        <div className="flex items-center gap-3">
+          {badge(ai?.logo ?? null, ai?.invert)}
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="font-sans text-[14.5px] font-bold text-ink">{t('howItRuns.ownTitle', { ai: aiName })}</span>
+            <span className="font-sans text-[12.5px] leading-[1.4] text-ink-soft">
+              {ai && !antwork ? t('howItRuns.ownSubForced', { ai: ai.name }) : t('howItRuns.ownSub')}
+            </span>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 px-3 py-2.5 bg-paper rounded-[6px]">
+          <span className="flex items-center gap-2 font-sans text-[12.5px] leading-[1.4] text-ink">
+            <MousePointerClick className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" aria-hidden />
+            {t('howItRuns.ownNext1', { ai: aiLower })}
+          </span>
+          <span className="flex items-center gap-2 font-sans text-[12.5px] leading-[1.4] text-ink">
+            <BellRing className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" aria-hidden />
+            {t('howItRuns.ownNext2')}
+          </span>
+        </div>
+      </div>
+      <span className={hintClass}>{t('howItRuns.nothingElse')}</span>
+      {links}
+    </div>
   )
 }
 

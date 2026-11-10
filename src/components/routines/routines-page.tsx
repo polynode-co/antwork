@@ -174,7 +174,9 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
   const open = (state: DrawerState) => {
     const target = state && state.kind !== 'new' ? rows?.find((r) => r.id === state.id) ?? null : null
     const fresh = draftFrom(state?.kind === 'edit' ? target : null, zone)
-    setDraft(state?.kind === 'new' && state.preset ? { ...fresh, ...state.preset } : fresh)
+    // A new routine starts the way the chosen AI can run it (`HowItRuns`).
+    const fromAi = state?.kind === 'new' && ai ? { triggerKind: ai.trigger } : {}
+    setDraft(state?.kind === 'new' && state.preset ? { ...fresh, ...fromAi, ...state.preset } : { ...fresh, ...fromAi })
     setUpgradeUrl(null)
     setDrawer(state)
   }
@@ -415,6 +417,7 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
               workspaceId={workspaceId}
               t={t}
               focusTrigger={drawer.kind === 'edit' && drawer.focusTrigger}
+              ai={ai}
               notice={
                 upgradeUrl ? (
                   <div className="flex items-center justify-between gap-3 px-4 py-3 bg-band border-[1.5px] border-flame rounded-[4px]">

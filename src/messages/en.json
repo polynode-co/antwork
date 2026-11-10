@@ -11260,6 +11260,29 @@
           "brief": "Write one post per account summing up what is new this month: what changed, what I shipped, what is coming next. Short and concrete."
         }
       }
+    },
+    "howItRuns": {
+      "label": "How it runs",
+      "startsTitle": "Antwork starts it in {ai}",
+      "mostReliable": "Most reliable",
+      "startsSub": "At each run time Antwork wakes your {ai} routine, so a task switched off in {ai} can't fail silently.",
+      "chatgptSub": "At each run time Antwork sends ChatGPT a task it subscribed to. Needs a ChatGPT plan with event-triggered tasks.",
+      "claudeStep1": "In claude.ai/code/routines, create a routine with the Antwork connector and our prompt, then add an API trigger.",
+      "claudeStep2": "Paste its URL and token here",
+      "promptLink": "Prompt",
+      "ownTitle": "{ai} runs it on its own schedule",
+      "ownSubForced": "{ai} can't be started from outside, so its own scheduled task runs the routine.",
+      "ownSub": "Its own scheduled task runs the routine.",
+      "ownNext1": "After you save, you get the prompt and the exact steps for {ai}.",
+      "ownNext2": "Antwork checks every run and emails you when one is missed.",
+      "nothingElse": "Nothing else to fill in here.",
+      "useOwn": "Use {ai}'s own schedule instead",
+      "useAntwork": "Let Antwork start it instead",
+      "advancedWebhook": "Advanced: webhook",
+      "webhookTitle": "Antwork sends a webhook",
+      "backToAi": "Back to {ai}",
+      "yourAi": "Your AI",
+      "yourAiLower": "your AI"
     }
   },
   "apiKeys": {
