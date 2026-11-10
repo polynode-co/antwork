@@ -11,6 +11,7 @@ import { claudeFireText, fireClaudeRoutine } from './claude-fire';
 import { isAntworkStarted, TRIGGER_TOKEN_LABEL, type RoutineTriggerKind } from './trigger';
 import { deliverRoutineDueEvents } from './mcp-events';
 import { emitRoutineDueWebhook } from './routine-webhook';
+import { logRoutineRunFailure } from './run-failure-log';
 import type { RoutineDoc, RoutineRun } from './routines';
 
 /**
@@ -198,6 +199,7 @@ export async function fireRoutineDue(task: FireTask, now: number = Date.now()): 
   if (c.kind === 'give_up') {
     await settleRun(task.routineId, c.runId, { outcome: 'fire_failed', fireError: 'expired', firingUntil: null });
     await captureServer(c.doc.ownerId, EVENTS.ROUTINE_FIRE_FAILED, { ...props, ...routineAlertProps(c.doc, task.dueAt, 'expired') });
+    await logRoutineRunFailure({ routineId: task.routineId, doc: c.doc, outcome: 'fire_failed', reason: 'expired', dueAt: task.dueAt });
     await scheduleNextFire(task.routineId, c.doc, now);
     return { outcome: 'fire_failed', runId: c.runId, reason: 'expired' };
   }
@@ -222,6 +224,7 @@ export async function fireRoutineDue(task: FireTask, now: number = Date.now()): 
   }
   await settleRun(task.routineId, c.runId, { outcome: 'fire_failed', firingUntil: null, fireError: sent.reason });
   await captureServer(c.doc.ownerId, EVENTS.ROUTINE_FIRE_FAILED, { ...props, ...routineAlertProps(c.doc, task.dueAt, sent.reason) });
+  await logRoutineRunFailure({ routineId: task.routineId, doc: c.doc, outcome: 'fire_failed', reason: sent.reason, dueAt: task.dueAt });
   await scheduleNextFire(task.routineId, c.doc, now);
   return { outcome: 'fire_failed', runId: c.runId, reason: sent.reason };
 }
