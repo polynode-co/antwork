@@ -3,6 +3,7 @@
 import { Fragment, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
+  Bug,
   Calendar,
   ChartColumn,
   ChevronsUpDown,
@@ -23,7 +24,7 @@ import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { useSidebar } from '@/components/ui/sidebar'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { UserMenu } from '@/components/navigation/user-menu'
-import { FeatureRequestModal } from '@/components/navigation/feature-request-modal'
+import { FeedbackModal, type FeedbackKind } from '@/components/navigation/feedback-modal'
 import { cn } from '@/lib/utils'
 
 /**
@@ -63,7 +64,7 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations('navigation')
   const section = sectionOf(useSafePathname())
   const [moreOpen, setMoreOpen] = useState(false)
-  const [featureRequestOpen, setFeatureRequestOpen] = useState(false)
+  const [feedback, setFeedback] = useState<FeedbackKind | null>(null)
   const base = `/workspace/${workspaceId}`
 
   // Compose brings its own bottom bar (Schedule / Post), so the tabs step aside.
@@ -102,12 +103,13 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
         onOpenChange={setMoreOpen}
         base={base}
         section={section}
-        onRequestFeature={() => {
+        onFeedback={(kind) => {
           setMoreOpen(false)
-          setFeatureRequestOpen(true)
+          setFeedback(kind)
         }}
       />
-      <FeatureRequestModal open={featureRequestOpen} onOpenChange={setFeatureRequestOpen} workspaceId={workspaceId} />
+      <FeedbackModal kind="feature" open={feedback === 'feature'} onOpenChange={(o) => setFeedback(o ? 'feature' : null)} workspaceId={workspaceId} />
+      <FeedbackModal kind="issue" open={feedback === 'issue'} onOpenChange={(o) => setFeedback(o ? 'issue' : null)} workspaceId={workspaceId} />
     </>
   )
 }
@@ -130,13 +132,13 @@ function MoreSheet({
   onOpenChange,
   base,
   section,
-  onRequestFeature,
+  onFeedback,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   base: string
   section: Section | null
-  onRequestFeature: () => void
+  onFeedback: (kind: FeedbackKind) => void
 }) {
   const t = useTranslations('navigation')
   const ts = useTranslations('sidebar')
@@ -185,20 +187,24 @@ function MoreSheet({
           <ul className="flex flex-col">
             {items.map(({ key, icon: Icon }) => (
               <Fragment key={key}>
-                {/* Just above Support, as in the desktop sidebar: it opens the
-                    feature-request modal rather than a page. */}
-                {key === 'support' && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={onRequestFeature}
-                      className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
-                    >
-                      <Lightbulb className="w-[19px] h-[19px] text-flame" />
-                      {ts('featureRequest.button')}
-                    </button>
-                  </li>
-                )}
+                {/* Just above Support, as in the desktop sidebar: they open
+                    the feedback modals rather than a page. */}
+                {key === 'support' &&
+                  ([
+                    { kind: 'feature', label: 'featureRequest', icon: Lightbulb },
+                    { kind: 'issue', label: 'issueReport', icon: Bug },
+                  ] as const).map(({ kind, label, icon: FeedbackIcon }) => (
+                    <li key={kind}>
+                      <button
+                        type="button"
+                        onClick={() => onFeedback(kind)}
+                        className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
+                      >
+                        <FeedbackIcon className="w-[19px] h-[19px] text-flame" />
+                        {ts(`${label}.button`)}
+                      </button>
+                    </li>
+                  ))}
               <li>
                 <Link
                   href={`${base}/${key}` as never}

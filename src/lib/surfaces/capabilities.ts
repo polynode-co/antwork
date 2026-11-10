@@ -280,9 +280,10 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'issue_report',
     group: 'support',
     label: 'Report a defect to the Antwork team',
-    web: absent(
-      'A person in the web app sees the problem and writes through the contact page; the tool exists for an AI noticing a result that contradicts the call.',
-      'MCP report_issue, approved by Iker 2026-11-02 (src/lib/issue-reports.ts)',
+    web: okNote(
+      'Sidebar → "Report issue", the feature-request modal with its own copy (issue #2678, 2026-11-10): emailed to Iker with the person as reply-to and the page they were on. No call trail, the person describes it; limited to five an hour.',
+      'POST /api/user/feature-request',
+      'src/components/navigation/feedback-modal.tsx',
     ),
     mcp: okNote('Emails Iker through the Admin notices workflow with the session call trail; throttled per fingerprint and per user.', 'report_issue'),
     api: absent(

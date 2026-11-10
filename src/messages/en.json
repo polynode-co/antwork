@@ -8638,7 +8638,7 @@
     "resize": "Drag to resize, double-click to reset",
     "new": "New",
     "featureRequest": {
-      "button": "Request a feature",
+      "button": "Request feature",
       "eyebrow": "Feature request",
       "title": "What should Antwork do next?",
       "intro": "Tell me what you wish Antwork did. I read every request and reply by email.",
@@ -8656,6 +8656,26 @@
       "done": "Done",
       "failed": "Your request didn't send. Try again in a moment.",
       "rateLimited": "That's a lot of requests in an hour. Try again a little later."
+    },
+    "issueReport": {
+      "button": "Report issue",
+      "eyebrow": "Issue report",
+      "title": "What went wrong?",
+      "intro": "Tell me what broke or didn't work as you expected. I read every report and reply by email.",
+      "whatLabel": "What happened?",
+      "whatPlaceholder": "e.g. My LinkedIn post stayed on Publishing and never went out.",
+      "whyLabel": "What did you expect?",
+      "whyPlaceholder": "It helps me find and fix it faster.",
+      "optional": "Optional",
+      "replyTo": "Replies go to {email}",
+      "cancel": "Cancel",
+      "submit": "Send report",
+      "close": "Close",
+      "sentTitle": "Thanks, I'll look into it",
+      "sentBody": "I'll reply by email once I've looked into it, usually within a day or two.",
+      "done": "Done",
+      "failed": "Your report didn't send. Try again in a moment.",
+      "rateLimited": "That's a lot of reports in an hour. Try again a little later."
     }
   },
   "aiNative": {

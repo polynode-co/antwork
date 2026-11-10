@@ -3,29 +3,36 @@
 import React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Check, Lightbulb, Loader2, Send, X } from 'lucide-react'
+import { Bug, Check, Lightbulb, Loader2, Send, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportHandledError } from '@/lib/error-reporting'
 import { FEATURE_REQUEST_LIMITS } from '@/lib/feature-request-limits'
 import { cn } from '@/lib/utils'
 
+export type FeedbackKind = 'feature' | 'issue'
+
 /**
- * "Request a feature", opened from the sidebar foot (antwork.pen "Feature
- * request · sidebar + modal"). The request is emailed to Iker with the user as
- * reply-to; nothing is stored. A sent state replaces the form so the user
- * sees it arrived.
+ * "Request feature" and "Report issue", opened from the sidebar foot (antwork.pen
+ * "Feature request · sidebar + modal"; the issue form is the same modal with its
+ * own copy). Either is emailed to Iker with the user as reply-to; nothing is
+ * stored. A sent state replaces the form so the user sees it arrived.
  */
-export function FeatureRequestModal({
+export function FeedbackModal({
+  kind,
   open,
   onOpenChange,
   workspaceId,
 }: {
+  kind: FeedbackKind
   open: boolean
   onOpenChange: (open: boolean) => void
   workspaceId?: string | null
 }) {
-  const t = useTranslations('sidebar.featureRequest')
+  const ts = useTranslations('sidebar')
+  const ns = kind === 'issue' ? 'issueReport' : 'featureRequest'
+  const t = (key: string, values?: Record<string, string>) => ts(`${ns}.${key}`, values)
+  const Icon = kind === 'issue' ? Bug : Lightbulb
   const { user } = useAuth()
   const [request, setRequest] = React.useState('')
   const [why, setWhy] = React.useState('')
@@ -53,18 +60,18 @@ export function FeatureRequestModal({
       const response = await fetch('/api/user/feature-request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ request: request.trim(), why: why.trim(), workspaceId }),
+        body: JSON.stringify({ kind, request: request.trim(), why: why.trim(), workspaceId, page: window.location.pathname }),
       })
       if (response.status === 429) {
         toast.error(t('rateLimited'))
         return
       }
-      if (!response.ok) throw new Error(`feature request failed: ${response.status}`)
+      if (!response.ok) throw new Error(`${kind} feedback failed: ${response.status}`)
       setRequest('')
       setWhy('')
       setSent(true)
     } catch (error) {
-      reportHandledError(error, 'feature_request_modal.send')
+      reportHandledError(error, `feedback_modal.${kind}.send`)
       toast.error(t('failed'))
     } finally {
       setSubmitting(false)
@@ -79,7 +86,7 @@ export function FeatureRequestModal({
           done ? 'bg-emerald-50 text-emerald-700' : 'bg-flame-tint text-flame'
         )}
       >
-        {done ? <Check className="w-[18px] h-[18px]" /> : <Lightbulb className="w-[18px] h-[18px]" />}
+        {done ? <Check className="w-[18px] h-[18px]" /> : <Icon className="w-[18px] h-[18px]" />}
       </div>
       <div className="flex-1 min-w-0 flex flex-col gap-[5px]">
         <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">
@@ -134,11 +141,11 @@ export function FeatureRequestModal({
                 {t('intro')}
               </DialogDescription>
               <div className="flex flex-col gap-[7px]">
-                <label htmlFor="feature-request-what" className="font-sans text-[13px] font-semibold text-ink">
+                <label htmlFor="feedback-what" className="font-sans text-[13px] font-semibold text-ink">
                   {t('whatLabel')}
                 </label>
                 <textarea
-                  id="feature-request-what"
+                  id="feedback-what"
                   value={request}
                   onChange={(e) => setRequest(e.target.value)}
                   disabled={submitting}
@@ -152,13 +159,13 @@ export function FeatureRequestModal({
               </div>
               <div className="flex flex-col gap-[7px]">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="feature-request-why" className="font-sans text-[13px] font-semibold text-ink">
+                  <label htmlFor="feedback-why" className="font-sans text-[13px] font-semibold text-ink">
                     {t('whyLabel')}
                   </label>
                   <span className="font-sans text-[12px] text-ink-muted">{t('optional')}</span>
                 </div>
                 <textarea
-                  id="feature-request-why"
+                  id="feedback-why"
                   value={why}
                   onChange={(e) => setWhy(e.target.value)}
                   disabled={submitting}

@@ -8638,7 +8638,7 @@
     "resize": "Arrastra para cambiar el ancho, doble clic para restablecer",
     "new": "Nuevo",
     "featureRequest": {
-      "button": "Pedir una función",
+      "button": "Pedir función",
       "eyebrow": "Petición de función",
       "title": "¿Qué debería hacer Antwork ahora?",
       "intro": "Cuéntame qué te gustaría que hiciera Antwork. Leo cada petición y respondo por email.",
@@ -8656,6 +8656,26 @@
       "done": "Hecho",
       "failed": "Tu petición no se envió. Inténtalo de nuevo en un momento.",
       "rateLimited": "Son muchas peticiones en una hora. Inténtalo un poco más tarde."
+    },
+    "issueReport": {
+      "button": "Reportar problema",
+      "eyebrow": "Reporte de problema",
+      "title": "¿Qué ha fallado?",
+      "intro": "Cuéntame qué se rompió o no funcionó como esperabas. Leo cada reporte y respondo por email.",
+      "whatLabel": "¿Qué pasó?",
+      "whatPlaceholder": "p. ej. Mi post de LinkedIn se quedó en Publicando y nunca salió.",
+      "whyLabel": "¿Qué esperabas?",
+      "whyPlaceholder": "Me ayuda a encontrarlo y arreglarlo antes.",
+      "optional": "Opcional",
+      "replyTo": "Las respuestas van a {email}",
+      "cancel": "Cancelar",
+      "submit": "Enviar reporte",
+      "close": "Cerrar",
+      "sentTitle": "Gracias, lo voy a revisar",
+      "sentBody": "Te responderé por email cuando lo revise, normalmente en uno o dos días.",
+      "done": "Hecho",
+      "failed": "Tu reporte no se envió. Inténtalo de nuevo en un momento.",
+      "rateLimited": "Son muchos reportes en una hora. Inténtalo un poco más tarde."
     }
   },
   "aiNative": {

@@ -36,6 +36,10 @@ export interface ContactMessageData {
 }
 
 export interface FeatureRequestData {
+  /** `feature` (sidebar → "Request feature") or `issue` ("Report issue"). */
+  kind: 'feature' | 'issue';
+  /** The app path they sent it from. */
+  page: string | null;
   /** The signed-in user's address; replies go here. */
   email: string;
   name: string;
@@ -121,36 +125,38 @@ export class EmailService {
   }
 
   /**
-   * Deliver an in-app feature request (sidebar → "Request a feature") to the
-   * admin inbox. Same shape and reasons as `sendContactMessage`: plain text,
+   * Deliver an in-app feature request or issue report (sidebar → "Request
+   * feature" / "Report issue") to the admin inbox. Same shape and reasons as `sendContactMessage`: plain text,
    * `replyTo` the requester so answering is a reply, sent in every environment
    * with the environment stamped in the body. Throws when Resend refuses it.
    */
   static async sendFeatureRequest(data: FeatureRequestData): Promise<void> {
     const resend = this.getResendClient();
     const firstLine = data.request.split('\n')[0].slice(0, 80);
+    const issue = data.kind === 'issue';
 
     const { error } = await resend.emails.send({
       from: this.fromEmail,
       replyTo: data.email,
       to: this.adminEmail,
-      subject: `💡 Feature request: ${firstLine}`,
+      subject: issue ? `🐞 Issue report: ${firstLine}` : `💡 Feature request: ${firstLine}`,
       text: [
         `From: ${data.name} <${data.email}>`,
         `User: ${data.userId}`,
         `Workspace: ${data.workspaceId ?? '-'}`,
+        `Page: ${data.page ?? '-'}`,
         `Env: ${process.env.NEXT_PUBLIC_ENV || 'dev'}`,
         '',
-        'What they want to do:',
+        issue ? 'What happened:' : 'What they want to do:',
         data.request,
         '',
-        'Why it matters:',
+        issue ? 'What they expected:' : 'Why it matters:',
         data.why || '-',
       ].join('\n'),
     });
 
     if (error) {
-      throw new Error(`Resend refused the feature request: ${error.message}`);
+      throw new Error(`Resend refused the ${issue ? 'issue report' : 'feature request'}: ${error.message}`);
     }
   }
 

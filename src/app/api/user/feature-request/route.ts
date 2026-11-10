@@ -8,9 +8,10 @@ import { FEATURE_REQUEST_LIMITS } from '@/lib/feature-request-limits'
 import { EmailService } from '@/services/email-service'
 
 /**
- * POST /api/user/feature-request  `{ request, why?, workspaceId? }` → `{ ok }`
+ * POST /api/user/feature-request  `{ kind?, request, why?, workspaceId?, page? }` → `{ ok }`
  *
- * The sidebar's "Request a feature" modal. Signed-in only, so it needs none of
+ * The sidebar's "Request feature" and "Report issue" modals (`kind` `feature`,
+ * the default, or `issue`; for an issue `why` is what they expected). Signed-in only, so it needs none of
  * the contact form's anti-bot checks: the sender is known, and the email's
  * reply-to is their account address. A per-user limit keeps a stuck button
  * from flooding the inbox.
@@ -37,6 +38,9 @@ export async function POST(request: NextRequest) {
   const text = str(body.request)
   const why = str(body.why)
   const workspaceId = str(body.workspaceId) || null
+  const kind = body.kind === 'issue' ? 'issue' : 'feature'
+  // The app path they were on, for an issue the first clue. Ours to show, so bounded.
+  const page = str(body.page).slice(0, 300) || null
   const { request: reqLimit, why: whyLimit } = FEATURE_REQUEST_LIMITS
   if (text.length < reqLimit.min || text.length > reqLimit.max) {
     return NextResponse.json({ error: 'invalid_fields', field: 'request' }, { status: 400 })
@@ -50,7 +54,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'no_email' }, { status: 400 })
   }
 
-  const verdict = rateLimit(`feature-request:${auth.userId}`, RATE_LIMIT.count, RATE_LIMIT.windowMs)
+  const verdict = rateLimit(`feedback:${kind}:${auth.userId}`, RATE_LIMIT.count, RATE_LIMIT.windowMs)
   if (!verdict.allowed) {
     return NextResponse.json(
       { error: 'rate_limited' },
@@ -64,6 +68,8 @@ export async function POST(request: NextRequest) {
       name: str(auth.decodedToken.name) || email,
       userId: auth.userId,
       workspaceId,
+      kind,
+      page,
       request: text,
       why,
     })
@@ -71,12 +77,12 @@ export async function POST(request: NextRequest) {
     // `$exception`: the user was about to be told it arrived. Every cause is ours.
     return serverErrorResponse(error, 'api.user.feature_request', {
       body: { error: 'send_failed' },
-      fingerprint: 'feature_request:send_failed',
+      fingerprint: `${kind === 'issue' ? 'issue_report' : 'feature_request'}:send_failed`,
       distinctId: auth.userId,
     })
   }
 
-  await captureServer(auth.userId, EVENTS.FEATURE_REQUEST_SENT, {
+  await captureServer(auth.userId, kind === 'issue' ? EVENTS.ISSUE_REPORT_SENT : EVENTS.FEATURE_REQUEST_SENT, {
     has_why: why.length > 0,
     length: text.length,
     ...(workspaceId ? { workspace_id: workspaceId } : {}),
