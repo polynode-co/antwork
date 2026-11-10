@@ -39,7 +39,7 @@ const session = (over: Partial<Stripe.Checkout.Session> = {}) =>
   ({
     id: 'cs_1',
     payment_status: 'paid',
-    amount_total: 250,
+    amount_total: 300,
     metadata: { firebase_uid: 'u1', flow: X_LINK_CREDITS_FLOW, packs: '2' },
     ...over,
   }) as Stripe.Checkout.Session

@@ -38,7 +38,7 @@
     "teammates": true,
     "mediaStorageGb": 10,
     "x": {
-      "fairUsePostsPerMonth": 300,
+      "fairUsePostsPerMonth": 150,
       "linkPostsPerMonth": 5
     },
     "monthlyUsd": 19,
@@ -65,7 +65,7 @@
     "teammates": true,
     "mediaStorageGb": 25,
     "x": {
-      "fairUsePostsPerMonth": 500,
+      "fairUsePostsPerMonth": 250,
       "linkPostsPerMonth": 10
     },
     "monthlyUsd": 29,
@@ -92,7 +92,7 @@
     "teammates": true,
     "mediaStorageGb": 50,
     "x": {
-      "fairUsePostsPerMonth": 800,
+      "fairUsePostsPerMonth": 400,
       "linkPostsPerMonth": 15
     },
     "monthlyUsd": 39,
@@ -119,7 +119,7 @@
     "teammates": true,
     "mediaStorageGb": 100,
     "x": {
-      "fairUsePostsPerMonth": 2000,
+      "fairUsePostsPerMonth": 1000,
       "linkPostsPerMonth": 30
     },
     "monthlyUsd": 89,
@@ -144,6 +144,6 @@
   },
   "xLinkCredits": {
     "pack": 10,
-    "usd": 2.5
+    "usd": 3
   }
 }

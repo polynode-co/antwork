@@ -25,6 +25,11 @@ jest.mock('@/lib/firebase-admin', () => ({
   }),
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn() }))
+let creditsPriceId: string | null = 'price_credits'
+jest.mock('@/lib/billing/plans-price-ids', () => ({
+  ...jest.requireActual('@/lib/billing/plans-price-ids'),
+  getXLinkCreditsPriceId: () => creditsPriceId,
+}))
 
 import { checkXAllowance } from '@/lib/posts/x-allowance'
 import { PLANS } from '@/lib/billing/entitlements'
@@ -36,6 +41,7 @@ const check = (over: Partial<Parameters<typeof checkXAllowance>[0]> = {}) =>
   checkXAllowance({ owner: pro, ownerCreatedAtMs: null, ownerId: 'u1', link: false, deliverAt: NOW, now: NOW, ...over })
 
 beforeEach(() => {
+  creditsPriceId = 'price_credits'
   committed = 0
   committedLinks = 0
   stored = undefined
@@ -100,6 +106,14 @@ describe('X link posts', () => {
   it('past it with no credit, are refused', async () => {
     committedLinks = included
     expect((await check({ link: true }))?.refusal).toBe('x_link_credits_needed')
+  })
+
+  it('past it, still post while this environment sells no credits', async () => {
+    committedLinks = included
+    creditsPriceId = null
+    const x = await check({ link: true })
+    expect(x?.refusal).toBeNull()
+    expect(x?.needsLinkCredit).toBe(false)
   })
 
   it('never charge a second credit for a post that already paid one', async () => {

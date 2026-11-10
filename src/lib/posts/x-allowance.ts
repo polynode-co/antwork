@@ -1,6 +1,7 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { resolvePlanEntitlements, type XLimits } from '@/lib/billing/entitlements';
+import { getXLinkCreditsPriceId } from '@/lib/billing/plans-price-ids';
 import { COMMITTED_STATUSES, cycleFromUser, isMissingIndex } from '@/lib/quota-helpers';
 import type { BillingCycle } from '@/lib/billing-cycle';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -113,7 +114,12 @@ export async function checkXAllowance(input: {
     return { ...result, refusal: 'x_fair_use_reached' };
   }
   if (checksLinks && linkPosts !== null && linkPosts + 1 > (limits.linkPostsPerMonth as number) && !held.creditPaid) {
-    if (linkCredits < 1) return { ...result, refusal: 'x_link_credits_needed' };
+    if (linkCredits < 1) {
+      // Until the credits price exists in this environment (a Terraform apply),
+      // there is nothing to buy, so a link past the allowance posts as it did
+      // before the allowance: refusing it would leave the user no way forward.
+      return getXLinkCreditsPriceId() === null ? result : { ...result, refusal: 'x_link_credits_needed' };
+    }
     return { ...result, needsLinkCredit: true };
   }
   return result;
