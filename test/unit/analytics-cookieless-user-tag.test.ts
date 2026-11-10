@@ -62,3 +62,30 @@ it('drops the tag on reset', () => {
   expect(mockPosthog.unregister).toHaveBeenCalledWith('app_user_id')
   expect(mockPosthog.reset).toHaveBeenCalled()
 })
+
+it('identifies a signed-in session once the visitor accepts, and re-tags it on "No thanks"', () => {
+  // "Accept" mid-session used to leave a signed-in user on a fresh
+  // anonymous id, with no tag and no identify.
+  mockPosthog.get_explicit_consent_status.mockReturnValue('pending')
+  posthogAnalytics.identify('uid-4', { email: 'someone@example.com' })
+  expect(mockPosthog.identify).not.toHaveBeenCalled()
+
+  mockPosthog.get_explicit_consent_status.mockReturnValue('granted')
+  posthogAnalytics.reapplyIdentity()
+  expect(mockPosthog.identify).toHaveBeenCalledWith('uid-4', { email: 'someone@example.com' })
+
+  jest.clearAllMocks()
+  mockPosthog.get_explicit_consent_status.mockReturnValue('denied')
+  posthogAnalytics.reapplyIdentity()
+  expect(mockPosthog.register).toHaveBeenCalledWith({ app_user_id: 'uid-4' })
+  expect(mockPosthog.identify).not.toHaveBeenCalled()
+})
+
+it('does nothing on a cookie answer when nobody is signed in', () => {
+  posthogAnalytics.reset()
+  jest.clearAllMocks()
+  mockPosthog.get_explicit_consent_status.mockReturnValue('granted')
+  posthogAnalytics.reapplyIdentity()
+  expect(mockPosthog.identify).not.toHaveBeenCalled()
+  expect(mockPosthog.register).not.toHaveBeenCalled()
+})
