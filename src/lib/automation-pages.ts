@@ -20,7 +20,7 @@
  *   fact. The hub grids, the `/socials/<platform>` agent blocks and the
  *   sitemap's hub list all derive from it, and it stays at the full 8x8.
  * - `AUTOMATION_LEAF_PAGES` — which of those pairs gets a URL of its own.
- *   Eleven, all Claude or ChatGPT, every one chosen on measured demand.
+ *   Fourteen, all Claude, Claude Code or ChatGPT, every one chosen on measured demand.
  *
  * Two rules keep what remains from turning into a thin-content farm:
  *
@@ -535,6 +535,9 @@ export const AUTOMATION_LEAF_PAGES: ReadonlyArray<{ client: McpClientId; platfor
   // ChatGPT answers both with a cited Claude Code setup page (LEAF_ANGLE).
   { client: 'claude-code', platform: 'linkedin' },
   { client: 'claude-code', platform: 'instagram' },
+  // `claude code x` 140/mo, `claude code twitter` 140/mo (2026-11-10), both
+  // answered with posting how-tos: OpenTweet, MCP Market's X skills, ClaudeLog.
+  { client: 'claude-code', platform: 'x' },
 ]
 
 export function hasAutomationLeafPage(client: string, platform: string): boolean {
@@ -3538,6 +3541,9 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
  *   Claude x YouTube rewritten around how the connect question is phrased,
  *   each with a question that answers it.
  * - 2026-10-23: Claude Code x LinkedIn and x Instagram.
+ * - 2026-11-10: Claude Code x X. `claude code x` and `claude code twitter` 140/mo
+ *   each (DataForSEO, US); the SERP for both is posting how-tos (OpenTweet,
+ *   MCP Market skills, ClaudeLog's Twitter MCP), so the intent is publishing.
  */
 /**
  * Every leaf, re-checked against the product 2026-11-04, when AI assistants
@@ -3550,6 +3556,8 @@ export const PLATFORM_ANGLE: Record<string, Record<AutomationLocale, PlatformAng
  * and past videos, and four more networks.
  */
 const LEAF_NOV4_UPDATED = '2026-11-04'
+/** Claude Code x X, added 2026-11-10. */
+const LEAF_NOV10_UPDATED = '2026-11-10'
 /** "Pro", as the plan is sold. */
 const PRO = PAID_PLAN_NAMES.builder
 /** Every network a public page may name, in the rules file's order. */
@@ -4345,7 +4353,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: 'Can Claude post a thread on X?',
           answer:
-            'Not as a thread. Antwork publishes each post on its own, up to X\'s ${PLATFORM_TEXT_LIMITS.x}-character limit. Claude can turn a long idea into several separate posts and schedule them one after another, but they will not be linked as replies to each other.',
+            `Not as a thread. Antwork publishes each post on its own, up to X's ${PLATFORM_TEXT_LIMITS.x}-character limit. Claude can turn a long idea into several separate posts and schedule them one after another, but they will not be linked as replies to each other.`,
         },
         {
           question: 'Is this an official Anthropic or X product?',
@@ -4382,7 +4390,7 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         {
           question: '¿Puede Claude publicar un hilo en X?',
           answer:
-            'Como hilo, no. Antwork publica cada post por separado, hasta el límite de ${PLATFORM_TEXT_LIMITS.x} caracteres de X. Claude puede convertir una idea larga en varias publicaciones y programarlas una detrás de otra, pero no quedarán enlazadas como respuestas entre sí.',
+            `Como hilo, no. Antwork publica cada post por separado, hasta el límite de ${PLATFORM_TEXT_LIMITS.x} caracteres de X. Claude puede convertir una idea larga en varias publicaciones y programarlas una detrás de otra, pero no quedarán enlazadas como respuestas entre sí.`,
         },
         {
           question: '¿Es un producto oficial de Anthropic o de X?',
@@ -5210,6 +5218,101 @@ export const LEAF_ANGLE: Record<string, Record<AutomationLocale, LeafAngle>> = {
         },
       ],
       updated: LEAF_NOV4_UPDATED,
+    },
+  },
+  'claude-code/x': {
+    en: {
+      title: 'Post to X (Twitter) From Claude Code: MCP Setup, No API Key | Antwork',
+      description:
+        `Yes, Claude Code can post to X. Add Antwork with one command, approve X once, and Claude Code drafts, schedules and publishes posts from the terminal, counted the way X counts. Free for ${PLANS.free.accounts} accounts, no X developer account.`,
+      h1: ['Post to X (Twitter) from', 'Claude Code', ''],
+      subhead:
+        'Claude Code turns what you shipped (the commits, the merged pull requests, the release notes) into an X post in the voice of your recent ones, shows it to you in the terminal, and schedules or publishes it once you approve.',
+      answer:
+        `Yes. Claude Code can post to X (formerly Twitter) through Antwork, a hosted Model Context Protocol (MCP) server. ` +
+        `Run claude mcp add antwork --transport http https://api.antwork.io/mcp, type /mcp in Claude Code to approve ` +
+        `Antwork in the browser, then ask Claude Code to connect X and approve it once on X's own authorization screen. ` +
+        `From then on Claude Code reads your recent posts on X, drafts new ones in that voice, counts them the way X does ` +
+        `(up to ${PLATFORM_TEXT_LIMITS.x} characters) and schedules or publishes them to your account from the terminal, ` +
+        `through X's official API. There is no X developer account to apply for, no API key or bearer token to manage ` +
+        `and no pay-per-use X API bill of your own.`,
+      boundary:
+        `Antwork publishes and schedules single posts to your own X account, reads the engagement on your own posts (${METRICS_PLAN.en}), ` +
+        `and replies to comments on them once you approve the reply. It does not post threads, follow, like or repost on your ` +
+        `behalf, read your direct messages, or search and scrape other accounts.`,
+      native:
+        `Claude Code has no X access of its own, and neither Anthropic nor X ships an X MCP server for it. The open-source ` +
+        `servers and skills ask you to create an X developer app, pay for X API access and keep its keys in your environment. ` +
+        `Antwork is hosted on X's official API instead: one command, one browser approval, and its tools appear in Claude Code like any other.`,
+      faq: [
+        {
+          question: 'How do I connect X to Claude Code?',
+          answer:
+            'Run claude mcp add antwork --transport http https://api.antwork.io/mcp in your terminal, start Claude Code and type /mcp, then pick antwork and approve it in the browser. Ask Claude Code to connect X: it returns a link to X\'s own authorization screen, and once you approve it Claude Code can post to that account. Or install the Antwork plugin with /plugin marketplace add polynode-co/antwork and /plugin install antwork@antwork, which connects the server and adds the posting skills in one step.',
+        },
+        {
+          question: 'Can Claude Code tweet what I shipped?',
+          answer:
+            'Yes. Claude Code already reads your commits, pull requests and release notes; with Antwork connected it also reads your recent posts on X, so the draft sounds like you rather than like a changelog. The Antwork plugin\'s /antwork ship command does this in one step. Claude Code shows you the draft first and publishes or schedules it only when you ask, as a separate step.',
+        },
+        {
+          question: 'Do I need an X API key or developer account?',
+          answer:
+            `No. Antwork is the X app: you approve it on X's consent screen, and Antwork pays for the X API. ${PLAN_LINE.en} On the Free plan an X post with a link is refused, because X charges about 13 times more for one: links on X need ${PRO} or its trial.`,
+        },
+        {
+          question: 'Can Claude Code post a thread on X?',
+          answer:
+            `Not as a thread. Antwork publishes each post on its own, up to X's ${PLATFORM_TEXT_LIMITS.x}-character limit. Claude Code can turn a long idea into several separate posts and schedule them one after another, but they will not be linked as replies to each other.`,
+        },
+      ],
+      updated: LEAF_NOV10_UPDATED,
+    },
+    es: {
+      title: 'Publica en X (Twitter) desde Claude Code: configuración MCP sin clave de API | Antwork',
+      description:
+        `Sí, Claude Code puede publicar en X. Añade Antwork con un comando, aprueba X una vez y Claude Code redacta, programa y publica desde la terminal, contando como cuenta X. Gratis para ${PLANS.free.accounts} cuentas, sin cuenta de desarrollador de X.`,
+      h1: ['Publica en X (Twitter) desde', 'Claude Code', ''],
+      subhead:
+        'Claude Code convierte lo que lanzaste (los commits, los pull requests fusionados, las notas de versión) en un post de X con la voz de tus posts recientes, te lo muestra en la terminal y lo programa o publica cuando lo apruebas.',
+      answer:
+        `Sí. Claude Code puede publicar en X (antes Twitter) a través de Antwork, un servidor de Model Context Protocol (MCP) alojado. ` +
+        `Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp, escribe /mcp en Claude Code para aprobar ` +
+        `Antwork en el navegador y después pide a Claude Code que conecte X y apruébalo una vez en la propia pantalla de autorización de X. ` +
+        `A partir de ahí Claude Code lee tus posts recientes en X, redacta nuevos con esa voz, los cuenta como los cuenta X ` +
+        `(hasta ${PLATFORM_TEXT_LIMITS.x} caracteres) y los programa o publica en tu cuenta desde la terminal, mediante la API oficial de X. ` +
+        `No hay que pedir una cuenta de desarrollador de X, ni gestionar una clave de API o un bearer token, ni pagar tú la API de X por uso.`,
+      boundary:
+        `Antwork publica y programa publicaciones sueltas en tu propia cuenta de X, lee el engagement de tus propias publicaciones (${METRICS_PLAN.es}) ` +
+        `y responde a los comentarios en ellas cuando apruebas la respuesta. No publica hilos, no sigue, no da me gusta ni republica en tu nombre, ` +
+        `no lee tus mensajes directos y no busca ni extrae datos de otras cuentas.`,
+      native:
+        `Claude Code no tiene acceso propio a X, y ni Anthropic ni X ofrecen un servidor MCP de X para él. Los servidores y skills de ` +
+        `código abierto te piden crear una app de desarrollador de X, pagar el acceso a su API y guardar sus claves en tu entorno. ` +
+        `Antwork está alojado sobre la API oficial de X: un comando, una aprobación en el navegador, y sus herramientas aparecen en Claude Code como las demás.`,
+      faq: [
+        {
+          question: '¿Cómo conecto X a Claude Code?',
+          answer:
+            'Ejecuta claude mcp add antwork --transport http https://api.antwork.io/mcp en la terminal, abre Claude Code y escribe /mcp, elige antwork y apruébalo en el navegador. Pide a Claude Code que conecte X: te devuelve un enlace a la propia pantalla de autorización de X y, al aprobarla, Claude Code puede publicar en esa cuenta. También puedes instalar el plugin de Antwork con /plugin marketplace add polynode-co/antwork y /plugin install antwork@antwork, que conecta el servidor y añade las skills de publicación en un solo paso.',
+        },
+        {
+          question: '¿Puede Claude Code publicar en X lo que lancé?',
+          answer:
+            'Sí. Claude Code ya lee tus commits, tus pull requests y tus notas de versión; con Antwork conectado también lee tus posts recientes en X, así que el borrador suena a ti y no a un changelog. El comando /antwork ship del plugin de Antwork lo hace en un paso. Claude Code te enseña primero el borrador y solo lo publica o programa cuando se lo pides, como un paso aparte.',
+        },
+        {
+          question: '¿Necesito una clave de API o una cuenta de desarrollador de X?',
+          answer:
+            `No. Antwork es la app de X: la apruebas en la pantalla de consentimiento de X y Antwork paga la API de X. ${PLAN_LINE.es} En el plan Free se rechaza un post de X con enlace, porque X cobra unas 13 veces más por él: los enlaces en X necesitan ${PRO} o su prueba.`,
+        },
+        {
+          question: '¿Puede Claude Code publicar un hilo en X?',
+          answer:
+            `Como hilo, no. Antwork publica cada post por separado, hasta el límite de ${PLATFORM_TEXT_LIMITS.x} caracteres de X. Claude Code puede convertir una idea larga en varias publicaciones y programarlas una detrás de otra, pero no quedarán enlazadas como respuestas entre sí.`,
+        },
+      ],
+      updated: LEAF_NOV10_UPDATED,
     },
   },
 }
