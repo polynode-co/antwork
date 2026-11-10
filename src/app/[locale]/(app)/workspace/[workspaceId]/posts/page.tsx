@@ -4,7 +4,7 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronDown, FileText, RefreshCw, Search, SlidersHorizontal, SquarePen, Bot, FileUp, Repeat } from 'lucide-react'
+import { ChevronDown, FileText, RefreshCw, Search, SlidersHorizontal, SquarePen, Bot, FileUp, Repeat, Lightbulb } from 'lucide-react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -39,6 +39,8 @@ import {
   type MadeBy,
 } from '@/components/posts/shared/table-utils'
 import { META_TEXT } from '@/components/ui/text-styles'
+import { BacklogView, useIdeas } from '@/components/posts/backlog/backlog-view'
+import type { PublicIdea } from '@/lib/ideas/ideas'
 
 type StatusTab = 'all' | 'draft' | 'pending_approval' | 'scheduled' | 'published' | 'failed'
 
@@ -73,6 +75,9 @@ export default function PostsPage() {
   const [previewRow, setPreviewRow] = React.useState<PostRow | null>(null)
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [isDeleting, setIsDeleting] = React.useState(false)
+  // The "Ideas & drafts" tab (the `draft` tab): ideas with no account beside the drafts.
+  const { ideas, reload: reloadIdeas } = useIdeas(workspaceId)
+  const [ideaDialog, setIdeaDialog] = React.useState<null | 'new' | PublicIdea>(null)
 
   // One clock for the whole render, so two rows a millisecond apart cannot land
   // in different groups or disagree about what "tomorrow" is.
@@ -134,13 +139,13 @@ export default function PostsPage() {
   const counts = React.useMemo(
     () => ({
       all: rows.length,
-      draft: rows.filter((r) => r.platformStatus === 'draft').length,
+      draft: rows.filter((r) => r.platformStatus === 'draft').length + ideas.length,
       pending_approval: rows.filter((r) => r.platformStatus === 'pending_approval').length,
       scheduled: rows.filter((r) => r.platformStatus === 'scheduled').length,
       published: rows.filter((r) => r.platformStatus === 'success').length,
       failed: rows.filter((r) => r.platformStatus === 'failed').length,
     }),
-    [rows]
+    [rows, ideas.length]
   )
 
   const filtered = React.useMemo(() => {
@@ -252,7 +257,8 @@ export default function PostsPage() {
   const isLoading = loading || postsLoading
   // The filter bar is only worth its height once there is something to filter.
   // With no posts at all the page is a single empty state, not a workbench.
-  const hasAnyPosts = rows.length > 0
+  const hasAnyPosts = rows.length > 0 || ideas.length > 0
+  const onBacklog = statusTab === 'draft'
 
   return (
     <PageShell bleed>
@@ -287,14 +293,25 @@ export default function PostsPage() {
                 <FileUp className="w-3.5 h-3.5" />
                 {t('importCsv')}
               </RaisedButton>
-              <RaisedButton
-                variant="primary"
-                onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-                className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
-              >
-                <SquarePen className="w-3.5 h-3.5" />
-                {t('newPost')}
-              </RaisedButton>
+              {onBacklog ? (
+                <RaisedButton
+                  variant="primary"
+                  onClick={() => setIdeaDialog('new')}
+                  className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
+                >
+                  <Lightbulb className="w-3.5 h-3.5" />
+                  {t('backlog.newIdea')}
+                </RaisedButton>
+              ) : (
+                <RaisedButton
+                  variant="primary"
+                  onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+                  className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
+                >
+                  <SquarePen className="w-3.5 h-3.5" />
+                  {t('newPost')}
+                </RaisedButton>
+              )}
             </>
           }
         />
@@ -328,7 +345,7 @@ export default function PostsPage() {
                       )
                     )}
                   >
-                    {t(`status.${tab}`)}
+                    {tab === 'draft' ? t('backlog.tab') : t(`status.${tab}`)}
                     <span
                       className={cn(
                         'font-mono text-[11px] font-normal tabular-nums',
@@ -416,6 +433,22 @@ export default function PostsPage() {
               onRefresh={refreshPosts}
             />
           )}
+          {onBacklog ? (
+            <BacklogView
+              workspaceId={workspaceId}
+              drafts={filtered.filter((r) => r.platformStatus === 'draft')}
+              ideas={ideas}
+              reloadIdeas={reloadIdeas}
+              query={query}
+              accountFiltered={accountId !== ALL_ACCOUNTS || madeBy !== ANY_AUTHOR}
+              socialAccounts={socialAccounts}
+              onEditPost={(post) => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)}
+              onDeletePost={setPostToDelete}
+              onRefreshPosts={refreshPosts}
+              ideaDialog={ideaDialog}
+              setIdeaDialog={setIdeaDialog}
+            />
+          ) : (
           <PostsTable
             clusters={pageRows}
             now={now}
@@ -439,12 +472,13 @@ export default function PostsPage() {
               )
             }
           />
+          )}
           </>
         )}
       </div>
 
       {/* Footer */}
-      {hasAnyPosts && !isLoading && ordered.length + failedRows.length > 0 && (
+      {hasAnyPosts && !isLoading && !onBacklog && ordered.length + failedRows.length > 0 && (
         <footer className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 md:px-10 py-3 border-t border-rule">
           <span className="font-mono text-[12px] text-ink-muted">
             {t('pagination.showingOf', {

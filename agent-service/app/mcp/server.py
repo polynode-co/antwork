@@ -1200,7 +1200,7 @@ async def list_posts(
     Monday of this week through 30 days ahead.
 
     Args:
-        status: "draft", "scheduled", "published", "failed", or "pending_approval" (waiting for a person to approve).
+        status: "draft", "scheduled", "published", "failed", "pending_approval" (waiting for a person to approve), or "idea" (saved ideas with no account yet, oldest first; turn one into drafts with create_post(idea_id=…)).
         query: Keyword matched against post text, case-insensitive.
         platform: e.g. "linkedin", "x".
         campaign_id: Only the versions of one post (its `campaignId` from create_post with `posts`).
@@ -1236,6 +1236,14 @@ async def list_posts(
         return {"recurrences": answer.get("recurrences", [])}
     if attention:
         return await _attention_via_next(wid)
+    if status == "idea":
+        try:
+            answer = await asyncio.to_thread(nextjs_client.ideas, wid, actor_id=get_user_id(), op="list")
+        except nextjs_client.InternalRefusal as refusal:
+            # error-reporting: log-only — a refused read (not a member), relayed with its code.
+            return dict(refusal.payload)
+        ideas = answer.get("ideas", [])
+        return {"ideas": ideas[: min(max(1, limit), 50)], "totalCount": len(ideas), "ideasUrl": _ideas_url(wid)}
     clamped_limit = min(max(1, limit), 50)
 
     return await _list_posts_via_next(
@@ -2502,6 +2510,8 @@ async def create_post(
     posts: list[dict] | None = None,
     allow_duplicate: bool = False,
     routine_id: str | None = None,
+    idea: bool = False,
+    idea_id: str | None = None,
 ) -> dict[str, Any]:
     """Save drafts. Nothing is sent: schedule_post or publish_post does that.
 
@@ -2538,7 +2548,22 @@ async def create_post(
         posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
         allow_duplicate: Save a second copy of a post the account already has unsent, only when the user asks for one.
         routine_id: The Autopilot routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
+        idea: Save `text` (and `media_urls`) as an idea instead: notes for a post with no account yet, for "save this for later" or moving a backlog in. `list_posts(status="idea")` lists them.
+        idea_id: The idea these drafts are written from (from list_posts(status="idea")); it is marked done once they are saved.
     """
+    if idea:
+        if posts is not None or account_id or variants:
+            return {"error": "invalid_arguments", "message": "An idea has no account: pass `text` (and `media_urls`) only."}
+        return await _save_idea(workspace_id, text, media_urls)
+    if idea_id:
+        drafted = await create_post(
+            text=text, account_id=account_id, hashtags=hashtags, goal=goal, scheduled_for=scheduled_for,
+            campaign_id=campaign_id, user_tags=user_tags, pinterest_board_id=pinterest_board_id,
+            slack_channel=slack_channel, platform_options=platform_options, variants=variants,
+            workspace_id=workspace_id, media_urls=media_urls, posts=posts, allow_duplicate=allow_duplicate,
+            routine_id=routine_id,
+        )
+        return await _mark_idea_converted(workspace_id, idea_id, drafted)
     _enter_routine(routine_id)
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
@@ -2645,6 +2670,73 @@ async def create_post(
     if alt_texts:
         result["variants"] = _variant_entries(result, alt_texts, alternatives)
     return await _stamp_connections(_with_claude_ai_media_note(result), wid)
+
+
+# What an idea's `source` says for each MCP client (`client_surface`).
+_IDEA_SOURCE = {
+    "chatgpt": "ChatGPT",
+    "claude_web": "Claude",
+    "claude_desktop": "Claude",
+    "claude_mobile": "Claude",
+    "claude_code": "Claude Code",
+    "cursor": "Cursor",
+    "grok_bot": "Grok",
+    "codex": "Codex",
+    "perplexity": "Perplexity",
+    "mistral": "Mistral",
+    "make": "Make",
+    "n8n": "n8n",
+    "antwork_cli": "Antwork CLI",
+}
+
+
+def _ideas_url(wid: str) -> str:
+    return _workspace_page_url(wid, "posts?status=draft")
+
+
+async def _save_idea(workspace_id: str | None, text: str | None, media_urls: list[str] | None) -> dict[str, Any]:
+    """create_post(idea=true): one idea through Next (`src/lib/ideas/ideas.ts`)."""
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    notes = text if isinstance(text, str) else ""
+    links = re.findall(r"https://[^\s)>\]]+", notes)
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.ideas, wid, actor_id=get_user_id(), op="create",
+            notes=notes, links=links[:10], mediaUrls=media_urls or [],
+            source=_IDEA_SOURCE.get(client_surface(get_client_name())),
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a refused idea (empty, too long, not a member), relayed with its code.
+        return dict(refusal.payload)
+    return {"success": True, "idea": answer.get("idea"), "ideasUrl": _ideas_url(wid),
+            "note": "Saved as an idea, not a post: no account and nothing scheduled."}
+
+
+def _created_post_ids(result: dict[str, Any]) -> list[str]:
+    ids = [result.get("postId")]
+    ids += [p.get("postId") for p in result.get("posts") or [] if isinstance(p, dict) and not p.get("error")]
+    ids += [v.get("postId") for v in result.get("variants") or [] if isinstance(v, dict)]
+    return [i for i in dict.fromkeys(ids) if isinstance(i, str) and i]
+
+
+async def _mark_idea_converted(workspace_id: str | None, idea_id: str, result: dict[str, Any]) -> dict[str, Any]:
+    """create_post(idea_id=…): after the drafts are saved, the idea is marked done."""
+    post_ids = _created_post_ids(result) if isinstance(result, dict) and not result.get("error") else []
+    if not post_ids or result.get("duplicateOf"):
+        return result
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return result
+    try:
+        await asyncio.to_thread(
+            nextjs_client.ideas, wid, actor_id=get_user_id(), op="convert", ideaId=idea_id, postIds=post_ids
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — the drafts are saved; the idea could not be marked (wrong id), said in the result.
+        return {**result, "ideaNote": refusal.payload.get("message") or "The idea was not marked as done."}
+    return {**result, "ideaConverted": idea_id}
 
 
 _MAX_POST_VARIANTS = 3

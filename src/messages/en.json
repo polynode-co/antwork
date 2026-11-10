@@ -3632,6 +3632,81 @@
       "stop": "Stop",
       "loadFailed": "Couldn't load your recurring posts.",
       "actionFailed": "Couldn't update it."
+    },
+    "backlog": {
+      "tab": "Ideas & drafts",
+      "newIdea": "New idea",
+      "filter": {
+        "label": "Show",
+        "all": "All {count}",
+        "ideas": "Ideas · no account {count}",
+        "drafts": "Drafts {count}"
+      },
+      "sort": {
+        "oldest": "Oldest first",
+        "newest": "Newest first"
+      },
+      "oldest": "oldest from {age}",
+      "today": "today",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "selected": "{count} selected",
+      "clear": "Clear",
+      "scheduleFree": "{count, plural, one {Schedule into a free slot} other {Schedule # into free slots}}",
+      "scheduling": "Scheduling…",
+      "schedule": "Schedule",
+      "scheduleHint": "Goes to this account's next free posting slot",
+      "scheduled": "{count, plural, one {# draft scheduled} other {# drafts scheduled}} into free slots",
+      "notScheduled": "{count, plural, one {# draft needs you first} other {# drafts need you first}}",
+      "scheduleFailed": "Could not schedule the drafts.",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "deleted": "{count, plural, one {Deleted} other {# deleted}}",
+      "deleteFailed": "{count, plural, one {Could not delete it.} other {Could not delete # of them.}}",
+      "cancel": "Cancel",
+      "confirmDelete": {
+        "title": "{count, plural, one {Delete this item?} other {Delete # items?}}",
+        "body": "Ideas and drafts are deleted for good. Nothing live on a platform is touched."
+      },
+      "empty": {
+        "title": "No ideas or drafts waiting",
+        "body": "Keep post ideas here before you know which account they are for, or ask your AI to “save this as an idea”. Unscheduled drafts show up here too, oldest first."
+      },
+      "idea": "Idea",
+      "untitled": "Untitled draft",
+      "from": "From {source}",
+      "addedHere": "Added here",
+      "draftOn": "Draft · {platform}",
+      "select": "Select {title}",
+      "more": "More actions",
+      "edit": "Edit",
+      "turnInto": "Turn into post",
+      "whichAccounts": "Which accounts should this go to? Each gets its own draft to edit.",
+      "noAccounts": "Connect an account first, on Connections.",
+      "createDrafts": "{count, plural, =0 {Create drafts} one {Create 1 draft} other {Create # drafts}}",
+      "creating": "Creating…",
+      "orAskAi": "or ask your AI: “turn my idea “{title}” into posts”",
+      "converted": "{count, plural, one {Draft created} other {# drafts created}}",
+      "convertedHint": "They are in this list now. Open one to finish the copy.",
+      "convertFailed": "Could not create the drafts.",
+      "showMore": "Show {count} more",
+      "aiNote": "Your AI can add ideas and turn them into posts too: “save this as an idea”, “what's in my ideas?”, “schedule my oldest drafts this week”.",
+      "dialog": {
+        "newTitle": "New idea",
+        "editTitle": "Edit idea",
+        "lede": "Notes for a post you have not written yet. Pick the accounts when you turn it into a post.",
+        "title": "Title",
+        "titlePlaceholder": "Behind the oven: how we stretch the dough",
+        "notes": "Notes",
+        "notesPlaceholder": "The angle, a hook, what to show…",
+        "links": "Links, one per line",
+        "save": "Save idea",
+        "update": "Save changes",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "saved": "Idea saved",
+        "updated": "Idea updated",
+        "failed": "Could not save the idea."
+      }
     }
   },
   "compose": {
