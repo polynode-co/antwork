@@ -18,6 +18,9 @@
 export const EVENTS = {
   // Acquisition
   SIGN_UP: 'sign_up',
+  // A signup that arrived on a referral link (`?ref=<uid>`), captured on the
+  // REFERRER with `referred_user_id` (`lib/referrals/record-referral.ts`).
+  REFERRAL_SIGNUP: 'referral_signup',
   // The cookie question's answer (`lib/cookie-consent.ts`), `choice:
   // 'accepted' | 'rejected'`, `surface: 'banner' | 'app'` (public banner or the
   // in-app card; absent before 2026-11-09, when every answer was the banner).
