@@ -2113,6 +2113,10 @@
                 "limit": 50,
                 "windowHours": 24,
                 "tier": "free"
+              },
+              "media": {
+                "requires": "image or video",
+                "whenNoFileYet": "Instagram posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
               }
             },
             "recentPosts": [
@@ -2203,6 +2207,10 @@
             "limit": 50,
             "windowHours": 24,
             "tier": "free"
+          },
+          "media": {
+            "requires": "image or video",
+            "whenNoFileYet": "Instagram posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
           }
         },
         "recentPosts": [
@@ -2899,6 +2907,10 @@
                 "publishedLast24h": 0,
                 "scheduledNext24h": 0,
                 "remaining": 15
+              },
+              "media": {
+                "requires": "video",
+                "whenNoFileYet": "TikTok posts need a video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
               }
             },
             "recentPosts": [
@@ -3027,6 +3039,10 @@
             "publishedLast24h": 0,
             "scheduledNext24h": 0,
             "remaining": 15
+          },
+          "media": {
+            "requires": "video",
+            "whenNoFileYet": "TikTok posts need a video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
           }
         },
         "recentPosts": [
@@ -3203,6 +3219,10 @@
                 "publishedLast24h": 0,
                 "scheduledNext24h": 0,
                 "remaining": 15
+              },
+              "media": {
+                "requires": "image or video",
+                "whenNoFileYet": "Pinterest posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
               }
             },
             "recentPosts": [],
@@ -3254,6 +3274,10 @@
             "publishedLast24h": 0,
             "scheduledNext24h": 0,
             "remaining": 15
+          },
+          "media": {
+            "requires": "image or video",
+            "whenNoFileYet": "Pinterest posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
           }
         },
         "recentPosts": [],
@@ -3312,6 +3336,10 @@
                 "publishedLast24h": 0,
                 "scheduledNext24h": 0,
                 "remaining": 15
+              },
+              "media": {
+                "requires": "image or video",
+                "whenNoFileYet": "Pinterest posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
               }
             },
             "recentPosts": [],
@@ -3353,6 +3381,10 @@
             "publishedLast24h": 0,
             "scheduledNext24h": 0,
             "remaining": 15
+          },
+          "media": {
+            "requires": "image or video",
+            "whenNoFileYet": "Pinterest posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
           }
         },
         "recentPosts": [],
@@ -3707,6 +3739,10 @@
                 "limit": 50,
                 "windowHours": 24,
                 "tier": "paid"
+              },
+              "media": {
+                "requires": "image or video",
+                "whenNoFileYet": "Instagram posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
               }
             },
             "recentPosts": [
@@ -3797,6 +3833,10 @@
             "limit": 50,
             "windowHours": 24,
             "tier": "paid"
+          },
+          "media": {
+            "requires": "image or video",
+            "whenNoFileYet": "Instagram posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
           }
         },
         "recentPosts": [
@@ -4046,6 +4086,10 @@
                   "windowHours": 24,
                   "tier": "free"
                 },
+                "media": {
+                  "requires": "image or video",
+                  "whenNoFileYet": "Instagram posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
+                },
                 "recentPosts": [
                   {
                     "text": "Reel caption 0",
@@ -4135,6 +4179,10 @@
                   "publishedLast24h": 0,
                   "scheduledNext24h": 0,
                   "remaining": 15
+                },
+                "media": {
+                  "requires": "image or video",
+                  "whenNoFileYet": "Pinterest posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
                 },
                 "recentPosts": [],
                 "bestTimes": {
@@ -4305,6 +4353,10 @@
               "windowHours": 24,
               "tier": "free"
             },
+            "media": {
+              "requires": "image or video",
+              "whenNoFileYet": "Instagram posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
+            },
             "recentPosts": [
               {
                 "text": "Reel caption 0",
@@ -4394,6 +4446,10 @@
               "publishedLast24h": 0,
               "scheduledNext24h": 0,
               "remaining": 15
+            },
+            "media": {
+              "requires": "image or video",
+              "whenNoFileYet": "Pinterest posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
             },
             "recentPosts": [],
             "bestTimes": {
@@ -4780,6 +4836,10 @@
                   "scheduledNext24h": 0,
                   "remaining": 10
                 },
+                "media": {
+                  "requires": "video",
+                  "whenNoFileYet": "YouTube posts need a video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
+                },
                 "recentPosts": [
                   {
                     "text": "Video 0",
@@ -4929,6 +4989,10 @@
                   "scheduledNext24h": 0,
                   "remaining": 15
                 },
+                "media": {
+                  "requires": "image or video",
+                  "whenNoFileYet": "Pinterest posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
+                },
                 "recentPosts": [],
                 "bestTimes": {
                   "timezone": "UTC",
@@ -4970,6 +5034,10 @@
               "publishedLast24h": 0,
               "scheduledNext24h": 0,
               "remaining": 10
+            },
+            "media": {
+              "requires": "video",
+              "whenNoFileYet": "YouTube posts need a video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
             },
             "recentPosts": [
               {
@@ -5120,6 +5188,10 @@
               "scheduledNext24h": 0,
               "remaining": 15
             },
+            "media": {
+              "requires": "image or video",
+              "whenNoFileYet": "Pinterest posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
+            },
             "recentPosts": [],
             "bestTimes": {
               "timezone": "UTC",
@@ -5169,6 +5241,10 @@
                 "limit": 50,
                 "windowHours": 24,
                 "tier": "free"
+              },
+              "media": {
+                "requires": "image or video",
+                "whenNoFileYet": "Instagram posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
               }
             },
             "recentPosts": [
@@ -5259,6 +5335,10 @@
             "limit": 50,
             "windowHours": 24,
             "tier": "free"
+          },
+          "media": {
+            "requires": "image or video",
+            "whenNoFileYet": "Instagram posts need an image or video. When the user has none to hand yet, create_post still saves the caption as a draft, and its `mediaUrl` opens that draft where they add the file later, from a phone or a computer."
           }
         },
         "recentPosts": [

@@ -11,6 +11,7 @@ import { ensureValidToken } from '@/lib/platforms/common/token-utils';
 import { capTierFromUser, dailyCapForTier, postingCapacity, queueStatus } from '@/lib/posts/daily-cap';
 import { xUsageForOwner } from './x-allowance';
 import { parsePostingSettings } from '@/lib/posts/posting-settings';
+import { mediaFirstContext } from '@/lib/posts/post-readiness';
 import { workspaceBlock } from '@/lib/workspaces/update-workspace';
 import { followerSummariesForAgent, workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import type { SocialAccount } from '@/types/database';
@@ -627,6 +628,12 @@ export interface PostContextInput {
 }
 
 /** The bundle for one account (`platform` / `accountId`), or with `accountIds` for several. */
+/** `media`, for a network that cannot publish without it: what it needs, and that a caption-only draft still saves. */
+function mediaFirst(platform: string): Doc {
+  const media = mediaFirstContext(platform);
+  return media ? { media } : {};
+}
+
 export async function postContext(input: PostContextInput): Promise<Doc> {
   if (input.accountIds && input.accountIds.length) return multiAccountContext(input.workspaceId, input.actorId, input.accountIds);
 
@@ -670,6 +677,7 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
       ...boards,
       ...cap,
       ...tagged,
+      ...mediaFirst(platform),
     },
     recentPosts: postsBy[sid] ?? [],
     ...(performance[sid] ? { performance: performance[sid] } : {}),
@@ -727,6 +735,7 @@ async function multiAccountContext(workspaceId: string, actorId: string, account
         ...boards[i],
         ...caps[i],
         ...tagged[i],
+        ...mediaFirst(String(pyGet(account, 'platform', ''))),
         recentPosts: postsBy[id] ?? [],
         ...(performance[id] ? { performance: performance[id] } : {}),
         ...(timing[id] ? { bestTimes: timing[id] } : {}),

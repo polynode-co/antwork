@@ -76,6 +76,7 @@ import {
   MEDIA_FILE_FIX_HINT,
   characterLimitWarning,
   derivedTitleMessage,
+  mediaFirstNote,
   mediaNextStepMessage,
   mediaRequirementMessage,
   plainTextMentionsMessage,
@@ -710,6 +711,16 @@ interface MediaTypeLimits {
   maxSizeBytes: number;
   formats: string[];
   maxDurationSeconds?: number;
+}
+
+/** `media` on a `get_post_context` account whose network cannot publish without media; null otherwise. */
+export function mediaFirstContext(platform: string): { requires: 'video' | 'image or video'; whenNoFileYet: string } | null {
+  const rule = mediaRule(platform);
+  if (!rule || !rule.requires) return null;
+  return {
+    requires: rule.requires === 'video' ? 'video' : 'image or video',
+    whenNoFileYet: mediaFirstNote(rule.displayName, rule.requires),
+  };
 }
 
 /** The platform's media table (formats, sizes, counts), safe to put on a tool result. */
