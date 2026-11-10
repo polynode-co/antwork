@@ -14,14 +14,16 @@ import { cn } from '@/lib/utils'
 import { Eye, PanelRightClose, PanelRightOpen, Send, SlidersHorizontal } from 'lucide-react'
 import { displayHandle } from '@/lib/platforms/display-handle'
 import type { SuggestedTime } from '@/lib/compose/suggested-times'
-import type { InstagramReelConfig } from '@/hooks/use-post-editor'
+import type { GoogleBusinessCtaConfig, InstagramReelConfig } from '@/hooks/use-post-editor'
 
 import { slackDefaultChannel } from '@/lib/platforms/slack/channels'
 import { FIRST_COMMENT_PLATFORMS } from '@/lib/platforms/common/first-comment'
+import { googleBusinessCallToAction } from '@/lib/platforms/google-business/call-to-action'
 
 // Platforms whose accounts have a block in ComposeActions' options panel. Every
-// platform that takes a first comment has one, for that field.
-const OPTION_PLATFORMS = new Set(['instagram', 'pinterest', 'tiktok', 'youtube', 'slack', ...FIRST_COMMENT_PLATFORMS])
+// platform that takes a first comment has one, for that field; Google Business
+// Profile for its button.
+const OPTION_PLATFORMS = new Set(['instagram', 'pinterest', 'tiktok', 'youtube', 'slack', 'google_business', ...FIRST_COMMENT_PLATFORMS])
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -117,6 +119,8 @@ interface ComposeSidebarProps {
   onSlackChannelChange?: (accountId: string, channel: SlackChannelChoice) => void
   firstComments?: Record<string, string>
   onFirstCommentChange?: (accountId: string, text: string) => void
+  googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
+  onGoogleBusinessCtaChange?: (accountId: string, config: GoogleBusinessCtaConfig) => void
   // Callback to report which platforms are in reels section (for validation)
   validationErrors?: string[]
   platformCharacterLimit?: number
@@ -210,6 +214,8 @@ export function ComposeSidebar({
   onSlackChannelChange,
   firstComments,
   onFirstCommentChange,
+  googleBusinessCtas,
+  onGoogleBusinessCtaChange,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   validationErrors = [],
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -298,6 +304,8 @@ export function ComposeSidebar({
     if (platform === 'pinterest') return !pinterestBoardIds?.[a.id]
     // No channel of its own and no default to fall back on: cannot publish.
     if (platform === 'slack') return !slackChannels?.[a.id] && !slackDefaultChannel(a)
+    // A button with no working link is refused at schedule time.
+    if (platform === 'google_business') return Boolean(googleBusinessCallToAction(googleBusinessCtas?.[a.id]).problem)
     return false
   })
 
@@ -643,6 +651,8 @@ export function ComposeSidebar({
               onSlackChannelChange={onSlackChannelChange}
               firstComments={firstComments}
               onFirstCommentChange={onFirstCommentChange}
+              googleBusinessCtas={googleBusinessCtas}
+              onGoogleBusinessCtaChange={onGoogleBusinessCtaChange}
               isReadOnly={isReadOnly}
             />
           </div>

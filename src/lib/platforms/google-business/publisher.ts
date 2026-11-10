@@ -8,6 +8,7 @@ import {
 import { adaptAndUploadForPlatform } from '../common/image-processor';
 import { extractFirebaseStorageUrl, formatFileSize, isPathMediaType } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
+import { googleBusinessCallToAction } from './call-to-action';
 import { MY_BUSINESS_V4_BASE, googleBusinessAccountRequest, localPostsParent, type LocalPost } from './api';
 
 /**
@@ -21,7 +22,8 @@ import { MY_BUSINESS_V4_BASE, googleBusinessAccountRequest, localPostsParent, ty
  * (`adaptAndUploadForPlatform`). A photo under 10 KB that no re-encode lifts
  * over the floor is refused here: Google answers it with a bare
  * `500 INTERNAL`, which reads as transient and was retried to exhaustion.
- * No video, events, offers or call-to-action buttons.
+ * An optional call-to-action button (`call-to-action.ts`). No video, events
+ * or offers.
  *
  * The stored post id is the post's resource name
  * (`accounts/…/locations/…/localPosts/…`), which is what delete takes; the
@@ -93,11 +95,16 @@ export async function publishToGoogleBusiness(
     );
   }
 
+  const settings = (post.platformMetadata as Record<string, unknown> | undefined)?.[account.id];
+  const cta = googleBusinessCallToAction(settings);
+  if (cta.problem) throw new PreflightRejectionError(cta.problem.message);
+
   const body: Record<string, unknown> = {
     languageCode: account.googleBusinessLanguageCode || 'en',
     summary: text,
     topicType: 'STANDARD',
   };
+  if (cta.callToAction) body.callToAction = cta.callToAction;
   if (mediaUrls.length === 1) {
     body.media = [{ mediaFormat: 'PHOTO', sourceUrl: await photoSourceUrl(mediaUrls[0]) }];
   }

@@ -3856,7 +3856,8 @@
         "youtubeThumbnail": "Un JPEG o PNG de menos de 2 MB, idealmente 1280×720. YouTube solo permite miniaturas personalizadas en canales con un teléfono verificado; si no, el vídeo mantiene la automática.",
         "firstComment": "Se publica como comentario en la publicación justo después de que salga. Útil para un enlace o hashtags que no quieres en el texto. Si la red lo rechaza, la publicación cuenta igualmente como publicada.",
         "firstCommentYoutube": "Se publica como comentario en el vídeo justo después de que salga. Los enlaces en comentarios de YouTube Shorts no se pueden pulsar; en los vídeos normales, sí. Si YouTube lo rechaza, el vídeo cuenta igualmente como publicado.",
-        "instagramCover": "La imagen que muestra el Reel en tu perfil y en el feed, en lugar de un fotograma del vídeo."
+        "instagramCover": "La imagen que muestra el Reel en tu perfil y en el feed, en lugar de un fotograma del vídeo.",
+        "gbpButton": "Un botón bajo la novedad en la Búsqueda y Maps de Google. Todos menos Llamar ahora abren el enlace que indiques."
       },
       "disabledReasons": {
         "noAccountsConnected": "Conecta una cuenta social primero para publicar",
@@ -3948,7 +3949,20 @@
       "coverRemove": "Quitar",
       "coverUploadFailed": "La imagen no se ha subido. Inténtalo de nuevo.",
       "youtubeThumbnail": "Miniatura personalizada",
-      "instagramCover": "Portada del Reel"
+      "instagramCover": "Portada del Reel",
+      "gbpButton": "Botón",
+      "gbpButtonNone": "Sin botón",
+      "gbpButtonLink": "Enlace del botón",
+      "gbpButtonLinkRequired": "Este botón necesita la página que abre.",
+      "gbpButtonCallNote": "Llamar ahora marca el teléfono de tu Perfil de Empresa.",
+      "gbpButtonActions": {
+        "learn_more": "Más información",
+        "book": "Reservar",
+        "order": "Pedir online",
+        "shop": "Comprar",
+        "sign_up": "Registrarse",
+        "call": "Llamar ahora"
+      }
     },
     "sidebar": {
       "preview": "Vista Previa",

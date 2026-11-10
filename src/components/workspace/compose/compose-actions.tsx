@@ -54,7 +54,13 @@ import { Anty } from '@/components/brand/anty'
 import { isPinterestLink, PINTEREST_LINK_MAX } from '@/lib/platforms/pinterest/link'
 import { CoverImageField } from '@/components/workspace/compose/cover-image-field'
 import { attachedMediaTypes } from '@/lib/media/attached-media'
-import type { InstagramReelConfig } from '@/hooks/use-post-editor'
+import type { GoogleBusinessCtaConfig, InstagramReelConfig } from '@/hooks/use-post-editor'
+import {
+  GOOGLE_BUSINESS_CTA_ACTIONS,
+  GOOGLE_BUSINESS_CTA_URL_MAX,
+  isCtaUrl,
+  type GoogleBusinessCtaAction,
+} from '@/lib/platforms/google-business/call-to-action'
 
 interface ComposeActionsProps {
   mode: 'compose' | 'review'
@@ -161,6 +167,9 @@ interface ComposeActionsProps {
   // The first comment, per account: posted right after the post goes live
   firstComments?: Record<string, string>
   onFirstCommentChange?: (accountId: string, text: string) => void
+  /** Google Business Profile: the post's button, per account. */
+  googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
+  onGoogleBusinessCtaChange?: (accountId: string, config: GoogleBusinessCtaConfig) => void
   // Callback to report which platforms are in reels section (for validation)
   isReadOnly?: boolean
 }
@@ -240,6 +249,8 @@ export function ComposeActions({
   onSlackChannelChange,
   firstComments = {},
   onFirstCommentChange,
+  googleBusinessCtas = {},
+  onGoogleBusinessCtaChange,
   // Reels platforms callback
   isReadOnly: isReadOnlyProp = false,
 }: ComposeActionsProps) {
@@ -414,6 +425,10 @@ export function ComposeActions({
 
   const selectedSlackAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => account.platform.toLowerCase() === 'slack' && optionAccountIds.includes(account.id))
+  }, [socialAccounts, optionAccountIds])
+
+  const selectedGoogleBusinessAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => account.platform.toLowerCase() === 'google_business' && optionAccountIds.includes(account.id))
   }, [socialAccounts, optionAccountIds])
 
   // Platforms whose only option is the first comment (LinkedIn, Threads,
@@ -1552,6 +1567,64 @@ export function ComposeActions({
             </>
           )}
 
+          {/* Google Business Profile: the post's button and the page it opens. */}
+          {selectedGoogleBusinessAccounts.length > 0 && (
+            <>
+              <div className="border-t border-rule"></div>
+              <div className="flex flex-col gap-4">
+                {selectedGoogleBusinessAccounts.map(account => {
+                  const cta = googleBusinessCtas[account.id] || {}
+                  const action = cta.callToAction || ''
+                  const url = cta.callToActionUrl || ''
+                  const urlInvalid = url.trim() !== '' && !isCtaUrl(url.trim())
+                  const urlMissing = action !== '' && action !== 'call' && url.trim() === ''
+                  return (
+                    <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
+                      <PlatformOptionHeader account={account} sectionLabel={t('publishingOptions')} />
+                      <PlatformOptionField label={t('gbpButton')} hint={t('tooltips.gbpButton')}>
+                        <Select
+                          value={action || 'none'}
+                          onValueChange={(value) =>
+                            onGoogleBusinessCtaChange?.(account.id, { callToAction: value === 'none' ? undefined : value })
+                          }
+                          disabled={isReadOnly}
+                        >
+                          <SelectTrigger className={cn(isReadOnly && 'opacity-50 cursor-not-allowed')}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">{t('gbpButtonNone')}</SelectItem>
+                            {GOOGLE_BUSINESS_CTA_ACTIONS.map((value: GoogleBusinessCtaAction) => (
+                              <SelectItem key={value} value={value}>{t(`gbpButtonActions.${value}`)}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </PlatformOptionField>
+                      {action !== '' && action !== 'call' && (
+                        <PlatformOptionField label={t('gbpButtonLink')}>
+                          <Input
+                            type="url"
+                            inputMode="url"
+                            value={url}
+                            onChange={(e) => onGoogleBusinessCtaChange?.(account.id, { callToActionUrl: e.target.value })}
+                            placeholder={t('pinLinkPlaceholder')}
+                            maxLength={GOOGLE_BUSINESS_CTA_URL_MAX}
+                            disabled={isReadOnly}
+                            aria-invalid={urlInvalid || urlMissing}
+                            className={cn(platformOptionInputClass, isReadOnly && 'opacity-50 cursor-not-allowed')}
+                          />
+                          {urlInvalid && <PlatformOptionNote tone="warning">{t('pinLinkInvalid')}</PlatformOptionNote>}
+                          {urlMissing && <PlatformOptionNote tone="warning">{t('gbpButtonLinkRequired')}</PlatformOptionNote>}
+                        </PlatformOptionField>
+                      )}
+                      {action === 'call' && <PlatformOptionNote>{t('gbpButtonCallNote')}</PlatformOptionNote>}
+                    </div>
+                  )
+                })}
+              </div>
+            </>
+          )}
+
           {/* LinkedIn, Threads, Bluesky, Mastodon: only the first comment. */}
           {selectedFirstCommentOnlyAccounts.length > 0 && (
             <>
@@ -1723,7 +1796,7 @@ export function ComposeActions({
           )}
 
           {/* Separator before publish mode toggle - only show if there are platform configs */}
-          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedSlackAccounts.length > 0 || selectedFirstCommentOnlyAccounts.length > 0) && (
+          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedSlackAccounts.length > 0 || selectedGoogleBusinessAccounts.length > 0 || selectedFirstCommentOnlyAccounts.length > 0) && (
             <div className="border-t border-rule shrink-0"></div>
           )}
           
