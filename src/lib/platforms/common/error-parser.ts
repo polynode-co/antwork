@@ -262,6 +262,18 @@ export function isXSpendCap(message: string): boolean {
   )
 }
 
+/**
+ * TikTok's per-minute API limit (`429 rate_limit_exceeded`): the endpoint is
+ * busy, not the creator capped. The next attempt a minute later goes through,
+ * so it is retried, unlike `spam_risk_too_many_posts` (the day's posting cap).
+ * Several TikToks published at once can all hit it.
+ */
+export function isTikTokApiRateLimit(message: string): boolean {
+  const lower = message.toLowerCase()
+  if (lower.includes('spam_risk') || lower.includes('too_many_posts') || lower.includes('too many posts')) return false
+  return lower.includes('rate_limit_exceeded') || /tiktok api error \(429\)/.test(lower)
+}
+
 export function isTikTokUnauditedClient(message: string): boolean {
   return message.toLowerCase().includes('unaudited_client_can_only_post_to_private_accounts');
 }
