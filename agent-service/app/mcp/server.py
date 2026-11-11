@@ -2338,7 +2338,7 @@ _DRAFT_ROW_KEYS = (
     "characterLimitWarning", "userTags", "platformMetadata", "prefilledSettings",
     "platformOptions", "mediaRequired", "settingsRequired", "pinterestBoardId",
     "pinterestBoard", "slackChannel", "platformMediaRules", "derivedTitle", "mentions", "tagChecks", "similarRecent",
-    "proposedTimeConflict", "note", "channelUrl", "firstCommentNote", "upgradeUrl",
+    "proposedTimeConflict", "note", "channelUrl", "firstCommentNote", "upgradeUrl", "publishBlocker",
 )
 
 
