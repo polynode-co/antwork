@@ -1,0 +1,207 @@
+import type { ScheduledPost } from '@/types/database'
+import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
+import { daysUntil } from './post-groups'
+import { getPostOverallStatus } from './table-utils'
+
+/**
+ * The Posts list (v3, Pencil `jqMAq`): one flat row per account post, in date
+ * sections, with the versions of one post kept next to each other.
+ *
+ * Posts that share a `campaignId` are one post with a version per network. The
+ * version that goes out first leads; the others follow it, indented, and the
+ * whole group sorts at its lead's time. Users never see the word "campaign".
+ *
+ * Pure and deterministic: everything is decided from the posts and one `now`.
+ */
+
+export type SectionKey = 'today' | 'thisWeek' | 'later' | 'noDate' | 'published' | 'earlier'
+
+export const SECTION_ORDER: readonly SectionKey[] = ['today', 'thisWeek', 'later', 'noDate', 'published', 'earlier']
+
+/** A published post counts as recent for this many days, today included. */
+export const RECENT_PUBLISHED_DAYS = 7
+
+export interface ListEntry<T> {
+  row: T
+  /** A following version of the post above it, rendered indented with ↳. */
+  version: boolean
+  /** The group it belongs to: the shared campaign, or the post itself. */
+  groupKey: string
+}
+
+export interface ListSection<T> {
+  key: SectionKey
+  /** Rows in the whole section, before any "load more" limit. */
+  total: number
+  /** The rows shown. */
+  entries: Array<ListEntry<T>>
+  /** Every row in the section, for totals that must not shrink with the limit. */
+  all: Array<ListEntry<T>>
+}
+
+/**
+ * When a post goes out, or went out: `publishedAt` once published (falling
+ * back to the time it was scheduled for), `scheduledFor` while it is ahead,
+ * and nothing for a draft, which has no time of its own yet.
+ */
+export function goesOutAt(post: ScheduledPost): Date | null {
+  const status = getPostOverallStatus(post)
+  if (status === 'draft') return null
+  if (status === 'success') return validDate(post.publishedAt) ?? validDate(post.scheduledFor)
+  return validDate(post.scheduledFor)
+}
+
+/** Which section a post (a group's lead) sits in. */
+export function sectionFor(post: ScheduledPost, now: Date): SectionKey {
+  const at = goesOutAt(post)
+  if (!at) return 'noDate'
+  const days = daysUntil(at, now)
+  if (getPostOverallStatus(post) === 'success') {
+    return days > -RECENT_PUBLISHED_DAYS ? 'published' : 'earlier'
+  }
+  // A time that has passed without the post going out (failed, held, or
+  // overdue) is not "today" unless it is today.
+  if (days < 0) return 'earlier'
+  if (days === 0) return 'today'
+  // The rest of this calendar week, Monday to Sunday.
+  const daysToSunday = (7 - now.getDay()) % 7
+  return days <= daysToSunday ? 'thisWeek' : 'later'
+}
+
+/**
+ * Group rows by post, order each group lead-first, file every group under its
+ * lead's section, and order the sections and the groups inside them.
+ */
+export function buildSections<T extends { post: ScheduledPost }>(rows: T[], now: Date): Array<ListSection<T>> {
+  const groups = new Map<string, T[]>()
+  for (const row of rows) {
+    const key = row.post.campaignId ? `campaign:${row.post.campaignId}` : `post:${row.post.id}`
+    const members = groups.get(key)
+    if (members) members.push(row)
+    else groups.set(key, [row])
+  }
+
+  const bySection = new Map<SectionKey, Array<{ key: string; members: T[]; lead: ScheduledPost }>>()
+  for (const [key, members] of groups) {
+    const ordered = [...members].sort((a, b) => leadOrder(a.post, b.post))
+    const lead = ordered[0].post
+    const section = sectionFor(lead, now)
+    const list = bySection.get(section) ?? []
+    list.push({ key, members: ordered, lead })
+    bySection.set(section, list)
+  }
+
+  const sections: Array<ListSection<T>> = []
+  for (const section of SECTION_ORDER) {
+    const list = bySection.get(section)
+    if (!list?.length) continue
+    list.sort((a, b) => groupOrder(section, a.lead, b.lead))
+    const entries = list.flatMap(({ key, members }) =>
+      members.map((row, i) => ({ row, version: i > 0, groupKey: key })),
+    )
+    sections.push({ key: section, total: entries.length, entries, all: entries })
+  }
+  return sections
+}
+
+/**
+ * The first `limit` rows, never cutting a group in half: a group that starts
+ * inside the limit is shown whole. Section totals keep counting every row.
+ */
+export function limitSections<T>(sections: Array<ListSection<T>>, limit: number): {
+  sections: Array<ListSection<T>>
+  shown: number
+  total: number
+} {
+  const total = sections.reduce((n, s) => n + s.entries.length, 0)
+  const out: Array<ListSection<T>> = []
+  let shown = 0
+  for (const section of sections) {
+    if (shown >= limit) break
+    const entries: Array<ListEntry<T>> = []
+    for (const entry of section.entries) {
+      if (shown >= limit && !entry.version) break
+      entries.push(entry)
+      shown += 1
+    }
+    if (entries.length) out.push({ ...section, entries })
+  }
+  return { sections: out, shown, total }
+}
+
+/** What a draft, held or scheduled post still needs before it can go out. */
+export function missingMedia(post: ScheduledPost): 'video' | 'media' | null {
+  const status = getPostOverallStatus(post)
+  if (status !== 'draft' && status !== 'scheduled' && status !== 'pending_approval') return null
+  const platform = post.platform ?? ''
+  if (!platform || !isMediaRequired(platform)) return null
+  if ((post.content?.mediaUrls?.length ?? 0) > 0) return null
+  const required = getRequiredMediaTypes(platform)
+  return required.includes('video') && !required.includes('image') ? 'video' : 'media'
+}
+
+/**
+ * The "Needs you" tab: a failure, a send held for approval, a status the app
+ * cannot place, or a post its network will refuse for missing media.
+ */
+export function needsYou(post: ScheduledPost): boolean {
+  const status = getPostOverallStatus(post)
+  if (status === 'failed' || status === 'pending_approval' || status === 'unknown') return true
+  return missingMedia(post) !== null
+}
+
+/**
+ * The When column: "Today 12:00", "Fri 19:00" within the week ahead,
+ * "Tue 10 19:00" within a month either side, then the date with its month
+ * (and year when it is not this one). 24-hour, so the mono column lines up.
+ */
+export function formatWhen(at: Date, now: Date, locale: string, todayLabel: string): string {
+  const time = at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const days = daysUntil(at, now)
+  if (days === 0) return `${todayLabel} ${time}`
+  if (days > 0 && days < 7) return `${at.toLocaleDateString(locale, { weekday: 'short' })} ${time}`
+  if (Math.abs(days) <= 27) {
+    return `${at.toLocaleDateString(locale, { weekday: 'short' })} ${at.getDate()} ${time}`
+  }
+  const sameYear = at.getFullYear() === now.getFullYear()
+  return `${at.toLocaleDateString(locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })} ${time}`
+}
+
+/** Inside a group: the version that goes out first leads; a tie keeps creation order. */
+function leadOrder(a: ScheduledPost, b: ScheduledPost): number {
+  const ta = time(goesOutAt(a))
+  const tb = time(goesOutAt(b))
+  if (ta !== tb) {
+    // A version with no time yet goes after the ones that have one.
+    if (ta === null) return 1
+    if (tb === null) return -1
+    return ta - tb
+  }
+  return (time(a.createdAt) ?? 0) - (time(b.createdAt) ?? 0)
+}
+
+/** Between groups: soonest first ahead of you, most recent first behind you. */
+function groupOrder(section: SectionKey, a: ScheduledPost, b: ScheduledPost): number {
+  switch (section) {
+    case 'today':
+    case 'thisWeek':
+    case 'later':
+      return (time(goesOutAt(a)) ?? 0) - (time(goesOutAt(b)) ?? 0)
+    case 'published':
+    case 'earlier':
+      return (time(goesOutAt(b)) ?? 0) - (time(goesOutAt(a)) ?? 0)
+    case 'noDate':
+      return (time(b.updatedAt ?? b.createdAt) ?? 0) - (time(a.updatedAt ?? a.createdAt) ?? 0)
+  }
+}
+
+function validDate(value: Date | undefined | null): Date | null {
+  if (!value) return null
+  const d = value instanceof Date ? value : new Date(value as unknown as string)
+  return Number.isFinite(d.getTime()) ? d : null
+}
+
+function time(value: Date | undefined | null): number | null {
+  const ms = value?.getTime?.()
+  return Number.isFinite(ms) ? (ms as number) : null
+}

@@ -1,0 +1,195 @@
+import type { ScheduledPost } from '@/types/database'
+import { daysUntil } from '@/components/posts/shared/post-groups'
+import {
+  buildSections,
+  formatWhen,
+  goesOutAt,
+  limitSections,
+  missingMedia,
+  needsYou,
+  sectionFor,
+} from '@/components/posts/shared/post-sections'
+
+// Local constructor, not an ISO string: "today" and "this week" are calendar
+// days in the reader's own zone, so the assertions are written in that zone.
+const local = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min)
+
+// Wednesday 11 November 2026, 10:00.
+const NOW = local(2026, 11, 11, 10)
+
+function post(over: Partial<ScheduledPost> & { id: string }): ScheduledPost {
+  return {
+    workspaceId: 'ws',
+    userId: 'u',
+    status: 'scheduled',
+    platform: 'linkedin',
+    accountId: 'acc',
+    scheduledFor: local(2026, 11, 11, 12),
+    createdAt: local(2026, 11, 1),
+    updatedAt: local(2026, 11, 1),
+    content: { text: 't' },
+    ...over,
+  } as ScheduledPost
+}
+
+const published = (id: string, at: Date, over: Partial<ScheduledPost> = {}) =>
+  post({
+    id,
+    status: 'published',
+    scheduledFor: at,
+    publishedAt: at,
+    platformStatus: { linkedin: { status: 'success', postId: 'x' } },
+    ...over,
+  } as Partial<ScheduledPost> & { id: string })
+
+const ids = (sections: ReturnType<typeof buildSections<{ post: ScheduledPost }>>) =>
+  sections.map((s) => [s.key, s.entries.map((e) => `${e.version ? '↳' : ''}${e.row.post.id}`)])
+
+describe('daysUntil', () => {
+  it('counts calendar days, not elapsed hours', () => {
+    const now = local(2026, 5, 10, 23)
+    expect(daysUntil(local(2026, 5, 11, 1), now)).toBe(1)
+    expect(daysUntil(local(2026, 5, 10, 23), now)).toBe(0)
+    expect(daysUntil(local(2026, 5, 8, 23), now)).toBe(-2)
+  })
+})
+
+describe('sectionFor', () => {
+  it('files scheduled posts under today, the rest of this week, or later', () => {
+    expect(sectionFor(post({ id: 'a', scheduledFor: local(2026, 11, 11, 23) }), NOW)).toBe('today')
+    // Friday and Sunday of this week; Monday is next week.
+    expect(sectionFor(post({ id: 'b', scheduledFor: local(2026, 11, 13, 19) }), NOW)).toBe('thisWeek')
+    expect(sectionFor(post({ id: 'c', scheduledFor: local(2026, 11, 15, 19) }), NOW)).toBe('thisWeek')
+    expect(sectionFor(post({ id: 'd', scheduledFor: local(2026, 11, 16, 9) }), NOW)).toBe('later')
+  })
+
+  it('puts a draft with no time under No date', () => {
+    expect(sectionFor(post({ id: 'd', status: 'draft' }), NOW)).toBe('noDate')
+    expect(goesOutAt(post({ id: 'd', status: 'draft' }))).toBeNull()
+  })
+
+  it('splits published posts at seven days, by publishedAt', () => {
+    expect(sectionFor(published('p1', local(2026, 11, 10, 19)), NOW)).toBe('published')
+    expect(sectionFor(published('p2', local(2026, 11, 5, 9)), NOW)).toBe('published')
+    expect(sectionFor(published('p3', local(2026, 11, 4, 9)), NOW)).toBe('earlier')
+  })
+
+  it('does not call a past failure "today"', () => {
+    const failed = post({
+      id: 'f',
+      status: 'failed',
+      scheduledFor: local(2026, 11, 2, 9),
+      platformStatus: { linkedin: { status: 'failed', errorMessage: 'no', actionableAdvice: '' } },
+    } as Partial<ScheduledPost> & { id: string })
+    expect(sectionFor(failed, NOW)).toBe('earlier')
+  })
+})
+
+describe('buildSections', () => {
+  it('orders sections, soonest first ahead, most recent first behind', () => {
+    const rows = [
+      { post: published('old', local(2026, 10, 1)) },
+      { post: post({ id: 'fri', scheduledFor: local(2026, 11, 13, 19) }) },
+      { post: post({ id: 'draft', status: 'draft' }) },
+      { post: post({ id: 'noon', scheduledFor: local(2026, 11, 11, 12) }) },
+      { post: post({ id: 'nine', scheduledFor: local(2026, 11, 11, 9, 30) }) },
+      { post: published('yday', local(2026, 11, 10, 19)) },
+      { post: published('mon', local(2026, 11, 9, 12)) },
+      { post: post({ id: 'dec', scheduledFor: local(2026, 12, 1) }) },
+    ]
+    expect(ids(buildSections(rows, NOW))).toEqual([
+      ['today', ['nine', 'noon']],
+      ['thisWeek', ['fri']],
+      ['later', ['dec']],
+      ['noDate', ['draft']],
+      ['published', ['yday', 'mon']],
+      ['earlier', ['old']],
+    ])
+  })
+
+  it('keeps the versions of one post together, led by the one that goes out first', () => {
+    const v = (id: string, at: Date, createdMin: number) =>
+      ({ post: post({ id, campaignId: 'c1', scheduledFor: at, createdAt: local(2026, 11, 1, 9, createdMin) }) })
+    const rows = [
+      v('threads', local(2026, 11, 11, 12, 5), 0),
+      { post: post({ id: 'solo', scheduledFor: local(2026, 11, 11, 12, 1) }) },
+      v('x', local(2026, 11, 11, 12), 2),
+      v('ig', local(2026, 11, 11, 12), 1),
+    ]
+    // ig and x tie at 12:00; ig was written first. The group sorts at 12:00,
+    // ahead of the solo post at 12:01, and keeps its 12:05 version inside it.
+    expect(ids(buildSections(rows, NOW))).toEqual([['today', ['ig', '↳x', '↳threads', 'solo']]])
+  })
+
+  it('leads a published group by publishedAt', () => {
+    const rows = [
+      { post: published('late', local(2026, 11, 10, 19, 5), { campaignId: 'c' }) },
+      { post: published('early', local(2026, 11, 10, 19), { campaignId: 'c' }) },
+    ]
+    expect(ids(buildSections(rows, NOW))).toEqual([['published', ['early', '↳late']]])
+  })
+
+  it('files a group under its lead, even when a version would sit elsewhere', () => {
+    const rows = [
+      { post: post({ id: 'lead', campaignId: 'c', scheduledFor: local(2026, 11, 11, 18) }) },
+      { post: post({ id: 'next-week', campaignId: 'c', scheduledFor: local(2026, 11, 20, 18) }) },
+    ]
+    expect(ids(buildSections(rows, NOW))).toEqual([['today', ['lead', '↳next-week']]])
+  })
+})
+
+describe('limitSections', () => {
+  const rows = [
+    { post: post({ id: 'a1', campaignId: 'a', scheduledFor: local(2026, 11, 11, 12) }) },
+    { post: post({ id: 'a2', campaignId: 'a', scheduledFor: local(2026, 11, 11, 12, 5) }) },
+    { post: post({ id: 'b', scheduledFor: local(2026, 11, 13, 12) }) },
+    { post: post({ id: 'c', scheduledFor: local(2026, 11, 20, 12) }) },
+  ]
+
+  it('never cuts a post away from its versions, and keeps full section totals', () => {
+    const page = limitSections(buildSections(rows, NOW), 1)
+    expect(page.shown).toBe(2)
+    expect(page.total).toBe(4)
+    expect(page.sections.map((s) => [s.key, s.total, s.entries.length])).toEqual([['today', 2, 2]])
+  })
+
+  it('shows everything once the limit covers it', () => {
+    expect(limitSections(buildSections(rows, NOW), 25).shown).toBe(4)
+  })
+})
+
+describe('needs you', () => {
+  it('takes failures, held posts, and posts their network refuses without media', () => {
+    const failed = post({
+      id: 'f',
+      status: 'failed',
+      platformStatus: { linkedin: { status: 'failed', errorMessage: 'no', actionableAdvice: '' } },
+    } as Partial<ScheduledPost> & { id: string })
+    expect(needsYou(failed)).toBe(true)
+    expect(needsYou(post({ id: 'h', status: 'pending_approval' }))).toBe(true)
+    expect(needsYou(post({ id: 'tt', platform: 'tiktok' }))).toBe(true)
+    expect(needsYou(post({ id: 'li' }))).toBe(false)
+    expect(needsYou(post({ id: 'd', status: 'draft' }))).toBe(false)
+  })
+
+  it('says whether a video or any media is missing', () => {
+    expect(missingMedia(post({ id: 'tt', platform: 'tiktok', status: 'draft' }))).toBe('video')
+    expect(missingMedia(post({ id: 'yt', platform: 'youtube' }))).toBe('video')
+    expect(missingMedia(post({ id: 'ig', platform: 'instagram' }))).toBe('media')
+    expect(missingMedia(post({ id: 'ok', platform: 'tiktok', content: { text: 't', mediaUrls: ['https://x/v.mp4'] } }))).toBeNull()
+    // Already out: nothing left to add.
+    expect(missingMedia(published('p', local(2026, 11, 10), {
+      platform: 'tiktok',
+      platformStatus: { tiktok: { status: 'success', postId: 'v' } },
+    } as Partial<ScheduledPost>))).toBeNull()
+  })
+})
+
+describe('formatWhen', () => {
+  it('reads today, the week ahead, then the day of the month', () => {
+    expect(formatWhen(local(2026, 11, 11, 12), NOW, 'en', 'Today')).toBe('Today 12:00')
+    expect(formatWhen(local(2026, 11, 13, 19), NOW, 'en', 'Today')).toBe('Fri 19:00')
+    expect(formatWhen(local(2026, 11, 10, 19), NOW, 'en', 'Today')).toBe('Tue 10 19:00')
+    expect(formatWhen(local(2025, 3, 2, 8, 5), NOW, 'en', 'Today')).toBe('Mar 2, 2025 08:05')
+  })
+})

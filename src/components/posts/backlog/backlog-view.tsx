@@ -32,9 +32,9 @@ import type { PostRow } from '../tables/posts-table'
 /**
  * The backlog list (Pencil: "Posts · Ideas & drafts (backlog view)"): ideas
  * with no account yet and unscheduled drafts, oldest first, so a backlog gets
- * worked through instead of piling up. `only` pins it to one kind: the Ideas
- * page (sidebar) shows `only="ideas"`, the Posts page's Drafts tab
- * `only="drafts"`, because an idea is not a post yet (#2711).
+ * worked through instead of piling up. `only` pins it to one kind: the Posts
+ * page's Ideas tab shows `only="ideas"`, because an idea is not a post yet
+ * (#2711). Drafts are rows in the posts table since Posts v3.
  *
  */
 
