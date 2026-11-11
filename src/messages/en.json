@@ -3345,7 +3345,7 @@
         "lastSkip": "Last time one was skipped: {reason}",
         "skip": {
           "duplicate_post": "the network refuses the same text twice in 14 days. Add another version.",
-          "posting_too_close": "another post on this account was within 30 minutes.",
+          "posting_too_close": "another post on this account was within 10 minutes.",
           "daily_cap_reached": "this account reached its daily limit.",
           "quota_exceeded": "the plan's monthly posts ran out.",
           "no_posting_slots": "this account has no posting slots. Set them in its posting settings.",
@@ -10337,7 +10337,7 @@
       "queueTitle": "Scheduled posts per account",
       "queueBody": "One account can hold up to {free} scheduled posts at a time on Free, and {paid} on the paid plans. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
       "spacingTitle": "X and Threads",
-      "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 30 minutes of another post on that account is refused with `posting_too_close`."
+      "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 10 minutes of another post on that account is refused with `posting_too_close`."
     },
     "x": {
       "title": "X posts",
@@ -10726,7 +10726,7 @@
         "daily_cap_reached": "This account's daily maximum is already reached in the 24 hours around the requested time. Schedule it later or spread the posts out.",
         "schedule_queue_full": "This account already has the most posts Antwork queues for one account (100 on free, 1,000 on paid). Schedule more once some have published.",
         "duplicate_post": "The text repeats a recent post on this X or Threads account, which both treat as spam.",
-        "posting_too_close": "Another post goes out on this X or Threads account within 30 minutes. Space them further apart.",
+        "posting_too_close": "Another post goes out on this X or Threads account within 10 minutes. Space them further apart.",
         "x_link_requires_paid": "An X post with a link, from an account on the Free plan. Links in X posts are included on paid plans; remove the link or upgrade.",
         "x_fair_use_reached": "The owner has reached their plan's fair-use limit of X posts for this billing cycle. X posting resets with the cycle; other networks are not affected.",
         "x_link_credits_needed": "An X post with a link, past the link posts the plan includes this billing cycle, with no X link credits left. Buy credits on the billing page, or remove the link.",
@@ -12502,7 +12502,7 @@
           "id": "limits",
           "title": "Antwork's own limits",
           "body": [
-            "Each connected account has a daily posting limit over any rolling 24 hours, and on X and Threads posts need 30 minutes between them and cannot repeat a recent post. These keep your account, and Antwork's access to the platform, in good standing. The refusal says when the post can go out."
+            "Each connected account has a daily posting limit over any rolling 24 hours, and on X and Threads posts need 10 minutes between them and cannot repeat a recent post. These keep your account, and Antwork's access to the platform, in good standing. The refusal says when the post can go out."
           ],
           "links": [
             {

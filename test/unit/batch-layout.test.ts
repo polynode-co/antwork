@@ -45,11 +45,11 @@ describe('judgeAccountMoves', () => {
   })
 
   it('refuses the move that depends on one refused in the middle', () => {
-    // A post outside the batch at 11:40 blocks c's move to 11:30; c stays at
+    // A post outside the batch at 11:35 blocks c's move to 11:30; c stays at
     // 11:00, so b's move to 11:00 must not be made either, nor a's to 10:30
     // once b stays at 10:30.
     const moves = [move('c', 60, 90), move('b', 30, 60), move('a', 0, 30)]
-    const out = verdicts(moves, x([min(100)]))
+    const out = verdicts(moves, x([min(95)]))
     expect(out.c).toBe('posting_too_close')
     expect(out.b).toBe('batch_conflict:c')
     expect(out.a).toBe('batch_conflict:b')
@@ -57,7 +57,7 @@ describe('judgeAccountMoves', () => {
 
   it('leaves alone the moves that do not need the refused post to leave', () => {
     // c blocked; a moves 10:00 → 09:00, nowhere near c.
-    const out = verdicts([move('c', 60, 90), move('a', 0, -60)], x([min(100)]))
+    const out = verdicts([move('c', 60, 90), move('a', 0, -60)], x([min(95)]))
     expect(out).toEqual({ c: 'posting_too_close', a: 'ok' })
   })
 

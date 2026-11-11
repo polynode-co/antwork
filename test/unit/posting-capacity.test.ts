@@ -65,10 +65,10 @@ describe('postingCapacity', () => {
     expect(reads).toBe(0)
   })
 
-  it('room on X: the 30-minute gap moves it past a post just booked', async () => {
-    committed = [new Date(NOW + 10 * MIN)]
+  it('room on X: the 10-minute gap moves it past a post just booked', async () => {
+    committed = [new Date(NOW + 5 * MIN)]
     const out = await postingCapacity({ ...base, platform: 'x', remaining: 2 })
-    expect(out).toEqual({ postsLeftToday: 2, nextFreeAt: new Date(NOW + 40 * MIN).toISOString(), limitSource: 'plan' })
+    expect(out).toEqual({ postsLeftToday: 2, nextFreeAt: new Date(NOW + 15 * MIN).toISOString(), limitSource: 'plan' })
     expect(reads).toBe(1)
   })
 

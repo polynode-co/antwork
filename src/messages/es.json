@@ -3345,7 +3345,7 @@
         "lastSkip": "La última vez que se saltó uno: {reason}",
         "skip": {
           "duplicate_post": "la red rechaza el mismo texto dos veces en 14 días. Añade otra versión.",
-          "posting_too_close": "había otro post en esta cuenta a menos de 30 minutos.",
+          "posting_too_close": "había otro post en esta cuenta a menos de 10 minutos.",
           "daily_cap_reached": "esta cuenta llegó a su límite diario.",
           "quota_exceeded": "se acabaron los posts del mes del plan.",
           "no_posting_slots": "esta cuenta no tiene huecos de publicación. Configúralos en sus ajustes de publicación.",
@@ -10337,7 +10337,7 @@
       "queueTitle": "Publicaciones programadas por cuenta",
       "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en Free, y {paid} en los planes de pago. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
       "spacingTitle": "X y Threads",
-      "spacingBody": "Las dos restringen las cuentas que se repiten o publican a ráfagas. En X y Threads, una publicación que repite otra reciente de la misma cuenta se rechaza con `duplicate_post`, y una que saldría a menos de 30 minutos de otra publicación de esa cuenta se rechaza con `posting_too_close`."
+      "spacingBody": "Las dos restringen las cuentas que se repiten o publican a ráfagas. En X y Threads, una publicación que repite otra reciente de la misma cuenta se rechaza con `duplicate_post`, y una que saldría a menos de 10 minutos de otra publicación de esa cuenta se rechaza con `posting_too_close`."
     },
     "x": {
       "title": "Publicaciones en X",
@@ -10726,7 +10726,7 @@
         "daily_cap_reached": "Esta cuenta ya alcanza su máximo diario en las 24 horas alrededor de la hora pedida. Prográmala más tarde o reparte las publicaciones.",
         "schedule_queue_full": "Esta cuenta ya tiene el máximo de publicaciones que Antwork pone en cola por cuenta (100 en el plan Free, 1.000 en el de pago). Programa más cuando se hayan publicado algunas.",
         "duplicate_post": "El texto repite una publicación reciente de esta cuenta de X o Threads, y ambas lo tratan como spam.",
-        "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 30 minutos de diferencia. Sepáralas más.",
+        "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 10 minutos de diferencia. Sepáralas más.",
         "x_link_requires_paid": "Una publicación de X con un enlace, desde una cuenta del plan Free. Los enlaces en X están incluidos en los planes de pago; quita el enlace o mejora tu plan.",
         "x_fair_use_reached": "El propietario ha llegado al límite de uso razonable de publicaciones en X de su plan en este ciclo de facturación. Se renueva con el ciclo; las demás redes no se ven afectadas.",
         "x_link_credits_needed": "Una publicación de X con un enlace, por encima de las publicaciones con enlace que incluye el plan en este ciclo, sin créditos de enlaces de X. Compra créditos en la página de facturación o quita el enlace.",
@@ -12502,7 +12502,7 @@
           "id": "limits",
           "title": "Los límites de Antwork",
           "body": [
-            "Cada cuenta conectada tiene un límite diario de publicaciones en cualquier periodo de 24 horas, y en X y Threads los posts necesitan 30 minutos entre ellos y no pueden repetir uno reciente. Así tu cuenta, y el acceso de Antwork a la plataforma, siguen en regla. El aviso dice cuándo puede salir el post."
+            "Cada cuenta conectada tiene un límite diario de publicaciones en cualquier periodo de 24 horas, y en X y Threads los posts necesitan 10 minutos entre ellos y no pueden repetir uno reciente. Así tu cuenta, y el acceso de Antwork a la plataforma, siguen en regla. El aviso dice cuándo puede salir el post."
           ],
           "links": [
             {

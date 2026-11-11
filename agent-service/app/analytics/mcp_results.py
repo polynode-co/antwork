@@ -183,7 +183,7 @@ _EXPECTED_CODES = frozenset(
         # `read_tool_outcome` below.
         "413",
         # Platform-standing guards in commit-post (posting-guards.ts): a post
-        # repeating one already on the account, or landing within 30 minutes
+        # repeating one already on the account, or landing within 10 minutes
         # of another. Refusals the model acts on by rewording or rescheduling.
         "duplicate_post",
         "posting_too_close",
