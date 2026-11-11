@@ -12855,7 +12855,9 @@
         "working": "Opening checkout...",
         "failed": "The checkout could not be opened. Try again in a moment.",
         "warningNear": "{used} of {ceiling} X posts used this cycle. Past {ceiling}, each X post uses one link credit.",
-        "warningReached": "All {ceiling} X posts this cycle are used. Each X post now uses one link credit until the cycle resets."
+        "warningReached": "All {ceiling} X posts this cycle are used. Each X post now uses one link credit until the cycle resets.",
+        "warningNearWait": "{used} of {ceiling} X posts used this cycle. Past {ceiling}, X posts wait for the cycle to reset or a larger plan.",
+        "warningReachedWait": "All {ceiling} X posts this cycle are used. X posts wait for the cycle to reset or a larger plan."
       }
     },
     "switch": {

@@ -12855,7 +12855,9 @@
         "working": "Abriendo el pago...",
         "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
         "warningNear": "Has usado {used} de {ceiling} posts de X este ciclo. A partir de {ceiling}, cada post de X usa un crédito de enlace.",
-        "warningReached": "Has usado los {ceiling} posts de X de este ciclo. Cada post de X usa ahora un crédito de enlace hasta que se reinicie el ciclo."
+        "warningReached": "Has usado los {ceiling} posts de X de este ciclo. Cada post de X usa ahora un crédito de enlace hasta que se reinicie el ciclo.",
+        "warningNearWait": "Has usado {used} de {ceiling} posts de X este ciclo. A partir de {ceiling}, los posts de X esperan al reinicio del ciclo o a un plan mayor.",
+        "warningReachedWait": "Has usado los {ceiling} posts de X de este ciclo. Los posts de X esperan al reinicio del ciclo o a un plan mayor."
       }
     },
     "switch": {

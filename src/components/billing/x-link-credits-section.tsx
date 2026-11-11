@@ -97,10 +97,15 @@ export function XLinkCreditsSection() {
           {/* From 80% of the fair-use ceiling (#2725): past it, each X post uses one credit. */}
           {usage.warning && (
             <p className="font-sans text-[13px] font-semibold text-flame">
-              {t(usage.warning.level === 'near' ? 'warningNear' : 'warningReached', {
-                used: n(usage.warning.used),
-                ceiling: n(usage.warning.ceiling),
-              })}
+              {t(
+                usage.warning.creditsOnSale
+                  ? usage.warning.level === 'near' ? 'warningNear' : 'warningReached'
+                  : usage.warning.level === 'near' ? 'warningNearWait' : 'warningReachedWait',
+                {
+                  used: n(usage.warning.used),
+                  ceiling: n(usage.warning.ceiling),
+                }
+              )}
             </p>
           )}
           <p className="font-sans text-[12.5px] text-ink-soft">{t('why')}</p>
