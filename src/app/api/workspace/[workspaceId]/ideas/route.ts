@@ -7,7 +7,7 @@ import { ideaAppRefusal } from '@/lib/ideas/http';
 export const dynamic = 'force-dynamic';
 
 /**
- * GET / POST /api/workspace/[workspaceId]/ideas: the Ideas & drafts tab's
+ * GET / POST /api/workspace/[workspaceId]/ideas: the Ideas page's
  * list and "New idea" (`src/lib/ideas/ideas.ts`).
  */
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {

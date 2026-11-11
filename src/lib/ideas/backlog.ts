@@ -11,7 +11,7 @@ export type BacklogScheduleResult =
   | { postId: string; ok: false; code: string; message: string };
 
 /**
- * "Schedule into free slots" on the Posts page's Ideas & drafts tab: each
+ * "Schedule into free slots" on the Posts page's Drafts tab: each
  * draft, in the order given (oldest first on the page), goes to its account's
  * next free posting slot, the same `resolveNextSlot` MCP `schedule_post` and
  * `POST /api/v1/posts/{id}/schedule` use for `next_slot` (with the fallback to

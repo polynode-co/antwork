@@ -4,7 +4,7 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronDown, FileText, RefreshCw, Search, SlidersHorizontal, SquarePen, Bot, FileUp, Repeat, Lightbulb } from 'lucide-react'
+import { ArrowRight, ChevronDown, FileText, RefreshCw, Search, SlidersHorizontal, SquarePen, Bot, FileUp, Repeat, Lightbulb } from 'lucide-react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -39,7 +39,8 @@ import {
   type MadeBy,
 } from '@/components/posts/shared/table-utils'
 import { META_TEXT } from '@/components/ui/text-styles'
-import { BacklogView, useIdeas } from '@/components/posts/backlog/backlog-view'
+import { Link } from '@/i18n/routing'
+import { BacklogView } from '@/components/posts/backlog/backlog-view'
 import type { PublicIdea } from '@/lib/ideas/ideas'
 
 type StatusTab = 'all' | 'draft' | 'pending_approval' | 'scheduled' | 'published' | 'failed'
@@ -48,6 +49,10 @@ const TABS: StatusTab[] = ['all', 'draft', 'pending_approval', 'scheduled', 'pub
 const ALL_ACCOUNTS = 'all'
 const ANY_AUTHOR = 'any'
 type MadeByFilter = MadeBy | typeof ANY_AUTHOR
+// Ideas live on their own page (#2711); the Drafts tab's list gets none.
+const NO_IDEAS: PublicIdea[] = []
+const noIdeaReload = async () => {}
+const noIdeaDialog = () => {}
 
 export default function PostsPage() {
   const params = useParams()
@@ -75,9 +80,6 @@ export default function PostsPage() {
   const [previewRow, setPreviewRow] = React.useState<PostRow | null>(null)
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [isDeleting, setIsDeleting] = React.useState(false)
-  // The "Ideas & drafts" tab (the `draft` tab): ideas with no account beside the drafts.
-  const { ideas, reload: reloadIdeas } = useIdeas(workspaceId)
-  const [ideaDialog, setIdeaDialog] = React.useState<null | 'new' | PublicIdea>(null)
 
   // One clock for the whole render, so two rows a millisecond apart cannot land
   // in different groups or disagree about what "tomorrow" is.
@@ -139,13 +141,13 @@ export default function PostsPage() {
   const counts = React.useMemo(
     () => ({
       all: rows.length,
-      draft: rows.filter((r) => r.platformStatus === 'draft').length + ideas.length,
+      draft: rows.filter((r) => r.platformStatus === 'draft').length,
       pending_approval: rows.filter((r) => r.platformStatus === 'pending_approval').length,
       scheduled: rows.filter((r) => r.platformStatus === 'scheduled').length,
       published: rows.filter((r) => r.platformStatus === 'success').length,
       failed: rows.filter((r) => r.platformStatus === 'failed').length,
     }),
-    [rows, ideas.length]
+    [rows]
   )
 
   const filtered = React.useMemo(() => {
@@ -257,7 +259,7 @@ export default function PostsPage() {
   const isLoading = loading || postsLoading
   // The filter bar is only worth its height once there is something to filter.
   // With no posts at all the page is a single empty state, not a workbench.
-  const hasAnyPosts = rows.length > 0 || ideas.length > 0
+  const hasAnyPosts = rows.length > 0
   const onBacklog = statusTab === 'draft'
 
   return (
@@ -293,25 +295,14 @@ export default function PostsPage() {
                 <FileUp className="w-3.5 h-3.5" />
                 {t('importCsv')}
               </RaisedButton>
-              {onBacklog ? (
-                <RaisedButton
-                  variant="primary"
-                  onClick={() => setIdeaDialog('new')}
-                  className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
-                >
-                  <Lightbulb className="w-3.5 h-3.5" />
-                  {t('backlog.newIdea')}
-                </RaisedButton>
-              ) : (
-                <RaisedButton
-                  variant="primary"
-                  onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-                  className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
-                >
-                  <SquarePen className="w-3.5 h-3.5" />
-                  {t('newPost')}
-                </RaisedButton>
-              )}
+              <RaisedButton
+                variant="primary"
+                onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+                className="flex items-center gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
+              >
+                <SquarePen className="w-3.5 h-3.5" />
+                {t('newPost')}
+              </RaisedButton>
             </>
           }
         />
@@ -345,7 +336,7 @@ export default function PostsPage() {
                       )
                     )}
                   >
-                    {tab === 'draft' ? t('backlog.tab') : t(`status.${tab}`)}
+                    {t(`status.${tab}`)}
                     <span
                       className={cn(
                         'font-mono text-[11px] font-normal tabular-nums',
@@ -434,20 +425,36 @@ export default function PostsPage() {
             />
           )}
           {onBacklog ? (
+            <>
+            {/* Ideas used to share this tab; old `?status=draft` links from
+                the MCP's ideasUrl still land here, so point the way once. */}
+            <p className="mb-3 flex flex-wrap items-center gap-2 font-sans text-[12.5px] text-ink-muted">
+              <Lightbulb className="h-3.5 w-3.5 text-[#B07A00]" />
+              {t('ideasPage.ideasLink')}
+              <Link
+                href={`/workspace/${workspaceId}/ideas` as never}
+                className="flex items-center gap-1 font-semibold text-ink hover:text-flame"
+              >
+                {t('ideasPage.openIdeas')}
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            </p>
             <BacklogView
+              only="drafts"
               workspaceId={workspaceId}
               drafts={filtered.filter((r) => r.platformStatus === 'draft')}
-              ideas={ideas}
-              reloadIdeas={reloadIdeas}
+              ideas={NO_IDEAS}
+              reloadIdeas={noIdeaReload}
               query={query}
               accountFiltered={accountId !== ALL_ACCOUNTS || madeBy !== ANY_AUTHOR}
               socialAccounts={socialAccounts}
               onEditPost={(post) => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)}
               onDeletePost={setPostToDelete}
               onRefreshPosts={refreshPosts}
-              ideaDialog={ideaDialog}
-              setIdeaDialog={setIdeaDialog}
+              ideaDialog={null}
+              setIdeaDialog={noIdeaDialog}
             />
+            </>
           ) : (
           <PostsTable
             clusters={pageRows}

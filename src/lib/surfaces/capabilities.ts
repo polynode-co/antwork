@@ -511,13 +511,14 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Keep post ideas with no account yet, and turn one into drafts',
     web: okNote(
-      'The "Ideas & drafts" tab on Posts: New idea, edit, delete, "Turn into post" (one draft per chosen account from the idea\'s text). `src/lib/ideas/ideas.ts`.',
+      'The Ideas page (its own sidebar item since #2711): New idea, edit, delete, "Turn into post" (one draft per chosen account from the idea\'s text). `src/lib/ideas/ideas.ts`.',
       'GET /api/workspace/[workspaceId]/ideas',
       'POST /api/workspace/[workspaceId]/ideas',
       'PATCH /api/workspace/[workspaceId]/ideas/[ideaId]',
       'DELETE /api/workspace/[workspaceId]/ideas/[ideaId]',
       'POST /api/workspace/[workspaceId]/ideas/[ideaId]/convert',
       'src/components/posts/backlog/backlog-view.tsx',
+      'src/app/[locale]/(app)/workspace/[workspaceId]/ideas/page.tsx',
     ),
     mcp: okNote(
       '`create_post(idea=true)` saves one, `list_posts(status="idea")` lists them, `create_post(idea_id=…)` marks one done once the AI wrote each account\'s draft itself. Editing or deleting an idea is web only for now.',
@@ -531,7 +532,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Move unscheduled drafts to Ideas in bulk (text, media and links kept, account dropped)',
     web: okNote(
-      '"Move to Ideas" on the Ideas & drafts tab\'s selection bar, after a confirm with the count. `src/lib/ideas/from-posts.ts`.',
+      '"Move to Ideas" on the selection bar of the Posts page\'s Drafts tab, after a confirm with the count. `src/lib/ideas/from-posts.ts`.',
       'POST /api/workspace/[workspaceId]/backlog/to-ideas',
     ),
     mcp: okNote('`update_post(post_ids=…, status="idea")`, each post answered in `moved` / `notMoved`.', 'update_post'),
@@ -541,7 +542,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'backlog_schedule',
     group: 'sending',
     label: 'Schedule several drafts into their accounts\' next free slots',
-    web: okNote('"Schedule into free slots" on the Ideas & drafts tab, one draft after another so each takes its own slot.', 'POST /api/workspace/[workspaceId]/backlog/schedule'),
+    web: okNote('"Schedule into free slots" on the Posts page\'s Drafts tab, one draft after another so each takes its own slot.', 'POST /api/workspace/[workspaceId]/backlog/schedule'),
     mcp: okNote('`schedule_post(post_ids=…, scheduled_for="next_slot")`.', 'schedule_post'),
     api: okNote('`{"scheduledFor": "next_slot"}`, one post per request.', 'POST /api/v1/posts/[postId]/schedule'),
   },

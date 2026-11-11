@@ -24,7 +24,7 @@ import {
  *
  * Why: a backlog imported as drafts before Ideas existed can be moved over
  * in bulk. Web (the
- * Ideas & drafts tab's selection bar), MCP (`update_post(post_ids=…,
+ * Drafts tab's selection bar on Posts), MCP (`update_post(post_ids=…,
  * status="idea")`) and nothing else reach it.
  *
  * Each draft answers alone: a post that is not a draft, or not in this
