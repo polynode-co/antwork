@@ -114,8 +114,10 @@ export async function checkXAllowance(input: {
     // Past the ceiling, the link credits path (#2725, Iker 2026-11-11): each X
     // post spends one credit, a link included. A post that already paid one
     // (a reschedule) is not charged again. No credit, the ceiling refuses.
-    if (held.creditPaid) return result;
-    if (linkCredits >= 1) return { ...result, needsLinkCredit: true };
+    if (creditsPassCeiling()) {
+      if (held.creditPaid) return result;
+      if (linkCredits >= 1) return { ...result, needsLinkCredit: true };
+    }
     return { ...result, refusal: 'x_fair_use_reached' };
   }
   if (checksLinks && linkPosts !== null && linkPosts + 1 > (limits.linkPostsPerMonth as number) && !held.creditPaid) {
@@ -145,6 +147,20 @@ export interface XUsage {
   cycleEnd: string;
   /** From 80% of the fair-use ceiling (#2725): where the owner stands and what comes next. */
   warning?: XUsageWarning;
+}
+
+/**
+ * Whether an X post past the fair-use ceiling may spend a link credit instead
+ * of being refused (#2725). OFF until Iker confirms it: it charges a credit
+ * for a post with no link, which credits never paid for before. While off,
+ * the ceiling refuses as it always did, and no message offers credits as the
+ * way past it. Turning it on is this one line.
+ */
+export const X_CREDITS_PAST_CEILING = false;
+
+/** Credits are the way past the ceiling: the flag is on and the credits price exists here. */
+export function creditsPassCeiling(): boolean {
+  return X_CREDITS_PAST_CEILING && getXLinkCreditsPriceId() !== null;
 }
 
 /** The share of the ceiling at which paid users are warned (#2725, Iker 2026-11-11). */
@@ -210,7 +226,7 @@ export async function xUsageForOwner(ownerId: string, now: Date = new Date()): P
       ceiling: usage.fairUseCeiling,
       linkCredits: usage.linkCredits,
       resetsAt: cycle.end,
-      creditsOnSale: getXLinkCreditsPriceId() !== null,
+      creditsOnSale: creditsPassCeiling(),
     });
     return warning ? { ...usage, warning } : usage;
   } catch (error) {

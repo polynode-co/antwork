@@ -31,7 +31,7 @@ jest.mock('@/lib/billing/plans-price-ids', () => ({
   getXLinkCreditsPriceId: () => creditsPriceId,
 }))
 
-import { checkXAllowance, xCeilingWarning } from '@/lib/posts/x-allowance'
+import { checkXAllowance, creditsPassCeiling, X_CREDITS_PAST_CEILING, xCeilingWarning } from '@/lib/posts/x-allowance'
 import { PLANS } from '@/lib/billing/entitlements'
 
 const NOW = new Date('2026-11-10T12:00:00Z')
@@ -62,18 +62,10 @@ describe('X fair-use ceiling', () => {
     expect(x?.posts).toBe(ceiling)
   })
 
-  it('past it, spends a link credit when the owner holds one (#2725)', async () => {
+  it('past it, still refuses with credits while the credit spend is off (#2725, awaiting Iker)', async () => {
     committed = ceiling
     const x = await check({ owner: { ...pro, xLinkCredits: 3 } })
-    expect(x?.refusal).toBeNull()
-    expect(x?.needsLinkCredit).toBe(true)
-  })
-
-  it('past it, never charges a post that already paid its credit', async () => {
-    committed = ceiling + 1
-    stored = { platform: 'x', status: 'scheduled', scheduledFor: new Date('2026-12-20T09:00:00Z'), xLinkCredit: true }
-    const x = await check({ postId: 'p1', owner: { ...pro, xLinkCredits: 0 } })
-    expect(x?.refusal).toBeNull()
+    expect(x?.refusal).toBe('x_fair_use_reached')
     expect(x?.needsLinkCredit).toBe(false)
   })
 
@@ -159,4 +151,9 @@ describe('X ceiling warning (#2725)', () => {
   it('says nothing without a ceiling (Free, comps)', () => {
     expect(at(1000, { ceiling: null })).toBeUndefined()
   })
+})
+
+it('keeps the past-ceiling credit spend off until Iker confirms it (#2725)', () => {
+  expect(X_CREDITS_PAST_CEILING).toBe(false)
+  expect(creditsPassCeiling()).toBe(false)
 })

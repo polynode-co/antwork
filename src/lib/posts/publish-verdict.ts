@@ -9,8 +9,7 @@ import type { MediaLookups } from './post-readiness';
 import { PINTEREST_BOARD_REQUIRED, pinterestBoardBlocker } from './pinterest-board-gate';
 import { capTierFromUser } from './daily-cap-limits';
 import { hasLink } from './posting-guards';
-import { checkXAllowance, xCeilingWarning, type XUsageWarning } from './x-allowance';
-import { getXLinkCreditsPriceId } from '@/lib/billing/plans-price-ids';
+import { checkXAllowance, creditsPassCeiling, xCeilingWarning, type XUsageWarning } from './x-allowance';
 
 /**
  * "If this draft were sent now, what would stop it?" The publish-phase half of
@@ -174,7 +173,7 @@ async function xPart(postId: string | null, ownerId: string, post: Json): Promis
         ceiling: x.limits.fairUsePostsPerMonth,
         linkCredits: x.linkCredits,
         resetsAt: x.cycle.end,
-        creditsOnSale: getXLinkCreditsPriceId() !== null,
+        creditsOnSale: creditsPassCeiling(),
       })
     : undefined;
   return warning ? { blockers: [], warning } : { blockers: [] };
