@@ -49,6 +49,8 @@ export interface ChangelogEntry {
   items: ChangelogItem[]
   /** Last commit on `main` this entry covers. `changelog:candidates` starts after it. */
   through?: string
+  /** One plain paragraph for the month's email, under the featured items (no picture, not in the subject). */
+  notice?: string
 }
 
 export type InlineSegment =

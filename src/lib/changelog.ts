@@ -93,6 +93,7 @@ function readEntry(locale: string, fileName: string): ChangelogEntry {
     summary: data.summary.trim(),
     items,
     ...(typeof data.through === 'string' ? { through: data.through } : {}),
+    ...(typeof data.notice === 'string' && data.notice.trim() ? { notice: data.notice.trim() } : {}),
   }
 }
 

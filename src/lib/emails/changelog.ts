@@ -152,6 +152,9 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
   const mediaUrl = withUtm(`${SITE}${copy.page}`, { campaign, content: 'media' })
   const preheader = copy.preheader(name)
 
+  const notices = entries.map((e) => e.notice).filter((n): n is string => Boolean(n))
+  const noticeHtml = notices.map((n) => emailText(inlineHtml(n, campaign))).join('')
+
   const features = featured
     .map(
       (i) =>
@@ -167,6 +170,7 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
       emailText(copy.greeting),
       emailText(escapeHtml(copy.intro(name))),
       features,
+      noticeHtml,
       emailButton(pageUrl, copy.button),
       emailText(copy.outro, { last: true }),
       emailSignature(lang),
@@ -179,6 +183,7 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
     '',
     copy.intro(name),
     ...featured.flatMap((i) => ['', i.featured.toUpperCase(), plainInline(i.text, (h) => absolute(h, campaign))]),
+    ...notices.flatMap((n) => ['', plainInline(n, (h) => absolute(h, campaign))]),
     '',
     `${copy.button}: ${pageUrl}`,
     '',
