@@ -92,3 +92,19 @@ async def test_next_slot_fallback_reaches_each_batch_entry(monkeypatch):
     context.set_user_context("u1", ["read", "write", "publish"])
     out = await server.schedule_post(scheduled_for="next_slot", post_ids=["p1", "p2"])
     assert [p["slotFallback"] for p in out["posts"]] == [fallback, fallback]
+
+
+async def test_a_tiktok_post_without_video_stats_says_reconnect(monkeypatch):
+    # #2702: a token from before video.list reads every cell as
+    # requires_elevated_scope; get_post carries the reason and the fix.
+    cell = {"value": None, "state": "unsupported", "reason": "requires_elevated_scope"}
+    post = {"id": "p1", "platform": "tiktok", "status": "published", "text": "hi", "accountId": "a1"}
+    access = {"reason": "tiktok_video_stats_not_granted", "fields": ["likes"], "message": "Reconnect TikTok.", "nextStep": "ask"}
+    _wire_read(monkeypatch, {
+        "post": post,
+        "metricCells": {"metrics": {"likes": cell}, "fetchedAt": "2026-11-10T06:00:00Z"},
+        "metricsAccess": access,
+    })
+    out = await server.get_post(post_id="p1")
+    assert out["metricsAccess"] == access
+    assert out["metricCells"]["likes"] == cell

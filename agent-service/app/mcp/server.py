@@ -2175,6 +2175,10 @@ async def _read_post_in(post_id: str, user_wid: str) -> dict[str, Any]:
             post["metricsFetchedAt"] = cells.get("fetchedAt")
             post.pop("metrics", None)
             post.pop("metricsUpdatedAt", None)
+        if isinstance(read.get("metricsAccess"), dict):
+            # A TikTok token from before video.list: why the cells are null and
+            # the fix (reconnect TikTok), so the AI can tell the user (#2702).
+            post["metricsAccess"] = read["metricsAccess"]
     else:
         post.pop("metrics", None)
         post.pop("metricsUpdatedAt", None)
