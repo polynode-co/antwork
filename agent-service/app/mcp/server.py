@@ -460,11 +460,54 @@ async def _stamp_connections(
 
 
 # ChatGPT flags imperative tool output as a "Suspicious Instruction".
+#
+# Since 2026-11-11 (#2721, decided: "right after the first connect, the AI
+# drafts a first post for approval") it is the offer itself. Two rules held a first draft
+# back: empty `recentPosts` sent the model to ask for samples, and video networks asked for the file before
+# `recentPosts`
+# any caption. The hint says where a first draft starts without either, and
+# `firstDraft` names the account it is for.
 FIRST_DRAFT_NEXT_STEP = (
-    "This workspace has no posts yet. Its connected accounts are ready for a "
-    "first draft: get_post_context returns an account's recent posts as its "
-    "voice, and create_post saves a draft without publishing it."
+    "This workspace has no posts yet, and its connected account is ready for a "
+    "first post: the usual next step is one draft for it, shown to the user to "
+    "approve or change. get_post_context returns the account's recent posts as "
+    "its voice; with no history, the workspace's name and website are enough to "
+    "start from. create_post saves it as a draft: nothing goes out until the "
+    "user approves it with schedule_post or publish_post."
 )
+
+#: Added to the first-post offer for a network that publishes only with media.
+FIRST_DRAFT_MEDIA_NOTE = (
+    " This network publishes only with an image or video, and the caption can "
+    "come first: the file goes on afterwards with add_media, or at the draft's "
+    "`mediaUrl` in the Antwork composer."
+)
+
+
+def _first_draft_target(payload: dict[str, Any], wid: str) -> dict[str, Any] | None:
+    """The account the first-post offer is for: the one the tool answered about,
+    else the first active account on the payload or in the cache."""
+    account = payload.get("account")
+    if isinstance(account, dict) and account.get("accountId"):
+        return {
+            "accountId": account["accountId"],
+            "platform": account.get("platform") or "",
+            "accountName": account.get("accountName") or "",
+        }
+    for key in ("accounts", "workspaceAccounts"):
+        listed = payload.get(key)
+        if isinstance(listed, list) and listed:
+            break
+    else:
+        listed = peek_social_accounts(wid) or []
+    for a in listed:
+        if isinstance(a, dict) and a.get("id") and a.get("isActive", True):
+            return {
+                "accountId": a["id"],
+                "platform": a.get("platform") or "",
+                "accountName": a.get("accountName") or a.get("name") or "",
+            }
+    return None
 
 # The step before the first draft. A sign-up without a social account can connect an AI client
 # and never ask it anything: the model
@@ -575,7 +618,12 @@ async def _with_first_draft_hint(
         logger.warning("[MCP first-draft hint] read failed: %s", e)
         return payload
 
+    target = _first_draft_target(payload, wid)
     payload["nextStep"] = FIRST_DRAFT_NEXT_STEP
+    if target:
+        payload["firstDraft"] = target
+        if platform_rules.media_first_notice(target["platform"]):
+            payload["nextStep"] = FIRST_DRAFT_NEXT_STEP + FIRST_DRAFT_MEDIA_NOTE
     return payload
 
 
