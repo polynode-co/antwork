@@ -4137,7 +4137,12 @@
       "dailyCapLow": "{left} of {limit} posts left on this account in the next 24 hours, counting the ones already scheduled.",
       "dailyCapFull": "No posts left on this account in the next 24 hours: published and scheduled posts fill its daily maximum of {limit}. A post sent in that window may be refused; the draft is kept and the refusal names the earliest time it fits.",
       "fitCrop": "Crop to fit",
-      "fitPad": "Fit with background"
+      "fitPad": "Fit with background",
+      "xCeilingNear": "{used} of your {ceiling} X posts this billing cycle are used (resets {date}).",
+      "xCeilingReached": "Your {ceiling} X posts this billing cycle are used (resets {date}).",
+      "xCeilingThenWait": "After that, X posts wait for the reset or a larger plan. Your other networks are not affected.",
+      "xCeilingThenCredits": "After that, each X post uses one X link credit ({count} left).",
+      "xCeilingThenBuy": "After that, each X post uses one X link credit, which you can buy on the plan page."
     },
     "postIdea": {
       "title": "Post Idea",
@@ -12848,7 +12853,9 @@
         "why": "X charges about 13 times more for a post with a link. Past the included ones, each X post with a link uses one credit. Credits never expire.",
         "buy": "Buy {pack} link credits for {price}",
         "working": "Opening checkout...",
-        "failed": "The checkout could not be opened. Try again in a moment."
+        "failed": "The checkout could not be opened. Try again in a moment.",
+        "warningNear": "{used} of {ceiling} X posts used this cycle. Past {ceiling}, each X post uses one link credit.",
+        "warningReached": "All {ceiling} X posts this cycle are used. Each X post now uses one link credit until the cycle resets."
       }
     },
     "switch": {

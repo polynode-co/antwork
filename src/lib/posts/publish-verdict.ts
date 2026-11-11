@@ -9,7 +9,8 @@ import type { MediaLookups } from './post-readiness';
 import { PINTEREST_BOARD_REQUIRED, pinterestBoardBlocker } from './pinterest-board-gate';
 import { capTierFromUser } from './daily-cap-limits';
 import { hasLink } from './posting-guards';
-import { checkXAllowance } from './x-allowance';
+import { checkXAllowance, xCeilingWarning, type XUsageWarning } from './x-allowance';
+import { getXLinkCreditsPriceId } from '@/lib/billing/plans-price-ids';
 
 /**
  * "If this draft were sent now, what would stop it?" The publish-phase half of
@@ -59,6 +60,11 @@ export interface PublishVerdict {
    * either is unknown, so a client that can measure the file still may.
    */
   tiktokVideoChecked: boolean;
+  /**
+   * The owner is at 80% of the X fair-use ceiling or past it (#2725): a
+   * notice, not a blocker. Present only for an X post that can still go out.
+   */
+  xWarning?: XUsageWarning;
 }
 
 const isObject = (value: unknown): value is Json =>
@@ -141,12 +147,12 @@ async function tiktokPart(
 }
 
 /** The X plan rules this post would meet at commit (`assertPostingAllowed`). */
-async function xPart(postId: string | null, ownerId: string, post: Json): Promise<PublishBlocker[]> {
+async function xPart(postId: string | null, ownerId: string, post: Json): Promise<{ blockers: PublishBlocker[]; warning?: XUsageWarning }> {
   const content = isObject(post.content) ? post.content : {};
   const link = hasLink(typeof content.text === 'string' ? content.text : '');
   const ownerDoc = await getAdminDb().collection('users').doc(ownerId).get();
   const owner = ownerDoc.data();
-  if (link && capTierFromUser(owner) === 'free') return [{ code: 'x_link_requires_paid' }];
+  if (link && capTierFromUser(owner) === 'free') return { blockers: [{ code: 'x_link_requires_paid' }] };
   const x = await checkXAllowance({
     owner,
     ownerCreatedAtMs: ownerDoc.createTime ? ownerDoc.createTime.toMillis() : null,
@@ -156,12 +162,22 @@ async function xPart(postId: string | null, ownerId: string, post: Json): Promis
     deliverAt: new Date(),
   });
   if (x?.refusal === 'x_fair_use_reached') {
-    return [{ code: x.refusal, limit: x.limits.fairUsePostsPerMonth ?? 0, used: x.posts }];
+    return { blockers: [{ code: x.refusal, limit: x.limits.fairUsePostsPerMonth ?? 0, used: x.posts }] };
   }
   if (x?.refusal === 'x_link_credits_needed') {
-    return [{ code: x.refusal, limit: x.limits.linkPostsPerMonth ?? 0, used: x.linkPosts ?? 0 }];
+    return { blockers: [{ code: x.refusal, limit: x.limits.linkPostsPerMonth ?? 0, used: x.linkPosts ?? 0 }] };
   }
-  return [];
+  // It goes out: say so from 80% of the ceiling, counting this post (#2725).
+  const warning = x
+    ? xCeilingWarning({
+        posts: x.posts + 1,
+        ceiling: x.limits.fairUsePostsPerMonth,
+        linkCredits: x.linkCredits,
+        resetsAt: x.cycle.end,
+        creditsOnSale: getXLinkCreditsPriceId() !== null,
+      })
+    : undefined;
+  return warning ? { blockers: [], warning } : { blockers: [] };
 }
 
 /**
@@ -197,6 +213,11 @@ export async function publishVerdict(input: {
   if (refusal) blockers.push(codeAndFigures(refusal));
   if (boardMessage) blockers.push({ code: PINTEREST_BOARD_REQUIRED });
   if (tiktok) blockers.push(...tiktok.blockers);
-  if (x) blockers.push(...x);
-  return { blockers, dailyCap, tiktokVideoChecked: Boolean(tiktok?.videoChecked) };
+  if (x) blockers.push(...x.blockers);
+  return {
+    blockers,
+    dailyCap,
+    tiktokVideoChecked: Boolean(tiktok?.videoChecked),
+    ...(x?.warning && !blockers.length ? { xWarning: x.warning } : {}),
+  };
 }

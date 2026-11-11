@@ -45,6 +45,8 @@ export interface PublishVerdictView {
     | { problem: 'fair_use'; limit: number; used: number }
     | { problem: 'link_credits'; limit: number }
     | null
+  /** At 80% of the X fair-use ceiling or past it, with what comes next (#2725). Advisory. */
+  xWarning: { level: 'near' | 'reached'; used: number; ceiling: number; creditsOnSale: boolean; linkCredits: number; resetsAt: string } | null
   /** The server judged the TikTok video against this creator's cap. */
   tiktokVideoChecked: boolean
   /** The account's daily cap, as the limits route's figures are shown. */
@@ -58,6 +60,7 @@ const NOTHING: PublishVerdictView = {
   videoUnsupported: null,
   mediaFile: null,
   x: null,
+  xWarning: null,
   tiktokVideoChecked: false,
   dailyCap: null,
 }
@@ -99,6 +102,16 @@ export function publishVerdictView(verdict: PublishVerdict | null | undefined): 
         ? { problem: 'aspect_ratio', width: aspectW, height: aspectH }
         : null,
     x: xView(find('x_link_requires_paid'), find('x_fair_use_reached'), find('x_link_credits_needed')),
+    xWarning: verdict.xWarning
+      ? {
+          level: verdict.xWarning.level,
+          used: verdict.xWarning.used,
+          ceiling: verdict.xWarning.ceiling,
+          creditsOnSale: verdict.xWarning.creditsOnSale,
+          linkCredits: verdict.xWarning.linkCredits,
+          resetsAt: verdict.xWarning.resetsAt,
+        }
+      : null,
     tiktokVideoChecked: verdict.tiktokVideoChecked === true,
     dailyCap: dailyCapView(verdict.dailyCap),
   }

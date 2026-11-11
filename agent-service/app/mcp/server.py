@@ -1802,7 +1802,10 @@ async def get_post_context(
       `recentTags` (handles it tagged).
     - `xUsage` (X accounts only): this billing cycle's X posts against the
       plan's fair-use ceiling, link posts against those included, and the
-      owner's prepaid X link credits.
+      owner's prepaid X link credits. `warning` from 80% of the ceiling:
+      tell the user its `message` once (past the ceiling each X post uses
+      one link credit). schedule_post and publish_post carry the same
+      `xUsage` when it has a warning.
     - `recentPosts`: up to 15 of the account's published posts with their
       metrics. They are the account's voice. Empty means no history.
     - `performance`: what performed, from Antwork's measured metrics over 90
@@ -4204,6 +4207,9 @@ async def _publish_single(
         response["pending"] = True
         response["message"] = "Publish is still in progress; it finishes on its own."
         response.update(publish_timing.pending_publish_hint(post, elapsed_seconds=_PUBLISH_POLL_TIMEOUT))
+    if isinstance(queue_result.get("xUsage"), dict):
+        # At 80% of the X fair-use ceiling or past it (#2725): tell the user once.
+        response["xUsage"] = queue_result["xUsage"]
     if per_platform.get(target_platform, {}).get("status") == "success":
         response = await _with_autopilot_offer(response, wid, [post_id])
     return await _stamp_connections(response, wid)
@@ -4294,9 +4300,13 @@ async def publish_post(
         except Exception as e:
             logger.error("[MCP publish_post batch] Error: %s", e, exc_info=True)
             return {"postId": post["id"], "status": "failed", "error": "Failed to publish."}
+        if isinstance(answer, dict) and isinstance(answer.get("xUsage"), dict):
+            x_usage.append(answer["xUsage"])
         held = _pending_approval_entry(post["id"], answer, post.get("platform"))
         return held or {"postId": post["id"], "status": "queued"}
 
+    # The owner's X ceiling warning (#2725), once for the call: it is per owner, not per post.
+    x_usage: list[dict[str, Any]] = []
     queued = list(await asyncio.gather(*[_queue(p) for p in dispatchable]))
     queued = _place_guard_refusals(results, early, queued)
     by_id = {p["id"]: p for p in dispatchable}
@@ -4331,6 +4341,8 @@ async def publish_post(
         "publishedCount": len(published),
         "posts": results,
     }
+    if x_usage:
+        payload["xUsage"] = max(x_usage, key=lambda u: u.get("posts", 0))
     if held:
         payload["pendingApprovalCount"] = len(held)
     if campaign_id:
@@ -4690,8 +4702,12 @@ async def schedule_post(
         if isinstance(answer, dict) and answer.get("slotFallback"):
             # No posting slots: the time came from preferred times or the limits.
             entry["slotFallback"] = answer["slotFallback"]
+        if isinstance(answer, dict) and isinstance(answer.get("xUsage"), dict):
+            x_usage.append(answer["xUsage"])
         return entry
 
+    # The owner's X ceiling warning (#2725), once for the call: it is per owner, not per post.
+    x_usage: list[dict[str, Any]] = []
     if _is_next_slot(scheduled_for):
         # One at a time: each post takes the slot the previous one left free.
         scheduled_entries = [await _one(p) for p in dispatchable]
@@ -4705,6 +4721,8 @@ async def schedule_post(
         "scheduledCount": len(scheduled),
         "posts": results,
     }
+    if x_usage:
+        payload["xUsage"] = max(x_usage, key=lambda u: u.get("posts", 0))
     if held:
         payload["pendingApprovalCount"] = len(held)
     if campaign_id:
