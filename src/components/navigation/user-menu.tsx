@@ -8,7 +8,7 @@
 import * as React from 'react'
 import { useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { ChevronsUpDown, Cookie, CreditCard, LogOut, Settings } from 'lucide-react'
+import { Cookie, CreditCard, Ellipsis, LogOut, Settings } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -27,13 +27,11 @@ import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-ac
 import { reopenCookieSettings } from '@/lib/cookie-consent'
 
 /**
- * `avatar` is the bare circular button the mobile bar needs, where the only
- * space is a 36px square. `card` is the raised, bordered block the sidebar is
- * built from — same shape, border and drop shadow as the workspace switcher at
- * the top of the rail and the usage card above it, so the foot of the sidebar
- * stops reading as an unstyled leftover row.
+ * `avatar` is the bare circular button the mobile bar and the collapsed rail
+ * need. `row` is the sidebar's foot (antwork.pen WS/Sidebar v3): the avatar,
+ * the name and a quiet ellipsis, no box.
  */
-type UserMenuVariant = 'avatar' | 'card' | 'row'
+type UserMenuVariant = 'avatar' | 'row'
 
 export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } = {}) {
   const router = useRouter()
@@ -49,9 +47,6 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
   const displayName = userProfile?.displayName || user.displayName || 'User'
   const userEmail = user.email || ''
   const avatarUrl = userProfile?.photoURL || user.photoURL || ''
-  const isCard = variant === 'card'
-  // `row`: the sidebar's foot, flat — the avatar and the name, no box, with
-  // support and docs as icons beside it.
   const isRow = variant === 'row'
 
   const handleLogout = async () => {
@@ -83,39 +78,16 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
             <button
               type="button"
               aria-label={displayName}
-              className="flex items-center gap-2.5 flex-1 min-w-0 px-1.5 py-1.5 rounded-[3px] hover:bg-ink/[0.04] transition-colors text-left"
+              className="flex items-center gap-[9px] flex-1 min-w-0 h-9 px-1.5 rounded-[6px] hover:bg-ink/[0.03] transition-colors text-left"
             >
-              <Avatar className="w-[26px] h-[26px] rounded-full">
+              <Avatar className="w-6 h-6 rounded-full">
                 {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-                <AvatarFallback className="rounded-full bg-ink text-paper font-sans text-[11px] font-semibold">
+                <AvatarFallback className="rounded-full bg-flame-tint text-flame font-mono text-[9.5px] font-semibold">
                   {getInitials(displayName)}
                 </AvatarFallback>
               </Avatar>
-              <span className="min-w-0 truncate font-sans text-[13px] font-semibold text-ink">{displayName}</span>
-            </button>
-          ) : isCard ? (
-            <button
-              type="button"
-              aria-label={displayName}
-              className="flex items-center gap-2.5 w-full min-w-0 px-[11px] py-2.5 bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] hover:bg-band transition-colors text-left"
-            >
-              <Avatar className="w-7 h-7 rounded-[4px]">
-                {avatarUrl ? (
-                  <AvatarImage src={avatarUrl} alt={displayName} className="rounded-[4px]" />
-                ) : null}
-                <AvatarFallback className="rounded-[4px] bg-ink text-paper font-sans text-[11px] font-semibold">
-                  {getInitials(displayName)}
-                </AvatarFallback>
-              </Avatar>
-              <span className="min-w-0 flex-1 flex flex-col gap-[1px]">
-                <span className="font-sans text-[14px] font-semibold text-ink truncate">
-                  {displayName}
-                </span>
-                {userEmail && (
-                  <span className="font-mono text-[10px] text-ink-muted truncate">{userEmail}</span>
-                )}
-              </span>
-              <ChevronsUpDown className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" strokeWidth={2} />
+              <span className="min-w-0 flex-1 truncate font-sans text-[13px] text-ink">{displayName}</span>
+              <Ellipsis aria-hidden className="w-4 h-4 shrink-0 text-ink-warm" strokeWidth={1.75} />
             </button>
           ) : (
             <button
@@ -133,36 +105,29 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          align={isCard || isRow ? 'start' : 'end'}
-          side={isCard || isRow ? 'top' : 'bottom'}
+          align={isRow ? 'start' : 'end'}
+          side={isRow ? 'top' : 'bottom'}
           sideOffset={6}
           className="w-64 p-0 overflow-hidden"
         >
-          {/* Accent strip — same device the destructive dialogs use, in brand
-              orange. Gives the panel an edge instead of a plain rectangle. */}
-          <div aria-hidden className="h-[2px] w-full bg-flame" />
-          {/* The card trigger already prints the name and the email, so the
-              panel repeating them back would be the same two lines twice. */}
-          {!isCard && (
-            <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2.5 px-3 py-3 border-b border-rule bg-band">
-                <Avatar className="h-9 w-9 border border-rule">
-                  {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-                  <AvatarFallback className="bg-ink text-paper font-sans text-[10px] font-semibold">
-                    {getInitials(displayName)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0 leading-tight">
-                  <div className="truncate font-sans text-[13px] font-semibold text-ink">
-                    {displayName}
-                  </div>
-                  {userEmail && (
-                    <div className="truncate font-sans text-[11px] text-ink-muted">{userEmail}</div>
-                  )}
+          <DropdownMenuLabel className="p-0 font-normal">
+            <div className="flex items-center gap-2.5 px-3 py-3 border-b border-rule bg-band">
+              <Avatar className="h-9 w-9 border border-rule">
+                {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
+                <AvatarFallback className="bg-ink text-paper font-sans text-[10px] font-semibold">
+                  {getInitials(displayName)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1 min-w-0 leading-tight">
+                <div className="truncate font-sans text-[13px] font-semibold text-ink">
+                  {displayName}
                 </div>
+                {userEmail && (
+                  <div className="truncate font-sans text-[11px] text-ink-muted">{userEmail}</div>
+                )}
               </div>
-            </DropdownMenuLabel>
-          )}
+            </div>
+          </DropdownMenuLabel>
           <DropdownMenuGroup className="py-1.5">
             <DropdownMenuItem onClick={() => setSettingsOpen(true)} className={itemClasses}>
               <Settings />
