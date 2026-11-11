@@ -178,7 +178,9 @@ export function ContactForm() {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const chips = (['general', 'sales', 'support'] as const).map((k) => ({
+  // One promise for every kind of message (Iker, 2026-11-11, #2732), in place
+  // of the three per-topic times the page showed before.
+  const chips = (['reply'] as const).map((k) => ({
     key: k,
     label: t(`chips.${k}.label`),
     value: t(`chips.${k}.value`),
@@ -228,8 +230,7 @@ export function ContactForm() {
             {t('hero.description')}
           </p>
         </div>
-        {/* Response times as chips rather than a list: three short numbers read
-            faster side by side, and they answer the question the page raises. */}
+        {/* The response time as a chip: it answers the question the page raises. */}
         <ul className="flex flex-wrap items-center gap-[9px] list-none p-0 m-0">
           {chips.map((c) => (
             <li

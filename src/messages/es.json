@@ -5660,7 +5660,7 @@
       "success": "¡Mensaje enviado!",
       "error": "Error al enviar el mensaje. Por favor inténtalo de nuevo.",
       "successTitle": "¡Mensaje enviado!",
-      "successMessage": "Recibido. Te respondo pronto.",
+      "successMessage": "Recibido. Te respondo en 1 día laborable.",
       "privacyNote": "Va directo a mi bandeja de entrada. A ningún sitio más.",
       "rateLimited": "Son varios mensajes en poco tiempo. Espera unos minutos e inténtalo de nuevo.",
       "errors": {
@@ -5697,17 +5697,9 @@
     },
     "status": "Las respuestas las escribe Iker, no un servicio de soporte",
     "chips": {
-      "general": {
-        "label": "General",
-        "value": "24–48 h"
-      },
-      "sales": {
-        "label": "Ventas",
-        "value": "12–24 h"
-      },
-      "support": {
-        "label": "Algo se ha roto",
-        "value": "4–8 h"
+      "reply": {
+        "label": "Respuesta",
+        "value": "En 1 día laborable"
       }
     },
     "founder": {
@@ -8703,7 +8695,7 @@
       "submit": "Enviar petición",
       "close": "Cerrar",
       "sentTitle": "Gracias, está en mi lista",
-      "sentBody": "Te responderé por email cuando lo lea, normalmente en uno o dos días.",
+      "sentBody": "Te responderé por email cuando lo lea, en 1 día laborable.",
       "done": "Hecho",
       "failed": "Tu petición no se envió. Inténtalo de nuevo en un momento.",
       "rateLimited": "Son muchas peticiones en una hora. Inténtalo un poco más tarde."
@@ -8723,7 +8715,7 @@
       "submit": "Enviar reporte",
       "close": "Cerrar",
       "sentTitle": "Gracias, lo voy a revisar",
-      "sentBody": "Te responderé por email cuando lo revise, normalmente en uno o dos días.",
+      "sentBody": "Te responderé por email cuando lo revise, en 1 día laborable.",
       "done": "Hecho",
       "failed": "Tu reporte no se envió. Inténtalo de nuevo en un momento.",
       "rateLimited": "Son muchos reportes en una hora. Inténtalo un poco más tarde."
