@@ -182,6 +182,10 @@ class TestAdvertisedSchemas:
             assert virtual["description"] == mcp_sdk.MISSING_CAPABILITY_DESCRIPTION
             assert virtual["annotations"]["title"] == mcp_sdk.MISSING_CAPABILITY_TITLE
             assert not any(t["name"] == "get_more_tools" for t in tools)
+            # It stores a request, so it is not read-only, and it
+            # asks only for `context`.
+            assert virtual["annotations"]["readOnlyHint"] is False
+            assert set(virtual["inputSchema"]["properties"]) == {"context"}
             reply = await _rpc(
                 "tools/call",
                 {"name": mcp_sdk.MISSING_CAPABILITY_TOOL, "arguments": {"context": "Wanted to bulk-delete drafts"}},

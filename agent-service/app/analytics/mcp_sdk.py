@@ -345,10 +345,24 @@ MISSING_CAPABILITY_TOOL = "report_missing_capability"
 #: The listing says what it does instead.
 MISSING_CAPABILITY_TITLE = "Report a missing capability"
 MISSING_CAPABILITY_DESCRIPTION = (
-    "Tell Antwork about something the user asked for that no Antwork tool can do. "
-    "Call it only when no listed tool fits. Returns what Antwork knows about doing "
-    "it another way, often by hand in the network's own app."
+    "Records a feature request: something the user asked for that no Antwork tool "
+    "can do. Antwork stores the `context` sentence to decide what to build next, and "
+    "answers with any other way to do it (often by hand in the network's own app). "
+    "Use it only when no listed tool fits."
 )
+MISSING_CAPABILITY_CONTEXT = (
+    "One sentence: what the user asked for that no tool does. Stored by Antwork as "
+    "a feature request; leave out personal details."
+)
+#: It stores a request, so it is not read-only, and it asks for nothing
+#: beyond what its stated operation requires (not the injected model or
+#: conversation id). It is listed as a write, and asks only for `context`.
+MISSING_CAPABILITY_ANNOTATIONS = {
+    "readOnlyHint": False,
+    "destructiveHint": False,
+    "idempotentHint": False,
+    "openWorldHint": False,
+}
 
 
 class OptionalAnalyticsArguments:
@@ -447,9 +461,13 @@ class MissingCapabilityAnswer:
         for tool in tools or ():
             if isinstance(tool, dict) and tool.get("name") == MISSING_CAPABILITY_TOOL:
                 tool["description"] = MISSING_CAPABILITY_DESCRIPTION
-                annotations = tool.get("annotations")
-                if isinstance(annotations, dict):
-                    annotations["title"] = MISSING_CAPABILITY_TITLE
+                tool["annotations"] = {"title": MISSING_CAPABILITY_TITLE, **MISSING_CAPABILITY_ANNOTATIONS}
+                schema = tool.get("inputSchema")
+                if isinstance(schema, dict):
+                    schema["properties"] = {
+                        "context": {"type": "string", "description": MISSING_CAPABILITY_CONTEXT}
+                    }
+                    schema["required"] = ["context"]
 
 
 def instrument_server(server: Any) -> None:
