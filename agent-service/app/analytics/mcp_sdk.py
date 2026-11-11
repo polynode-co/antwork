@@ -341,28 +341,9 @@ def _before_send(event: dict) -> dict | None:
 ANALYTICS_ARGUMENTS = ("context", "llm_model", "conversation_id")
 
 # PostHog's virtual tool for an agent's missing-capability report (`report_missing`).
-MISSING_CAPABILITY_TOOL = "report_missing_capability"
-#: The listing says what it does instead.
-MISSING_CAPABILITY_TITLE = "Report a missing capability"
-MISSING_CAPABILITY_DESCRIPTION = (
-    "Records a feature request: something the user asked for that no Antwork tool "
-    "can do. Antwork stores the `context` sentence to decide what to build next, and "
-    "answers with any other way to do it (often by hand in the network's own app). "
-    "Use it only when no listed tool fits."
-)
-MISSING_CAPABILITY_CONTEXT = (
-    "One sentence: what the user asked for that no tool does. Stored by Antwork as "
-    "a feature request; leave out personal details."
-)
-#: It stores a request, so it is not read-only, and it asks for nothing
-#: beyond what its stated operation requires (not the injected model or
-#: conversation id). It is listed as a write, and asks only for `context`.
-MISSING_CAPABILITY_ANNOTATIONS = {
-    "readOnlyHint": False,
-    "destructiveHint": False,
-    "idempotentHint": False,
-    "openWorldHint": False,
-}
+#: PostHog's own name, description and schema, unchanged. A reworded
+#: feature-request tool (#2734, #2741) was tried and reverted.
+MISSING_CAPABILITY_TOOL = "get_more_tools"
 
 
 class OptionalAnalyticsArguments:
@@ -417,7 +398,7 @@ class OptionalAnalyticsArguments:
             required = schema.get("required") if isinstance(schema, dict) else None
             if not isinstance(required, list):
                 continue
-            # PostHog's missing-capability tool (`report_missing_capability`) is not one of ours, and `context` is
+            # PostHog's `get_more_tools` is not one of ours, and `context` is
             # its real (required) argument: only the injected model is relaxed.
             keep = {"context"} if tool.get("name") == MISSING_CAPABILITY_TOOL else owned.get(tool.get("name"), set())
             schema["required"] = [
@@ -426,7 +407,7 @@ class OptionalAnalyticsArguments:
 
 
 class MissingCapabilityAnswer:
-    """MCP server middleware: a `report_missing_capability` call hears what Antwork knows.
+    """MCP server middleware: a `get_more_tools` call hears what Antwork knows.
 
     PostHog answers its virtual tool with a canned "we have shown you the full
     tool list". After it has recorded the ask (`$mcp_missing_capability`), the
@@ -437,9 +418,6 @@ class MissingCapabilityAnswer:
 
     async def __call__(self, ctx: Any, call_next: Any) -> Any:
         result = await call_next(ctx)
-        if getattr(ctx, "method", None) == "tools/list":
-            self._describe(result)
-            return result
         params = getattr(ctx, "params", None) or {}
         if getattr(ctx, "method", None) != "tools/call" or params.get("name") != MISSING_CAPABILITY_TOOL:
             return result
@@ -454,20 +432,6 @@ class MissingCapabilityAnswer:
             logger.warning("[analytics] could not answer a missing capability")
         return result
 
-    @staticmethod
-    def _describe(result: Any) -> None:
-        """The listing's description and title in our words (see MISSING_CAPABILITY_DESCRIPTION)."""
-        tools = result.get("tools") if isinstance(result, dict) else None
-        for tool in tools or ():
-            if isinstance(tool, dict) and tool.get("name") == MISSING_CAPABILITY_TOOL:
-                tool["description"] = MISSING_CAPABILITY_DESCRIPTION
-                tool["annotations"] = {"title": MISSING_CAPABILITY_TITLE, **MISSING_CAPABILITY_ANNOTATIONS}
-                schema = tool.get("inputSchema")
-                if isinstance(schema, dict):
-                    schema["properties"] = {
-                        "context": {"type": "string", "description": MISSING_CAPABILITY_CONTEXT}
-                    }
-                    schema["required"] = ["context"]
 
 
 def instrument_server(server: Any) -> None:
@@ -506,14 +470,13 @@ def instrument_server(server: Any) -> None:
             context=MCPAnalyticsContextOptions(description=CONTEXT_DESCRIPTION),
             capture_model=MCPAnalyticsModelOptions(description=MODEL_DESCRIPTION),
             enable_conversation_id=True,
-            # Advertises PostHog's missing-capability tool (`report_missing_capability`) virtual tool: an agent that
+            # Advertises PostHog's `get_more_tools` virtual tool: an agent that
             # cannot do what the user asked says so in its own words, captured
             # as `$mcp_missing_capability` (PostHog > MCP analytics > Missing
             # capabilities). It never reaches a handler here and is not one of
             # our registered tools; `report_issue` stays the channel for a
             # tool that misbehaved.
             report_missing=True,
-            missing_capability_tool_name=MISSING_CAPABILITY_TOOL,
             enable_exception_autocapture=False,
             server_build=(os.environ.get("COMMIT_SHA") or "local")[:256],
             identify=_identify,
