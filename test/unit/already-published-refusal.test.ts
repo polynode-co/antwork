@@ -25,3 +25,35 @@ describe('already-published refusal', () => {
     }
   })
 })
+
+/**
+ * #2696 (Iker, 2026-11-11): the refusal says what to do instead. With the live
+ * post in hand, publish_post and schedule_post answer as update_post does:
+ * where to edit it on the platform (manualEdit, with its link) and, only if the
+ * user wants it replaced, a new post.
+ */
+describe('already-published refusal says what to do instead', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { agentSendRefusal } = require('@/lib/posts/send-refusal-payload') as typeof import('@/lib/posts/send-refusal-payload')
+  const live = {
+    status: 'published',
+    platform: 'instagram',
+    platformStatus: { instagram: { postId: '178', publishedUrl: 'https://www.instagram.com/p/abc/' } },
+  }
+
+  it('names the platform edit and a new post, with the code', async () => {
+    const res = agentSendRefusal({ kind: 'published', post: live }, 'p1', 'This post is already published.')
+    const body = (await res.json()) as Record<string, unknown>
+    expect(res.status).toBe(409)
+    expect(body.error).toBe('post_already_published')
+    expect(body.postId).toBe('p1')
+    expect(body.manualEdit).toEqual(expect.objectContaining({ where: expect.any(String), how: expect.any(String) }))
+    expect(body.nextStep).toMatch(/manualEdit/)
+    expect(body.nextStep).toMatch(/create a new post/)
+  })
+
+  it('keeps the plain message when the post is not at hand', async () => {
+    const res = agentSendRefusal({ kind: 'published' }, 'p1', 'This post is already published.')
+    expect(await res.json()).toEqual({ error: 'post_already_published', message: 'This post is already published.' })
+  })
+})

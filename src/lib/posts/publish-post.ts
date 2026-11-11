@@ -41,7 +41,8 @@ import { resolveTikTokDispatch } from '@/lib/platforms/tiktok/dispatch-settings'
 type Json = Record<string, unknown>;
 
 export type SendRefusalKind =
-  | { kind: 'published' }
+  /** `post`: the live post, so the refusal can say where to change it (#2696). */
+  | { kind: 'published'; post?: Json }
   | { kind: 'not_bound' }
   /** A dispatch guard's payload (`{error, message, …}`), as `dispatchRefusal` returns it. */
   | { kind: 'dispatch'; refusal: Json }
@@ -88,7 +89,7 @@ async function sendRefusal(
 ): Promise<{ refusal: SendRefusalKind } | { refusal: null; platformMetadata: Json | null }> {
   const { postId, workspaceId } = input;
   let { post } = input;
-  if (post.status === 'published') return { refusal: { kind: 'published' } };
+  if (post.status === 'published') return { refusal: { kind: 'published', post } };
   const platform = post.platform as string | undefined;
   if (!platform) return { refusal: { kind: 'not_bound' } };
 
