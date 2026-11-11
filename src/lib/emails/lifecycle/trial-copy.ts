@@ -20,9 +20,11 @@ export function money(locale: Locale, amount: number): string {
 /**
  * Every paid plan's list price in one sentence, smallest first: "Pro is $19
  * a month ($180 a year) for 5 accounts, unlimited posts and analytics.
- * Business is …".
+ * Business is …". `proDetail: false` drops Pro's "for 5 accounts, …" where
+ * the line above already listed what Pro adds.
  */
-export function planPricesLine(locale: Locale): string {
+export function planPricesLine(locale: Locale, opts: { proDetail?: boolean } = {}): string {
+  const detail = opts.proDetail !== false
   const [first, ...rest] = PAID_PLANS
   const p = (plan: PaidPlan) => PLANS[plan]
   if (locale === 'es') {
@@ -31,7 +33,7 @@ export function planPricesLine(locale: Locale): string {
         `${PAID_PLAN_NAMES[plan]} ${money('es', p(plan).monthlyUsd)} al mes (${money('es', p(plan).yearlyUsd)} al año) por ${p(plan).accounts}`
     )
     return (
-      `${PAID_PLAN_NAMES[first]} cuesta ${money('es', p(first).monthlyUsd)} al mes (${money('es', p(first).yearlyUsd)} al año) por ${p(first).accounts} cuentas, posts ilimitados y analíticas. ` +
+      `${PAID_PLAN_NAMES[first]} cuesta ${money('es', p(first).monthlyUsd)} al mes (${money('es', p(first).yearlyUsd)} al año)${detail ? ` por ${p(first).accounts} cuentas, posts ilimitados y analíticas` : ''}. ` +
       `${others.slice(0, -1).join(', ')} y ${others[others.length - 1]} cuentas.`
     )
   }
@@ -40,7 +42,7 @@ export function planPricesLine(locale: Locale): string {
       `${PAID_PLAN_NAMES[plan]} ${money('en', p(plan).monthlyUsd)} a month (${money('en', p(plan).yearlyUsd)} a year) for ${p(plan).accounts}`
   )
   return (
-    `${PAID_PLAN_NAMES[first]} is ${money('en', p(first).monthlyUsd)} a month (${money('en', p(first).yearlyUsd)} a year) for ${p(first).accounts} accounts, unlimited posts and analytics. ` +
+    `${PAID_PLAN_NAMES[first]} is ${money('en', p(first).monthlyUsd)} a month (${money('en', p(first).yearlyUsd)} a year)${detail ? ` for ${p(first).accounts} accounts, unlimited posts and analytics` : ''}. ` +
     `${others.slice(0, -1).join(', ')} and ${others[others.length - 1]} accounts.`
   )
 }
@@ -206,4 +208,48 @@ export function planFitLine(
           ? `keeps all of them posting after your trial. On ${trial}, ${plural(over, 'your newest account would pause', `your {{ ${over} }} newest accounts would pause`)}.`
           : `is the plan that brings all of them back. On ${trial}, ${plural(over, 'your newest account would stay paused', `your {{ ${over} }} newest accounts would stay paused`)}.`)
   return `{% if ${outgrowsTrialPlan(P)} %}${wrap(body)}{% endif %}`
+}
+
+/** "a, b and c" / "a, b y c". */
+function listJoin(locale: Locale, items: string[]): string {
+  if (items.length < 2) return items.join('')
+  return `${items.slice(0, -1).join(', ')} ${locale === 'es' ? 'y' : 'and'} ${items[items.length - 1]}`
+}
+
+/**
+ * What Free keeps, then what Pro adds on top (decided 2026-11-10, #2641), so
+ * the day-5 email answers "what do I lose" and "what would I pay for" in two
+ * sentences. Every item comes from `PLANS`: a Pro entitlement Free lacks is
+ * named, one both share is not. `freePosts` is the Liquid for Free's monthly
+ * posts (the event carries it, as the line this replaces did).
+ */
+export function freeKeepsProAddsLines(locale: Locale, freePosts: string): { keeps: string; adds: string } {
+  const f = PLANS.free
+  const p = PLANS.builder
+  const pro = PAID_PLAN_NAMES.builder
+  const es = locale === 'es'
+  const keeps: string[] = [
+    es ? `${f.accounts} cuentas` : `${f.accounts} accounts`,
+    es ? `${freePosts} posts al mes` : `${freePosts} posts a month`,
+  ]
+  if (f.scheduleAheadDays) keeps.push(es ? `programar hasta ${f.scheduleAheadDays} días antes` : `scheduling up to ${f.scheduleAheadDays} days ahead`)
+  if (f.routines === null) keeps.push(es ? 'Autopilot con todas las rutinas que quieras' : 'Autopilot with as many routines as you like')
+  const adds: string[] = []
+  if (p.accounts > f.accounts) adds.push(es ? `${p.accounts} cuentas` : `${p.accounts} accounts`)
+  if (p.postsPerMonth === null && f.postsPerMonth !== null) adds.push(es ? 'posts ilimitados' : 'unlimited posts')
+  if (p.analytics && !f.analytics) adds.push(es ? 'analíticas de cada post' : 'analytics on every post')
+  if (p.comments && !f.comments) adds.push(es ? 'comentarios (leerlos, responderlos y un primer comentario)' : 'comments (read them, reply, and add a first comment)')
+  if (p.recurring && !f.recurring) adds.push(es ? 'posts recurrentes' : 'recurring posts')
+  if (p.scheduleAheadDays === null && f.scheduleAheadDays !== null) adds.push(es ? 'programar sin límite de fecha' : 'scheduling as far ahead as you want')
+  if (p.workspaces === null && f.workspaces !== null) adds.push(es ? 'espacios de trabajo ilimitados' : 'unlimited workspaces')
+  if (p.teammates && !f.teammates) adds.push(es ? 'compañeros sin coste extra' : 'teammates at no extra cost')
+  return es
+    ? {
+        keeps: `El plan Free mantiene ${listJoin('es', keeps)}. Tus borradores, posts y archivos se quedan donde están.`,
+        adds: `<strong>${pro} añade</strong> ${listJoin('es', adds)}.`,
+      }
+    : {
+        keeps: `Free keeps ${listJoin('en', keeps)}. Your drafts, posts and media stay where they are.`,
+        adds: `<strong>${pro} adds</strong> ${listJoin('en', adds)}.`,
+      }
 }
