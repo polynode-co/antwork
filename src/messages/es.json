@@ -11772,6 +11772,32 @@
       "tipWorks": "Lo que funciona",
       "tipSlot": "{day} {from}:00–{to}:00: {rate} de interacción",
       "tipFormat": "{format} en {network}: {multiple}× la interacción"
+    },
+    "v3": {
+      "dateLine": "{date} · {workspace}",
+      "glance": {
+        "title": "De un vistazo · últimos 30 días",
+        "analytics": "Analítica",
+        "views": "Visualizaciones",
+        "engagements": "Interacciones",
+        "published": "Posts publicados",
+        "daysPosted": "Días con publicaciones"
+      },
+      "upNext": {
+        "title": "Lo próximo{count, plural, =0 {} other { · # programados esta semana}}",
+        "calendar": "Calendario",
+        "today": "Hoy",
+        "untitled": "Post sin título",
+        "empty": "No hay nada programado para los próximos 7 días."
+      },
+      "forYou": {
+        "title": "Para ti hoy",
+        "empty": "Hoy no hay nada pendiente. Todas las cuentas pueden publicar."
+      },
+      "agent": {
+        "lastActive": "{name} usó Antwork por última vez {when}. Nada sale hasta que se programa o se publica.",
+        "connected": "{name} está conectado. Nada sale hasta que se programa o se publica."
+      }
     }
   },
   "workspaceSupport": {
