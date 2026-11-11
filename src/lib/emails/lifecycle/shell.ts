@@ -307,5 +307,10 @@ export function withUtm(
   ]
   // The caller escapes for HTML, which turns these into `&amp;`. A raw `&` in
   // an href is invalid HTML even though most clients forgive it.
-  return `${url}${url.includes('?') ? '&' : '?'}${params.join('&')}`
+  // The query goes before any `#fragment`: after it, the browser reads it as part
+  // of the anchor, so neither the scroll target nor the UTM tags work.
+  const hash = url.indexOf('#')
+  const base = hash === -1 ? url : url.slice(0, hash)
+  const fragment = hash === -1 ? '' : url.slice(hash)
+  return `${base}${base.includes('?') ? '&' : '?'}${params.join('&')}${fragment}`
 }
