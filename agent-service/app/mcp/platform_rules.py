@@ -108,9 +108,11 @@ def _chat_media_paths() -> str:
 def media_first_notice(platform: str) -> dict | None:
     """Drafting-time heads-up for a platform that only publishes with media.
 
-    Returned by `get_post_context`, so the model raises it BEFORE writing the
-    copy: whether the user has the image or video ready decides whether the
-    draft can go out today. Nothing is blocked here.
+    Returned by `get_post_context`, read before the copy is written. Nothing
+    is blocked here. One post can be drafted before the file exists: asking
+    for the file first lost the draft when the user had none to hand (#2216). A series still needs its
+    files, because captions with nothing attached cannot publish (2026-10-23).
+    Facts, not orders: ChatGPT flags imperative tool output.
     """
     rule = PLATFORM_MEDIA_RULES.get((platform or "").lower())
     if not rule or not rule["requires"]:
@@ -119,9 +121,11 @@ def media_first_notice(platform: str) -> dict | None:
     return {
         "requires": rule["requires"],
         "message": (
-            f"{rule['displayName']} only publishes posts with {word}. Before "
-            f"drafting, ask the user whether they have {word} for this post "
-            "(a file, or something already in their Antwork library)."
+            f"{rule['displayName']} only publishes posts with {word}. One "
+            f"post saves as a draft without {word}, and its `mediaUrl` opens "
+            "it where the file is added later; the user's Antwork library "
+            "(`list_media`) or the media of their recent posts may already "
+            "hold it. A series of drafts with nothing attached cannot publish."
         ),
         "howToAdd": (
             "Once the draft exists, its `mediaUrl` opens it in the Antwork "

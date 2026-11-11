@@ -40,10 +40,14 @@ ACCOUNTS = {
 
 
 class TestMediaFirstNotice:
-    def test_asks_before_drafting(self):
+    def test_one_post_drafts_without_the_file_a_series_waits(self):
+        # #2216: asking for the file before any draft lost first posts.
         notice = rules.media_first_notice("instagram")
         assert notice["requires"] == "media"
-        assert "Before drafting, ask the user" in notice["message"]
+        assert "One post saves as a draft without" in notice["message"]
+        assert "`list_media`" in notice["message"]
+        assert "series of drafts with nothing attached cannot publish" in notice["message"]
+        assert "Before drafting" not in notice["message"]
         assert "`mediaUrl`" in notice["howToAdd"]
         assert "add_media" in notice["howToAdd"]
 
