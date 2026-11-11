@@ -6,7 +6,11 @@ import type { ImageRatioRange } from '@/lib/platforms/common/media-file-rules';
  * `add_media(fit=…)`. An agent that meets `image_aspect_ratio` on Instagram
  * otherwise has to crop and re-upload the slides itself, or gives up.
  *
- * - `crop`: the centre of the image, at the nearest ratio the platform takes.
+ * - `crop`: the part of the image with the subject in it, at the nearest ratio
+ *   the platform takes. sharp's attention strategy keeps the region with the
+ *   most luminance contrast, saturation and skin tone, so a portrait keeps the
+ *   people and loses the empty edges. It used to be the exact centre, which cut
+ *   the people off the edge of a portrait (#2761).
  *   Nothing is scaled up.
  * - `pad`: the whole image, centred on a canvas of the nearest ratio, the
  *   empty band filled with a blurred, darkened copy of the image itself (the
@@ -84,14 +88,12 @@ export async function fitImage(data: Buffer, range: ImageRatioRange, mode: FitMo
 
   let pipeline: Sharp;
   if (mode === 'crop') {
-    pipeline = sharp(upright.data)
-      .extract({
-        left: Math.floor((sourceWidth - box.width) / 2),
-        top: Math.floor((sourceHeight - box.height) / 2),
-        width: box.width,
-        height: box.height,
-      })
-      .resize(out.width, out.height);
+    // `cover` at the output size crops to its ratio; `attention` picks where.
+    // `out` is never larger than the source, so nothing is enlarged.
+    pipeline = sharp(upright.data).resize(out.width, out.height, {
+      fit: 'cover',
+      position: sharp.strategy.attention,
+    });
   } else {
     // The canvas holds the source exactly along one side, so the same scale fits it inside.
     const scale = Math.min(out.width / sourceWidth, out.height / sourceHeight);

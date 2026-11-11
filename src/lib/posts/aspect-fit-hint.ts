@@ -12,7 +12,7 @@
 type Json = Record<string, unknown>;
 
 export const ASPECT_FIT_NEXT_STEP =
-  'Call fixWith: add_media with fit="crop" replaces the image with a copy cropped (centre) to the nearest ratio the ' +
+  'Call fixWith: add_media with fit="crop" replaces the image with a copy cropped around its subject to the nearest ratio the ' +
   'platform takes; fit="pad" keeps the whole picture on a blurred background instead. The original stays in the ' +
   'library. Ask the user which when the edges matter.';
 
