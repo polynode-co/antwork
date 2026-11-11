@@ -120,7 +120,6 @@
     "calendar": "Calendar",
     "topics": "Topics",
     "posts": "Posts",
-    "ideas": "Ideas",
     "media": "Media",
     "socials": "Socials",
     "connectAi": "Connect AI",
@@ -3045,6 +3044,7 @@
     },
     "status": {
       "all": "All",
+      "idea": "Ideas",
       "draft": "Draft",
       "scheduled": "Scheduled",
       "published": "Published",
@@ -3725,14 +3725,6 @@
         "updated": "Idea updated",
         "failed": "Could not save the idea."
       }
-    },
-    "ideasPage": {
-      "title": "Ideas",
-      "lede": "Notes for posts you have not written yet. They have no account until you turn one into a post.",
-      "eyebrowCount": "{count, plural, one {# idea} other {# ideas}}",
-      "searchPlaceholder": "Search ideas",
-      "ideasLink": "Looking for your ideas? They have their own page now.",
-      "openIdeas": "Open Ideas"
     }
   },
   "compose": {

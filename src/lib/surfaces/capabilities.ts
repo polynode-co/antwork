@@ -512,14 +512,14 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Keep post ideas with no account yet, and turn one into drafts',
     web: okNote(
-      'The Ideas page (its own sidebar item since #2711): New idea, edit, delete, "Turn into post" (one draft per chosen account from the idea\'s text). `src/lib/ideas/ideas.ts`.',
+      'The Ideas tab on Posts, first in idea → draft → scheduled → published: New idea, edit, delete, "Turn into post" (one draft per chosen account from the idea\'s text). `src/lib/ideas/ideas.ts`.',
       'GET /api/workspace/[workspaceId]/ideas',
       'POST /api/workspace/[workspaceId]/ideas',
       'PATCH /api/workspace/[workspaceId]/ideas/[ideaId]',
       'DELETE /api/workspace/[workspaceId]/ideas/[ideaId]',
       'POST /api/workspace/[workspaceId]/ideas/[ideaId]/convert',
       'src/components/posts/backlog/backlog-view.tsx',
-      'src/app/[locale]/(app)/workspace/[workspaceId]/ideas/page.tsx',
+      'src/app/[locale]/(app)/workspace/[workspaceId]/posts/page.tsx',
     ),
     mcp: okNote(
       '`create_post(idea=true)` saves one, `list_posts(status="idea")` lists them, `create_post(idea_id=…)` marks one done once the AI wrote each account\'s draft itself. Editing or deleting an idea is web only for now.',

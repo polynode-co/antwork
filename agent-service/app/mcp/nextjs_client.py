@@ -485,7 +485,7 @@ def ideas(workspace_id: str, *, actor_id: str, op: str, **fields: Any) -> dict[s
     """Ideas (notes for a post with no account yet) through Next.js.
 
     `src/lib/ideas/ideas.ts` behind the internal `ideas` route, the engine the
-    Ideas page shares. *op* is ``list``, ``create`` (with
+    Ideas tab on Posts shares. *op* is ``list``, ``create`` (with
     ``notes``, ``links``, ``mediaUrls``, ``source``), ``convert`` (with
     ``ideaId``, ``postIds``) or ``from_posts`` (``postIds``: drafts moved to
     ideas, `src/lib/ideas/from-posts.ts`). Returns ``{ideas}``, ``{idea}`` or
