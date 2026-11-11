@@ -12,6 +12,7 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/navigation/app-sidebar'
 import { MobileTabBar } from '@/components/navigation/mobile-nav'
 import { FailedPostsBanner } from '@/components/posts/failed-posts-banner'
+import { CreatorReadsNotice } from '@/components/socials/creator-reads-notice'
 import { TrialEndingBanner } from '@/components/billing/trial-ending-banner'
 import { WorkspaceNotFound } from '@/components/workspace/workspace-not-found'
 
@@ -126,6 +127,7 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
         <SidebarInset className="bg-paper min-h-0 h-full overflow-hidden">
           <TrialEndingBanner />
           <FailedPostsBanner workspaceId={workspaceId} />
+          <CreatorReadsNotice workspaceId={workspaceId} />
           {children}
           {/* Phone chrome (below `md`): the bottom tab bar from "Workspace —
               mobile" in antwork.pen. Inside SidebarProvider because its More

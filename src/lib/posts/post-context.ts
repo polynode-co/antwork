@@ -18,6 +18,9 @@ import type { SocialAccount } from '@/types/database';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { noConnectedAccount } from '@/lib/connections/no-connected-account';
 import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
+import { ownerHasDiscovery } from '@/lib/billing/analytics-access';
+import { instagramCreatorReadsReconnectTarget } from '@/lib/platforms/discovery/instagram-reconnect';
+import { instagramCreatorReadsReauthUrl } from '@/lib/platforms/discovery/instagram-reconnect-link';
 
 /**
  * MCP `get_post_context`: the drafting bundle, in one call, behind the internal
@@ -511,6 +514,43 @@ async function xUsageContext(workspaceId: string): Promise<Doc> {
   }
 }
 
+/**
+ * Per Instagram account in play, the line that tells the AI reading other
+ * creators needs one reconnect, with the signed link (#2765). Only where it
+ * would be refused with `instagram_reconnect_for_discovery`: a paid owner and
+ * no Instagram account in the workspace on the Facebook-based login.
+ */
+async function creatorReadsContext(workspaceId: string, actorId: string, inPlay: Doc[]): Promise<Record<string, Doc>> {
+  const instagram = inPlay.filter((a) => a.platform === 'instagram');
+  if (!instagram.length) return {};
+  try {
+    const all = await activePlatformAccounts(workspaceId, 'instagram');
+    if (!instagramCreatorReadsReconnectTarget(all)) return {};
+    const ownerId = (await getAdminDb().collection('workspaces').doc(workspaceId).get()).get('ownerId');
+    if (!(await ownerHasDiscovery(typeof ownerId === 'string' && ownerId ? ownerId : undefined))) return {};
+    const out: Record<string, Doc> = {};
+    for (const account of instagram) {
+      const id = account.id as string;
+      const url = actorId ? await instagramCreatorReadsReauthUrl(workspaceId, id, actorId) : null;
+      out[id] = {
+        creatorReads: {
+          available: false,
+          note:
+            'Reading other Instagram creators (fetch_platform_posts with source "account") needs this account on the Facebook-based Instagram login. ' +
+            'One reconnect turns it on; its posts and schedule stay.' +
+            (url ? '' : ' In Antwork: Connections, the account\'s menu, "Reconnect with Facebook login".'),
+          ...(url ? { reauthUrl: url } : {}),
+        },
+      };
+    }
+    return out;
+  } catch (error) {
+    // error-reporting: log-only — advice for drafting; fetch_platform_posts answers for itself.
+    console.warn('[post-context] creator reads read failed:', error instanceof Error ? error.message : error);
+    return {};
+  }
+}
+
 async function capTier(userId: string): Promise<'free' | 'paid'> {
   if (!userId) return 'free';
   try {
@@ -654,7 +694,7 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
   if (!workspace) return { error: 'Workspace not found.' };
 
   const asPlatform = { ...account, platform };
-  const [postsBy, performance, timing, boards, cap, tagged, xUsage] = await Promise.all([
+  const [postsBy, performance, timing, boards, cap, tagged, xUsage, creatorReads] = await Promise.all([
     contextPosts(workspaceId, [account], CONTEXT_POST_COUNT),
     performanceContext(workspaceId, [asPlatform], TOP_POSTS),
     bestTimesContext(workspaceId, [account]),
@@ -662,6 +702,7 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
     capTier(input.actorId).then((tier) => dailyCapContext(asPlatform, tier, workspaceTimeZoneOf(workspace))),
     tagContext(workspaceId, asPlatform),
     platform === 'x' ? xUsageContext(workspaceId) : Promise.resolve({}),
+    creatorReadsContext(workspaceId, input.actorId, [asPlatform]),
   ]);
 
   return {
@@ -678,6 +719,7 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
       ...cap,
       ...tagged,
       ...mediaFirst(platform),
+      ...(creatorReads[sid] ?? {}),
     },
     recentPosts: postsBy[sid] ?? [],
     ...(performance[sid] ? { performance: performance[sid] } : {}),
@@ -709,7 +751,7 @@ async function multiAccountContext(workspaceId: string, actorId: string, account
   }
 
   const perAccount = accounts.length === 1 ? CONTEXT_POST_COUNT : CONTEXT_POST_COUNT_MULTI;
-  const [postsBy, performance, timing, boards, tier, tagged, xUsage] = await Promise.all([
+  const [postsBy, performance, timing, boards, tier, tagged, xUsage, creatorReads] = await Promise.all([
     contextPosts(workspaceId, accounts, perAccount),
     performanceContext(workspaceId, accounts, TOP_POSTS_MULTI),
     bestTimesContext(workspaceId, accounts),
@@ -717,6 +759,7 @@ async function multiAccountContext(workspaceId: string, actorId: string, account
     capTier(actorId),
     Promise.all(accounts.map((a) => tagContext(workspaceId, a))),
     accounts.some((a) => a.platform === 'x') ? xUsageContext(workspaceId) : Promise.resolve({}),
+    creatorReadsContext(workspaceId, actorId, accounts),
   ]);
   const caps = await Promise.all(accounts.map((a) => dailyCapContext(a, tier, workspaceTimeZoneOf(workspace))));
 
@@ -736,6 +779,7 @@ async function multiAccountContext(workspaceId: string, actorId: string, account
         ...caps[i],
         ...tagged[i],
         ...mediaFirst(String(pyGet(account, 'platform', ''))),
+        ...(creatorReads[id] ?? {}),
         recentPosts: postsBy[id] ?? [],
         ...(performance[id] ? { performance: performance[id] } : {}),
         ...(timing[id] ? { bestTimes: timing[id] } : {}),

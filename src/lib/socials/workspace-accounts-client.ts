@@ -88,15 +88,20 @@ export async function fetchWorkspaceAccounts(
   user: User,
   workspaceId: string,
   opts: { fresh?: boolean } = {}
-): Promise<{ accounts: SocialAccount[]; pending: SocialAccount[] }> {
+): Promise<{ accounts: SocialAccount[]; pending: SocialAccount[]; creatorReadsReconnectAccountId: string | null }> {
   return shared(`ws:${user.uid}:${workspaceId}`, !!opts.fresh, async () => {
-    const body = await getJson<{ accounts?: Record<string, unknown>[]; pending?: Record<string, unknown>[] }>(
+    const body = await getJson<{
+      accounts?: Record<string, unknown>[]
+      pending?: Record<string, unknown>[]
+      creatorReadsReconnectAccountId?: string
+    }>(
       user,
       `/api/workspace/${encodeURIComponent(workspaceId)}/social-accounts`
     )
     return {
       accounts: (body.accounts ?? []).map(toAccount),
       pending: (body.pending ?? []).map(toAccount),
+      creatorReadsReconnectAccountId: body.creatorReadsReconnectAccountId ?? null,
     }
   })
 }

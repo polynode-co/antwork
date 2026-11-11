@@ -5300,6 +5300,12 @@
       "choose": "Choose active accounts",
       "upgrade": "Upgrade to {plan}",
       "trialPlan": "{plan} trial"
+    },
+    "creatorReadsNotice": {
+      "title": "Your AI can now read other Instagram creators.",
+      "body": "Reconnect {accountName} with Facebook login once to turn it on. Its posts and schedule stay.",
+      "cta": "Reconnect",
+      "dismiss": "Dismiss"
     }
   },
   "calendarPage": {
