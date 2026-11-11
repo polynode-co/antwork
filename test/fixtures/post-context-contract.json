@@ -2277,7 +2277,7 @@
         },
         "mediaFirst": {
           "requires": "media",
-          "message": "Instagram only publishes posts with an image or video. Before drafting, ask the user whether they have an image or video for this post (a file, or something already in their Antwork library).",
+          "message": "Instagram only publishes posts with an image or video. One post saves as a draft without an image or video, and its `mediaUrl` opens it where the file is added later; the user's Antwork library (`list_media`) or the media of their recent posts may already hold it. A series of drafts with nothing attached cannot publish.",
           "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
         }
       }
@@ -3144,7 +3144,7 @@
         },
         "mediaFirst": {
           "requires": "video",
-          "message": "TikTok only publishes posts with a video. Before drafting, ask the user whether they have a video for this post (a file, or something already in their Antwork library).",
+          "message": "TikTok only publishes posts with a video. One post saves as a draft without a video, and its `mediaUrl` opens it where the file is added later; the user's Antwork library (`list_media`) or the media of their recent posts may already hold it. A series of drafts with nothing attached cannot publish.",
           "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
         }
       }
@@ -3289,7 +3289,7 @@
         },
         "mediaFirst": {
           "requires": "media",
-          "message": "Pinterest only publishes posts with an image or video. Before drafting, ask the user whether they have an image or video for this post (a file, or something already in their Antwork library).",
+          "message": "Pinterest only publishes posts with an image or video. One post saves as a draft without an image or video, and its `mediaUrl` opens it where the file is added later; the user's Antwork library (`list_media`) or the media of their recent posts may already hold it. A series of drafts with nothing attached cannot publish.",
           "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
         }
       }
@@ -3396,7 +3396,7 @@
         },
         "mediaFirst": {
           "requires": "media",
-          "message": "Pinterest only publishes posts with an image or video. Before drafting, ask the user whether they have an image or video for this post (a file, or something already in their Antwork library).",
+          "message": "Pinterest only publishes posts with an image or video. One post saves as a draft without an image or video, and its `mediaUrl` opens it where the file is added later; the user's Antwork library (`list_media`) or the media of their recent posts may already hold it. A series of drafts with nothing attached cannot publish.",
           "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
         }
       }
@@ -3903,7 +3903,7 @@
         },
         "mediaFirst": {
           "requires": "media",
-          "message": "Instagram only publishes posts with an image or video. Before drafting, ask the user whether they have an image or video for this post (a file, or something already in their Antwork library).",
+          "message": "Instagram only publishes posts with an image or video. One post saves as a draft without an image or video, and its `mediaUrl` opens it where the file is added later; the user's Antwork library (`list_media`) or the media of their recent posts may already hold it. A series of drafts with nothing attached cannot publish.",
           "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
         }
       }
@@ -5405,7 +5405,7 @@
         },
         "mediaFirst": {
           "requires": "media",
-          "message": "Instagram only publishes posts with an image or video. Before drafting, ask the user whether they have an image or video for this post (a file, or something already in their Antwork library).",
+          "message": "Instagram only publishes posts with an image or video. One post saves as a draft without an image or video, and its `mediaUrl` opens it where the file is added later; the user's Antwork library (`list_media`) or the media of their recent posts may already hold it. A series of drafts with nothing attached cannot publish.",
           "howToAdd": "Once the draft exists, its `mediaUrl` opens it in the Antwork composer with media open. `add_media` attaches a file to every post listed in `attach_to_post_ids` in one call."
         }
       }
