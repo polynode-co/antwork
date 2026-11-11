@@ -926,6 +926,14 @@ export interface DraftAssessment {
   derivedTitle: Json | null;
   mentions: Json | null;
   /**
+   * A file the platform will refuse for what it is (`mediaFileBlocker`): an
+   * Instagram feed image outside 4:5 to 1.91:1, a file over a size cap, a
+   * TikTok video's picture. The send refuses with this same answer, so the
+   * draft hears it now, naming its `platform`, instead of at schedule time.
+   * Absent when there is none.
+   */
+  publishBlocker?: Json;
+  /**
    * Something here blocks a publish. The caller ORs in what it knows and this
    * does not (a Pinterest board question, an account to reconnect) before
    * deciding whether the draft gets the "ready to send" next step.
@@ -1000,6 +1008,19 @@ export async function assessPost(
   const hasExplicitTitle = options.hasExplicitTitle ?? Boolean(entry.title);
   const mediaTable = mediaRulesFor(platform);
   const mentions = draftMentionNotice(platform, text, post.userTags);
+  // The files themselves, only once the kind of media is right and only where
+  // the platform has a rule (an image's ratio on an Instagram feed post), so
+  // an `image_aspect_ratio` refusal reaches the draft instead of waiting for
+  // publish_post / schedule_post.
+  const publishBlocker =
+    !mediaRequired && mediaUrls.length
+      ? await mediaFileBlocker(
+          { platform, accountId: post.accountId ?? null, platformMetadata: post.platformMetadata },
+          mediaUrls,
+          knownTypes ?? new Map(),
+          options.lookups ?? FIRESTORE_LOOKUPS
+        )
+      : null;
 
   return {
     chars: charLimitInfo(platform, text, mediaUrls.length > 0),
@@ -1009,6 +1030,7 @@ export async function assessPost(
     platformMediaRules: mediaTable && (mediaRequired || mediaUrls.length) ? mediaTable : null,
     derivedTitle: derivedTitleNotice(platform, text, hasExplicitTitle),
     mentions,
-    blocked: Boolean(mediaRequired || settingsRequired || mentions?.blocksPublish),
+    ...(publishBlocker ? { publishBlocker } : {}),
+    blocked: Boolean(mediaRequired || settingsRequired || mentions?.blocksPublish || publishBlocker),
   };
 }

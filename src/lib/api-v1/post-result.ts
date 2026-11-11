@@ -66,6 +66,7 @@ export async function postReadiness(input: ReadinessInput): Promise<PostReadines
     ? 'over_character_limit'
     : ((checkTextForPublish(platform, text, { publishType: own.publishType, hasMedia: input.mediaUrls.length > 0 })?.error as string | undefined) ??
       (draft.mediaRequired ? 'media_required' : null) ??
+      ((draft.publishBlocker?.error as string | undefined) ?? null) ??
       (draft.settingsRequired ? 'tiktok_privacy_required' : null) ??
       (platform === 'pinterest' && !own.boardId ? 'pinterest_board_required' : null));
 
