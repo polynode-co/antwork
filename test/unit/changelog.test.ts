@@ -108,6 +108,15 @@ describe('the monthly changelog email', () => {
   // Months before 2026-10 went out as the older segmented email and feature nothing.
   const featuredMonths = months.filter((m) => featuredItems(getChangelogForMonth(m, 'en')).length > 0)
 
+  it('puts items with a featuredOrder first, by it, then the rest in entry order', () => {
+    const item = (featured: string, featuredOrder?: number) => ({ type: 'new' as const, text: featured, featured, ...(featuredOrder ? { featuredOrder } : {}) })
+    const entries = [
+      { slug: 'b', date: '2026-01-20', title: 'b', summary: 'b', items: [item('newer'), item('third', 3)] },
+      { slug: 'a', date: '2026-01-10', title: 'a', summary: 'a', items: [item('first', 1), { type: 'fixed' as const, text: 'x' }, item('older')] },
+    ]
+    expect(featuredItems(entries).map((i) => i.featured)).toEqual(['first', 'third', 'newer', 'older'])
+  })
+
   it('has a featured month to send', () => {
     expect(featuredMonths).toContain(months[0])
   })

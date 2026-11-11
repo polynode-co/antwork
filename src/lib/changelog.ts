@@ -69,7 +69,7 @@ function readEntry(locale: string, fileName: string): ChangelogEntry {
   if (!Array.isArray(data.items) || data.items.length === 0) throw new Error(`${where}: items must be a non-empty list`)
 
   const items: ChangelogItem[] = data.items.map((raw: unknown, i: number) => {
-    const item = (raw ?? {}) as { type?: unknown; text?: unknown; featured?: unknown; media?: unknown }
+    const item = (raw ?? {}) as { type?: unknown; text?: unknown; featured?: unknown; featuredOrder?: unknown; media?: unknown }
     if (!CHANGE_TYPES.includes(item.type as ChangeType)) {
       throw new Error(`${where}: items[${i}].type must be one of ${CHANGE_TYPES.join(', ')}`)
     }
@@ -77,11 +77,15 @@ function readEntry(locale: string, fileName: string): ChangelogEntry {
     if (item.featured !== undefined && (typeof item.featured !== 'string' || !item.featured.trim() || item.featured.length > 40)) {
       throw new Error(`${where}: items[${i}].featured must be a short name (at most 40 characters)`)
     }
+    if (item.featuredOrder !== undefined && (item.featured === undefined || !Number.isInteger(item.featuredOrder) || (item.featuredOrder as number) < 1)) {
+      throw new Error(`${where}: items[${i}].featuredOrder must be a whole number from 1, on a featured item`)
+    }
     const media = item.media === undefined ? undefined : parseMedia(item.media, `${where}: items[${i}].media`)
     return {
       type: item.type as ChangeType,
       text: item.text.trim(),
       ...(typeof item.featured === 'string' ? { featured: item.featured.trim() } : {}),
+      ...(typeof item.featuredOrder === 'number' ? { featuredOrder: item.featuredOrder } : {}),
       ...(media ? { media } : {}),
     }
   })

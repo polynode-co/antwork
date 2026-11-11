@@ -19,6 +19,12 @@ export interface ChangelogItem {
    * the page.
    */
   featured?: string
+  /**
+   * Where a featured item sits in the email (1 first). Featured items without
+   * one follow, newest entry first, in file order, so a month can lead with
+   * its most important change even when an older entry holds it.
+   */
+  featuredOrder?: number
   /** A picture of the change, shown under the item on the page and in the email. */
   media?: ChangelogMedia
 }

@@ -128,9 +128,14 @@ function featureHeading(name: string): string {
   )
 }
 
-/** The month's featured items, newest entry first, in file order within an entry. */
+/**
+ * The month's featured items: those with a `featuredOrder` first, by it, then
+ * the rest newest entry first, in file order within an entry.
+ */
 export function featuredItems(entries: ChangelogEntry[]): Array<ChangelogItem & { featured: string }> {
-  return entries.flatMap((e) => e.items).filter((i): i is ChangelogItem & { featured: string } => Boolean(i.featured))
+  const featured = entries.flatMap((e) => e.items).filter((i): i is ChangelogItem & { featured: string } => Boolean(i.featured))
+  const rank = (i: ChangelogItem) => i.featuredOrder ?? Number.POSITIVE_INFINITY
+  return featured.map((item, index) => ({ item, index })).sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index).map((x) => x.item)
 }
 
 /**
