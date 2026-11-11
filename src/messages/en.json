@@ -9132,6 +9132,7 @@
         "yearlySave": "−{yearlySave}%",
         "yearlyOffer": "−{percent}% until {date}",
         "offerLine": "Founding offer: {percent}% off your first year on any yearly plan, only until {date}. After that, yearly is {yearlySave}% off.",
+        "launchOfferLine": "Launch offer: {percent}% off your first year on any yearly plan, for a limited time, until {date}. After that, yearly is {yearlySave}% off.",
         "perMonth": "/mo",
         "accountsUnit": "{count, plural, one {social account} other {social accounts}}",
         "groups": {
@@ -12833,6 +12834,7 @@
       },
       "offer": {
         "label": "Founding offer",
+        "launchLabel": "Launch offer",
         "text": "{percent}% off your first year on yearly plans, until {date}",
         "applied": "Applied at checkout"
       },

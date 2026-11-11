@@ -1019,8 +1019,9 @@ async def list_workspaces() -> dict[str, Any]:
     plan still allows this cycle.
 
     `account.billing.billingUrl` is the page where the plan is changed or
-    cancelled. `foundingOffer` is a discount (`percentOff` off the first year
-    of a yearly plan) that ends at `endsAt`; `unlimitedPostsUntil` is the
+    cancelled. `foundingOffer` (or `launchOffer`, open to everyone) is a
+    discount (`percentOff` off the first year of a yearly plan) that ends at
+    `endsAt`; `unlimitedPostsUntil` is the
     date after which Free allows `postsPerMonthAfter` posts a month. A
     `comped` account is free and has nothing to change. `account.trialNotice`
     appears in a trial's last days and the week after: `state` (`ending` or
