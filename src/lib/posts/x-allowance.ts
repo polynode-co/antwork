@@ -69,11 +69,27 @@ async function countX(ownerId: string, cycle: BillingCycle, linksOnly: boolean):
     .where('status', 'in', COMMITTED_STATUSES as unknown as string[]);
   if (linksOnly) query = query.where('xLink', '==', true);
   const inCycle = query.where('scheduledFor', '>=', cycle.start).where('scheduledFor', '<', cycle.end);
+  const posts = (await inCycle.count().get()).data().count;
   // A link post is one link post however long its chain (one link per thread).
-  if (linksOnly) return (await inCycle.count().get()).data().count;
-  const snap = await inCycle.aggregate({ posts: AggregateField.count(), replies: AggregateField.sum('xThreadReplies') }).get();
-  const { posts, replies } = snap.data();
-  return posts + (Number(replies) || 0);
+  if (linksOnly) return posts;
+  return posts + (await sumThreadReplies(inCycle));
+}
+
+/**
+ * The cycle's thread replies, read apart from the count: a sum needs an index
+ * holding `xThreadReplies`, and an index leaves out every post without the
+ * field (all X posts committed before #2722), so a count on that index would
+ * miss them. Missing that index costs only the replies, never the ceiling.
+ */
+async function sumThreadReplies(inCycle: FirebaseFirestore.Query): Promise<number> {
+  try {
+    const snap = await inCycle.aggregate({ replies: AggregateField.sum('xThreadReplies') }).get();
+    return Number(snap.data().replies) || 0;
+  } catch (error) {
+    if (!isMissingIndex(error)) throw error;
+    await reportServerError(error, 'x_allowance.thread_sum_index_unavailable');
+    return 0;
+  }
 }
 
 /**

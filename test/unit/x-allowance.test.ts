@@ -8,6 +8,7 @@ let committed = 0
 /** Replies of committed X thread chains in the cycle (`sum(xThreadReplies)`). */
 let committedReplies = 0
 let committedLinks = 0
+let sumIndexMissing = false
 let stored: Record<string, unknown> | undefined
 
 jest.mock('@/lib/firebase-admin', () => ({
@@ -18,7 +19,12 @@ jest.mock('@/lib/firebase-admin', () => ({
           return query(linksOnly || field === 'xLink')
         },
         count: () => ({ get: async () => ({ data: () => ({ count: linksOnly ? committedLinks : committed }) }) }),
-        aggregate: () => ({ get: async () => ({ data: () => ({ posts: committed, replies: committedReplies }) }) }),
+        aggregate: () => ({
+          get: async () => {
+            if (sumIndexMissing) throw Object.assign(new Error('9 FAILED_PRECONDITION: The query requires an index.'), { code: 9 })
+            return { data: () => ({ replies: committedReplies }) }
+          },
+        }),
       })
       return {
         ...query(false),
@@ -47,6 +53,7 @@ beforeEach(() => {
   creditsPriceId = 'price_credits'
   committed = 0
   committedReplies = 0
+  sumIndexMissing = false
   committedLinks = 0
   stored = undefined
 })
@@ -178,6 +185,15 @@ describe('X thread chains (#2722)', () => {
     expect(x?.posts).toBe(ceiling - 1)
     expect(x?.refusal).toBeNull()
     expect((await check({ units: 2 }))?.refusal).toBe('x_fair_use_reached')
+  })
+
+  it('without the replies index, the ceiling still holds on the count alone', async () => {
+    committed = ceiling
+    committedReplies = 4
+    sumIndexMissing = true
+    const x = await check()
+    expect(x?.posts).toBe(ceiling)
+    expect(x?.refusal).toBe('x_fair_use_reached')
   })
 
   it('a rescheduled chain does not count its own posts twice', async () => {
