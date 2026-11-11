@@ -3,22 +3,11 @@
 import React, { useMemo, useState, useCallback, useEffect } from 'react'
 import { reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
-import {
-  AlertTriangle,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  RefreshCw,
-} from 'lucide-react'
-import { RaisedButton } from '@/components/ui/raised-button'
-import { AppEmptyState, agentPanelClass } from '@/components/ui/app-surface'
-import { PageHeader, PageShell, segmentInGroup } from '@/components/ui/app-page'
+import { CalendarDays } from 'lucide-react'
+import { AppEmptyState } from '@/components/ui/app-surface'
+import { PageShell } from '@/components/ui/app-page'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { toast } from 'sonner'
-import Image from 'next/image'
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { PostHoverPreviewWrapper } from '@/components/posts/previews/post-hover-preview'
 import { ScheduledPost } from '@/types/database'
@@ -31,251 +20,44 @@ import { useTranslations, useLocale } from 'next-intl'
 import { getPostOverallStatus } from '@/components/posts/shared/table-utils'
 import { heldForApproval } from '@/components/posts/shared/approval'
 import { groupPostsByCampaign } from '@/components/posts/shared/post-groups'
-import { getPlatformLogo } from '@/lib/platform-utils'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
-import { COLUMN_HEAD, FIELD_LABEL, GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
-
-type PostStatus = 'scheduled' | 'published' | 'failed' | 'pending_approval' | 'unknown'
-type CalendarView = 'month' | 'week' | 'list'
-
-const CALENDAR_VIEWS: readonly CalendarView[] = ['month', 'week', 'list'] as const
+import {
+  DotLegend,
+  DropHint,
+  EntryCard,
+  FillDayButton,
+  GapsBanner,
+  Legend,
+  ListRow,
+  PeriodNav,
+  RefreshButton,
+  StatusDot,
+  TodayPill,
+  VersionLine,
+  ViewSwitch,
+  clockTime,
+  type CalendarView,
+  type PostStatus,
+} from '@/components/calendar/calendar-v3'
 
 /**
- * How many chips fit in a month cell before the overflow link.
- *
- * A cell is one sixth of the grid's height, so around 100px on a laptop. A
- * month chip is one line, logo, time and caption, about 22px with its gap.
- * Three, under the date.
+ * How many entries fit in a month cell before "+N more". An entry is two
+ * lines (time, logos and status; then the caption), so a cell holds two.
  */
-const MONTH_CELL_POSTS = 3
+const MONTH_CELL_POSTS = 2
 
-/**
- * Fill and text weight per status, the same three swatches the legend shows.
- *
- * Band fill for something still to happen, a ruled white chip once it has,
- * the danger tint when it did not. Square-ish and flat, like the landing's
- * product-shot table: a month holds dozens of these.
- */
-const CARD_TONE: Record<PostStatus, { bg: string; time: string; title: string }> = {
-  scheduled: { bg: 'bg-[#EAF1FD] border-[#EAF1FD]', time: 'text-info', title: 'text-ink' },
-  published: { bg: 'bg-[#EEF6F0] border-[#EEF6F0]', time: 'text-ok', title: 'text-ink-soft' },
-  failed: { bg: 'bg-[#FBEDED] border-[#FBEDED]', time: 'text-ink', title: 'text-ink' },
-  // Held for approval (Agency): drawn where it would go, in the colour that
-  // asks for someone, because nothing goes out until they answer.
-  pending_approval: { bg: 'bg-flame-tint border-flame/40', time: 'text-flame', title: 'text-ink' },
-  // A status the app cannot place: quiet and dashed, never passed off as scheduled.
-  unknown: { bg: 'bg-white border-dashed border-[#C9C2B7]', time: 'text-ink-muted', title: 'text-ink-muted' },
-}
-
-/** The same three states at mobile width, where only a dot fits. */
-const DOT_TONE: Record<PostStatus, string> = {
-  scheduled: 'bg-info',
-  published: 'bg-ok',
-  failed: 'bg-danger',
-  pending_approval: 'bg-white border-2 border-flame',
-  unknown: 'bg-[#C9C2B7]',
-}
-
-/** Local wall-clock "HH:mm". Every time on this page is the reader's own. */
-function clockTime(date: Date): string {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-}
+/** Uppercase mono column heads and day labels, as the Posts v3 table heads. */
+const HEAD = 'font-mono text-[10.5px] uppercase tracking-[0.08em]'
 
 function formatAgendaDay(date: Date, locale: string): string {
   return date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
-/**
- * "CET · UTC+2".
- *
- * Rendered under `suppressHydrationWarning`: the server resolves its own zone
- * and the reader's browser resolves theirs, and that difference is the whole
- * point of the chip rather than a bug to reconcile.
- */
-function resolveTimezoneLabel(locale: string): string {
-  const minutes = -new Date().getTimezoneOffset()
-  const sign = minutes < 0 ? '-' : '+'
-  const hours = Math.floor(Math.abs(minutes) / 60)
-  const rest = Math.abs(minutes) % 60
-  const offset = `UTC${sign}${hours}${rest ? `:${String(rest).padStart(2, '0')}` : ''}`
-
-  let name: string | undefined
-  try {
-    name = new Intl.DateTimeFormat(locale, { timeZoneName: 'short' })
-      .formatToParts(new Date())
-      .find((part) => part.type === 'timeZoneName')?.value
-  } catch {
-    // error-reporting: log-only — a runtime without the short zone name still
-    // gets the offset, which is the half of the chip that carries the meaning.
-  }
-  return name ? `${name} · ${offset}` : offset
-}
-
-/**
- * One scheduled post, in a month cell or an agenda row.
- *
- * Time, platform and outcome on one line; the caption underneath. The pill it
- * replaces put a status dot, a time, a logo and a truncated caption on a
- * single 16px line, which meant the caption — the only part that identifies
- * the post — got about four words.
- */
-function EventCard({
-  post,
-  status,
-  platforms,
-  campaignCount,
-  expanded,
-  draggable,
-  dimmed,
-  clampTitle = true,
-  titleLines = 2,
-  compact = false,
-  onOpen,
-  onDragStart,
-  onDragEnd,
-}: {
-  post: ScheduledPost
-  status: PostStatus
-  /** Every account this entry covers. One for a plain post, N for a fan-out. */
-  platforms?: string[]
-  /** Set only for a fan-out, so the card can say how many posts it stands for. */
-  campaignCount?: number
-  expanded?: boolean
-  draggable?: boolean
-  dimmed?: boolean
-  /** Month cells clamp to two lines; the agenda has the width not to. */
-  clampTitle?: boolean
-  /** How many caption lines a clamped card shows. The week board has the
-   *  height for four; a month cell does not. */
-  titleLines?: 2 | 4
-  /** The month grid's one-line chip: logo, time and caption side by side. */
-  compact?: boolean
-  onOpen: () => void
-  onDragStart?: (e: React.DragEvent<HTMLElement>) => void
-  onDragEnd?: () => void
-}) {
-  const t = useTranslations('calendarPage')
-  const tone = CARD_TONE[status]
-  // Three is what a month cell has room for beside the time; the rest become
-  // the count, which is the number that actually matters on a busy day.
-  const logos = (platforms ?? []).filter(Boolean).slice(0, 3)
-  const caption = post.content?.text?.trim() || ''
-
-  const logoMarks = logos.map((p) => {
-    const logo = getPlatformLogo(p)
-    return logo ? (
-      <Image
-        key={p}
-        src={logo}
-        alt={p}
-        width={11}
-        height={11}
-        className="shrink-0 object-contain"
-        unoptimized
-      />
-    ) : null
-  })
-
-  if (compact) {
-    return (
-      <button
-        type="button"
-        draggable={draggable}
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
-        onClick={onOpen}
-        title={caption || undefined}
-        className={cn(
-          'w-full flex items-center gap-1.5 px-1.5 py-[3px] rounded-[2px] border text-left transition-colors',
-          tone.bg,
-          dimmed ? 'opacity-50 cursor-grabbing' : 'cursor-pointer hover:border-ink/30',
-          'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
-        )}
-      >
-        {logoMarks}
-        <span className={cn('shrink-0 font-mono text-[10px] font-medium tabular-nums', tone.time)}>
-          {clockTime(post.scheduledFor)}
-        </span>
-        {campaignCount != null && (
-          <span className={cn('shrink-0 font-mono text-[9px] font-semibold tabular-nums', tone.time)}>
-            &times;{campaignCount}
-          </span>
-        )}
-        <span className={cn('flex-1 min-w-0 truncate font-sans text-[11px] leading-[15px]', tone.title)}>
-          {caption || <em className="not-italic text-ink-faint">{t('noCaption')}</em>}
-        </span>
-        {campaignCount != null && (
-          <ChevronDown
-            className={cn('w-[10px] h-[10px] shrink-0 transition-transform', tone.time, expanded && 'rotate-180')}
-            aria-hidden
-          />
-        )}
-        {status === 'published' && (
-          <Check className="w-[10px] h-[10px] shrink-0 text-ok" aria-label={t('status.published')} />
-        )}
-        {status === 'failed' && (
-          <AlertTriangle className="w-[10px] h-[10px] shrink-0 text-danger" aria-label={t('status.failed')} />
-        )}
-      </button>
-    )
-  }
-
-  return (
-    <button
-      type="button"
-      draggable={draggable}
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
-      onClick={onOpen}
-      title={caption || undefined}
-      className={cn(
-        'w-full flex flex-col gap-1 px-2 py-1.5 rounded-[2px] border text-left transition-colors',
-        tone.bg,
-        dimmed ? 'opacity-50 cursor-grabbing' : 'cursor-pointer hover:border-ink/30',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
-      )}
-    >
-      <span className="w-full flex items-center gap-[7px]">
-        <span className={cn('font-mono text-[10px] font-semibold tabular-nums', tone.time)}>
-          {clockTime(post.scheduledFor)}
-        </span>
-        <span className="flex-1 min-w-0 flex items-center gap-1.5">
-          {logoMarks}
-          {campaignCount != null && (
-            <span className={cn('font-mono text-[9px] font-semibold tabular-nums', tone.time)}>
-              &times;{campaignCount}
-            </span>
-          )}
-        </span>
-        {campaignCount != null && (
-          <ChevronDown
-            className={cn('w-[11px] h-[11px] shrink-0 transition-transform', tone.time, expanded && 'rotate-180')}
-            aria-hidden
-          />
-        )}
-        {status === 'published' && (
-          <Check className="w-[11px] h-[11px] shrink-0 text-ok" aria-label={t('status.published')} />
-        )}
-        {status === 'failed' && (
-          <AlertTriangle className="w-[11px] h-[11px] shrink-0 text-danger" aria-label={t('status.failed')} />
-        )}
-      </span>
-      <span
-        className={cn(
-          'w-full font-sans text-[11px] leading-[15px] break-words',
-          tone.title,
-          clampTitle && (titleLines === 4 ? 'line-clamp-4' : 'line-clamp-2')
-        )}
-      >
-        {caption || <em className="not-italic text-ink-faint">{t('noCaption')}</em>}
-      </span>
-    </button>
-  )
-}
-
 /** Most urgent first — see `campaignStatus`. The calendar never shows drafts. */
 const CAMPAIGN_STATUS_ORDER: PostStatus[] = ['failed', 'unknown', 'pending_approval', 'scheduled', 'published']
+
+type DayEntries = ReturnType<typeof groupPostsByCampaign>
 
 export default function WorkspaceCalendar() {
   const {
@@ -292,7 +74,7 @@ export default function WorkspaceCalendar() {
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const isMobile = useIsMobile()
-  
+
   const [currentDate, setCurrentDate] = useState(new Date())
   // The same refresh the Posts page has: re-reads the workspace's posts, so a
   // post an AI scheduled elsewhere shows without reloading the page.
@@ -316,36 +98,24 @@ export default function WorkspaceCalendar() {
   }, [])
 
   // Get workspace-specific data and exclude drafts (memoized to prevent infinite loops)
-  const allWorkspacePosts = useMemo(() => {
+  const workspacePosts = useMemo(() => {
     return scheduledPosts.filter(p => p.workspaceId === workspaceId && p.status !== 'draft')
   }, [scheduledPosts, workspaceId])
 
   // Single-account model: each post has exactly one bound platform.
-  const getPostPlatforms = useCallback((post: ScheduledPost): string[] => {
-    if (post.platform) return [post.platform]
+  const getPostPlatform = useCallback((post: ScheduledPost): string => {
+    if (post.platform) return post.platform
     if (post.accountId) {
       const account = socialAccounts.find(acc => acc.id === post.accountId)
-      if (account?.platform) return [account.platform]
+      if (account?.platform) return account.platform
     }
-    return []
+    return ''
   }, [socialAccounts])
 
-  /**
-   * Overall status per post, mapped to the three the calendar draws.
-   *
-   * This used to be the tail of a much longer chain: a status filter, a
-   * platform filter, a visible-group set and an "aggregated vs publications"
-   * expansion. None of the first three had a control anywhere on the page —
-   * each was initialised to "everything" and never written again — and the
-   * fourth could not do anything either, because a post binds to exactly one
-   * account, so expanding one post per platform expands it into itself. What
-   * the expansion did do was rewrite ids as `${id}-${platform}`, which then
-   * needed unpicking by splitting on "-" — a rule that quietly corrupts any
-   * Firestore id containing one.
-   */
+  /** Overall status per post, mapped to the ones the calendar draws. */
   const statusById = useMemo(() => {
     const map = new Map<string, PostStatus>()
-    for (const post of allWorkspacePosts) {
+    for (const post of workspacePosts) {
       const overall = getPostOverallStatus(post)
       map.set(
         post.id,
@@ -355,25 +125,24 @@ export default function WorkspaceCalendar() {
       )
     }
     return map
-  }, [allWorkspacePosts])
+  }, [workspacePosts])
 
-  const workspacePosts = allWorkspacePosts
-
-  const [isDragging, setIsDragging] = useState(false)
+  // The post being dragged: dimmed where it was, and its time shown where it
+  // would land. A drop keeps the time; only the editor changes it.
+  const [draggingPost, setDraggingPost] = useState<ScheduledPost | null>(null)
   const [dragOverDayIndex, setDragOverDayIndex] = useState<number | null>(null)
   const [selectedPostForPreview, setSelectedPostForPreview] = useState<ScheduledPost | null>(null)
   const [postToDelete, setPostToDelete] = useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  // Helper function to handle post preview selection
   const handlePostPreview = useCallback((post: ScheduledPost) => {
     setSelectedPostForPreview(post)
   }, [])
 
   // Reset local state when workspace changes
   React.useEffect(() => {
-    setIsDragging(false)
+    setDraggingPost(null)
     setSelectedPostForPreview(null)
   }, [workspaceId])
 
@@ -402,28 +171,24 @@ export default function WorkspaceCalendar() {
     t('daysOfWeek.sunday')
   ]), [t])
 
-
-
-
   const hasPendingApproval = useMemo(
     () =>
       currentWorkspace?.settings?.requireApproval === true ||
-      allWorkspacePosts.some((post) => post.status === 'pending_approval'),
-    [allWorkspacePosts, currentWorkspace?.settings?.requireApproval]
+      workspacePosts.some((post) => post.status === 'pending_approval'),
+    [workspacePosts, currentWorkspace?.settings?.requireApproval]
   )
 
-  // Get status for a post
   const getPostStatus = useCallback(
     (post: ScheduledPost): PostStatus => statusById.get(post.id) ?? 'scheduled',
     [statusById]
   )
 
   /**
-   * The state a collapsed fan-out reports.
+   * The state a collapsed post with several versions reports.
    *
-   * The most urgent one any member is in, so one failure out of four is what
-   * the card shows. Reporting the majority instead would hide exactly the
-   * post that needs someone.
+   * The most urgent one any version is in, so one failure out of four is what
+   * the entry shows. Reporting the majority instead would hide exactly the
+   * version that needs someone.
    */
   const campaignStatus = useCallback(
     (posts: ScheduledPost[]): PostStatus =>
@@ -432,8 +197,8 @@ export default function WorkspaceCalendar() {
     [getPostStatus]
   )
 
-  // Which fan-outs the reader has opened. Held on the page rather than the
-  // cell so a campaign stays open across a month/week/list switch.
+  // Which posts with versions the reader has opened. Held on the page rather
+  // than the cell so one stays open across a month/week/list switch.
   const [expandedCampaigns, setExpandedCampaigns] = useState<Set<string>>(() => new Set())
   const toggleCampaign = useCallback((key: string) => {
     setExpandedCampaigns((open) => {
@@ -442,9 +207,6 @@ export default function WorkspaceCalendar() {
       return next
     })
   }, [])
-
-
-
 
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear()
@@ -502,13 +264,14 @@ export default function WorkspaceCalendar() {
   }, [])
 
   const getPostsForDate = useCallback((date: Date) => {
-    return workspacePosts.filter(post => 
-      post.scheduledFor.getDate() === date.getDate() &&
-      post.scheduledFor.getMonth() === date.getMonth() &&
-      post.scheduledFor.getFullYear() === date.getFullYear()
-    )
+    return workspacePosts
+      .filter(post =>
+        post.scheduledFor.getDate() === date.getDate() &&
+        post.scheduledFor.getMonth() === date.getMonth() &&
+        post.scheduledFor.getFullYear() === date.getFullYear()
+      )
+      .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
   }, [workspacePosts])
-  
 
   const goToPrevious = () => {
     if (viewMode === 'week') {
@@ -530,17 +293,17 @@ export default function WorkspaceCalendar() {
     }
   }
 
-  const handleDragStart = (e: React.DragEvent<HTMLElement>, postId: string) => {
+  const handleDragStart = (e: React.DragEvent<HTMLElement>, post: ScheduledPost) => {
     // Disable drag on mobile
     if (isMobile) {
       e.preventDefault()
       return
     }
-    
-    e.dataTransfer.setData('application/x-post-id', postId)
+
+    e.dataTransfer.setData('application/x-post-id', post.id)
     e.dataTransfer.effectAllowed = 'move'
-    
-    // Create a completely transparent element to hide drag ghost
+
+    // A transparent drag image: the target day shows where the post lands.
     const ghost = document.createElement('div')
     ghost.style.position = 'absolute'
     ghost.style.top = '-9999px'
@@ -550,25 +313,21 @@ export default function WorkspaceCalendar() {
     ghost.style.opacity = '0'
     ghost.style.pointerEvents = 'none'
     document.body.appendChild(ghost)
-    
-    // Set it as drag image with offset far away from cursor
     e.dataTransfer.setDragImage(ghost, -9999, -9999)
-    
-    // Clean up after render
     requestAnimationFrame(() => {
       if (ghost.parentNode) {
         document.body.removeChild(ghost)
       }
     })
-    
-    setIsDragging(true)
+
+    setDraggingPost(post)
   }
 
   const handleDragEnd = () => {
     // Clear drag state if user cancels the drag
     setDragOverDayIndex(null)
     // Small delay to prevent click event from firing immediately after drag
-    setTimeout(() => setIsDragging(false), 100)
+    setTimeout(() => setDraggingPost(null), 100)
   }
 
   const handleDragOverDay = (e: React.DragEvent<HTMLElement>) => {
@@ -589,7 +348,6 @@ export default function WorkspaceCalendar() {
       return
     }
 
-    // Clear drag over state
     setDragOverDayIndex(null)
 
     const postId = e.dataTransfer.getData('application/x-post-id')
@@ -613,7 +371,7 @@ export default function WorkspaceCalendar() {
         toast.error(t('toasts.failedToReschedule') || 'User not authenticated')
         return
       }
-      
+
       const token = await user.getIdToken()
       const res = await fetch('/api/posts/update', {
         method: 'PUT',
@@ -651,6 +409,20 @@ export default function WorkspaceCalendar() {
     }
   }
 
+  /** Clear the drop highlight only when the pointer really leaves the target,
+   *  not when it crosses onto one of its own cards. */
+  const handleDragLeaveDay = (e: React.DragEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const relatedTarget = e.relatedTarget as HTMLElement | null
+    if (!relatedTarget || !e.currentTarget.contains(relatedTarget)) {
+      const x = e.clientX
+      const y = e.clientY
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+        setDragOverDayIndex(null)
+      }
+    }
+  }
+
   const days = useMemo(() => getDaysInMonth(currentDate), [currentDate])
   const weekDays = useMemo(() => getDaysInWeek(currentDate), [currentDate, getDaysInWeek])
   const today = useMemo(() => {
@@ -659,7 +431,6 @@ export default function WorkspaceCalendar() {
     return d
   }, [])
 
-  // Helper function to check if a date is in the past
   const goToToday = () => setCurrentDate(new Date())
 
   /** The one label the period control shows, whichever view is on. */
@@ -668,13 +439,24 @@ export default function WorkspaceCalendar() {
       const start = getStartOfWeek(currentDate)
       const end = new Date(start)
       end.setDate(end.getDate() + 6)
-      const day = (d: Date) => d.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
-      return `${day(start)} – ${day(end)}`
+      const from = start.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+      const to = end.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+      return `${from} – ${to}`
     }
     return `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`
   }, [viewMode, currentDate, locale, monthNames])
 
-  const timezoneLabel = useMemo(() => resolveTimezoneLabel(locale), [locale])
+  // The reader's zone by name ("Europe/Madrid"). Rendered under
+  // `suppressHydrationWarning`: the server resolves its own zone and the
+  // browser the reader's, and that difference is the point, not a bug.
+  const timezone = useMemo(() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+    } catch {
+      // error-reporting: log-only — a runtime without a zone name drops the clause
+      return ''
+    }
+  }, [])
 
   /** The posts inside the period the header names, for its one-line summary. */
   const periodSummary = useMemo(() => {
@@ -686,14 +468,14 @@ export default function WorkspaceCalendar() {
               p.scheduledFor.getMonth() === currentDate.getMonth() &&
               p.scheduledFor.getFullYear() === currentDate.getFullYear()
           )
-    const accounts = new Set(inPeriod.map((p) => p.accountId || getPostPlatforms(p)[0] || p.id))
+    const accounts = new Set(inPeriod.map((p) => p.accountId || getPostPlatform(p) || p.id))
     return { posts: inPeriod.length, accounts: accounts.size }
-  }, [viewMode, weekDays, getPostsForDate, workspacePosts, currentDate, getPostPlatforms])
+  }, [viewMode, weekDays, getPostsForDate, workspacePosts, currentDate, getPostPlatform])
 
   /**
    * The days left in the real current week, today included, with nothing on
-   * them. Counted from the posts this page already holds, so the bar and the
-   * marked cells only ever say what the grid itself shows. Empty for a
+   * them. Counted from the posts this page already holds, so the banner and
+   * the marked cells only ever say what the grid itself shows. Empty for a
    * workspace with no posts at all: the first-run banner speaks for that one.
    */
   const gapDays = useMemo(() => {
@@ -711,8 +493,7 @@ export default function WorkspaceCalendar() {
    * The agenda: the same month the period control is on, day by day.
    *
    * Scoped to the month rather than "everything upcoming" so that prev/next
-   * still means something in this view — a list that ignored the control would
-   * leave two of the three buttons in the header inert.
+   * still means something in this view.
    */
   const agenda = useMemo(() => {
     const month = currentDate.getMonth()
@@ -737,431 +518,345 @@ export default function WorkspaceCalendar() {
     return dateToCheck < today
   }, [today])
 
+  const isDragging = draggingPost !== null && !isMobile
+  const shortDay = (d: Date) => d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })
+
+  /** The drop target's hint, on a day the post can still move to. */
+  const dropHintFor = (index: number, date: Date) =>
+    isDragging && dragOverDayIndex === index && !isPastDate(date) && draggingPost ? (
+      <DropHint day={shortDay(date)} time={clockTime(draggingPost.scheduledFor)} />
+    ) : null
+
   /**
-   * One day's posts as cards, a fan-out folded into one expandable entry.
+   * One day's posts, a post with versions folded into one expandable entry.
    * Shared by the month cells, which cap how many show, and the week board,
    * which shows every one, so the two views cannot drift apart.
    */
-  const renderEntries = (
-    entries: ReturnType<typeof groupPostsByCampaign>,
-    titleLines: 2 | 4 = 2,
-    compact = false,
-  ) =>
+  const renderEntries = (entries: DayEntries, variant: 'month' | 'card') =>
     entries.map((entry) =>
       entry.posts.length > 1 ? (
         <React.Fragment key={entry.key}>
-          <EventCard
+          <EntryCard
+            variant={variant}
             post={entry.lead}
             status={campaignStatus(entry.posts)}
-            platforms={entry.posts.map((p) => getPostPlatforms(p)[0])}
-            campaignCount={entry.posts.length}
+            platforms={entry.posts.map((p) => getPostPlatform(p))}
+            count={entry.posts.length}
             expanded={expandedCampaigns.has(entry.key)}
-            titleLines={titleLines}
-            compact={compact}
             onOpen={() => toggleCampaign(entry.key)}
           />
-          {expandedCampaigns.has(entry.key) &&
-            entry.posts.map((post) => (
-              <PostHoverPreviewWrapper key={post.id} post={post} status={getPostStatus(post)}>
-                <div className="pl-2 border-l border-rule">
-                  <EventCard
+          {expandedCampaigns.has(entry.key) && (
+            <div className="flex flex-col gap-1 pl-1.5 border-l border-rule ml-1">
+              {entry.posts.map((post) => (
+                <PostHoverPreviewWrapper key={post.id} post={post} status={getPostStatus(post)}>
+                  <VersionLine
                     post={post}
                     status={getPostStatus(post)}
-                    platforms={[getPostPlatforms(post)[0]]}
+                    platform={getPostPlatform(post)}
                     draggable={!isMobile}
-                    dimmed={isDragging && !isMobile}
-                    titleLines={titleLines}
-                    compact={compact}
+                    dimmed={isDragging && draggingPost?.id === post.id}
                     onOpen={() => handlePostPreview(post)}
-                    onDragStart={(e) => handleDragStart(e, post.id)}
+                    onDragStart={(e) => handleDragStart(e, post)}
                     onDragEnd={handleDragEnd}
                   />
-                </div>
-              </PostHoverPreviewWrapper>
-            ))}
+                </PostHoverPreviewWrapper>
+              ))}
+            </div>
+          )}
         </React.Fragment>
       ) : (
         <PostHoverPreviewWrapper key={entry.key} post={entry.lead} status={getPostStatus(entry.lead)}>
-          <EventCard
+          <EntryCard
+            variant={variant}
             post={entry.lead}
             status={getPostStatus(entry.lead)}
-            platforms={[getPostPlatforms(entry.lead)[0]]}
+            platforms={[getPostPlatform(entry.lead)]}
             draggable={!isMobile}
-            dimmed={isDragging && !isMobile}
-            titleLines={titleLines}
-            compact={compact}
+            dimmed={isDragging && draggingPost?.id === entry.lead.id}
             onOpen={() => handlePostPreview(entry.lead)}
-            onDragStart={(e) => handleDragStart(e, entry.lead.id)}
+            onDragStart={(e) => handleDragStart(e, entry.lead)}
             onDragEnd={handleDragEnd}
           />
         </PostHoverPreviewWrapper>
       ),
     )
 
-  /** Clear the drop highlight only when the pointer really leaves the target,
-   *  not when it crosses onto one of its own cards. */
-  const handleDragLeaveDay = (e: React.DragEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const relatedTarget = e.relatedTarget as HTMLElement | null
-    if (!relatedTarget || !e.currentTarget.contains(relatedTarget)) {
-      const x = e.clientX
-      const y = e.clientY
-      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
-        setDragOverDayIndex(null)
-      }
-    }
-  }
+  const fillDayLabel = (date: Date) => t('gaps.fillDay', { day: formatAgendaDay(date, locale) })
+  const gapDaysText = gapDays.map(shortDay).join(', ')
+  const pad = 'px-4 sm:px-6 md:px-7'
 
-  const weekStart = getStartOfWeek(currentDate)
-  const pageTitle =
-    viewMode === 'week'
-      ? `${t('weekOf')} ${weekStart.toLocaleDateString(locale, { day: 'numeric', month: 'long' })}`
-      : monthNames[currentDate.getMonth()]
-
-  // The cells a reader can fill: an empty day left in this week, marked so
-  // the gap shows before it is counted. Opens compose; nothing is drafted for
-  // them.
-  const fillDayButton = (date: Date) => (
-    <button
-      type="button"
-      onClick={openCompose}
-      aria-label={t('gaps.fillDay', { day: formatAgendaDay(date, locale) })}
-      className="flex-1 min-h-[28px] w-full flex items-center justify-center rounded-[2px] border border-dashed border-flame/70 font-sans text-[12px] font-medium text-flame hover:bg-flame-tint transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
-    >
-      {t('gaps.fillShort')}
-    </button>
-  )
+  const subtitle = [
+    periodSummary.posts > 0
+      ? t('summary', { count: periodSummary.posts, period: periodLabel, accounts: periodSummary.accounts })
+      : t('summaryEmpty', { period: periodLabel }),
+    timezone ? t('timezone.lede', { zone: timezone }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <PageShell bleed>
-      <div className="shrink-0 px-4 sm:px-6 md:px-10 pt-6 md:pt-8">
-        <PageHeader look="landing"
-          eyebrow={t('eyebrow', { period: periodLabel })}
-          title={pageTitle}
-          description={
-            <>
-              {periodSummary.posts > 0
-                ? t('summary', {
-                    count: periodSummary.posts,
-                    period: periodLabel,
-                    accounts: periodSummary.accounts,
-                  })
-                : t('summaryEmpty', { period: periodLabel })}{' '}
-              {/* Every time on this page is rendered in the reader's own zone,
-                  including the ones their AI scheduled from somewhere else.
-                  `suppressHydrationWarning` because the server's zone is
-                  legitimately not the reader's. */}
-              <span suppressHydrationWarning title={t('timezone.title')}>
-                {t('timezone.lede', { zone: timezoneLabel })}
-              </span>
-            </>
-          }
-          actions={
-            <>
-              {/* Icon only, raised like the Posts page's refresh beside its actions. */}
-              <RaisedButton
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                aria-label={t('refresh')}
-                title={t('refresh')}
-                className="flex h-10 cursor-pointer items-center justify-center px-3"
-              >
-                <RefreshCw className={cn('w-3.5 h-3.5', isRefreshing && 'animate-spin')} />
-              </RaisedButton>
-              <div className="flex" role="group" aria-label={t('viewModes.label')}>
-                {CALENDAR_VIEWS.map((view, i) => (
-                  <button
-                    key={view}
-                    type="button"
-                    onClick={() => setViewMode(view)}
-                    aria-pressed={viewMode === view}
-                    className={segmentInGroup(
-                      viewMode === view,
-                      i,
-                      cn(
-                        'h-10 px-2.5 md:px-3.5 font-mono text-[11px] uppercase tracking-[0.12em]',
-                        i === 0 && 'rounded-l-[4px]',
-                        i === CALENDAR_VIEWS.length - 1 && 'rounded-r-[4px]'
-                      )
-                    )}
-                  >
-                    {t(`viewModes.${view}`)}
-                  </button>
-                ))}
-              </div>
-
-              {/* One connected control rather than two loose chevrons: the
-                  period is a position you move through. Today drops out under
-                  sm so the row still fits a phone. */}
-              <div className="flex items-stretch border border-rule rounded-[4px] bg-paper overflow-hidden">
-                <button
-                  type="button"
-                  onClick={goToPrevious}
-                  aria-label={t('nav.previous')}
-                  className="w-10 h-10 flex items-center justify-center text-ink-soft hover:bg-band hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={goToToday}
-                  className="hidden sm:flex items-center h-10 px-3 border-x border-rule font-sans text-[13px] font-medium text-ink-soft hover:bg-band hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40"
-                >
-                  {t('today')}
-                </button>
-                <button
-                  type="button"
-                  onClick={goToNext}
-                  aria-label={t('nav.next')}
-                  className="w-10 h-10 flex items-center justify-center border-l border-rule sm:border-l-0 text-ink-soft hover:bg-band hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <RaisedButton
-                variant="primary"
-                onClick={openCompose}
-                aria-label={t('schedulePost')}
-                className="flex items-center gap-2 px-3 sm:px-4 py-2.5 font-sans text-[13px] font-semibold"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{t('schedulePost')}</span>
-              </RaisedButton>
-            </>
-          }
-        />
-      </div>
-
-      {/* A brand-new workspace says what this page will hold and what is
-          still missing. Renders nothing once the workspace has a post. */}
-      <FirstRunBanner surface="calendar" />
-
-      <div className="flex-1 min-h-0 flex flex-col gap-4 px-4 sm:px-6 md:px-10 pt-5 pb-6">
-        {/* The page's one dark surface: the gaps left in this week, read off
-            the grid. It points at compose; nothing here drafts anything. */}
-        {gapDays.length > 0 && (
-          <div
-            data-testid="calendar-gaps"
-            className={agentPanelClass('shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3')}
-          >
-            <span className="flex items-start gap-2.5 min-w-0 flex-1 font-sans text-[13px] leading-[1.5]">
-              <span className="mt-[3px] w-2.5 h-2.5 shrink-0 bg-flame rounded-[1px]" aria-hidden />
-              <span>
-                {t('gaps.summary', {
-                  count: gapDays.length,
-                  days: gapDays
-                    .map((d) => d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' }))
-                    .join(', '),
-                })}
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={openCompose}
-              className="shrink-0 text-[12px] text-flame hover:underline focus:outline-none focus-visible:underline"
-            >
-              {'\u203A'} {t('gaps.cta')}
-            </button>
+      <div className="flex-1 min-h-0 overflow-auto">
+        {/* Header: the title, what the period holds and in which zone, and
+            the view switch. New post lives in the sidebar (and the phone's
+            tab bar), so the page adds no second orange button. */}
+        <header className={cn(pad, 'pt-6 md:pt-8 flex flex-wrap items-start justify-between gap-4')}>
+          <div className="min-w-0 flex flex-col gap-1">
+            <h1 className="font-ibm-plex font-light text-[24px] leading-[1.15] tracking-[-0.01em] text-ink">
+              {t('title')}
+            </h1>
+            {/* Every time on this page is the reader's own, including the
+                ones their AI scheduled from somewhere else. */}
+            <p className="font-sans text-[13px] text-ink-soft" suppressHydrationWarning title={t('timezone.title')}>
+              {subtitle}
+            </p>
           </div>
-        )}
+          <ViewSwitch value={viewMode} onChange={setViewMode} className="hidden md:inline-flex" />
+        </header>
 
-      {/* Calendar Grid */}
-      <div
-        data-testid="workspace-calendar"
-        className="flex-1 flex flex-col min-h-0 overflow-hidden bg-white border border-rule rounded-[4px]"
-      >
-        {/* Days header */}
-        {viewMode === 'month' ? (
-          <div className="shrink-0 grid grid-cols-7 bg-band border-b border-rule">
-            {daysOfWeek.map((day) => (
-              <div key={day} className="px-1.5 md:px-3 py-2.5 border-r border-rule last:border-r-0 overflow-hidden">
-                <span className={cn(COLUMN_HEAD, 'truncate')}>
-                  {day}
-                </span>
+        <div className={cn(pad, 'pt-4 md:pt-5 pb-8 flex flex-col gap-4')}>
+          {/* Phone: the switch and the arrows share a row, the period under them. */}
+          <div className="md:hidden flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <ViewSwitch value={viewMode} onChange={setViewMode} />
+              <div className="flex items-center gap-2">
+                <RefreshButton onClick={handleRefresh} refreshing={isRefreshing} iconOnly />
+                <PeriodNav onPrevious={goToPrevious} onNext={goToNext} />
               </div>
-            ))}
+            </div>
+            <h2 className="font-ibm-plex font-light text-[20px] leading-[1.2] text-ink">{periodLabel}</h2>
           </div>
-        ) : null}
 
-        {/* Calendar body */}
-        {viewMode === 'month' ? (
-          <div
-            className="flex-1 grid grid-cols-7 min-h-0 overflow-hidden"
-            style={{ gridTemplateRows: 'repeat(6, 1fr)' }}
-          >
-            {days.map((day, index) => {
-              const posts = getPostsForDate(day.fullDate)
-              const isToday = day.fullDate.toDateString() === today.toDateString()
-              const isGap = gapKeys.has(day.fullDate.toDateString())
-              // A fan-out drops N posts on one day at one identical time. Left
-              // flat, a three-account send fills the cell with cards that
-              // differ only in a logo and pushes everything else behind
-              // "+N more".
-              const entries = groupPostsByCampaign(posts)
-              const visible = entries.slice(0, MONTH_CELL_POSTS)
-              const hidden = entries.length - visible.length
-              return (
-                <div
-                  key={index}
-                  data-day-index={index}
-                  className={cn(
-                    'flex flex-col gap-1 overflow-hidden p-1.5 md:p-2',
-                    // Rules on the right and bottom; the last column and row
-                    // lean on the frame's own border instead of doubling it.
-                    'border-rule transition-colors',
-                    index % 7 !== 6 && 'border-r',
-                    index < 35 && 'border-b',
-                    !day.isCurrentMonth
-                      ? 'bg-band/50'
-                      : isToday
-                        ? 'bg-flame-tint'
-                        : 'bg-white hover:bg-band/50',
-                    dragOverDayIndex === index && isDragging && 'ring-2 ring-inset ring-flame bg-flame-tint'
-                  )}
-                  onDragOver={handleDragOverDay}
-                  onDragLeave={handleDragLeaveDay}
-                  onDrop={(e) => handleDropOnDay(e, day.fullDate)}
-                >
-                  <div className="shrink-0 flex items-center justify-between gap-1">
-                    <span
-                      className={cn(
-                        'font-mono text-[12px] tabular-nums',
-                        isToday
-                          ? 'text-flame font-semibold'
-                          : day.isCurrentMonth
-                            ? 'text-ink'
-                            : 'text-[#C9C2B7]'
-                      )}
-                    >
-                      {day.date}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      {posts.length > 0 && (
-                        <span className="font-mono text-[10px] text-[#8C857D] tabular-nums">
-                          {posts.length}
-                        </span>
-                      )}
-                      {isToday && (
-                        <span className="hidden md:inline font-sans text-[11px] font-semibold text-flame">
-                          {t('todayShort')}
-                        </span>
-                      )}
-                    </span>
-                  </div>
+          {/* A brand-new workspace says what this page will hold and what is
+              still missing. Renders nothing once the workspace has a post. */}
+          <FirstRunBanner surface="calendar" className="rounded-[6px] border" />
 
-                  {/* Under md a cell is ~53px wide (375/7) minus padding, which
-                      fits neither a time nor a caption. Mobile gets a row of
-                      status dots and the List view; md+ gets the real chips. */}
-                  <div className="flex md:hidden flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
-                    {posts.slice(0, 6).map((post) => (
-                      <button
-                        key={post.id}
-                        onClick={() => handlePostPreview(post)}
-                        aria-label={post.content?.text?.slice(0, 60) || t('noCaption')}
-                        className={cn('h-2 w-2 rounded-full', DOT_TONE[getPostStatus(post)])}
-                      />
+          {gapDays.length > 0 && (
+            <GapsBanner count={gapDays.length} days={gapDaysText} onWrite={openCompose} />
+          )}
+
+          {/* Desktop toolbar: ‹ Today ›, the period, the legend, Refresh. */}
+          <div className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2">
+            <PeriodNav onPrevious={goToPrevious} onToday={goToToday} onNext={goToNext} />
+            <h2 className="font-ibm-plex font-light text-[20px] leading-[1.2] text-ink">{periodLabel}</h2>
+            <div className="flex-1" />
+            {viewMode !== 'list' && <Legend showApproval={hasPendingApproval} showEmpty={gapDays.length > 0} />}
+            <RefreshButton onClick={handleRefresh} refreshing={isRefreshing} />
+          </div>
+
+          {viewMode === 'month' ? (
+            <>
+              {/* Desktop month: two entries a cell, then "+N more". */}
+              <div
+                data-testid="workspace-calendar"
+                className="hidden md:block bg-white border border-rule rounded-[6px] overflow-hidden"
+              >
+                <div className="grid grid-cols-7 bg-band border-b border-rule">
+                  {daysOfWeek.map((day) => (
+                    <div key={day} className={cn(HEAD, 'px-2.5 py-2 text-ink-muted border-r border-rule last:border-r-0 truncate')}>
+                      {day}
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-7" style={{ gridAutoRows: 'minmax(124px, auto)' }}>
+                  {days.map((day, index) => {
+                    const posts = getPostsForDate(day.fullDate)
+                    const isToday = day.fullDate.toDateString() === today.toDateString()
+                    const isGap = gapKeys.has(day.fullDate.toDateString())
+                    const isTarget = isDragging && dragOverDayIndex === index
+                    // A post sent to several accounts lands as N posts at one
+                    // time; folded, it is one entry with its versions inside.
+                    const entries = groupPostsByCampaign(posts)
+                    const visible = entries.slice(0, MONTH_CELL_POSTS)
+                    const hidden = entries.length - visible.length
+                    return (
+                      <div
+                        key={index}
+                        data-day-index={index}
+                        className={cn(
+                          'flex flex-col gap-1 min-w-0 p-1.5 border-rule transition-colors',
+                          index % 7 !== 6 && 'border-r',
+                          index < 35 && 'border-b',
+                          !day.isCurrentMonth ? 'bg-band/60' : 'bg-white',
+                          isTarget && 'bg-flame-tint/60 ring-1 ring-inset ring-flame',
+                        )}
+                        onDragOver={handleDragOverDay}
+                        onDragLeave={handleDragLeaveDay}
+                        onDrop={(e) => handleDropOnDay(e, day.fullDate)}
+                      >
+                        <div className="flex items-center justify-between gap-1 px-1 pt-0.5">
+                          {isToday ? (
+                            <span className="flex items-center gap-1.5">
+                              <TodayPill>{day.date}</TodayPill>
+                              <span className="font-sans text-[12px] font-medium text-flame">{t('todayShort')}</span>
+                            </span>
+                          ) : (
+                            <span
+                              className={cn(
+                                'font-sans text-[12px] tabular-nums',
+                                day.isCurrentMonth ? 'text-ink' : 'text-ink-faint',
+                              )}
+                            >
+                              {day.date === 1
+                                ? day.fullDate.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+                                : day.date}
+                            </span>
+                          )}
+                          {posts.length > 0 && (
+                            <span className="font-mono text-[10.5px] text-ink-muted tabular-nums">{posts.length}</span>
+                          )}
+                        </div>
+                        {dropHintFor(index, day.fullDate)}
+                        {isGap && <FillDayButton label={fillDayLabel(day.fullDate)} onClick={openCompose} />}
+                        {renderEntries(visible, 'month')}
+                        {hidden > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              // The week board is where a busy day is legible.
+                              setCurrentDate(day.fullDate)
+                              setViewMode('week')
+                            }}
+                            className="self-start px-1.5 font-mono text-[10.5px] text-ink-muted hover:text-ink hover:underline"
+                          >
+                            {t('moreCount', { count: hidden })}
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Phone month: a cell is ~50px wide, so a dot per post. */}
+              <div className="md:hidden flex flex-col gap-3">
+                <div className="bg-white border border-rule rounded-[6px] overflow-hidden">
+                  <div className="grid grid-cols-7 bg-band border-b border-rule">
+                    {daysOfWeek.map((day) => (
+                      <div key={day} className={cn(HEAD, 'py-1.5 text-center text-ink-muted')}>
+                        {day.charAt(0)}
+                      </div>
                     ))}
                   </div>
-
-                  <div className="hidden md:flex flex-1 flex-col gap-1 min-h-0" onClick={(e) => e.stopPropagation()}>
-                    {renderEntries(visible, 2, true)}
-                    {hidden > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          // The old "+N more" opened the fifth post, which is
-                          // not what the reader asked for. The week grid is
-                          // where a busy day is legible, so go there.
-                          setCurrentDate(day.fullDate)
-                          setViewMode('week')
-                        }}
-                        className="self-start font-mono text-[10px] font-semibold text-flame hover:underline"
-                      >
-                        {t('moreCount', { count: hidden })}
-                      </button>
-                    )}
-                    {isGap && fillDayButton(day.fullDate)}
+                  <div className="grid grid-cols-7">
+                    {days.map((day, index) => {
+                      const posts = getPostsForDate(day.fullDate)
+                      const isToday = day.fullDate.toDateString() === today.toDateString()
+                      return (
+                        <div
+                          key={index}
+                          className={cn(
+                            'min-h-[52px] flex flex-col gap-1.5 p-1.5 border-rule',
+                            index % 7 !== 6 && 'border-r',
+                            index < 35 && 'border-b',
+                            day.isCurrentMonth ? 'bg-white' : 'bg-band/60',
+                          )}
+                        >
+                          {isToday ? (
+                            <span className="self-start"><TodayPill>{day.date}</TodayPill></span>
+                          ) : (
+                            <span className={cn('font-sans text-[12px] tabular-nums', day.isCurrentMonth ? 'text-ink' : 'text-ink-faint')}>
+                              {day.date}
+                            </span>
+                          )}
+                          <div className="flex flex-wrap gap-1">
+                            {posts.slice(0, 6).map((post) => (
+                              <StatusDot
+                                key={post.id}
+                                status={getPostStatus(post)}
+                                label={post.content?.text?.slice(0, 60) || t('noCaption')}
+                                onClick={() => handlePostPreview(post)}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
-              )
-            })}
-          </div>
-        ) : viewMode === 'list' ? (
-          <div className="flex-1 min-h-0 overflow-auto">
-            {agenda.length === 0 ? (
-              <AppEmptyState
-                icon={CalendarDays}
-                title={t('empty.title')}
-                description={t('empty.description', { period: periodLabel })}
-              />
-            ) : (
-              agenda.map(({ key, date, posts }) => (
-                <section key={key}>
-                  <header className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-2 bg-band border-y border-rule -mt-px">
-                    <span className={GROUP_LABEL}>
-                      {formatAgendaDay(date, locale)}
-                    </span>
-                    <span className={META_TEXT}>
-                      {t('postCount', { count: posts.length })}
-                    </span>
-                  </header>
-                  <div className="px-4 py-2.5 flex flex-col gap-1.5">
-                    {groupPostsByCampaign(posts).map((entry) =>
-                      entry.posts.length > 1 ? (
-                        <React.Fragment key={entry.key}>
-                          <EventCard
-                            post={entry.lead}
-                            status={campaignStatus(entry.posts)}
-                            platforms={entry.posts.map((p) => getPostPlatforms(p)[0])}
-                            campaignCount={entry.posts.length}
-                            expanded={expandedCampaigns.has(entry.key)}
-                            onOpen={() => toggleCampaign(entry.key)}
-                            clampTitle={false}
-                          />
-                          {expandedCampaigns.has(entry.key) &&
-                            entry.posts.map((post) => (
-                              <div key={post.id} className="pl-3 border-l border-rule">
-                                <EventCard
-                                  post={post}
-                                  status={getPostStatus(post)}
-                                  platforms={[getPostPlatforms(post)[0]]}
-                                  onOpen={() => handlePostPreview(post)}
-                                  clampTitle={false}
-                                />
-                              </div>
-                            ))}
-                        </React.Fragment>
-                      ) : (
-                        <EventCard
-                          key={entry.key}
-                          post={entry.lead}
-                          status={getPostStatus(entry.lead)}
-                          platforms={[getPostPlatforms(entry.lead)[0]]}
-                          onOpen={() => handlePostPreview(entry.lead)}
-                          clampTitle={false}
-                        />
-                      ),
-                    )}
-                  </div>
-                </section>
-              ))
-            )}
-          </div>
-        ) : (
-          /* The week as seven days of cards rather than a 24-hour grid. The
-             grid spent most of the screen on empty hours, squeezed posts that
-             shared an hour into slivers, and showed a bare date number per
-             column. Here every day says what it is, how many posts it holds and
-             what they are, and an empty day says so, so gaps show at a glance.
-             Under md the days stack, because seven columns do not fit a phone. */
-          <div className="flex-1 min-h-0 overflow-auto">
-            <div className="grid grid-cols-1 md:grid-cols-7 md:min-h-full">
+                <DotLegend showApproval={hasPendingApproval} />
+              </div>
+            </>
+          ) : viewMode === 'list' ? (
+            <div data-testid="workspace-calendar" className="-mx-4 sm:mx-0 bg-white border-y sm:border border-rule sm:rounded-[6px] overflow-hidden">
+              {agenda.length === 0 ? (
+                <AppEmptyState
+                  icon={CalendarDays}
+                  title={t('empty.title')}
+                  description={t('empty.description', { period: periodLabel })}
+                />
+              ) : (
+                agenda.map(({ key, date, posts }) => {
+                  const isToday = date.toDateString() === today.toDateString()
+                  const label = date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
+                  return (
+                    <section key={key}>
+                      <header
+                        className={cn(
+                          HEAD,
+                          'sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-2 bg-band border-b border-rule',
+                        )}
+                      >
+                        <span className={isToday ? 'text-flame' : 'text-ink-muted'}>
+                          {isToday ? `${t('todayShort')} · ${label}` : label}
+                        </span>
+                        <span className="normal-case tracking-normal text-ink-muted">
+                          {t('postCount', { count: posts.length })}
+                        </span>
+                      </header>
+                      <div className="border-b border-rule">
+                        {groupPostsByCampaign(posts).map((entry) =>
+                          entry.posts.length > 1 ? (
+                            <React.Fragment key={entry.key}>
+                              <ListRow
+                                post={entry.lead}
+                                status={campaignStatus(entry.posts)}
+                                platforms={entry.posts.map((p) => getPostPlatform(p))}
+                                count={entry.posts.length}
+                                expanded={expandedCampaigns.has(entry.key)}
+                                onOpen={() => toggleCampaign(entry.key)}
+                              />
+                              {expandedCampaigns.has(entry.key) &&
+                                entry.posts.map((post) => (
+                                  <ListRow
+                                    key={post.id}
+                                    nested
+                                    post={post}
+                                    status={getPostStatus(post)}
+                                    platforms={[getPostPlatform(post)]}
+                                    onOpen={() => handlePostPreview(post)}
+                                  />
+                                ))}
+                            </React.Fragment>
+                          ) : (
+                            <ListRow
+                              key={entry.key}
+                              post={entry.lead}
+                              status={getPostStatus(entry.lead)}
+                              platforms={[getPostPlatform(entry.lead)]}
+                              onOpen={() => handlePostPreview(entry.lead)}
+                            />
+                          ),
+                        )}
+                      </div>
+                    </section>
+                  )
+                })
+              )}
+            </div>
+          ) : (
+            /* The week as seven days of cards rather than a 24-hour grid:
+               every day says what it holds, and an empty one says so. Under md
+               the days stack, because seven columns do not fit a phone. */
+            <div
+              data-testid="workspace-calendar"
+              className="bg-white border border-rule rounded-[6px] overflow-hidden grid grid-cols-1 md:grid-cols-7 md:min-h-[480px]"
+            >
               {weekDays.map((d, i) => {
-                const posts = getPostsForDate(d).sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
+                const posts = getPostsForDate(d)
                 const isToday = d.toDateString() === today.toDateString()
                 const isPast = isPastDate(d)
-                const tone = isToday ? 'bg-flame-tint' : isPast ? 'bg-band/50' : 'bg-white'
+                const isTarget = isDragging && dragOverDayIndex === i
                 return (
                   <section
                     key={i}
@@ -1169,92 +864,56 @@ export default function WorkspaceCalendar() {
                     data-testid="calendar-week-day"
                     className={cn(
                       'flex flex-col min-w-0 border-b md:border-b-0 md:border-r md:last:border-r-0 border-rule transition-colors',
-                      tone,
-                      dragOverDayIndex === i && isDragging && 'ring-2 ring-inset ring-flame bg-flame-tint'
+                      isTarget && 'bg-flame-tint/60 ring-1 ring-inset ring-flame',
                     )}
                     onDragOver={handleDragOverDay}
                     onDragLeave={handleDragLeaveDay}
                     onDrop={(e) => handleDropOnDay(e, d)}
                   >
-                    <header className={cn('md:sticky md:top-0 z-10 flex items-baseline justify-between gap-2 px-3 py-2.5 border-b border-rule', isToday ? tone : 'bg-band')}>
-                      <span className="flex items-baseline gap-1.5 min-w-0">
-                        <span className={FIELD_LABEL}>
+                    <header
+                      className={cn(
+                        'flex items-center justify-between gap-2 px-2.5 py-2 border-b border-rule',
+                        isTarget ? 'bg-transparent' : 'bg-band',
+                      )}
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span className={cn(HEAD, isToday || isTarget ? 'text-flame' : 'text-ink-muted')}>
                           {daysOfWeek[i]}
                         </span>
-                        <span
-                          className={cn(
-                            'font-mono text-[15px] font-semibold tabular-nums',
-                            isToday ? 'text-flame' : isPast ? 'text-ink-faint' : 'text-ink'
-                          )}
-                        >
-                          {d.getDate()}
-                        </span>
-                        {isToday && (
-                          <span className="font-sans text-[11px] font-semibold text-flame">
-                            {t('todayShort')}
+                        {isToday ? (
+                          <TodayPill>{d.getDate()}</TodayPill>
+                        ) : (
+                          <span className={cn('font-mono text-[12px] font-medium tabular-nums', isPast ? 'text-ink-faint' : 'text-ink')}>
+                            {d.getDate()}
                           </span>
                         )}
                       </span>
                       {posts.length > 0 && (
-                        <span className={cn(META_TEXT, 'whitespace-nowrap')}>
+                        <span className="font-mono text-[10.5px] text-ink-muted whitespace-nowrap">
                           {t('postCount', { count: posts.length })}
                         </span>
                       )}
                     </header>
-                    <div className="flex-1 flex flex-col gap-[5px] p-2" onClick={(e) => e.stopPropagation()}>
+                    <div className={cn('flex-1 flex flex-col gap-1.5 p-1.5', isPast && 'opacity-70')}>
+                      {dropHintFor(i, d)}
                       {posts.length === 0 ? (
                         gapKeys.has(d.toDateString()) ? (
-                          <div className="flex min-h-[64px]">{fillDayButton(d)}</div>
+                          <FillDayButton label={fillDayLabel(d)} onClick={openCompose} tall />
                         ) : (
-                          <span className="px-1 py-1.5 font-sans text-[12px] text-ink-faint">{t('weekEmpty')}</span>
+                          !isTarget && (
+                            <span className="px-1 py-1.5 font-sans text-[12px] text-ink-faint">{t('weekEmpty')}</span>
+                          )
                         )
                       ) : (
-                        renderEntries(groupPostsByCampaign(posts), 4)
+                        renderEntries(groupPostsByCampaign(posts), 'card')
                       )}
                     </div>
                   </section>
                 )
               })}
             </div>
-          </div>
-        )}
-      </div>
-
-        {/* The swatches the grid uses, so a chip's fill reads without hovering.
-            The list view writes its states out, so it goes without. */}
-        {viewMode !== 'list' && (
-          <ul
-            aria-label={t('legend.label')}
-            className="hidden md:flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 font-sans text-[12px] text-ink-soft"
-          >
-            <li className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-[2px] bg-[#EAF1FD] border border-info/40" aria-hidden />
-              {t('status.scheduled')}
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-[2px] bg-[#EEF6F0] border border-ok/40" aria-hidden />
-              {t('status.published')}
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-[2px] bg-[#FBEDED]" aria-hidden />
-              {t('status.failed')}
-            </li>
-            {/* Only where approvals are in play: a workspace that never held a
-                post has no use for the swatch. */}
-            {hasPendingApproval && (
-              <li className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-[2px] bg-flame-tint border border-flame/40" aria-hidden />
-                {t('status.pending_approval')}
-              </li>
-            )}
-            {gapDays.length > 0 && (
-              <li className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-[2px] border border-dashed border-flame" aria-hidden />
-                {t('legend.empty')}
-              </li>
-            )}
-          </ul>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Post Details Modal */}
@@ -1323,4 +982,3 @@ export default function WorkspaceCalendar() {
     </PageShell>
   )
 }
-

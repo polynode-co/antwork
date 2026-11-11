@@ -5338,7 +5338,6 @@
       "list": "List",
       "label": "Calendar view"
     },
-    "weekOf": "Week of",
     "noPlatform": "No Platform",
     "platforms": {
       "x": "X (Twitter)",
@@ -5373,7 +5372,6 @@
     "title": "Calendar",
     "today": "Today",
     "todayShort": "Today",
-    "schedulePost": "Schedule post",
     "noCaption": "No caption",
     "moreCount": "+{count} more",
     "postCount": "{count, plural, one {# post} other {# posts}}",
@@ -5384,7 +5382,7 @@
     },
     "timezone": {
       "title": "Times are shown in your own timezone",
-      "lede": "Times are in your timezone, {zone}."
+      "lede": "Times in your timezone, {zone}"
     },
     "empty": {
       "title": "Nothing scheduled",
@@ -5393,20 +5391,26 @@
     "preview": {
       "eyebrow": "Scheduled post"
     },
-    "eyebrow": "Calendar · {period}",
-    "summary": "{count, plural, one {# post} other {# posts}} in {period} across {accounts, plural, one {# account} other {# accounts}}.",
+    "summary": "{count, plural, one {# post} other {# posts}} in {period} across {accounts, plural, one {# account} other {# accounts}}",
     "summaryEmpty": "No posts in {period}.",
     "gaps": {
-      "summary": "{count, plural, one {# empty day} other {# empty days}} left this week: {days}. Ask your agent to draft for {count, plural, one {it} other {them}}, or write one yourself.",
-      "cta": "write a post",
-      "fillShort": "+ post",
+      "title": "{count, plural, one {# empty day} other {# empty days}} left this week",
+      "hint": "Ask your agent to draft for {count, plural, one {it} other {them}}, or write one yourself.",
+      "cta": "Write a post",
+      "fillShort": "post",
       "fillDay": "Write a post for {day}"
     },
     "legend": {
       "label": "Legend",
       "empty": "Empty day this week"
     },
-    "refresh": "Refresh calendar"
+    "refresh": "Refresh calendar",
+    "drop": {
+      "title": "Drop to move to {day}",
+      "keeps": "keeps {time}"
+    },
+    "refreshShort": "Refresh",
+    "mobileMonthHint": "Tap a dot to open that post. List shows each day in full."
   },
   "onboarding": {
     "workspaceSetup": {

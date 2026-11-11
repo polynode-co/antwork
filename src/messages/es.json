@@ -5338,7 +5338,6 @@
       "list": "Lista",
       "label": "Vista del calendario"
     },
-    "weekOf": "Semana del",
     "noPlatform": "Sin Plataforma",
     "platforms": {
       "x": "X (Twitter)",
@@ -5373,7 +5372,6 @@
     "title": "Calendario",
     "today": "Hoy",
     "todayShort": "Hoy",
-    "schedulePost": "Programar publicación",
     "noCaption": "Sin texto",
     "moreCount": "+{count} más",
     "postCount": "{count, plural, one {# publicación} other {# publicaciones}}",
@@ -5384,7 +5382,7 @@
     },
     "timezone": {
       "title": "Las horas se muestran en tu zona horaria",
-      "lede": "Las horas están en tu zona horaria, {zone}."
+      "lede": "Horas en tu zona horaria, {zone}"
     },
     "empty": {
       "title": "Nada programado",
@@ -5393,20 +5391,26 @@
     "preview": {
       "eyebrow": "Publicación programada"
     },
-    "eyebrow": "Calendario · {period}",
-    "summary": "{count, plural, one {# publicación} other {# publicaciones}} en {period}, desde {accounts, plural, one {# cuenta} other {# cuentas}}.",
+    "summary": "{count, plural, one {# publicación} other {# publicaciones}} en {period}, en {accounts, plural, one {# cuenta} other {# cuentas}}",
     "summaryEmpty": "No hay publicaciones en {period}.",
     "gaps": {
-      "summary": "{count, plural, one {Queda # día vacío} other {Quedan # días vacíos}} esta semana: {days}. Pide a tu agente que redacte para {count, plural, one {ese día} other {esos días}}, o escribe uno tú.",
-      "cta": "escribir un post",
-      "fillShort": "+ post",
+      "title": "{count, plural, one {Queda # día vacío} other {Quedan # días vacíos}} esta semana",
+      "hint": "Pide a tu agente que redacte para {count, plural, one {ese día} other {esos días}}, o escribe uno tú.",
+      "cta": "Escribir un post",
+      "fillShort": "post",
       "fillDay": "Escribir un post para el {day}"
     },
     "legend": {
       "label": "Leyenda",
       "empty": "Día vacío esta semana"
     },
-    "refresh": "Actualizar calendario"
+    "refresh": "Actualizar calendario",
+    "drop": {
+      "title": "Suelta para moverlo al {day}",
+      "keeps": "mantiene las {time}"
+    },
+    "refreshShort": "Actualizar",
+    "mobileMonthHint": "Toca un punto para abrir esa publicación. La lista muestra cada día completo."
   },
   "onboarding": {
     "workspaceSetup": {
