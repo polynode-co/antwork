@@ -12821,6 +12821,17 @@
         "buy": "Buy {pack} link credits for {price}",
         "working": "Opening checkout...",
         "failed": "The checkout could not be opened. Try again in a moment."
+      },
+      "referral": {
+        "title": "Refer a friend",
+        "body": "Share your link. When someone signs up through it and pays, 30% of each of their payments comes off your next invoice.",
+        "linkLabel": "Your referral link",
+        "copy": "Copy link",
+        "copied": "Copied",
+        "referred": "{count, plural, =0 {No one has signed up through your link yet.} one {# person signed up through your link.} other {# people signed up through your link.}}",
+        "earned": "Credit earned: {amount}.",
+        "notEarning": "You earn credit while you're on a paid plan.",
+        "terms": "Referral program terms"
       }
     },
     "switch": {
@@ -13107,5 +13118,48 @@
         ]
       }
     ]
+  },
+  "referralTerms": {
+    "title": "Referral program terms",
+    "subtitle": "How referral credit is earned and applied",
+    "description": "How the Antwork referral program works: 30% of each payment from someone you refer comes off your next invoice.",
+    "sections": {
+      "how": {
+        "title": "How it works",
+        "content": "Every Antwork account has a referral link on its plan page. When someone opens your link, signs up and pays, 30% of each of their payments is added to your Antwork account as credit. Stripe takes that credit off your next invoice automatically.",
+        "items": [
+          "The person has to open your link before they sign up, in the browser they sign up with.",
+          "An account has one referrer, set when it is created. It can't be changed later."
+        ]
+      },
+      "earning": {
+        "title": "Who earns credit",
+        "content": "You earn credit while you are on a paid plan. A payment made while you are on Free, or after you cancel, earns nothing. Credit you have already earned stays on your balance."
+      },
+      "counts": {
+        "title": "What counts",
+        "content": "Credit is 30% of what the referred account actually paid on each invoice, before tax, on any plan, monthly or yearly, for as long as they keep paying. There is no minimum.",
+        "items": [
+          "Tax is not counted.",
+          "If a payment is refunded, the credit it earned may be removed from your balance."
+        ]
+      },
+      "credit": {
+        "title": "About the credit",
+        "content": "Credit is a discount on your own Antwork invoices. It has no cash value, can't be paid out and can't be moved to another account. It is in the currency the referred account paid in."
+      },
+      "self": {
+        "title": "Referring yourself",
+        "content": "Referring yourself does not count. No credit is earned when the referred account is the same person as the referrer, including a second account with the same email, the same Stripe billing account or the same card."
+      },
+      "abuse": {
+        "title": "Fair use",
+        "content": "We may withhold or remove credit earned through spam, fake accounts, or misleading claims about Antwork."
+      },
+      "changes": {
+        "title": "Changes",
+        "content": "We may change or end the referral program. Credit earned before a change stays on your balance."
+      }
+    }
   }
 }

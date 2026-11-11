@@ -6,6 +6,7 @@
 
 import Stripe from 'stripe';
 import { creditXLinkCredits, X_LINK_CREDITS_FLOW } from '@/lib/billing/x-link-credits';
+import { creditReferrerForInvoice } from '@/lib/referrals/referral-credit';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
 import { SUBSCRIPTION_LIMITS } from './stripe-config';
 import { getPlanFromProductId } from '@/lib/stripe-price-ids';
@@ -106,6 +107,7 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
     case 'invoice.payment_succeeded':
       const paymentSucceeded = event.data.object as Stripe.Invoice;
       await handlePaymentSucceeded(stripe, paymentSucceeded);
+      await creditReferrer(stripe, paymentSucceeded);
       break;
 
     case 'invoice.payment_failed':
@@ -847,6 +849,23 @@ async function handlePaymentSucceeded(stripe: Stripe, invoice: Stripe.Invoice) {
     // Stripe never retries and our billing state silently diverges from theirs
     // with no other signal anywhere.
     await reportServerError(error, 'stripe.payment_succeeded');
+  }
+}
+
+/**
+ * The referral credit for a paid invoice (`creditReferrerForInvoice`). Its own
+ * handler, after the subscription one: a failure here must not undo the
+ * payment's own bookkeeping, and is reported so Stripe's retry is not the only
+ * trace (the credit is idempotent per invoice).
+ */
+async function creditReferrer(stripe: Stripe, invoice: Stripe.Invoice) {
+  try {
+    const outcome = await creditReferrerForInvoice(stripe, invoice);
+    if (outcome.credited) {
+      console.log(`[Webhook] Referral credit ${outcome.amount} ${outcome.currency} to ${outcome.referrerId} for invoice ${invoice.id}`);
+    }
+  } catch (error) {
+    await reportServerError(error, 'stripe.referral_credit', { invoiceId: invoice.id });
   }
 }
 

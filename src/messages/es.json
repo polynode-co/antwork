@@ -12821,6 +12821,17 @@
         "buy": "Comprar {pack} créditos de enlace por {price}",
         "working": "Abriendo el pago...",
         "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento."
+      },
+      "referral": {
+        "title": "Recomienda Antwork",
+        "body": "Comparte tu enlace. Cuando alguien se registre con él y pague, el 30% de cada uno de sus pagos se descuenta de tu próxima factura.",
+        "linkLabel": "Tu enlace de referido",
+        "copy": "Copiar enlace",
+        "copied": "Copiado",
+        "referred": "{count, plural, =0 {Nadie se ha registrado con tu enlace todavía.} one {# persona se registró con tu enlace.} other {# personas se registraron con tu enlace.}}",
+        "earned": "Crédito ganado: {amount}.",
+        "notEarning": "Ganas crédito mientras estás en un plan de pago.",
+        "terms": "Términos del programa de referidos"
       }
     },
     "switch": {
@@ -13107,5 +13118,48 @@
         ]
       }
     ]
+  },
+  "referralTerms": {
+    "title": "Términos del programa de referidos",
+    "subtitle": "Cómo se gana y se aplica el crédito por referidos",
+    "description": "Cómo funciona el programa de referidos de Antwork: el 30% de cada pago de alguien a quien refieras se descuenta de tu próxima factura.",
+    "sections": {
+      "how": {
+        "title": "Cómo funciona",
+        "content": "Cada cuenta de Antwork tiene un enlace de referido en su página de plan. Cuando alguien abre tu enlace, se registra y paga, el 30% de cada uno de sus pagos se suma a tu cuenta de Antwork como crédito. Stripe descuenta ese crédito de tu próxima factura automáticamente.",
+        "items": [
+          "La persona tiene que abrir tu enlace antes de registrarse, en el navegador con el que se registra.",
+          "Una cuenta tiene un solo referidor, fijado al crearla. No se puede cambiar después."
+        ]
+      },
+      "earning": {
+        "title": "Quién gana crédito",
+        "content": "Ganas crédito mientras estás en un plan de pago. Un pago hecho mientras estás en Free, o después de cancelar, no genera nada. El crédito que ya hayas ganado se queda en tu saldo."
+      },
+      "counts": {
+        "title": "Qué cuenta",
+        "content": "El crédito es el 30% de lo que la cuenta referida pagó realmente en cada factura, sin impuestos, en cualquier plan, mensual o anual, mientras siga pagando. No hay mínimo.",
+        "items": [
+          "Los impuestos no cuentan.",
+          "Si un pago se reembolsa, el crédito que generó puede retirarse de tu saldo."
+        ]
+      },
+      "credit": {
+        "title": "Sobre el crédito",
+        "content": "El crédito es un descuento en tus propias facturas de Antwork. No tiene valor en efectivo, no se puede cobrar y no se puede pasar a otra cuenta. Está en la moneda en la que pagó la cuenta referida."
+      },
+      "self": {
+        "title": "Referirte a ti mismo",
+        "content": "Referirte a ti mismo no cuenta. No se gana crédito cuando la cuenta referida es la misma persona que el referidor, incluida una segunda cuenta con el mismo email, la misma cuenta de facturación de Stripe o la misma tarjeta."
+      },
+      "abuse": {
+        "title": "Uso justo",
+        "content": "Podemos retener o retirar el crédito ganado con spam, cuentas falsas o afirmaciones engañosas sobre Antwork."
+      },
+      "changes": {
+        "title": "Cambios",
+        "content": "Podemos cambiar o terminar el programa de referidos. El crédito ganado antes de un cambio se queda en tu saldo."
+      }
+    }
   }
 }
