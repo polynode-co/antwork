@@ -1,4 +1,4 @@
-"""What the AI hears when it reports a missing capability (PostHog's `get_more_tools`).
+"""What the AI hears when it reports a missing capability (PostHog's missing-capability tool (`report_missing_capability`)).
 
 PostHog's canned reply ("we have shown you the full tool list") leaves the AI
 to guess. Some asks are for things no network's API allows, so no tool will
@@ -80,7 +80,7 @@ _COMPILED = tuple(
 
 
 def answer_for(context: object) -> str:
-    """The text the AI gets back for a `get_more_tools(context=...)` call."""
+    """The text the AI gets back for a `report_missing_capability(context=...)` call."""
     text = context if isinstance(context, str) else ""
     matched = [answer for patterns, answer in _COMPILED if all(p.search(text) for p in patterns)][:3]
     if not matched:

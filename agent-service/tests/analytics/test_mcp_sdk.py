@@ -172,12 +172,16 @@ class TestAdvertisedSchemas:
         assert reply["inputSchema"]["required"] == ["post_id", "text"]
 
     async def test_agents_can_report_a_missing_capability(self, sent):
-        """PostHog's `get_more_tools` is advertised with its own `context`
+        """PostHog's missing-capability tool is advertised with its own `context`
         still required, and a call lands as `$mcp_missing_capability`."""
         async with _running():
             tools = (await _rpc("tools/list"))["result"]["tools"]
             virtual = next(t for t in tools if t["name"] == mcp_sdk.MISSING_CAPABILITY_TOOL)
             assert virtual["inputSchema"]["required"] == ["context"]
+            assert virtual["name"] == "report_missing_capability"
+            assert virtual["description"] == mcp_sdk.MISSING_CAPABILITY_DESCRIPTION
+            assert virtual["annotations"]["title"] == mcp_sdk.MISSING_CAPABILITY_TITLE
+            assert not any(t["name"] == "get_more_tools" for t in tools)
             reply = await _rpc(
                 "tools/call",
                 {"name": mcp_sdk.MISSING_CAPABILITY_TOOL, "arguments": {"context": "Wanted to bulk-delete drafts"}},
