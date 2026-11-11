@@ -4,6 +4,8 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { publicSocialAccount } from '@/lib/socials/public-account';
+import { ownerHasDiscovery } from '@/lib/billing/analytics-access';
+import { instagramCreatorReadsReconnectTarget } from '@/lib/platforms/discovery/instagram-reconnect';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +16,9 @@ export const dynamic = 'force-dynamic';
  * (`publicSocialAccount`). Tokens never reach the browser: a member must not receive the
  * owner's credentials.
  *
- * 200: { accounts: active accounts, pending: accounts waiting on a checkout }
+ * 200: { accounts: active accounts, pending: accounts waiting on a checkout,
+ *        creatorReadsReconnectAccountId?: the Instagram account whose reconnect
+ *        onto Unified Login would let this paid workspace read other creators (#2765) }
  */
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   let userId: string | undefined;
@@ -35,9 +39,18 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       accounts.where('billingState', '==', 'pending_payment').get(),
     ]);
 
+    const activeAccounts = active.docs.map((d) => publicSocialAccount(d.id, d.data()));
+    const reconnectTarget = instagramCreatorReadsReconnectTarget(
+      activeAccounts,
+    );
+    // Free owners are refused creator reads by plan first, so the reconnect would unlock nothing.
+    const creatorReadsReconnectAccountId =
+      reconnectTarget && (await ownerHasDiscovery(await workspaceOwnerId(workspaceId))) ? reconnectTarget : null;
+
     return NextResponse.json({
-      accounts: active.docs.map((d) => publicSocialAccount(d.id, d.data())),
+      accounts: activeAccounts,
       pending: pending.docs.map((d) => publicSocialAccount(d.id, d.data())),
+      ...(creatorReadsReconnectAccountId ? { creatorReadsReconnectAccountId } : {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.workspace.social_accounts', {
@@ -46,4 +59,9 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
       workspaceId,
     });
   }
+}
+
+async function workspaceOwnerId(workspaceId: string): Promise<string | undefined> {
+  const owner = (await getAdminDb().collection('workspaces').doc(workspaceId).get()).get('ownerId');
+  return typeof owner === 'string' && owner ? owner : undefined;
 }

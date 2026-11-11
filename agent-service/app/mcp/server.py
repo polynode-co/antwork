@@ -1799,7 +1799,8 @@ async def get_post_context(
       posting slots its `queue` (slots, taken, how many more posts fit in
       the next 7 days, `nextFree`), for Pinterest its `boards`, for Slack
       its `slackChannels` and `defaultSlackChannel`, for Instagram
-      `recentTags` (handles it tagged).
+      `recentTags` (handles it tagged) and, when reading other creators
+      needs a reconnect first, `creatorReads` (`note`, `reauthUrl`).
     - `xUsage` (X accounts only): this billing cycle's X posts against the
       plan's fair-use ceiling, link posts against those included, and the
       owner's prepaid X link credits. `warning` (with its `message`) is set

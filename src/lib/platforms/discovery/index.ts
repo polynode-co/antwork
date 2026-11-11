@@ -5,10 +5,8 @@ import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { tokenCanPublish } from '@/lib/socials/account-attention'
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads'
 import { log } from '@/lib/log'
-import { mintConnectToken } from '@/lib/mcp-connect-token'
-import { reauthUrl } from '@/lib/posts/account-guard'
 import { usesInstagramGraph } from '@/lib/platforms/instagram/graph-host'
-import { reportServerError } from '@/lib/server-error-reporting'
+import { instagramCreatorReadsReauthUrl } from './instagram-reconnect-link'
 import type { SocialAccount } from '@/types/database'
 import { rankDiscovered } from './rank'
 import {
@@ -177,17 +175,7 @@ export function discoveryUnsupportedReason(platform: string, source: DiscoverySo
  * actor to sign for, names the Connections menu item instead.
  */
 async function instagramReconnectRefusal(workspaceId: string, accountId: string, actorId: string | undefined): Promise<DiscoveryOutcome> {
-  let url: string | null = null
-  if (actorId) {
-    let token: string | null = null
-    try {
-      token = mintConnectToken(actorId, workspaceId)
-    } catch (error) {
-      // Only an unset MCP_CONNECT_SECRET throws: our deployment, and the refusal would carry no link.
-      await reportServerError(error, 'discovery.instagram_reconnect.mint', { workspaceId })
-    }
-    url = reauthUrl(workspaceId, actorId, 'instagram', accountId, token, { loginVia: 'unified' })
-  }
+  const url = actorId ? await instagramCreatorReadsReauthUrl(workspaceId, accountId, actorId) : null
   const lead = 'Reading other Instagram creators needs the Facebook-based Instagram login.'
   return refuse(
     'instagram_reconnect_for_discovery',
