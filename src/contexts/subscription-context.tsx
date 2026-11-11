@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
-import { reportClientFailure } from '@/lib/client-failure';
+import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { startBackgroundPoller, type PollOutcome } from '@/lib/background-poller';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
@@ -204,7 +204,10 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch subscription data');
+        // The server's verdict, so `reportClientFailure` counts it by status
+        // (the route already filed any defect of its own) instead of filing a
+        // stackless "Failed to fetch subscription data".
+        throw await apiResponseError(response, 'Failed to fetch subscription data');
       }
 
       const data = await response.json();

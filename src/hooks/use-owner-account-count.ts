@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '@/components/auth/auth-context'
 import { auth } from '@/lib/firebase'
-import { reportHandledError } from '@/lib/error-reporting'
+import { reportClientFailure } from '@/lib/client-failure'
 import { isPermissionDenied } from '@/lib/firestore-errors'
 import { isTransientFirestoreError } from '@/lib/profile-read'
 import { fetchOwnedAccounts, onAccountsChanged } from '@/lib/socials/workspace-accounts-client'
@@ -92,7 +92,10 @@ export function useOwnerAccountCount() {
         // Left at whatever it was, which is null on the first attempt. Callers
         // render nothing on null rather than falling back to a number from a
         // smaller set — that fallback is the bug this hook exists to remove.
-        reportHandledError(error, 'owner_account_count.load')
+        // Through reportClientFailure: a server answer (a 503 from
+        // /api/socials/owned, say) is the route's verdict, counted as client_flow_failed,
+        // and only an error of ours files an $exception.
+        reportClientFailure(error, 'owner_account_count.load')
       }
     })()
 

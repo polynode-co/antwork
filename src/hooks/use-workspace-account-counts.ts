@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '@/components/auth/auth-context'
 import { auth } from '@/lib/firebase'
-import { reportHandledError } from '@/lib/error-reporting'
+import { reportClientFailure } from '@/lib/client-failure'
 import { isPermissionDenied } from '@/lib/firestore-errors'
 import { fetchOwnedAccounts, onAccountsChanged } from '@/lib/socials/workspace-accounts-client'
 
@@ -90,7 +90,10 @@ export function useWorkspaceAccountCounts() {
         // Left null, and the switcher renders no number rather than a zero it
         // cannot stand behind — "0 accounts" and "we could not read them" are
         // different answers and only one of them is safe to show.
-        reportHandledError(error, 'workspace_account_counts.load')
+        // Through reportClientFailure: a server answer (a 503 from
+        // /api/socials/owned, say) is the route's verdict, counted as client_flow_failed,
+        // and only an error of ours files an $exception.
+        reportClientFailure(error, 'workspace_account_counts.load')
       }
     })()
 

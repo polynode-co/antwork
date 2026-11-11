@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode, useCallback } from 'react';
 import { reportClientFailure } from '@/lib/client-failure';
+import { auth } from '@/lib/firebase';
+import { isPermissionDenied } from '@/lib/firestore-errors';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
 import { DatabaseService } from '@/services/database-service';
@@ -63,7 +65,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
           setScheduledPosts(allPosts);
         } catch (error) {
-          reportClientFailure(error, 'workspace_context.refresh_posts');
+          // A read for a user who is no longer the signed-in one: Firebase
+          // swaps the token first, so a refresh already in flight comes back
+          // `permission-denied`, the rules working as written. An account switch with several
+          // tabs open filed one per tab within a second. Same race as
+          // `auth.fetch_user_profile`.
+          if (!(isPermissionDenied(error) && auth.currentUser?.uid !== user.uid)) {
+            reportClientFailure(error, 'workspace_context.refresh_posts');
+          }
         } finally {
           setPostsLoading(false);
         }

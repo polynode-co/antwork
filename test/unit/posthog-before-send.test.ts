@@ -220,6 +220,27 @@ describe('createBeforeSend', () => {
     expect(result).not.toBeNull()
   })
 
+  it("drops IndexedDB's frameless 'Database deleted by request of the user'", () => {
+    expect(
+      beforeSend(
+        exception([{ type: 'DOMException', value: 'UnknownError: Database deleted by request of the user' }])
+      )
+    ).toBeNull()
+  })
+
+  it("keeps a 'Database deleted' DOMException that carries frames", () => {
+    const result = beforeSend(
+      exception([
+        {
+          type: 'DOMException',
+          value: 'UnknownError: Database deleted by request of the user',
+          stacktrace: { frames: [{ filename: 'https://antwork.io/_next/static/chunk.js' }] },
+        },
+      ])
+    )
+    expect(result).not.toBeNull()
+  })
+
   it("drops Brave iOS's injected cosmetic-filter TypeError (WebKit wording)", () => {
     // The prd event: its only frame is the page URL itself, no chunk.
     expect(
