@@ -4750,7 +4750,33 @@
       "next24h": "Next 24h",
       "postsLeft": "{left} of {limit} left",
       "postsLeftTitle": "{left} of {limit} posts left in the next 24 hours, counting published and scheduled posts",
-      "status": "Status"
+      "status": "Status",
+      "sectionTitle": "Social accounts",
+      "rowHint": "Click a row for the account's page: posting times, profile, history.",
+      "headCount": "{used} of {limit}",
+      "headAccounts": "{count, plural, one {# account} other {# accounts}}",
+      "needsYou": "Needs you · {count}",
+      "needsYouHint": "Posts to these accounts fail until each one is fixed.",
+      "posting": "Posting · {count}",
+      "openInstagram": "Open Instagram",
+      "openX": "Open X",
+      "fix": {
+        "reconnect": "{count, plural, =0 {Posts fail until you reconnect. Takes ten seconds.} one {# scheduled post fails until you reconnect. Takes ten seconds.} other {# scheduled posts fail until you reconnect. Takes ten seconds.}}",
+        "instagramCheckpoint": "Confirm the notice in Instagram. Reconnecting won't help.",
+        "instagramBlocked": "Instagram is limiting this account, so Antwork holds its posts for a day. Reconnecting won't help.",
+        "xRestricted": "Clear the notice in X as this account. Reconnecting won't help."
+      },
+      "state": {
+        "healthy": "Healthy",
+        "expiresIn": "{days, plural, one {Expires in # day} other {Expires in # days}}",
+        "expiresToday": "Expires today",
+        "expired": "Expired",
+        "needsReconnection": "Needs reconnecting",
+        "instagramCheckpoint": "Instagram checkpoint",
+        "instagramBlocked": "Blocked by Instagram",
+        "xRestricted": "Restricted by X",
+        "unknown": "Unknown"
+      }
     },
     "accountTypes": {
       "personal": "Personal",
@@ -4765,22 +4791,6 @@
       "expired": "Expired",
       "needsReconnection": "Needs Reconnection",
       "unknown": "Unknown"
-    },
-    "attention": {
-      "headlineExpiresIn": "{days, plural, one {expires in # day} other {expires in # days}}",
-      "headlineExpiresToday": "expires today",
-      "headlineExpired": "token has expired",
-      "headlineNeedsReconnection": "needs reconnecting",
-      "consequenceSoon": "Scheduled posts on this account will fail after that.",
-      "consequenceNow": "Scheduled posts on this account are already failing.",
-      "othersAlso": "{count, plural, one {# other account also needs attention.} other {# other accounts also need attention.}}",
-      "reconnect": "Reconnect",
-      "headlineInstagramCheckpoint": "is waiting on a notice in Instagram",
-      "consequenceInstagramCheckpoint": "Instagram wants you to confirm something before apps can post, so its posts fail until you do. Open instagram.com or the Instagram app and follow the notice; reconnecting won't help.",
-      "headlineXRestricted": "is restricted by X",
-      "consequenceXRestricted": "X has locked or limited this account, so its posts fail until you clear it. Open x.com or the X app as this account and follow the notice; reconnecting won't help.",
-      "headlineInstagramBlocked": "is blocked by Instagram for now",
-      "consequenceInstagramBlocked": "Instagram is limiting this account, so Antwork holds its posts for a day: posting while blocked can make it last longer. Check Instagram for a notice; reconnecting won't help."
     },
     "actions": {
       "refreshConnection": "Refresh Connection",
@@ -4927,8 +4937,6 @@
       }
     },
     "pendingPayment": {
-      "title": "{count, plural, =1 {1 account is waiting on payment} other {# accounts are waiting on payment}}",
-      "body": "Finish setup to start posting from {accounts}. $5/month per account beyond the 2 included.",
       "cta": "Finish setup",
       "resuming": "Opening checkout…",
       "resumeError": "Couldn't open checkout. Please try again.",
@@ -4936,7 +4944,10 @@
       "remove": "Remove",
       "removing": "Removing…",
       "removed": "Account removed.",
-      "removeError": "Couldn't remove the account. Please try again."
+      "removeError": "Couldn't remove the account. Please try again.",
+      "label": "Waiting on payment · {count}",
+      "price": "${price}/month per account beyond the {allowance} included.",
+      "rowBody": "Finish setup to start posting from {name}."
     },
     "paywall": {
       "title": "Your Free plan includes {allowance} accounts",
@@ -5154,7 +5165,12 @@
       "instagramViaFacebook": "Connect Instagram signs in with Facebook and a Meta Business portfolio.",
       "instagramOwnLoginLead": "No Business portfolio, or prefer not to use it?",
       "instagramOwnLoginCta": "Connect with Instagram's own login",
-      "instagramOwnLoginBody": "It only needs a Professional account."
+      "instagramOwnLoginBody": "It only needs a Professional account.",
+      "close": "Close",
+      "allNetworks": "All networks",
+      "networksCount": "{count} networks",
+      "chipConnected": "{name}: {count} connected. Connect another",
+      "googleBusinessShort": "Google Business"
     },
     "networkGuide": {
       "linkedin": {
@@ -9502,7 +9518,7 @@
     "title": "Connections",
     "subtitle": "Antwork needs two things before it can post for you: an AI to draft with, and at least one social account to publish to.",
     "docs": "MCP docs",
-    "connect": "Connect a network",
+    "connect": "Connect an account",
     "activation": {
       "label": "Get Antwork running",
       "progress": "{done} of {total}",
@@ -9537,41 +9553,38 @@
       "howTo": "How to install",
       "download": "Download skill"
     },
-    "header": {
-      "title": "Your AI and your networks",
-      "sub": "Your AI drafts and schedules; Antwork publishes to every network connected here."
-    },
-    "flow": {
-      "ai": "{count, plural, =0 {No AI connected yet} one {# AI connected} other {# AIs connected}}",
-      "lastUsed": "{client} used {ago}",
-      "networks": "{count, plural, =0 {No networks yet} one {# network} other {# networks}}",
-      "health": "{posting} posting · {stopped} stopped"
-    },
     "aiSection": {
       "title": "Your AI",
-      "sub": "These are the common ones. Any AI agent that supports MCP works with the same address.",
+      "sub": "Your AI drafts and schedules. Any AI agent that supports MCP works with the same address.",
       "connected": "Connected",
       "notConnected": "Not connected",
-      "lastUsed": "last used {ago}",
       "connect": "Connect",
       "hints": {
-        "claude-desktop": "add it as a connector in Claude",
-        "chatgpt": "add the Antwork app in ChatGPT",
-        "claude-code": "one command in your terminal",
-        "codex": "one command in your terminal",
-        "cursor": "add the MCP address in settings"
+        "claude-desktop": "Connector in claude.ai and the desktop app",
+        "chatgpt": "The Antwork app in ChatGPT",
+        "claude-code": "One command in your terminal",
+        "codex": "One command in your terminal",
+        "cursor": "Add the MCP address in settings"
       },
       "anyTitle": "Any other AI agent",
       "anyBody": "Antigravity CLI, Gemini CLI, OpenClaw, VS Code, Hermes… anything that speaks MCP",
       "copy": "Copy the MCP address",
       "copied": "Copied",
-      "guide": "Setup guide"
+      "guide": "Setup guide",
+      "connectedCount": "{count} connected",
+      "copyShort": "Copy",
+      "columns": {
+        "client": "Client",
+        "status": "Status",
+        "lastUsed": "Last used",
+        "how": "How it connects"
+      }
     },
-    "networks": {
-      "title": "Your networks",
-      "sub": "Every profile Antwork posts to. Connect a network, or add another profile on one you have."
-    },
-    "slackNotifications": "Slack notifications"
+    "slackNotifications": "Slack notifications",
+    "subtitleAccounts": "{count, plural, =0 {No accounts yet} one {# account} other {# accounts}}",
+    "subtitleNeedYou": "{count} need you",
+    "subtitleAiUsed": "{client} used {ago}",
+    "subtitleNoAi": "No AI connected yet"
   },
   "workspace": {
     "create": {
@@ -12768,7 +12781,8 @@
     "paused": {
       "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Choose which ones stay active on Connections, or upgrade.",
       "badge": "Paused",
-      "upgrade": "Upgrade"
+      "upgrade": "Upgrade",
+      "label": "Paused · {count}"
     },
     "analyticsLocked": {
       "title": "Analytics are on every paid plan",

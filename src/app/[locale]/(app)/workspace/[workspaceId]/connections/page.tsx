@@ -9,7 +9,9 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { SocialsTab } from '@/components/workspace/socials-tab'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { PageShell, PageHeader } from '@/components/ui/app-page'
+import { PageShell } from '@/components/ui/app-page'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { blockedKind } from '@/lib/socials/account-attention'
 import { OnboardingQuestionnaire } from '@/components/onboarding/onboarding-questionnaire'
 import { useOnboardingDone } from '@/hooks/use-onboarding-done'
 import { needsOnboardingQuestionnaire } from '@/lib/onboarding-questionnaire'
@@ -20,8 +22,7 @@ import {
   isPickerPlatform,
   type PickerPlatform,
 } from '@/components/connections/account-picker-modal'
-import { AiClientsTable, aiClientRows } from '@/components/connections/ai-clients-table'
-import { ConnectionsFlowStrip } from '@/components/connections/connections-flow-strip'
+import { AiClientsTable, aiClientRows, useAgo } from '@/components/connections/ai-clients-table'
 import { activation } from '@/lib/analytics'
 import {
   holdPendingPicker,
@@ -38,15 +39,16 @@ import {
 import { clearMcpConnectOrigin, readMcpConnectOrigin } from '@/lib/socials/connect-origin'
 import { matchMcpClient } from '@/lib/mcp-install'
 import { Link } from '@/i18n/routing'
-import { BookOpen, Plus } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Plus } from 'lucide-react'
 import { SlackMark } from '@/components/slack/slack-mark'
 import { noteAccountConnected } from '@/components/billing/trial-ending-banner'
 
 /**
  * Connections — the two things a workspace has to wire up before content
  * flows: the AI that drafts posts, and the accounts they publish to. Laid out
- * as antwork.pen "CONNECTIONS page — your AI and your networks": the flow in
- * one row, then [01] Your AI and [02] Your networks. This is
+ * as antwork.pen "WS · Connections v3" (desktop a9ILvN, mobile jU025): Social
+ * accounts, Add a network, then Your AI; a workspace with no account yet
+ * keeps Your AI on top. This is
  * where a brand-new account lands after signup, and where `/home` opens every
  * workspace afterwards, so it has to answer "what do I do first" without a
  * wizard on top of it.
@@ -194,6 +196,9 @@ export default function ConnectionsPage() {
   // primary action and the only one a new account sees above the fold. So the
   // click ends in two things that land whether or not the scroll moved.
   const scrollerRef = useRef<HTMLDivElement | null>(null)
+  // Bumped to open "Add a network" as the panel (`SocialsTab` `openRequest`).
+  const [openRequest, setOpenRequest] = useState(0)
+  const ago = useAgo()
   const flashTimer = useRef<number | null>(null)
   const goToPicker = (source: 'topbar' | 'sidebar') => {
     const scroller = scrollerRef.current
@@ -201,6 +206,7 @@ export default function ConnectionsPage() {
     if (!scroller || !target) return
 
     activation.socialPickerReached(source)
+    setOpenRequest((n) => n + 1)
 
     const offset =
       target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
@@ -365,71 +371,95 @@ export default function ConnectionsPage() {
   }
 
   const aiRows = aiClientRows(connectedClients ?? [])
+  // The old flow strip (AI → Antwork → networks), folded into the subtitle:
+  // how many accounts, how many need you, when the AI last worked.
+  const latestAi = aiRows.find((r) => r.lastActiveAt)
+  const needYou = allAccounts.filter((a) => blockedKind(a) !== null).length
+  const subtitle = [
+    t('subtitleAccounts', { count: allAccounts.length }),
+    needYou > 0 ? t('subtitleNeedYou', { count: needYou }) : null,
+    latestAi ? t('subtitleAiUsed', { client: latestAi.name, ago: ago(latestAi.lastActiveAt) ?? '' }) : t('subtitleNoAi'),
+    currentWorkspace.name,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  const aiSection = (
+    <section id="connect-ai" className="flex flex-col gap-2.5 scroll-mt-6" aria-labelledby="your-ai-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="flex items-baseline gap-3 min-w-0">
+          <h2 id="your-ai-title" className="font-sans text-[14px] font-semibold text-ink">
+            {t('aiSection.title')}
+          </h2>
+          {aiRows.length > 0 && (
+            <span className="font-mono text-[10px] tracking-[0.12em] uppercase text-ink-soft">
+              {t('aiSection.connectedCount', { count: aiRows.length })}
+            </span>
+          )}
+        </div>
+        <p className="hidden sm:block font-sans text-[12.5px] text-ink-soft">{t('aiSection.sub')}</p>
+      </div>
+      <AiClientsTable
+        clients={connectedClients}
+        hideFirstPrompt={socialAccounts.length > 0 && scheduledPosts.length === 0}
+        footer={claudeConnected ? <ClaudeSkillStrip /> : undefined}
+      />
+    </section>
+  )
+
+  // Accounts first: once a workspace has them, they are what breaks. A
+  // brand-new one (no account yet) keeps the AI on top, the notes' suggestion
+  // on antwork.pen jXPTE.
+  const accountsFirst = allAccounts.length > 0
 
   return (
     <PageShell bleed>
       <div ref={scrollerRef} className="flex-1 min-h-0 overflow-auto">
-        <div className="w-full max-w-[1200px] px-4 sm:px-6 md:px-10 pt-6 md:pt-8 pb-12 flex flex-col gap-9">
-          <PageHeader
-            look="landing"
-            eyebrow={t('title')}
-            title={t('header.title')}
-            description={t('header.sub')}
-            actions={
-                <div className="flex items-center gap-2.5 shrink-0">
-                  {/* Slack notifications (drafts, approvals, failures in a Slack
-                      channel) live on their own page, linked from here rather
-                      than the sidebar. Not the Slack network below, which
-                      publishes posts to a channel. */}
-                  <Link
-                    href={`/workspace/${workspaceId}/slack` as never}
-                    className="inline-flex items-center gap-2 px-3 py-[9px] border border-rule bg-white font-sans text-[13px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
-                  >
-                    <SlackMark className="w-[13px] h-[13px] shrink-0" />
-                    {t('slackNotifications')}
-                  </Link>
-                  {/* New tab: this is the onboarding page, and a reader who leaves it
-                      for the docs in the same tab rarely finds the way back. */}
-                  <Link
-                    href="/docs/mcp"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hidden sm:inline-flex items-center gap-2 px-3 py-[9px] border border-rule bg-white font-sans text-[13px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
-                  >
-                    <BookOpen className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />
-                    {t('docs')}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => goToPicker('topbar')}
-                    className="inline-flex items-center gap-2 bg-flame px-4 py-[9px] font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
-                  >
-                    <Plus className="w-3.5 h-3.5 shrink-0" />
-                    {t('connect')}
-                  </button>
-                </div>
-            }
-          />
+        <div className="w-full max-w-[1200px] px-4 sm:px-6 md:px-7 pt-6 md:pt-8 pb-12 flex flex-col gap-8">
+          <header className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex flex-col gap-1">
+              <h1 className="font-ibm-plex font-light text-[24px] leading-[1.15] tracking-[-0.01em] text-ink">
+                {t('title')}
+              </h1>
+              <p className="font-sans text-[13px] text-ink-soft">{subtitle}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Slack notifications (drafts, approvals, failures in a Slack
+                  channel) live on their own page, linked from here rather
+                  than the sidebar. Not the Slack network below, which
+                  publishes posts to a channel. */}
+              <Link href={`/workspace/${workspaceId}/slack` as never} className={flatButtonClass()}>
+                <SlackMark className="w-[13px] h-[13px] shrink-0" />
+                {t('slackNotifications')}
+              </Link>
+              {/* New tab: this is the onboarding page, and a reader who leaves it
+                  for the docs in the same tab rarely finds the way back. */}
+              <Link
+                href="/docs/mcp"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={flatButtonClass('neutral', 'sm', 'hidden sm:inline-flex')}
+              >
+                <BookOpen className="w-[13px] h-[13px] shrink-0 text-ink-soft" />
+                {t('docs')}
+                <ArrowUpRight className="w-3 h-3 shrink-0 text-ink-soft" />
+              </Link>
+              <button type="button" onClick={() => goToPicker('topbar')} className={flatButtonClass('primary')}>
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                {t('connect')}
+              </button>
+            </div>
+          </header>
 
           {/* Setup is done and nothing is drafted: the next step is in the
               AI, so say what to ask it, above the sections that are finished. */}
           <SetupCompletePrompt accounts={socialAccounts} />
 
-          <ConnectionsFlowStrip ai={aiRows} accounts={allAccounts} />
+          {!accountsFirst && aiSection}
 
-          <section id="connect-ai" className="flex flex-col gap-4 scroll-mt-6">
-            <SectionHead n={1} title={t('aiSection.title')} sub={t('aiSection.sub')} />
-            <AiClientsTable
-              clients={connectedClients}
-              hideFirstPrompt={socialAccounts.length > 0 && scheduledPosts.length === 0}
-              footer={claudeConnected ? <ClaudeSkillStrip /> : undefined}
-            />
-          </section>
+          <SocialsTab workspaceId={workspaceId} openRequest={openRequest} />
 
-          <section className="flex flex-col gap-4">
-            <SectionHead n={2} title={t('networks.title')} sub={t('networks.sub')} />
-            <SocialsTab workspaceId={workspaceId} />
-          </section>
+          {accountsFirst && aiSection}
         </div>
       </div>
 
@@ -442,16 +472,5 @@ export default function ConnectionsPage() {
         />
       )}
     </PageShell>
-  )
-}
-
-/** A numbered section head, as the landing draws them: [01], a light title, a line under it. */
-function SectionHead({ n, title, sub }: { n: number; title: string; sub: string }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="font-mono text-[10.5px] tracking-[0.14em] text-[#C2410C]">[{String(n).padStart(2, '0')}]</span>
-      <h2 className="font-ibm-plex text-[24px] font-light leading-[1.2] text-ink">{title}</h2>
-      <p className="font-sans text-[13.5px] text-ink-soft">{sub}</p>
-    </div>
   )
 }
