@@ -5161,14 +5161,14 @@
       },
       "facebook": {
         "need": "Necesitas una página de Facebook que administres. Meta no permite publicar en perfiles personales.",
-        "needBody": "¿Aún no tienes Página? Crear una es gratis y lleva un par de minutos.",
+        "needBody": "¿Aún no tienes página? Crear una es gratis y lleva un par de minutos. Si la página es de otra persona, tiene que darle a tu perfil de Facebook control total sobre ella antes de que conectes.",
         "step1Title": "Ten una página",
         "step1Body": "Necesitas control total de la página, no solo acceso parcial.",
         "step2Title": "Conecta",
         "step2Body": "Pulsa Conectar Facebook. Cuando Facebook pregunte qué páginas puede usar Antwork, marca las tuyas.",
         "step3Title": "Elige las páginas",
         "step3Body": "De vuelta en Antwork, marca las páginas en las que publica este espacio de trabajo.",
-        "guide": "Crear una Página de Facebook"
+        "guide": "Crear una página o conseguir acceso"
       },
       "tiktok": {
         "need": "Solo publicaciones de vídeo.",
@@ -12340,8 +12340,15 @@
           ],
           "steps": [
             "¿Aún no tienes página? Créala en Facebook. Es gratis y lleva un par de minutos.",
+            "¿La página es de otra persona? Pídele que dé a tu perfil de Facebook control total sobre ella: en la configuración de la página, en Acceso a la página, o, si la página está en un portfolio empresarial de Meta, en Configuración del negocio > Páginas > Asignar personas. Después conecta.",
             "¿Ya tienes una? Conecta de nuevo y, cuando Facebook muestre qué páginas puede usar Antwork, elige Editar acceso (o Editar configuración anterior) y marca tu página. Necesitas control total de la página, no acceso parcial.",
             "¿La página está en un portfolio empresarial de Meta? Conecta de nuevo: el reintento pide a Facebook acceso empresarial, y así Antwork puede verla."
+          ],
+          "links": [
+            {
+              "href": "https://www.facebook.com/pages/create",
+              "label": "Crear una página de Facebook"
+            }
           ]
         },
         {
