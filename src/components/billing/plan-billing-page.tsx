@@ -66,7 +66,8 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
   const paid: PaidPlan | null = isPaidPlan(tier) && compPlan === null ? tier : null;
   /** The plan the running trial gives (Pro unless another was chosen). */
   const trialPlan: PaidPlan | null = tier === 'trial' ? (plans.trialPlan ?? 'builder') : null;
-  const offerPercent = plans.foundingOfferEndsAt !== null ? PLANS.foundingOffer.percentOff : null;
+  const offer = plans.yearlyOffer ?? null;
+  const offerPercent = offer?.percentOff ?? null;
   const [interval, setBillingInterval] = useState<Interval>(
     // A payer opens on their own period; the founding offer, which only
     // yearly takes, opens on yearly; anyone else on monthly, as on /pricing.
@@ -575,10 +576,10 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
         {offerPercent !== null && (
           <div className="mt-6 flex flex-col gap-1.5 rounded-[3px] border border-flame px-[18px] py-3 sm:flex-row sm:items-center sm:gap-3.5">
             <span className="shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.13em] text-flame">
-              [{t('offer.label')}]
+              [{t(offer?.kind === 'launch' ? 'offer.launchLabel' : 'offer.label')}]
             </span>
             <span className="min-w-0 flex-1 font-sans text-[14px] font-medium text-ink">
-              {t('offer.text', { percent: offerPercent, date: date(plans.foundingOfferEndsAt, false) })}
+              {t('offer.text', { percent: offerPercent, date: date(offer?.endsAt ?? null, false) })}
             </span>
             <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.08em] text-[#8C857D]">{t('offer.applied')}</span>
           </div>
@@ -604,7 +605,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
               yearly={tCard('yearly')}
               save={
                 offerPercent !== null
-                  ? tCard('yearlyOffer', { percent: offerPercent, date: date(plans.foundingOfferEndsAt, false) })
+                  ? tCard('yearlyOffer', { percent: offerPercent, date: date(offer?.endsAt ?? null, false) })
                   : tCard('yearlySave', PLAN_COPY_VARS)
               }
             />

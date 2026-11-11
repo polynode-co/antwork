@@ -878,6 +878,35 @@ describe('subscriptionAmountCents', () => {
   })
 })
 
+describe('createProCheckoutSession: the launch offer', () => {
+  const enabled = PLANS.launchOffer.enabled
+  const inside = Date.parse(PLANS.launchOffer.startsAt) + DAY
+  const start = (interval: 'month' | 'year') =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval })
+  afterEach(() => {
+    PLANS.launchOffer.enabled = enabled
+    jest.useRealTimers()
+  })
+
+  it('switched off, a yearly checkout in the window is at list price', async () => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    userDoc = {}
+    await start('year')
+    expect(checkoutCalls[0].discounts).toBeUndefined()
+    expect(checkoutCalls[0].allow_promotion_codes).toBe(true)
+  })
+
+  it('switched on, a yearly checkout in the window takes its coupon; monthly does not', async () => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    PLANS.launchOffer.enabled = true
+    userDoc = {}
+    await start('year')
+    await start('month')
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: PLANS.launchOffer.couponId }])
+    expect(checkoutCalls[1].discounts).toBeUndefined()
+  })
+})
+
 describe('createProCheckoutSession: the founding offer', () => {
   const start = (interval: 'month' | 'year') =>
     createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval })

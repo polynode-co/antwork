@@ -14,7 +14,7 @@ import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { getBillingModel } from './billing-model';
 import {
   PLANS,
-  activeFoundingOfferEnd,
+  activeYearlyOffer,
   activeTrialEnd,
   billsExtraAccounts,
   hasPaidPro,
@@ -220,15 +220,16 @@ export async function createProCheckoutSession(input: {
   }
 
   const metadata = { firebase_uid: input.userId, flow: PRO_PLAN_FLOW };
-  // The founding offer goes on by itself: the user never types a code. Stripe
-  // takes either a discount or the promotion-code field, never both, and the
-  // coupon is `duration: once`, so on a yearly price it is the first year.
-  const founding = input.interval === 'year' && activeFoundingOfferEnd(user) !== null;
+  // The founding or launch offer goes on by itself: the user never types a
+  // code. Stripe takes either a discount or the promotion-code field, never
+  // both, and the coupon is `duration: once`, so on a yearly price it is the
+  // first year.
+  const offer = input.interval === 'year' ? activeYearlyOffer(user) : null;
   const discount: Pick<
     Stripe.Checkout.SessionCreateParams,
     'discounts' | 'allow_promotion_codes'
-  > = founding
-    ? { discounts: [{ coupon: PLANS.foundingOffer.couponId }] }
+  > = offer
+    ? { discounts: [{ coupon: offer.couponId }] }
     : { allow_promotion_codes: true };
   const session = await retryStripeCall(() =>
     stripe.checkout.sessions.create({
@@ -259,7 +260,8 @@ export async function createProCheckoutSession(input: {
     plan: input.plan,
     interval: input.interval,
     extra_accounts: extras,
-    founding_offer: founding,
+    founding_offer: offer?.kind === 'founding',
+    launch_offer: offer?.kind === 'launch',
   });
   return { url: session.url, sessionId: session.id };
 }
@@ -334,8 +336,9 @@ function couponIdOf(discount: unknown): string | null {
  *     monthly plan a kept payer was put on) holds only for that plan, monthly.
  *     Any other plan or period drops it: an amount off one monthly price must
  *     never ride onto another plan or a yearly one.
- *   - A monthly payer still inside the founding offer (`foundingOfferEndsAt`)
- *     moving to yearly gets its coupon, as a checkout would: 50% off the one
+ *   - A monthly payer still inside the founding offer (`foundingOfferEndsAt`),
+ *     or anyone inside the launch window, moving to yearly gets its coupon,
+ *     as a checkout would: 50% off the one
  *     invoice raised now, which is the first year. Like the checkout, it is
  *     that coupon alone.
  *
@@ -351,9 +354,8 @@ export function planChangeDiscounts(
   const planItem = subscription.items.data.find((item) => isPaidPlan(plansPriceKind(item.price.id)?.item));
   const from = plansPriceKind(planItem?.price.id);
   const fromInterval = from?.interval ?? null;
-  if (interval === 'year' && fromInterval === 'month' && activeFoundingOfferEnd(user) !== null) {
-    return [{ coupon: PLANS.foundingOffer.couponId }];
-  }
+  const offer = interval === 'year' && fromInterval === 'month' ? activeYearlyOffer(user) : null;
+  if (offer) return [{ coupon: offer.couponId }];
   const unchanged = from?.item === plan && fromInterval === interval;
   const attached = subscription.discounts ?? [];
   const grandfathered = attached.filter((d) => couponIdOf(d)?.startsWith(GRANDFATHERED_COUPON_PREFIX));
@@ -547,6 +549,7 @@ export async function changePaidPlan(
     plan,
     interval,
     founding_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === PLANS.foundingOffer.couponId),
+    launch_offer: Array.isArray(discounts) && discounts.some((d) => d.coupon === PLANS.launchOffer.couponId),
     at_period_end: false,
   });
   // The webhook would do this too; doing it now means the page the user

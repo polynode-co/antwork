@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { StartLink } from '@/components/marketing/start-link';
 import { planButtonClass } from './plan-card';
 import { cn } from '@/lib/utils';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
-import { isPaidPlan, publicPlanId, type PaidPlan } from '@/lib/billing/entitlements';
+import { PLANS, activeLaunchOfferEnd, isPaidPlan, publicPlanId, type PaidPlan } from '@/lib/billing/entitlements';
 import { useSubscriptionContext } from '@/contexts/subscription-context';
 import { useAuth } from '@/components/auth/auth-context';
 import { trackEvent } from '@/lib/analytics';
@@ -41,8 +41,29 @@ export function usePlanReader() {
   const currentCard: CardPlan | null = tier === 'free' ? 'free' : (trialPlan ?? paidTier);
   /** Whether a paid card's button tries the plan (no card) rather than buying it. */
   const canTrial = plans?.canTrial === true;
-  return { resolving, signedIn: !authLoading && user !== null, plans, tier, paidTier, trialPlan, currentCard, canTrial };
+  // The yearly offer this reader sees: their own (the summary already knows
+  // who can take one), or for a visitor with no summary the launch window,
+  // which is open to everyone. Read on the client only, so server HTML never
+  // carries a time-dependent offer and hydration always matches.
+  const launchEnd = useSyncExternalStore(noSubscribe, readLaunchOfferEnd, noLaunchOffer);
+  const yearlyOffer: YearlyOfferShown | null = plans
+    ? (plans.yearlyOffer ?? null)
+    : launchEnd !== null
+      ? { kind: 'launch', percentOff: PLANS.launchOffer.percentOff, endsAt: new Date(launchEnd).toISOString() }
+      : null;
+  return { resolving, signedIn: !authLoading && user !== null, plans, tier, paidTier, trialPlan, currentCard, canTrial, yearlyOffer };
 }
+
+/** A yearly offer as the plan pages show it. */
+export interface YearlyOfferShown {
+  kind: 'founding' | 'launch';
+  percentOff: number;
+  endsAt: string;
+}
+
+const noSubscribe = () => () => {};
+const readLaunchOfferEnd = () => activeLaunchOfferEnd();
+const noLaunchOffer = () => null;
 
 export type Reader = ReturnType<typeof usePlanReader>;
 

@@ -142,6 +142,13 @@
     "couponId": "founding-50-first-year",
     "percentOff": 50
   },
+  "launchOffer": {
+    "enabled": false,
+    "couponId": "launch-offer-coupon",
+    "percentOff": 50,
+    "startsAt": "2030-01-01T00:00:00Z",
+    "endsAt": "2030-01-03T00:00:00Z"
+  },
   "xLinkCredits": {
     "pack": 10,
     "usd": 3

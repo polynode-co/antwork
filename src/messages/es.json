@@ -9132,6 +9132,7 @@
         "yearlySave": "−{yearlySave}%",
         "yearlyOffer": "−{percent}% hasta el {date}",
         "offerLine": "Oferta fundadora: {percent}% de descuento el primer año en cualquier plan anual, solo hasta el {date}. Después, el anual tiene un {yearlySave}% de descuento.",
+        "launchOfferLine": "Oferta de lanzamiento: {percent}% de descuento el primer año en cualquier plan anual, por tiempo limitado, hasta el {date}. Después, el anual tiene un {yearlySave}% de descuento.",
         "perMonth": "/mes",
         "accountsUnit": "{count, plural, one {cuenta social} other {cuentas sociales}}",
         "groups": {
@@ -12833,6 +12834,7 @@
       },
       "offer": {
         "label": "Oferta fundadora",
+        "launchLabel": "Oferta de lanzamiento",
         "text": "{percent}% de descuento el primer año en los planes anuales, hasta el {date}",
         "applied": "Se aplica al pagar"
       },

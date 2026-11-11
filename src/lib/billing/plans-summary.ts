@@ -6,6 +6,8 @@ import { resolveBillingModel } from './billing-model';
 import {
   PLANS,
   activeFoundingOfferEnd,
+  activeYearlyOffer,
+  type YearlyOffer,
   activeGraceEnd,
   isPaidPlan,
   resolvePlanEntitlements,
@@ -83,6 +85,12 @@ export interface PlansSummary {
    * price included). `null` once it ends, on a yearly plan, or comped.
    */
   foundingOfferEndsAt: string | null;
+  /**
+   * The yearly offer a checkout takes now, for whoever can still take it:
+   * the user's founding offer, else the launch window (`PLANS.launchOffer`,
+   * a time-limited window). What the plan pages show the discount from.
+   */
+  yearlyOffer: { kind: YearlyOffer['kind']; percentOff: number; endsAt: string } | null;
   /** The Agency features the user's plan includes. */
   features: PlanEntitlements['features'];
   plans: {
@@ -127,6 +135,7 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
         entitlements.tier === 'free' ||
         (isPaidPlan(entitlements.tier) && interval === 'month'));
     const offerEnd = offerOpen ? activeFoundingOfferEnd(data) : null;
+    const offer = offerOpen ? activeYearlyOffer(data) : null;
     const grace = entitlements.tier === 'free' ? activeGraceEnd(data) : null;
     return {
       tier: entitlements.tier,
@@ -157,6 +166,9 @@ export async function getPlansSummary(userId: string): Promise<PlansSummary | nu
       amountCents: typeof data?.proAmountCents === 'number' ? data.proAmountCents : null,
       pastDue: data?.proStatus === 'past_due',
       foundingOfferEndsAt: offerEnd ? new Date(offerEnd).toISOString() : null,
+      yearlyOffer: offer
+        ? { kind: offer.kind, percentOff: offer.percentOff, endsAt: new Date(offer.endsAt).toISOString() }
+        : null,
       features: entitlements.features,
       plans: { builder: PLANS.builder, business: PLANS.business, scale: PLANS.scale, agency: PLANS.agency },
     };

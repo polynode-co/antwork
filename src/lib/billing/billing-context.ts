@@ -1,6 +1,7 @@
 import {
   PLANS,
   activeFoundingOfferEnd,
+  activeLaunchOfferEnd,
   activeGraceEnd,
   isPaidPlan,
   paidPlanOf,
@@ -34,6 +35,12 @@ export interface BillingContext {
    * trial, or a monthly plan; never comped or already yearly).
    */
   foundingOffer?: { percentOff: number; endsAt: string };
+  /**
+   * The launch offer (`PLANS.launchOffer`): the same
+   * discount for everyone who can take it, until `endsAt`. Absent while the
+   * user holds the founding offer, which a checkout takes first.
+   */
+  launchOffer?: { percentOff: number; endsAt: string };
   /**
    * Users moved from the old model keep unlimited posts until then, when
    * Free's monthly limit (`postsPerMonthAfter`) starts.
@@ -79,6 +86,10 @@ export function billingContext(
   const offerEnd = offerOpen ? activeFoundingOfferEnd(user, nowMs) : null;
   if (offerEnd !== null) {
     context.foundingOffer = { percentOff: PLANS.foundingOffer.percentOff, endsAt: new Date(offerEnd).toISOString() };
+  }
+  const launchEnd = offerOpen && offerEnd === null ? activeLaunchOfferEnd(nowMs) : null;
+  if (launchEnd !== null) {
+    context.launchOffer = { percentOff: PLANS.launchOffer.percentOff, endsAt: new Date(launchEnd).toISOString() };
   }
 
   const graceEnd = entitlements.tier === 'free' ? activeGraceEnd(user, nowMs) : null;

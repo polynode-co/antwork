@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { PLATFORM_BRAND, PUBLIC_PLATFORM_ORDER } from '@/components/socials/platform-brand';
-import { PLANS } from '@/lib/billing/entitlements';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel, IntervalToggle } from './plan-card';
 import { usePlanReader } from './plan-cards';
@@ -26,13 +25,13 @@ export function PricingHeader({
 }) {
   const t = useTranslations('aiNative.pricingPage');
   const locale = useLocale();
-  // A reader who still holds the founding offer sees what yearly saves them,
-  // and that it ends.
-  const offerEndsAt = usePlanReader().plans?.foundingOfferEndsAt ?? null;
-  const offer = offerEndsAt
+  // A reader who still holds the founding offer, or any visitor during the
+  // launch window, sees what yearly saves them, and that it ends.
+  const yearlyOffer = usePlanReader().yearlyOffer;
+  const offer = yearlyOffer
     ? {
-        percent: PLANS.foundingOffer.percentOff,
-        date: new Date(offerEndsAt).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
+        percent: yearlyOffer.percentOff,
+        date: new Date(yearlyOffer.endsAt).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }),
       }
     : null;
   return (
@@ -58,7 +57,7 @@ export function PricingHeader({
       </div>
       {offer && (
         <p className="max-w-[560px] font-sans text-[14px] font-medium text-flame">
-          {t('plans.offerLine', { ...PLAN_COPY_VARS, ...offer })}
+          {t(yearlyOffer?.kind === 'launch' ? 'plans.launchOfferLine' : 'plans.offerLine', { ...PLAN_COPY_VARS, ...offer })}
         </p>
       )}
       {/* Every network, said with logos instead of a sentence. Decorative: the

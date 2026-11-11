@@ -1,5 +1,7 @@
 import {
   activeFoundingOfferEnd,
+  activeLaunchOfferEnd,
+  activeYearlyOffer,
   billsExtraAccounts,
   compPlanOf,
   hasProAccess,
@@ -416,6 +418,43 @@ describe('the founding offer', () => {
   it('belongs to nobody who was not given one', () => {
     expect(activeFoundingOfferEnd({}, NOW)).toBeNull()
     expect(activeFoundingOfferEnd(undefined, NOW)).toBeNull()
+  })
+})
+
+describe('the launch offer (PLANS.launchOffer)', () => {
+  const START = Date.parse(PLANS.launchOffer.startsAt)
+  const END = Date.parse(PLANS.launchOffer.endsAt)
+  const enabled = PLANS.launchOffer.enabled
+  afterEach(() => {
+    PLANS.launchOffer.enabled = enabled
+  })
+
+  it('ships switched off: nobody gets it, even inside the window', () => {
+    expect(enabled).toBe(false)
+    expect(activeLaunchOfferEnd(START + DAY)).toBeNull()
+    expect(activeYearlyOffer({}, START + DAY)).toBeNull()
+  })
+
+  it('once switched on, runs from startsAt until endsAt', () => {
+    PLANS.launchOffer.enabled = true
+    expect(activeLaunchOfferEnd(START - 1)).toBeNull()
+    expect(activeLaunchOfferEnd(START)).toBe(END)
+    expect(activeLaunchOfferEnd(END - 1)).toBe(END)
+    expect(activeLaunchOfferEnd(END)).toBeNull()
+  })
+
+  it('is open to anyone, and a founding offer still running comes first', () => {
+    PLANS.launchOffer.enabled = true
+    const at = START + DAY
+    expect(activeYearlyOffer({}, at)).toEqual({
+      kind: 'launch',
+      couponId: PLANS.launchOffer.couponId,
+      percentOff: 50,
+      endsAt: END,
+    })
+    const founding = activeYearlyOffer({ foundingOfferEndsAt: new Date(at + DAY) }, at)
+    expect(founding?.kind).toBe('founding')
+    expect(founding?.couponId).toBe(PLANS.foundingOffer.couponId)
   })
 })
 
