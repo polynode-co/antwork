@@ -164,11 +164,10 @@ export function describeCountry(ctx: SignupContext): string {
 }
 
 /**
- * The `sign_up` properties for a signup with no PostHog first touch: UTM tags,
- * the referring site and the landing path (never its query, which can carry a
- * one-time OAuth code).
+ * The `sign_up` event's source properties: UTM tags, the referring site and the
+ * landing path (never its query, which can carry a one-time OAuth code).
  */
-export function cookielessSource(source: SignupContext | undefined): Record<string, string> {
+export function signupSource(source: SignupContext | undefined): Record<string, string> {
   const out: Record<string, string> = {}
   if (!source) return out
   if (source.utmSource) out.utm_source = source.utmSource

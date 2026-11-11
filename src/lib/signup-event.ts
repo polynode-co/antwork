@@ -5,7 +5,7 @@ import { normalizeAuthMethod } from '@/lib/auth-method'
 import { EVENTS } from '@/lib/events'
 import { getLocale } from '@/i18n/config'
 import { plansLaunchedAt } from '@/lib/billing/billing-model'
-import { cookielessSource, type SignupContext } from '@/lib/signup-acquisition'
+import { signupSource, type SignupContext } from '@/lib/signup-acquisition'
 
 /**
  * Where the account came FROM.
@@ -74,6 +74,8 @@ export async function captureSignUpOnce(
     anonDistinctId?: unknown
     /** The browser's first touch (`readSignupContext`), already sanitized. */
     source?: SignupContext
+    /** The AI client a consent-screen signup is for (`signupAiClientFromUrl`). Client-supplied. */
+    aiClient?: unknown
   },
 ): Promise<boolean> {
   try {
@@ -102,6 +104,11 @@ export async function captureSignUpOnce(
     const providerId =
       typeof options.providerId === 'string' ? options.providerId : 'unknown'
 
+    const aiClient =
+      typeof options.aiClient === 'string'
+        ? options.aiClient.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60) || undefined
+        : undefined
+
     // Client-supplied, so bounded. PostHog refuses to merge a person that is
     // already identified, so a forged id can only claim an anonymous visitor.
     const anonDistinctId =
@@ -123,11 +130,16 @@ export async function captureSignUpOnce(
         // has no browser session to attribute, so without this the two origins
         // are indistinguishable in the funnel.
         signup_surface: options.surface,
-        // A visitor who said no to the analytics cookie has no anonymous
-        // person to link, so PostHog holds no first touch for them. Their
-        // browser's in-memory one rides on the event instead. Event
-        // properties, not person ones: with nothing to merge there is no race.
-        ...(anonDistinctId ? {} : cookielessSource(options.source)),
+        // Where the signup came from, on the event itself (#2728): UTM tags,
+        // referring domain and landing path. PostHog's person `$initial_*`
+        // holds this too when the visitor took the analytics cookie, but only
+        // through a join, and for a visitor who said no (no anonymous person
+        // to link) it is the only record. Event properties, not person ones,
+        // so nothing races the `identify` merge.
+        ...signupSource(options.source),
+        // The AI the consent screen was for ("Claude", "ChatGPT"). An
+        // MCP-first signup otherwise named its AI only at a later tool call.
+        ...(aiClient ? { ai_client: aiClient } : {}),
       },
       {
         // Without these the person record has no email, which is exactly what

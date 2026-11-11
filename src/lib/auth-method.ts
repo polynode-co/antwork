@@ -62,3 +62,40 @@ export function signupSurfaceFromUrl(href: string | null | undefined): 'web' | '
   }
   return decoded.includes('/oauth/consent') ? 'mcp' : 'web'
 }
+
+/**
+ * The AI client a consent-screen signup is for: the `client_name` on the
+ * `/oauth/consent` URL the agent service's /authorize redirect builds
+ * ("Claude", "ChatGPT", "Cursor"). The browser can be on the consent page
+ * itself, or on our sign-in email's link (`/verify-email` → `/auth/finish`),
+ * which carries the consent URL one or two hops deep (`continueUrl`,
+ * `returnUrl`). Null anywhere else. Client-supplied: the server clamps it.
+ *
+ * Without it an MCP-first signup said only "inside an AI", and the AI was
+ * known only from a later tool call, which a signup may never make (#2728).
+ */
+export function signupAiClientFromUrl(href: string | null | undefined): string | null {
+  if (!href) return null
+  let current: URL
+  try {
+    current = new URL(href)
+  } catch {
+    // error-reporting: log-only — an unreadable URL just means no client name.
+    return null
+  }
+  for (let depth = 0; depth < 4; depth++) {
+    if (/\/oauth\/consent\/?$/.test(current.pathname)) {
+      const name = (current.searchParams.get('client_name') ?? '').trim().slice(0, 60)
+      return name || null
+    }
+    const next = current.searchParams.get('continueUrl') ?? current.searchParams.get('returnUrl')
+    if (!next) return null
+    try {
+      current = new URL(next, current.origin)
+    } catch {
+      // error-reporting: log-only — an unreadable hop just means no client name.
+      return null
+    }
+  }
+  return null
+}

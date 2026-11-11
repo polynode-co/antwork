@@ -17,7 +17,7 @@ import {
 import { doc, setDoc, getDoc, disableNetwork, enableNetwork } from 'firebase/firestore';
 import { auth, googleProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
-import { signupSurfaceFromUrl } from '@/lib/auth-method';
+import { signupAiClientFromUrl, signupSurfaceFromUrl } from '@/lib/auth-method';
 import { readAnonymousDistinctId, readSignupContext } from '@/lib/signup-context';
 import { posthogAnalytics, trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
@@ -118,8 +118,10 @@ async function requestSignupRecord(user: User): Promise<void> {
       // every signup looked like a magic link — Google ones
       providerId: signupProviderId,
       surface: signupSurface,
+      // The AI the consent screen is for, so an MCP-first `sign_up` names it.
+      aiClient: signupAiClientFromUrl(window.location.href),
       // Channel and country for the admin signup email, and the `sign_up`
-      // event's source when the visitor said no to the analytics cookie.
+      // event's own source properties (#2728).
       context: readSignupContext(),
       // So the server links this visitor to the uid before `sign_up`, which is
       // what puts first touch on the event's snapshot (`linkAnonymousVisitor`).

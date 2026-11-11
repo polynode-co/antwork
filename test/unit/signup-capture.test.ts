@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { normalizeAuthMethod, signupSurfaceFromUrl } from '@/lib/auth-method'
+import { normalizeAuthMethod, signupAiClientFromUrl, signupSurfaceFromUrl } from '@/lib/auth-method'
 
 /**
  * `sign_up` is the denominator of every funnel in the project, so it has two
@@ -117,6 +117,19 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(HELPER).toContain('signup_surface')
   })
 
+  it('reads the AI client off the consent URL, directly or through the sign-in link', () => {
+    expect(signupAiClientFromUrl('https://antwork.io/es/oauth/consent?request_id=r1&client_name=Claude')).toBe('Claude')
+    const consent = 'https://antwork.io/oauth/consent?request_id=r1&client_name=ChatGPT'
+    const finish = `https://antwork.io/auth/finish?returnUrl=${encodeURIComponent(consent)}`
+    expect(signupAiClientFromUrl(finish)).toBe('ChatGPT')
+    const verify = `https://antwork.io/verify-email?continueUrl=${encodeURIComponent(finish)}`
+    expect(signupAiClientFromUrl(verify)).toBe('ChatGPT')
+    expect(signupAiClientFromUrl('https://antwork.io/oauth/consent?request_id=r1')).toBeNull()
+    expect(signupAiClientFromUrl('https://antwork.io/pricing?client_name=Claude')).toBeNull()
+    expect(signupAiClientFromUrl('not a url')).toBeNull()
+    expect(signupAiClientFromUrl(`https://antwork.io/oauth/consent?client_name=${'x'.repeat(200)}`)).toHaveLength(60)
+  })
+
   it('decides the surface from the URL the signup happened on', () => {
     expect(signupSurfaceFromUrl('https://antwork.io/')).toBe('web')
     expect(signupSurfaceFromUrl('https://antwork.io/pricing')).toBe('web')
@@ -175,17 +188,21 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(CLIENT_AUTH).toContain('anonDistinctId: readAnonymousDistinctId()')
   })
 
-  it('carries no acquisition properties of its own', () => {
-    // PostHog owns first touch now: `person_profiles: 'always'` gives the
-    // anonymous visitor a person, the SDK stamps $initial_referring_domain on
-    // it, and `identify` merges it onto the user at signup. A server-side
+  it('puts its source on the event, never on the person', () => {
+    // PostHog owns the person's first touch: `person_profiles: 'always'` gives
+    // the anonymous visitor a person, the SDK stamps $initial_referring_domain
+    // on it, and `identify` merges it onto the user at signup. A server-side
     // setOnce here would race that merge and could pin a worse value first.
-    // The one exception is event-level, for a visitor without the analytics
-    // cookie, who has no anonymous person to merge (`cookielessSource`).
-    expect(HELPER).toContain('...(anonDistinctId ? {} : cookielessSource(options.source))')
+    // The event carries its own copy (`signupSource`) and the consent screen's
+    // AI client, as event properties, so one query on `sign_up` answers
+    // "signups by source" (#2728).
+    expect(HELPER).toContain('...signupSource(options.source)')
+    expect(HELPER).toContain('ai_client: aiClient')
+    const setOnce = HELPER.slice(HELPER.indexOf('setOnce: {'), HELPER.indexOf('setOnce: {') + 200)
+    expect(setOnce).not.toMatch(/utm|referring|landing|ai_client/)
     expect(HELPER).not.toContain('data?.attribution')
-    expect(HELPER).not.toContain('signup_channel:')
-    expect(HELPER).not.toContain('landing_path:')
+    expect(ROUTE).toContain('aiClient,')
+    expect(CLIENT_AUTH).toContain('aiClient: signupAiClientFromUrl(window.location.href)')
   })
 })
 
