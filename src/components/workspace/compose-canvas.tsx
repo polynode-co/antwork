@@ -152,6 +152,9 @@ interface ComposeCanvasProps {
   // The first comment, per account (every platform that takes one)
   firstComments?: Record<string, string>
   onFirstCommentChange?: (accountId: string, text: string) => void
+  /** X: the replies after the post, published as a thread. */
+  threadParts?: Record<string, string[]>
+  onThreadPartsChange?: (accountId: string, parts: string[]) => void
   /** Google Business Profile: the post's button, per account. */
   googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
   onGoogleBusinessCtaChange?: (accountId: string, config: GoogleBusinessCtaConfig) => void
@@ -324,6 +327,8 @@ export function ComposeCanvas({
   onSlackChannelChange,
   firstComments,
   onFirstCommentChange,
+  threadParts,
+  onThreadPartsChange,
   googleBusinessCtas,
   onGoogleBusinessCtaChange,
   forkedTexts = EMPTY_FORKED_TEXTS,
@@ -1839,6 +1844,8 @@ export function ComposeCanvas({
           onSlackChannelChange={onSlackChannelChange}
           firstComments={firstComments}
           onFirstCommentChange={onFirstCommentChange}
+          threadParts={threadParts}
+          onThreadPartsChange={onThreadPartsChange}
           googleBusinessCtas={googleBusinessCtas}
           onGoogleBusinessCtaChange={onGoogleBusinessCtaChange}
           isReadOnly={isReadOnly}
@@ -2008,6 +2015,8 @@ export function ComposeCanvas({
                   onSlackChannelChange={onSlackChannelChange}
                   firstComments={firstComments}
                   onFirstCommentChange={onFirstCommentChange}
+                  threadParts={threadParts}
+                  onThreadPartsChange={onThreadPartsChange}
                   googleBusinessCtas={googleBusinessCtas}
                   onGoogleBusinessCtaChange={onGoogleBusinessCtaChange}
                   isReadOnly={isReadOnly}

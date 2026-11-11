@@ -91,9 +91,14 @@ describe('normalizeMcpPlatformOptions', () => {
   })
 
   it('ignores options on a platform with none, with a note, when drafting; an edit still refuses', () => {
+    expect(normalizeMcpPlatformOptions('discord', { publishType: 'story' })).toEqual({
+      patch: {},
+      note: 'platform_options was ignored: discord posts have no settings.',
+    })
+    // X's one setting is its thread (#2722): the same as LinkedIn's below.
     expect(normalizeMcpPlatformOptions('x', { publishType: 'story' })).toEqual({
       patch: {},
-      note: 'platform_options was ignored: x posts have no settings.',
+      note: 'platform_options was ignored: x posts take only threadParts.',
     })
     expect(normalizeMcpPlatformOptions('', { title: 'x' })).toEqual({
       patch: {},
@@ -250,14 +255,15 @@ describe('describePlatformOptions', () => {
     expect(block?.fields.map((f) => f.key)).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags', 'firstComment'])
   })
 
-  it('TikTok has a block with no fields; LinkedIn only the first comment; X none', () => {
+  it('TikTok has a block with no fields; LinkedIn only the first comment; X only its thread; Discord none', () => {
     expect(describePlatformOptions({ platform: 'tiktok', accountId: 'a' })).toEqual({
       platform: 'tiktok',
       fields: [],
       values: {},
     })
     expect(describePlatformOptions({ platform: 'linkedin', accountId: 'a' })?.fields.map((f) => f.key)).toEqual(['firstComment'])
-    expect(describePlatformOptions({ platform: 'x', accountId: 'a' })).toBeNull()
+    expect(describePlatformOptions({ platform: 'x', accountId: 'a' })?.fields.map((f) => f.key)).toEqual(['threadParts'])
+    expect(describePlatformOptions({ platform: 'discord', accountId: 'a' })).toBeNull()
   })
 
   it('offers the composer’s YouTube categories', () => {

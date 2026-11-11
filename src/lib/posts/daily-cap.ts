@@ -369,12 +369,15 @@ export interface CapRuleBroken {
  * Firestore, the batch preflight (`batch-layout.ts`) passes a batch's final
  * layout.
  */
-export function capRuleBroken(times: number[], at: number, rules: CapRules): CapRuleBroken | null {
+export function capRuleBroken(times: number[], at: number, rules: CapRules, units = 1): CapRuleBroken | null {
   const platformCap = dailyCapFor(rules.platform as Platform, rules.tier)
   const { cap, byOwner } = effectiveCap(platformCap, rules.posting)
   const gapMs = (rules.posting?.minGapMinutes ?? 0) * MINUTE_MS
-  const platformSide = dailyCapConflict(times, at, platformCap)
-  const ownSide = byOwner ? dailyCapConflict(times, at, cap) : null
+  // An X thread chain is `units` posts at one time: it fills that many cap
+  // slots, and is one post for the gap.
+  const counted = units > 1 ? [...times, ...Array<number>(units - 1).fill(at)] : times
+  const platformSide = dailyCapConflict(counted, at, platformCap)
+  const ownSide = byOwner ? dailyCapConflict(counted, at, cap) : null
   const gapHit = gapConflict(times, at, gapMs)
   return platformSide || ownSide || gapHit ? { platformSide, ownSide, gapHit } : null
 }
@@ -384,12 +387,13 @@ export function capRuleBroken(times: number[], at: number, rules: CapRules): Cap
  * time that passes every rule, the owner's too; `times` must cover two days
  * past `at` plus a span for it to hold.
  */
-export function capRefusal(broken: CapRuleBroken, times: number[], at: number, rules: CapRules): DailyCapRefusal {
+export function capRefusal(broken: CapRuleBroken, times: number[], at: number, rules: CapRules, units = 1): DailyCapRefusal {
   const { platform, tier, posting } = rules
   const platformCap = dailyCapFor(platform as Platform, tier)
   const { cap } = effectiveCap(platformCap, posting)
   const gapMs = (posting?.minGapMinutes ?? 0) * MINUTE_MS
-  const nextFreeAt = nextFreeSlot(times, at, at + 2 * WINDOW_MS, cap, gapMs)
+  // A slot with room for every post of a chain.
+  const nextFreeAt = nextFreeSlot(times, at, at + 2 * WINDOW_MS, Math.max(1, cap - (units - 1)), gapMs)
   const paidCap = dailyCapFor(platform as Platform, 'paid')
   if (broken.platformSide) {
     return new DailyCapRefusal({ side: broken.platformSide, nextFreeAt, platform, cap: platformCap, tier, paidCap })
@@ -431,14 +435,17 @@ export async function committedTimes(
     .where('scheduledFor', '>=', Timestamp.fromMillis(from))
     .where('scheduledFor', '<=', Timestamp.fromMillis(to))
     .orderBy('scheduledFor', 'desc')
-    .select('scheduledFor')
+    .select('scheduledFor', 'xThreadReplies')
     .get()
   const times: number[] = []
   for (const doc of snap.docs) {
     if (typeof excludeId === 'string' ? doc.id === excludeId : excludeId?.has(doc.id)) continue
     const raw = doc.get('scheduledFor')
     const at: unknown = raw?.toDate?.() ?? raw
-    if (at instanceof Date) times.push(at.getTime())
+    if (!(at instanceof Date)) continue
+    // An X thread chain counts once per post it publishes (#2722).
+    const posts = 1 + Math.max(0, Number(doc.get('xThreadReplies')) || 0)
+    for (let i = 0; i < posts; i++) times.push(at.getTime())
   }
   return times
 }
@@ -470,8 +477,11 @@ export async function assertDailyCapRoom(input: {
    * check. Each counts at its new time on its own turn.
    */
   movingPostIds?: readonly string[]
+  /** X posts this post is: a thread chain's length. Default 1. */
+  units?: number
 }): Promise<void> {
   const { postId, ownerId, workspaceId, deliverAt } = input
+  const units = Math.max(1, input.units ?? 1)
   const exclude = new Set([...(input.movingPostIds ?? []), ...(postId ? [postId] : [])])
   try {
     let { accountId, platform } = input
@@ -493,12 +503,12 @@ export async function assertDailyCapRoom(input: {
 
     const owner = (await adminDb.collection('users').doc(ownerId).get()).data()
     const rules: CapRules = { platform, tier: capTierFromUser(owner), posting }
-    const broken = capRuleBroken(near, at, rules)
+    const broken = capRuleBroken(near, at, rules, units)
     if (broken) {
       // One more day of posts, so every candidate up to two days out is
       // checked against all the posts that could count against it.
       const later = await committedTimes(accountId, workspaceId, at + SPAN_MS + 1, at + 2 * WINDOW_MS + SPAN_MS, exclude)
-      throw capRefusal(broken, [...near, ...later], at, rules)
+      throw capRefusal(broken, [...near, ...later], at, rules, units)
     }
     const tier = rules.tier
 

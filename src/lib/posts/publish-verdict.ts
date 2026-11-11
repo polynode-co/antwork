@@ -8,7 +8,7 @@ import { dispatchRefusal } from './dispatch-guards';
 import type { MediaLookups } from './post-readiness';
 import { PINTEREST_BOARD_REQUIRED, pinterestBoardBlocker } from './pinterest-board-gate';
 import { capTierFromUser } from './daily-cap-limits';
-import { hasLink } from './posting-guards';
+import { threadHasLink, threadPartsFor } from '@/lib/platforms/common/thread-chain';
 import { checkXAllowance, creditsPassCeiling, xCeilingWarning, type XUsageWarning } from './x-allowance';
 
 /**
@@ -148,7 +148,9 @@ async function tiktokPart(
 /** The X plan rules this post would meet at commit (`assertPostingAllowed`). */
 async function xPart(postId: string | null, ownerId: string, post: Json): Promise<{ blockers: PublishBlocker[]; warning?: XUsageWarning }> {
   const content = isObject(post.content) ? post.content : {};
-  const link = hasLink(typeof content.text === 'string' ? content.text : '');
+  // A thread chain is that many X posts, and its link may be in any part.
+  const parts = threadPartsFor(post.platformMetadata, typeof post.accountId === 'string' ? post.accountId : null);
+  const link = threadHasLink(typeof content.text === 'string' ? content.text : '', parts);
   const ownerDoc = await getAdminDb().collection('users').doc(ownerId).get();
   const owner = ownerDoc.data();
   if (link && capTierFromUser(owner) === 'free') return { blockers: [{ code: 'x_link_requires_paid' }] };
@@ -158,6 +160,7 @@ async function xPart(postId: string | null, ownerId: string, post: Json): Promis
     ownerId,
     postId: postId ?? undefined,
     link,
+    units: 1 + parts.length,
     deliverAt: new Date(),
   });
   if (x?.refusal === 'x_fair_use_reached') {

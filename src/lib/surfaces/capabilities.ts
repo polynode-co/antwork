@@ -277,6 +277,15 @@ export const CAPABILITIES: readonly Capability[] = [
   },
 
   {
+    id: 'x_thread',
+    group: 'drafting',
+    label: 'X thread (one post published as a chain of replies; every plan)',
+    web: okNote('"Add to thread" in the X post\'s options: one box per reply with its own counter; the validation bar blocks a reply over 280 or links in more than one post.', COMPOSE_ACTIONS),
+    mcp: okNote('`platform_options.threadParts`, a `postSettings` field (type `thread`) on create_post and update_post. Each part is an X post for the fair-use ceiling and the daily cap (`xThreadReplies`); `invalid_thread` refuses a chain that cannot go out whole.', 'create_post', 'update_post'),
+    api: okNote(`${API_OPTIONS_NOTE} \`options.x.threadParts\`; \`invalid_thread\` when it cannot go out whole.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
+  },
+
+  {
     id: 'issue_report',
     group: 'support',
     label: 'Report a defect to the Antwork team',

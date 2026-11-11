@@ -503,6 +503,10 @@ export const EVENTS = {
    * which carries `first_comment` (posted / skipped / failed).
    */
   FIRST_COMMENT_FAILED: 'first_comment_failed',
+  // An X thread chain that stopped partway: the first post is live, a reply
+  // was refused (`platformStatus.x.thread.failedPart`). A product outcome, never
+  // an $exception (#2722).
+  THREAD_CHAIN_INCOMPLETE: 'thread_chain_incomplete',
 
   /**
    * One account was dropped from a post before anything was written for it.

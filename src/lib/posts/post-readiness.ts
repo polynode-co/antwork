@@ -26,6 +26,7 @@
  * into the internal routes; PR 5 deletes the Python.
  */
 
+import { threadPartsFor, threadPartsProblem, threadPartsProblemMessage } from '@/lib/platforms/common/thread-chain';
 import rules from '@/lib/platforms/common/platform-rules.json';
 import {
   findMediaMixProblem,
@@ -773,6 +774,20 @@ export function checkPlatformSettingsForPublish(
   settingsUrl?: string | null
 ): Json | null {
   const name = (platform || '').toLowerCase();
+  if (name === 'x') {
+    // A thread chain that cannot go out whole: refused before its first post.
+    const parts = threadPartsFor(post.platformMetadata, post.accountId);
+    const chain = threadPartsProblem('x', parts, dispatchText(post));
+    if (!chain) return null;
+    const problem: Json = {
+      error: 'invalid_thread',
+      message: threadPartsProblemMessage('x', chain),
+      platform,
+      postId: post.id ?? null,
+    };
+    if (settingsUrl) problem.settingsUrl = settingsUrl;
+    return problem;
+  }
   if (name !== 'tiktok' && name !== 'google_business') return null;
   const metadata = post.platformMetadata || {};
   const accountId = post.accountId || '';

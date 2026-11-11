@@ -70,6 +70,11 @@ export interface PlatformSuccess {
   /** TikTok only: the Content Posting API `publish_id`, kept once the video id replaces it in `postId`. */
   publishId?: string;
   /**
+   * X thread chains: the replies after `postId`, and where the chain stopped
+   * if it did (`thread-chain.ts`). Absent on a single post.
+   */
+  thread?: { total: number; replyIds: string[]; failedPart?: number; errorMessage?: string };
+  /**
    * TikTok only: `postId` was read without rounding (`parseTikTokStatusJson`).
    * Absent on ids stored before that, which the metrics refresh re-resolves.
    */

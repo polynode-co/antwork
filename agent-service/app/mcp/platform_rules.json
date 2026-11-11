@@ -1049,6 +1049,16 @@
       ]
     },
     "fields": {
+      "x": [
+        {
+          "key": "threadParts",
+          "label": "Thread",
+          "type": "thread",
+          "maxItems": 24,
+          "maxLength": 280,
+          "placeholder": "Each reply after the post, in order; the post itself is the first part"
+        }
+      ],
       "instagram": [
         {
           "key": "publishType",

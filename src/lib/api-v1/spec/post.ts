@@ -79,6 +79,7 @@ export const updatePost: EndpointSpec = {
     'video_unsupported',
     'media_too_large',
     'image_aspect_ratio',
+    'invalid_thread',
     'too_many_mentions',
     'too_many_cashtags',
     'tiktok_privacy_required',

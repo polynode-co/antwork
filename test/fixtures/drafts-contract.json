@@ -251,6 +251,20 @@
               "characterCount": 32,
               "characterLimit": 280,
               "charactersRemaining": 248,
+              "platformOptions": {
+                "platform": "x",
+                "fields": [
+                  {
+                    "key": "threadParts",
+                    "label": "Thread",
+                    "type": "thread",
+                    "maxItems": 24,
+                    "maxLength": 280,
+                    "placeholder": "Each reply after the post, in order; the post itself is the first part"
+                  }
+                ],
+                "values": {}
+              },
               "blocked": false
             }
           ],
@@ -334,6 +348,20 @@
               "charactersRemaining": -50,
               "overLimit": true,
               "characterLimitWarning": "This text is 330 characters — 50 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+              "platformOptions": {
+                "platform": "x",
+                "fields": [
+                  {
+                    "key": "threadParts",
+                    "label": "Thread",
+                    "type": "thread",
+                    "maxItems": 24,
+                    "maxLength": 280,
+                    "placeholder": "Each reply after the post, in order; the post itself is the first part"
+                  }
+                ],
+                "values": {}
+              },
               "blocked": false
             }
           ],
@@ -4202,6 +4230,20 @@
               "characterCount": 13,
               "characterLimit": 280,
               "charactersRemaining": 267,
+              "platformOptions": {
+                "platform": "x",
+                "fields": [
+                  {
+                    "key": "threadParts",
+                    "label": "Thread",
+                    "type": "thread",
+                    "maxItems": 24,
+                    "maxLength": 280,
+                    "placeholder": "Each reply after the post, in order; the post itself is the first part"
+                  }
+                ],
+                "values": {}
+              },
               "goal": "Educate",
               "blocked": false
             }
@@ -4908,6 +4950,20 @@
               "characterCount": 20,
               "characterLimit": 280,
               "charactersRemaining": 260,
+              "platformOptions": {
+                "platform": "x",
+                "fields": [
+                  {
+                    "key": "threadParts",
+                    "label": "Thread",
+                    "type": "thread",
+                    "maxItems": 24,
+                    "maxLength": 280,
+                    "placeholder": "Each reply after the post, in order; the post itself is the first part"
+                  }
+                ],
+                "values": {}
+              },
               "mediaUrls": [
                 "https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws1%2Fmedia%2Fphoto.jpg?alt=media&token=t1"
               ],
@@ -5903,6 +5959,20 @@
               "characterCount": 19,
               "characterLimit": 280,
               "charactersRemaining": 261,
+              "platformOptions": {
+                "platform": "x",
+                "fields": [
+                  {
+                    "key": "threadParts",
+                    "label": "Thread",
+                    "type": "thread",
+                    "maxItems": 24,
+                    "maxLength": 280,
+                    "placeholder": "Each reply after the post, in order; the post itself is the first part"
+                  }
+                ],
+                "values": {}
+              },
               "blocked": false
             },
             {
@@ -6405,6 +6475,20 @@
               "characterCount": 19,
               "characterLimit": 280,
               "charactersRemaining": 261,
+              "platformOptions": {
+                "platform": "x",
+                "fields": [
+                  {
+                    "key": "threadParts",
+                    "label": "Thread",
+                    "type": "thread",
+                    "maxItems": 24,
+                    "maxLength": 280,
+                    "placeholder": "Each reply after the post, in order; the post itself is the first part"
+                  }
+                ],
+                "values": {}
+              },
               "blocked": false
             },
             {

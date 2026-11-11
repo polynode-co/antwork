@@ -521,7 +521,21 @@
           "pinterestBoardId": null,
           "characterCount": 8,
           "characterLimit": 280,
-          "charactersRemaining": 272
+          "charactersRemaining": 272,
+          "platformOptions": {
+            "platform": "x",
+            "fields": [
+              {
+                "key": "threadParts",
+                "label": "Thread",
+                "type": "thread",
+                "maxItems": 24,
+                "maxLength": 280,
+                "placeholder": "Each reply after the post, in order; the post itself is the first part"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -578,7 +592,21 @@
           "pinterestBoardId": null,
           "characterCount": 20,
           "characterLimit": 280,
-          "charactersRemaining": 260
+          "charactersRemaining": 260,
+          "platformOptions": {
+            "platform": "x",
+            "fields": [
+              {
+                "key": "threadParts",
+                "label": "Thread",
+                "type": "thread",
+                "maxItems": 24,
+                "maxLength": 280,
+                "placeholder": "Each reply after the post, in order; the post itself is the first part"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -630,7 +658,21 @@
           "pinterestBoardId": null,
           "characterCount": 27,
           "characterLimit": 280,
-          "charactersRemaining": 253
+          "charactersRemaining": 253,
+          "platformOptions": {
+            "platform": "x",
+            "fields": [
+              {
+                "key": "threadParts",
+                "label": "Thread",
+                "type": "thread",
+                "maxItems": 24,
+                "maxLength": 280,
+                "placeholder": "Each reply after the post, in order; the post itself is the first part"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -882,7 +924,21 @@
           "characterLimit": 280,
           "charactersRemaining": -20,
           "overLimit": true,
-          "characterLimitWarning": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is."
+          "characterLimitWarning": "This text is 300 characters — 20 over x's 280-character limit. Trim it before publishing or scheduling; x will reject it as-is.",
+          "platformOptions": {
+            "platform": "x",
+            "fields": [
+              {
+                "key": "threadParts",
+                "label": "Thread",
+                "type": "thread",
+                "maxItems": 24,
+                "maxLength": 280,
+                "placeholder": "Each reply after the post, in order; the post itself is the first part"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -2075,7 +2131,21 @@
           "pinterestBoardId": null,
           "characterCount": 14,
           "characterLimit": 280,
-          "charactersRemaining": 266
+          "charactersRemaining": 266,
+          "platformOptions": {
+            "platform": "x",
+            "fields": [
+              {
+                "key": "threadParts",
+                "label": "Thread",
+                "type": "thread",
+                "maxItems": 24,
+                "maxLength": 280,
+                "placeholder": "Each reply after the post, in order; the post itself is the first part"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -2126,7 +2196,21 @@
           "pinterestBoardId": null,
           "characterCount": 25,
           "characterLimit": 280,
-          "charactersRemaining": 255
+          "charactersRemaining": 255,
+          "platformOptions": {
+            "platform": "x",
+            "fields": [
+              {
+                "key": "threadParts",
+                "label": "Thread",
+                "type": "thread",
+                "maxItems": 24,
+                "maxLength": 280,
+                "placeholder": "Each reply after the post, in order; the post itself is the first part"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -2177,7 +2261,21 @@
           "pinterestBoardId": null,
           "characterCount": 14,
           "characterLimit": 280,
-          "charactersRemaining": 266
+          "charactersRemaining": 266,
+          "platformOptions": {
+            "platform": "x",
+            "fields": [
+              {
+                "key": "threadParts",
+                "label": "Thread",
+                "type": "thread",
+                "maxItems": 24,
+                "maxLength": 280,
+                "placeholder": "Each reply after the post, in order; the post itself is the first part"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -2290,7 +2388,21 @@
           "pinterestBoardId": null,
           "characterCount": 14,
           "characterLimit": 280,
-          "charactersRemaining": 266
+          "charactersRemaining": 266,
+          "platformOptions": {
+            "platform": "x",
+            "fields": [
+              {
+                "key": "threadParts",
+                "label": "Thread",
+                "type": "thread",
+                "maxItems": 24,
+                "maxLength": 280,
+                "placeholder": "Each reply after the post, in order; the post itself is the first part"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -2341,7 +2453,21 @@
           "pinterestBoardId": null,
           "characterCount": 6,
           "characterLimit": 280,
-          "charactersRemaining": 274
+          "charactersRemaining": 274,
+          "platformOptions": {
+            "platform": "x",
+            "fields": [
+              {
+                "key": "threadParts",
+                "label": "Thread",
+                "type": "thread",
+                "maxItems": 24,
+                "maxLength": 280,
+                "placeholder": "Each reply after the post, in order; the post itself is the first part"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
@@ -2392,7 +2518,21 @@
           "pinterestBoardId": null,
           "characterCount": 14,
           "characterLimit": 280,
-          "charactersRemaining": 266
+          "charactersRemaining": 266,
+          "platformOptions": {
+            "platform": "x",
+            "fields": [
+              {
+                "key": "threadParts",
+                "label": "Thread",
+                "type": "thread",
+                "maxItems": 24,
+                "maxLength": 280,
+                "placeholder": "Each reply after the post, in order; the post itself is the first part"
+              }
+            ],
+            "values": {}
+          }
         },
         "post": {
           "workspaceId": "ws1",
