@@ -4,6 +4,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { resolveWorkspace } from '@/lib/api-v1/workspace';
 import { buildConnectLinks } from '@/lib/connections/connect-links';
+import { connectAccountLimit } from '@/lib/connections/connect-account-limit';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
@@ -35,7 +36,15 @@ async function handleGet(
       return apiError(404, 'invalid_request_error', 'workspace_not_found', `No workspace \`${workspaceId}\` on this account.`, undefined, headers);
     }
 
-    const links = await buildConnectLinks(ownerId, workspaceId);
+    const [links, accountLimit] = await Promise.all([
+      buildConnectLinks(ownerId, workspaceId),
+      // As MCP's get_connection_urls (#2698); fails open, the connect route enforces the limit.
+      connectAccountLimit(workspaceId, ownerId).catch((error) => {
+        // error-reporting: log-only — a read for a hint; the connect route enforces the limit.
+        console.warn('[v1 connect-urls] account limit unavailable:', error instanceof Error ? error.message : error);
+        return null;
+      }),
+    ]);
     return NextResponse.json(
       {
         object: 'connect_urls',
@@ -47,6 +56,7 @@ async function handleGet(
         expiresAt: links.expiresAt,
         // How the last day's attempts ended, as MCP's get_connection_urls has it.
         ...(links.connectAttempts ? { connectAttempts: links.connectAttempts } : {}),
+        ...(accountLimit ? { accountLimit } : {}),
       },
       { headers },
     );

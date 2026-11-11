@@ -199,3 +199,19 @@ export function unlockPlanFor(
     focus.plan ?? (focus.reason ? recommendedPlan(focus.reason, account.accountsHeld, account.tier, account.trialPlan) : null);
   return plan && plan !== account.paid ? plan : null;
 }
+
+/**
+ * Why a connect at the account limit is refused, as the plan page reads it.
+ * A trial's limit is its plan's: a Pro trial has its own line, an Agency trial
+ * (no card, so no billed extras) says to keep the plan. Shared by Connections
+ * and `get_connection_urls` (`connect-account-limit.ts`), so both name the same plan.
+ */
+export function accountLimitReason(tier: PlanTier | null | undefined, trialPlan?: PaidPlan | null): UpgradeReason {
+  const limitPlan = tier === 'trial' ? (trialPlan ?? 'builder') : tier;
+  if (tier === 'trial' && limitPlan === 'builder') return 'trial_account_limit';
+  if (tier === 'trial' && limitPlan === 'agency') return 'trial';
+  if (limitPlan === 'builder') return 'builder_account_limit';
+  if (limitPlan === 'business') return 'business_account_limit';
+  if (limitPlan === 'scale') return 'scale_account_limit';
+  return 'account_limit';
+}

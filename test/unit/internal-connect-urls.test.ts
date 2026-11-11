@@ -74,6 +74,8 @@ function query(coll: string, filters: Filter[] = []): unknown {
 }
 
 jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
+// The plan limit has its own test (`connect-account-limit.test.ts`); this contract is the links.
+jest.mock('@/lib/connections/connect-account-limit', () => ({ connectAccountLimit: jest.fn(async () => null) }))
 jest.mock('@/lib/workspace-access', () => ({
   isWorkspaceMember: jest.fn(async (actor: string, wid: string) =>
     ((store.workspaces[wid]?.members as string[] | undefined) ?? []).includes(actor),

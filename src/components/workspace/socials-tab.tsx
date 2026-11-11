@@ -61,12 +61,13 @@ import { RaisedButton } from '@/components/ui/raised-button';
 import { PaywallDialog } from '@/components/connections/paywall-dialog';
 import { NextAccountDialog } from '@/components/connections/next-account-dialog';
 import { ChooseActiveDialog } from '@/components/connections/choose-active-dialog';
+import { ConnectLimitDialog } from '@/components/connections/connect-limit-dialog';
 import { normalizeAccountAllowance, isPayingForAccounts } from '@/lib/billing/account-allowance';
 import { ACCOUNT_PRICE_USD } from '@/components/pricing/plan-data';
 import { SELF_SERVE_ACCOUNT_CEILING } from '@/lib/plan-limits';
 import { getPlatformDisplayName } from '@/lib/platform-utils';
-import { billingHref, recommendedPlan, type UpgradeReason } from '@/lib/billing/billing-link';
-import { billsExtraAccounts } from '@/lib/billing/entitlements';
+import { accountLimitReason, billingHref, recommendedPlan, type UpgradeReason } from '@/lib/billing/billing-link';
+import { billsExtraAccounts, isPaidPlan, PAID_PLAN_NAMES } from '@/lib/billing/entitlements';
 import { CONNECT_PARAM, isConnectComingSoon, parseConnectIntent } from '@/lib/connections/connect-intent';
 import {
   clearPendingConnect,
@@ -126,6 +127,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const { user } = useAuth();
   const { subscription, getSubscriptionLimits, loading: subscriptionLoading, refreshSubscription } = useSubscription();
   const tChoose = useTranslations('socials.chooseActive');
+  const tLimitDialog = useTranslations('socials.connectLimit');
   const router = useRouter();
   const locale = useLocale();
   const searchParams = useSearchParams();
@@ -167,19 +169,14 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // A trial's limit is its plan's: a Pro trial has its own line, a Business
   // or Scale trial reads as that plan's limit, and an Agency trial (no card,
   // so no billed extras) says to keep the plan.
-  const limitPlan = plans?.tier === 'trial' ? (plans.trialPlan ?? 'builder') : plans?.tier;
-  const planLimitReason: UpgradeReason =
-    plans?.tier === 'trial' && limitPlan === 'builder'
-      ? 'trial_account_limit'
-      : plans?.tier === 'trial' && limitPlan === 'agency'
-        ? 'trial'
-        : limitPlan === 'builder'
-          ? 'builder_account_limit'
-          : limitPlan === 'business'
-            ? 'business_account_limit'
-            : limitPlan === 'scale'
-              ? 'scale_account_limit'
-              : 'account_limit';
+  const planLimitReason: UpgradeReason = accountLimitReason(plans?.tier, plans?.trialPlan);
+  // The plan as customers say it, for the limit dialog ("Free", "Pro", "Business trial").
+  const limitPlanName =
+    plans?.tier === 'trial'
+      ? tLimitDialog('trialPlan', { plan: PAID_PLAN_NAMES[plans.trialPlan ?? 'builder'] })
+      : plans && isPaidPlan(plans.tier)
+        ? PAID_PLAN_NAMES[plans.tier]
+        : 'Free';
   // No dialog: a plan prompt opens /billing on the plan that answers it.
   const openPlans = (reason: UpgradeReason) =>
     router.push(
@@ -242,6 +239,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const [paywall, setPaywall] = useState<{ id: string; platform: string } | null>(null);
   // `?choose=active` (the link the AI gives when accounts are paused) opens the picker once.
   const [chooseActiveOpen, setChooseActiveOpen] = useState(false);
+  // Connect at the plan's limit: upgrade or swap, before the platform's sign-in (#2698).
+  const [connectLimitOpen, setConnectLimitOpen] = useState(false);
   const chooseIntentRef = useRef(false);
   useEffect(() => {
     if (chooseIntentRef.current || searchParams.get('choose') !== 'active') return;
@@ -551,7 +550,10 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
             break;
           // Free, trial, Pro, Business or Scale: over the plan's limit. The answer is the next plan.
           case 'plan_account_limit':
-            openPlans(planLimitReason);
+            // The connect route's pre-check (a link from a chat, or this page):
+            // the same choice as the Connect button, once the plan is known.
+            if (plans) setConnectLimitOpen(true);
+            else openPlans(planLimitReason);
             break;
           // Past the self-serve ceiling the answer is not "upgrade" — there is
           // nothing above this to upgrade to. See SELF_SERVE_ACCOUNT_CEILING.
@@ -1208,7 +1210,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     // the platform's sign-in, not after it: a refusal once the
     // user has authorised reads as a bait and switch.
     if (atPlanLimit) {
-      openPlans(planLimitReason);
+      setConnectLimitOpen(true);
       return;
     }
     // Past the allowance, the price first (`NextAccountDialog`),
@@ -1509,6 +1511,24 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         }}
       />
 
+      {plans && plans.accountLimit !== null && (
+        <ConnectLimitDialog
+          open={connectLimitOpen}
+          onOpenChange={setConnectLimitOpen}
+          plan={limitPlanName}
+          used={plans.accountsUsed}
+          limit={plans.accountLimit}
+          upgradePlan={PAID_PLAN_NAMES[recommendedPlan(planLimitReason, connectedCount + plans.accountsPaused, plans.tier)]}
+          onUpgrade={() => {
+            setConnectLimitOpen(false);
+            openPlans(planLimitReason);
+          }}
+          onChoose={() => {
+            setConnectLimitOpen(false);
+            setChooseActiveOpen(true);
+          }}
+        />
+      )}
       <ChooseActiveDialog
         open={chooseActiveOpen}
         onOpenChange={setChooseActiveOpen}

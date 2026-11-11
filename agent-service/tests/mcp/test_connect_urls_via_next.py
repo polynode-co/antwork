@@ -113,3 +113,12 @@ async def test_short_copies_ride_along_with_how_to_use_them(monkeypatch):
     assert "Safari or Chrome" in out["nextStep"]
     plain, _, _ = await _run(monkeypatch, case, case["route"]["body"])
     assert "copyUrls" not in plain and plain["nextStep"] == server.CONNECT_WAIT_NEXT_STEP
+
+
+async def test_at_the_plan_limit_the_upgrade_or_swap_comes_first(monkeypatch):
+    """#2698: a new account is refused before the platform sign-in at the limit."""
+    case = CASES[0]
+    limit = {"reached": True, "plan": "Free", "used": 2, "limit": 2, "nextStep": "Offer upgradeUrl or chooseActiveUrl first."}
+    out, _, _ = await _run(monkeypatch, case, {**case["route"]["body"], "accountLimit": limit})
+    assert out["accountLimit"] == limit
+    assert out["nextStep"] == limit["nextStep"]

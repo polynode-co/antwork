@@ -5259,6 +5259,14 @@
         "step3Title": "Pick a channel per post",
         "step3Body": "In the composer, choose the channel for each Slack post. Antwork remembers the last one."
       }
+    },
+    "connectLimit": {
+      "title": "You're at your plan's account limit",
+      "body": "Your {plan} plan includes {limit} social accounts, and all {used} are in use.",
+      "swapHint": "Upgrade for more accounts, or choose which accounts stay active to free a slot for this one. A paused account stays connected and keeps its posts, but doesn't publish.",
+      "choose": "Choose active accounts",
+      "upgrade": "Upgrade to {plan}",
+      "trialPlan": "{plan} trial"
     }
   },
   "calendarPage": {
