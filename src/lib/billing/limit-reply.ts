@@ -75,6 +75,8 @@ export function limitReply(
     nextFreeLabel?: string;
     /** `x_fair_use`: when the billing cycle restarts. */
     resetsAt?: Date;
+    /** `x_fair_use`: link credits are on sale, the way past the ceiling (#2725). */
+    creditsOnSale?: boolean;
   } = {}
 ): { userMessage: string; upgradeUrl: string; instruction: string } {
   // Every limit here is answered by Pro, the cheapest paid plan, except a full
@@ -130,7 +132,10 @@ export function limitReply(
     const when = vars.resetsAt ? ` on ${vars.resetsAt.toISOString().slice(0, 10)}` : '';
     userMessage =
       `You've reached the fair-use limit of ${vars.limit} X posts this month on your plan, so I can't schedule this X post right now. ` +
-      `Your other networks aren't affected, and X posting resets with your billing cycle${when}. For more X posts, a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`;
+      `Your other networks aren't affected, and X posting resets with your billing cycle${when}. ` +
+      (vars.creditsOnSale
+        ? `To keep posting on X now, each post past the limit uses one X link credit (buy them here: ${billingUrl(`mcp_${kind}`)}#x-link-credits), or a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`
+        : `For more X posts, a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`);
   } else if (kind === 'x_link_credits') {
     const included = vars.limit ? `${vars.limit} X link posts` : 'X link posts';
     userMessage =

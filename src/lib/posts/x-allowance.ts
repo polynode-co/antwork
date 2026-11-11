@@ -111,6 +111,11 @@ export async function checkXAllowance(input: {
 
   const result: XAllowanceCheck = { limits, cycle, posts, linkPosts, linkCredits, needsLinkCredit: false, refusal: null };
   if (limits.fairUsePostsPerMonth !== null && posts + 1 > limits.fairUsePostsPerMonth) {
+    // Past the ceiling, the link credits path (#2725, Iker 2026-11-11): each X
+    // post spends one credit, a link included. A post that already paid one
+    // (a reschedule) is not charged again. No credit, the ceiling refuses.
+    if (held.creditPaid) return result;
+    if (linkCredits >= 1) return { ...result, needsLinkCredit: true };
     return { ...result, refusal: 'x_fair_use_reached' };
   }
   if (checksLinks && linkPosts !== null && linkPosts + 1 > (limits.linkPostsPerMonth as number) && !held.creditPaid) {
@@ -138,6 +143,47 @@ export interface XUsage {
   linkPosts: number;
   linkCredits: number;
   cycleEnd: string;
+  /** From 80% of the fair-use ceiling (#2725): where the owner stands and what comes next. */
+  warning?: XUsageWarning;
+}
+
+/** The share of the ceiling at which paid users are warned (#2725, Iker 2026-11-11). */
+export const X_CEILING_WARN_AT = 0.8;
+
+export interface XUsageWarning {
+  /** `near`: 80% or more used; `reached`: at the ceiling, each further X post spends a link credit. */
+  level: 'near' | 'reached';
+  used: number;
+  ceiling: number;
+  /** Link credits are on sale here (the price exists): the way past the ceiling. */
+  creditsOnSale: boolean;
+  linkCredits: number;
+  resetsAt: string;
+  message: string;
+}
+
+/** The warning for these figures, or undefined below 80% of the ceiling or without one. */
+export function xCeilingWarning(input: {
+  posts: number;
+  ceiling: number | null;
+  linkCredits: number;
+  resetsAt: Date;
+  creditsOnSale: boolean;
+}): XUsageWarning | undefined {
+  const { posts, ceiling, linkCredits, resetsAt, creditsOnSale } = input;
+  if (ceiling === null || ceiling <= 0 || posts < Math.ceil(ceiling * X_CEILING_WARN_AT)) return undefined;
+  const level = posts >= ceiling ? 'reached' : 'near';
+  const day = resetsAt.toISOString().slice(0, 10);
+  const head =
+    level === 'near'
+      ? `${posts} of the ${ceiling} X posts in this plan's fair-use ceiling are used this billing cycle (it resets on ${day}).`
+      : `The ${ceiling} X posts in this plan's fair-use ceiling are used this billing cycle (it resets on ${day}).`;
+  const then = !creditsOnSale
+    ? ' Past it, X posts wait for the reset or a larger plan; other networks are not affected.'
+    : linkCredits > 0
+      ? ` Past it, each X post uses one X link credit (${linkCredits} left), then X posts wait for the reset, more credits or a larger plan.`
+      : ' Past it, each X post uses one X link credit (bought on the plan page, X link credits), or waits for the reset or a larger plan.';
+  return { level, used: posts, ceiling, creditsOnSale, linkCredits, resetsAt: resetsAt.toISOString(), message: head + then };
 }
 
 /** Null when the owner is not on the plans, or the count cannot be read (an index still building). */
@@ -150,7 +196,7 @@ export async function xUsageForOwner(ownerId: string, now: Date = new Date()): P
   const cycle = cycleFromUser(owner, now);
   try {
     const [posts, linkPosts] = await Promise.all([countX(ownerId, cycle, false), countX(ownerId, cycle, true)]);
-    return {
+    const usage: XUsage = {
       posts,
       fairUseCeiling: limits.fairUsePostsPerMonth,
       linksAllowed: limits.linkPostsPerMonth !== 0,
@@ -159,10 +205,35 @@ export async function xUsageForOwner(ownerId: string, now: Date = new Date()): P
       linkCredits: Math.max(0, Number(owner?.xLinkCredits) || 0),
       cycleEnd: cycle.end.toISOString(),
     };
+    const warning = xCeilingWarning({
+      posts,
+      ceiling: usage.fairUseCeiling,
+      linkCredits: usage.linkCredits,
+      resetsAt: cycle.end,
+      creditsOnSale: getXLinkCreditsPriceId() !== null,
+    });
+    return warning ? { ...usage, warning } : usage;
   } catch (error) {
     // error-reporting: log-only — rethrown unless it is an index still
     // building after a deploy, which the commit's own check reports.
     if (!isMissingIndex(error)) throw error;
     return null;
+  }
+}
+
+/**
+ * For a send's answer (`schedule_post`, `publish_post` on X): `{ xUsage }` when
+ * the owner is at 80% of the ceiling or past it, else nothing (#2725). Never
+ * throws: the post went out either way.
+ */
+export async function xUsageNotice(ownerId: string | undefined): Promise<{ xUsage?: XUsage }> {
+  if (!ownerId) return {};
+  try {
+    const usage = await xUsageForOwner(ownerId);
+    return usage?.warning ? { xUsage: usage } : {};
+  } catch (error) {
+    // error-reporting: log-only — a hint on a send that already succeeded.
+    console.warn('[x-allowance] usage notice unavailable:', error instanceof Error ? error.message : error);
+    return {};
   }
 }

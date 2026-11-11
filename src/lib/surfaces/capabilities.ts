@@ -1260,7 +1260,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/lib/posts/publish-verdict.ts',
       'src/components/workspace/compose/validation-bar.tsx',
     ),
-    mcp: okNote('`xUsage` in get_post_context when an X account is in play, from `xUsageForOwner`.', 'get_post_context'),
+    mcp: okNote('`xUsage` in get_post_context when an X account is in play, from `xUsageForOwner`; its `warning` from 80% of the ceiling also rides on schedule_post / publish_post (#2725).', 'get_post_context'),
     api: okNote('`x` from the same `xUsageForOwner`.', 'GET /api/v1/usage'),
   },
   {

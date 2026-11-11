@@ -4,6 +4,7 @@ import { limitReply } from '@/lib/billing/limit-reply';
 import { CADENCE_HINT } from '@/lib/posts/posting-settings';
 import { isDocumentId } from '@/lib/firestore-ids';
 import { checkXAllowance } from '@/lib/posts/x-allowance';
+import { getXLinkCreditsPriceId } from '@/lib/billing/plans-price-ids';
 
 /**
  * Guards that keep a connected account in good standing with its platform.
@@ -116,7 +117,9 @@ export function postingGuardMessage(refusal: PostingGuardRefusal): string {
   }
   if (refusal.code === 'x_fair_use_reached') {
     const x = refusal.xAllowance;
-    return `This account owner has posted ${x?.used ?? 'the'} X posts this billing cycle, the fair-use ceiling of their plan${x ? ` (${x.limit})` : ''}. X charges Antwork for every post, so more X posts wait for the cycle to reset${x ? ` on ${x.resetsAt.toISOString().slice(0, 10)}` : ''} or a larger plan. Other networks are not affected.`;
+    // Past the ceiling each X post spends a link credit (#2725), once they are on sale.
+    const credits = getXLinkCreditsPriceId() !== null ? ', X link credits (one per post past the ceiling, on the plan page)' : '';
+    return `This account owner has posted ${x?.used ?? 'the'} X posts this billing cycle, the fair-use ceiling of their plan${x ? ` (${x.limit})` : ''}. X charges Antwork for every post, so more X posts wait for the cycle to reset${x ? ` on ${x.resetsAt.toISOString().slice(0, 10)}` : ''}${credits} or a larger plan. Other networks are not affected.`;
   }
   if (refusal.code === 'x_link_credits_needed') {
     const x = refusal.xAllowance;
@@ -147,7 +150,7 @@ export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
     refusal.code === 'x_link_requires_paid'
       ? limitReply('x_links')
       : refusal.code === 'x_fair_use_reached'
-      ? limitReply('x_fair_use', { limit: x?.limit, resetsAt: x?.resetsAt })
+      ? limitReply('x_fair_use', { limit: x?.limit, resetsAt: x?.resetsAt, creditsOnSale: getXLinkCreditsPriceId() !== null })
       : refusal.code === 'x_link_credits_needed'
       ? limitReply('x_link_credits', { limit: x?.limit })
       : null;

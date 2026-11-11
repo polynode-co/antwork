@@ -4153,7 +4153,12 @@
       "dailyCapLow": "Quedan {left} de {limit} publicaciones en esta cuenta en las próximas 24 horas, contando las ya programadas.",
       "dailyCapFull": "No quedan publicaciones en esta cuenta en las próximas 24 horas: las publicadas y las programadas llenan su máximo diario de {limit}. Una publicación enviada en ese periodo puede rechazarse; el borrador se guarda y el rechazo indica la primera hora en la que cabe.",
       "fitCrop": "Recortar para ajustar",
-      "fitPad": "Ajustar con fondo"
+      "fitPad": "Ajustar con fondo",
+      "xCeilingNear": "Has usado {used} de tus {ceiling} posts de X de este ciclo de facturación (se reinicia el {date}).",
+      "xCeilingReached": "Has usado tus {ceiling} posts de X de este ciclo de facturación (se reinicia el {date}).",
+      "xCeilingThenWait": "Después, los posts de X esperan al reinicio o a un plan mayor. Tus otras redes no se ven afectadas.",
+      "xCeilingThenCredits": "Después, cada post de X usa un crédito de enlace de X (te quedan {count}).",
+      "xCeilingThenBuy": "Después, cada post de X usa un crédito de enlace de X, que puedes comprar en la página del plan."
     },
     "postIdea": {
       "title": "Idea de Post",
@@ -12848,7 +12853,9 @@
         "why": "X cobra unas 13 veces más por una publicación con enlace. Pasadas las incluidas, cada publicación de X con enlace usa un crédito. Los créditos no caducan.",
         "buy": "Comprar {pack} créditos de enlace por {price}",
         "working": "Abriendo el pago...",
-        "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento."
+        "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
+        "warningNear": "Has usado {used} de {ceiling} posts de X este ciclo. A partir de {ceiling}, cada post de X usa un crédito de enlace.",
+        "warningReached": "Has usado los {ceiling} posts de X de este ciclo. Cada post de X usa ahora un crédito de enlace hasta que se reinicie el ciclo."
       }
     },
     "switch": {

@@ -31,7 +31,7 @@ jest.mock('@/lib/billing/plans-price-ids', () => ({
   getXLinkCreditsPriceId: () => creditsPriceId,
 }))
 
-import { checkXAllowance } from '@/lib/posts/x-allowance'
+import { checkXAllowance, xCeilingWarning } from '@/lib/posts/x-allowance'
 import { PLANS } from '@/lib/billing/entitlements'
 
 const NOW = new Date('2026-11-10T12:00:00Z')
@@ -60,6 +60,21 @@ describe('X fair-use ceiling', () => {
     const x = await check()
     expect(x?.refusal).toBe('x_fair_use_reached')
     expect(x?.posts).toBe(ceiling)
+  })
+
+  it('past it, spends a link credit when the owner holds one (#2725)', async () => {
+    committed = ceiling
+    const x = await check({ owner: { ...pro, xLinkCredits: 3 } })
+    expect(x?.refusal).toBeNull()
+    expect(x?.needsLinkCredit).toBe(true)
+  })
+
+  it('past it, never charges a post that already paid its credit', async () => {
+    committed = ceiling + 1
+    stored = { platform: 'x', status: 'scheduled', scheduledFor: new Date('2026-12-20T09:00:00Z'), xLinkCredit: true }
+    const x = await check({ postId: 'p1', owner: { ...pro, xLinkCredits: 0 } })
+    expect(x?.refusal).toBeNull()
+    expect(x?.needsLinkCredit).toBe(false)
   })
 
   it('does not count a post twice when it is rescheduled inside the cycle', async () => {
@@ -122,5 +137,26 @@ describe('X link posts', () => {
     const x = await check({ link: true, postId: 'p1' })
     expect(x?.refusal).toBeNull()
     expect(x?.needsLinkCredit).toBe(false)
+  })
+})
+
+describe('X ceiling warning (#2725)', () => {
+  const at = (posts: number, over: Partial<Parameters<typeof xCeilingWarning>[0]> = {}) =>
+    xCeilingWarning({ posts, ceiling: 150, linkCredits: 0, resetsAt: new Date('2026-12-01T00:00:00Z'), creditsOnSale: true, ...over })
+
+  it('starts at 80% of the ceiling', () => {
+    expect(at(119)).toBeUndefined()
+    expect(at(120)).toEqual(expect.objectContaining({ level: 'near', used: 120, ceiling: 150 }))
+    expect(at(150)?.level).toBe('reached')
+  })
+
+  it('names the credits path, or the wait when credits are not on sale', () => {
+    expect(at(120)?.message).toMatch(/one X link credit/)
+    expect(at(120, { linkCredits: 4 })?.message).toMatch(/4 left/)
+    expect(at(120, { creditsOnSale: false })?.message).toMatch(/wait for the reset/)
+  })
+
+  it('says nothing without a ceiling (Free, comps)', () => {
+    expect(at(1000, { ceiling: null })).toBeUndefined()
   })
 })

@@ -37,8 +37,16 @@ describe('publishVerdictView', () => {
       videoUnsupported: null,
       mediaFile: null,
       x: null,
+      xWarning: null,
       tiktokVideoChecked: false,
       dailyCap: null,
+    })
+  })
+
+  it('carries the X ceiling warning as a notice (#2725)', () => {
+    const xWarning = { level: 'near' as const, used: 120, ceiling: 150, creditsOnSale: true, linkCredits: 0, resetsAt: '2026-12-01T00:00:00.000Z', message: '' }
+    expect(publishVerdictView(verdict({ blockers: [], xWarning })).xWarning).toEqual({
+      level: 'near', used: 120, ceiling: 150, creditsOnSale: true, linkCredits: 0, resetsAt: '2026-12-01T00:00:00.000Z',
     })
   })
 
