@@ -48,6 +48,33 @@ describe('fitImage', () => {
     expect(outsideRatio(out.width, out.height, INSTAGRAM)).toBe(false)
   })
 
+  it('crops to the subject rather than the exact centre', async () => {
+    // A tall grey frame with a busy, saturated subject in its top third: a
+    // centred 4:5 crop would cut most of it off.
+    const width = 800
+    const height = 1600
+    const subject = await sharp({ create: { width: 400, height: 400, channels: 3, background: { r: 230, g: 150, b: 110 } } })
+      .composite([{ input: await sharp({ create: { width: 200, height: 200, channels: 3, background: { r: 20, g: 20, b: 160 } } }).png().toBuffer(), left: 100, top: 100 }])
+      .png()
+      .toBuffer()
+    const source = await sharp({ create: { width, height, channels: 3, background: { r: 128, g: 128, b: 128 } } })
+      .composite([{ input: subject, left: 200, top: 60 }])
+      .png()
+      .toBuffer()
+    const out = (await fitImage(source, INSTAGRAM, 'crop'))!
+    expect([out.width, out.height]).toEqual([800, 1000])
+    // The subject's centre (y = 260 in the source) survives; a centred crop
+    // would start at y = 300 and lose it.
+    const { data, info } = await sharp(out.data).raw().toBuffer({ resolveWithObject: true })
+    const at = (x: number, y: number) => {
+      const i = (y * info.width + x) * info.channels
+      return [data[i], data[i + 1], data[i + 2]]
+    }
+    const [r, g, b] = at(400, 200)
+    expect(b).toBeGreaterThan(r + 60)
+    expect(b).toBeGreaterThan(g + 60)
+  })
+
   it('pads a panorama to 1.91:1 and caps its long edge', async () => {
     const out = (await fitImage(await png(4000, 1000), INSTAGRAM, 'pad'))!
     expect(out.width).toBe(2160)
