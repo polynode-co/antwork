@@ -13,11 +13,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { authAnalytics } from '@/lib/analytics';
 import { reportHandledError } from '@/lib/error-reporting';
-import { classifyAuthFailure, extractAuthErrorCode, EMAIL_REQUIRED_CODE } from '@/lib/auth-error';
+import { classifyAuthFailure, extractAuthErrorCode, spentLinkOutcome, EMAIL_REQUIRED_CODE } from '@/lib/auth-error';
 import { safeReturnPath, splitLocalePrefix } from '@/lib/safe-return-url';
 import { locales } from '@/i18n/config';
 
 type Phase = 'completing' | 'needEmail' | 'error' | 'resent';
+
+/** A link that did not sign the user in, held until auth state is known. */
+interface LinkFailure {
+  reason: string;
+  report: boolean;
+  error: unknown;
+}
 
 /** The address the dead link was sent to, when this browser still remembers it. */
 function rememberedEmail(): string {
@@ -33,12 +40,13 @@ function FinishContent() {
   const t = useTranslations('login.magicLink');
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isEmailSignInLink, completeSignInWithEmailLink, sendSignInLink } = useAuth();
+  const { user, loading, isEmailSignInLink, completeSignInWithEmailLink, sendSignInLink } = useAuth();
 
   const [phase, setPhase] = useState<Phase>('completing');
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [resendError, setResendError] = useState(false);
+  const [linkFailure, setLinkFailure] = useState<LinkFailure | null>(null);
   const attempted = useRef(false);
 
   // An expired or already-used link is an ordinary outcome (links are short-lived
@@ -81,19 +89,34 @@ function FinishContent() {
       authAnalytics.completed('email');
       redirectAfterSignIn();
     } catch (err) {
+      // error-reporting: log-only — deferred: the effect below reports it (reportHandledError) once auth state is known
       if (extractAuthErrorCode(err) === EMAIL_REQUIRED_CODE) {
         // Not a failure — the link opened without the stored email, so prompt.
         setPhase('needEmail');
         return;
       }
-      showError();
-      const { reason, report } = classifyAuthFailure(err);
-      authAnalytics.failed('email', reason);
-      if (report) {
-        reportHandledError(err, 'auth.sign_in.finish', { reason });
-      }
+      // Decided once the auth state is known (effect below): a reopened link
+      // of someone already signed in is not a failure.
+      setLinkFailure({ ...classifyAuthFailure(err), error: err });
     }
-  }, [completeSignInWithEmailLink, redirectAfterSignIn, showError]);
+  }, [completeSignInWithEmailLink, redirectAfterSignIn]);
+
+  // A spent link from someone who is already signed in (the same email opened
+  // twice) sends them on; anyone else gets the error with a fresh-link form.
+  useEffect(() => {
+    if (!linkFailure || loading) return;
+    const { reason, report, error } = linkFailure;
+    setLinkFailure(null);
+    if (spentLinkOutcome(reason, Boolean(user)) === 'continue') {
+      redirectAfterSignIn();
+      return;
+    }
+    showError();
+    authAnalytics.failed('email', reason);
+    if (report) {
+      reportHandledError(error, 'auth.sign_in.finish', { reason });
+    }
+  }, [linkFailure, loading, user, redirectAfterSignIn, showError]);
 
   // Attempt completion once on mount.
   useEffect(() => {
@@ -101,12 +124,11 @@ function FinishContent() {
     attempted.current = true;
 
     if (!isEmailSignInLink(window.location.href)) {
-      showError();
-      authAnalytics.failed('email', 'invalid_link');
+      setLinkFailure({ reason: 'invalid_link', report: false, error: null });
       return;
     }
     finish();
-  }, [finish, isEmailSignInLink, showError]);
+  }, [finish, isEmailSignInLink]);
 
   const handleConfirmEmail = async (e: React.FormEvent) => {
     e.preventDefault();

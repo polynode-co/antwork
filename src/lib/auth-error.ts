@@ -108,3 +108,30 @@ const NO_EMAIL_FALLBACK_REASONS = new Set([
 export function suggestsEmailFallback(reason: string): boolean {
   return !NO_EMAIL_FALLBACK_REASONS.has(reason);
 }
+
+/**
+ * Reasons that mean the magic link itself is spent: already used, expired, or
+ * not a sign-in link at all (the code our own `completeSignInWithEmailLink`
+ * throws for that case is `auth/invalid-action-code` too).
+ */
+const SPENT_LINK_REASONS = new Set([
+  'auth/invalid-action-code',
+  'auth/expired-action-code',
+  'invalid_link',
+]);
+
+/**
+ * What the finish page does with a link that did not sign the user in.
+ *
+ * A Firebase sign-in link works once. An `auth/invalid-action-code` failure
+ * often comes from someone who has just signed in: they opened the same email again, or a mail
+ * app opened the link a second time. They are already signed in, so the dead
+ * link sends them on (`continue`) instead of an error. Only someone with no
+ * session gets the error with its "send a new link" form (`offer_new_link`).
+ */
+export function spentLinkOutcome(
+  reason: string,
+  signedIn: boolean,
+): 'continue' | 'offer_new_link' {
+  return signedIn && SPENT_LINK_REASONS.has(reason) ? 'continue' : 'offer_new_link';
+}
