@@ -9,6 +9,7 @@ import {
   classifyAuthFailure,
   EMAIL_REQUIRED_CODE,
   extractAuthErrorCode,
+  spentLinkOutcome,
   suggestsEmailFallback,
 } from '@/lib/auth-error'
 
@@ -92,5 +93,24 @@ describe('suggestsEmailFallback', () => {
     for (const reason of ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled', 'auth/user-disabled', 'auth/too-many-requests', 'allowlist_rejected']) {
       expect(suggestsEmailFallback(reason)).toBe(false)
     }
+  })
+})
+
+describe('spentLinkOutcome', () => {
+  // A dead-link failure is often someone already signed in who opened the same email again.
+  it.each(['auth/invalid-action-code', 'auth/expired-action-code', 'invalid_link'])(
+    'sends a signed-in user on past a spent link (%s)',
+    (reason) => {
+      expect(spentLinkOutcome(reason, true)).toBe('continue')
+    },
+  )
+
+  it('offers a new link when nobody is signed in', () => {
+    expect(spentLinkOutcome('auth/invalid-action-code', false)).toBe('offer_new_link')
+  })
+
+  it('still shows other failures to a signed-in user', () => {
+    expect(spentLinkOutcome('auth/network-request-failed', true)).toBe('offer_new_link')
+    expect(spentLinkOutcome('allowlist_rejected', true)).toBe('offer_new_link')
   })
 })
