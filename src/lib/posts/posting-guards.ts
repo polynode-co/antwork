@@ -26,16 +26,21 @@ import { checkXAllowance } from '@/lib/posts/x-allowance';
 /** Platforms whose own rules these guards enforce. */
 export const GUARDED_PLATFORMS = new Set(['x', 'threads']);
 
-/** Minimum time between two committed posts on one account. */
-export const MIN_GAP_MS = 30 * 60 * 1000;
+/**
+ * Minimum time between two committed posts on one account. 30 minutes until
+ * 2026-11-11, cut to 10: queue rebuilds on X kept landing
+ * inside it, and 10 still keeps an account out of burst posting.
+ */
+export const MIN_GAP_MINUTES = 10;
+export const MIN_GAP_MS = MIN_GAP_MINUTES * 60 * 1000;
 
 /**
  * How far past the asked-for time the next free slot is looked for. The burst
- * guard holds an account's posts 30 minutes apart, so this window holds at
- * most 97 of them and `FREE_SLOT_READ_LIMIT` reads all of it.
+ * guard holds an account's posts `MIN_GAP_MINUTES` apart, so this window holds at
+ * most 289 of them and `FREE_SLOT_READ_LIMIT` reads all of it.
  */
 const FREE_SLOT_HORIZON_MS = 48 * 60 * 60 * 1000;
-const FREE_SLOT_READ_LIMIT = 200;
+const FREE_SLOT_READ_LIMIT = 300;
 
 /** How far back a new post is compared against the account's earlier ones. */
 const DUPLICATE_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000;
@@ -121,7 +126,7 @@ export function postingGuardMessage(refusal: PostingGuardRefusal): string {
     return `This repeats a post already on this ${name} account. ${name} treats repeated posts as spam, so change the wording before posting it again.`;
   }
   const when = refusal.nextAvailableAt ? ` The earliest free slot is ${refusal.nextAvailableAt.toISOString()}.` : '';
-  return `Another post goes out on this ${name} account within 30 minutes of this one. ${name} limits accounts that post in bursts, so space them at least 30 minutes apart.${when}`;
+  return `Another post goes out on this ${name} account within ${MIN_GAP_MINUTES} minutes of this one. ${name} limits accounts that post in bursts, so space them at least ${MIN_GAP_MINUTES} minutes apart.${when}`;
 }
 
 /**
@@ -342,7 +347,7 @@ export async function assertPostingAllowed(input: {
 
   const staying = (o: CommittedPost) => !moving.has(o.id);
   if (others.some((o) => staying(o) && Math.abs(o.at.getTime() - deliverAt.getTime()) < MIN_GAP_MS)) {
-    // The read above stops 30 minutes past `deliverAt`, so a slot found in it
+    // The read above stops `MIN_GAP_MS` past `deliverAt`, so a slot found in it
     // alone can land on a post booked further out: on 2026-10-26 the retry
     // cron was offered 17:31 on an account with a post at 17:31, and every
     // surface quoting the slot to a user had the same flaw. Read ahead only on

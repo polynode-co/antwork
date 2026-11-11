@@ -631,7 +631,7 @@ const GAP_READ_AHEAD_MS = 6 * 60 * 60 * 1000
  * to count the day's quota itself.
  *
  * Reads only what the answer needs. Room left and no gap rule (the owner's
- * `minGapMinutes`, or X/Threads' 30 minutes): now, no read. Room and a gap:
+ * `minGapMinutes`, or X/Threads' `MIN_GAP_MS`): now, no read. Room and a gap:
  * the account's committed posts over the next few hours. No room: the posts
  * the cap counts over the next two days, the read a refusal makes
  * (`soonestFreeTime`), so the agent schedules once instead of being refused.

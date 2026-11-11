@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 /** Posts requeued per run. An outage fails every X post; this keeps one run inside its deadline. */
 const BATCH = 50;
 
-/** Slots followed per post before it waits for the next run. Each hop is at least 30 minutes later. */
+/** Slots followed per post before it waits for the next run. Each hop is at least `MIN_GAP_MS` later. */
 const MAX_SLOT_HOPS = 12;
 
 /**
@@ -44,7 +44,7 @@ const MAX_SLOT_HOPS = 12;
  * on the same minute and the burst guard refuses every one after the first,
  * so a plain requeue sends one post per account and skips the rest. The
  * refusal names the earliest slot that
- * keeps the account's posts 30 minutes apart; posts are taken oldest first and
+ * keeps the account's posts `MIN_GAP_MS` apart; posts are taken oldest first and
  * each commit is visible to the next guard check, so an account's backlog goes
  * out spaced. Any other refusal (daily cap, plan limit, duplicate) propagates.
  *
