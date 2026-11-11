@@ -5161,14 +5161,14 @@
       },
       "facebook": {
         "need": "Requires a Facebook Page you administer. Meta does not allow posting to personal profiles.",
-        "needBody": "No Page yet? Creating one is free and takes a couple of minutes.",
+        "needBody": "No Page yet? Creating one is free and takes a couple of minutes. If the Page belongs to someone else, they have to give your Facebook profile full control of it before you connect.",
         "step1Title": "Have a Page",
         "step1Body": "You need full control of the Page, not just partial access.",
         "step2Title": "Connect",
         "step2Body": "Press Connect Facebook. When Facebook asks which Pages Antwork can use, tick yours.",
         "step3Title": "Choose the Pages",
         "step3Body": "Back in Antwork, tick the Pages this workspace posts to.",
-        "guide": "Create a Facebook Page"
+        "guide": "Create a Page or get access to one"
       },
       "tiktok": {
         "need": "Video posts only.",
@@ -12340,8 +12340,15 @@
           ],
           "steps": [
             "No Page yet? Create one on Facebook. It is free and takes a couple of minutes.",
+            "Someone else owns the Page? Ask them to give your Facebook profile full control of it: in the Page's settings under Page access, or, for a Page in a Meta Business portfolio, in Business settings > Pages > Assign people. Then connect.",
             "Have a Page? Connect again, and when Facebook shows which Pages Antwork can use, choose Edit access (or Edit previous settings) and tick your Page. You need full control of the Page, not partial access.",
             "Page in a Meta Business portfolio? Connect again: the retry asks Facebook for business access, which lets Antwork see it."
+          ],
+          "links": [
+            {
+              "href": "https://www.facebook.com/pages/create",
+              "label": "Create a Facebook Page"
+            }
           ]
         },
         {

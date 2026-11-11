@@ -1425,6 +1425,11 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     reconnecting a stale one, or seeing the connect options. For reading
     what's already connected, `list_social_accounts` is the lighter call.
 
+    `requirements` is what each platform's account has to be before its link
+    works (Facebook: a Page the user administers; Instagram: a Professional
+    account). Say it with the link, before the user opens it: the platform
+    refuses on its own screen and nothing comes back.
+
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
