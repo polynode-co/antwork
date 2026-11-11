@@ -129,6 +129,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'video_unsupported',
   'media_too_large',
   'image_aspect_ratio',
+  'invalid_thread',
   'tiktok_privacy_required',
   'tiktok_choices_needed',
   'tiktok_creator_unavailable',

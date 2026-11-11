@@ -18,6 +18,7 @@ const SEND_CODES = [
   'video_unsupported',
   'media_too_large',
   'image_aspect_ratio',
+  'invalid_thread',
   'too_many_mentions',
   'too_many_cashtags',
   'invalid_option',

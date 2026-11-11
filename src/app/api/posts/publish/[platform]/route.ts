@@ -6,6 +6,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { capTierFromUser, countRecentPublishes, dailyCapFor, dailyCapForPost } from '@/lib/posts/daily-cap';
 import { tagOwnLinks, tagPostText } from '@/lib/social-utm';
+import { threadPartsFor, type PublishResult } from '@/lib/platforms/common/thread-chain';
 import {
   firstCommentFor,
   firstCommentMax,
@@ -311,7 +312,7 @@ async function publishWithPlatform(
   platform: SupportedPlatform,
   account: SocialAccount,
   post: ScheduledPost,
-): Promise<{ postId?: string; publishedUrl?: string; publishId?: string } | undefined> {
+): Promise<(PublishResult & { publishId?: string }) | undefined> {
   switch (platform) {
     case 'linkedin':  return publishToLinkedIn(account, post);
     case 'x':         return publishToX(account, post);
@@ -750,6 +751,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         if (tagged !== post.content?.text) {
           postToPublish = { ...post, content: { ...post.content, text: tagged } };
         }
+        // An X thread's further parts are post text too, so they get the
+        // same tagging.
+        const parts = threadPartsFor(post.platformMetadata, account.id);
+        const taggedParts = parts.map((part) => tagPostText(part, { platform, website: ws.website, campaignId: post.campaignId }));
+        if (taggedParts.some((part, i) => part !== parts[i])) {
+          const metadata = (postToPublish.platformMetadata ?? {}) as Record<string, Record<string, unknown>>;
+          postToPublish = {
+            ...postToPublish,
+            platformMetadata: { ...metadata, [account.id]: { ...metadata[account.id], threadParts: taggedParts } },
+          };
+        }
         if (firstComment) {
           const taggedComment = tagOwnLinks(firstComment, { platform, website: ws.website, sourceOnly: true });
           if (taggedComment.length <= (firstCommentMax(platform) ?? Infinity)) firstComment = taggedComment;
@@ -771,7 +783,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     }
 
     // Publish.
-    let result: { postId?: string; publishedUrl?: string; publishId?: string } | undefined;
+    let result: (PublishResult & { publishId?: string }) | undefined;
     try {
       result = await publishWithPlatform(platform, account, postToPublish);
     } catch (rawErr) {
@@ -1052,6 +1064,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       ...(result?.postId !== undefined && { postId: result.postId }),
       ...(result?.publishedUrl !== undefined && { publishedUrl: result.publishedUrl }),
       ...(result?.publishId !== undefined && { publishId: result.publishId }),
+      // An X thread's replies, and where it stopped if it did. The post is
+      // published either way: its first part is live.
+      ...(result?.thread !== undefined && { thread: result.thread }),
     };
 
     await postRef.update({
@@ -1140,6 +1155,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         created_via: post.createdVia ?? 'unknown',
         trigger: post.publishTrigger ?? 'scheduled',
         has_media: (post.content?.mediaUrls?.length ?? 0) > 0,
+        // 1 for a single post; the posts in an X thread chain otherwise.
+        thread_parts: result?.thread?.total ?? 1,
         // The live post, so the first-post email can link straight to it.
         published_url: result?.publishedUrl ?? null,
         // posted | skipped | failed, or null when the post had no first comment.
@@ -1158,6 +1175,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         },
       }
     );
+
+    // A chain that stopped partway. Counted, never filed as an $exception:
+    // the post is live and the refusal is the platform's.
+    if (result?.thread?.failedPart !== undefined) {
+      await captureServer(post.ownerId, EVENTS.THREAD_CHAIN_INCOMPLETE, {
+        platform,
+        post_id: postId,
+        workspace_id: workspaceId,
+        total_parts: result.thread.total,
+        posted_parts: result.thread.replyIds.length + 1,
+        failed_part: result.thread.failedPart,
+        status_code: parsePlatformError(new Error(result.thread.errorMessage ?? ''), platform).statusCode ?? null,
+      });
+    }
 
     await emitPostEvent('post.published', postId, workspaceId);
 

@@ -1,5 +1,7 @@
 'use client'
 
+import { supportsThreadChain } from '@/lib/platforms/common/thread-chain'
+import { ThreadPartsEditor } from './thread-parts-editor'
 import React from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
@@ -167,6 +169,9 @@ interface ComposeActionsProps {
   // The first comment, per account: posted right after the post goes live
   firstComments?: Record<string, string>
   onFirstCommentChange?: (accountId: string, text: string) => void
+  /** X: the replies after the post, published as a thread. */
+  threadParts?: Record<string, string[]>
+  onThreadPartsChange?: (accountId: string, parts: string[]) => void
   /** Google Business Profile: the post's button, per account. */
   googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
   onGoogleBusinessCtaChange?: (accountId: string, config: GoogleBusinessCtaConfig) => void
@@ -249,6 +254,8 @@ export function ComposeActions({
   onSlackChannelChange,
   firstComments = {},
   onFirstCommentChange,
+  threadParts = {},
+  onThreadPartsChange,
   googleBusinessCtas = {},
   onGoogleBusinessCtaChange,
   // Reels platforms callback
@@ -429,6 +436,11 @@ export function ComposeActions({
 
   const selectedGoogleBusinessAccounts = React.useMemo(() => {
     return socialAccounts.filter(account => account.platform.toLowerCase() === 'google_business' && optionAccountIds.includes(account.id))
+  }, [socialAccounts, optionAccountIds])
+
+  // X: its one option is the thread (#2722).
+  const selectedThreadAccounts = React.useMemo(() => {
+    return socialAccounts.filter(account => supportsThreadChain(account.platform.toLowerCase()) && optionAccountIds.includes(account.id))
   }, [socialAccounts, optionAccountIds])
 
   // Platforms whose only option is the first comment (LinkedIn, Threads,
@@ -1625,6 +1637,26 @@ export function ComposeActions({
             </>
           )}
 
+          {/* X: the thread, the replies after the post. */}
+          {selectedThreadAccounts.length > 0 && (
+            <>
+              <div className="border-t border-rule"></div>
+              <div className="flex flex-col gap-4">
+                {selectedThreadAccounts.map(account => (
+                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
+                    <PlatformOptionHeader account={account} sectionLabel={t('publishingOptions')} />
+                    <ThreadPartsEditor
+                      platform="x"
+                      parts={threadParts[account.id] ?? []}
+                      onChange={(parts) => onThreadPartsChange?.(account.id, parts)}
+                      disabled={isReadOnly}
+                    />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
           {/* LinkedIn, Threads, Bluesky, Mastodon: only the first comment. */}
           {selectedFirstCommentOnlyAccounts.length > 0 && (
             <>
@@ -1796,7 +1828,7 @@ export function ComposeActions({
           )}
 
           {/* Separator before publish mode toggle - only show if there are platform configs */}
-          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedSlackAccounts.length > 0 || selectedGoogleBusinessAccounts.length > 0 || selectedFirstCommentOnlyAccounts.length > 0) && (
+          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedSlackAccounts.length > 0 || selectedGoogleBusinessAccounts.length > 0 || selectedFirstCommentOnlyAccounts.length > 0 || selectedThreadAccounts.length > 0) && (
             <div className="border-t border-rule shrink-0"></div>
           )}
           

@@ -5,6 +5,8 @@
  */
 
 let committed = 0
+/** Replies of committed X thread chains in the cycle (`sum(xThreadReplies)`). */
+let committedReplies = 0
 let committedLinks = 0
 let stored: Record<string, unknown> | undefined
 
@@ -16,6 +18,7 @@ jest.mock('@/lib/firebase-admin', () => ({
           return query(linksOnly || field === 'xLink')
         },
         count: () => ({ get: async () => ({ data: () => ({ count: linksOnly ? committedLinks : committed }) }) }),
+        aggregate: () => ({ get: async () => ({ data: () => ({ posts: committed, replies: committedReplies }) }) }),
       })
       return {
         ...query(false),
@@ -43,6 +46,7 @@ const check = (over: Partial<Parameters<typeof checkXAllowance>[0]> = {}) =>
 beforeEach(() => {
   creditsPriceId = 'price_credits'
   committed = 0
+  committedReplies = 0
   committedLinks = 0
   stored = undefined
 })
@@ -156,4 +160,31 @@ describe('X ceiling warning (#2725)', () => {
 it('keeps the past-ceiling credit spend off until Iker confirms it (#2725)', () => {
   expect(X_CREDITS_PAST_CEILING).toBe(false)
   expect(creditsPassCeiling()).toBe(false)
+})
+
+describe('X thread chains (#2722)', () => {
+  const ceiling = PLANS.builder.x.fairUsePostsPerMonth as number
+
+  it('a chain of N counts as N posts against the ceiling', async () => {
+    committed = ceiling - 3
+    expect((await check({ units: 3 }))?.refusal).toBeNull()
+    expect((await check({ units: 4 }))?.refusal).toBe('x_fair_use_reached')
+  })
+
+  it("committed chains' replies count toward the cycle", async () => {
+    committed = ceiling - 5
+    committedReplies = 4
+    const x = await check()
+    expect(x?.posts).toBe(ceiling - 1)
+    expect(x?.refusal).toBeNull()
+    expect((await check({ units: 2 }))?.refusal).toBe('x_fair_use_reached')
+  })
+
+  it('a rescheduled chain does not count its own posts twice', async () => {
+    // The cycle is exactly full, this 3-post chain included (1 doc + 2 replies).
+    committed = ceiling - 2
+    committedReplies = 2
+    stored = { platform: 'x', status: 'scheduled', scheduledFor: NOW, xThreadReplies: 2 }
+    expect((await check({ postId: 'p1', units: 3 }))?.refusal).toBeNull()
+  })
 })

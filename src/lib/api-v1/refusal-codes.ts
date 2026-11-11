@@ -27,6 +27,8 @@ export const ENGINE_TO_PUBLIC = {
   video_unsupported: 'video_unsupported',
   media_too_large: 'media_too_large',
   image_aspect_ratio: 'image_aspect_ratio',
+  // An X thread chain that cannot go out whole (#2722).
+  invalid_thread: 'invalid_thread',
   too_many_mentions: 'too_many_mentions',
   too_many_cashtags: 'too_many_cashtags',
   tiktok_privacy_required: 'tiktok_privacy_required',

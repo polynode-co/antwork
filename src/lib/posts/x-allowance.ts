@@ -1,3 +1,4 @@
+import { AggregateField } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { resolvePlanEntitlements, type XLimits } from '@/lib/billing/entitlements';
@@ -17,9 +18,14 @@ import { reportServerError } from '@/lib/server-error-reporting';
  * (`xLinkCredits` on the user, bought from /billing).
  *
  * Counted per billing owner across workspaces, on the cycle the post goes out
- * in (`scheduledFor`), like the Free plan's post quota. Two `count()` reads:
+ * in (`scheduledFor`), like the Free plan's post quota. Two aggregate reads:
  * X posts committed in the cycle, and those stamped `xLink` when committed
  * (`commitPost` writes it, so links never need re-reading).
+ *
+ * A thread chain is that many X posts (#2722): `commitPost` stamps
+ * `xThreadReplies` (its replies after the first post), and the posts count is
+ * `count() + sum(xThreadReplies)`. A chain carries a link in at most one post
+ * (`thread-chain.ts`), so it is at most one link post.
  */
 
 export interface XAllowanceCheck {
@@ -38,7 +44,7 @@ export interface XAllowanceCheck {
 
 /** The stored post, if it already holds an X slot in `cycle` (a reschedule must not count twice). */
 function heldSlot(stored: FirebaseFirestore.DocumentData | undefined, cycle: BillingCycle) {
-  if (!stored || stored.platform !== 'x') return { post: false, link: false, creditPaid: false };
+  if (!stored || stored.platform !== 'x') return { post: false, units: 0, link: false, creditPaid: false };
   const at: unknown = stored.scheduledFor?.toDate?.() ?? stored.scheduledFor;
   const inCycle =
     (COMMITTED_STATUSES as readonly string[]).includes(stored.status) &&
@@ -46,7 +52,13 @@ function heldSlot(stored: FirebaseFirestore.DocumentData | undefined, cycle: Bil
     at >= cycle.start &&
     at < cycle.end &&
     !stored.deletedAt;
-  return { post: inCycle, link: inCycle && stored.xLink === true, creditPaid: stored.xLinkCredit === true };
+  return {
+    post: inCycle,
+    /** X posts the stored post holds: 1, plus a chain's replies. */
+    units: inCycle ? 1 + Math.max(0, Number(stored.xThreadReplies) || 0) : 0,
+    link: inCycle && stored.xLink === true,
+    creditPaid: stored.xLinkCredit === true,
+  };
 }
 
 async function countX(ownerId: string, cycle: BillingCycle, linksOnly: boolean): Promise<number> {
@@ -56,12 +68,12 @@ async function countX(ownerId: string, cycle: BillingCycle, linksOnly: boolean):
     .where('platform', '==', 'x')
     .where('status', 'in', COMMITTED_STATUSES as unknown as string[]);
   if (linksOnly) query = query.where('xLink', '==', true);
-  const snap = await query
-    .where('scheduledFor', '>=', cycle.start)
-    .where('scheduledFor', '<', cycle.end)
-    .count()
-    .get();
-  return snap.data().count;
+  const inCycle = query.where('scheduledFor', '>=', cycle.start).where('scheduledFor', '<', cycle.end);
+  // A link post is one link post however long its chain (one link per thread).
+  if (linksOnly) return (await inCycle.count().get()).data().count;
+  const snap = await inCycle.aggregate({ posts: AggregateField.count(), replies: AggregateField.sum('xThreadReplies') }).get();
+  const { posts, replies } = snap.data();
+  return posts + (Number(replies) || 0);
 }
 
 /**
@@ -76,6 +88,8 @@ export async function checkXAllowance(input: {
   ownerId: string;
   postId?: string;
   link: boolean;
+  /** X posts this post is: 1, or a thread chain's length. Default 1. */
+  units?: number;
   deliverAt: Date;
   now?: Date;
 }): Promise<XAllowanceCheck | null> {
@@ -106,15 +120,18 @@ export async function checkXAllowance(input: {
     await reportServerError(error, 'x_allowance.count_index_unavailable', { distinctId: ownerId });
     return null;
   }
-  if (held.post) posts -= 1;
+  if (held.post) posts -= held.units;
+  const units = Math.max(1, input.units ?? 1);
   if (linkPosts !== null && held.link) linkPosts -= 1;
 
   const result: XAllowanceCheck = { limits, cycle, posts, linkPosts, linkCredits, needsLinkCredit: false, refusal: null };
-  if (limits.fairUsePostsPerMonth !== null && posts + 1 > limits.fairUsePostsPerMonth) {
+  if (limits.fairUsePostsPerMonth !== null && posts + units > limits.fairUsePostsPerMonth) {
     // Past the ceiling, the link credits path (#2725, Iker 2026-11-11): each X
     // post spends one credit, a link included. A post that already paid one
     // (a reschedule) is not charged again. No credit, the ceiling refuses.
-    if (creditsPassCeiling()) {
+    // A thread chain (#2722) would need a credit per post, and a commit
+    // spends one: past the ceiling only a single post takes the credit path.
+    if (creditsPassCeiling() && units === 1) {
       if (held.creditPaid) return result;
       if (linkCredits >= 1) return { ...result, needsLinkCredit: true };
     }

@@ -59,6 +59,8 @@ _MACHINE_CODE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 _EXPECTED_CODES = frozenset(
     {
         "over_character_limit",
+        # An X thread chain that cannot go out whole: a part over 280, too many parts, links in more than one.
+        "invalid_thread",
         "account_needs_reconnect",
         # An account connected past the allowance whose checkout is not
         # finished. A billing state the user resolves on the web.

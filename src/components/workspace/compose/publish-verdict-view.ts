@@ -44,6 +44,8 @@ export interface PublishVerdictView {
     | { problem: 'links_need_paid' }
     | { problem: 'fair_use'; limit: number; used: number }
     | { problem: 'link_credits'; limit: number }
+    /** A thread that cannot go out whole (`invalid_thread`): a part over 280, or links in more than one post. */
+    | { problem: 'thread' }
     | null
   /** At 80% of the X fair-use ceiling or past it, with what comes next (#2725). Advisory. */
   xWarning: { level: 'near' | 'reached'; used: number; ceiling: number; creditsOnSale: boolean; linkCredits: number; resetsAt: string } | null
@@ -101,7 +103,7 @@ export function publishVerdictView(verdict: PublishVerdict | null | undefined): 
       : aspectW > 0 && aspectH > 0
         ? { problem: 'aspect_ratio', width: aspectW, height: aspectH }
         : null,
-    x: xView(find('x_link_requires_paid'), find('x_fair_use_reached'), find('x_link_credits_needed')),
+    x: find('invalid_thread') ? { problem: 'thread' } : xView(find('x_link_requires_paid'), find('x_fair_use_reached'), find('x_link_credits_needed')),
     xWarning: verdict.xWarning
       ? {
           level: verdict.xWarning.level,

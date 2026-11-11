@@ -1,5 +1,6 @@
 'use client'
 
+import { supportsThreadChain } from '@/lib/platforms/common/thread-chain'
 import { useState, useCallback, useEffect, useRef, Dispatch, SetStateAction } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 
@@ -36,6 +37,8 @@ export interface PlatformConfigsSnapshot {
   slackChannels?: Record<string, SlackChannelChoice>
   /** The first comment per account, posted right after the post goes live. */
   firstComments?: Record<string, string>
+  /** X: the replies after the post, per account, published as a thread. */
+  threadParts?: Record<string, string[]>
   /** Google Business Profile: the post's button and the page it opens. */
   googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
 }
@@ -71,6 +74,8 @@ export interface UsePostEditorReturn {
   handleSlackChannelChange: (accountId: string, channel: SlackChannelChoice) => void
   firstComments: Record<string, string>
   handleFirstCommentChange: (accountId: string, text: string) => void
+  threadParts: Record<string, string[]>
+  handleThreadPartsChange: (accountId: string, parts: string[]) => void
   googleBusinessCtas: Record<string, GoogleBusinessCtaConfig>
   handleGoogleBusinessCtaChange: (accountId: string, config: GoogleBusinessCtaConfig) => void
 
@@ -124,6 +129,9 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   const [googleBusinessCtas, setGoogleBusinessCtas] = useState<Record<string, GoogleBusinessCtaConfig>>(
     initialPlatformConfigs?.googleBusinessCtas || {}
   )
+  const [threadParts, setThreadParts] = useState<Record<string, string[]>>(
+    initialPlatformConfigs?.threadParts || {}
+  )
 
   // Which accounts' remembered settings have been applied to this draft (see
   // "Per-account defaults" below).
@@ -142,6 +150,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
   const handleFirstCommentChange = useCallback((accountId: string, text: string) => {
     setFirstComments(prev => ({ ...prev, [accountId]: text }))
+  }, [])
+
+  const handleThreadPartsChange = useCallback((accountId: string, parts: string[]) => {
+    setThreadParts(prev => ({ ...prev, [accountId]: parts }))
   }, [])
 
   const handleGoogleBusinessCtaChange = useCallback((accountId: string, config: GoogleBusinessCtaConfig) => {
@@ -253,12 +265,18 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         metadata.firstComment = firstComments[accountId].trim()
       }
 
+      // An X thread: the replies typed, blanks dropped. None writes nothing.
+      if (supportsThreadChain(platform)) {
+        const parts = (threadParts[accountId] ?? []).map(p => p.trim()).filter(Boolean)
+        if (parts.length) metadata.threadParts = parts
+      }
+
       if (Object.keys(metadata).length > 0) {
         platformMetadata[accountId] = metadata
       }
     })
     return platformMetadata
-  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels, firstComments, googleBusinessCtas])
+  }, [socialAccounts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, slackChannels, firstComments, threadParts, googleBusinessCtas])
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
@@ -272,6 +290,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       const newYoutubeConfigs: Record<string, YoutubeConfig> = {}
       const newSlackChannels: Record<string, SlackChannelChoice> = {}
       const newFirstComments: Record<string, string> = {}
+      const newThreadParts: Record<string, string[]> = {}
       const newGoogleBusinessCtas: Record<string, GoogleBusinessCtaConfig> = {}
 
       Object.entries(post.platformMetadata).forEach(([accountId, meta]) => {
@@ -282,6 +301,10 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         }
         if (m.pinTitle) newPinterestPinTitles[accountId] = m.pinTitle as string
         if (typeof m.firstComment === 'string' && m.firstComment) newFirstComments[accountId] = m.firstComment
+        if (Array.isArray(m.threadParts)) {
+          const parts = m.threadParts.filter((p): p is string => typeof p === 'string' && p.trim() !== '')
+          if (parts.length) newThreadParts[accountId] = parts
+        }
         if (typeof m.link === 'string' && m.link) newPinterestLinks[accountId] = m.link
         if (typeof m.callToAction === 'string' || typeof m.callToActionUrl === 'string') {
           newGoogleBusinessCtas[accountId] = {
@@ -348,6 +371,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setYoutubeConfigs(newYoutubeConfigs)
       setSlackChannels(newSlackChannels)
       setFirstComments(newFirstComments)
+      setThreadParts(newThreadParts)
       setGoogleBusinessCtas(newGoogleBusinessCtas)
     } else {
       setPinterestBoardIds({})
@@ -359,6 +383,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       setYoutubeConfigs({})
       setSlackChannels({})
       setFirstComments({})
+      setThreadParts({})
       setGoogleBusinessCtas({})
     }
     reseed()
@@ -375,6 +400,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setYoutubeConfigs(configs.youtubeConfigs || {})
     setSlackChannels(configs.slackChannels || {})
     setFirstComments(configs.firstComments || {})
+    setThreadParts(configs.threadParts || {})
     setGoogleBusinessCtas(configs.googleBusinessCtas || {})
     reseed()
   }, [reseed])
@@ -391,6 +417,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     setYoutubeConfigs({})
     setSlackChannels({})
     setFirstComments({})
+    setThreadParts({})
     setGoogleBusinessCtas({})
     reseed()
   }, [reseed])
@@ -463,6 +490,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
     handleSlackChannelChange,
     firstComments,
     handleFirstCommentChange,
+    threadParts,
+    handleThreadPartsChange,
     googleBusinessCtas,
     handleGoogleBusinessCtaChange,
 

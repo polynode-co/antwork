@@ -54,11 +54,11 @@ jest.mock('@/lib/firebase-admin', () => ({
   })),
 }));
 
+import { hasLink } from '@/lib/platforms/x/has-link';
 import {
   assertPostingAllowed,
   isPostingGuardRefusal,
   isSubstantiallySimilar,
-  hasLink,
   nextFreeSlot,
   postingGuardRefusalPayload,
   movingPostIdsFrom,

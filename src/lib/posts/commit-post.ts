@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { threadPartsFor } from '@/lib/platforms/common/thread-chain';
 import {
   getPostQuotaSnapshot,
   recordQuotaOutcome,
@@ -118,13 +119,19 @@ async function guardSubject(
   let accountId = typeof fields.accountId === 'string' ? fields.accountId : undefined;
   let platform = typeof fields.platform === 'string' ? fields.platform : undefined;
   let text = typeof content?.text === 'string' ? content.text : undefined;
-  if (postId && (!accountId || !platform || text === undefined)) {
+  let platformMetadata: unknown = fields.platformMetadata;
+  const needsMetadata = platformMetadata === undefined && (platform === undefined || platform === 'x');
+  if (postId && (!accountId || !platform || text === undefined || needsMetadata)) {
     const stored = (await getAdminDb().collection('posts').doc(postId).get()).data() ?? {};
     accountId ??= typeof stored.accountId === 'string' ? stored.accountId : undefined;
     platform ??= typeof stored.platform === 'string' ? stored.platform : undefined;
     text ??= typeof stored.content?.text === 'string' ? stored.content.text : undefined;
+    platformMetadata ??= stored.platformMetadata;
   }
-  return { postId, workspaceId, accountId, platform, text, deliverAt };
+  // An X thread chain's further parts: each is an X post for the plan's
+  // ceiling and the account's daily cap (#2722).
+  const threadParts = platform === 'x' ? threadPartsFor(platformMetadata, accountId) : [];
+  return { postId, workspaceId, accountId, platform, text, threadParts, deliverAt };
 }
 
 /**
@@ -142,8 +149,9 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
 
   // Platform-standing guards (duplicates, bursts) before the quota: a refused
   // post must not consume a slot. Throws `PostingGuardRefusal`.
+  const subject = await guardSubject(postId, workspaceId, deliverAt, fields);
   const guards = await assertPostingAllowed({
-    ...(await guardSubject(postId, workspaceId, deliverAt, fields)),
+    ...subject,
     ownerId,
     // Our own retry re-sends a post that was accepted before the X link rule.
     enforceXLinkRule: surface !== 'internal_retry',
@@ -184,6 +192,8 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     updatedAt: new Date(),
     // What the X allowance counts link posts by (`x-allowance.ts`).
     ...(guards.xLink !== undefined ? { xLink: guards.xLink } : {}),
+    // A thread chain's replies, which the X allowance adds to its count.
+    ...(guards.xThreadReplies !== undefined ? { xThreadReplies: guards.xThreadReplies } : {}),
   };
 
   // Per-account daily cap, before the plan quota: it applies to every plan, and
@@ -196,6 +206,7 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     platform: fields.platform as string | undefined,
     deliverAt,
     movingPostIds: input.movingPostIds,
+    units: 1 + subject.threadParts.length,
   });
 
   // Unlimited plans never open a transaction and never run the count query. This

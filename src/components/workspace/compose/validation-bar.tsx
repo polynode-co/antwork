@@ -516,7 +516,9 @@ export function ValidationBar({
       if (xRule && configValid) {
         configValid = false
         sendBlock = true
-        configError = xRule.problem === 'links_need_paid'
+        configError = xRule.problem === 'thread'
+          ? t('xThreadInvalid')
+          : xRule.problem === 'links_need_paid'
           ? t('xLinksNeedPaid')
           : xRule.problem === 'fair_use'
             ? t('xFairUseReached', { limit: xRule.limit })

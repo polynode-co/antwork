@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { threadHasLink } from '@/lib/platforms/common/thread-chain';
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits';
 import { limitReply } from '@/lib/billing/limit-reply';
 import { CADENCE_HINT } from '@/lib/posts/posting-settings';
@@ -234,24 +235,14 @@ export function nextFreeSlot(wanted: Date, others: Date[]): Date {
   return new Date(candidate);
 }
 
-/**
- * Whether X will bill this post as one with a URL.
- *
- * X charges $0.015 to create a post and $0.20 when it carries a link, and it
- * links bare domains as well as `https://` ones. A link post costs far more X spend than one
- * without. Deliberately broad: a false positive costs a free
- * user one rewording, a miss costs many posts' worth.
- */
-const LINK = /https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|io|co|net|org|app|ai|dev|xyz|me|ly|gg|tv|es|uk|de|fr|info|biz|site|store|shop|link|page|so|sh|to|cc|us|ca|au|in)\b/i;
 
-export function hasLink(text: string): boolean {
-  return LINK.test(text);
-}
 
 /** What `commitPost` writes because of the guards: the X link stamp, and whether to spend a link credit. */
 export interface PostingGuardOutcome {
   /** For an X post: whether it carries a link, stored as `xLink` (the X allowance counts on it). */
   xLink?: boolean;
+  /** For an X post: a thread chain's replies after the first post, stored as `xThreadReplies` (0 for a single post). */
+  xThreadReplies?: number;
   /** This X link post is past the plan's included links: spend one `xLinkCredits` with the commit. */
   spendLinkCredit?: boolean;
 }
@@ -281,6 +272,8 @@ export async function assertPostingAllowed(input: {
   accountId?: string;
   platform?: string;
   text?: string;
+  /** An X thread chain's further parts (`threadPartsFor`): each is an X post too. */
+  threadParts?: readonly string[];
   deliverAt: Date;
   /** The billing owner, whose plan decides the X rules. */
   ownerId?: string;
@@ -301,8 +294,10 @@ export async function assertPostingAllowed(input: {
 
   const outcome: PostingGuardOutcome = {};
   if (platform === 'x') {
-    const link = hasLink(input.text ?? '');
+    const parts = input.threadParts ?? [];
+    const link = threadHasLink(input.text, parts);
     outcome.xLink = link;
+    outcome.xThreadReplies = parts.length;
     if (input.ownerId && input.enforceXLinkRule !== false) {
       const ownerDoc = await getAdminDb().collection('users').doc(input.ownerId).get();
       const owner = ownerDoc.data();
@@ -315,6 +310,7 @@ export async function assertPostingAllowed(input: {
         ownerId: input.ownerId,
         postId,
         link,
+        units: 1 + parts.length,
         deliverAt,
       });
       if (x?.refusal) {
