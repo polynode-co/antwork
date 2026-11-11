@@ -499,7 +499,7 @@ class TestPostsGrouping:
                 server.create_post(posts=[{"account_id": "acc-li", "text": str(i)} for i in range(26)])
             )
         assert result["error"] == "too_many_posts"
-        assert "at most 25" in result["message"] and "send the rest in another call" in result["message"]
+        assert "at most 25" in result["message"] and "posts 1-25, then 26." in result["message"]
 
     def test_no_text_and_no_posts_is_refused(self):
         with patch.object(server, "_resolve_wid", side_effect=lambda _w: WID):

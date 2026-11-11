@@ -1,6 +1,5 @@
 'use client';
 
-import { PLANS } from '@/lib/billing/entitlements';
 import { cn } from '@/lib/utils';
 import { PlanBadge, planButtonClass } from './plan-card';
 import {
@@ -53,9 +52,9 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
   const { t } = copy;
   const featured = reader.paidTier;
   const dark = plan === featured;
-  // A reader holding the founding offer sees their first-year price on
-  // yearly, as `/billing` shows it.
-  const offerPercent = reader.plans?.foundingOfferEndsAt ? PLANS.foundingOffer.percentOff : null;
+  // A reader holding the founding offer, or anyone in the launch window, sees
+  // the first-year price on yearly, as `/billing` shows it.
+  const offerPercent = reader.yearlyOffer?.percentOff ?? null;
   const discounted = plan !== 'free' && interval === 'year' && offerPercent !== null;
   const price = planCardPrice(plan, interval, discounted ? offerPercent : null);
   const note =

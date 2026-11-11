@@ -68,3 +68,29 @@ export function publishedEditGuidance(post: Json): PublishedEditGuidance {
   const manual = `${rule.antwork.length ? 'Anything else is changed in' : 'To change it, use'} ${rule.where}${url ? ` (${url})` : ''}: ${rule.how}`;
   return { canChangeInAntwork: [...rule.antwork], manualEdit, message: `${antwork} ${manual} ${DUPLICATE_NOTE}` };
 }
+
+/**
+ * A live post this call cannot change: what can change on its platform, the
+ * manual path with its link, and that recreating it publishes a duplicate
+ * (`publishedEditGuidance`). The agent's own `post_already_published` says the same,
+ * and since #2696 so do publish_post and schedule_post (`agentSendRefusal`).
+ */
+const REPLACE_STEP =
+  'Only if they want it replaced: create a new post with the revised version and send it, then ' +
+  'delete_post with delete_from_platforms=true removes this one from the network (not TikTok).';
+
+export function publishedPostRefusal(post: Json, postId: string, code: string): Json {
+  const guidance = publishedEditGuidance(post);
+  return {
+    error: code,
+    message: `This post is already published. ${guidance.message}`,
+    canChangeInAntwork: guidance.canChangeInAntwork,
+    manualEdit: guidance.manualEdit,
+    nextStep:
+      (guidance.canChangeInAntwork.length
+        ? 'For a text change, update_post with post_id and text alone, after showing the user the new text: ' +
+          'it changes what people already see. For anything else, tell the user where to change it (manualEdit). '
+        : 'Tell the user what cannot change here and give them manualEdit (where, how, url). ') + REPLACE_STEP,
+    postId,
+  };
+}

@@ -1,3 +1,4 @@
+import { withAspectFit } from '@/lib/posts/aspect-fit-hint';
 import { createHash } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { draftAccountWarnings } from '@/lib/posts/account-guard';
@@ -127,6 +128,9 @@ async function describeDraft(
   const planNotice = await firstCommentPlan(platformMetadata, entry.ref);
   if (planNotice) Object.assign(row, planNotice);
   if (assessment.mentions) row.mentions = assessment.mentions;
+  // A file the platform refuses (an Instagram feed image's ratio): the same
+  // answer, and the same add_media(fit) way out, as attach_media and the send.
+  if (assessment.publishBlocker) row.publishBlocker = withAspectFit(assessment.publishBlocker, postId);
   // What the readiness checks found blocking. The agent adds the two it owns
   // the answer to — a Pinterest board question (`pinterestBoard`) and an
   // account to reconnect — before choosing the draft's next step.

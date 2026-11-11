@@ -1,3 +1,4 @@
+import { AggregateField } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { resolvePlanEntitlements, type XLimits } from '@/lib/billing/entitlements';
@@ -17,9 +18,14 @@ import { reportServerError } from '@/lib/server-error-reporting';
  * (`xLinkCredits` on the user, bought from /billing).
  *
  * Counted per billing owner across workspaces, on the cycle the post goes out
- * in (`scheduledFor`), like the Free plan's post quota. Two `count()` reads:
+ * in (`scheduledFor`), like the Free plan's post quota. Two aggregate reads:
  * X posts committed in the cycle, and those stamped `xLink` when committed
  * (`commitPost` writes it, so links never need re-reading).
+ *
+ * A thread chain is that many X posts (#2722): `commitPost` stamps
+ * `xThreadReplies` (its replies after the first post), and the posts count is
+ * `count() + sum(xThreadReplies)`. A chain carries a link in at most one post
+ * (`thread-chain.ts`), so it is at most one link post.
  */
 
 export interface XAllowanceCheck {
@@ -38,7 +44,7 @@ export interface XAllowanceCheck {
 
 /** The stored post, if it already holds an X slot in `cycle` (a reschedule must not count twice). */
 function heldSlot(stored: FirebaseFirestore.DocumentData | undefined, cycle: BillingCycle) {
-  if (!stored || stored.platform !== 'x') return { post: false, link: false, creditPaid: false };
+  if (!stored || stored.platform !== 'x') return { post: false, units: 0, link: false, creditPaid: false };
   const at: unknown = stored.scheduledFor?.toDate?.() ?? stored.scheduledFor;
   const inCycle =
     (COMMITTED_STATUSES as readonly string[]).includes(stored.status) &&
@@ -46,7 +52,13 @@ function heldSlot(stored: FirebaseFirestore.DocumentData | undefined, cycle: Bil
     at >= cycle.start &&
     at < cycle.end &&
     !stored.deletedAt;
-  return { post: inCycle, link: inCycle && stored.xLink === true, creditPaid: stored.xLinkCredit === true };
+  return {
+    post: inCycle,
+    /** X posts the stored post holds: 1, plus a chain's replies. */
+    units: inCycle ? 1 + Math.max(0, Number(stored.xThreadReplies) || 0) : 0,
+    link: inCycle && stored.xLink === true,
+    creditPaid: stored.xLinkCredit === true,
+  };
 }
 
 async function countX(ownerId: string, cycle: BillingCycle, linksOnly: boolean): Promise<number> {
@@ -56,12 +68,12 @@ async function countX(ownerId: string, cycle: BillingCycle, linksOnly: boolean):
     .where('platform', '==', 'x')
     .where('status', 'in', COMMITTED_STATUSES as unknown as string[]);
   if (linksOnly) query = query.where('xLink', '==', true);
-  const snap = await query
-    .where('scheduledFor', '>=', cycle.start)
-    .where('scheduledFor', '<', cycle.end)
-    .count()
-    .get();
-  return snap.data().count;
+  const inCycle = query.where('scheduledFor', '>=', cycle.start).where('scheduledFor', '<', cycle.end);
+  // A link post is one link post however long its chain (one link per thread).
+  if (linksOnly) return (await inCycle.count().get()).data().count;
+  const snap = await inCycle.aggregate({ posts: AggregateField.count(), replies: AggregateField.sum('xThreadReplies') }).get();
+  const { posts, replies } = snap.data();
+  return posts + (Number(replies) || 0);
 }
 
 /**
@@ -76,6 +88,8 @@ export async function checkXAllowance(input: {
   ownerId: string;
   postId?: string;
   link: boolean;
+  /** X posts this post is: 1, or a thread chain's length. Default 1. */
+  units?: number;
   deliverAt: Date;
   now?: Date;
 }): Promise<XAllowanceCheck | null> {
@@ -106,11 +120,21 @@ export async function checkXAllowance(input: {
     await reportServerError(error, 'x_allowance.count_index_unavailable', { distinctId: ownerId });
     return null;
   }
-  if (held.post) posts -= 1;
+  if (held.post) posts -= held.units;
+  const units = Math.max(1, input.units ?? 1);
   if (linkPosts !== null && held.link) linkPosts -= 1;
 
   const result: XAllowanceCheck = { limits, cycle, posts, linkPosts, linkCredits, needsLinkCredit: false, refusal: null };
-  if (limits.fairUsePostsPerMonth !== null && posts + 1 > limits.fairUsePostsPerMonth) {
+  if (limits.fairUsePostsPerMonth !== null && posts + units > limits.fairUsePostsPerMonth) {
+    // Past the ceiling, the link credits path (#2725, Iker 2026-11-11): each X
+    // post spends one credit, a link included. A post that already paid one
+    // (a reschedule) is not charged again. No credit, the ceiling refuses.
+    // A thread chain (#2722) would need a credit per post, and a commit
+    // spends one: past the ceiling only a single post takes the credit path.
+    if (creditsPassCeiling() && units === 1) {
+      if (held.creditPaid) return result;
+      if (linkCredits >= 1) return { ...result, needsLinkCredit: true };
+    }
     return { ...result, refusal: 'x_fair_use_reached' };
   }
   if (checksLinks && linkPosts !== null && linkPosts + 1 > (limits.linkPostsPerMonth as number) && !held.creditPaid) {
@@ -138,6 +162,61 @@ export interface XUsage {
   linkPosts: number;
   linkCredits: number;
   cycleEnd: string;
+  /** From 80% of the fair-use ceiling (#2725): where the owner stands and what comes next. */
+  warning?: XUsageWarning;
+}
+
+/**
+ * Whether an X post past the fair-use ceiling may spend a link credit instead
+ * of being refused (#2725). OFF until Iker confirms it: it charges a credit
+ * for a post with no link, which credits never paid for before. While off,
+ * the ceiling refuses as it always did, and no message offers credits as the
+ * way past it. Turning it on is this one line.
+ */
+export const X_CREDITS_PAST_CEILING = false;
+
+/** Credits are the way past the ceiling: the flag is on and the credits price exists here. */
+export function creditsPassCeiling(): boolean {
+  return X_CREDITS_PAST_CEILING && getXLinkCreditsPriceId() !== null;
+}
+
+/** The share of the ceiling at which paid users are warned (#2725, Iker 2026-11-11). */
+export const X_CEILING_WARN_AT = 0.8;
+
+export interface XUsageWarning {
+  /** `near`: 80% or more used; `reached`: at the ceiling, each further X post spends a link credit. */
+  level: 'near' | 'reached';
+  used: number;
+  ceiling: number;
+  /** Link credits are on sale here (the price exists): the way past the ceiling. */
+  creditsOnSale: boolean;
+  linkCredits: number;
+  resetsAt: string;
+  message: string;
+}
+
+/** The warning for these figures, or undefined below 80% of the ceiling or without one. */
+export function xCeilingWarning(input: {
+  posts: number;
+  ceiling: number | null;
+  linkCredits: number;
+  resetsAt: Date;
+  creditsOnSale: boolean;
+}): XUsageWarning | undefined {
+  const { posts, ceiling, linkCredits, resetsAt, creditsOnSale } = input;
+  if (ceiling === null || ceiling <= 0 || posts < Math.ceil(ceiling * X_CEILING_WARN_AT)) return undefined;
+  const level = posts >= ceiling ? 'reached' : 'near';
+  const day = resetsAt.toISOString().slice(0, 10);
+  const head =
+    level === 'near'
+      ? `${posts} of the ${ceiling} X posts in this plan's fair-use ceiling are used this billing cycle (it resets on ${day}).`
+      : `The ${ceiling} X posts in this plan's fair-use ceiling are used this billing cycle (it resets on ${day}).`;
+  const then = !creditsOnSale
+    ? ' Past it, X posts wait for the reset or a larger plan; other networks are not affected.'
+    : linkCredits > 0
+      ? ` Past it, each X post uses one X link credit (${linkCredits} left), then X posts wait for the reset, more credits or a larger plan.`
+      : ' Past it, each X post uses one X link credit (bought on the plan page, X link credits), or waits for the reset or a larger plan.';
+  return { level, used: posts, ceiling, creditsOnSale, linkCredits, resetsAt: resetsAt.toISOString(), message: head + then };
 }
 
 /** Null when the owner is not on the plans, or the count cannot be read (an index still building). */
@@ -150,7 +229,7 @@ export async function xUsageForOwner(ownerId: string, now: Date = new Date()): P
   const cycle = cycleFromUser(owner, now);
   try {
     const [posts, linkPosts] = await Promise.all([countX(ownerId, cycle, false), countX(ownerId, cycle, true)]);
-    return {
+    const usage: XUsage = {
       posts,
       fairUseCeiling: limits.fairUsePostsPerMonth,
       linksAllowed: limits.linkPostsPerMonth !== 0,
@@ -159,10 +238,35 @@ export async function xUsageForOwner(ownerId: string, now: Date = new Date()): P
       linkCredits: Math.max(0, Number(owner?.xLinkCredits) || 0),
       cycleEnd: cycle.end.toISOString(),
     };
+    const warning = xCeilingWarning({
+      posts,
+      ceiling: usage.fairUseCeiling,
+      linkCredits: usage.linkCredits,
+      resetsAt: cycle.end,
+      creditsOnSale: creditsPassCeiling(),
+    });
+    return warning ? { ...usage, warning } : usage;
   } catch (error) {
     // error-reporting: log-only — rethrown unless it is an index still
     // building after a deploy, which the commit's own check reports.
     if (!isMissingIndex(error)) throw error;
     return null;
+  }
+}
+
+/**
+ * For a send's answer (`schedule_post`, `publish_post` on X): `{ xUsage }` when
+ * the owner is at 80% of the ceiling or past it, else nothing (#2725). Never
+ * throws: the post went out either way.
+ */
+export async function xUsageNotice(ownerId: string | undefined): Promise<{ xUsage?: XUsage }> {
+  if (!ownerId) return {};
+  try {
+    const usage = await xUsageForOwner(ownerId);
+    return usage?.warning ? { xUsage: usage } : {};
+  } catch (error) {
+    // error-reporting: log-only — a hint on a send that already succeeded.
+    console.warn('[x-allowance] usage notice unavailable:', error instanceof Error ? error.message : error);
+    return {};
   }
 }

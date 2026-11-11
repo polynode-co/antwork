@@ -20,7 +20,7 @@ import { tiktokConfigProblems } from '@/lib/platforms/tiktok/post-settings'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
 import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags'
 import { cn } from '@/lib/utils'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { formatFileSize } from '@/lib/platforms/common/media-specs'
 import { mentionLimitProblem } from '@/lib/platforms/common/mention-rules'
 import { cashtagLimitProblem } from '@/lib/platforms/common/cashtag-rules'
@@ -179,6 +179,7 @@ export function ValidationBar({
   fittingMedia = false,
 }: ValidationBarProps) {
   const t = useTranslations('compose.validation')
+  const locale = useLocale()
 
   // Use content if provided, otherwise fall back to text
   const textToValidate = content ?? text ?? ''
@@ -515,7 +516,9 @@ export function ValidationBar({
       if (xRule && configValid) {
         configValid = false
         sendBlock = true
-        configError = xRule.problem === 'links_need_paid'
+        configError = xRule.problem === 'thread'
+          ? t('xThreadInvalid')
+          : xRule.problem === 'links_need_paid'
           ? t('xLinksNeedPaid')
           : xRule.problem === 'fair_use'
             ? t('xFairUseReached', { limit: xRule.limit })
@@ -658,6 +661,21 @@ export function ValidationBar({
         // it as a fault sends the author looking for something to fix.
         if (validation.titleNotice) {
           issues.push({ tone: 'notice', message: validation.titleNotice })
+        }
+        // From 80% of the X fair-use ceiling (#2725): a notice, the post still
+        // goes. Past the ceiling each X post uses a link credit, once on sale.
+        const xWarning = publishVerdictView(serverReadiness[validation.platformId]?.publish).xWarning
+        if (xWarning) {
+          const resets = new Date(xWarning.resetsAt).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
+          const head = xWarning.level === 'near'
+            ? t('xCeilingNear', { used: xWarning.used, ceiling: xWarning.ceiling, date: resets })
+            : t('xCeilingReached', { ceiling: xWarning.ceiling, date: resets })
+          const then = !xWarning.creditsOnSale
+            ? t('xCeilingThenWait')
+            : xWarning.linkCredits > 0
+              ? t('xCeilingThenCredits', { count: xWarning.linkCredits })
+              : t('xCeilingThenBuy')
+          issues.push({ tone: 'notice', message: `${head} ${then}` })
         }
         // A notice, not an error: the figure is a floor, a post scheduled
         // later can still fit, and the commit check decides. The server's

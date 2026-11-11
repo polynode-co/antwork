@@ -41,7 +41,8 @@ describe('the platforms on the API', () => {
     }
     expect(apiOptionKeys('youtube')).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags', 'firstComment'])
     expect(apiOptionKeys('linkedin')).toEqual(['firstComment'])
-    expect(apiOptionKeys('x')).toEqual([])
+    expect(apiOptionKeys('x')).toEqual(['threadParts'])
+    expect(apiOptionKeys('discord')).toEqual([])
   })
 })
 
@@ -86,7 +87,7 @@ describe('refusing what it does not recognise', () => {
     ])
   })
 
-  it('tells a caller plainly what linkedin takes (the first comment), and that x takes nothing', () => {
+  it('tells a caller plainly what linkedin takes (the first comment), and what x takes (its thread)', () => {
     expect(mapPlatformOptions({ linkedin: { visibility: 'PUBLIC' } }, [LI]).errors).toEqual([
       { param: 'options.linkedin.visibility', message: 'unknown option. linkedin accepts: firstComment' },
     ])
@@ -96,7 +97,7 @@ describe('refusing what it does not recognise', () => {
     )
     expect(platformMetadata).toEqual({})
     expect(errors.map(e => e.param)).toEqual(['options.x.communityId', 'options.x.shareWithFollowers'])
-    expect(errors[0].message).toBe('x accepts no options')
+    expect(errors[0].message).toBe('unknown option. x accepts: threadParts')
   })
 
   it('refuses TikTok settings with their own code: the owner chooses them', () => {

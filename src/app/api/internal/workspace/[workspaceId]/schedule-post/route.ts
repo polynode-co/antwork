@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { xUsageNotice } from '@/lib/posts/x-allowance';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
@@ -195,6 +196,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       platform,
       ...(slot ? { slot } : {}),
       ...(slotFallback ? { slotFallback } : {}),
+      // At 80% of the X fair-use ceiling or past it (#2725).
+      ...(platform === 'x' ? await xUsageNotice(postData.ownerId as string | undefined) : {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.schedule_post', {

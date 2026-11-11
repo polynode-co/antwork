@@ -230,3 +230,36 @@ def test_existence_checks_limit_to_one(monkeypatch, module, fn, found):
 
     assert fn(WID) is found
     query.limit.assert_called_once_with(1)
+
+
+# --- the first-post offer (#2721) --------------------------------------------
+
+
+async def test_offer_names_the_account_it_is_for(reads):
+    out = await server._with_first_draft_hint({"workspaceAccounts": ACCOUNTS}, WID)
+
+    assert out["firstDraft"] == {"accountId": "a1", "platform": "x", "accountName": "Iker"}
+    assert "approve" in out["nextStep"] and "name and website" in out["nextStep"]
+
+
+async def test_offer_on_get_post_context_targets_that_account(reads):
+    payload = {"account": {"accountId": "yt1", "platform": "youtube", "accountName": "Chan"}}
+
+    out = await server._with_first_draft_hint(payload, WID, has_active_account=True)
+
+    assert out["firstDraft"]["accountId"] == "yt1"
+    # A video network: the caption goes first, the file after.
+    assert out["nextStep"] == server.FIRST_DRAFT_NEXT_STEP + server.FIRST_DRAFT_MEDIA_NOTE
+
+
+async def test_offer_skips_an_inactive_account(reads):
+    accounts = [{"id": "off", "platform": "x", "isActive": False}, *ACCOUNTS]
+
+    out = await server._with_first_draft_hint({"accounts": accounts}, WID, has_active_account=True)
+
+    assert out["firstDraft"]["accountId"] == "a1"
+
+
+def test_media_note_is_stated_as_facts():
+    text = server.FIRST_DRAFT_MEDIA_NOTE
+    assert not re.search(r"\b(must|should|always|never|now|ask|call|tell)\b", text, re.I)

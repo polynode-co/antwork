@@ -5,6 +5,7 @@ import { PINTEREST_BOARD_REQUIRED } from './pinterest-board-gate';
 import { postingGuardRefusalPayload } from './posting-guards';
 import type { SendRefusalKind } from './publish-post';
 import { withAspectFit } from './aspect-fit-hint';
+import { publishedPostRefusal } from './published-edit-guidance';
 
 /**
  * The words the agent relays for a send held for approval (Agency): a
@@ -55,6 +56,13 @@ export function agentSendRefusal(refusal: SendRefusalKind, postId: string, publi
       // refusal. As prose it became "Failed to publish post <id>" and an
       // `$exception`, and ChatGPT retried an edited, already-live post three
       // times (prd, 2026-10-12).
+      //
+      // With the post: what to do instead, as update_post answers it (#2696,
+      // Iker 2026-11-11): change the text here where the platform allows, edit
+      // on the platform (manualEdit, with its link), or create a new post.
+      if (refusal.post) {
+        return NextResponse.json(publishedPostRefusal(refusal.post, postId, 'post_already_published'), { status: 409 });
+      }
       return NextResponse.json({ error: 'post_already_published', message: publishedMessage }, { status: 409 });
     case 'not_bound':
       return NextResponse.json({ error: 'Post is not bound to a platform' }, { status: 400 });

@@ -3345,7 +3345,7 @@
         "lastSkip": "Last time one was skipped: {reason}",
         "skip": {
           "duplicate_post": "the network refuses the same text twice in 14 days. Add another version.",
-          "posting_too_close": "another post on this account was within 30 minutes.",
+          "posting_too_close": "another post on this account was within 10 minutes.",
           "daily_cap_reached": "this account reached its daily limit.",
           "quota_exceeded": "the plan's monthly posts ran out.",
           "no_posting_slots": "this account has no posting slots. Set them in its posting settings.",
@@ -3866,6 +3866,16 @@
       "pinterestPinTitle": "Pin Title",
       "pinTitlePlaceholder": "Enter pin title (optional)",
       "firstComment": "First comment",
+      "thread": {
+        "label": "Thread",
+        "hint": "Add replies to turn this post into an X thread. Each reply counts as an X post.",
+        "partCount": "{count} posts",
+        "partLabel": "Post {number}",
+        "remove": "Remove post {number}",
+        "placeholder": "The next post in the thread",
+        "add": "Add to thread",
+        "max": "A thread can have at most {max} posts."
+      },
       "firstCommentPlaceholder": "A link, hashtags, a follow-up line (optional)",
       "firstCommentLocked": "First comments are part of every paid plan. A comment written here is kept and posts once you upgrade.",
       "firstCommentLockedCta": "See plans",
@@ -4129,6 +4139,7 @@
       "mediaTooLarge": "{platform} takes files up to {max}, and one here is {size}. Use a smaller or shorter file.",
       "instagramAspectRatio": "This image is {width} x {height} pixels. Instagram feed posts take 4:5 to 1.91:1: crop it (for example to 1080 x 1350) or post it as a story.",
       "xLinksNeedPaid": "Links in X posts are included on paid plans, because X charges about 13 times more for a post with a link. Remove the link or upgrade in Billing.",
+      "xThreadInvalid": "This thread can't go out as it is: keep every post within 280 characters, and a link in one post at most (X bills each post with a link).",
       "xFairUseReached": "Your plan includes {limit} X posts per billing cycle under fair use, and they are used. X posting resets with your cycle; your other networks are not affected.",
       "xLinkCreditsNeeded": "The {limit} X posts with a link included in your plan this cycle are used. Buy X link credits in Billing, or remove the link.",
       "tooManyMentions": "Instagram allows {limit} @mentions per caption and this one has {count}. Remove {overBy}.",
@@ -4137,7 +4148,12 @@
       "dailyCapLow": "{left} of {limit} posts left on this account in the next 24 hours, counting the ones already scheduled.",
       "dailyCapFull": "No posts left on this account in the next 24 hours: published and scheduled posts fill its daily maximum of {limit}. A post sent in that window may be refused; the draft is kept and the refusal names the earliest time it fits.",
       "fitCrop": "Crop to fit",
-      "fitPad": "Fit with background"
+      "fitPad": "Fit with background",
+      "xCeilingNear": "{used} of your {ceiling} X posts this billing cycle are used (resets {date}).",
+      "xCeilingReached": "Your {ceiling} X posts this billing cycle are used (resets {date}).",
+      "xCeilingThenWait": "After that, X posts wait for the reset or a larger plan. Your other networks are not affected.",
+      "xCeilingThenCredits": "After that, each X post uses one X link credit ({count} left).",
+      "xCeilingThenBuy": "After that, each X post uses one X link credit, which you can buy on the plan page."
     },
     "postIdea": {
       "title": "Post Idea",
@@ -5161,14 +5177,14 @@
       },
       "facebook": {
         "need": "Requires a Facebook Page you administer. Meta does not allow posting to personal profiles.",
-        "needBody": "No Page yet? Creating one is free and takes a couple of minutes.",
+        "needBody": "No Page yet? Creating one is free and takes a couple of minutes. If the Page belongs to someone else, they have to give your Facebook profile full control of it before you connect.",
         "step1Title": "Have a Page",
         "step1Body": "You need full control of the Page, not just partial access.",
         "step2Title": "Connect",
         "step2Body": "Press Connect Facebook. When Facebook asks which Pages Antwork can use, tick yours.",
         "step3Title": "Choose the Pages",
         "step3Body": "Back in Antwork, tick the Pages this workspace posts to.",
-        "guide": "Create a Facebook Page"
+        "guide": "Create a Page or get access to one"
       },
       "tiktok": {
         "need": "Video posts only.",
@@ -5186,7 +5202,8 @@
         "step2Title": "Connect",
         "step2Body": "Press Connect YouTube and choose that Google account.",
         "step3Title": "Choose the channel",
-        "step3Body": "Back in Antwork, tick the channels this workspace posts to."
+        "step3Body": "Back in Antwork, tick the channels this workspace posts to.",
+        "guide": "Create a channel or find the right account"
       },
       "pinterest": {
         "need": "Requires at least one board to pin to.",
@@ -5258,6 +5275,14 @@
         "step3Title": "Pick a channel per post",
         "step3Body": "In the composer, choose the channel for each Slack post. Antwork remembers the last one."
       }
+    },
+    "connectLimit": {
+      "title": "You're at your plan's account limit",
+      "body": "Your {plan} plan includes {limit} social accounts, and all {used} are in use.",
+      "swapHint": "Upgrade for more accounts, or choose which accounts stay active to free a slot for this one. A paused account stays connected and keeps its posts, but doesn't publish.",
+      "choose": "Choose active accounts",
+      "upgrade": "Upgrade to {plan}",
+      "trialPlan": "{plan} trial"
     }
   },
   "calendarPage": {
@@ -5635,7 +5660,7 @@
       "success": "Message sent successfully!",
       "error": "Failed to send message. Please try again.",
       "successTitle": "Message Sent!",
-      "successMessage": "Got it. I'll get back to you soon.",
+      "successMessage": "Got it. I'll reply within 1 working day.",
       "privacyNote": "Goes straight to my inbox. Nothing else.",
       "rateLimited": "That's a few messages in a short time. Give it a few minutes and try again.",
       "errors": {
@@ -5672,17 +5697,9 @@
     },
     "status": "Replies come from Iker, not a helpdesk",
     "chips": {
-      "general": {
-        "label": "General",
-        "value": "24–48h"
-      },
-      "sales": {
-        "label": "Sales",
-        "value": "12–24h"
-      },
-      "support": {
-        "label": "Something broke",
-        "value": "4–8h"
+      "reply": {
+        "label": "Replies",
+        "value": "Within 1 working day"
       }
     },
     "founder": {
@@ -8678,7 +8695,7 @@
       "submit": "Send request",
       "close": "Close",
       "sentTitle": "Thanks, it's on my list",
-      "sentBody": "I'll reply by email once I've read it, usually within a day or two.",
+      "sentBody": "I'll reply by email once I've read it, within 1 working day.",
       "done": "Done",
       "failed": "Your request didn't send. Try again in a moment.",
       "rateLimited": "That's a lot of requests in an hour. Try again a little later."
@@ -8698,7 +8715,7 @@
       "submit": "Send report",
       "close": "Close",
       "sentTitle": "Thanks, I'll look into it",
-      "sentBody": "I'll reply by email once I've looked into it, usually within a day or two.",
+      "sentBody": "I'll reply by email once I've looked into it, within 1 working day.",
       "done": "Done",
       "failed": "Your report didn't send. Try again in a moment.",
       "rateLimited": "That's a lot of reports in an hour. Try again a little later."
@@ -9123,6 +9140,7 @@
         "yearlySave": "−{yearlySave}%",
         "yearlyOffer": "−{percent}% until {date}",
         "offerLine": "Founding offer: {percent}% off your first year on any yearly plan, only until {date}. After that, yearly is {yearlySave}% off.",
+        "launchOfferLine": "Launch offer: {percent}% off your first year on any yearly plan, for a limited time, until {date}. After that, yearly is {yearlySave}% off.",
         "perMonth": "/mo",
         "accountsUnit": "{count, plural, one {social account} other {social accounts}}",
         "groups": {
@@ -10337,7 +10355,7 @@
       "queueTitle": "Scheduled posts per account",
       "queueBody": "One account can hold up to {free} scheduled posts at a time on Free, and {paid} on the paid plans. Scheduling past that is refused with `schedule_queue_full`, and the draft is kept. Schedule more once some have published.",
       "spacingTitle": "X and Threads",
-      "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 30 minutes of another post on that account is refused with `posting_too_close`."
+      "spacingBody": "Both restrict accounts that repeat themselves or post in bursts. On X and Threads, a post that repeats a recent one on the same account is refused with `duplicate_post`, and one that would go out within 10 minutes of another post on that account is refused with `posting_too_close`."
     },
     "x": {
       "title": "X posts",
@@ -10710,6 +10728,7 @@
         "platform_not_available": "Deprecated and no longer returned: every platform Antwork supports is on the API. Listed so integrations that branch on it keep parsing.",
         "text_empty": "No text for this account, and the platform needs some.",
         "text_too_long": "The text is over this platform's character limit.",
+        "invalid_thread": "An X thread is not valid: a part is over 280 characters, it has more than 25 posts, or more than one post carries a link.",
         "too_many_mentions": "More @mentions than the platform allows (Instagram: 20 per caption).",
         "too_many_cashtags": "More cashtags ($SYMBOL) than the platform allows (X: one per post).",
         "media_required": "The platform needs an image or video and none was attached.",
@@ -10726,7 +10745,7 @@
         "daily_cap_reached": "This account's daily maximum is already reached in the 24 hours around the requested time. Schedule it later or spread the posts out.",
         "schedule_queue_full": "This account already has the most posts Antwork queues for one account (100 on free, 1,000 on paid). Schedule more once some have published.",
         "duplicate_post": "The text repeats a recent post on this X or Threads account, which both treat as spam.",
-        "posting_too_close": "Another post goes out on this X or Threads account within 30 minutes. Space them further apart.",
+        "posting_too_close": "Another post goes out on this X or Threads account within 10 minutes. Space them further apart.",
         "x_link_requires_paid": "An X post with a link, from an account on the Free plan. Links in X posts are included on paid plans; remove the link or upgrade.",
         "x_fair_use_reached": "The owner has reached their plan's fair-use limit of X posts for this billing cycle. X posting resets with the cycle; other networks are not affected.",
         "x_link_credits_needed": "An X post with a link, past the link posts the plan includes this billing cycle, with no X link credits left. Buy credits on the billing page, or remove the link.",
@@ -12340,15 +12359,32 @@
           ],
           "steps": [
             "No Page yet? Create one on Facebook. It is free and takes a couple of minutes.",
+            "Someone else owns the Page? Ask them to give your Facebook profile full control of it: in the Page's settings under Page access, or, for a Page in a Meta Business portfolio, in Business settings > Pages > Assign people. Then connect.",
             "Have a Page? Connect again, and when Facebook shows which Pages Antwork can use, choose Edit access (or Edit previous settings) and tick your Page. You need full control of the Page, not partial access.",
             "Page in a Meta Business portfolio? Connect again: the retry asks Facebook for business access, which lets Antwork see it."
+          ],
+          "links": [
+            {
+              "href": "https://www.facebook.com/pages/create",
+              "label": "Create a Facebook Page"
+            }
           ]
         },
         {
           "id": "youtube",
           "title": "YouTube: \"no channel found\"",
           "body": [
-            "The Google login you picked has no YouTube channel. Connect again and, in Google's account chooser, pick the account that owns the channel. A channel created as a brand account shows up there as its own entry."
+            "The Google login you picked has no YouTube channel. Usually it is the wrong account, or the channel has not been created yet."
+          ],
+          "steps": [
+            "Picked the wrong account? Connect again and, in Google's account chooser, pick the account that owns the channel. A channel created as a brand account shows up there as its own entry, under your email.",
+            "No channel yet? Create one on YouTube with that Google account. It is free and takes a minute. Then connect again with the same account."
+          ],
+          "links": [
+            {
+              "href": "https://www.youtube.com/create_channel",
+              "label": "Create a YouTube channel"
+            }
           ]
         },
         {
@@ -12495,7 +12531,7 @@
           "id": "limits",
           "title": "Antwork's own limits",
           "body": [
-            "Each connected account has a daily posting limit over any rolling 24 hours, and on X and Threads posts need 30 minutes between them and cannot repeat a recent post. These keep your account, and Antwork's access to the platform, in good standing. The refusal says when the post can go out."
+            "Each connected account has a daily posting limit over any rolling 24 hours, and on X and Threads posts need 10 minutes between them and cannot repeat a recent post. These keep your account, and Antwork's access to the platform, in good standing. The refusal says when the post can go out."
           ],
           "links": [
             {
@@ -12807,6 +12843,7 @@
       },
       "offer": {
         "label": "Founding offer",
+        "launchLabel": "Launch offer",
         "text": "{percent}% off your first year on yearly plans, until {date}",
         "applied": "Applied at checkout"
       },
@@ -12820,7 +12857,11 @@
         "why": "X charges about 13 times more for a post with a link. Past the included ones, each X post with a link uses one credit. Credits never expire.",
         "buy": "Buy {pack} link credits for {price}",
         "working": "Opening checkout...",
-        "failed": "The checkout could not be opened. Try again in a moment."
+        "failed": "The checkout could not be opened. Try again in a moment.",
+        "warningNear": "{used} of {ceiling} X posts used this cycle. Past {ceiling}, each X post uses one link credit.",
+        "warningReached": "All {ceiling} X posts this cycle are used. Each X post now uses one link credit until the cycle resets.",
+        "warningNearWait": "{used} of {ceiling} X posts used this cycle. Past {ceiling}, X posts wait for the cycle to reset or a larger plan.",
+        "warningReachedWait": "All {ceiling} X posts this cycle are used. X posts wait for the cycle to reset or a larger plan."
       },
       "referral": {
         "title": "Refer a friend",

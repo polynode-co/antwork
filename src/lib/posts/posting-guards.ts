@@ -1,9 +1,10 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { threadHasLink } from '@/lib/platforms/common/thread-chain';
 import { capTierFromUser } from '@/lib/posts/daily-cap-limits';
 import { limitReply } from '@/lib/billing/limit-reply';
 import { CADENCE_HINT } from '@/lib/posts/posting-settings';
 import { isDocumentId } from '@/lib/firestore-ids';
-import { checkXAllowance } from '@/lib/posts/x-allowance';
+import { checkXAllowance, creditsPassCeiling } from '@/lib/posts/x-allowance';
 
 /**
  * Guards that keep a connected account in good standing with its platform.
@@ -26,16 +27,21 @@ import { checkXAllowance } from '@/lib/posts/x-allowance';
 /** Platforms whose own rules these guards enforce. */
 export const GUARDED_PLATFORMS = new Set(['x', 'threads']);
 
-/** Minimum time between two committed posts on one account. */
-export const MIN_GAP_MS = 30 * 60 * 1000;
+/**
+ * Minimum time between two committed posts on one account. 30 minutes until
+ * 2026-11-11, cut to 10: queue rebuilds on X kept landing
+ * inside it, and 10 still keeps an account out of burst posting.
+ */
+export const MIN_GAP_MINUTES = 10;
+export const MIN_GAP_MS = MIN_GAP_MINUTES * 60 * 1000;
 
 /**
  * How far past the asked-for time the next free slot is looked for. The burst
- * guard holds an account's posts 30 minutes apart, so this window holds at
- * most 97 of them and `FREE_SLOT_READ_LIMIT` reads all of it.
+ * guard holds an account's posts `MIN_GAP_MINUTES` apart, so this window holds at
+ * most 289 of them and `FREE_SLOT_READ_LIMIT` reads all of it.
  */
 const FREE_SLOT_HORIZON_MS = 48 * 60 * 60 * 1000;
-const FREE_SLOT_READ_LIMIT = 200;
+const FREE_SLOT_READ_LIMIT = 300;
 
 /** How far back a new post is compared against the account's earlier ones. */
 const DUPLICATE_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000;
@@ -111,7 +117,9 @@ export function postingGuardMessage(refusal: PostingGuardRefusal): string {
   }
   if (refusal.code === 'x_fair_use_reached') {
     const x = refusal.xAllowance;
-    return `This account owner has posted ${x?.used ?? 'the'} X posts this billing cycle, the fair-use ceiling of their plan${x ? ` (${x.limit})` : ''}. X charges Antwork for every post, so more X posts wait for the cycle to reset${x ? ` on ${x.resetsAt.toISOString().slice(0, 10)}` : ''} or a larger plan. Other networks are not affected.`;
+    // Past the ceiling each X post spends a link credit (#2725), once they are on sale.
+    const credits = creditsPassCeiling() ? ', X link credits (one per post past the ceiling, on the plan page)' : '';
+    return `This account owner has posted ${x?.used ?? 'the'} X posts this billing cycle, the fair-use ceiling of their plan${x ? ` (${x.limit})` : ''}. X charges Antwork for every post, so more X posts wait for the cycle to reset${x ? ` on ${x.resetsAt.toISOString().slice(0, 10)}` : ''}${credits} or a larger plan. Other networks are not affected.`;
   }
   if (refusal.code === 'x_link_credits_needed') {
     const x = refusal.xAllowance;
@@ -121,7 +129,7 @@ export function postingGuardMessage(refusal: PostingGuardRefusal): string {
     return `This repeats a post already on this ${name} account. ${name} treats repeated posts as spam, so change the wording before posting it again.`;
   }
   const when = refusal.nextAvailableAt ? ` The earliest free slot is ${refusal.nextAvailableAt.toISOString()}.` : '';
-  return `Another post goes out on this ${name} account within 30 minutes of this one. ${name} limits accounts that post in bursts, so space them at least 30 minutes apart.${when}`;
+  return `Another post goes out on this ${name} account within ${MIN_GAP_MINUTES} minutes of this one. ${name} limits accounts that post in bursts, so space them at least ${MIN_GAP_MINUTES} minutes apart.${when}`;
 }
 
 /**
@@ -142,7 +150,7 @@ export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
     refusal.code === 'x_link_requires_paid'
       ? limitReply('x_links')
       : refusal.code === 'x_fair_use_reached'
-      ? limitReply('x_fair_use', { limit: x?.limit, resetsAt: x?.resetsAt })
+      ? limitReply('x_fair_use', { limit: x?.limit, resetsAt: x?.resetsAt, creditsOnSale: creditsPassCeiling() })
       : refusal.code === 'x_link_credits_needed'
       ? limitReply('x_link_credits', { limit: x?.limit })
       : null;
@@ -227,24 +235,14 @@ export function nextFreeSlot(wanted: Date, others: Date[]): Date {
   return new Date(candidate);
 }
 
-/**
- * Whether X will bill this post as one with a URL.
- *
- * X charges $0.015 to create a post and $0.20 when it carries a link, and it
- * links bare domains as well as `https://` ones. A link post costs far more X spend than one
- * without. Deliberately broad: a false positive costs a free
- * user one rewording, a miss costs many posts' worth.
- */
-const LINK = /https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|io|co|net|org|app|ai|dev|xyz|me|ly|gg|tv|es|uk|de|fr|info|biz|site|store|shop|link|page|so|sh|to|cc|us|ca|au|in)\b/i;
 
-export function hasLink(text: string): boolean {
-  return LINK.test(text);
-}
 
 /** What `commitPost` writes because of the guards: the X link stamp, and whether to spend a link credit. */
 export interface PostingGuardOutcome {
   /** For an X post: whether it carries a link, stored as `xLink` (the X allowance counts on it). */
   xLink?: boolean;
+  /** For an X post: a thread chain's replies after the first post, stored as `xThreadReplies` (0 for a single post). */
+  xThreadReplies?: number;
   /** This X link post is past the plan's included links: spend one `xLinkCredits` with the commit. */
   spendLinkCredit?: boolean;
 }
@@ -274,6 +272,8 @@ export async function assertPostingAllowed(input: {
   accountId?: string;
   platform?: string;
   text?: string;
+  /** An X thread chain's further parts (`threadPartsFor`): each is an X post too. */
+  threadParts?: readonly string[];
   deliverAt: Date;
   /** The billing owner, whose plan decides the X rules. */
   ownerId?: string;
@@ -294,8 +294,10 @@ export async function assertPostingAllowed(input: {
 
   const outcome: PostingGuardOutcome = {};
   if (platform === 'x') {
-    const link = hasLink(input.text ?? '');
+    const parts = input.threadParts ?? [];
+    const link = threadHasLink(input.text, parts);
     outcome.xLink = link;
+    outcome.xThreadReplies = parts.length;
     if (input.ownerId && input.enforceXLinkRule !== false) {
       const ownerDoc = await getAdminDb().collection('users').doc(input.ownerId).get();
       const owner = ownerDoc.data();
@@ -308,6 +310,7 @@ export async function assertPostingAllowed(input: {
         ownerId: input.ownerId,
         postId,
         link,
+        units: 1 + parts.length,
         deliverAt,
       });
       if (x?.refusal) {
@@ -342,7 +345,7 @@ export async function assertPostingAllowed(input: {
 
   const staying = (o: CommittedPost) => !moving.has(o.id);
   if (others.some((o) => staying(o) && Math.abs(o.at.getTime() - deliverAt.getTime()) < MIN_GAP_MS)) {
-    // The read above stops 30 minutes past `deliverAt`, so a slot found in it
+    // The read above stops `MIN_GAP_MS` past `deliverAt`, so a slot found in it
     // alone can land on a post booked further out: on 2026-10-26 the retry
     // cron was offered 17:31 on an account with a post at 17:31, and every
     // surface quoting the slot to a user had the same flaw. Read ahead only on

@@ -3972,7 +3972,21 @@
         "updatedAt": null,
         "editUrl": "https://antwork.io/workspace/ws-1/compose?postId=p07",
         "mediaUrl": "https://antwork.io/workspace/ws-1/compose?postId=p07&focus=media",
-        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p07&focus=settings"
+        "settingsUrl": "https://antwork.io/workspace/ws-1/compose?postId=p07&focus=settings",
+        "platformOptions": {
+          "platform": "x",
+          "fields": [
+            {
+              "key": "threadParts",
+              "label": "Thread",
+              "type": "thread",
+              "maxItems": 24,
+              "maxLength": 280,
+              "placeholder": "Each reply after the post, in order; the post itself is the first part"
+            }
+          ],
+          "values": {}
+        }
       }
     },
     {

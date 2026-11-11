@@ -22,6 +22,7 @@
  * model as tool results.
  */
 
+import { threadPartsProblem, threadPartsProblemMessage } from '@/lib/platforms/common/thread-chain';
 import rules from '@/lib/platforms/common/platform-rules.json';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { pickPostDefaults } from '@/lib/platforms/post-defaults';
@@ -102,10 +103,12 @@ export function createDraftContext(workspaceId: string): DraftContext {
 interface SettingField {
   key: string;
   label: string;
-  type: 'enum' | 'bool' | 'text' | 'url' | 'tags';
+  type: 'enum' | 'bool' | 'text' | 'url' | 'tags' | 'thread';
   options?: Array<{ value: string; label: string }>;
   default?: unknown;
   maxLength?: number;
+  /** For `thread`: the most further parts. */
+  maxItems?: number;
   placeholder?: string;
 }
 
@@ -168,9 +171,21 @@ function resolveAlias(field: SettingField, value: unknown): unknown {
   return (field.options ?? []).some((o) => o.value === key) ? key : value;
 }
 
-function checkSetting(field: SettingField, value: unknown): string | null {
+/** A thread's further parts as given: a list of strings, trimmed, blanks dropped. Null when not a list of strings. */
+function normalizeThreadParts(value: unknown): string[] | null {
+  if (!Array.isArray(value) || !value.every((p) => typeof p === 'string')) return null;
+  return (value as string[]).map((p) => pyStrip(p)).filter(Boolean);
+}
+
+function checkSetting(field: SettingField, value: unknown, platform = ''): string | null {
   const { key } = field;
   switch (field.type) {
+    case 'thread': {
+      const parts = normalizeThreadParts(value);
+      if (!parts) return `${key} must be a list of strings: the replies after the post, in order.`;
+      const problem = threadPartsProblem(platform, parts);
+      return problem ? threadPartsProblemMessage(platform, problem).replace(/, then schedule it again\.$/, '.') : null;
+    }
     case 'tags': {
       const tags = normalizeTagList(value);
       if (!tags) return `${key} must be a list of strings.`;
@@ -299,10 +314,12 @@ export function normalizePlatformOptions(
     );
   }
   // LinkedIn, Threads, Bluesky and Mastodon have one setting, the first
-  // comment (2026-11-09). An agent's draft that sets something else on them is
-  // ignored with a note, as it was when they had none, rather than refused.
-  if (!api && !allowActions && fields.size === 1 && fields.has('firstComment') && !('firstComment' in options)) {
-    return { patch: {}, note: `platform_options was ignored: ${platform} posts take only firstComment.` };
+  // comment (2026-11-09), and X one, its thread (2026-11-11). An agent's draft
+  // that sets something else on them is ignored with a note, as it was when
+  // they had none, rather than refused.
+  const only = fields.size === 1 ? [...fields.keys()][0] : null;
+  if (!api && !allowActions && only && !(only in options)) {
+    return { patch: {}, note: `platform_options was ignored: ${platform} posts take only ${only}.` };
   }
   const actions = POST_SETTINGS.actionKeys[platform] ?? [];
 
@@ -361,10 +378,16 @@ export function normalizePlatformOptions(
       continue;
     }
     const value = resolveAlias(field, raw);
-    const problem = value === null || value === undefined ? null : checkSetting(field, value);
+    const problem = value === null || value === undefined ? null : checkSetting(field, value, platform);
     if (problem) {
       if (!api) return { error: problem };
       problems.push({ field: key, message: problem });
+      continue;
+    }
+    if (field.type === 'thread') {
+      // An empty list clears it: the post is a single post again.
+      const parts = value === null || value === undefined ? null : normalizeThreadParts(value);
+      patch[key] = parts && parts.length ? parts : null;
       continue;
     }
     if (field.type === 'tags') {

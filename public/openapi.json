@@ -2479,7 +2479,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`, `invalid_hashtags`, `invalid_option`, `invalid_status`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `tiktok_settings_need_the_creator`, `unknown_pinterest_board`, `unknown_slack_channel`, `pinterest_board_create_failed`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_text`, `invalid_hashtags`, `invalid_option`, `invalid_status`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `tiktok_settings_need_the_creator`, `unknown_pinterest_board`, `unknown_slack_channel`, `pinterest_board_create_failed`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `invalid_thread`, `too_many_mentions`, `too_many_cashtags`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_text",
@@ -2503,6 +2503,7 @@
               "video_unsupported",
               "media_too_large",
               "image_aspect_ratio",
+              "invalid_thread",
               "too_many_mentions",
               "too_many_cashtags",
               "tiktok_privacy_required",
@@ -3354,7 +3355,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
+            "description": "The request was refused. Codes: `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `invalid_thread`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "account_unresolved",
               "text_too_long",
@@ -3366,6 +3367,7 @@
               "video_unsupported",
               "media_too_large",
               "image_aspect_ratio",
+              "invalid_thread",
               "too_many_mentions",
               "too_many_cashtags",
               "invalid_option",
@@ -3934,7 +3936,7 @@
             }
           },
           "400": {
-            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
+            "description": "The request was refused. Codes: `invalid_body`, `invalid_scheduled_for`, `scheduled_for_in_past`, `scheduled_for_too_far`, `account_unresolved`, `text_too_long`, `text_empty`, `media_required`, `unsupported_media`, `video_too_long`, `video_too_short`, `video_unsupported`, `media_too_large`, `image_aspect_ratio`, `invalid_thread`, `too_many_mentions`, `too_many_cashtags`, `invalid_option`, `tiktok_choices_needed`, `tiktok_creator_unavailable`, `tiktok_privacy_required`, `pinterest_board_required`, `slack_channel_required`.",
             "x-error-codes": [
               "invalid_body",
               "invalid_scheduled_for",
@@ -3950,6 +3952,7 @@
               "video_unsupported",
               "media_too_large",
               "image_aspect_ratio",
+              "invalid_thread",
               "too_many_mentions",
               "too_many_cashtags",
               "invalid_option",
@@ -6761,6 +6764,54 @@
                 "nextStep": {
                   "type": "string"
                 }
+              }
+            }
+          },
+          "accountLimit": {
+            "type": "object",
+            "description": "Present when the workspace owner's plan has no room for another account: a new account is refused before the platform's sign-in (reconnecting one still works). `upgradeUrl` is the plan page on the plan that holds one more; `chooseActiveUrl` opens the picker that pauses an account to free a slot. `canDecide` is false for a member: the owner upgrades or chooses.",
+            "required": [
+              "reached",
+              "plan",
+              "used",
+              "limit",
+              "upgradeUrl",
+              "chooseActiveUrl",
+              "canDecide",
+              "message"
+            ],
+            "properties": {
+              "reached": {
+                "const": true
+              },
+              "plan": {
+                "type": "string"
+              },
+              "used": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "upgradeUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "upgradePlan": {
+                "type": "string"
+              },
+              "chooseActiveUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "canDecide": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string"
+              },
+              "nextStep": {
+                "type": "string"
               }
             }
           }
@@ -9697,6 +9748,19 @@
               "foundingOffer": {
                 "type": "object",
                 "description": "`percentOff` off the first year of any yearly plan, bought before `endsAt`. Only while the account can still take it.",
+                "properties": {
+                  "percentOff": {
+                    "type": "integer"
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              },
+              "launchOffer": {
+                "type": "object",
+                "description": "A time-limited offer open to every account: `percentOff` off the first year of any yearly plan, bought before `endsAt`.",
                 "properties": {
                   "percentOff": {
                     "type": "integer"

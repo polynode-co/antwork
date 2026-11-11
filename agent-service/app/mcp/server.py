@@ -460,11 +460,54 @@ async def _stamp_connections(
 
 
 # ChatGPT flags imperative tool output as a "Suspicious Instruction".
+#
+# Since 2026-11-11 (#2721, decided: "right after the first connect, the AI
+# drafts a first post for approval") it is the offer itself. Two rules held a first draft
+# back: empty `recentPosts` sent the model to ask for samples, and video networks asked for the file before
+# `recentPosts`
+# any caption. The hint says where a first draft starts without either, and
+# `firstDraft` names the account it is for.
 FIRST_DRAFT_NEXT_STEP = (
-    "This workspace has no posts yet. Its connected accounts are ready for a "
-    "first draft: get_post_context returns an account's recent posts as its "
-    "voice, and create_post saves a draft without publishing it."
+    "This workspace has no posts yet, and its connected account is ready for a "
+    "first post: the usual next step is one draft for it, shown to the user to "
+    "approve or change. get_post_context returns the account's recent posts as "
+    "its voice; with no history, the workspace's name and website are enough to "
+    "start from. create_post saves it as a draft: nothing goes out until the "
+    "user approves it with schedule_post or publish_post."
 )
+
+#: Added to the first-post offer for a network that publishes only with media.
+FIRST_DRAFT_MEDIA_NOTE = (
+    " This network publishes only with an image or video, and the caption can "
+    "come first: the file goes on afterwards with add_media, or at the draft's "
+    "`mediaUrl` in the Antwork composer."
+)
+
+
+def _first_draft_target(payload: dict[str, Any], wid: str) -> dict[str, Any] | None:
+    """The account the first-post offer is for: the one the tool answered about,
+    else the first active account on the payload or in the cache."""
+    account = payload.get("account")
+    if isinstance(account, dict) and account.get("accountId"):
+        return {
+            "accountId": account["accountId"],
+            "platform": account.get("platform") or "",
+            "accountName": account.get("accountName") or "",
+        }
+    for key in ("accounts", "workspaceAccounts"):
+        listed = payload.get(key)
+        if isinstance(listed, list) and listed:
+            break
+    else:
+        listed = peek_social_accounts(wid) or []
+    for a in listed:
+        if isinstance(a, dict) and a.get("id") and a.get("isActive", True):
+            return {
+                "accountId": a["id"],
+                "platform": a.get("platform") or "",
+                "accountName": a.get("accountName") or a.get("name") or "",
+            }
+    return None
 
 # The step before the first draft. A sign-up without a social account can connect an AI client
 # and never ask it anything: the model
@@ -575,7 +618,12 @@ async def _with_first_draft_hint(
         logger.warning("[MCP first-draft hint] read failed: %s", e)
         return payload
 
+    target = _first_draft_target(payload, wid)
     payload["nextStep"] = FIRST_DRAFT_NEXT_STEP
+    if target:
+        payload["firstDraft"] = target
+        if platform_rules.media_first_notice(target["platform"]):
+            payload["nextStep"] = FIRST_DRAFT_NEXT_STEP + FIRST_DRAFT_MEDIA_NOTE
     return payload
 
 
@@ -971,8 +1019,9 @@ async def list_workspaces() -> dict[str, Any]:
     plan still allows this cycle.
 
     `account.billing.billingUrl` is the page where the plan is changed or
-    cancelled. `foundingOffer` is a discount (`percentOff` off the first year
-    of a yearly plan) that ends at `endsAt`; `unlimitedPostsUntil` is the
+    cancelled. `foundingOffer` (or `launchOffer`, open to everyone) is a
+    discount (`percentOff` off the first year of a yearly plan) that ends at
+    `endsAt`; `unlimitedPostsUntil` is the
     date after which Free allows `postsPerMonthAfter` posts a month. A
     `comped` account is free and has nothing to change. `account.trialNotice`
     appears in a trial's last days and the week after: `state` (`ending` or
@@ -1425,6 +1474,11 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     reconnecting a stale one, or seeing the connect options. For reading
     what's already connected, `list_social_accounts` is the lighter call.
 
+    `requirements` is what each platform's account has to be before its link
+    works (Facebook: a Page the user administers; Instagram: a Professional
+    account). The platform refuses an account without it on its own screen,
+    and nothing comes back to Antwork.
+
     Args:
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
     """
@@ -1464,6 +1518,11 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     if answer.get("copyUrls"):
         result["copyUrls"] = answer["copyUrls"]
         result["nextStep"] = f"{CONNECT_WAIT_NEXT_STEP} {CONNECT_COPY_NEXT_STEP}"
+    # The owner's plan is full: a new account is refused before the platform's
+    # sign-in, so the upgrade or the swap comes before any link (#2698).
+    if isinstance(answer.get("accountLimit"), dict):
+        result["accountLimit"] = answer["accountLimit"]
+        result["nextStep"] = answer["accountLimit"].get("nextStep") or result["nextStep"]
     # How the last day's attempts ended, so a second link is not handed out blind.
     if answer.get("connectAttempts"):
         result["connectAttempts"] = answer["connectAttempts"]
@@ -1743,7 +1802,10 @@ async def get_post_context(
       `recentTags` (handles it tagged).
     - `xUsage` (X accounts only): this billing cycle's X posts against the
       plan's fair-use ceiling, link posts against those included, and the
-      owner's prepaid X link credits.
+      owner's prepaid X link credits. `warning` (with its `message`) is set
+      from 80% of the ceiling; past the ceiling each X post uses one link
+      credit. schedule_post and publish_post carry the same
+      `xUsage` when it has a warning.
     - `recentPosts`: up to 15 of the account's published posts with their
       metrics. They are the account's voice. Empty means no history.
     - `performance`: what performed, from Antwork's measured metrics over 90
@@ -1937,10 +1999,7 @@ async def get_post(
         # at a time. Each comment read is a
         # live network call, so the batch is small.
         if len(ids) > _COMMENTS_MAX_POSTS:
-            return {
-                "error": "too_many_posts",
-                "message": f"include_comments reads at most {_COMMENTS_MAX_POSTS} posts per call; read the rest in another call.",
-            }
+            return _too_many_posts(ids, _COMMENTS_MAX_POSTS, "post_ids", ids=True, note="That bound is for include_comments; without it, one call reads 25.")
         batch = await _get_posts_via_next(ids, workspace_id)
         rows = [r for r in batch.get("posts") or [] if "error" not in r and r.get("status") == "published"]
         reads = await asyncio.gather(*(_post_comments(r.get("id"), workspace_id) for r in rows))
@@ -1959,6 +2018,38 @@ async def get_post(
 _COMMENTS_LIMIT = 20
 #: Posts `get_post(post_ids=..., include_comments=True)` reads comments for: one live read each.
 _COMMENTS_MAX_POSTS = 5
+
+
+def _too_many_posts(
+    items: list[Any], limit: int, field: str, *, ids: bool = False, note: str = ""
+) -> dict[str, Any]:
+    """The `too_many_posts` refusal, with the exact split the AI sends instead.
+
+    `limit` and `sent` are the numbers; `split` is the sizes of the calls
+    to make (40 at 25 → [25, 15]). With `ids`, `batches` holds the ids
+    themselves, one list per call, so the retry needs no counting. The
+    message spells out the ranges ("entries 1-25, then 26-40").
+    """
+    sent = len(items)
+    chunks = [items[i:i + limit] for i in range(0, sent, limit)]
+    ranges = [
+        f"{i * limit + 1}" if len(c) == 1 else f"{i * limit + 1}-{i * limit + len(c)}"
+        for i, c in enumerate(chunks)
+    ]
+    message = (
+        f"{sent} sent in `{field}`; one call takes at most {limit}. "
+        f"Send {len(chunks)} calls instead, {field} {', then '.join(ranges)}."
+    )
+    out: dict[str, Any] = {
+        "error": "too_many_posts",
+        "message": f"{message} {note}".strip(),
+        "limit": limit,
+        "sent": sent,
+        "split": [len(c) for c in chunks],
+    }
+    if ids:
+        out["batches"] = chunks
+    return out
 
 
 async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, Any]:
@@ -2113,10 +2204,7 @@ async def _get_posts_via_next(ids: list[str], workspace_id: str | None) -> dict[
     if not ids:
         return {"error": "invalid_arguments", "message": "post_ids needs at least one post id."}
     if len(ids) > _MAX_BATCH_READ:
-        return {
-            "error": "too_many_posts",
-            "message": f"At most {_MAX_BATCH_READ} posts per call; read the rest in another call.",
-        }
+        return _too_many_posts(ids, _MAX_BATCH_READ, "post_ids", ids=True)
     user_wid = await resolve_workspace_id(workspace_id)
     gate = asyncio.Semaphore(_BATCH_READ_CONCURRENCY)
 
@@ -2338,7 +2426,7 @@ _DRAFT_ROW_KEYS = (
     "characterLimitWarning", "userTags", "platformMetadata", "prefilledSettings",
     "platformOptions", "mediaRequired", "settingsRequired", "pinterestBoardId",
     "pinterestBoard", "slackChannel", "platformMediaRules", "derivedTitle", "mentions", "tagChecks", "similarRecent",
-    "proposedTimeConflict", "note", "channelUrl", "firstCommentNote", "upgradeUrl",
+    "proposedTimeConflict", "note", "channelUrl", "firstCommentNote", "upgradeUrl", "publishBlocker",
 )
 
 
@@ -2588,11 +2676,11 @@ async def create_post(
         user_tags: LinkedIn company: [{company: "<its LinkedIn Page URL>"}] with "@<Company name>" in the text; Antwork finds the Page and links its exact name. LinkedIn people can't be looked up, only the user's own connected accounts. Instagram people on the media: [{username, platform: "instagram", type: "photo_tag", x, y (0-1 from left/top), mediaIndex (carousel photo, 0-based)}]; a photo needs x/y (centre if omitted), a reel takes the username only, a story either. Tagged accounts must be public; `recentTags` in get_post_context lists handles tagged before. The result's `tagChecks` shows each handle as found on Instagram or `unchecked` (personal accounts can't be looked up; still taggable).
         pinterest_board_id: Pinterest only, from `boards` in get_post_context. Omitted = the account's first board.
         slack_channel: Slack only: a channel id or #name from `slackChannels` in get_post_context. Omitted = the account's last channel (`defaultSlackChannel`); with none the post cannot publish.
-        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video; a story with several media_urls drafts one story per file, in order, as one set), postToGrid, coverUrl (a Reel's cover image, https). Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel), tags (list of video tags viewers do not see, ≤500 chars in all; used instead of hashtags). Google Business Profile: callToAction, a button on the post ("learn_more" | "book" | "order" | "shop" | "sign_up" | "call"), and callToActionUrl, the https page it opens (required except for "call", which dials the profile's phone; a link alone is "learn_more"). LinkedIn, Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon: firstComment, a comment Antwork posts on the post right after it goes live (not on a story; links in YouTube Shorts comments are not clickable; paid plans only: on Free it is saved but not posted, and the result says so in `firstCommentNote`). TikTok settings are set by the user at `settingsUrl`, not here.
+        platform_options: Only what the user asked for. Instagram: publishType ("timeline" | "story"; a reel is "timeline" with a video; a story with several media_urls drafts one story per file, in order, as one set), postToGrid, coverUrl (a Reel's cover image, https). Facebook: publishType ("timeline" | "story"; a story is one photo or one video, its text is not shown). Pinterest: pinTitle (≤100), link (the pin's destination URL, https). YouTube: privacyStatus ("public" | "unlisted" | "private"), title (≤100), categoryId (e.g. "22", "28"), madeForKids, containsSyntheticMedia (realistic content made or altered with AI), thumbnailUrl (custom thumbnail, JPEG/PNG under 2 MB, https; needs a phone-verified channel), tags (list of video tags viewers do not see, ≤500 chars in all; used instead of hashtags). Google Business Profile: callToAction, a button on the post ("learn_more" | "book" | "order" | "shop" | "sign_up" | "call"), and callToActionUrl, the https page it opens (required except for "call", which dials the profile's phone; a link alone is "learn_more"). X: threadParts, the replies after the post as a list (each ≤280, at most 24, a link in one post at most), published as a thread; each counts as an X post. LinkedIn, Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon: firstComment, a comment Antwork posts on the post right after it goes live (not on a story; links in YouTube Shorts comments are not clickable; paid plans only: on Free it is saved but not posted, and the result says so in `firstCommentNote`). TikTok settings are set by the user at `settingsUrl`, not here.
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
-        posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
+        posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body. Sending them is 10 per schedule_post or publish_post call.
         allow_duplicate: Save a second copy of a post the account already has unsent, only when the user asks for one.
         routine_id: The Autopilot routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
         idea: Save `text` (and `media_urls`) as an idea instead: notes for a post with no account yet, for "save this for later" or moving a backlog in. `list_posts(status="idea")` lists them.
@@ -3211,10 +3299,7 @@ async def update_post_tool(
     if all(v is None for v in shared.values()):
         return {"error": "invalid_arguments", "message": f"Nothing to change: set one of {', '.join(_BULK_UPDATE_FIELDS)}."}
     if len(ids) > _MAX_BULK_UPDATE:
-        return {
-            "error": "too_many_posts",
-            "message": f"At most {_MAX_BULK_UPDATE} posts per call; send the rest in another call.",
-        }
+        return _too_many_posts(ids, _MAX_BULK_UPDATE, "post_ids", ids=True)
     rows: list[dict[str, Any]] = []
     for pid in ids:
         out = await _update_one_alone(pid, workspace_id=workspace_id, **shared)
@@ -3233,10 +3318,7 @@ async def _move_to_ideas(ids: list[str], workspace_id: str | None) -> dict[str, 
     alone and a post already moved answers `alreadyMoved` (no second idea).
     """
     if len(ids) > _MAX_BULK_UPDATE:
-        return {
-            "error": "too_many_posts",
-            "message": f"At most {_MAX_BULK_UPDATE} posts per call; send the rest in another call.",
-        }
+        return _too_many_posts(ids, _MAX_BULK_UPDATE, "post_ids", ids=True)
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -3294,10 +3376,7 @@ async def _update_each(updates: Any, workspace_id: str | None) -> dict[str, Any]
             "message": "updates is a list: one {post_id, ...changes} entry per post.",
         }
     if len(updates) > _MAX_BULK_UPDATE:
-        return {
-            "error": "too_many_posts",
-            "message": f"At most {_MAX_BULK_UPDATE} entries per call; send the rest in another call.",
-        }
+        return _too_many_posts(updates, _MAX_BULK_UPDATE, "updates")
     rows = await _run_batch(updates, workspace_id, _update_entry, ("updated",))
     updated = sum(1 for r in rows if r["status"] == "updated")
     payload: dict[str, Any] = {"updatedCount": updated, "failedCount": len(rows) - updated, "posts": rows}
@@ -3610,7 +3689,7 @@ async def delete_post_tool(
     if len(ids) == 1:
         return await _delete_one(ids[0], delete_from_platforms, preserve_analytics, workspace_id)
     if len(ids) > _MAX_BULK_UPDATE:
-        return {"error": "too_many_posts", "message": f"At most {_MAX_BULK_UPDATE} posts per call; send the rest in another call."}
+        return _too_many_posts(ids, _MAX_BULK_UPDATE, "post_ids", ids=True)
     # "cancel all old Pinterest drafts": people sent long runs of delete_post calls
     # one post each.
     rows: list[dict[str, Any]] = []
@@ -3788,6 +3867,10 @@ _MAX_CAMPAIGN_POSTS = 10
 #: at once. Sending them
 #: is still `_MAX_CAMPAIGN_POSTS` per call.
 _MAX_CREATE_POSTS = 25
+
+#: Posts a `campaign_id` dispatch lists, so a refusal past
+#: `_MAX_CAMPAIGN_POSTS` can hand back every id in its batches.
+_MAX_CAMPAIGN_LISTED = 100
 
 #: Seconds publish_post waits for the platform before answering `pending`.
 _PUBLISH_POLL_TIMEOUT = 25.0
@@ -3977,7 +4060,7 @@ async def _resolve_campaign_targets(
     ids = [pid for pid in (post_ids or []) if isinstance(pid, str) and pid]
     if campaign_id and not ids:
         listed = await asyncio.to_thread(
-            get_workspace_posts, wid, limit=_MAX_CAMPAIGN_POSTS + 1, campaign_id=campaign_id
+            get_workspace_posts, wid, limit=_MAX_CAMPAIGN_LISTED, campaign_id=campaign_id
         )
         ids = [p["id"] for p in listed]
         if not ids:
@@ -3986,13 +4069,8 @@ async def _resolve_campaign_targets(
     if not ids:
         return {"error": "Pass post_ids (or post_id), or a campaign_id whose posts to act on."}
     if len(ids) > _MAX_CAMPAIGN_POSTS:
-        return {
-            "error": "too_many_posts",
-            "message": (
-                f"One call covers at most {_MAX_CAMPAIGN_POSTS} posts. Pass `post_ids` "
-                f"{_MAX_CAMPAIGN_POSTS} at a time and send the rest in another call."
-            ),
-        }
+        note = "These are the campaign's posts: pass each batch as `post_ids`." if campaign_id and not post_ids else ""
+        return _too_many_posts(ids, _MAX_CAMPAIGN_POSTS, "post_ids", ids=True, note=note)
 
     fetched = await asyncio.gather(*[asyncio.to_thread(get_post_by_id, pid) for pid in ids])
     posts: list[dict] = []
@@ -4129,6 +4207,9 @@ async def _publish_single(
         response["pending"] = True
         response["message"] = "Publish is still in progress; it finishes on its own."
         response.update(publish_timing.pending_publish_hint(post, elapsed_seconds=_PUBLISH_POLL_TIMEOUT))
+    if isinstance(queue_result.get("xUsage"), dict):
+        # At 80% of the X fair-use ceiling or past it (#2725): tell the user once.
+        response["xUsage"] = queue_result["xUsage"]
     if per_platform.get(target_platform, {}).get("status") == "success":
         response = await _with_autopilot_offer(response, wid, [post_id])
     return await _stamp_connections(response, wid)
@@ -4219,9 +4300,13 @@ async def publish_post(
         except Exception as e:
             logger.error("[MCP publish_post batch] Error: %s", e, exc_info=True)
             return {"postId": post["id"], "status": "failed", "error": "Failed to publish."}
+        if isinstance(answer, dict) and isinstance(answer.get("xUsage"), dict):
+            x_usage.append(answer["xUsage"])
         held = _pending_approval_entry(post["id"], answer, post.get("platform"))
         return held or {"postId": post["id"], "status": "queued"}
 
+    # The owner's X ceiling warning (#2725), once for the call: it is per owner, not per post.
+    x_usage: list[dict[str, Any]] = []
     queued = list(await asyncio.gather(*[_queue(p) for p in dispatchable]))
     queued = _place_guard_refusals(results, early, queued)
     by_id = {p["id"]: p for p in dispatchable}
@@ -4256,6 +4341,8 @@ async def publish_post(
         "publishedCount": len(published),
         "posts": results,
     }
+    if x_usage:
+        payload["xUsage"] = max(x_usage, key=lambda u: u.get("posts", 0))
     if held:
         payload["pendingApprovalCount"] = len(held)
     if campaign_id:
@@ -4615,8 +4702,12 @@ async def schedule_post(
         if isinstance(answer, dict) and answer.get("slotFallback"):
             # No posting slots: the time came from preferred times or the limits.
             entry["slotFallback"] = answer["slotFallback"]
+        if isinstance(answer, dict) and isinstance(answer.get("xUsage"), dict):
+            x_usage.append(answer["xUsage"])
         return entry
 
+    # The owner's X ceiling warning (#2725), once for the call: it is per owner, not per post.
+    x_usage: list[dict[str, Any]] = []
     if _is_next_slot(scheduled_for):
         # One at a time: each post takes the slot the previous one left free.
         scheduled_entries = [await _one(p) for p in dispatchable]
@@ -4630,6 +4721,8 @@ async def schedule_post(
         "scheduledCount": len(scheduled),
         "posts": results,
     }
+    if x_usage:
+        payload["xUsage"] = max(x_usage, key=lambda u: u.get("posts", 0))
     if held:
         payload["pendingApprovalCount"] = len(held)
     if campaign_id:
@@ -4841,10 +4934,7 @@ async def _schedule_each(schedules: Any, workspace_id: str | None) -> dict[str, 
     if not isinstance(schedules, list) or not schedules:
         return {"error": "invalid_arguments", "message": "schedules is a list: one {post_id, scheduled_for} entry per post."}
     if len(schedules) > _MAX_SCHEDULES:
-        return {
-            "error": "too_many_posts",
-            "message": f"At most {_MAX_SCHEDULES} entries per call; send the rest in another call.",
-        }
+        return _too_many_posts(schedules, _MAX_SCHEDULES, "schedules")
     rows = await _run_batch(schedules, workspace_id, _schedule_entry, ("scheduled", "pending_approval"))
     scheduled = sum(1 for r in rows if r["status"] == "scheduled")
     held = sum(1 for r in rows if r["status"] == "pending_approval")
@@ -5133,13 +5223,7 @@ async def _create_posts(
             "error": "posts must be a list: one entry per draft, each with its own account_id and text."
         }
     if len(posts) > _MAX_CREATE_POSTS:
-        return {
-            "error": "too_many_posts",
-            "message": (
-                f"`posts` takes at most {_MAX_CREATE_POSTS} entries per call. Draft the "
-                f"first {_MAX_CREATE_POSTS} and send the rest in another call."
-            ),
-        }
+        return _too_many_posts(posts, _MAX_CREATE_POSTS, "posts")
 
     parsed_schedule = None
     if scheduled_for:
@@ -5384,7 +5468,7 @@ async def _attach_each(updates: Any, workspace_id: str | None) -> dict[str, Any]
     if not isinstance(updates, list) or not updates:
         return {"error": "invalid_arguments", "message": "updates is a list: one {post_id, media_urls} entry per post."}
     if len(updates) > _MAX_ATTACH_UPDATES:
-        return {"error": "too_many_posts", "message": f"At most {_MAX_ATTACH_UPDATES} entries per call; send the rest in another call."}
+        return _too_many_posts(updates, _MAX_ATTACH_UPDATES, "updates")
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
         return {"error": "Post not found."}
@@ -5512,10 +5596,7 @@ def _merge_post_ids(attach_to_post_ids: list[str] | None) -> list[str] | dict[st
         if pid and pid not in merged:
             merged.append(pid)
     if len(merged) > _MAX_ATTACH_POSTS:
-        return {
-            "error": "too_many_posts",
-            "message": f"One call attaches to at most {_MAX_ATTACH_POSTS} posts.",
-        }
+        return _too_many_posts(merged, _MAX_ATTACH_POSTS, "attach_to_post_ids", ids=True)
     return merged
 
 
@@ -5995,7 +6076,7 @@ async def add_media(
             `byte_size` are optional.
         media_ids: Library media ids to add to the posts.
         media_urls: Library media URLs to add to the posts.
-        attach_to_post_ids: Every post to add the media to.
+        attach_to_post_ids: Every post to add the media to, up to 20 per call.
         workspace_id: Workspace ID or name. Optional if the user has only one.
         fit: "crop" (centre) or "pad" (blurred background): each image on
             `attach_to_post_ids` whose aspect ratio the post's platform

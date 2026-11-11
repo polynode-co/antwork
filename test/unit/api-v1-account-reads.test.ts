@@ -244,7 +244,7 @@ describe('GET /api/v1/accounts/{id}', () => {
     const soon = new Date(Date.now() + 5 * 60_000)
     postRows = [{ id: 'p-soon', data: { scheduledFor: { toDate: () => soon } } }]
     const { body } = await json(await accountReq('acc-x'))
-    expect(Date.parse(body.dailyPostCap.nextFreeAt)).toBeGreaterThanOrEqual(soon.getTime() + 30 * 60_000)
+    expect(Date.parse(body.dailyPostCap.nextFreeAt)).toBeGreaterThanOrEqual(soon.getTime() + 10 * 60_000)
   })
 
   it('answers nextFreeAt null when the account is full for the next two days', async () => {

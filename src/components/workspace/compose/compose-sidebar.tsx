@@ -1,5 +1,6 @@
 'use client'
 
+import { THREAD_CHAIN_PLATFORMS } from '@/lib/platforms/common/thread-chain'
 import React, { useMemo, useState } from 'react'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
@@ -23,7 +24,8 @@ import { googleBusinessCallToAction } from '@/lib/platforms/google-business/call
 // Platforms whose accounts have a block in ComposeActions' options panel. Every
 // platform that takes a first comment has one, for that field; Google Business
 // Profile for its button.
-const OPTION_PLATFORMS = new Set(['instagram', 'pinterest', 'tiktok', 'youtube', 'slack', 'google_business', ...FIRST_COMMENT_PLATFORMS])
+// X's option is its thread (#2722).
+const OPTION_PLATFORMS = new Set(['instagram', 'pinterest', 'tiktok', 'youtube', 'slack', 'google_business', ...THREAD_CHAIN_PLATFORMS, ...FIRST_COMMENT_PLATFORMS])
 
 // Defined outside ComposeSidebar to maintain stable component identity across renders.
 // If defined inside, React treats it as a new component type on every parent render,
@@ -119,6 +121,9 @@ interface ComposeSidebarProps {
   onSlackChannelChange?: (accountId: string, channel: SlackChannelChoice) => void
   firstComments?: Record<string, string>
   onFirstCommentChange?: (accountId: string, text: string) => void
+  /** X: the replies after the post, published as a thread. */
+  threadParts?: Record<string, string[]>
+  onThreadPartsChange?: (accountId: string, parts: string[]) => void
   googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
   onGoogleBusinessCtaChange?: (accountId: string, config: GoogleBusinessCtaConfig) => void
   // Callback to report which platforms are in reels section (for validation)
@@ -214,6 +219,8 @@ export function ComposeSidebar({
   onSlackChannelChange,
   firstComments,
   onFirstCommentChange,
+  threadParts,
+  onThreadPartsChange,
   googleBusinessCtas,
   onGoogleBusinessCtaChange,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -651,6 +658,8 @@ export function ComposeSidebar({
               onSlackChannelChange={onSlackChannelChange}
               firstComments={firstComments}
               onFirstCommentChange={onFirstCommentChange}
+              threadParts={threadParts}
+              onThreadPartsChange={onThreadPartsChange}
               googleBusinessCtas={googleBusinessCtas}
               onGoogleBusinessCtaChange={onGoogleBusinessCtaChange}
               isReadOnly={isReadOnly}

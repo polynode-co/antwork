@@ -54,11 +54,11 @@ jest.mock('@/lib/firebase-admin', () => ({
   })),
 }));
 
+import { hasLink } from '@/lib/platforms/x/has-link';
 import {
   assertPostingAllowed,
   isPostingGuardRefusal,
   isSubstantiallySimilar,
-  hasLink,
   nextFreeSlot,
   postingGuardRefusalPayload,
   movingPostIdsFrom,
@@ -112,13 +112,13 @@ describe('isSubstantiallySimilar', () => {
 });
 
 describe('nextFreeSlot', () => {
-  it('walks past a chain of posts until a 30-minute gap opens', () => {
-    const slot = nextFreeSlot(NOON, [minutes(-10), minutes(15), minutes(44)]);
-    expect(slot.getTime()).toBe(minutes(44).getTime() + MIN_GAP_MS);
+  it('walks past a chain of posts until a 10-minute gap opens', () => {
+    const slot = nextFreeSlot(NOON, [minutes(-3), minutes(5), minutes(14)]);
+    expect(slot.getTime()).toBe(minutes(14).getTime() + MIN_GAP_MS);
   });
 
   it('keeps the wanted time when it is already clear', () => {
-    expect(nextFreeSlot(NOON, [minutes(-30), minutes(30)]).getTime()).toBe(NOON.getTime());
+    expect(nextFreeSlot(NOON, [minutes(-10), minutes(10)]).getTime()).toBe(NOON.getTime());
   });
 });
 
@@ -130,21 +130,21 @@ describe('assertPostingAllowed', () => {
     expect(postingGuardRefusalPayload(r!)).toMatchObject({ error: 'duplicate_post', duplicateOf: 'old', platform: 'x' });
   });
 
-  it('refuses a post 10 minutes after another, and names the next free slot', async () => {
-    stored = [{ id: 'a', scheduledFor: minutes(-10), text: 'Earlier post' }];
+  it('refuses a post 4 minutes after another, and names the next free slot', async () => {
+    stored = [{ id: 'a', scheduledFor: minutes(-4), text: 'Earlier post' }];
     const r = await refusal({});
     expect(r?.code).toBe('posting_too_close');
-    expect(r?.nextAvailableAt?.toISOString()).toBe(minutes(20).toISOString());
+    expect(r?.nextAvailableAt?.toISOString()).toBe(minutes(6).toISOString());
   });
 
   it('names a slot past posts booked beyond the first read', async () => {
-    // A queued account: posts every 30 minutes from 12:10. The first read
-    // stops at 12:30, which alone suggests 12:40, and 12:40 is taken; the retry
-    // cron hit exactly this on 2026-10-26.
-    stored = [10, 40, 70, 100].map((m) => ({ id: `q${m}`, scheduledFor: minutes(m), text: `Queued ${m}` }));
+    // A queued account: posts every 10 minutes from 12:04. The first read
+    // stops at 12:10, which alone suggests 12:14, and 12:14 is taken; the retry
+    // cron can hit exactly this.
+    stored = [4, 14, 24, 34].map((m) => ({ id: `q${m}`, scheduledFor: minutes(m), text: `Queued ${m}` }));
     const r = await refusal({});
     expect(r?.code).toBe('posting_too_close');
-    expect(r?.nextAvailableAt?.toISOString()).toBe(minutes(130).toISOString());
+    expect(r?.nextAvailableAt?.toISOString()).toBe(minutes(44).toISOString());
   });
 
   it('reads ahead only when it refuses', async () => {
@@ -154,14 +154,14 @@ describe('assertPostingAllowed', () => {
   });
 
   it('also refuses when the neighbour comes after, within the window', async () => {
-    stored = [{ id: 'b', scheduledFor: minutes(29), text: 'Later post' }];
+    stored = [{ id: 'b', scheduledFor: minutes(9), text: 'Later post' }];
     expect((await refusal({}))?.code).toBe('posting_too_close');
   });
 
-  it('allows a post exactly 30 minutes from its neighbours', async () => {
+  it('allows a post exactly 10 minutes from its neighbours', async () => {
     stored = [
-      { id: 'a', scheduledFor: minutes(-30), text: 'Before' },
-      { id: 'b', scheduledFor: minutes(30), text: 'After' },
+      { id: 'a', scheduledFor: minutes(-10), text: 'Before' },
+      { id: 'b', scheduledFor: minutes(10), text: 'After' },
     ];
     expect(await refusal({})).toBeNull();
   });
@@ -192,30 +192,31 @@ describe('assertPostingAllowed', () => {
 });
 
 describe('a batch held to its final layout (movingPostIds)', () => {
-  // A packed X queue: posts every 30 minutes from noon. Making room at 12:30
-  // moves b and c 30 minutes later; one user's assistant needed a long run of calls for
+  // A packed X queue: posts every 10 minutes from noon. Making room at 12:10
+  // moves b and c 10 minutes later; one user's assistant needed a long run of calls for this
+  // when every move was checked against the times its own batch leaves.
   const packed = () => [
     { id: 'a', scheduledFor: minutes(0), text: 'Post a about one thing' },
-    { id: 'b', scheduledFor: minutes(30), text: 'Post b about another' },
-    { id: 'c', scheduledFor: minutes(60), text: 'Post c about a third' },
+    { id: 'b', scheduledFor: minutes(10), text: 'Post b about another' },
+    { id: 'c', scheduledFor: minutes(20), text: 'Post c about a third' },
   ];
 
   it('one post at a time, b moving onto c\'s time is refused', async () => {
     stored = packed();
-    expect((await refusal({ postId: 'b', deliverAt: minutes(60), text: 'Post b about another' }))?.code).toBe('posting_too_close');
+    expect((await refusal({ postId: 'b', deliverAt: minutes(20), text: 'Post b about another' }))?.code).toBe('posting_too_close');
   });
 
   it('with c still to move, b moves onto its time', async () => {
     stored = packed();
-    expect(await refusal({ postId: 'b', deliverAt: minutes(60), text: 'Post b about another', movingPostIds: ['c'] })).toBeNull();
+    expect(await refusal({ postId: 'b', deliverAt: minutes(20), text: 'Post b about another', movingPostIds: ['c'] })).toBeNull();
   });
 
   it('a post that stays still counts', async () => {
     stored = packed();
-    const r = await refusal({ postId: 'c', deliverAt: minutes(10), text: 'Post c about a third', movingPostIds: ['b'] });
+    const r = await refusal({ postId: 'c', deliverAt: minutes(3), text: 'Post c about a third', movingPostIds: ['b'] });
     expect(r?.code).toBe('posting_too_close');
-    // The slot it names skips only the posts that stay (a at noon, b leaving 12:30).
-    expect(r?.nextAvailableAt?.toISOString()).toBe(minutes(30).toISOString());
+    // The slot it names skips only the posts that stay (a at noon, b leaving 12:10).
+    expect(r?.nextAvailableAt?.toISOString()).toBe(minutes(10).toISOString());
   });
 
   it('a moving post is still compared for repeats', async () => {

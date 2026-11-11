@@ -33,7 +33,7 @@ import {
  *
  * So the agent service asks first. Each move is checked against the account's
  * other committed posts and the batch's other moves, for the same rules as
- * the commit (the X / Threads 30-minute gap, the platform's rolling 24-hour
+ * the commit (the X / Threads 10-minute gap, the platform's rolling 24-hour
  * cap, the owner's `maxPostsPerDay` and `minGapMinutes`), with the pure rule
  * functions the commit uses. A move refused on its own carries the commit's
  * own refusal; a move that only fails because a refused one stays put is

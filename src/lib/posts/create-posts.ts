@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { threadPartsFor, threadPartsProblem, threadPartsProblemMessage } from '@/lib/platforms/common/thread-chain';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -96,6 +97,7 @@ export type RejectionReason =
   | 'image_aspect_ratio'
   | 'text_empty'
   | 'text_too_long'
+  | 'invalid_thread'
   | 'too_many_mentions'
   | 'too_many_cashtags'
   | 'token_invalid'
@@ -133,6 +135,7 @@ const GUARD_REASONS: Record<string, RejectionReason> = {
   image_aspect_ratio: 'image_aspect_ratio',
   tiktok_privacy_required: 'tiktok_privacy_required',
   slack_channel_required: 'slack_channel_required',
+  invalid_thread: 'invalid_thread',
 };
 
 export interface ResolvedTarget {
@@ -694,6 +697,17 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         const message = `${displayName}: ${validation.error || `Text exceeds ${platform} character limit`}`;
         diagnostics.textValidationErrors.push(message);
         reject(target, 'text_too_long', message);
+        continue;
+      }
+      // An X thread chain: every part within the limit, at most one link.
+      // Keyed as the other per-account settings are read (`publishTypeFor`): the ref, then the account id.
+      const refParts = threadPartsFor(metadataFor(target), target.ref);
+      const chainParts = refParts.length ? refParts : threadPartsFor(metadataFor(target), target.accountId);
+      const chain = threadPartsProblem(platform, chainParts, postText);
+      if (chain) {
+        const message = `${displayName}: ${threadPartsProblemMessage(platform, chain)}`;
+        diagnostics.textValidationErrors.push(message);
+        reject(target, 'invalid_thread', message);
         continue;
       }
       const mentions = mentionLimitProblem(platform, postText);

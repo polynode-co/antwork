@@ -1,5 +1,4 @@
 import type { SocialPlatform } from '@/components/socials/platform-brand'
-import { FACEBOOK_CREATE_PAGE_URL } from '@/lib/socials/facebook-page-recovery'
 import { INSTAGRAM_PROFESSIONAL_GUIDE } from '@/components/socials/instagram-account-check'
 import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socials/connect-help-urls'
 
@@ -42,6 +41,15 @@ import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socia
  * A network added to `PLATFORM_ORDER` needs an entry here (the Record type
  * says so) and its `socials.networkGuide.<platform>` strings in en and es.
  */
+/**
+ * Facebook's guide is our troubleshooting section, not Meta's "create a Page"
+ * alone: it covers creating a Page, getting full control of a Page someone else
+ * owns, and a Page in a Business portfolio (#2697, decided 2026-11-11). In the
+ * cases it covers, a connect is refused with `no_facebook_pages`, or the user
+ * reached the business-access retry.
+ */
+const FACEBOOK_PAGE_GUIDE = '/docs/troubleshooting/connect-account#facebook'
+
 export interface NetworkGuide {
   steps: number
   /** Where the guide link goes. Its label is `socials.networkGuide.<platform>.guide`. */
@@ -53,9 +61,9 @@ export const NETWORK_GUIDE: Record<SocialPlatform, NetworkGuide> = {
   x: { steps: 2 },
   instagram: { steps: 3, guideHref: INSTAGRAM_PROFESSIONAL_GUIDE },
   threads: { steps: 2 },
-  facebook: { steps: 3, guideHref: FACEBOOK_CREATE_PAGE_URL },
+  facebook: { steps: 3, guideHref: FACEBOOK_PAGE_GUIDE },
   tiktok: { steps: 2 },
-  youtube: { steps: 3 },
+  youtube: { steps: 3, guideHref: '/docs/troubleshooting/connect-account#youtube' },
   pinterest: { steps: 2 },
   bluesky: { steps: 3, guideHref: BLUESKY_APP_PASSWORDS_URL },
   discord: { steps: 3, guideHref: DISCORD_WEBHOOK_HELP_URL },

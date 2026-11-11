@@ -67,9 +67,9 @@ const TOOLS: {
   kind?: L10n;
 }[] = [
   { name: 'Hootsuite', logo: '/compare/logos/hootsuite.png', billingSlug: 'antwork-vs-hootsuite', alternatives: 'hootsuite-alternatives', vs: 'antwork-vs-hootsuite' },
-  { name: 'Sprout Social', logo: '/compare/logos/sprout-social.png', billingSlug: 'antwork-vs-sprout-social', vs: 'antwork-vs-sprout-social' },
+  { name: 'Sprout Social', logo: '/compare/logos/sprout-social.png', billingSlug: 'antwork-vs-sprout-social', alternatives: 'sprout-social-alternatives', vs: 'antwork-vs-sprout-social' },
   { name: 'Buffer', logo: '/compare/logos/buffer.png', billingSlug: 'antwork-vs-buffer', alternatives: 'buffer-alternatives', vs: 'antwork-vs-buffer' },
-  { name: 'Metricool', logo: '/compare/logos/metricool.jpg', billingSlug: 'antwork-vs-metricool', vs: 'antwork-vs-metricool' },
+  { name: 'Metricool', logo: '/compare/logos/metricool.jpg', billingSlug: 'antwork-vs-metricool', alternatives: 'metricool-alternatives', vs: 'antwork-vs-metricool' },
   { name: 'Postiz', logo: '/compare/logos/postiz.png', alternatives: 'postiz-alternatives', kind: { en: 'Open source', es: 'Código abierto' } },
 ];
 
@@ -79,6 +79,10 @@ const JUMP: { slug: string; label: L10n; unit: L10n }[] = [
   { slug: 'hootsuite-alternatives', label: { en: 'Hootsuite alternatives', es: 'Alternativas a Hootsuite' }, unit: { en: 'picks', es: 'opciones' } },
   { slug: 'buffer-alternatives', label: { en: 'Buffer alternatives', es: 'Alternativas a Buffer' }, unit: { en: 'picks', es: 'opciones' } },
   { slug: 'postiz-alternatives', label: { en: 'Postiz alternatives', es: 'Alternativas a Postiz' }, unit: { en: 'picks', es: 'opciones' } },
+  { slug: 'sprout-social-alternatives', label: { en: 'Sprout Social alternatives', es: 'Alternativas a Sprout Social' }, unit: { en: 'picks', es: 'opciones' } },
+  { slug: 'metricool-alternatives', label: { en: 'Metricool alternatives', es: 'Alternativas a Metricool' }, unit: { en: 'picks', es: 'opciones' } },
+  { slug: 'later-alternatives', label: { en: 'Later alternatives', es: 'Alternativas a Later' }, unit: { en: 'picks', es: 'opciones' } },
+  { slug: 'agorapulse-alternatives', label: { en: 'Agorapulse alternatives', es: 'Alternativas a Agorapulse' }, unit: { en: 'picks', es: 'opciones' } },
   { slug: 'linkedin-mcp-servers', label: { en: 'LinkedIn MCP servers', es: 'Servidores MCP de LinkedIn' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'instagram-mcp-servers', label: { en: 'Instagram MCP servers', es: 'Servidores MCP de Instagram' }, unit: { en: 'checked', es: 'revisados' } },
   { slug: 'facebook-mcp-servers', label: { en: 'Facebook MCP servers', es: 'Servidores MCP de Facebook' }, unit: { en: 'checked', es: 'revisados' } },

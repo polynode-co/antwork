@@ -6,7 +6,7 @@
  * of the versions the user wrote); the evergreen queue re-sends posts the user
  * marked, into the account's own empty posting slots. Every post either makes
  * goes through `createPosts` like any other, so the plan's post limit, the
- * account's caps, the 30-minute spacing and X/Threads' duplicate rule all
+ * account's caps, the 10-minute spacing and X/Threads' duplicate rule all
  * apply (`posting-guards.ts`): an occurrence the duplicate rule refuses is
  * skipped, never forced through.
  */

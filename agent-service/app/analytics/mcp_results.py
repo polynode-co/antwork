@@ -59,6 +59,8 @@ _MACHINE_CODE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 _EXPECTED_CODES = frozenset(
     {
         "over_character_limit",
+        # An X thread chain that cannot go out whole: a part over 280, too many parts, links in more than one.
+        "invalid_thread",
         "account_needs_reconnect",
         # An account connected past the allowance whose checkout is not
         # finished. A billing state the user resolves on the web.
@@ -183,7 +185,7 @@ _EXPECTED_CODES = frozenset(
         # `read_tool_outcome` below.
         "413",
         # Platform-standing guards in commit-post (posting-guards.ts): a post
-        # repeating one already on the account, or landing within 30 minutes
+        # repeating one already on the account, or landing within 10 minutes
         # of another. Refusals the model acts on by rewording or rescheduling.
         "duplicate_post",
         "posting_too_close",

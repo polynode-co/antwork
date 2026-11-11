@@ -288,6 +288,49 @@ export function activeFoundingOfferEnd(
 }
 
 /**
+ * When the launch offer (`PLANS.launchOffer`) ends, while it is open: a
+ * time-limited discount on the first year of any yearly plan, from `startsAt`.
+ * Open to everyone in that window,
+ * unlike the founding offer, and only once `enabled` is true: that switch and
+ * the Stripe coupon (`scripts/create-launch-coupon.js`) are Iker's.
+ */
+export function activeLaunchOfferEnd(nowMs: number = Date.now()): number | null {
+  const offer = PLANS.launchOffer;
+  if (!offer.enabled) return null;
+  const start = Date.parse(offer.startsAt);
+  const end = Date.parse(offer.endsAt);
+  return nowMs >= start && nowMs < end ? end : null;
+}
+
+/** The yearly offer a checkout takes now, and what the plan pages show. */
+export interface YearlyOffer {
+  kind: 'founding' | 'launch';
+  couponId: string;
+  percentOff: number;
+  /** Epoch ms. */
+  endsAt: number;
+}
+
+/**
+ * The offer a yearly checkout takes for this user now: their own founding
+ * offer first (it ends 2026-11-30, before the launch), else the launch window.
+ */
+export function activeYearlyOffer(
+  user: Record<string, unknown> | undefined,
+  nowMs: number = Date.now()
+): YearlyOffer | null {
+  const founding = activeFoundingOfferEnd(user, nowMs);
+  if (founding !== null) {
+    return { kind: 'founding', couponId: PLANS.foundingOffer.couponId, percentOff: PLANS.foundingOffer.percentOff, endsAt: founding };
+  }
+  const launch = activeLaunchOfferEnd(nowMs);
+  if (launch !== null) {
+    return { kind: 'launch', couponId: PLANS.launchOffer.couponId, percentOff: PLANS.launchOffer.percentOff, endsAt: launch };
+  }
+  return null;
+}
+
+/**
  * When the migration's grace ends (`freeGraceEndsAt`), if it has not passed
  * yet. Users moved onto the plans from the old model keep what they had (Free's
  * accounts, everything else unlimited) until then, with no trial; only

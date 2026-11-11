@@ -29,6 +29,7 @@ function reader(over: Partial<PlansSummary> | null, signedIn = true): Reader {
   const trialPlan = tier === 'trial' ? (plans?.trialPlan ?? 'builder') : null
   return {
     resolving: false,
+    yearlyOffer: null,
     signedIn,
     plans,
     tier,

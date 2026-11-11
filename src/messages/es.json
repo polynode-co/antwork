@@ -3345,7 +3345,7 @@
         "lastSkip": "La última vez que se saltó uno: {reason}",
         "skip": {
           "duplicate_post": "la red rechaza el mismo texto dos veces en 14 días. Añade otra versión.",
-          "posting_too_close": "había otro post en esta cuenta a menos de 30 minutos.",
+          "posting_too_close": "había otro post en esta cuenta a menos de 10 minutos.",
           "daily_cap_reached": "esta cuenta llegó a su límite diario.",
           "quota_exceeded": "se acabaron los posts del mes del plan.",
           "no_posting_slots": "esta cuenta no tiene huecos de publicación. Configúralos en sus ajustes de publicación.",
@@ -3884,6 +3884,16 @@
       "pinterestPinTitle": "Título del Pin",
       "pinTitlePlaceholder": "Ingresa el título del pin (opcional)",
       "firstComment": "Primer comentario",
+      "thread": {
+        "label": "Hilo",
+        "hint": "Añade respuestas para convertir esta publicación en un hilo de X. Cada respuesta cuenta como una publicación de X.",
+        "partCount": "{count} publicaciones",
+        "partLabel": "Publicación {number}",
+        "remove": "Quitar la publicación {number}",
+        "placeholder": "La siguiente publicación del hilo",
+        "add": "Añadir al hilo",
+        "max": "Un hilo puede tener como máximo {max} publicaciones."
+      },
       "firstCommentPlaceholder": "Un enlace, hashtags, una línea extra (opcional)",
       "firstCommentLocked": "Los primeros comentarios forman parte de todos los planes de pago. Lo que escribas aquí se guarda y se publica cuando mejores tu plan.",
       "firstCommentLockedCta": "Ver planes",
@@ -4145,6 +4155,7 @@
       "mediaTooLarge": "{platform} acepta archivos de hasta {max}, y uno de estos ocupa {size}. Usa un archivo más pequeño o más corto.",
       "instagramAspectRatio": "Esta imagen mide {width} x {height} píxeles. Las publicaciones del feed de Instagram aceptan de 4:5 a 1,91:1: recórtala (por ejemplo a 1080 x 1350) o publícala como historia.",
       "xLinksNeedPaid": "Los enlaces en publicaciones de X están incluidos en los planes de pago, porque X cobra unas 13 veces más por una publicación con enlace. Quita el enlace o mejora tu plan en Facturación.",
+      "xThreadInvalid": "Este hilo no puede publicarse así: mantén cada publicación en 280 caracteres como máximo, y un enlace en una sola publicación (X cobra cada publicación con enlace).",
       "xFairUseReached": "Tu plan incluye {limit} publicaciones en X por ciclo de facturación en uso razonable, y ya están usadas. Se renuevan con tu ciclo; tus otras redes no se ven afectadas.",
       "xLinkCreditsNeeded": "Las {limit} publicaciones de X con enlace incluidas en tu plan este ciclo ya están usadas. Compra créditos de enlaces de X en Facturación o quita el enlace.",
       "tooManyMentions": "Instagram permite {limit} @menciones por texto y este tiene {count}. Quita {overBy}.",
@@ -4153,7 +4164,12 @@
       "dailyCapLow": "Quedan {left} de {limit} publicaciones en esta cuenta en las próximas 24 horas, contando las ya programadas.",
       "dailyCapFull": "No quedan publicaciones en esta cuenta en las próximas 24 horas: las publicadas y las programadas llenan su máximo diario de {limit}. Una publicación enviada en ese periodo puede rechazarse; el borrador se guarda y el rechazo indica la primera hora en la que cabe.",
       "fitCrop": "Recortar para ajustar",
-      "fitPad": "Ajustar con fondo"
+      "fitPad": "Ajustar con fondo",
+      "xCeilingNear": "Has usado {used} de tus {ceiling} posts de X de este ciclo de facturación (se reinicia el {date}).",
+      "xCeilingReached": "Has usado tus {ceiling} posts de X de este ciclo de facturación (se reinicia el {date}).",
+      "xCeilingThenWait": "Después, los posts de X esperan al reinicio o a un plan mayor. Tus otras redes no se ven afectadas.",
+      "xCeilingThenCredits": "Después, cada post de X usa un crédito de enlace de X (te quedan {count}).",
+      "xCeilingThenBuy": "Después, cada post de X usa un crédito de enlace de X, que puedes comprar en la página del plan."
     },
     "postIdea": {
       "title": "Idea de Post",
@@ -5161,14 +5177,14 @@
       },
       "facebook": {
         "need": "Necesitas una página de Facebook que administres. Meta no permite publicar en perfiles personales.",
-        "needBody": "¿Aún no tienes Página? Crear una es gratis y lleva un par de minutos.",
+        "needBody": "¿Aún no tienes página? Crear una es gratis y lleva un par de minutos. Si la página es de otra persona, tiene que darle a tu perfil de Facebook control total sobre ella antes de que conectes.",
         "step1Title": "Ten una página",
         "step1Body": "Necesitas control total de la página, no solo acceso parcial.",
         "step2Title": "Conecta",
         "step2Body": "Pulsa Conectar Facebook. Cuando Facebook pregunte qué páginas puede usar Antwork, marca las tuyas.",
         "step3Title": "Elige las páginas",
         "step3Body": "De vuelta en Antwork, marca las páginas en las que publica este espacio de trabajo.",
-        "guide": "Crear una Página de Facebook"
+        "guide": "Crear una página o conseguir acceso"
       },
       "tiktok": {
         "need": "Solo publicaciones de vídeo.",
@@ -5186,7 +5202,8 @@
         "step2Title": "Conecta",
         "step2Body": "Pulsa Conectar YouTube y elige esa cuenta de Google.",
         "step3Title": "Elige el canal",
-        "step3Body": "De vuelta en Antwork, marca los canales en los que publica este espacio de trabajo."
+        "step3Body": "De vuelta en Antwork, marca los canales en los que publica este espacio de trabajo.",
+        "guide": "Crear un canal o encontrar la cuenta correcta"
       },
       "pinterest": {
         "need": "Necesitas al menos un tablero donde guardar los pines.",
@@ -5258,6 +5275,14 @@
         "step3Title": "Elige un canal por publicación",
         "step3Body": "En el editor, elige el canal de cada publicación de Slack. Antwork recuerda el último."
       }
+    },
+    "connectLimit": {
+      "title": "Has llegado al límite de cuentas de tu plan",
+      "body": "Tu plan {plan} incluye {limit} cuentas sociales y las {used} están en uso.",
+      "swapHint": "Mejora tu plan para tener más cuentas, o elige qué cuentas siguen activas para dejar sitio a esta. Una cuenta en pausa sigue conectada y conserva sus posts, pero no publica.",
+      "choose": "Elegir cuentas activas",
+      "upgrade": "Mejorar a {plan}",
+      "trialPlan": "{plan} (prueba)"
     }
   },
   "calendarPage": {
@@ -5635,7 +5660,7 @@
       "success": "¡Mensaje enviado!",
       "error": "Error al enviar el mensaje. Por favor inténtalo de nuevo.",
       "successTitle": "¡Mensaje enviado!",
-      "successMessage": "Recibido. Te respondo pronto.",
+      "successMessage": "Recibido. Te respondo en 1 día laborable.",
       "privacyNote": "Va directo a mi bandeja de entrada. A ningún sitio más.",
       "rateLimited": "Son varios mensajes en poco tiempo. Espera unos minutos e inténtalo de nuevo.",
       "errors": {
@@ -5672,17 +5697,9 @@
     },
     "status": "Las respuestas las escribe Iker, no un servicio de soporte",
     "chips": {
-      "general": {
-        "label": "General",
-        "value": "24–48 h"
-      },
-      "sales": {
-        "label": "Ventas",
-        "value": "12–24 h"
-      },
-      "support": {
-        "label": "Algo se ha roto",
-        "value": "4–8 h"
+      "reply": {
+        "label": "Respuesta",
+        "value": "En 1 día laborable"
       }
     },
     "founder": {
@@ -8678,7 +8695,7 @@
       "submit": "Enviar petición",
       "close": "Cerrar",
       "sentTitle": "Gracias, está en mi lista",
-      "sentBody": "Te responderé por email cuando lo lea, normalmente en uno o dos días.",
+      "sentBody": "Te responderé por email cuando lo lea, en 1 día laborable.",
       "done": "Hecho",
       "failed": "Tu petición no se envió. Inténtalo de nuevo en un momento.",
       "rateLimited": "Son muchas peticiones en una hora. Inténtalo un poco más tarde."
@@ -8698,7 +8715,7 @@
       "submit": "Enviar reporte",
       "close": "Cerrar",
       "sentTitle": "Gracias, lo voy a revisar",
-      "sentBody": "Te responderé por email cuando lo revise, normalmente en uno o dos días.",
+      "sentBody": "Te responderé por email cuando lo revise, en 1 día laborable.",
       "done": "Hecho",
       "failed": "Tu reporte no se envió. Inténtalo de nuevo en un momento.",
       "rateLimited": "Son muchos reportes en una hora. Inténtalo un poco más tarde."
@@ -9123,6 +9140,7 @@
         "yearlySave": "−{yearlySave}%",
         "yearlyOffer": "−{percent}% hasta el {date}",
         "offerLine": "Oferta fundadora: {percent}% de descuento el primer año en cualquier plan anual, solo hasta el {date}. Después, el anual tiene un {yearlySave}% de descuento.",
+        "launchOfferLine": "Oferta de lanzamiento: {percent}% de descuento el primer año en cualquier plan anual, por tiempo limitado, hasta el {date}. Después, el anual tiene un {yearlySave}% de descuento.",
         "perMonth": "/mes",
         "accountsUnit": "{count, plural, one {cuenta social} other {cuentas sociales}}",
         "groups": {
@@ -10337,7 +10355,7 @@
       "queueTitle": "Publicaciones programadas por cuenta",
       "queueBody": "Una cuenta puede tener hasta {free} publicaciones programadas a la vez en Free, y {paid} en los planes de pago. Programar más allá se rechaza con `schedule_queue_full`, y el borrador se conserva. Programa más cuando se hayan publicado algunas.",
       "spacingTitle": "X y Threads",
-      "spacingBody": "Las dos restringen las cuentas que se repiten o publican a ráfagas. En X y Threads, una publicación que repite otra reciente de la misma cuenta se rechaza con `duplicate_post`, y una que saldría a menos de 30 minutos de otra publicación de esa cuenta se rechaza con `posting_too_close`."
+      "spacingBody": "Las dos restringen las cuentas que se repiten o publican a ráfagas. En X y Threads, una publicación que repite otra reciente de la misma cuenta se rechaza con `duplicate_post`, y una que saldría a menos de 10 minutos de otra publicación de esa cuenta se rechaza con `posting_too_close`."
     },
     "x": {
       "title": "Publicaciones en X",
@@ -10710,6 +10728,7 @@
         "platform_not_available": "Obsoleto y ya no se devuelve: todas las plataformas que admite Antwork están en la API. Se mantiene para que las integraciones que lo comprueban sigan funcionando.",
         "text_empty": "No hay texto para esta cuenta y la plataforma lo necesita.",
         "text_too_long": "El texto supera el límite de caracteres de la plataforma.",
+        "invalid_thread": "El hilo de X no es válido: una parte supera los 280 caracteres, tiene más de 25 publicaciones, o más de una publicación lleva un enlace.",
         "too_many_mentions": "Más @menciones de las que admite la plataforma (Instagram: 20 por texto).",
         "too_many_cashtags": "Más cashtags ($SÍMBOLO) de los que admite la plataforma (X: uno por publicación).",
         "media_required": "La plataforma necesita una imagen o un vídeo y no se adjuntó ninguno.",
@@ -10726,7 +10745,7 @@
         "daily_cap_reached": "Esta cuenta ya alcanza su máximo diario en las 24 horas alrededor de la hora pedida. Prográmala más tarde o reparte las publicaciones.",
         "schedule_queue_full": "Esta cuenta ya tiene el máximo de publicaciones que Antwork pone en cola por cuenta (100 en el plan Free, 1.000 en el de pago). Programa más cuando se hayan publicado algunas.",
         "duplicate_post": "El texto repite una publicación reciente de esta cuenta de X o Threads, y ambas lo tratan como spam.",
-        "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 30 minutos de diferencia. Sepáralas más.",
+        "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 10 minutos de diferencia. Sepáralas más.",
         "x_link_requires_paid": "Una publicación de X con un enlace, desde una cuenta del plan Free. Los enlaces en X están incluidos en los planes de pago; quita el enlace o mejora tu plan.",
         "x_fair_use_reached": "El propietario ha llegado al límite de uso razonable de publicaciones en X de su plan en este ciclo de facturación. Se renueva con el ciclo; las demás redes no se ven afectadas.",
         "x_link_credits_needed": "Una publicación de X con un enlace, por encima de las publicaciones con enlace que incluye el plan en este ciclo, sin créditos de enlaces de X. Compra créditos en la página de facturación o quita el enlace.",
@@ -12340,15 +12359,32 @@
           ],
           "steps": [
             "¿Aún no tienes página? Créala en Facebook. Es gratis y lleva un par de minutos.",
+            "¿La página es de otra persona? Pídele que dé a tu perfil de Facebook control total sobre ella: en la configuración de la página, en Acceso a la página, o, si la página está en un portfolio empresarial de Meta, en Configuración del negocio > Páginas > Asignar personas. Después conecta.",
             "¿Ya tienes una? Conecta de nuevo y, cuando Facebook muestre qué páginas puede usar Antwork, elige Editar acceso (o Editar configuración anterior) y marca tu página. Necesitas control total de la página, no acceso parcial.",
             "¿La página está en un portfolio empresarial de Meta? Conecta de nuevo: el reintento pide a Facebook acceso empresarial, y así Antwork puede verla."
+          ],
+          "links": [
+            {
+              "href": "https://www.facebook.com/pages/create",
+              "label": "Crear una página de Facebook"
+            }
           ]
         },
         {
           "id": "youtube",
           "title": "YouTube: \"no se ha encontrado ningún canal\"",
           "body": [
-            "La cuenta de Google que elegiste no tiene canal de YouTube. Conecta de nuevo y, en el selector de cuentas de Google, elige la cuenta dueña del canal. Un canal creado como cuenta de marca aparece ahí como una opción aparte."
+            "La cuenta de Google que elegiste no tiene canal de YouTube. Normalmente es la cuenta equivocada, o el canal aún no se ha creado."
+          ],
+          "steps": [
+            "¿Elegiste la cuenta equivocada? Conecta de nuevo y, en el selector de cuentas de Google, elige la cuenta dueña del canal. Un canal creado como cuenta de marca aparece ahí como una opción aparte, bajo tu correo.",
+            "¿Aún no tienes canal? Créalo en YouTube con esa cuenta de Google. Es gratis y lleva un minuto. Después conecta de nuevo con la misma cuenta."
+          ],
+          "links": [
+            {
+              "href": "https://www.youtube.com/create_channel",
+              "label": "Crear un canal de YouTube"
+            }
           ]
         },
         {
@@ -12495,7 +12531,7 @@
           "id": "limits",
           "title": "Los límites de Antwork",
           "body": [
-            "Cada cuenta conectada tiene un límite diario de publicaciones en cualquier periodo de 24 horas, y en X y Threads los posts necesitan 30 minutos entre ellos y no pueden repetir uno reciente. Así tu cuenta, y el acceso de Antwork a la plataforma, siguen en regla. El aviso dice cuándo puede salir el post."
+            "Cada cuenta conectada tiene un límite diario de publicaciones en cualquier periodo de 24 horas, y en X y Threads los posts necesitan 10 minutos entre ellos y no pueden repetir uno reciente. Así tu cuenta, y el acceso de Antwork a la plataforma, siguen en regla. El aviso dice cuándo puede salir el post."
           ],
           "links": [
             {
@@ -12807,6 +12843,7 @@
       },
       "offer": {
         "label": "Oferta fundadora",
+        "launchLabel": "Oferta de lanzamiento",
         "text": "{percent}% de descuento el primer año en los planes anuales, hasta el {date}",
         "applied": "Se aplica al pagar"
       },
@@ -12820,7 +12857,11 @@
         "why": "X cobra unas 13 veces más por una publicación con enlace. Pasadas las incluidas, cada publicación de X con enlace usa un crédito. Los créditos no caducan.",
         "buy": "Comprar {pack} créditos de enlace por {price}",
         "working": "Abriendo el pago...",
-        "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento."
+        "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
+        "warningNear": "Has usado {used} de {ceiling} posts de X este ciclo. A partir de {ceiling}, cada post de X usa un crédito de enlace.",
+        "warningReached": "Has usado los {ceiling} posts de X de este ciclo. Cada post de X usa ahora un crédito de enlace hasta que se reinicie el ciclo.",
+        "warningNearWait": "Has usado {used} de {ceiling} posts de X este ciclo. A partir de {ceiling}, los posts de X esperan al reinicio del ciclo o a un plan mayor.",
+        "warningReachedWait": "Has usado los {ceiling} posts de X de este ciclo. Los posts de X esperan al reinicio del ciclo o a un plan mayor."
       },
       "referral": {
         "title": "Recomienda Antwork",
