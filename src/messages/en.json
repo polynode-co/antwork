@@ -5660,7 +5660,7 @@
       "success": "Message sent successfully!",
       "error": "Failed to send message. Please try again.",
       "successTitle": "Message Sent!",
-      "successMessage": "Got it. I'll get back to you soon.",
+      "successMessage": "Got it. I'll reply within 1 working day.",
       "privacyNote": "Goes straight to my inbox. Nothing else.",
       "rateLimited": "That's a few messages in a short time. Give it a few minutes and try again.",
       "errors": {
@@ -5697,17 +5697,9 @@
     },
     "status": "Replies come from Iker, not a helpdesk",
     "chips": {
-      "general": {
-        "label": "General",
-        "value": "24–48h"
-      },
-      "sales": {
-        "label": "Sales",
-        "value": "12–24h"
-      },
-      "support": {
-        "label": "Something broke",
-        "value": "4–8h"
+      "reply": {
+        "label": "Replies",
+        "value": "Within 1 working day"
       }
     },
     "founder": {
@@ -8703,7 +8695,7 @@
       "submit": "Send request",
       "close": "Close",
       "sentTitle": "Thanks, it's on my list",
-      "sentBody": "I'll reply by email once I've read it, usually within a day or two.",
+      "sentBody": "I'll reply by email once I've read it, within 1 working day.",
       "done": "Done",
       "failed": "Your request didn't send. Try again in a moment.",
       "rateLimited": "That's a lot of requests in an hour. Try again a little later."
@@ -8723,7 +8715,7 @@
       "submit": "Send report",
       "close": "Close",
       "sentTitle": "Thanks, I'll look into it",
-      "sentBody": "I'll reply by email once I've looked into it, usually within a day or two.",
+      "sentBody": "I'll reply by email once I've looked into it, within 1 working day.",
       "done": "Done",
       "failed": "Your report didn't send. Try again in a moment.",
       "rateLimited": "That's a lot of reports in an hour. Try again a little later."
