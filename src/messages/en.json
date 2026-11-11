@@ -3662,6 +3662,16 @@
       "deleting": "Deleting…",
       "deleted": "{count, plural, one {Deleted} other {# deleted}}",
       "deleteFailed": "{count, plural, one {Could not delete it.} other {Could not delete # of them.}}",
+      "moveToIdeas": "{count, plural, one {Move to Ideas} other {Move # to Ideas}}",
+      "moving": "Moving…",
+      "moved": "{count, plural, one {# draft moved to Ideas} other {# drafts moved to Ideas}}",
+      "notMoved": "{count, plural, one {# draft was not moved} other {# drafts were not moved}}",
+      "moveFailed": "Could not move the drafts.",
+      "confirmMove": {
+        "title": "{count, plural, one {Move this draft to Ideas?} other {Move # drafts to Ideas?}}",
+        "body": "Each becomes an idea with its text, media and links. The account is dropped and the draft is removed. Pick the accounts again when you turn an idea into a post.",
+        "action": "{count, plural, one {Move to Ideas} other {Move # to Ideas}}"
+      },
       "cancel": "Cancel",
       "confirmDelete": {
         "title": "{count, plural, one {Delete this item?} other {Delete # items?}}",

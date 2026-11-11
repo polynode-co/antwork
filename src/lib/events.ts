@@ -544,10 +544,13 @@ export const EVENTS = {
   // on the Posts page's "Ideas & drafts" tab. Server-side, `surface` app|mcp.
   // `idea_created` with `has_links`/`has_media`; `idea_converted` with `posts`
   // (drafts made from it); `backlog_scheduled` when the
-  // tab's "Schedule into free slots" ran, with `requested`, `scheduled`.
+  // tab's "Schedule into free slots" ran, with `requested`, `scheduled`;
+  // `drafts_moved_to_ideas` when drafts became ideas (web "Move to Ideas", MCP
+  // `update_post(status="idea")`), with `requested`, `moved`.
   IDEA_CREATED: 'idea_created',
   IDEA_CONVERTED: 'idea_converted',
   BACKLOG_SCHEDULED: 'backlog_scheduled',
+  DRAFTS_MOVED_TO_IDEAS: 'drafts_moved_to_ideas',
 
   // Marketing free tools
   TOOL_VIEWED: 'tool_viewed',

@@ -47,6 +47,8 @@ export interface IdeaDoc {
   updatedAt: Timestamp;
   convertedAt: Timestamp | null;
   convertedPostIds: string[];
+  /** The draft it was moved from ("Move to Ideas", `from-posts.ts`). */
+  fromPostId?: string;
 }
 
 export interface PublicIdea {
@@ -72,7 +74,8 @@ export type IdeaRefusalCode =
   | 'idea_limit_reached'
   | 'idea_already_converted'
   | 'accounts_required'
-  | 'no_drafts_created';
+  | 'no_drafts_created'
+  | 'invalid_posts';
 
 export interface IdeaRefusal {
   ok: false;
@@ -81,7 +84,7 @@ export interface IdeaRefusal {
   param?: string;
 }
 
-function refuse(code: IdeaRefusalCode, message: string, param?: string): IdeaRefusal {
+export function refuse(code: IdeaRefusalCode, message: string, param?: string): IdeaRefusal {
   return { ok: false, code, message, ...(param ? { param } : {}) };
 }
 
@@ -173,7 +176,7 @@ export function validateIdeaFields(
   return { ok: true, fields: out };
 }
 
-async function gate(userId: string, workspaceId: string, write: boolean): Promise<IdeaRefusal | null> {
+export async function gate(userId: string, workspaceId: string, write: boolean): Promise<IdeaRefusal | null> {
   if (!(await isWorkspaceMember(userId, workspaceId))) {
     return refuse('workspace_not_found', `No workspace \`${workspaceId}\` on this account.`, 'workspaceId');
   }
