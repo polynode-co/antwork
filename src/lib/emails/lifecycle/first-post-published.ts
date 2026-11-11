@@ -27,38 +27,44 @@ const MEDIA_SLOT = 'MEDIAWORDSLOT'
 const fill = (locale: Locale) => (rendered: string) =>
   fillSlots(rendered, {
     [SLOT]: LIQUID_PLATFORM_NAME,
-    [MEDIA_SLOT]: liquidMediaWord(PLATFORM_SLUG, { plural: true, locale }),
+    [MEDIA_SLOT]: liquidMediaWord(PLATFORM_SLUG, { locale }),
   })
 const branch = (media: string, text: string) => liquidMediaBranch(PLATFORM_SLUG, media, text)
 
+/**
+ * Rewritten 2026-11-11 (#2713): a user replied to the old one asking what it
+ * meant, and it was not clicked. It said "paste this into your AI"
+ * without saying where, and asked for three posts at once. Now: where it went,
+ * when its numbers arrive, and one question to ask in the chat they already use.
+ */
 const COPY = {
   en: {
     subject: 'Your first post is live',
-    preheader: 'See it live, then line up the next ones in one prompt.',
+    preheader: 'See it, and what to ask your AI once the first numbers are in.',
     heading: 'Your first post is live',
     greeting: liquidGreeting((n) => `Nice one, ${n}.`, 'Nice one.'),
+    live: `It went out on ${SLOT}. Antwork reads its first likes and views within a few hours.`,
     cta: 'View your post',
-    promptLabel: 'Next, paste this into your AI',
-    prompts: ['Plan a week of posts about what I am working on, show me the calendar, then schedule them.'],
-    promptsMedia: [
-      `Draft captions for my next three ${SLOT} posts and save them as drafts. I will add the ${MEDIA_SLOT} in Antwork.`,
-    ],
-    ctaMedia: `Then add the ${MEDIA_SLOT} in Antwork`,
+    where: 'Then, in the chat where you use Antwork (Claude, ChatGPT or another AI):',
+    promptLabel: 'Ask your AI',
+    prompts: ['How did my last post do, and what should I post next?'],
+    promptsMedia: [`Write the caption for my next ${SLOT} post and save it as a draft.`],
+    ctaMedia: `And add your ${MEDIA_SLOT} to that draft in Antwork`,
     reply: 'Anything off about that first one? Reply and tell me, I read every one.',
     reason: 'You get this because you published your first post with Antwork.',
   },
   es: {
     subject: 'Tu primer post ya está publicado',
-    preheader: 'Míralo publicado y prepara los siguientes con un solo prompt.',
+    preheader: 'Míralo y descubre qué preguntarle a tu IA cuando lleguen los primeros datos.',
     heading: 'Tu primer post ya está publicado',
     greeting: liquidGreeting((n) => `Bien hecho, ${n}.`, 'Bien hecho.'),
+    live: `Se ha publicado en ${SLOT}. Antwork leerá sus primeros likes y visualizaciones en unas horas.`,
     cta: 'Ver tu post',
-    promptLabel: 'Ahora pega esto en tu IA',
-    prompts: ['Planifica una semana de posts sobre lo que estoy haciendo, enséñame el calendario y después prográmalos.'],
-    promptsMedia: [
-      `Escribe los textos de mis próximos tres posts de ${SLOT} y guárdalos como borradores. Yo añadiré mis ${MEDIA_SLOT} en Antwork.`,
-    ],
-    ctaMedia: `Después añade tus ${MEDIA_SLOT} en Antwork`,
+    where: 'Después, en el chat donde usas Antwork (Claude, ChatGPT u otra IA):',
+    promptLabel: 'Pregúntale a tu IA',
+    prompts: ['¿Qué tal ha ido mi último post y qué debería publicar ahora?'],
+    promptsMedia: [`Escribe el texto de mi próximo post de ${SLOT} y guárdalo como borrador.`],
+    ctaMedia: `Y añade tu ${MEDIA_SLOT} a ese borrador en Antwork`,
     reply: '¿Algo no te convence de ese primero? Responde y cuéntamelo, leo todos.',
     reason: 'Recibes esto porque publicaste tu primer post con Antwork.',
   },
@@ -81,7 +87,9 @@ function render(locale: Locale): LocalizedEmail {
     body: [
       emailHeading(c.heading),
       emailText(c.greeting),
+      f(emailText(c.live)),
       emailButton(postHref, c.cta),
+      emailText(c.where),
       branch(
         [f(promptSection(c.promptLabel, c.promptsMedia)), f(emailButtonSecondary(draftsUrl, c.ctaMedia))].join('\n'),
         promptSection(c.promptLabel, c.prompts)
@@ -92,9 +100,11 @@ function render(locale: Locale): LocalizedEmail {
       c.heading,
       '',
       c.greeting,
+      f(c.live),
       '',
       `${c.cta}: ${postHref}`,
       '',
+      c.where,
       branch(
         [f(promptSectionText(c.promptLabel, c.promptsMedia)), '', f(`${c.ctaMedia}: ${draftsUrl}`)].join('\n'),
         promptSectionText(c.promptLabel, c.prompts)
