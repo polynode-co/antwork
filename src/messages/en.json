@@ -4597,11 +4597,8 @@
       "attachAlreadyThere": "Already attached to that post"
     },
     "uploadingShort": "Uploading…",
-    "countChip": "{count, plural, =1 {1 file} other {# files}}",
-    "countChipWithSize": "{count, plural, =1 {1 file} other {# files}} · {size}",
     "groupCount": "{count, plural, =1 {1 file} other {# files}}",
     "unused": "Unused",
-    "usedInPosts": "posts using this file",
     "showMore": "Show {count} more",
     "typeTabs": {
       "all": "All",
@@ -4610,24 +4607,21 @@
       "document": "PDF",
       "unused": "Unused"
     },
-    "density": {
-      "label": "Layout density",
-      "comfortable": "Large grid",
-      "compact": "Small grid",
-      "list": "List"
-    },
     "groups": {
       "today": "Today",
       "thisWeek": "Earlier this week",
-      "earlier": "Earlier"
+      "earlier": "Earlier",
+      "todayDated": "Today · {date}"
     },
     "selection": {
-      "count": "{count, plural, =1 {1 file selected} other {# files selected}}",
       "download": "Download",
       "delete": "Delete",
       "clear": "Clear",
       "attach": "Attach to post",
-      "attaching": "Attaching…"
+      "attaching": "Attaching…",
+      "selected": "{count} selected",
+      "ofTotal": "of {count, plural, =1 {1 file} other {# files}}",
+      "blockedNote": "{count, plural, =1 {1 is used in a post and won't be deleted} other {# are used in posts and won't be deleted}}"
     },
     "groupUnused": "{count, plural, =1 {1 unused} other {# unused}}",
     "attach": {
@@ -4640,15 +4634,46 @@
       "fullBody": "Delete files you no longer need, or upgrade for more space.",
       "fullBodyTopPlan": "You are on the largest plan. Delete files you no longer need to make room, or write to iker.gonzalez@antwork.io for more.",
       "upgrade": "See plans",
-      "usage": "{used} of {limit} GB used across your workspaces",
-      "usageNoLimit": "{used} GB used across your workspaces"
+      "meter": "{used} GB of {limit} GB",
+      "meterNoLimit": "{used} GB used",
+      "meterTitle": "Media storage across every workspace you own"
     },
     "paste": {
-      "hint": "Paste or drop images here",
+      "hint": "paste or drop images anywhere on this page",
       "fetching": "Adding the pasted image…",
       "fetched": "Image added",
       "fetchFailed": "Couldn't add that image",
       "fetchFailedHint": "Save it to your computer and upload the file instead."
+    },
+    "usage": "{count, plural, =1 {1 post} other {# posts}}",
+    "typeTabsLabel": "File types",
+    "view": {
+      "label": "View",
+      "grid": "Grid",
+      "list": "List"
+    },
+    "sortHint": {
+      "newest": "newest first",
+      "oldest": "oldest first",
+      "largest": "largest first",
+      "name": "A to Z"
+    },
+    "table": {
+      "selectAll": "Select all shown",
+      "file": "File",
+      "type": "Type",
+      "size": "Size",
+      "dimensions": "Dimensions",
+      "usedIn": "Used in",
+      "added": "Added",
+      "addedToday": "Today {time}",
+      "actions": "Actions for {name}",
+      "preview": "Preview",
+      "download": "Download",
+      "delete": "Delete",
+      "deleteBlocked": "Used in a post, can't delete",
+      "showing": "Showing {shown} of {total}",
+      "showMore": "Show {count} more"
     }
   },
   "socials": {
