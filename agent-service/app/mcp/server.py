@@ -1937,10 +1937,7 @@ async def get_post(
         # at a time. Each comment read is a
         # live network call, so the batch is small.
         if len(ids) > _COMMENTS_MAX_POSTS:
-            return {
-                "error": "too_many_posts",
-                "message": f"include_comments reads at most {_COMMENTS_MAX_POSTS} posts per call; read the rest in another call.",
-            }
+            return _too_many_posts(ids, _COMMENTS_MAX_POSTS, "post_ids", ids=True, note="That bound is for include_comments; without it, one call reads 25.")
         batch = await _get_posts_via_next(ids, workspace_id)
         rows = [r for r in batch.get("posts") or [] if "error" not in r and r.get("status") == "published"]
         reads = await asyncio.gather(*(_post_comments(r.get("id"), workspace_id) for r in rows))
@@ -1959,6 +1956,38 @@ async def get_post(
 _COMMENTS_LIMIT = 20
 #: Posts `get_post(post_ids=..., include_comments=True)` reads comments for: one live read each.
 _COMMENTS_MAX_POSTS = 5
+
+
+def _too_many_posts(
+    items: list[Any], limit: int, field: str, *, ids: bool = False, note: str = ""
+) -> dict[str, Any]:
+    """The `too_many_posts` refusal, with the exact split the AI sends instead.
+
+    `limit` and `sent` are the numbers; `split` is the sizes of the calls
+    to make (40 at 25 → [25, 15]). With `ids`, `batches` holds the ids
+    themselves, one list per call, so the retry needs no counting. The
+    message spells out the ranges ("entries 1-25, then 26-40").
+    """
+    sent = len(items)
+    chunks = [items[i:i + limit] for i in range(0, sent, limit)]
+    ranges = [
+        f"{i * limit + 1}" if len(c) == 1 else f"{i * limit + 1}-{i * limit + len(c)}"
+        for i, c in enumerate(chunks)
+    ]
+    message = (
+        f"{sent} sent in `{field}`; one call takes at most {limit}. "
+        f"Send {len(chunks)} calls instead, {field} {', then '.join(ranges)}."
+    )
+    out: dict[str, Any] = {
+        "error": "too_many_posts",
+        "message": f"{message} {note}".strip(),
+        "limit": limit,
+        "sent": sent,
+        "split": [len(c) for c in chunks],
+    }
+    if ids:
+        out["batches"] = chunks
+    return out
 
 
 async def _post_comments(post_id: str, workspace_id: str | None) -> dict[str, Any]:
@@ -2113,10 +2142,7 @@ async def _get_posts_via_next(ids: list[str], workspace_id: str | None) -> dict[
     if not ids:
         return {"error": "invalid_arguments", "message": "post_ids needs at least one post id."}
     if len(ids) > _MAX_BATCH_READ:
-        return {
-            "error": "too_many_posts",
-            "message": f"At most {_MAX_BATCH_READ} posts per call; read the rest in another call.",
-        }
+        return _too_many_posts(ids, _MAX_BATCH_READ, "post_ids", ids=True)
     user_wid = await resolve_workspace_id(workspace_id)
     gate = asyncio.Semaphore(_BATCH_READ_CONCURRENCY)
 
@@ -2592,7 +2618,7 @@ async def create_post(
         variants: Up to 3 alternative versions for the same account.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         media_urls: Media for the draft (every draft, with `posts`): library URLs, or public https links to a file, fetched into the library first as add_media(url=...) does. Saves the add_media call when moving posts in from another tool.
-        posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body.
+        posts: Up to 25 drafts in one call, instead of `text` + `account_id`: `[{"account_id": str, "text": str}]`, each entry optionally with `hashtags`, `goal`, `user_tags`, `pinterest_board_id`, `slack_channel`, `platform_options`. Each account's copy is written in its own voice; there is no shared body. Sending them is 10 per schedule_post or publish_post call.
         allow_duplicate: Save a second copy of a post the account already has unsent, only when the user asks for one.
         routine_id: The Autopilot routine this run is for (get_post_context(routine_id)): its accounts and post limit apply.
         idea: Save `text` (and `media_urls`) as an idea instead: notes for a post with no account yet, for "save this for later" or moving a backlog in. `list_posts(status="idea")` lists them.
@@ -3211,10 +3237,7 @@ async def update_post_tool(
     if all(v is None for v in shared.values()):
         return {"error": "invalid_arguments", "message": f"Nothing to change: set one of {', '.join(_BULK_UPDATE_FIELDS)}."}
     if len(ids) > _MAX_BULK_UPDATE:
-        return {
-            "error": "too_many_posts",
-            "message": f"At most {_MAX_BULK_UPDATE} posts per call; send the rest in another call.",
-        }
+        return _too_many_posts(ids, _MAX_BULK_UPDATE, "post_ids", ids=True)
     rows: list[dict[str, Any]] = []
     for pid in ids:
         out = await _update_one_alone(pid, workspace_id=workspace_id, **shared)
@@ -3233,10 +3256,7 @@ async def _move_to_ideas(ids: list[str], workspace_id: str | None) -> dict[str, 
     alone and a post already moved answers `alreadyMoved` (no second idea).
     """
     if len(ids) > _MAX_BULK_UPDATE:
-        return {
-            "error": "too_many_posts",
-            "message": f"At most {_MAX_BULK_UPDATE} posts per call; send the rest in another call.",
-        }
+        return _too_many_posts(ids, _MAX_BULK_UPDATE, "post_ids", ids=True)
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
@@ -3294,10 +3314,7 @@ async def _update_each(updates: Any, workspace_id: str | None) -> dict[str, Any]
             "message": "updates is a list: one {post_id, ...changes} entry per post.",
         }
     if len(updates) > _MAX_BULK_UPDATE:
-        return {
-            "error": "too_many_posts",
-            "message": f"At most {_MAX_BULK_UPDATE} entries per call; send the rest in another call.",
-        }
+        return _too_many_posts(updates, _MAX_BULK_UPDATE, "updates")
     rows = await _run_batch(updates, workspace_id, _update_entry, ("updated",))
     updated = sum(1 for r in rows if r["status"] == "updated")
     payload: dict[str, Any] = {"updatedCount": updated, "failedCount": len(rows) - updated, "posts": rows}
@@ -3610,7 +3627,7 @@ async def delete_post_tool(
     if len(ids) == 1:
         return await _delete_one(ids[0], delete_from_platforms, preserve_analytics, workspace_id)
     if len(ids) > _MAX_BULK_UPDATE:
-        return {"error": "too_many_posts", "message": f"At most {_MAX_BULK_UPDATE} posts per call; send the rest in another call."}
+        return _too_many_posts(ids, _MAX_BULK_UPDATE, "post_ids", ids=True)
     # "cancel all old Pinterest drafts": people sent long runs of delete_post calls
     # one post each.
     rows: list[dict[str, Any]] = []
@@ -3788,6 +3805,10 @@ _MAX_CAMPAIGN_POSTS = 10
 #: at once. Sending them
 #: is still `_MAX_CAMPAIGN_POSTS` per call.
 _MAX_CREATE_POSTS = 25
+
+#: Posts a `campaign_id` dispatch lists, so a refusal past
+#: `_MAX_CAMPAIGN_POSTS` can hand back every id in its batches.
+_MAX_CAMPAIGN_LISTED = 100
 
 #: Seconds publish_post waits for the platform before answering `pending`.
 _PUBLISH_POLL_TIMEOUT = 25.0
@@ -3977,7 +3998,7 @@ async def _resolve_campaign_targets(
     ids = [pid for pid in (post_ids or []) if isinstance(pid, str) and pid]
     if campaign_id and not ids:
         listed = await asyncio.to_thread(
-            get_workspace_posts, wid, limit=_MAX_CAMPAIGN_POSTS + 1, campaign_id=campaign_id
+            get_workspace_posts, wid, limit=_MAX_CAMPAIGN_LISTED, campaign_id=campaign_id
         )
         ids = [p["id"] for p in listed]
         if not ids:
@@ -3986,13 +4007,8 @@ async def _resolve_campaign_targets(
     if not ids:
         return {"error": "Pass post_ids (or post_id), or a campaign_id whose posts to act on."}
     if len(ids) > _MAX_CAMPAIGN_POSTS:
-        return {
-            "error": "too_many_posts",
-            "message": (
-                f"One call covers at most {_MAX_CAMPAIGN_POSTS} posts. Pass `post_ids` "
-                f"{_MAX_CAMPAIGN_POSTS} at a time and send the rest in another call."
-            ),
-        }
+        note = "These are the campaign's posts: pass each batch as `post_ids`." if campaign_id and not post_ids else ""
+        return _too_many_posts(ids, _MAX_CAMPAIGN_POSTS, "post_ids", ids=True, note=note)
 
     fetched = await asyncio.gather(*[asyncio.to_thread(get_post_by_id, pid) for pid in ids])
     posts: list[dict] = []
@@ -4841,10 +4857,7 @@ async def _schedule_each(schedules: Any, workspace_id: str | None) -> dict[str, 
     if not isinstance(schedules, list) or not schedules:
         return {"error": "invalid_arguments", "message": "schedules is a list: one {post_id, scheduled_for} entry per post."}
     if len(schedules) > _MAX_SCHEDULES:
-        return {
-            "error": "too_many_posts",
-            "message": f"At most {_MAX_SCHEDULES} entries per call; send the rest in another call.",
-        }
+        return _too_many_posts(schedules, _MAX_SCHEDULES, "schedules")
     rows = await _run_batch(schedules, workspace_id, _schedule_entry, ("scheduled", "pending_approval"))
     scheduled = sum(1 for r in rows if r["status"] == "scheduled")
     held = sum(1 for r in rows if r["status"] == "pending_approval")
@@ -5133,13 +5146,7 @@ async def _create_posts(
             "error": "posts must be a list: one entry per draft, each with its own account_id and text."
         }
     if len(posts) > _MAX_CREATE_POSTS:
-        return {
-            "error": "too_many_posts",
-            "message": (
-                f"`posts` takes at most {_MAX_CREATE_POSTS} entries per call. Draft the "
-                f"first {_MAX_CREATE_POSTS} and send the rest in another call."
-            ),
-        }
+        return _too_many_posts(posts, _MAX_CREATE_POSTS, "posts")
 
     parsed_schedule = None
     if scheduled_for:
@@ -5384,7 +5391,7 @@ async def _attach_each(updates: Any, workspace_id: str | None) -> dict[str, Any]
     if not isinstance(updates, list) or not updates:
         return {"error": "invalid_arguments", "message": "updates is a list: one {post_id, media_urls} entry per post."}
     if len(updates) > _MAX_ATTACH_UPDATES:
-        return {"error": "too_many_posts", "message": f"At most {_MAX_ATTACH_UPDATES} entries per call; send the rest in another call."}
+        return _too_many_posts(updates, _MAX_ATTACH_UPDATES, "updates")
     wid = await resolve_workspace_id(workspace_id)
     if not wid:
         return {"error": "Post not found."}
@@ -5512,10 +5519,7 @@ def _merge_post_ids(attach_to_post_ids: list[str] | None) -> list[str] | dict[st
         if pid and pid not in merged:
             merged.append(pid)
     if len(merged) > _MAX_ATTACH_POSTS:
-        return {
-            "error": "too_many_posts",
-            "message": f"One call attaches to at most {_MAX_ATTACH_POSTS} posts.",
-        }
+        return _too_many_posts(merged, _MAX_ATTACH_POSTS, "attach_to_post_ids", ids=True)
     return merged
 
 
@@ -5995,7 +5999,7 @@ async def add_media(
             `byte_size` are optional.
         media_ids: Library media ids to add to the posts.
         media_urls: Library media URLs to add to the posts.
-        attach_to_post_ids: Every post to add the media to.
+        attach_to_post_ids: Every post to add the media to, up to 20 per call.
         workspace_id: Workspace ID or name. Optional if the user has only one.
         fit: "crop" (centre) or "pad" (blurred background): each image on
             `attach_to_post_ids` whose aspect ratio the post's platform
