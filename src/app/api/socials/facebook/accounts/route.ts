@@ -106,6 +106,9 @@ export async function GET(request: NextRequest) {
       accounts: sessionData?.accounts || [],
       connectedAccountIds,
       onboarding: sessionData?.onboarding || false,
+      // Set when the callback sent a batch here because only part of it fits
+      // the plan; the picker ticks this many.
+      ...(typeof sessionData?.slotsLeft === 'number' ? { slotsLeft: sessionData.slotsLeft } : {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.socials.facebook.accounts', {

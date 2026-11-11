@@ -38,6 +38,8 @@ interface FacebookSessionData {
     profileImageUrl?: string | null;
   }>;
   appScopedUserId?: string | null; // App-scoped user ID for data deletion matching
+  /** Which login minted the tokens; set by the callback's partial-batch handoff. */
+  loginType?: string;
   onboarding?: boolean;
   expiresAtTimestamp?: Timestamp;
 }
@@ -257,6 +259,8 @@ export async function POST(request: NextRequest) {
         // Store app-scoped user ID for data deletion matching
         // Meta sends this ID in deletion requests, not the Page ID
         appScopedUserId: appScopedUserId,
+        // So a reconnect takes the same login (`facebook-login-variant.ts`).
+        ...(sessionData.loginType ? { loginType: sessionData.loginType } : {}),
       };
 
       // Is this page an addition, or a reconnect of one already live? Exactly

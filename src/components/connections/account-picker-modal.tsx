@@ -174,6 +174,12 @@ export function AccountPickerModal({
   /** Null until the user ticks something; until then the default below applies. */
   const [picked, setPicked] = useState<Set<string> | null>(null)
   const [saving, setSaving] = useState(false)
+  /**
+   * Set when the callback sent a batch here because only part of it fits the
+   * plan: how many the plan still takes. Only that many start ticked, so the
+   * default selection does not walk straight into the same refusal.
+   */
+  const [slotsLeft, setSlotsLeft] = useState<number | null>(null)
   const fetchedRef = useRef<string | null>(null)
 
   const isUsageBilled = subscription?.billingModel === 'usage'
@@ -261,7 +267,7 @@ export function AccountPickerModal({
     // accounts the footer then prices.
     if (subscriptionLoading || (isUsageBilled && !paidCountKnown)) return new Set<string>()
     const unconnected = accounts.filter((a) => !a.isConnected).map((a) => a.id)
-    if (!isUsageBilled) return new Set(unconnected)
+    if (!isUsageBilled) return new Set(slotsLeft === null ? unconnected : unconnected.slice(0, slotsLeft))
     // An account being reconnected is already paid for, so it is ticked
     // without spending a free slot.
     const reconnects = unconnected.filter((id) => billableIds.has(id))
@@ -301,6 +307,7 @@ export function AccountPickerModal({
         isConnected: connectedIds.has(String(account.id)),
       }))
 
+      setSlotsLeft(typeof data.slotsLeft === 'number' ? data.slotsLeft : null)
       setAccounts(rows)
     } catch (error) {
       // error-reporting: log-only — `trackFlowFailure` below is the product
@@ -474,7 +481,7 @@ export function AccountPickerModal({
               {t('title', { platform: brand.name })}
             </DialogTitle>
             <DialogDescription className="font-sans text-[12.5px] text-ink-soft">
-              {t('subtitle')}
+              {slotsLeft === null ? t('subtitle') : t('slotsLeft', { count: slotsLeft })}
             </DialogDescription>
           </div>
           <button

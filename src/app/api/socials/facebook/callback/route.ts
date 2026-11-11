@@ -30,6 +30,7 @@ import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-fail
 import { respondToProviderError } from '@/lib/socials/provider-error';
 import { FACEBOOK_AUTO_CONTINUE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery';
 import { rememberFacebookNoPages } from '@/lib/socials/facebook-no-pages';
+import { markConnectAttemptsAtPicker } from '@/lib/socials/connect-attempts';
 import { workspaceBillingOwner } from '@/lib/workspace-access';
 import { facebookDialogUrl, type FacebookConnectClaims } from '@/lib/socials/facebook-connect-dialog';
 import { CONNECT_ORIGIN_COOKIE, markConnectOrigin } from '@/lib/socials/connect-origin';
@@ -496,6 +497,53 @@ export async function GET(request: NextRequest) {
         // a page they did not confirm.
         if (outcome.kind === 'payment_required') {
           pendingPayment = true;
+        }
+        // Room for some of the batch, not all of it. Refusing every Page here
+        // shut out people with a free slot (even right after paying for Pro), so the picker
+        // gets the batch instead and the user
+        // chooses which Pages fill the slots.
+        if (
+          outcome.kind === 'refused' &&
+          isSocialAccountLimitReached(error) &&
+          error.available > 0 &&
+          !stateData.reauthAccountId
+        ) {
+          const sessionId = `facebook_${Date.now()}_${randomUUID().slice(0, 8)}`;
+          const accounts = await Promise.all(
+            pages.map(async (page: { id: string | number; name: string; access_token: string; picture?: { data?: { url?: string }; url?: string } }) => ({
+              id: String(page.id),
+              name: page.name,
+              handle: page.name,
+              type: 'page' as const,
+              accessToken: page.access_token,
+              profileImageUrl: await storeSocialProfileImage(
+                page.picture?.data?.url || page.picture?.url || null,
+                workspaceId,
+                'facebook',
+                String(page.id)
+              ),
+            }))
+          );
+          await adminDb.collection('oauth_sessions').doc(sessionId).set({
+            platform: 'facebook',
+            userId,
+            actorId,
+            workspaceId,
+            accessToken: longLivedToken,
+            expiresAt,
+            accounts,
+            appScopedUserId,
+            loginType: unified ? FACEBOOK_UNIFIED_LOGIN_TYPE : FACEBOOK_PLAIN_LOGIN_TYPE,
+            // How many of these the plan still takes; the picker ticks that many.
+            slotsLeft: error.available,
+            onboarding: isOnboarding,
+            createdAt: Timestamp.now(),
+            expiresAtTimestamp: Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)),
+          });
+          await markConnectAttemptsAtPicker({ userId, platform: 'facebook' });
+          return NextResponse.redirect(
+            `${process.env.APP_URL}/workspace/${workspaceId}/connections?select=facebook&sessionId=${sessionId}`
+          );
         }
         if (outcome.kind === 'refused' && isSocialAccountLimitReached(error)) {
           await captureSocialConnectFailed({
