@@ -119,3 +119,12 @@ async def test_post_ids_bulk_also_survives_a_missing_scope(monkeypatch):
     out = await server.update_post_tool(post_ids=["p1", "p2"], status="scheduled")
     assert [r["status"] for r in out["posts"]] == ["failed", "updated"]
     assert out["posts"][0]["error"] == "missing_scope"
+
+
+async def test_one_time_on_several_posts_names_schedule_post(monkeypatch):
+    calls = _record(monkeypatch)
+    out = await server.update_post_tool(post_ids=["p1", "p2"], scheduled_for="2026-11-12T08:00:00Z")
+    assert out["error"] == "invalid_arguments"
+    assert "schedule_post(post_ids=" in out["message"]
+    assert "updates=" in out["message"]
+    assert calls == []
