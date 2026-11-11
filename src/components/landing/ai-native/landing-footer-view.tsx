@@ -94,6 +94,8 @@ export function LandingFooterView({ cta, nav }: { cta?: LandingFooterCta; nav: F
         { label: t('links.changelog'), href: '/changelog' },
         // Every post published with Antwork, by network and day: proof the product is used.
         { label: t('links.live'), href: '/live' },
+        // The local-business page (#2726): Google Business Profile, Instagram, Facebook.
+        { label: t('links.forLocalBusinesses'), href: '/for/local-businesses' },
         // The leaves ChatGPT cites, kept sitewide when the Guides column went.
         ...(nav.popularGuides.length > 0
           ? [{ label: t('sections.popularGuides'), href: '#popular-guides', heading: true }, ...named(nav.popularGuides)]
