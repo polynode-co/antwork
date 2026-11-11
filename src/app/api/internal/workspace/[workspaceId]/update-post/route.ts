@@ -29,7 +29,7 @@ import { createEditBoard, prepareEdit, type EditRefusalKind, type EditSpec } fro
 import { editRefusal, updatePost, type UpdateRefusal } from '@/lib/posts/update-post';
 import { editPublishedPost } from '@/lib/posts/edit-published-post';
 import { liveEditPlatformNames, liveEditRefusalAnswer } from '@/lib/posts/live-edit-refusals';
-import { publishedEditGuidance } from '@/lib/posts/published-edit-guidance';
+import { publishedPostRefusal } from '@/lib/posts/published-edit-guidance';
 import { inPastWindow, refusalTimeZone, tooFarWindow } from '@/lib/posts/schedule-refusal-window';
 import { PENDING_APPROVAL_MESSAGE } from '@/lib/posts/send-refusal-payload';
 import { isDocumentId } from '@/lib/firestore-ids';
@@ -62,30 +62,6 @@ const PUBLISHED_MESSAGE =
   `(update_post with post_id and text), and only on ${liveEditPlatformNames()}; ` +
   'for anything else, create a new post.';
 
-/**
- * A live post this call cannot change: what can change on its platform, the
- * manual path with its link, and that recreating it publishes a duplicate
- * (`publishedEditGuidance`). The agent's own `post_already_published` says the same.
- */
-const REPLACE_STEP =
-  'Only if they want it replaced: create a new post with the revised version and send it, then ' +
-  'delete_post with delete_from_platforms=true removes this one from the network (not TikTok).';
-
-function publishedRefusal(post: Json, postId: string, code: string): Json {
-  const guidance = publishedEditGuidance(post);
-  return {
-    error: code,
-    message: `This post is already published. ${guidance.message}`,
-    canChangeInAntwork: guidance.canChangeInAntwork,
-    manualEdit: guidance.manualEdit,
-    nextStep:
-      (guidance.canChangeInAntwork.length
-        ? 'For a text change, update_post with post_id and text alone, after showing the user the new text: ' +
-          'it changes what people already see. For anything else, tell the user where to change it (manualEdit). '
-        : 'Tell the user what cannot change here and give them manualEdit (where, how, url). ') + REPLACE_STEP,
-    postId,
-  };
-}
 
 /** The tool's answer for each refusal `updatePost` can give, as the agent gave it. */
 function mcpRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>, postId: string) {
@@ -247,7 +223,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       const edited = await editPublishedPost({ postId, actorId, workspaceId, post, text: body.text, surface: 'mcp' });
       if (!edited.ok) {
         const answer = liveEditRefusalAnswer(edited.refusal);
-        if (edited.refusal.kind === 'unsupported') return refused(publishedRefusal(post, postId, answer.code));
+        if (edited.refusal.kind === 'unsupported') return refused(publishedPostRefusal(post, postId, answer.code));
         return refused({ error: answer.code, message: answer.message, postId });
       }
       return NextResponse.json({
@@ -261,7 +237,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         ...(edited.publishedUrl ? { publishedUrl: edited.publishedUrl } : {}),
       });
     }
-    if (notEditable?.kind === 'published') return refused(publishedRefusal(post, postId, 'post_already_published'));
+    if (notEditable?.kind === 'published') return refused(publishedPostRefusal(post, postId, 'post_already_published'));
     if (notEditable) return mcpRefusal(notEditable, postId);
 
     const ctx = createDraftContext(workspaceId);
