@@ -128,7 +128,11 @@ export function BacklogView({
 }) {
   const t = useTranslations('posts.backlog')
   const { user } = useAuth()
-  const [kind, setKind] = React.useState<Kind>(only ?? 'all')
+  // `only` wins on every render: Posts shows its Ideas and Drafts tabs in
+  // the same slot, so switching tabs changes this prop on a mounted list,
+  // and a kind held in state from the first tab hid all 139 drafts (#2720).
+  const [chosenKind, setKind] = React.useState<Kind>('all')
+  const kind: Kind = only ?? chosenKind
   const [sort, setSort] = React.useState<Sort>('oldest')
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [openIdea, setOpenIdea] = React.useState<string | null>(null)
