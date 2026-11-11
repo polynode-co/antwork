@@ -5186,7 +5186,8 @@
         "step2Title": "Connect",
         "step2Body": "Press Connect YouTube and choose that Google account.",
         "step3Title": "Choose the channel",
-        "step3Body": "Back in Antwork, tick the channels this workspace posts to."
+        "step3Body": "Back in Antwork, tick the channels this workspace posts to.",
+        "guide": "Create a channel or find the right account"
       },
       "pinterest": {
         "need": "Requires at least one board to pin to.",
@@ -12355,7 +12356,17 @@
           "id": "youtube",
           "title": "YouTube: \"no channel found\"",
           "body": [
-            "The Google login you picked has no YouTube channel. Connect again and, in Google's account chooser, pick the account that owns the channel. A channel created as a brand account shows up there as its own entry."
+            "The Google login you picked has no YouTube channel. Usually it is the wrong account, or the channel has not been created yet."
+          ],
+          "steps": [
+            "Picked the wrong account? Connect again and, in Google's account chooser, pick the account that owns the channel. A channel created as a brand account shows up there as its own entry, under your email.",
+            "No channel yet? Create one on YouTube with that Google account. It is free and takes a minute. Then connect again with the same account."
+          ],
+          "links": [
+            {
+              "href": "https://www.youtube.com/create_channel",
+              "label": "Create a YouTube channel"
+            }
           ]
         },
         {

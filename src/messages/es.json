@@ -5186,7 +5186,8 @@
         "step2Title": "Conecta",
         "step2Body": "Pulsa Conectar YouTube y elige esa cuenta de Google.",
         "step3Title": "Elige el canal",
-        "step3Body": "De vuelta en Antwork, marca los canales en los que publica este espacio de trabajo."
+        "step3Body": "De vuelta en Antwork, marca los canales en los que publica este espacio de trabajo.",
+        "guide": "Crear un canal o encontrar la cuenta correcta"
       },
       "pinterest": {
         "need": "Necesitas al menos un tablero donde guardar los pines.",
@@ -12355,7 +12356,17 @@
           "id": "youtube",
           "title": "YouTube: \"no se ha encontrado ningún canal\"",
           "body": [
-            "La cuenta de Google que elegiste no tiene canal de YouTube. Conecta de nuevo y, en el selector de cuentas de Google, elige la cuenta dueña del canal. Un canal creado como cuenta de marca aparece ahí como una opción aparte."
+            "La cuenta de Google que elegiste no tiene canal de YouTube. Normalmente es la cuenta equivocada, o el canal aún no se ha creado."
+          ],
+          "steps": [
+            "¿Elegiste la cuenta equivocada? Conecta de nuevo y, en el selector de cuentas de Google, elige la cuenta dueña del canal. Un canal creado como cuenta de marca aparece ahí como una opción aparte, bajo tu correo.",
+            "¿Aún no tienes canal? Créalo en YouTube con esa cuenta de Google. Es gratis y lleva un minuto. Después conecta de nuevo con la misma cuenta."
+          ],
+          "links": [
+            {
+              "href": "https://www.youtube.com/create_channel",
+              "label": "Crear un canal de YouTube"
+            }
           ]
         },
         {

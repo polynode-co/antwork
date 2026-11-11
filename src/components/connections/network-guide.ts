@@ -63,7 +63,7 @@ export const NETWORK_GUIDE: Record<SocialPlatform, NetworkGuide> = {
   threads: { steps: 2 },
   facebook: { steps: 3, guideHref: FACEBOOK_PAGE_GUIDE },
   tiktok: { steps: 2 },
-  youtube: { steps: 3 },
+  youtube: { steps: 3, guideHref: '/docs/troubleshooting/connect-account#youtube' },
   pinterest: { steps: 2 },
   bluesky: { steps: 3, guideHref: BLUESKY_APP_PASSWORDS_URL },
   discord: { steps: 3, guideHref: DISCORD_WEBHOOK_HELP_URL },
