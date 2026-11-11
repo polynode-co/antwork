@@ -530,6 +530,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { key: "home", labelKey: "home", href: `/workspace/${wsId}/home`, match: "/home", icon: House },
     { key: "calendar", labelKey: "calendar", href: `/workspace/${wsId}/calendar`, match: "/calendar", icon: Calendar },
     { key: "posts", labelKey: "posts", href: `/workspace/${wsId}/posts`, match: "/posts", icon: FileText },
+    // Ideas (#2711): notes with no account yet, so not posts; beside Posts
+    // rather than a tab inside it.
+    { key: "ideas", labelKey: "ideas", href: `/workspace/${wsId}/ideas`, match: "/ideas", icon: Lightbulb },
     // Autopilot (`src/lib/routines/`): the plans the user's own AI runs on its
     // schedule. Under Posts, what it makes, and labelled New since its launch
     // (2026-11-09); drop `isNew` once it has settled.

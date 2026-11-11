@@ -36,7 +36,8 @@ def calls():
 def test_idea_saves_text_links_and_source_with_no_account(calls):
     out = asyncio.run(server.create_post(idea=True, text="Oven video at 6am https://nighthawk.example/dough"))
     assert out["success"] is True
-    assert "ideasUrl" in out
+    # The Ideas page is its own sidebar item (#2711), not a Posts tab.
+    assert out["ideasUrl"].endswith("/ideas")
     (call,) = calls
     assert call["op"] == "create"
     assert call["notes"].startswith("Oven video")

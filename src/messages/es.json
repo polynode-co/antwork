@@ -120,6 +120,7 @@
     "calendar": "Calendario",
     "topics": "Temas",
     "posts": "Posts",
+    "ideas": "Ideas",
     "media": "Medios",
     "socials": "Redes Sociales",
     "connectAi": "Conectar IA",
@@ -3634,7 +3635,6 @@
       "actionFailed": "No se pudo actualizar."
     },
     "backlog": {
-      "tab": "Ideas y borradores",
       "newIdea": "Nueva idea",
       "filter": {
         "label": "Mostrar",
@@ -3681,6 +3681,14 @@
         "title": "No hay ideas ni borradores pendientes",
         "body": "Guarda aquí ideas de posts antes de saber para qué cuenta son, o pide a tu IA que “guarde esto como idea”. Los borradores sin programar también aparecen aquí, los más antiguos primero."
       },
+      "emptyIdeas": {
+        "title": "Aún no hay ideas",
+        "body": "Guarda aquí ideas de posts antes de saber para qué cuenta son, o pide a tu IA que “guarde esto como idea”. Conviértela en post cuando quieras."
+      },
+      "emptyDrafts": {
+        "title": "No hay borradores pendientes",
+        "body": "Los borradores que tú o tu IA guardáis sin hora aparecen aquí, los más antiguos primero, para programarlos en huecos libres."
+      },
       "idea": "Idea",
       "untitled": "Borrador sin título",
       "from": "De {source}",
@@ -3696,7 +3704,7 @@
       "creating": "Creando…",
       "orAskAi": "o pide a tu IA: “convierte mi idea “{title}” en posts”",
       "converted": "{count, plural, one {Borrador creado} other {# borradores creados}}",
-      "convertedHint": "Ya están en esta lista. Abre uno para terminar el texto.",
+      "convertedHint": "Están en Posts, en Borradores. Abre uno para terminar el texto.",
       "convertFailed": "No se pudieron crear los borradores.",
       "showMore": "Mostrar {count} más",
       "aiNote": "Tu IA también puede añadir ideas y convertirlas en posts: “guarda esto como idea”, “¿qué tengo en mis ideas?”, “programa mis borradores más antiguos esta semana”.",
@@ -3717,6 +3725,14 @@
         "updated": "Idea actualizada",
         "failed": "No se pudo guardar la idea."
       }
+    },
+    "ideasPage": {
+      "title": "Ideas",
+      "lede": "Notas para posts que aún no has escrito. No tienen cuenta hasta que conviertes una en post.",
+      "eyebrowCount": "{count, plural, one {# idea} other {# ideas}}",
+      "searchPlaceholder": "Buscar ideas",
+      "ideasLink": "¿Buscas tus ideas? Ahora tienen su propia página.",
+      "openIdeas": "Abrir Ideas"
     }
   },
   "compose": {

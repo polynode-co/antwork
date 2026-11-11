@@ -541,7 +541,7 @@ export const EVENTS = {
   ROUTINE_FIRE_FAILED: 'routine_fire_failed',
 
   // Ideas (`src/lib/ideas/`): notes for a post not yet bound to an account,
-  // on the Posts page's "Ideas & drafts" tab. Server-side, `surface` app|mcp.
+  // on the Ideas page. Server-side, `surface` app|mcp.
   // `idea_created` with `has_links`/`has_media`; `idea_converted` with `posts`
   // (drafts made from it); `backlog_scheduled` when the
   // tab's "Schedule into free slots" ran, with `requested`, `scheduled`;

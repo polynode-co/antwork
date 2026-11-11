@@ -2738,7 +2738,7 @@ _IDEA_SOURCE = {
 
 
 def _ideas_url(wid: str) -> str:
-    return _workspace_page_url(wid, "posts?status=draft")
+    return _workspace_page_url(wid, "ideas")
 
 
 async def _save_idea(workspace_id: str | None, text: str | None, media_urls: list[str] | None) -> dict[str, Any]:
@@ -3229,7 +3229,7 @@ async def update_post_tool(
 async def _move_to_ideas(ids: list[str], workspace_id: str | None) -> dict[str, Any]:
     """update_post(status="idea"): drafts become ideas through Next (`src/lib/ideas/from-posts.ts`).
 
-    The engine the Ideas & drafts tab's "Move to Ideas" uses; each post answers
+    The engine the Posts Drafts tab's "Move to Ideas" uses; each post answers
     alone and a post already moved answers `alreadyMoved` (no second idea).
     """
     if len(ids) > _MAX_BULK_UPDATE:

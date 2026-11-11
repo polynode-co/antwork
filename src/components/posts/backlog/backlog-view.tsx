@@ -30,9 +30,11 @@ import { getPlatformDisplayName } from '../shared/table-utils'
 import type { PostRow } from '../tables/posts-table'
 
 /**
- * The Posts page's "Ideas & drafts" tab (Pencil: "Posts · Ideas & drafts
- * (backlog view)"): ideas with no account yet beside the unscheduled drafts,
- * oldest first, so a backlog gets worked through instead of piling up.
+ * The backlog list (Pencil: "Posts · Ideas & drafts (backlog view)"): ideas
+ * with no account yet and unscheduled drafts, oldest first, so a backlog gets
+ * worked through instead of piling up. `only` pins it to one kind: the Ideas
+ * page (sidebar) shows `only="ideas"`, the Posts page's Drafts tab
+ * `only="drafts"`, because an idea is not a post yet (#2711).
  *
  */
 
@@ -105,6 +107,7 @@ export function BacklogView({
   onRefreshPosts,
   ideaDialog,
   setIdeaDialog,
+  only,
 }: {
   workspaceId: string
   drafts: PostRow[]
@@ -120,10 +123,12 @@ export function BacklogView({
   /** `null` closed, `'new'`, or the idea being edited. */
   ideaDialog: null | 'new' | PublicIdea
   setIdeaDialog: (v: null | 'new' | PublicIdea) => void
+  /** Show one kind only, with no kind chips. */
+  only?: 'ideas' | 'drafts'
 }) {
   const t = useTranslations('posts.backlog')
   const { user } = useAuth()
-  const [kind, setKind] = React.useState<Kind>('all')
+  const [kind, setKind] = React.useState<Kind>(only ?? 'all')
   const [sort, setSort] = React.useState<Sort>('oldest')
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [openIdea, setOpenIdea] = React.useState<string | null>(null)
@@ -337,7 +342,7 @@ export function BacklogView({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('filter.label')}>
-          {chips.map(([k, label]) => (
+          {!only && chips.map(([k, label]) => (
             <button
               key={k}
               type="button"
@@ -414,12 +419,14 @@ export function BacklogView({
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-[6px] border border-dashed border-rule px-6 py-14 text-center">
           <Lightbulb className="h-5 w-5 text-[#B07A00]" />
-          <p className="font-sans text-[14px] font-semibold text-ink">{t('empty.title')}</p>
-          <p className="max-w-[460px] font-sans text-[13px] text-ink-muted">{t('empty.body')}</p>
-          <RaisedButton variant="primary" onClick={() => setIdeaDialog('new')} className="mt-2 flex items-center gap-2 px-4 py-2 font-sans text-[13px] font-semibold">
-            <Lightbulb className="h-3.5 w-3.5" />
-            {t('newIdea')}
-          </RaisedButton>
+          <p className="font-sans text-[14px] font-semibold text-ink">{only === 'ideas' ? t('emptyIdeas.title') : only === 'drafts' ? t('emptyDrafts.title') : t('empty.title')}</p>
+          <p className="max-w-[460px] font-sans text-[13px] text-ink-muted">{only === 'ideas' ? t('emptyIdeas.body') : only === 'drafts' ? t('emptyDrafts.body') : t('empty.body')}</p>
+          {only !== 'drafts' && (
+            <RaisedButton variant="primary" onClick={() => setIdeaDialog('new')} className="mt-2 flex items-center gap-2 px-4 py-2 font-sans text-[13px] font-semibold">
+              <Lightbulb className="h-3.5 w-3.5" />
+              {t('newIdea')}
+            </RaisedButton>
+          )}
         </div>
       ) : (
         <div className="overflow-hidden rounded-[6px] border border-rule bg-paper">

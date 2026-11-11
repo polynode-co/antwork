@@ -8,7 +8,7 @@ import { createPosts } from '@/lib/posts/create-posts';
 
 /**
  * Ideas: notes for a post that is not bound to an account yet (a title, notes,
- * links, media). They sit on the Posts page's "Ideas & drafts" tab beside the
+ * links, media). They sit on the Ideas page (sidebar, #2711), apart from the
  * unscheduled drafts until someone picks the accounts, which turns one into a
  * draft per account and marks it converted.
  *

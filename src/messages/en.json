@@ -120,6 +120,7 @@
     "calendar": "Calendar",
     "topics": "Topics",
     "posts": "Posts",
+    "ideas": "Ideas",
     "media": "Media",
     "socials": "Socials",
     "connectAi": "Connect AI",
@@ -3634,7 +3635,6 @@
       "actionFailed": "Couldn't update it."
     },
     "backlog": {
-      "tab": "Ideas & drafts",
       "newIdea": "New idea",
       "filter": {
         "label": "Show",
@@ -3681,6 +3681,14 @@
         "title": "No ideas or drafts waiting",
         "body": "Keep post ideas here before you know which account they are for, or ask your AI to “save this as an idea”. Unscheduled drafts show up here too, oldest first."
       },
+      "emptyIdeas": {
+        "title": "No ideas yet",
+        "body": "Keep post ideas here before you know which account they are for, or ask your AI to “save this as an idea”. Turn one into a post when you are ready."
+      },
+      "emptyDrafts": {
+        "title": "No drafts waiting",
+        "body": "Drafts you or your AI save without a time show up here, oldest first, so you can schedule them into free slots."
+      },
       "idea": "Idea",
       "untitled": "Untitled draft",
       "from": "From {source}",
@@ -3696,7 +3704,7 @@
       "creating": "Creating…",
       "orAskAi": "or ask your AI: “turn my idea “{title}” into posts”",
       "converted": "{count, plural, one {Draft created} other {# drafts created}}",
-      "convertedHint": "They are in this list now. Open one to finish the copy.",
+      "convertedHint": "They are in Posts, under Drafts. Open one to finish the copy.",
       "convertFailed": "Could not create the drafts.",
       "showMore": "Show {count} more",
       "aiNote": "Your AI can add ideas and turn them into posts too: “save this as an idea”, “what's in my ideas?”, “schedule my oldest drafts this week”.",
@@ -3717,6 +3725,14 @@
         "updated": "Idea updated",
         "failed": "Could not save the idea."
       }
+    },
+    "ideasPage": {
+      "title": "Ideas",
+      "lede": "Notes for posts you have not written yet. They have no account until you turn one into a post.",
+      "eyebrowCount": "{count, plural, one {# idea} other {# ideas}}",
+      "searchPlaceholder": "Search ideas",
+      "ideasLink": "Looking for your ideas? They have their own page now.",
+      "openIdeas": "Open Ideas"
     }
   },
   "compose": {
