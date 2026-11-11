@@ -10,6 +10,8 @@ import { performanceCoverage, performanceSheet, performanceTable } from '@/lib/m
 import { workspaceEngagementHistory, workspaceFollowerHistory } from '@/lib/metrics/engagement-history';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 import { loadReadbackGaps } from '@/lib/metrics/readback-gap';
+import { tiktokScopeGaps, tiktokScopeNextStep } from '@/lib/metrics/tiktok-scope-hint';
+import { buildConnectLinks } from '@/lib/connections/connect-links';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was read.
@@ -103,7 +105,25 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       limit: 200,
       ...(withReport ? { compare: true } : {}),
     });
-    const table = performanceTable(report, body.limit as number);
+    // A TikTok token connected without the `video.list` scope reads every
+    // engagement cell as `requires_elevated_scope`; say so with the fix, as the
+    // analytics page does, rather than leave the AI with null cells (#2702).
+    const scopeGaps = tiktokScopeGaps(report);
+    let reconnectUrl: string | undefined;
+    if (scopeGaps.length) {
+      try {
+        reconnectUrl = (await buildConnectLinks(body.actorId, workspaceId)).urls.tiktok;
+      } catch (error) {
+        // error-reporting: log-only — the hint stands without the link; get_connection_urls has it.
+        console.warn('[performance-table] TikTok reconnect link unavailable:', error instanceof Error ? error.message : error);
+      }
+    }
+    const table = {
+      ...performanceTable(report, body.limit as number),
+      ...(scopeGaps.length
+        ? { accessGaps: scopeGaps, ...(reconnectUrl ? { reconnectUrl } : {}), nextStep: tiktokScopeNextStep(reconnectUrl) }
+        : {}),
+    };
     if (!withReport) return NextResponse.json(table);
 
     // `get_performance` since 2026-10-30: the per-day table and the follower

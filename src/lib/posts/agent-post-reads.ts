@@ -1,4 +1,5 @@
 import { Timestamp } from 'firebase-admin/firestore';
+import { tiktokPostScopeHint } from '@/lib/metrics/tiktok-scope-hint';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { postMetricCells, type PostMetricCells } from '@/lib/metrics/post-metric-cells';
@@ -580,7 +581,7 @@ export function deletedPostTombstone(id: string, data: Doc): Doc {
 export async function agentReadPost(
   workspaceId: string,
   postId: string,
-): Promise<{ post: Doc; metricCells: PostMetricCells | null; settingsRequired?: Doc } | { deleted: Doc } | null> {
+): Promise<{ post: Doc; metricCells: PostMetricCells | null; settingsRequired?: Doc; metricsAccess?: Doc } | { deleted: Doc } | null> {
   if (!isDocumentId(postId)) return null;
   const ref = getAdminDb().collection('posts').doc(postId);
   let snap = await ref.get();
@@ -605,6 +606,10 @@ export async function agentReadPost(
       console.warn('[agent-post-reads] metric cells unavailable:', error instanceof Error ? error.message : error);
     }
   }
+  // A read TikTok post whose cells need `video.list` (token from before
+  // 2026-11-04): the reason and the fix in words, not null cells alone (#2702).
+  const metricsAccess = metricCells ? tiktokPostScopeHint(metricCells) : null;
+  if (metricsAccess) return { post, metricCells, metricsAccess };
   // A TikTok post still to go out with no audience chosen: the choices to ask,
   // as create_post's draft carries them, before a send is refused for them.
   const unsent = !['published', 'publishing', 'processing'].includes(String(post.status));
