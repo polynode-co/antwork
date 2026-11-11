@@ -55,6 +55,8 @@ export const DOCUMENTED_ERROR_CODES = [
   'post_not_editable',
   'edit_not_supported_on_platform',
   'live_post_not_found',
+  'youtube_manage_unavailable',
+  'reconnect_required',
   'account_unavailable',
   'not_published',
   'comments_requires_upgrade',

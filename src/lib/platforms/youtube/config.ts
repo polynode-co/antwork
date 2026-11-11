@@ -1,4 +1,5 @@
 import { truncateChars } from '../common/truncate';
+import type { YouTubeCaptionInput } from './captions';
 
 /**
  * Per-account YouTube settings carried on a post's `platformMetadata`.
@@ -78,6 +79,20 @@ export interface YouTubePostConfig {
    * publisher enforces rather than making the caller remember.
    */
   publishAt?: string;
+
+  /**
+   * The playlist to add the video to once it is up: a playlist id, or a title
+   * (matched case-insensitively among the channel's playlists, created when
+   * missing). Needs `youtube.force-ssl` (`manage.ts`); without it the video
+   * publishes and the playlist is skipped with a log line.
+   */
+  playlist?: string;
+
+  /**
+   * Caption tracks uploaded right after the video (`captions.insert`), each the
+   * SRT or WebVTT file's text. Same scope and same best-effort as `playlist`.
+   */
+  captions?: YouTubeCaptionInput[];
 
   /**
    * Force the `#Shorts` treatment on or off.

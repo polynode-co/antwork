@@ -2,7 +2,7 @@
  * Changing a published post's text on the platform (`editPublishedPost`).
  *
  * The platform is changed first and Antwork's copy only after it said yes; a
- * platform with no edit (X, Instagram, Threads, TikTok, Bluesky, YouTube) is
+ * platform with no edit (X, Instagram, Threads, TikTok, Bluesky) is
  * refused before anything is called. No real platform is called: each
  * editor is mocked.
  */
@@ -13,6 +13,7 @@ import { liveEditRefusalAnswer } from '@/lib/posts/live-edit-refusals'
 import { editOnLinkedIn } from '@/lib/platforms/linkedin/editor'
 import { editOnTelegram } from '@/lib/platforms/telegram/editor'
 import { captureServer } from '@/lib/server-analytics'
+import { editPublishedYouTube } from '@/lib/posts/edit-published-youtube'
 
 let workspaceDoc: Record<string, unknown>
 let accountDoc: Record<string, unknown> | null
@@ -29,7 +30,7 @@ jest.mock('@/lib/firebase-admin', () => ({
     })),
   })),
 }))
-jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => ({ toDate: () => new Date('2026-11-07T10:00:00Z') }) } }))
+jest.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => ({ toDate: () => new Date('2026-11-07T10:00:00Z') }) }, FieldPath: class {} }))
 jest.mock('@/lib/workspace-access', () => ({ isWorkspaceMember: jest.fn(async () => true) }))
 jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(async () => undefined) }))
 jest.mock('@/lib/platforms/linkedin/editor', () => ({ editOnLinkedIn: jest.fn(async () => undefined) }))
@@ -40,6 +41,9 @@ jest.mock('@/lib/platforms/discord/editor', () => ({ editOnDiscord: jest.fn(asyn
 jest.mock('@/lib/platforms/google-business/editor', () => ({ editOnGoogleBusiness: jest.fn(async () => undefined) }))
 jest.mock('@/lib/platforms/pinterest/editor', () => ({ editOnPinterest: jest.fn(async () => undefined) }))
 jest.mock('@/lib/platforms/slack/editor', () => ({ editOnSlack: jest.fn(async () => undefined) }))
+jest.mock('@/lib/posts/edit-published-youtube', () => ({
+  editPublishedYouTube: jest.fn(async () => ({ ok: true, editedAt: '2026-11-11T10:00:00.000Z', result: { changed: ['title'] } })),
+}))
 
 const published = (platform: string, extra: Record<string, unknown> = {}) => ({
   workspaceId: 'ws1',
@@ -70,7 +74,7 @@ describe('editPublishedPost', () => {
     expect(captureServer).toHaveBeenCalledWith('owner1', 'post_edited_live', expect.objectContaining({ platform: 'linkedin' }), undefined, { surface: 'mcp' })
   })
 
-  it.each(['x', 'instagram', 'threads', 'tiktok', 'bluesky', 'youtube'])('refuses %s before calling anything', async (platform) => {
+  it.each(['x', 'instagram', 'threads', 'tiktok', 'bluesky'])('refuses %s before calling anything', async (platform) => {
     const outcome = await edit(published(platform))
 
     expect(outcome).toEqual({ ok: false, refusal: { kind: 'unsupported', platform } })
@@ -124,6 +128,17 @@ describe('editPublishedPost', () => {
     await edit(post, 'caption')
 
     expect(editOnTelegram).toHaveBeenCalledWith(expect.anything(), '11,12', 'caption', true)
+  })
+
+  it('hands a YouTube video to the YouTube writer with the owner and the video id', async () => {
+    accountDoc = { workspaceId: 'ws1', platform: 'youtube', ownerId: 'owner1' }
+    const post = published('youtube', { platformStatus: { youtube: { status: 'success', postId: 'vid1' } } })
+
+    const outcome = await editPublishedPost({ postId: 'p1', actorId: 'owner1', workspaceId: 'ws1', post, youtube: { title: 'New' }, surface: 'mcp' })
+
+    expect(outcome).toEqual(expect.objectContaining({ ok: true, platform: 'youtube', youtube: { changed: ['title'] } }))
+    expect(editPublishedYouTube).toHaveBeenCalledWith(expect.objectContaining({ videoId: 'vid1', ownerId: 'owner1', change: { title: 'New' } }))
+    expect(captureServer).toHaveBeenCalledWith('owner1', 'post_edited_live', expect.objectContaining({ platform: 'youtube', youtube_changes: ['title'] }), undefined, { surface: 'mcp' })
   })
 
   it('names the editable platforms, X and Instagram not among them', () => {

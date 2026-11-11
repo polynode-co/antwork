@@ -9,7 +9,9 @@ import { readStoredVideoTrackInfo } from '../common/storage-stream';
 import { videoOrientation, type VideoTrackInfo } from '../common/video-metadata';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { uploadInChunks, gcsRangeSource, CHUNK_BYTES } from './resumable-upload';
-import { readYouTubeConfig, youtubeVideoTags } from './config';
+import { readYouTubeConfig, youtubeVideoTags, type YouTubePostConfig } from './config';
+import { addYouTubeVideoToPlaylist, uploadYouTubeCaption } from './manage';
+import { youtubeForceSslRequestedFor } from '@/lib/socials/youtube-scopes';
 import { setYouTubeThumbnail } from './thumbnail';
 import { shortsMaxDurationSeconds } from '../common/media-specs';
 
@@ -440,9 +442,52 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     }
   }
 
+  // Caption tracks and the playlist, once the video exists. Best-effort like
+  // the thumbnail, and only where the channel was asked for youtube.force-ssl.
+  if (videoId) await applyYouTubeExtras(account, videoId, config, effectivePrivacy);
+
   const publishedUrl = videoId ? constructPlatformUrl('youtube', videoId, account) : undefined;
 
   console.log(`✓ Successfully published to YouTube channel: ${account.accountName}, video ID: ${videoId}`);
 
   return videoId ? { postId: videoId, publishedUrl } : undefined;
+}
+
+/**
+ * After the upload: the post's caption tracks and its playlist (`manage.ts`).
+ * Never throws. The video is published either way; what did not go on is
+ * logged for the post.
+ */
+async function applyYouTubeExtras(
+  account: SocialAccount,
+  videoId: string,
+  config: YouTubePostConfig,
+  privacyStatus: string,
+): Promise<void> {
+  const captions = Array.isArray(config.captions) ? config.captions : [];
+  const playlist = typeof config.playlist === 'string' ? config.playlist.trim() : '';
+  if (!captions.length && !playlist) return;
+  if (!youtubeForceSslRequestedFor(account.ownerId)) {
+    console.warn('[youtube] captions/playlist skipped: the channel was not asked for youtube.force-ssl yet', {
+      videoId,
+      accountId: account.id,
+    });
+    return;
+  }
+  for (const caption of captions) {
+    try {
+      await uploadYouTubeCaption(account, videoId, caption);
+    } catch (error) {
+      // error-reporting: log-only — the video is published; a caption YouTube refused is the channel's to retry
+      console.warn(`[youtube] caption ${caption.language} not added:`, error instanceof Error ? error.message : error, { videoId });
+    }
+  }
+  if (playlist) {
+    try {
+      await addYouTubeVideoToPlaylist(account, videoId, playlist, { privacyStatus });
+    } catch (error) {
+      // error-reporting: log-only — the video is published; the playlist is best-effort
+      console.warn('[youtube] playlist not set:', error instanceof Error ? error.message : error, { videoId });
+    }
+  }
 }

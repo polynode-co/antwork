@@ -46,6 +46,14 @@ export function youtubeRepliesRequestedFor(userId: string | null | undefined): b
   return YOUTUBE_REPLIES_LIVE || inScopeReview(userId);
 }
 
+/**
+ * The same gate under the scope's name: `youtube.force-ssl` also covers the
+ * changes to a published video (title and description, caption tracks,
+ * playlists; `youtube/manage.ts`, #2766). One switch, `YOUTUBE_REPLIES_LIVE`,
+ * turns all of it on.
+ */
+export const youtubeForceSslRequestedFor = youtubeRepliesRequestedFor;
+
 /** The space-separated `scope` Google's authorize URL takes. */
 export function youtubeConnectScope(userId?: string | null): string {
   return [...YOUTUBE_SCOPES, ...(youtubeRepliesRequestedFor(userId) ? YOUTUBE_REPLY_SCOPES : [])].join(' ');

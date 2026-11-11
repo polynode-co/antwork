@@ -6,12 +6,17 @@
  * (the agent's `update-post` route) and `PATCH /api/v1/posts/{id}`. Which
  * platforms allow it, and how, is `live-edit-platforms.ts`.
  *
- * Text only. The platform is changed first, and the post document only once
- * the platform said yes, so Antwork never shows copy that is not live.
+ * Text only, except on YouTube, where the title, the description, caption
+ * tracks and the playlist can change too (`youtube` below, through
+ * `edit-published-youtube.ts`, behind the `youtube.force-ssl` gate). The
+ * platform is changed first, and the post document only once the platform
+ * said yes, so Antwork never shows copy that is not live.
  *
  * Refused, with nothing changed:
  * - a post that is not published, or has no platform post id to edit;
  * - a platform with no edit (`unsupported`);
+ * - YouTube where the channel was not asked for `youtube.force-ssl`
+ *   (`youtube_manage_unavailable`), or its token lacks it (`reconnect_required`);
  * - text over the platform's limit, or empty;
  * - a workspace that requires approval, unless the owner is editing: a live
  *   edit would otherwise go out with no one approving the new copy;
@@ -34,6 +39,7 @@ import { editOnGoogleBusiness } from '@/lib/platforms/google-business/editor';
 import { editOnPinterest } from '@/lib/platforms/pinterest/editor';
 import { editOnSlack } from '@/lib/platforms/slack/editor';
 import { canEditLive, type LiveEditPlatform } from './live-edit-platforms';
+import { editPublishedYouTube, type YouTubeLiveChange, type YouTubeLiveResult } from './edit-published-youtube';
 
 type Json = Record<string, unknown>;
 
@@ -45,7 +51,10 @@ export interface EditPublishedPostInput {
   workspaceId?: string;
   /** The post doc, when the caller already read it. */
   post?: Json;
-  text: string;
+  /** The new text. On YouTube it is the description, unless `youtube.description` is given. */
+  text?: string;
+  /** YouTube only: what else changes on the live video. */
+  youtube?: YouTubeLiveChange;
   surface: 'web' | 'mcp' | 'api';
 }
 
@@ -58,10 +67,21 @@ export type LiveEditRefusal =
   | { kind: 'invalid_text'; message: string }
   | { kind: 'approval_required' }
   | { kind: 'account_unavailable'; platform: string }
-  | { kind: 'platform_error'; platform: string; message: string };
+  | { kind: 'platform_error'; platform: string; message: string }
+  | { kind: 'invalid_change'; message: string }
+  | { kind: 'youtube_manage_unavailable'; studioUrl?: string }
+  | { kind: 'reconnect_required'; platform: string; scopes: string[] };
 
 export type EditPublishedPostOutcome =
-  | { ok: true; postId: string; platform: LiveEditPlatform; publishedUrl?: string; editedAt: string }
+  | {
+      ok: true;
+      postId: string;
+      platform: LiveEditPlatform | 'youtube';
+      publishedUrl?: string;
+      editedAt: string;
+      /** YouTube: what changed on the video, and what did not. */
+      youtube?: YouTubeLiveResult;
+    }
   | { ok: false; refusal: LiveEditRefusal };
 
 const isObject = (value: unknown): value is Json =>
@@ -134,7 +154,7 @@ export async function editPublishedPost(input: EditPublishedPostInput): Promise<
 
   if (!isLivePost(post)) return { ok: false, refusal: { kind: 'not_published' } };
   const platform = typeof post.platform === 'string' ? post.platform : '';
-  if (!canEditLive(platform)) return { ok: false, refusal: { kind: 'unsupported', platform } };
+  if (platform !== 'youtube' && !canEditLive(platform)) return { ok: false, refusal: { kind: 'unsupported', platform } };
   const live = livePlatformPost(post, platform);
   if (!live) return { ok: false, refusal: { kind: 'no_platform_post', platform } };
 
@@ -145,20 +165,12 @@ export async function editPublishedPost(input: EditPublishedPostInput): Promise<
     return { ok: false, refusal: { kind: 'account_unavailable', platform } };
   }
 
-  const content = isObject(post.content) ? post.content : {};
-  const hasMedia = Array.isArray(content.mediaUrls) && content.mediaUrls.length > 0;
-  const text = input.text.trim();
-  if (!text) return { ok: false, refusal: { kind: 'invalid_text', message: 'The new text is empty.' } };
-  const accountLimit = typeof accountData.maxCharacters === 'number' ? accountData.maxCharacters : undefined;
-  const validation = validateTextForPlatform(platform as Platform, text, accountLimit, { hasMedia });
-  if (!validation.valid) {
-    return { ok: false, refusal: { kind: 'invalid_text', message: validation.error || `The text is over the ${platform} limit.` } };
-  }
-
   // A workspace that requires approval: the new copy would go out with no one
   // approving it. Its owner, who decides what is approved, may still edit.
+  let ownerId: string | undefined;
   if (workspaceId) {
     const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() ?? {};
+    ownerId = typeof workspace.ownerId === 'string' ? workspace.ownerId : undefined;
     const settings = isObject(workspace.settings) ? workspace.settings : {};
     if (settings.requireApproval === true && workspace.ownerId !== actorId) {
       return { ok: false, refusal: { kind: 'approval_required' } };
@@ -172,6 +184,46 @@ export async function editPublishedPost(input: EditPublishedPostInput): Promise<
     lastSyncAt: accountData.lastSyncAt?.toDate?.(),
     expiresAt: accountData.expiresAt?.toDate?.(),
   } as SocialAccount;
+
+  if (platform === 'youtube') {
+    const outcome = await editPublishedYouTube({
+      post,
+      postRef,
+      account,
+      ownerId: typeof accountData.ownerId === 'string' ? accountData.ownerId : ownerId,
+      videoId: live.postId,
+      text: input.text,
+      change: input.youtube ?? {},
+      actorId,
+    });
+    if (!outcome.ok) return outcome;
+    await captureServer(
+      actorId,
+      EVENTS.POST_EDITED_LIVE,
+      { platform, post_id: postId, edit_surface: surface, youtube_changes: outcome.result.changed },
+      undefined,
+      surface === 'mcp' ? { surface: 'mcp' } : undefined,
+    );
+    return {
+      ok: true,
+      postId,
+      platform: 'youtube',
+      editedAt: outcome.editedAt,
+      youtube: outcome.result,
+      ...(live.publishedUrl ? { publishedUrl: live.publishedUrl } : {}),
+    };
+  }
+  if (!canEditLive(platform)) return { ok: false, refusal: { kind: 'unsupported', platform } };
+
+  const content = isObject(post.content) ? post.content : {};
+  const hasMedia = Array.isArray(content.mediaUrls) && content.mediaUrls.length > 0;
+  const text = (input.text ?? '').trim();
+  if (!text) return { ok: false, refusal: { kind: 'invalid_text', message: 'The new text is empty.' } };
+  const accountLimit = typeof accountData.maxCharacters === 'number' ? accountData.maxCharacters : undefined;
+  const validation = validateTextForPlatform(platform as Platform, text, accountLimit, { hasMedia });
+  if (!validation.valid) {
+    return { ok: false, refusal: { kind: 'invalid_text', message: validation.error || `The text is over the ${platform} limit.` } };
+  }
 
   try {
     await editOnPlatform(platform, account, live.postId, text, post);

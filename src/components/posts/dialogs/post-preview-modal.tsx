@@ -44,6 +44,7 @@ import { Timeline, type TimelineEvent } from './post-details/timeline'
 import { SupportNote } from './post-details/support-note'
 import { CommentsPanel } from './post-details/comments-panel'
 import { LiveEditPanel } from './post-details/live-edit'
+import { YouTubeLiveEditPanel } from './post-details/youtube-live-edit'
 import { canEditLive } from '@/lib/posts/live-edit-platforms'
 import { RecurrencePanel } from '@/components/posts/recurrence/recurrence-panel'
 import { recurrenceAllowedOn } from '@/lib/posts/recurrence/rule'
@@ -704,6 +705,16 @@ export function PostPreviewModal({
                     platform={platform}
                     platformName={platformName}
                     text={contentText}
+                    user={user}
+                    onSaved={async () => {
+                      if (onUpdate) await onUpdate()
+                    }}
+                  />
+                )}
+                {isPublished && isBoundPlatform && platform === 'youtube' && (
+                  <YouTubeLiveEditPanel
+                    postId={post.id}
+                    description={contentText}
                     user={user}
                     onSaved={async () => {
                       if (onUpdate) await onUpdate()

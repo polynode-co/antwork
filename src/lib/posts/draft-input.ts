@@ -41,6 +41,7 @@ import { mediaOutsideWorkspace } from './attach-media';
 import { boardInstruction } from './mcp-hints';
 import { pyStrip } from './post-readiness';
 import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags';
+import { normalizeCaptions } from '@/lib/platforms/youtube/captions';
 
 type Json = Record<string, unknown>;
 
@@ -103,7 +104,7 @@ export function createDraftContext(workspaceId: string): DraftContext {
 interface SettingField {
   key: string;
   label: string;
-  type: 'enum' | 'bool' | 'text' | 'url' | 'tags' | 'thread';
+  type: 'enum' | 'bool' | 'text' | 'url' | 'tags' | 'thread' | 'captions';
   options?: Array<{ value: string; label: string }>;
   default?: unknown;
   maxLength?: number;
@@ -136,7 +137,18 @@ export function describePlatformOptions(post: {
   if (!fields.length && platform !== 'tiktok') return null;
   const metadata = isObject(post.platformMetadata) ? post.platformMetadata : {};
   const values = metadata[post.accountId || ''];
-  return { platform, fields, values: isObject(values) ? { ...values } : {} };
+  return { platform, fields, values: isObject(values) ? summarizeCaptions({ ...values }) : {} };
+}
+
+/** Caption tracks as {language, name, bytes}: the file text is not repeated on every post read. */
+function summarizeCaptions(values: Json): Json {
+  if (!Array.isArray(values.captions)) return values;
+  values.captions = values.captions.filter(isObject).map((c) => ({
+    language: c.language,
+    ...(c.name ? { name: c.name } : {}),
+    bytes: typeof c.srt === 'string' ? new TextEncoder().encode(c.srt).length : 0,
+  }));
+  return values;
 }
 
 /** `urlparse(text)` as far as the link check reads it: scheme and hostname. */
@@ -180,6 +192,11 @@ function normalizeThreadParts(value: unknown): string[] | null {
 function checkSetting(field: SettingField, value: unknown, platform = ''): string | null {
   const { key } = field;
   switch (field.type) {
+    case 'captions': {
+      // YouTube caption tracks: [{language, name?, srt}], the file's text inline.
+      const result = normalizeCaptions(value);
+      return 'problem' in result ? result.problem.replace(/^captions/, key) : null;
+    }
     case 'thread': {
       const parts = normalizeThreadParts(value);
       if (!parts) return `${key} must be a list of strings: the replies after the post, in order.`;
@@ -382,6 +399,12 @@ export function normalizePlatformOptions(
     if (problem) {
       if (!api) return { error: problem };
       problems.push({ field: key, message: problem });
+      continue;
+    }
+    if (field.type === 'captions') {
+      // An empty list clears them.
+      const result = value === null || value === undefined ? null : normalizeCaptions(value);
+      patch[key] = result && 'captions' in result && result.captions.length ? result.captions : null;
       continue;
     }
     if (field.type === 'thread') {

@@ -689,6 +689,19 @@
                     "maxLength": 500
                   },
                   {
+                    "key": "playlist",
+                    "label": "Playlist",
+                    "type": "text",
+                    "maxLength": 150,
+                    "placeholder": "A playlist id, or a name (created when missing)"
+                  },
+                  {
+                    "key": "captions",
+                    "label": "Caption tracks",
+                    "type": "captions",
+                    "maxItems": 5
+                  },
+                  {
                     "key": "firstComment",
                     "label": "First comment",
                     "type": "text",
@@ -965,6 +978,19 @@
                     "label": "Video tags",
                     "type": "tags",
                     "maxLength": 500
+                  },
+                  {
+                    "key": "playlist",
+                    "label": "Playlist",
+                    "type": "text",
+                    "maxLength": 150,
+                    "placeholder": "A playlist id, or a name (created when missing)"
+                  },
+                  {
+                    "key": "captions",
+                    "label": "Caption tracks",
+                    "type": "captions",
+                    "maxItems": 5
                   },
                   {
                     "key": "firstComment",
@@ -1245,6 +1271,19 @@
                     "maxLength": 500
                   },
                   {
+                    "key": "playlist",
+                    "label": "Playlist",
+                    "type": "text",
+                    "maxLength": 150,
+                    "placeholder": "A playlist id, or a name (created when missing)"
+                  },
+                  {
+                    "key": "captions",
+                    "label": "Caption tracks",
+                    "type": "captions",
+                    "maxItems": 5
+                  },
+                  {
                     "key": "firstComment",
                     "label": "First comment",
                     "type": "text",
@@ -1510,6 +1549,19 @@
                     "maxLength": 500
                   },
                   {
+                    "key": "playlist",
+                    "label": "Playlist",
+                    "type": "text",
+                    "maxLength": 150,
+                    "placeholder": "A playlist id, or a name (created when missing)"
+                  },
+                  {
+                    "key": "captions",
+                    "label": "Caption tracks",
+                    "type": "captions",
+                    "maxItems": 5
+                  },
+                  {
                     "key": "firstComment",
                     "label": "First comment",
                     "type": "text",
@@ -1638,7 +1690,7 @@
             {
               "status": "rejected",
               "accountId": "acc_yt",
-              "error": "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, firstComment, madeForKids, privacyStatus, tags, thumbnailUrl, title."
+              "error": "Unknown youtube setting 'resolution'. Valid settings: captions, categoryId, containsSyntheticMedia, firstComment, madeForKids, playlist, privacyStatus, tags, thumbnailUrl, title."
             }
           ]
         },
@@ -5720,6 +5772,19 @@
                     "maxLength": 500
                   },
                   {
+                    "key": "playlist",
+                    "label": "Playlist",
+                    "type": "text",
+                    "maxLength": 150,
+                    "placeholder": "A playlist id, or a name (created when missing)"
+                  },
+                  {
+                    "key": "captions",
+                    "label": "Caption tracks",
+                    "type": "captions",
+                    "maxItems": 5
+                  },
+                  {
                     "key": "firstComment",
                     "label": "First comment",
                     "type": "text",
@@ -6327,6 +6392,19 @@
                     "label": "Video tags",
                     "type": "tags",
                     "maxLength": 500
+                  },
+                  {
+                    "key": "playlist",
+                    "label": "Playlist",
+                    "type": "text",
+                    "maxLength": 150,
+                    "placeholder": "A playlist id, or a name (created when missing)"
+                  },
+                  {
+                    "key": "captions",
+                    "label": "Caption tracks",
+                    "type": "captions",
+                    "maxItems": 5
                   },
                   {
                     "key": "firstComment",
