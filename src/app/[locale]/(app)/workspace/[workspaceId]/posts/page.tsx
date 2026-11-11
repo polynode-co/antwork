@@ -442,6 +442,7 @@ export default function PostsPage() {
               <BrandedLoading variant="inline" />
             ) : (
               <BacklogView
+                key="ideas"
                 only="ideas"
                 workspaceId={workspaceId}
                 drafts={[]}
@@ -459,6 +460,7 @@ export default function PostsPage() {
             )
           ) : statusTab === 'draft' ? (
             <BacklogView
+              key="drafts"
               only="drafts"
               workspaceId={workspaceId}
               drafts={filtered.filter((r) => r.platformStatus === 'draft')}
