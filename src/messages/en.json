@@ -4925,6 +4925,7 @@
     "picker": {
       "title": "Connect {platform}",
       "subtitle": "Pick the accounts you want to post from. You can choose more than one.",
+      "slotsLeft": "{count, plural, =1 {Your plan has room for 1 more account. Pick which one to connect.} other {Your plan has room for # more accounts. Pick which ones to connect.}}",
       "loading": "Loading your {accounts}…",
       "sectionPersonal": "Personal account",
       "sectionOrganizations": "Organization pages",
