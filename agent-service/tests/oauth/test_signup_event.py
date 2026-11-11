@@ -130,6 +130,8 @@ class TestMcpFirstSignup:
 
         _, props, person = next(c for c in captured if c[0] == events.SIGN_UP)
         assert props["signup_surface"] == "mcp"
+        # The AI the account was created from, on the event (#2728).
+        assert props["ai_client"] == "Claude"
         assert props["method"] == "google"
         assert person["email"] == "a@b.com"
 

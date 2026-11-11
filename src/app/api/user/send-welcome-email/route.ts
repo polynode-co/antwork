@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       return authResult;
     }
 
-    const { email, displayName, locale, providerId, surface, context, anonDistinctId } = await request.json();
+    const { email, displayName, locale, providerId, surface, context, anonDistinctId, aiClient } = await request.json();
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
@@ -58,8 +58,9 @@ export async function POST(request: NextRequest) {
       surface: surface === 'mcp' ? 'mcp' : 'web',
       locale,
       anonDistinctId,
-      // Only used when there is no anonymous visitor to link (no analytics cookie).
+      // Stamped on the event as its source (#2728).
       source,
+      aiClient,
     });
 
     // The same latch, reused. `onAuthStateChanged` fires several times during an

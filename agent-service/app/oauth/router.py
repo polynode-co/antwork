@@ -516,6 +516,10 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
                     # No browser session exists for these users, so without this
                     # the two signup origins are indistinguishable downstream.
                     "signup_surface": "mcp",
+                    # The AI the account was created from ("Claude", "ChatGPT"),
+                    # the same property the web half stamps from the consent
+                    # URL, so one query on `sign_up` splits signups by AI (#2728).
+                    "ai_client": client_name,
                 },
                 set_properties={
                     # An MCP-first signup states no language anywhere — there is

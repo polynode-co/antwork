@@ -1,5 +1,5 @@
 import { consentRequired } from '@/lib/consent-region'
-import { cookielessSource } from '@/lib/signup-acquisition'
+import { signupSource } from '@/lib/signup-acquisition'
 import { GET } from '@/app/api/consent-region/route'
 
 describe('consentRequired', () => {
@@ -36,10 +36,10 @@ describe('GET /api/consent-region', () => {
   })
 })
 
-describe('cookielessSource', () => {
+describe('signupSource', () => {
   it('keeps UTM tags, the referring domain and the landing path without its query', () => {
     expect(
-      cookielessSource({
+      signupSource({
         utmSource: 'linkedin',
         utmCampaign: 'launch',
         referringDomain: 'news.ycombinator.com',
@@ -55,7 +55,7 @@ describe('cookielessSource', () => {
   })
 
   it('is empty without a source or with an unparseable landing URL', () => {
-    expect(cookielessSource(undefined)).toEqual({})
-    expect(cookielessSource({ landingUrl: 'not a url' })).toEqual({})
+    expect(signupSource(undefined)).toEqual({})
+    expect(signupSource({ landingUrl: 'not a url' })).toEqual({})
   })
 })
