@@ -6763,6 +6763,54 @@
                 }
               }
             }
+          },
+          "accountLimit": {
+            "type": "object",
+            "description": "Present when the workspace owner's plan has no room for another account: a new account is refused before the platform's sign-in (reconnecting one still works). `upgradeUrl` is the plan page on the plan that holds one more; `chooseActiveUrl` opens the picker that pauses an account to free a slot. `canDecide` is false for a member: the owner upgrades or chooses.",
+            "required": [
+              "reached",
+              "plan",
+              "used",
+              "limit",
+              "upgradeUrl",
+              "chooseActiveUrl",
+              "canDecide",
+              "message"
+            ],
+            "properties": {
+              "reached": {
+                "const": true
+              },
+              "plan": {
+                "type": "string"
+              },
+              "used": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "upgradeUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "upgradePlan": {
+                "type": "string"
+              },
+              "chooseActiveUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "canDecide": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string"
+              },
+              "nextStep": {
+                "type": "string"
+              }
+            }
           }
         }
       },

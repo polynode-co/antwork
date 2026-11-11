@@ -3,6 +3,7 @@ import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { buildConnectLinks } from '@/lib/connections/connect-links';
+import { connectAccountLimit } from '@/lib/connections/connect-account-limit';
 
 /**
  * POST /api/internal/workspace/[workspaceId]/connect-urls
@@ -14,7 +15,8 @@ import { buildConnectLinks } from '@/lib/connections/connect-links';
  * the agent signs their avatars and adds its stamps and `nextStep`.
  *
  * Body: { actorId, clientName? } — `clientName`, the asking assistant, goes in the links.
- * 200:  { urls, copyUrls?, alreadyConnected, notConnected, comingSoon, requirements, expiresAt, accounts }
+ * 200:  { urls, copyUrls?, alreadyConnected, notConnected, comingSoon, requirements, expiresAt, accounts, accountLimit? }
+ *       `accountLimit`: the owner's plan is full (`connectAccountLimit`), with the upgrade and the swap (#2698).
  */
 export async function POST(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   const { workspaceId } = await props.params;
@@ -30,12 +32,20 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
-    return NextResponse.json(
-      await buildConnectLinks(body.actorId, workspaceId, {
+    const [links, accountLimit] = await Promise.all([
+      buildConnectLinks(body.actorId, workspaceId, {
         client: typeof body.clientName === 'string' ? body.clientName : null,
         copyLinks: true,
-      })
-    );
+      }),
+      // Fails open: the links still answer, and the connect's own pre-check
+      // still refuses at the limit (`connect-limit-precheck.ts`).
+      connectAccountLimit(workspaceId, body.actorId).catch((error) => {
+        // error-reporting: log-only — a read for a hint; the connect route enforces the limit.
+        console.warn('[connect-urls] account limit unavailable:', error instanceof Error ? error.message : error);
+        return null;
+      }),
+    ]);
+    return NextResponse.json({ ...links, ...(accountLimit ? { accountLimit } : {}) });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.connect_urls', {
       body: { error: 'Failed to build connection URLs.' },

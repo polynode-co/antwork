@@ -5259,6 +5259,14 @@
         "step3Title": "Elige un canal por publicación",
         "step3Body": "En el editor, elige el canal de cada publicación de Slack. Antwork recuerda el último."
       }
+    },
+    "connectLimit": {
+      "title": "Has llegado al límite de cuentas de tu plan",
+      "body": "Tu plan {plan} incluye {limit} cuentas sociales y las {used} están en uso.",
+      "swapHint": "Mejora tu plan para tener más cuentas, o elige qué cuentas siguen activas para dejar sitio a esta. Una cuenta en pausa sigue conectada y conserva sus posts, pero no publica.",
+      "choose": "Elegir cuentas activas",
+      "upgrade": "Mejorar a {plan}",
+      "trialPlan": "{plan} (prueba)"
     }
   },
   "calendarPage": {

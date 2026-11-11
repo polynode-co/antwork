@@ -1517,6 +1517,11 @@ async def get_connection_urls(workspace_id: str | None = None) -> dict[str, Any]
     if answer.get("copyUrls"):
         result["copyUrls"] = answer["copyUrls"]
         result["nextStep"] = f"{CONNECT_WAIT_NEXT_STEP} {CONNECT_COPY_NEXT_STEP}"
+    # The owner's plan is full: a new account is refused before the platform's
+    # sign-in, so the upgrade or the swap comes before any link (#2698).
+    if isinstance(answer.get("accountLimit"), dict):
+        result["accountLimit"] = answer["accountLimit"]
+        result["nextStep"] = answer["accountLimit"].get("nextStep") or result["nextStep"]
     # How the last day's attempts ended, so a second link is not handed out blind.
     if answer.get("connectAttempts"):
         result["connectAttempts"] = answer["connectAttempts"]
