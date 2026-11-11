@@ -11772,6 +11772,32 @@
       "tipWorks": "What works",
       "tipSlot": "{day} {from}:00–{to}:00: {rate} engagement",
       "tipFormat": "{format} on {network}: {multiple}× the engagement"
+    },
+    "v3": {
+      "dateLine": "{date} · {workspace}",
+      "glance": {
+        "title": "At a glance · last 30 days",
+        "analytics": "Analytics",
+        "views": "Views",
+        "engagements": "Engagements",
+        "published": "Posts published",
+        "daysPosted": "Days you posted"
+      },
+      "upNext": {
+        "title": "Up next{count, plural, =0 {} other { · # scheduled this week}}",
+        "calendar": "Calendar",
+        "today": "Today",
+        "untitled": "Untitled post",
+        "empty": "Nothing scheduled for the next 7 days."
+      },
+      "forYou": {
+        "title": "For you today",
+        "empty": "Nothing needs you today. Every account can publish."
+      },
+      "agent": {
+        "lastActive": "{name} last used Antwork {when}. Nothing goes out until it is scheduled or published.",
+        "connected": "{name} is connected. Nothing goes out until it is scheduled or published."
+      }
     }
   },
   "workspaceSupport": {
