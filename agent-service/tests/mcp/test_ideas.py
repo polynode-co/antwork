@@ -82,3 +82,65 @@ def test_idea_id_leaves_the_idea_when_nothing_was_saved(calls):
         out = asyncio.run(server.create_post(idea_id="idea-9", posts=[{"account_id": "a", "text": "A"}]))
     assert "ideaConverted" not in out
     assert calls == []
+
+
+@pytest.fixture
+def moves():
+    seen: list[dict] = []
+
+    def fake_ideas(wid, *, actor_id, op, **fields):
+        seen.append({"wid": wid, "op": op, **fields})
+        return {
+            "moved": [{"postId": "p1", "ideaId": "post-p1"}],
+            "notMoved": [{"postId": "p2", "code": "not_a_draft", "message": "Only unscheduled drafts move to Ideas."}],
+            "movedCount": 1,
+            "notMovedCount": 1,
+        }
+
+    with (
+        patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
+        patch.object(server, "get_user_id", return_value="user-1"),
+        patch.object(nextjs_client, "ideas", side_effect=fake_ideas),
+    ):
+        yield seen
+
+
+def test_update_post_status_idea_moves_drafts_through_next(moves):
+    out = asyncio.run(server.update_post_tool(post_ids=["p1", "p2"], status="idea"))
+    (call,) = moves
+    assert call["op"] == "from_posts"
+    assert call["postIds"] == ["p1", "p2"]
+    assert out["movedCount"] == 1 and out["notMovedCount"] == 1
+    assert out["notMoved"][0]["code"] == "not_a_draft"
+    assert "ideasUrl" in out
+
+
+def test_update_post_status_idea_takes_one_post_id(moves):
+    asyncio.run(server.update_post_tool(post_id="p1", status="idea"))
+    assert moves[0]["postIds"] == ["p1"]
+
+
+def test_update_post_status_idea_refuses_other_changes(moves):
+    out = asyncio.run(server.update_post_tool(post_ids=["p1"], status="idea", text="new"))
+    assert out["error"] == "invalid_arguments"
+    assert "text" in out["message"]
+    assert moves == []
+
+
+def test_update_post_status_idea_caps_the_batch(moves):
+    out = asyncio.run(server.update_post_tool(post_ids=[f"p{n}" for n in range(51)], status="idea"))
+    assert out["error"] == "too_many_posts"
+    assert moves == []
+
+
+def test_update_post_status_idea_relays_a_refusal():
+    def refuse(*_a, **_k):
+        raise nextjs_client.InternalRefusal({"error": "role_forbidden", "message": "Your role cannot edit posts."})
+
+    with (
+        patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
+        patch.object(server, "get_user_id", return_value="user-1"),
+        patch.object(nextjs_client, "ideas", side_effect=refuse),
+    ):
+        out = asyncio.run(server.update_post_tool(post_ids=["p1"], status="idea"))
+    assert out["error"] == "role_forbidden"

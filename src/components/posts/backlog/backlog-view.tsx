@@ -130,6 +130,7 @@ export function BacklogView({
   const [chosen, setChosen] = React.useState<Set<string>>(new Set())
   const [busy, setBusy] = React.useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = React.useState(false)
+  const [confirmMove, setConfirmMove] = React.useState(false)
   const [shown, setShown] = React.useState(PAGE)
   const [now] = React.useState(() => Date.now())
 
@@ -211,6 +212,42 @@ export function BacklogView({
       toast.error(t('scheduleFailed'))
     } finally {
       setBusy(null)
+    }
+  }
+
+  /** "Move to Ideas": the selected drafts become ideas, account dropped (`src/lib/ideas/from-posts.ts`). */
+  async function moveToIdeas() {
+    const postIds = selectedDrafts.map((d) => d.row.post.id)
+    if (!user || postIds.length === 0) return
+    setBusy('move')
+    try {
+      const res = await authed(user, `/api/workspace/${workspaceId}/backlog/to-ideas`, {
+        method: 'POST',
+        body: JSON.stringify({ postIds }),
+      })
+      const body = (await res
+        .json()
+        // error-reporting: log-only — a body that will not parse falls back to the generic toast.
+        .catch(() => ({}))) as {
+        movedCount?: number
+        notMoved?: Array<{ message?: string }>
+        error?: string
+      }
+      if (!res.ok || typeof body.movedCount !== 'number') {
+        toast.error(body.error ?? t('moveFailed'))
+        return
+      }
+      if (body.movedCount > 0) toast.success(t('moved', { count: body.movedCount }))
+      const refused = body.notMoved ?? []
+      if (refused.length > 0) toast.error(t('notMoved', { count: refused.length }), { description: refused[0]?.message })
+      setSelected(new Set())
+      await Promise.all([reloadIdeas(), onRefreshPosts()])
+    } catch (error) {
+      reportHandledError(error, 'posts_backlog.move_to_ideas')
+      toast.error(t('moveFailed'))
+    } finally {
+      setBusy(null)
+      setConfirmMove(false)
     }
   }
 
@@ -349,6 +386,17 @@ export function BacklogView({
             >
               <CalendarPlus className="h-3.5 w-3.5" />
               {busy === 'schedule' ? t('scheduling') : t('scheduleFree', { count: selectedDrafts.length })}
+            </button>
+          )}
+          {selectedDrafts.length > 0 && (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => setConfirmMove(true)}
+              className="flex items-center gap-1.5 rounded-[4px] bg-white/10 px-3 py-1.5 font-sans text-[12.5px] font-semibold text-white hover:bg-white/20 disabled:opacity-60"
+            >
+              <Lightbulb className="h-3.5 w-3.5" />
+              {t('moveToIdeas', { count: selectedDrafts.length })}
             </button>
           )}
           <button
@@ -565,6 +613,22 @@ export function BacklogView({
         onClose={() => setIdeaDialog(null)}
         onSaved={reloadIdeas}
       />
+
+      <Dialog open={confirmMove} onOpenChange={(o) => !o && busy === null && setConfirmMove(false)}>
+        <DialogContent className="w-[420px] max-w-[calc(100vw-2rem)] gap-0 rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_6px_0_0_theme(colors.lift)]">
+          <DialogTitle className="font-sans text-[16px] font-bold text-ink">{t('confirmMove.title', { count: selectedDrafts.length })}</DialogTitle>
+          <DialogDescription className="mt-2 font-sans text-[13px] text-ink-muted">{t('confirmMove.body')}</DialogDescription>
+          <div className="mt-5 flex justify-end gap-2">
+            <RaisedButton onClick={() => setConfirmMove(false)} disabled={busy !== null} className="px-3.5 py-2 font-sans text-[13px] font-semibold">
+              {t('cancel')}
+            </RaisedButton>
+            <RaisedButton variant="primary" onClick={() => void moveToIdeas()} disabled={busy !== null} className="flex items-center gap-1.5 px-3.5 py-2 font-sans text-[13px] font-semibold">
+              <Lightbulb className="h-3.5 w-3.5" />
+              {busy === 'move' ? t('moving') : t('confirmMove.action', { count: selectedDrafts.length })}
+            </RaisedButton>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={confirmDelete} onOpenChange={(o) => !o && busy === null && setConfirmDelete(false)}>
         <DialogContent className="w-[420px] max-w-[calc(100vw-2rem)] gap-0 rounded-[4px] border-[1.5px] border-ink bg-paper p-5 shadow-[0_6px_0_0_theme(colors.lift)]">

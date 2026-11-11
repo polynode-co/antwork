@@ -486,8 +486,10 @@ def ideas(workspace_id: str, *, actor_id: str, op: str, **fields: Any) -> dict[s
 
     `src/lib/ideas/ideas.ts` behind the internal `ideas` route, the engine the
     Posts page's Ideas & drafts tab shares. *op* is ``list``, ``create`` (with
-    ``notes``, ``links``, ``mediaUrls``, ``source``) or ``convert`` (with
-    ``ideaId``, ``postIds``). Returns ``{ideas}`` or ``{idea}``; a refusal
+    ``notes``, ``links``, ``mediaUrls``, ``source``), ``convert`` (with
+    ``ideaId``, ``postIds``) or ``from_posts`` (``postIds``: drafts moved to
+    ideas, `src/lib/ideas/from-posts.ts`). Returns ``{ideas}``, ``{idea}`` or
+    ``{moved, notMoved, movedCount, notMovedCount}``; a refusal
     raises `InternalRefusal` (``invalid_idea``, ``idea_not_found``, ...).
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/ideas"

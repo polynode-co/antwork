@@ -527,6 +527,17 @@ export const CAPABILITIES: readonly Capability[] = [
     api: missing('No /v1/ideas yet (2026-11-10): built for the web and MCP first.'),
   },
   {
+    id: 'drafts_to_ideas',
+    group: 'drafting',
+    label: 'Move unscheduled drafts to Ideas in bulk (text, media and links kept, account dropped)',
+    web: okNote(
+      '"Move to Ideas" on the Ideas & drafts tab\'s selection bar, after a confirm with the count. `src/lib/ideas/from-posts.ts`.',
+      'POST /api/workspace/[workspaceId]/backlog/to-ideas',
+    ),
+    mcp: okNote('`update_post(post_ids=…, status="idea")`, each post answered in `moved` / `notMoved`.', 'update_post'),
+    api: missing('No /v1/ideas yet (2026-11-11), so no move into them either; same as the `ideas` row.'),
+  },
+  {
     id: 'backlog_schedule',
     group: 'sending',
     label: 'Schedule several drafts into their accounts\' next free slots',

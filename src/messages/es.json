@@ -3662,6 +3662,16 @@
       "deleting": "Eliminando…",
       "deleted": "{count, plural, one {Eliminado} other {# eliminados}}",
       "deleteFailed": "{count, plural, one {No se pudo eliminar.} other {No se pudieron eliminar #.}}",
+      "moveToIdeas": "{count, plural, one {Mover a Ideas} other {Mover # a Ideas}}",
+      "moving": "Moviendo…",
+      "moved": "{count, plural, one {# borrador movido a Ideas} other {# borradores movidos a Ideas}}",
+      "notMoved": "{count, plural, one {# borrador no se movió} other {# borradores no se movieron}}",
+      "moveFailed": "No se pudieron mover los borradores.",
+      "confirmMove": {
+        "title": "{count, plural, one {¿Mover este borrador a Ideas?} other {¿Mover # borradores a Ideas?}}",
+        "body": "Cada uno pasa a ser una idea con su texto, sus archivos y sus enlaces. Se quita la cuenta y se elimina el borrador. Elige las cuentas de nuevo cuando conviertas una idea en publicación.",
+        "action": "{count, plural, one {Mover a Ideas} other {Mover # a Ideas}}"
+      },
       "cancel": "Cancelar",
       "confirmDelete": {
         "title": "{count, plural, one {¿Eliminar este elemento?} other {¿Eliminar # elementos?}}",

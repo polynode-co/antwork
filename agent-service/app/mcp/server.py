@@ -3102,6 +3102,9 @@ async def update_post_tool(
     in `posts`, and one that fails does not stop the rest. `updates` changes
     up to 50 posts each its own way (new text, a new time) in one call; to
     schedule drafts each at its own time, schedule_post(schedules=...).
+    `status: "idea"` with `post_ids` moves unscheduled drafts to Ideas (text,
+    media, links kept; account dropped; the draft removed), answered per post
+    in `moved` / `notMoved`.
 
     Args:
         post_id: The post ID to update.
@@ -3109,7 +3112,7 @@ async def update_post_tool(
         account_id: A different social account id to publish to.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags, unless platform_options.tags). A list, or a string split on commas (on spaces if it has none).
         goal: Updated goal.
-        status: "draft" or "scheduled". "draft" on a scheduled post unschedules it. "scheduled" sends it as schedule_post does (approval workspaces: `pending_approval`), so only once the user approved it; to propose a time, send scheduled_for alone.
+        status: "draft", "scheduled" or "idea". "idea" moves drafts to Ideas (nothing else may change with it). "draft" on a scheduled post unschedules it. "scheduled" sends it as schedule_post does (approval workspaces: `pending_approval`), so only once the user approved it; to propose a time, send scheduled_for alone.
         scheduled_for: ISO 8601 datetime. On a draft it only proposes the time (it stays a draft); it moves a scheduled post, or schedules with status "scheduled", which needs the publish scope.
         campaign_id: Grouping id shared by related drafts.
         pinterest_board_id: Pinterest only, an id from `boards` in get_post_context.
@@ -3144,6 +3147,20 @@ async def update_post_tool(
     ids = _dispatch_ids(post_ids, post_id)
     if not ids:
         return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
+    if status == "idea":
+        others = {
+            "text": text, "account_id": account_id, "hashtags": hashtags, "goal": goal,
+            "scheduled_for": scheduled_for, "campaign_id": campaign_id, "pinterest_board_id": pinterest_board_id,
+            "slack_channel": slack_channel, "platform_options": platform_options, "repeat": repeat,
+            "evergreen": evergreen, "evergreen_per_week": evergreen_per_week, "variants": variants,
+        }
+        mixed = [name for name, value in others.items() if value is not None]
+        if mixed:
+            return {
+                "error": "invalid_arguments",
+                "message": f"{', '.join(mixed)} cannot go beside status \"idea\": a draft moves to Ideas as it is.",
+            }
+        return await _move_to_ideas(ids, workspace_id)
     if repeat is not None or evergreen is not None or evergreen_per_week is not None or variants is not None:
         if len(ids) != 1:
             return {"error": "invalid_arguments", "message": "repeat and evergreen are set one post at a time."}
@@ -3199,6 +3216,36 @@ async def update_post_tool(
             rows.append({"postId": pid, "status": "updated", **{k: out[k] for k in ("editUrl",) if k in out}})
     updated = sum(1 for r in rows if r["status"] == "updated")
     return {"updatedCount": updated, "failedCount": len(rows) - updated, "posts": rows}
+
+
+async def _move_to_ideas(ids: list[str], workspace_id: str | None) -> dict[str, Any]:
+    """update_post(status="idea"): drafts become ideas through Next (`src/lib/ideas/from-posts.ts`).
+
+    The engine the Ideas & drafts tab's "Move to Ideas" uses; each post answers
+    alone and a post already moved answers `alreadyMoved` (no second idea).
+    """
+    if len(ids) > _MAX_BULK_UPDATE:
+        return {
+            "error": "too_many_posts",
+            "message": f"At most {_MAX_BULK_UPDATE} posts per call; send the rest in another call.",
+        }
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.ideas, wid, actor_id=get_user_id(), op="from_posts", postIds=ids
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a refused move (role, not a member, too many), relayed with its code.
+        return dict(refusal.payload)
+    return {
+        "movedCount": answer.get("movedCount", 0),
+        "notMovedCount": answer.get("notMovedCount", 0),
+        "moved": answer.get("moved", []),
+        "notMoved": answer.get("notMoved", []),
+        "ideasUrl": _ideas_url(wid),
+    }
 
 
 #: What one `updates` entry may change: every one-post field but the repeat.
