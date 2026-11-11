@@ -3176,11 +3176,19 @@ async def update_post_tool(
     # change on many posts is one call.
     own = [name for name, value in (("text", text), ("scheduled_for", scheduled_for), ("account_id", account_id)) if value is not None]
     if own:
+        # "Move the explainer drafts to 11:15 PM" sent post_ids + scheduled_for
+        # (2026-11-09, #2690): name the call that does it, not just the refusal.
+        fix = (
+            "For one time on all of them, schedule_post(post_ids=[...], scheduled_for=...); "
+            "for each its own, update_post(updates=[{\"post_id\": ..., \"scheduled_for\": ...}, ...])."
+            if own == ["scheduled_for"]
+            else 'Use update_post(updates=[{"post_id": ..., "text": ...}, ...]) to change each post its own way.'
+        )
         return {
             "error": "invalid_arguments",
             "message": (
-                f"{', '.join(own)} cannot be set on several posts at once: each post has its own. "
-                f"With post_ids only {', '.join(_BULK_UPDATE_FIELDS)} change; send the rest one post at a time."
+                f"{', '.join(own)} cannot be set on several posts at once with post_ids. {fix} "
+                f"post_ids alone changes only {', '.join(_BULK_UPDATE_FIELDS)}."
             ),
         }
     if all(v is None for v in shared.values()):
@@ -5973,6 +5981,17 @@ async def add_media(
     if not sources and fit is None:
         return _no_file_received(wid, post_ids)
 
+    if fit is not None and sources == ["upload"]:
+        # The bytes arrive after this call, so the fit cannot run yet: hand over
+        # the address, attached as usual, and say the one call that fits it
+        # (refused outright before, #2690).
+        ticket = await _add_upload_address(wid, upload, post_ids)
+        if "error" not in ticket and post_ids:
+            ticket["fitNext"] = (
+                f"After the PUT, call add_media(attach_to_post_ids={post_ids!r}, fit={fit!r}) "
+                "to fit it to the post's aspect ratio."
+            )
+        return await _stamp_connections(ticket, wid)
     if fit is not None:
         fitted = await _add_media_fitted(
             wid, fit, sources[0] if sources else None, post_ids,

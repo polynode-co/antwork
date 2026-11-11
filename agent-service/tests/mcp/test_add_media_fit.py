@@ -109,7 +109,6 @@ async def test_a_failed_store_answers_before_any_fit():
     [
         ({"attach_to_post_ids": ["p1"], "fit": "stretch"}, '"crop" or "pad"'),
         ({"fit": "crop"}, "attach_to_post_ids"),
-        ({"upload": {}, "attach_to_post_ids": ["p1"], "fit": "crop"}, "upload first"),
     ],
 )
 async def test_refusals(kwargs, words):
@@ -138,3 +137,14 @@ async def test_a_route_refusal_is_relayed_with_the_stored_files():
     patches[3] = patch.object(nextjs_client, "fit_post_media", side_effect=refuse)
     out = await _run(patches, url="https://cdn.example.com/a.png", attach_to_post_ids=["p1"], fit="crop")
     assert out == {"error": "too_many_posts", "message": "At most 20.", "storedMediaUrls": ["https://f/a.png"]}
+
+
+async def test_an_upload_with_fit_gets_its_address_and_the_fit_call():
+    async def ticket(wid, upload, post_ids):
+        return {"uploadUrl": "https://u/put", "attachTo": post_ids}
+
+    calls, patches = _env(_add_upload_address=ticket)
+    out = await _run(patches, upload={}, attach_to_post_ids=["p1"], fit="crop")
+    assert out["uploadUrl"] == "https://u/put"
+    assert "fit='crop'" in out["fitNext"] and "['p1']" in out["fitNext"]
+    assert calls == []
