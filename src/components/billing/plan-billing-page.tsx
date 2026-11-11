@@ -29,6 +29,7 @@ import { planCardPrice, type CardPlan, type Interval } from '@/components/pricin
 import { formatMinor, useSwitchPreview } from './use-switch-preview';
 import { UsageTiles } from './usage-tiles';
 import { XLinkCreditsSection } from './x-link-credits-section';
+import { ReferralSection } from './referral-section';
 
 /**
  * `/billing` for anyone on the Free / Pro / Business / Scale / Agency plans,
@@ -588,6 +589,7 @@ export function PlanBillingPage({ initial }: { initial: PlansSummary }) {
         <UsageTiles plans={plans} resetsOn={date(resets, false)} />
 
         <XLinkCreditsSection />
+        <ReferralSection />
 
         {/* --- Change plan --- */}
         <section className="flex min-w-0 flex-col pt-14">

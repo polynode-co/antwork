@@ -21,6 +21,10 @@ export const EVENTS = {
   // A signup that arrived on a referral link (`?ref=<uid>`), captured on the
   // REFERRER with `referred_user_id` (`lib/referrals/record-referral.ts`).
   REFERRAL_SIGNUP: 'referral_signup',
+  // A referred customer's paid invoice credited 30% to the referrer's Stripe
+  // balance, captured on the REFERRER (`lib/referrals/referral-credit.ts`):
+  // `referred_user_id`, `amount_minor`, `currency`.
+  REFERRAL_CREDITED: 'referral_credited',
   // The cookie question's answer (`lib/cookie-consent.ts`), `choice:
   // 'accepted' | 'rejected'`, `surface: 'banner' | 'app'` (public banner or the
   // in-app card; absent before 2026-11-09, when every answer was the banner).
