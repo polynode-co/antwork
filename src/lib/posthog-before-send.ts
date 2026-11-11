@@ -197,6 +197,22 @@ export function createBeforeSend() {
       )
       if (isFramelessDomNotFound) return null
 
+      // Drop IndexedDB's "Database deleted by request of the user". The
+      // visitor cleared site data while a tab was open, and the browser
+      // rejects the open IndexedDB handle (Firebase Auth's persistence) with
+      // a frameless DOMException UnknownError. Nothing of ours is in it, and
+      // Firebase falls back to memory persistence. prd 2026-11-09, one event
+      // on /oauth/consent.
+      //
+      // Frameless only, like the NotFoundError above.
+      const isIndexedDbDeleted = list.some(
+        (e) =>
+          e?.type === 'DOMException' &&
+          (e?.value ?? '').includes('Database deleted by request of the user') &&
+          (e?.stacktrace?.frames?.length ?? 0) === 0
+      )
+      if (isIndexedDbDeleted) return null
+
       // Drop the frameless network-failure rejection. A fetch whose promise
       // nobody awaited fails because the connection dropped or the laptop
       // slept with the tab open, and the engine rejects with a bare TypeError:

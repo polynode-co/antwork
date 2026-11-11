@@ -48,7 +48,7 @@ describe('the account-count hooks', () => {
   it.each(HOOKS)('%s bails before reporting a sign-out denial', (path) => {
     const source = read(path)
     const guard = source.indexOf('if (cancelled || (isPermissionDenied(error) && !auth.currentUser)) return')
-    const report = source.indexOf('reportHandledError(error,')
+    const report = source.indexOf('reportClientFailure(error,')
 
     expect(guard).toBeGreaterThan(-1)
     expect(report).toBeGreaterThan(-1)
@@ -59,6 +59,6 @@ describe('the account-count hooks', () => {
   it.each(HOOKS)('%s still reports a failure that is not a sign-out', (path) => {
     // The catch must not have become a blanket swallow — a genuine read failure
     // (offline, a real rules bug while signed in) is still worth an issue.
-    expect(read(path)).toContain('reportHandledError(error,')
+    expect(read(path)).toContain('reportClientFailure(error,')
   })
 })
