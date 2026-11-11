@@ -844,10 +844,10 @@ mcp = MCPServer(
         "a URL or an upload), and never draft a series of them with nothing "
         "attached. Without a file in reach, still draft the one post now and "
         "hand over its `mediaUrl`, where the user adds the file later.\n"
-        "- X: a link only when the user gave one. A link post costs 13x: "
-        "refused on Free (`x_link_requires_paid`); paid plans include a few, "
-        "then credits (`x_link_credits_needed`). Monthly X fair-use ceiling: "
-        "`x_fair_use_reached`. See `xUsage` (get_post_context).\n"
+        "- X: a link only when the user gave one. X link posts are limited "
+        "by plan; `x_link_requires_paid`, `x_link_credits_needed` and "
+        "`x_fair_use_reached` name the limit a post met, and `xUsage` "
+        "(get_post_context) holds the counts.\n"
         "- TikTok settings are the user's, per post, never yours: ask while "
         "they review the draft, from `settingsRequired.tiktokChoices` and its "
         "`nextStep`. Show the post and creator, ask each choice "
@@ -873,7 +873,7 @@ mcp = MCPServer(
         "Analytics: get_performance returns per-post, per-day and follower "
         "tables to chart, and `findings` already computed from them. Metrics "
         "refresh every 6 hours; nothing forces a refresh.\n\n"
-        "Autopilot: new posts on a rhythm without the user (\"2 posts "
+        "Autopilot: posts on a recurring rhythm the user set up (\"2 posts "
         "every Monday\") are a routine: manage_routine. update_post's "
         "repeat / evergreen re-send an existing post.\n\n"
         "Plan limits: a result with `userMessage` (and `upgradeUrl`) means the "
@@ -4366,7 +4366,7 @@ async def manage_routine(
     action: list | get | create | update | pause | resume | delete | run_now.
     create needs name, brief (what each run posts), account_ids and cadence;
     mode defaults to "draft" (drafts for the user's approval); update takes any of them. Every answer carries the routine's
-    `sentence` (read it back to the user), `setup` and `autopilotUrl`.
+    `sentence` (the routine in one line), `setup` and `autopilotUrl`.
 
     Who starts each run (`trigger.kind`):
     - own_scheduler (default): the AI's own scheduled task runs it. Put
@@ -4386,7 +4386,7 @@ async def manage_routine(
         cadence: {"kind": "weekly", "days": [1..7] (1 = Monday), "time": "09:00",
             "timezone": "Europe/Madrid"} or {"kind": "every_n_days", "every_days": 2,
             "time", "timezone"}.
-        mode: "draft" (drafts for the user's approval), "schedule" or "publish".
+        mode: "draft" (drafts for the user's approval), "schedule" or "publish" (as the user chose when setting it up).
         max_posts_per_run: Most posts one run may make (default 3).
         trigger: {"kind": ..., "fire_url"?, "token"?}. Omit to keep the current one.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
