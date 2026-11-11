@@ -38,12 +38,11 @@ import { cn } from '@/lib/utils'
  * settings, so that logic is not duplicated.
  */
 
-type Section = 'home' | 'posts' | 'ideas' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'support' | 'api-keys' | 'webhooks' | 'slack'
+type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'support' | 'api-keys' | 'webhooks' | 'slack'
 
 const TITLE_KEYS: Record<Section, string> = {
   home: 'home',
   posts: 'posts',
-  ideas: 'ideas',
   compose: 'compose',
   calendar: 'calendar',
   analytics: 'analytics',
@@ -71,7 +70,7 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
   // Compose brings its own bottom bar (Schedule / Post), so the tabs step aside.
   if (section === 'compose') return null
 
-  const moreSections: Section[] = ['ideas', 'analytics', 'connections', 'media', 'support', 'api-keys', 'webhooks', 'slack']
+  const moreSections: Section[] = ['analytics', 'connections', 'media', 'support', 'api-keys', 'webhooks', 'slack']
   const moreActive = section !== null && moreSections.includes(section)
 
   return (
@@ -145,7 +144,6 @@ function MoreSheet({
   const ts = useTranslations('sidebar')
   const { setOpenMobile } = useSidebar()
   const items: Array<{ key: Section; icon: LucideIcon }> = [
-    { key: 'ideas', icon: Lightbulb },
     { key: 'analytics', icon: ChartColumn },
     { key: 'connections', icon: Share2 },
     { key: 'media', icon: ImageIcon },

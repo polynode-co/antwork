@@ -2738,7 +2738,7 @@ _IDEA_SOURCE = {
 
 
 def _ideas_url(wid: str) -> str:
-    return _workspace_page_url(wid, "ideas")
+    return _workspace_page_url(wid, "posts?status=idea")
 
 
 async def _save_idea(workspace_id: str | None, text: str | None, media_urls: list[str] | None) -> dict[str, Any]:
