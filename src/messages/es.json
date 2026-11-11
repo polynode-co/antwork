@@ -2225,8 +2225,8 @@
       "from": "Desde",
       "to": "Hasta",
       "lastDays": "{days, plural, =365 {Último año} other {Últimos # días}}",
-      "days": "{days} días",
-      "more": "Más"
+      "more": "Más",
+      "short": "{days} d"
     },
     "metric": {
       "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}",
@@ -2365,13 +2365,6 @@
           "question": "¿Merece la pena guardar mi contenido?"
         },
         "vsPrevious": "frente a los {days} días anteriores",
-        "followersOn": "Seguidores en {networks}",
-        "visitsOn": "Clics en enlaces en {networks}",
-        "reachOn": "{basis} en {networks}",
-        "notAdded": "{networks} miden otra cosa y no se suman",
-        "savesSharesOn": "Guardados y compartidos en {networks}",
-        "engagementOn": "Me gusta, comentarios y compartidos en {networks}",
-        "none": "Ninguna red de aquí lo mide todavía",
         "noComparison": "Aún no hay un periodo anterior para comparar"
       },
       "metric": {
@@ -2633,11 +2626,6 @@
           "common": "Estudio"
         }
       },
-      "bars": {
-        "value": "{when}: {value}",
-        "notMeasured": "{when}: sin medir",
-        "withPrevious": "{line} (antes: {previous})"
-      },
       "byAccount": {
         "title": "Por cuenta, en este periodo",
         "titleOn": "Por cuenta, {when}"
@@ -2648,16 +2636,12 @@
       },
       "c": {
         "notMeasured": "Aún sin medir",
-        "totalFollowers": "Seguidores en total",
         "thisPeriod": "Últimos {days} días",
         "previousPeriod": "{days} días anteriores",
         "thisPeriodShort": "Este periodo",
         "previousShort": "Antes",
         "chartEmpty": "Todavía no hay nada medido en este periodo.",
-        "engagementPerDay": "Interacción por día",
-        "engagementPerWeek": "Interacción por semana",
         "reconnect": "Reconectar",
-        "topPosts": "Publicaciones con más interacción",
         "untitled": "(sin texto)",
         "engagementPerPost": "Interacción por publicación",
         "noPosts": "No se publicó nada desde esta cuenta en este periodo.",
@@ -2671,10 +2655,69 @@
         "showAll": "Ver las {count} publicaciones",
         "accountMeta": "{kind} · {count, plural, =0 {sin publicaciones} one {# publicación} other {# publicaciones}} en este periodo",
         "footnote": "Cuenta las publicaciones hechas con Antwork, frente a los {days} días anteriores. Un guion significa que aún no se ha medido, nunca cero.",
-        "total": "Total",
-        "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}",
-        "followersPerWeek": "Seguidores ganados por semana",
-        "followersPerDay": "Seguidores ganados por día"
+        "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}"
+      }
+    },
+    "v3": {
+      "range": "del {from} al {to}, frente a los {days} días anteriores",
+      "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
+      "excludedPart": "{metric} de {network}",
+      "listJoin": ", ",
+      "tiles": {
+        "onDate": "{value} el {date}",
+        "before": "{value} antes",
+        "noBefore": "Aún no hay periodo anterior",
+        "counted": "{counted} de {total} cuentas contadas",
+        "notAdded": "{what} no sumadas",
+        "engagementWhat": "me gusta, comentarios y compartidos",
+        "savesSharesWhat": "guardados y compartidos"
+      },
+      "chart": {
+        "perDay": "{metric} por día",
+        "followersPerDay": "Seguidores ganados por día",
+        "hint": "Pulsa una cifra para verla en el gráfico"
+      },
+      "doMore": {
+        "sub": "Patrones de tus mejores publicaciones de estos {days} días"
+      },
+      "byAccount": {
+        "title": "Por cuenta",
+        "sub": "Pulsa una fila para abrir esa cuenta",
+        "account": "Cuenta",
+        "status": "Estado",
+        "followers": "Seguidores",
+        "days": "{days} días",
+        "followersDays": "Seguidores · {days} días",
+        "trend": "Tendencia",
+        "reach": "Alcance",
+        "engagement": "Interacciones",
+        "posts": "Publicaciones",
+        "bestPost": "Mejor publicación",
+        "all": "Todas las cuentas",
+        "measured": "{measured} de {total} medidas",
+        "notInReach": "{what} fuera del alcance"
+      },
+      "unit": {
+        "impressions": "impr.",
+        "views": "vistas",
+        "reach": "alcance",
+        "reach30d": "alcance 30 días"
+      },
+      "top": {
+        "title": "Publicaciones con más interacciones",
+        "sub": "Totales de por vida de lo publicado en estos {days} días",
+        "allPosts": "Todas las publicaciones",
+        "post": "Publicación",
+        "published": "Publicada",
+        "views": "Vistas",
+        "engagement": "Interacciones",
+        "rate": "Tasa",
+        "viewsCount": "{views} vistas"
+      },
+      "heatmap": {
+        "title": "Cuándo funcionaron mejor",
+        "sub": "Tasa de interacción por franja",
+        "higher": "Más"
       }
     }
   },

@@ -73,11 +73,11 @@ const toolbarTriggerClass = cn(
 /** The windows the segmented control shows outright; the rest sit behind "More". */
 const QUICK = [7, 30, 90] as const
 
-const segmentLabelClass = 'cursor-pointer rounded-md px-3 py-1 font-sans text-[13px] font-medium transition-colors'
+const segmentLabelClass = 'h-7 cursor-pointer rounded-[4px] px-2.5 font-mono text-[11.5px] transition-colors'
 
-/** One segment of the pill group: white and raised when it is the current window. */
+/** One segment of the ruled group: tinted and ink when it is the current window. */
 function segmentClass(active: boolean, className?: string) {
-  return cn(segmentLabelClass, active ? 'border border-rule bg-white font-semibold text-ink' : 'border border-transparent text-ink-soft hover:text-ink', className)
+  return cn(segmentLabelClass, active ? 'bg-band font-medium text-ink' : 'text-ink-soft hover:text-ink', className)
 }
 
 /**
@@ -97,16 +97,17 @@ export function RangeSegments({
   const span = daysIn(range)
 
   return (
-    <div role="group" aria-label={t('range.label')} className="inline-flex rounded-lg bg-[#F1EDE5] p-[3px]">
+    <div role="group" aria-label={t('range.label')} className="inline-flex h-8 items-center gap-0.5 rounded-[6px] border border-rule bg-white px-0.5">
       {QUICK.map((days) => (
         <button
           key={days}
           type="button"
           aria-pressed={span === days}
+          aria-label={t('range.lastDays', { days })}
           onClick={() => onChange(rangeForDays(days))}
           className={segmentClass(span === days)}
         >
-          {t('range.days', { days })}
+          {t('range.short', { days })}
         </button>
       ))}
       <RangePicker range={range} onChange={onChange} segmentIndex={QUICK.length} />

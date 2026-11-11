@@ -2,167 +2,75 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
+import { Unplug } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import type { AccountStatus } from '@/lib/metrics/analytics-overview'
 import type { PerformanceAccount } from '@/lib/metrics/performance'
 import { formatRate, TIME_BANDS, WEEKDAYS, type SlotHeatmap } from '@/lib/metrics/analytics-summary'
-import { ChartTip, Sparkline, TipRow } from './charts'
-import { PlatformLogo, useCompact, useShortDate } from './analytics-ui'
+import { ChartTip, TipRow } from './charts'
+import { PlatformLogo, useShortDate } from './analytics-ui'
 
-/** The white card every analytics section sits in. */
+/**
+ * The v3 analytics frames (MgB71 in antwork.pen): a section is a quiet title
+ * with one plain note beside it, over a white box with a 1px rule and 6px
+ * corners. No shadows, no tinted headers.
+ */
+
+/** "By account   Click a row to open that account", with an action on the right. */
+export function SectionHead({
+  title,
+  note,
+  actions,
+  className,
+}: {
+  title: React.ReactNode
+  note?: React.ReactNode
+  actions?: React.ReactNode
+  className?: string
+}) {
+  return (
+    <header className={cn('flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1', className)}>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+        <h2 className="font-sans text-[14px] font-medium text-ink">{title}</h2>
+        {note && <p className="font-sans text-[13px] text-ink-muted">{note}</p>}
+      </div>
+      {actions && <div className="flex items-center gap-3">{actions}</div>}
+    </header>
+  )
+}
+
+/** The ruled white box a section's content sits in. */
+export const BOX = 'rounded-[6px] border border-rule bg-white'
+
+/** A titled section in its box: the single-account view's charts. */
 export function ChartCard({
   title,
+  note,
   actions,
   className,
   children,
 }: {
   title?: React.ReactNode
+  note?: React.ReactNode
   actions?: React.ReactNode
   className?: string
   children: React.ReactNode
 }) {
   return (
-    <section className={cn('flex min-w-0 flex-col gap-4 rounded-xl border border-rule bg-white p-6', className)}>
-      {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          {title && <h2 className="font-sans text-[15px] font-semibold text-ink">{title}</h2>}
-          {actions && <div className="flex items-center gap-3">{actions}</div>}
-        </header>
-      )}
-      {children}
+    <section className={cn('flex min-w-0 flex-col gap-3', className)}>
+      {(title || actions) && <SectionHead title={title} note={note} actions={actions} />}
+      <div className={cn(BOX, 'flex min-w-0 flex-1 flex-col gap-4 p-5')}>{children}</div>
     </section>
   )
 }
 
-export type Tone = 'up' | 'down' | 'flat'
-
-export function toneOf(n: number | null): Tone {
-  if (n === null || n === 0) return 'flat'
-  return n > 0 ? 'up' : 'down'
-}
-
-/** "+31%" in a pill, green up, red down. */
-export function DeltaBadge({ text, tone }: { text: string; tone: Tone }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-sans text-[12px] font-semibold tabular-nums',
-        tone === 'up' && 'bg-[#E8F3EC] text-[#2F7D4F]',
-        tone === 'down' && 'bg-[#FBEDEA] text-[#B3261E]',
-        tone === 'flat' && 'bg-band text-ink-soft',
-      )}
-    >
-      {tone === 'up' && <ArrowUpRight size={12} aria-hidden />}
-      {tone === 'down' && <ArrowDownRight size={12} aria-hidden />}
-      {text}
-    </span>
-  )
-}
-
-export interface Kpi {
-  key: string
-  label: string
-  value: string
-  delta: { text: string; tone: Tone } | null
-  spark: readonly (number | null)[]
-  /** Under the number when there is nothing to show, e.g. "Not measured yet". */
-  note?: string
-}
-
-/** The four scorecards; a click charts that metric below. */
-export function KpiCards({
-  kpis,
-  selected,
-  onSelect,
-  days,
-}: {
-  kpis: Kpi[]
-  selected: string
-  onSelect: (key: string) => void
-  /** The window's days, so hovering a trend line names the day and its value. */
-  days: readonly string[]
-}) {
-  const fmt = useCompact()
-  const shortDate = useShortDate()
-  const labels = React.useMemo(() => days.map((d) => shortDate(d)), [days, shortDate])
-  return (
-    <div className="grid w-full grid-cols-2 gap-4 lg:grid-cols-4">
-      {kpis.map((k) => {
-        const on = k.key === selected
-        return (
-          <button
-            key={k.key}
-            type="button"
-            onClick={() => onSelect(k.key)}
-            aria-pressed={on}
-            className={cn(
-'cursor-pointer',
-              'flex min-w-0 flex-col gap-2.5 rounded-xl border bg-white p-5 text-left transition-colors',
-              on ? 'border-flame ring-1 ring-flame' : 'border-rule hover:border-[#D8D3C9]',
-            )}
-          >
-            <span className="flex w-full items-center justify-between gap-2">
-              <span className="truncate font-sans text-[13px] text-ink-soft">{k.label}</span>
-              {k.delta && <DeltaBadge text={k.delta.text} tone={k.delta.tone} />}
-            </span>
-            <span className="font-sans text-[28px] font-semibold leading-none tabular-nums text-ink">{k.value}</span>
-            {k.note ? (
-              <span className="flex h-11 items-end font-sans text-[12px] text-ink-faint">{k.note}</span>
-            ) : (
-              <Sparkline
-                values={k.spark}
-                color={k.delta?.tone === 'down' ? '#B3261E' : undefined}
-                labels={labels}
-                format={(v) => fmt(v)}
-              />
-            )}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-/** A segmented switch, the account page's metric picker above its chart. */
-export function Segments<T extends string>({
-  items,
-  value,
-  onChange,
-}: {
-  items: Array<{ key: T; label: string }>
-  value: T
-  onChange: (key: T) => void
-}) {
-  return (
-    <div className="inline-flex rounded-lg bg-[#F1EDE5] p-[3px]" role="tablist">
-      {items.map((it) => (
-        <button
-          key={it.key}
-          type="button"
-          role="tab"
-          aria-selected={it.key === value}
-          onClick={() => onChange(it.key)}
-          className={cn(
-'cursor-pointer',
-            'rounded-md px-2.5 py-1 font-sans text-[12px] font-medium transition-colors',
-            it.key === value ? 'border border-rule bg-white font-semibold text-ink' : 'text-ink-soft hover:text-ink',
-          )}
-        >
-          {it.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-export function Legend({ items }: { items: Array<{ id?: string; label: string; color: string; line?: boolean; platform?: string }> }) {
+export function Legend({ items }: { items: Array<{ id?: string; label: string; color: string; platform?: string }> }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       {items.map((it) => (
         <span key={it.id ?? it.label} className="flex items-center gap-1.5 font-sans text-[12px] text-ink-soft">
-          <span className={it.line ? 'h-[3px] w-3.5 rounded-full' : 'h-2 w-2 rounded-sm'} style={{ background: it.color }} />
+          <span className="h-2 w-2 rounded-[2px]" style={{ background: it.color }} />
           {it.platform && <PlatformLogo platform={it.platform} size={12} />}
           {it.label}
         </span>
@@ -171,12 +79,20 @@ export function Legend({ items }: { items: Array<{ id?: string; label: string; c
   )
 }
 
+/** The cell colour for a slot: white when nothing was posted, never the palest orange. */
+function cellStyle(level: number | null): React.CSSProperties {
+  return level === null ? { background: '#FFFFFF' } : { background: `rgba(255, 109, 31, ${(0.12 + level * 0.78).toFixed(2)})` }
+}
+
 /**
  * When posts did best: weekday rows, four-hour columns, cell colour by mean
- * engagement rate. An empty slot is grey, never the palest orange.
+ * engagement rate, the best slot outlined and named. Then the one sentence
+ * that says what the grid shows.
  */
-export function HeatmapCard({ heatmap, className }: { heatmap: SlotHeatmap; className?: string }) {
-  const t = useTranslations('analytics.v2')
+export function HeatmapGrid({ heatmap }: { heatmap: SlotHeatmap }) {
+  const t = useTranslations('analytics.v2.timing')
+  const tDay = useTranslations('analytics.heatmap.dayLong')
+  const t3 = useTranslations('analytics.v3.heatmap')
   const locale = useLocale()
   const day = (weekday: number) =>
     new Date(2024, 0, 1 + ((weekday + 6) % 7)).toLocaleDateString(locale, { weekday: 'short' })
@@ -184,38 +100,43 @@ export function HeatmapCard({ heatmap, className }: { heatmap: SlotHeatmap; clas
   const peak = heatmap.peak ?? 0
   const [hover, setHover] = React.useState<{ wd: number; band: string; left: number; top: number } | null>(null)
   const hovered = hover ? slot(hover.wd, hover.band) : undefined
-  const hoverWhere = hover
-    ? `${day(hover.wd)} ${TIME_BANDS.find((b) => b.key === hover.band)?.startHour}:00–${TIME_BANDS.find((b) => b.key === hover.band)?.endHour}:00`
-    : ''
+  const bandOf = (key: string) => TIME_BANDS.find((b) => b.key === key)
+  const pad = (h: number | undefined) => `${String(h ?? 0).padStart(2, '0')}:00`
+  const best = heatmap.best
+  const bestBand = best ? bandOf(best.bandKey) : undefined
+  const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
+
   return (
-    <ChartCard title={t('timing.cTitle')} className={className}>
+    <div className="flex w-full flex-col gap-4">
       <div className="relative flex w-full flex-col gap-1" onMouseLeave={() => setHover(null)}>
         {hover && (
           <ChartTip left={hover.left} top={hover.top}>
-            <span className="font-semibold text-ink">{hoverWhere}</span>
+            <span className="font-medium text-ink">
+              {day(hover.wd)} {pad(bandOf(hover.band)?.startHour)}–{pad(bandOf(hover.band)?.endHour)}
+            </span>
             {hovered && hovered.rate !== null ? (
               <>
-                <TipRow label={t('timing.cRate')} value={formatRate(hovered.rate)} />
-                <TipRow label={t('timing.cPosts')} value={hovered.posts} />
+                <TipRow label={t('cRate')} value={formatRate(hovered.rate)} />
+                <TipRow label={t('cPosts')} value={hovered.posts} />
               </>
             ) : (
-              <span className="text-ink-soft">{t('timing.cEmpty')}</span>
+              <span className="text-ink-soft">{t('cEmpty')}</span>
             )}
           </ChartTip>
         )}
         <div className="flex w-full gap-1 pl-9">
           {TIME_BANDS.map((b) => (
-            <span key={b.key} className="flex-1 text-center font-sans text-[10.5px] text-ink-faint">
-              {b.startHour}–{b.endHour}
+            <span key={b.key} className="flex-1 text-center font-mono text-[10px] text-ink-faint">
+              {pad(b.startHour)}
             </span>
           ))}
         </div>
         {WEEKDAYS.map((wd, row) => (
           <div key={wd} className="flex w-full items-center gap-1">
-            <span className="w-8 shrink-0 font-sans text-[11px] text-ink-faint">{day(wd)}</span>
+            <span className="w-8 shrink-0 font-mono text-[10px] text-ink-faint">{day(wd)}</span>
             {TIME_BANDS.map((b, col) => {
               const s = slot(wd, b.key)
-              const best = heatmap.best && heatmap.best.weekday === wd && heatmap.best.bandKey === b.key
+              const isBest = best && best.weekday === wd && best.bandKey === b.key
               const level = s?.rate != null && peak > 0 ? s.rate / peak : null
               const on = hover?.wd === wd && hover.band === b.key
               return (
@@ -225,20 +146,44 @@ export function HeatmapCard({ heatmap, className }: { heatmap: SlotHeatmap; clas
                     setHover({ wd, band: b.key, left: ((col + 0.5) / TIME_BANDS.length) * 100, top: 20 + row * 28 })
                   }
                   className={cn(
-                    'h-6 flex-1 cursor-pointer rounded transition-transform',
-                    best && 'ring-2 ring-ink ring-offset-1',
-                    on && 'scale-110 ring-2 ring-flame ring-offset-1',
+                    'flex h-6 flex-1 cursor-pointer items-center justify-center rounded-[3px] border font-mono text-[9px] font-medium tracking-[0.06em] text-white',
+                    isBest ? 'border-ink border-[1.5px]' : level === null ? 'border-rule' : 'border-transparent',
+                    on && !isBest && 'border-ink',
                   )}
-                  style={{
-                    background: level === null ? '#F6F2EC' : `rgba(255, 109, 31, ${(0.15 + level * 0.85).toFixed(2)})`,
-                  }}
-                />
+                  style={cellStyle(level)}
+                >
+                  {isBest ? t('best') : null}
+                </span>
               )
             })}
           </div>
         ))}
       </div>
-    </ChartCard>
+      <div className="flex flex-wrap items-center justify-between gap-2 font-sans text-[11.5px] text-ink-muted">
+        <span className="flex items-center gap-1.5">
+          {t('legendLow')}
+          {[0.15, 0.4, 0.65, 0.9].map((l) => (
+            <span key={l} className="h-2.5 w-4 rounded-[2px]" style={cellStyle(l)} aria-hidden />
+          ))}
+          {t3('higher')}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-4 rounded-[2px] border border-rule bg-white" aria-hidden />
+          {t('legendEmpty')}
+        </span>
+      </div>
+      <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">
+        {best && bestBand
+          ? t('note', {
+              day: tDay(DAY_KEYS[best.weekday]),
+              from: pad(bestBand.startHour).slice(0, 2),
+              to: pad(bestBand.endHour).slice(0, 2),
+              rate: formatRate(best.rate),
+              count: best.posts,
+            })
+          : t('noBest', { min: 3 })}
+      </p>
+    </div>
   )
 }
 
@@ -251,17 +196,17 @@ export function useAccountKind() {
       : getPlatformDisplayName(account.platform)
 }
 
-const CHIP: Record<AccountStatus, string> = {
-  live: 'bg-[#E8F3EC] text-[#2F7D4F]',
-  collecting: 'bg-band text-ink-soft',
-  followersUnsupported: 'bg-band text-ink-soft',
-  review: 'bg-[#FFF1E8] text-[#C2410C]',
-  scope: 'bg-[#FFF1E8] text-[#C2410C]',
-  reconnect: 'bg-[#FBEDEA] text-[#B3261E]',
-  disconnected: 'bg-band text-ink-soft',
+const DOT: Record<AccountStatus, string> = {
+  live: 'bg-ok',
+  collecting: 'bg-ink-faint',
+  followersUnsupported: 'bg-ink-faint',
+  review: 'bg-flame',
+  scope: 'bg-flame',
+  reconnect: '',
+  disconnected: 'bg-ink-faint',
 }
 
-/** What state an account's numbers are in, as one pill. */
+/** What state an account's numbers are in, as a dot and a few words. */
 export function StatusChip({ status, platform, since }: { status: AccountStatus; platform: string; since?: string | null }) {
   const t = useTranslations('analytics.v2.status')
   const shortDate = useShortDate()
@@ -274,9 +219,18 @@ export function StatusChip({ status, platform, since }: { status: AccountStatus;
           ? t('collectingSince', { date: shortDate(since) })
           : t(status)
   return (
-    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 font-sans text-[12px] font-semibold', CHIP[status])}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
-      {text}
+    <span
+      className={cn(
+        'inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap font-sans text-[12.5px]',
+        status === 'reconnect' ? 'text-danger' : status === 'live' ? 'text-ink-soft' : 'text-ink-muted',
+      )}
+    >
+      {status === 'reconnect' ? (
+        <Unplug size={12} aria-hidden />
+      ) : (
+        <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', DOT[status])} aria-hidden />
+      )}
+      <span className="truncate">{text}</span>
     </span>
   )
 }

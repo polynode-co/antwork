@@ -716,7 +716,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'analytics',
     label: 'What brought followers (per post, and per stretch between follower counts)',
     web: absent(
-      'The analytics page is charts first (design C, 2026-11-07) and the text-heavy "What brought followers" panel was left out of it; follower growth shows as the followers chart and per-account cards. The per-post and per-stretch attribution stays on MCP and the API, where an AI explains it.',
+      'The analytics page is charts first (design C, 2026-11-07) and the text-heavy "What brought followers" panel was left out of it; follower growth shows as the followers tile, its per-day chart and the "By account" table (design MgB71, 2026-11-11). The per-post and per-stretch attribution stays on MCP and the API, where an AI explains it.',
       'Decided by Iker, 2026-11-07',
     ),
     mcp: okNote('`findings.growth` (per-post follows) and `findings.growth.days` (stretches between daily follower counts, growth with posts vs without), plus the digest line.', 'get_performance'),

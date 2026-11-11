@@ -2,8 +2,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, ChevronRight, Download, Share2 } from 'lucide-react'
+import { ChevronDown, Download, Share2 } from 'lucide-react'
 import { PageShell } from '@/components/ui/app-page'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { cn } from '@/lib/utils'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
 import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
@@ -22,28 +24,31 @@ import { useAuth } from '@/components/auth/auth-context'
 import { RangeSegments, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
 import { accountTabLabel } from '@/components/workspace/analytics/account-tabs'
 import { StatusChip, useAccountKind } from '@/components/workspace/analytics/analytics-cards'
-import { PlatformLogo } from '@/components/workspace/analytics/analytics-ui'
+import { PlatformLogo, useShortDate } from '@/components/workspace/analytics/analytics-ui'
 import { AnalyticsOverview } from '@/components/workspace/analytics/analytics-overview'
 import { AccountAnalytics } from '@/components/workspace/analytics/account-analytics'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
 import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
 import { accountStatus, outcomeTiles, rowsByAccount } from '@/lib/metrics/analytics-overview'
+import { workspaceFindings } from '@/lib/metrics/do-more'
 import type { PerformanceAccount, WorkspacePerformance } from '@/lib/metrics/performance'
 import type { AccountSeries, WorkspaceSeries } from '@/lib/metrics/account-series'
 
 /**
- * Workspace analytics, design C (2026-11-07): charts first, little text.
+ * Workspace analytics, v3 (MgB71 / U3vK0I in antwork.pen, 2026-11-11): the
+ * Home and Posts v3 language, thin rules and big light numbers.
  *
- * Two views, the account in the URL (`?account=`) so a view survives a
- * reload and can be linked:
+ * Account tabs (a dropdown on a phone), the account in the URL (`?account=`)
+ * so a view survives a reload and can be linked:
  *
- *   All accounts   four scorecards (followers, reach, engagement, saves and
- *                  shares), the selected one as a line against the window
- *                  before, followers and engagement by account, when posts
- *                  did best, each account as a card, and the top posts.
- *   One account    the same four outcomes for that account with a metric
- *                  switch, engagement per post by format, what each format
- *                  earns, timing, and every post with its numbers as bars.
+ *   All accounts   four outcomes in one panel (followers, reach, engagement,
+ *                  saves and shares), the selected one charted per day
+ *                  against the window before; "Do more of this"; every
+ *                  account in one table with a total row; the top posts;
+ *                  when posts did best.
+ *   One account    the same panel for that account, engagement per post by
+ *                  format, what each format earns, timing, and every post
+ *                  with its numbers as bars.
  *
  * Two reads feed it, each failing alone:
  *
@@ -54,8 +59,8 @@ import type { AccountSeries, WorkspaceSeries } from '@/lib/metrics/account-serie
  *                           and the one before: scorecards and charts.
  *
  * Honesty rules: a dash, never a zero, for anything not measured. Reach is
- * never added across different bases: the reach tile counts one basis and
- * names the networks it left out, under the chart.
+ * never added across different bases: the reach tile and the table's total
+ * row count one basis and name what they left out.
  */
 
 /** A finished read, stamped with the request it answered. */
@@ -85,6 +90,8 @@ function daysIn(range: DateRange): number {
 export default function AnalyticsPage() {
   const t = useTranslations('analytics')
   const tv = useTranslations('analytics.v2')
+  const tv3 = useTranslations('analytics.v3')
+  const shortDate = useShortDate()
   const firstRunStep = useFirstRunStep()
   const { currentWorkspace, loading } = useWorkspace()
   const { user } = useAuth()
@@ -199,6 +206,7 @@ export default function AnalyticsPage() {
     [series.data],
   )
   const heatmap = React.useMemo(() => buildSlotHeatmap(rows), [rows])
+  const findings = React.useMemo(() => (perf ? workspaceFindings(perf) : []), [perf])
   const accountRows = React.useMemo(() => (account ? (grouped.get(account.id) ?? []) : []), [account, grouped])
   const accountSeries = account ? seriesById.get(account.id) : undefined
 
@@ -243,65 +251,55 @@ export default function AnalyticsPage() {
   const seriesFailed = series.state === 'error'
   const perfFailed = performance.state === 'error'
 
-  const switcher = tabAccounts.length > 0 && (
-    <AccountSwitcher accounts={tabAccounts} selected={account} onSelect={selectAccount} allLabel={tv('tabs.all')} />
-  )
+  const rangeText = tv3('range', { from: shortDate(range.from), to: shortDate(range.to), days: span })
+  const subtitle = account
+    ? [accountTabLabel(account), tv('c.accountMeta', { kind: kind(account), count: accountRows.length }), rangeText].join(' · ')
+    : [
+        currentWorkspace.name,
+        tv3('accounts', { count: tabAccounts.length }),
+        rangeText,
+      ].join(' · ')
+  const exportButton = (className: string) =>
+    rows.length > 0 && (
+      <button type="button" onClick={() => exportCsv(account ? 'account' : 'all')} className={flatButtonClass('neutral', 'sm', className)}>
+        <Download className="h-3.5 w-3.5" aria-hidden />
+        {tv('c.export')}
+      </button>
+    )
 
   return (
-    <PageShell className="max-w-none gap-6">
-      {account ? (
-        <header className="flex flex-col gap-4">
-          <nav className="flex items-center gap-1.5 font-sans text-[13px]">
-            <button type="button" onClick={() => selectAccount(null)} className="cursor-pointer text-ink-soft hover:text-ink">
-              {t('title')}
-            </button>
-            <ChevronRight size={14} className="text-ink-faint" aria-hidden />
-            <span className="font-medium text-ink">{accountTabLabel(account)}</span>
-          </nav>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-3.5">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-flame-tint">
-                <PlatformLogo platform={account.platform} size={22} />
-              </span>
-              <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="truncate font-sans text-[24px] font-semibold text-ink">{accountTabLabel(account)}</h1>
+    <PageShell className="max-w-[1240px] gap-6">
+      <header className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="font-ibm-plex text-[26px] font-light leading-[1.15] tracking-[-0.01em] text-ink md:text-[28px]">{t('title')}</h1>
+            <p className="font-sans text-[13px] text-ink-soft md:text-[13.5px]">
+              {subtitle}
+              {account && (
+                <span className="ml-2 inline-flex align-middle">
                   <StatusChip
                     status={accountStatus(account, accountRows, accountSeries?.followers ?? null)}
                     platform={account.platform}
                     since={account.connectedAt}
                   />
-                </div>
-                <p className="font-sans text-[13px] text-ink-soft">
-                  {tv('c.accountMeta', { kind: kind(account), count: accountRows.length })}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              {switcher}
-              <RangeSegments range={range} onChange={setRange} />
-            </div>
+                </span>
+              )}
+            </p>
           </div>
-        </header>
-      ) : (
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-sans text-[26px] font-semibold text-ink">{t('title')}</h1>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {switcher}
+          <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
             <RangeSegments range={range} onChange={setRange} />
-            {rows.length > 0 && (
-              <button
-                type="button"
-                onClick={() => exportCsv('all')}
-                className="cursor-pointer flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-sans text-[13px] font-medium text-ink-soft hover:bg-band hover:text-ink"
-              >
-                <Download size={14} aria-hidden />
-                {tv('c.export')}
-              </button>
+            {tabAccounts.length > 0 && (
+              <div className="min-w-0 flex-1 md:hidden">
+                <AccountSwitcher accounts={tabAccounts} selected={account} onSelect={selectAccount} allLabel={tv('tabs.all')} />
+              </div>
             )}
+            {exportButton('hidden md:inline-flex')}
           </div>
-        </header>
-      )}
+        </div>
+        {tabAccounts.length > 0 && (
+          <AccountTabs accounts={tabAccounts} selected={account} onSelect={selectAccount} allLabel={tv('tabs.all')} label={tv('tabs.label')} />
+        )}
+      </header>
 
       {firstLoad && !noAccounts && <BrandedLoading variant="inline" />}
 
@@ -321,7 +319,7 @@ export default function AnalyticsPage() {
                 ),
                 reason: 'analytics',
               })}
-              className="bg-flame px-4 py-2.5 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
+              className={flatButtonClass('primary')}
             >
               {tPlans('analyticsLocked.cta')}
             </Link>
@@ -341,7 +339,7 @@ export default function AnalyticsPage() {
       {!noAccounts && !firstLoad && !locked && !(perfFailed && seriesFailed) && (
         <>
           {(perfFailed || seriesFailed) && (
-            <p className="rounded-lg border border-rule bg-band px-4 py-3 font-sans text-[12.5px] text-ink-soft">
+            <p className="rounded-[6px] border border-rule bg-band px-4 py-3 font-sans text-[12.5px] text-ink-soft">
               {tv(perfFailed ? 'loadFailed.posts' : 'loadFailed.series')}
             </p>
           )}
@@ -376,20 +374,22 @@ export default function AnalyticsPage() {
                 rows={rows}
                 days={days}
                 heatmap={heatmap}
+                findings={findings}
                 workspaceId={workspaceId ?? ''}
                 onSelect={selectAccount}
               />
             </>
           )}
 
-          <p className="font-sans text-[12px] text-ink-faint">{tv('c.footnote', { days: span })}</p>
+          <p className="border-t border-rule pt-4 font-sans text-[12px] text-ink-muted">{tv('c.footnote', { days: span })}</p>
+          {exportButton('self-start md:hidden')}
         </>
       )}
     </PageShell>
   )
 }
 
-/** "All accounts" or one account, as a dropdown. */
+/** "All accounts" or one account, as a dropdown: the tabs on a phone. */
 function AccountSwitcher({
   accounts,
   selected,
@@ -404,12 +404,11 @@ function AccountSwitcher({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="cursor-pointer flex items-center gap-2 rounded-lg border border-rule bg-white px-3 py-1.5 font-sans text-[13px] font-medium text-ink hover:border-[#D8D3C9]"
-        >
-          {selected && <PlatformLogo platform={selected.platform} size={14} />}
-          <span className="max-w-[180px] truncate">{selected ? accountTabLabel(selected) : allLabel}</span>
+        <button type="button" className={flatButtonClass('neutral', 'sm', 'w-full justify-between')}>
+          <span className="flex min-w-0 items-center gap-2">
+            {selected && <PlatformLogo platform={selected.platform} size={14} />}
+            <span className="truncate">{selected ? accountTabLabel(selected) : allLabel}</span>
+          </span>
           <ChevronDown size={14} className="text-ink-faint" aria-hidden />
         </button>
       </DropdownMenuTrigger>
@@ -423,5 +422,54 @@ function AccountSwitcher({
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/**
+ * "All accounts" and each account as underlined tabs, as Posts v3 draws its
+ * status tabs; a red dot marks an account that needs reconnecting. They
+ * scroll sideways rather than wrap.
+ */
+function AccountTabs({
+  accounts,
+  selected,
+  onSelect,
+  allLabel,
+  label,
+}: {
+  accounts: PerformanceAccount[]
+  selected: PerformanceAccount | null
+  onSelect: (id: string | null) => void
+  allLabel: string
+  label: string
+}) {
+  const tab = (active: boolean) =>
+    cn(
+      'flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 pb-2.5 pt-1 -mb-px font-sans text-[13.5px] transition-colors',
+      active ? 'border-ink text-ink font-medium' : 'border-transparent text-ink-soft hover:text-ink',
+    )
+  return (
+    <div className="hidden overflow-x-auto border-b border-rule [scrollbar-width:none] md:block [&::-webkit-scrollbar]:hidden">
+      <div className="flex w-max gap-6" role="tablist" aria-label={label}>
+        <button type="button" role="tab" aria-selected={!selected} onClick={() => onSelect(null)} className={tab(!selected)}>
+          {allLabel}
+          <span className="font-mono text-[10.5px] tabular-nums text-ink-muted">{accounts.length}</span>
+        </button>
+        {accounts.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            role="tab"
+            aria-selected={selected?.id === a.id}
+            onClick={() => onSelect(a.id)}
+            className={tab(selected?.id === a.id)}
+          >
+            <PlatformLogo platform={a.platform} size={14} />
+            {accountTabLabel(a)}
+            {a.needsReconnect && <span className="h-1.5 w-1.5 rounded-full bg-danger" aria-hidden />}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }

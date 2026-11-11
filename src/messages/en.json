@@ -2225,8 +2225,8 @@
       "from": "From",
       "to": "To",
       "lastDays": "{days, plural, =365 {Last year} other {Last # days}}",
-      "days": "{days} days",
-      "more": "More"
+      "more": "More",
+      "short": "{days}d"
     },
     "metric": {
       "postsCount": "{count, plural, one {# post} other {# posts}}",
@@ -2365,13 +2365,6 @@
           "question": "Is my content worth keeping?"
         },
         "vsPrevious": "vs previous {days} days",
-        "followersOn": "Followers on {networks}",
-        "visitsOn": "Link clicks on {networks}",
-        "reachOn": "{basis} on {networks}",
-        "notAdded": "{networks} count something else, not added",
-        "savesSharesOn": "Saves and shares on {networks}",
-        "engagementOn": "Likes, comments and shares on {networks}",
-        "none": "No network here reports this yet",
         "noComparison": "No earlier period to compare yet"
       },
       "metric": {
@@ -2633,11 +2626,6 @@
           "common": "Research"
         }
       },
-      "bars": {
-        "value": "{when}: {value}",
-        "notMeasured": "{when}: not measured",
-        "withPrevious": "{line} (before: {previous})"
-      },
       "byAccount": {
         "title": "By account, this window",
         "titleOn": "By account, {when}"
@@ -2648,16 +2636,12 @@
       },
       "c": {
         "notMeasured": "Not measured yet",
-        "totalFollowers": "Total followers",
         "thisPeriod": "Last {days} days",
         "previousPeriod": "{days} days before",
         "thisPeriodShort": "This period",
         "previousShort": "Before",
         "chartEmpty": "Nothing measured in this window yet.",
-        "engagementPerDay": "Engagement per day",
-        "engagementPerWeek": "Engagement per week",
         "reconnect": "Reconnect",
-        "topPosts": "Top posts by engagement",
         "untitled": "(no text)",
         "engagementPerPost": "Engagement per post",
         "noPosts": "Nothing published from this account in this window.",
@@ -2671,10 +2655,69 @@
         "showAll": "Show all {count} posts",
         "accountMeta": "{kind} · {count, plural, =0 {no posts} one {# post} other {# posts}} in this period",
         "footnote": "Counts posts published through Antwork, compared with the {days} days before. A dash means not measured yet, never zero.",
-        "total": "Total",
-        "postsCount": "{count, plural, one {# post} other {# posts}}",
-        "followersPerWeek": "Followers gained per week",
-        "followersPerDay": "Followers gained per day"
+        "postsCount": "{count, plural, one {# post} other {# posts}}"
+      }
+    },
+    "v3": {
+      "range": "{from} to {to}, against the {days} days before",
+      "accounts": "{count, plural, one {# account} other {# accounts}}",
+      "excludedPart": "{network} {metric}",
+      "listJoin": ", ",
+      "tiles": {
+        "onDate": "{value} on {date}",
+        "before": "{value} before",
+        "noBefore": "No earlier period yet",
+        "counted": "{counted} of {total} accounts counted",
+        "notAdded": "{what} not added",
+        "engagementWhat": "likes, comments and shares",
+        "savesSharesWhat": "saves and shares"
+      },
+      "chart": {
+        "perDay": "{metric} per day",
+        "followersPerDay": "Followers gained per day",
+        "hint": "Click a tile to chart that number"
+      },
+      "doMore": {
+        "sub": "Patterns in your best posts these {days} days"
+      },
+      "byAccount": {
+        "title": "By account",
+        "sub": "Click a row to open that account",
+        "account": "Account",
+        "status": "Status",
+        "followers": "Followers",
+        "days": "{days} days",
+        "followersDays": "Followers · {days} days",
+        "trend": "Trend",
+        "reach": "Reach",
+        "engagement": "Engagement",
+        "posts": "Posts",
+        "bestPost": "Best post",
+        "all": "All accounts",
+        "measured": "{measured} of {total} measured",
+        "notInReach": "{what} not in reach"
+      },
+      "unit": {
+        "impressions": "impr.",
+        "views": "views",
+        "reach": "reach",
+        "reach30d": "30-day reach"
+      },
+      "top": {
+        "title": "Top posts by engagement",
+        "sub": "Lifetime totals of posts published in these {days} days",
+        "allPosts": "All posts",
+        "post": "Post",
+        "published": "Published",
+        "views": "Views",
+        "engagement": "Engagement",
+        "rate": "Rate",
+        "viewsCount": "{views} views"
+      },
+      "heatmap": {
+        "title": "When posts did best",
+        "sub": "Engagement rate by slot",
+        "higher": "Higher"
       }
     }
   },

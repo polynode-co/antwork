@@ -2,19 +2,22 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowRight } from 'lucide-react'
+import { Activity, CalendarClock, Layers, Sparkles, TrendingUp, Trophy, type LucideIcon } from 'lucide-react'
 import { Link } from '@/i18n/routing'
+import { cn } from '@/lib/utils'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { formatRate, TIME_BANDS } from '@/lib/metrics/analytics-summary'
 import type { Finding } from '@/lib/metrics/analytics-overview'
-import { AnalyticsPanel, keyMetricBasis, reuseHref, useCompact, useMetricLabel } from './analytics-ui'
+import { keyMetricBasis, reuseHref, useCompact, useMetricLabel } from './analytics-ui'
+import { SectionHead } from './analytics-cards'
 
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 
 /**
  * Up to three findings worth repeating, each ending in the one action that
- * repeats it: a new draft seeded from the post that proves the point, or the
- * calendar for a timing finding. Every sentence compares numbers shown
+ * repeats it: a new draft seeded from the post that proves the point (for a
+ * timing finding, the slot's best post). Every sentence compares numbers shown
  * elsewhere on the page; see `doMoreFindings` and `deriveInsights`.
  */
 export function DoMorePanel({
@@ -88,8 +91,9 @@ export function DoMorePanel({
             count: insight.posts,
             overall: formatRate(insight.overall),
           }),
-          cta: t('planWeek'),
-          href: `/workspace/${workspaceId}/calendar`,
+          // The slot's best post to start from; the calendar when none has a rate.
+          cta: draft ? t('draftLikeIt') : t('planWeek'),
+          href: draft ?? `/workspace/${workspaceId}/calendar`,
         }
       }
       case 'topPost':
@@ -110,42 +114,70 @@ export function DoMorePanel({
   }
 
   return (
-    <AnalyticsPanel title={t('title')} note={note ?? t('sub')} className={className}>
+    <section className={cn('flex min-w-0 flex-col gap-3', className)}>
+      <SectionHead
+        title={t('title')}
+        note={note ?? t('sub')}
+        actions={
+          <span className="hidden items-center gap-1.5 font-sans text-[12.5px] text-ink-soft md:flex">
+            <Sparkles className="h-[13px] w-[13px] shrink-0 text-flame" aria-hidden />
+            {t('agentNote')}
+          </span>
+        }
+      />
       {findings.length === 0 ? (
-        <p className="flex-1 px-[18px] py-6 font-sans text-[13px] leading-[1.55] text-ink-muted">{t('empty')}</p>
+        <p className="border-y border-rule py-5 font-sans text-[13px] leading-[1.55] text-ink-muted">{t('empty')}</p>
       ) : (
-        <ol className={layout === 'row' ? 'grid flex-1 grid-cols-1 md:grid-cols-3' : 'flex flex-1 flex-col'}>
+        <ol
+          className={cn(
+            'grid border-y border-rule',
+            layout === 'row' ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-1',
+          )}
+        >
           {findings.map((finding, i) => {
             const { title, body, cta, href } = describe(finding)
+            const Icon = iconFor(finding)
             return (
               <li
                 key={i}
-                className={
-                  layout === 'row'
-                    ? 'flex flex-col gap-1.5 border-b border-rule px-[18px] py-4 last:border-b-0 md:border-b-0 md:border-r md:last:border-r-0'
-                    : 'flex flex-col gap-1.5 border-b border-rule px-[18px] py-4 last:border-b-0'
-                }
-              >
-                <div className="flex items-baseline gap-2">
-                  <span className="font-mono text-[10.5px] text-flame tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-                  <p className="font-sans text-[14px] font-semibold text-ink">{title}</p>
-                </div>
-                <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{body}</p>
-                {href && (
-                  <Link
-                    href={href as never}
-                    className="mt-1 inline-flex items-center gap-1.5 self-start border border-ink px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-paper"
-                  >
-                    {cta}
-                    <ArrowRight size={12} aria-hidden />
-                  </Link>
+                className={cn(
+                  'flex gap-3 border-b border-rule py-4 last:border-b-0',
+                  layout === 'row' && 'md:border-b-0 md:border-r md:px-5 md:first:pl-0 md:last:border-r-0 md:last:pr-0',
                 )}
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-rule bg-white">
+                  <Icon className="h-[14px] w-[14px] text-ink-soft" aria-hidden />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <p className="font-sans text-[14px] font-medium text-ink">{title}</p>
+                  <p className="font-sans text-[13px] leading-[1.45] text-ink-soft">{body}</p>
+                  {href && (
+                    <Link href={href as never} className={flatButtonClass(i === 0 ? 'primary' : 'neutral', 'sm', 'mt-2 self-start')}>
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                      {cta}
+                    </Link>
+                  )}
+                </div>
               </li>
             )
           })}
         </ol>
       )}
-      <p className="border-t border-rule bg-band px-[18px] py-3 font-sans text-[11.5px] text-ink-muted">{t('agentNote')}</p>
-    </AnalyticsPanel>
+    </section>
   )
+}
+
+/** The glyph beside a finding: what kind of pattern it is. */
+function iconFor(f: Finding): LucideIcon {
+  if (f.kind === 'format') return Layers
+  switch (f.insight.kind) {
+    case 'bestSlot':
+      return CalendarClock
+    case 'bestNetwork':
+      return TrendingUp
+    case 'topPost':
+      return Trophy
+    case 'engagementTrend':
+      return Activity
+  }
 }
