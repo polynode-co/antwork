@@ -163,14 +163,16 @@ describe('listPostComments', () => {
     await expect(listPostComments(POST_ID, actor)).rejects.toThrow(TypeError)
   })
 
-  it('YouTube reads but says why it cannot reply', async () => {
+  it('YouTube says comments are unavailable without force-ssl, without calling it or asking for a reconnect (#2770)', async () => {
     seed({ platform: 'youtube', platformStatus: { youtube: { status: 'success', postId: 'vid' } } }, { platform: 'youtube' })
-    const fetchMock = jest.fn().mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+    const fetchMock = jest.fn()
     global.fetch = fetchMock as unknown as typeof fetch
     docs.social_accounts.acc1.accessToken = 'yt'
-    const out = await listPostComments(POST_ID, actor)
-    expect(out).toMatchObject({ ok: true, reply: { allowed: false, reason: 'youtube_reply_scope' } })
-    expect(await replyToPostComment(POST_ID, 'c1', 'hi', actor)).toMatchObject({ code: 'comments_unsupported', reason: 'youtube_reply_scope' })
+    const read = await listPostComments(POST_ID, actor)
+    expect(read).toMatchObject({ code: 'comments_unsupported', reason: 'youtube_comments_scope' })
+    expect(read).not.toHaveProperty('reauthUrl')
+    expect(await replyToPostComment(POST_ID, 'c1', 'hi', actor)).toMatchObject({ code: 'comments_unsupported', reason: 'youtube_comments_scope' })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('YouTube replies for an allow-listed account (YOUTUBE_REPLIES_LIVE off); a missing scope asks for a reconnect', async () => {

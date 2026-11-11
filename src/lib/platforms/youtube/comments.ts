@@ -7,15 +7,15 @@ import { isYouTubeTokenExpired, refreshYouTubeToken } from './token';
 /**
  * A video's comments.
  *
- *   list       GET  commentThreads?part=snippet,replies&videoId   (youtube.readonly)
+ *   list       GET  commentThreads?part=snippet,replies&videoId   (youtube.force-ssl)
  *   reply      POST comments?part=snippet  {snippet: {parentId, textOriginal}}
  *   top-level  POST commentThreads?part=snippet
  *                   {snippet: {videoId, topLevelComment: {snippet: {textOriginal}}}}
  *
- * Both writes need `youtube.force-ssl`, a SENSITIVE scope that needs Google
- * OAuth verification. It is asked
- * only of the listed accounts (`YOUTUBE_REPLIES_LIVE`, `youtube-scopes.ts`);
- * the registry tells everyone else `youtube_reply_scope`. A token without it
+ * All three need `youtube.force-ssl` (with an OAuth token, commentThreads.list
+ * accepts no other scope, #2770), a SENSITIVE scope. It is asked only where
+ * `youtube-scopes.ts` says so (`YOUTUBE_REPLIES_LIVE`); the
+ * registry tells everyone else `youtube_comments_scope`, reads included. A token without it
  * answers 403 `insufficientPermissions`, which becomes
  * `reconnect_for_comments` with the scope.
  *

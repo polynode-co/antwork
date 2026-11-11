@@ -25,8 +25,8 @@ import { primaryButtonClass, secondaryButtonClass } from './failure-banner'
  * this only words its refusal codes.
  */
 
-type Reason = 'coming_soon' | 'no_comments_api' | 'linkedin_personal' | 'discord_webhook' | 'telegram_bot' | 'youtube_reply_scope'
-const REASONS: readonly Reason[] = ['coming_soon', 'no_comments_api', 'linkedin_personal', 'discord_webhook', 'telegram_bot', 'youtube_reply_scope']
+type Reason = 'coming_soon' | 'no_comments_api' | 'linkedin_personal' | 'discord_webhook' | 'telegram_bot' | 'youtube_comments_scope'
+const REASONS: readonly Reason[] = ['coming_soon', 'no_comments_api', 'linkedin_personal', 'discord_webhook', 'telegram_bot', 'youtube_comments_scope']
 
 interface ReplyAbility {
   allowed: boolean

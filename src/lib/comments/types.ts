@@ -75,7 +75,7 @@ export type CommentsUnsupportedReason =
   | 'linkedin_personal'
   | 'discord_webhook'
   | 'telegram_bot'
-  | 'youtube_reply_scope';
+  | 'youtube_comments_scope';
 
 /** What a network allows, for reading and for replying, separately. */
 export type CommentAbility =

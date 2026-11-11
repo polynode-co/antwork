@@ -25,18 +25,18 @@ import type { CommentAbility, CommentSupport, CommentsUnsupportedReason } from '
  * through these same adapters: `comments/first-comment.ts`.
  * Research behind each row: `capabilities.ts` (`comments_read`).
  *
- * Rollout: step 1 is Mastodon, Bluesky, LinkedIn pages and YouTube (read).
+ * Rollout: step 1 is Mastodon, Bluesky and LinkedIn pages.
  * X is step 2, behind a cost guard: X bills each reply read, so its first
  * page is cached (`cacheTtlMs`, `cache.ts`) and capped at 50; Instagram, Facebook
  * and Threads are step 3, behind a switch per comment scope; YouTube
- * replies are step 4 (`youtube.force-ssl`).
+ * reads and replies are step 4 (`youtube.force-ssl`, which both need).
  *
  * A scope outside the switch lists is asked only of the accounts
  * `scope-review.ts` lists, so everyone else is told it is not available yet, not
  * (`scope-review.ts`), so everyone else is told "coming soon", not
  * "reconnect": reconnecting would not grant a scope they are never asked for.
  * The one switch for Meta is `META_COMMENTS_LIVE` (`meta-comments-scopes.ts`),
- * for YouTube replies `YOUTUBE_REPLIES_LIVE` (`youtube-scopes.ts`).
+ * for YouTube comments `YOUTUBE_REPLIES_LIVE` (`youtube-scopes.ts`).
  */
 
 const OK: CommentAbility = { ok: true };
@@ -47,7 +47,9 @@ const MESSAGES: Record<CommentsUnsupportedReason, string> = {
   linkedin_personal: "LinkedIn doesn't share comments on personal profiles with apps. Comments work on company pages.",
   discord_webhook: "Antwork posts to Discord through a webhook, which can't read replies.",
   telegram_bot: "Antwork's bot isn't in the channel's discussion group, so it can't read comments.",
-  youtube_reply_scope: 'Replying on YouTube needs a permission Antwork does not ask for yet. Comments can be read.',
+  youtube_comments_scope:
+    "Reading and replying to YouTube comments needs Google's youtube.force-ssl permission, which Antwork does not ask for yet, " +
+    'so it is not available yet and reconnecting the channel will not help. Until then the user can read and answer comments in YouTube Studio.',
 };
 
 function no(reason: CommentsUnsupportedReason, scopes?: string[]): CommentAbility {
@@ -121,10 +123,16 @@ export function commentSupportFor(
       if (account?.accountType !== 'organization') return unsupported('linkedin_personal');
       return { read: OK, reply: OK, topLevelReply: true, adapter: linkedinComments };
     case 'youtube':
-      // A channel connected before its owner was asked answers Google's 403
-      // insufficientPermissions, which the adapter turns into a reconnect.
+      // Reads and replies both need `youtube.force-ssl`: with an OAuth token,
+      // `commentThreads.list` accepts only that scope, so a channel holding
+      // `youtube.readonly` alone gets a 403 (#2770). It is asked only of the
+      // accounts `scope-review.ts` lists while `YOUTUBE_REPLIES_LIVE` is off
+      // (youtube-scopes.ts), so everyone else is told it is unavailable, not
+      // to reconnect. A listed account's channel connected before it was
+      // asked answers Google's 403 insufficientPermissions as a reconnect.
       if (!youtubeRepliesRequestedFor(account?.ownerId)) {
-        return { read: OK, reply: no('youtube_reply_scope', [...YOUTUBE_REPLY_SCOPES]), topLevelReply: false, adapter: youtubeComments };
+        const ability = no('youtube_comments_scope', [...YOUTUBE_REPLY_SCOPES]);
+        return { read: ability, reply: ability, topLevelReply: false, adapter: null };
       }
       return { read: OK, reply: OK, topLevelReply: true, adapter: youtubeComments };
     case 'x':

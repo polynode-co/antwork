@@ -865,7 +865,7 @@
         "Crear borradores on-brand con la voz que se deduce del historial de cada cuenta.",
         "Programar o publicar en LinkedIn, X, Instagram, Threads, Facebook, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Discord, Telegram, Google Business Profile y Slack.",
         "Leer las métricas acumuladas de cualquier post publicado y su historial de engagement día a día.",
-        "Leer los comentarios de un post publicado y responderlos en X, Mastodon, Bluesky y páginas de empresa de LinkedIn, y leerlos en YouTube (planes de pago).",
+        "Leer los comentarios de un post publicado y responderlos en X, Mastodon, Bluesky y páginas de empresa de LinkedIn (planes de pago). YouTube aún no está disponible.",
         "Encontrar posts que se hicieron virales en tu nicho en X, YouTube, Bluesky y Mastodon por palabra clave, hashtag o creador, y en Instagram por creador, para que tu IA estudie qué funcionó y escriba su propia versión con tu voz (planes de pago).",
         "Gestionar borradores, posts programados y la biblioteca de medios.",
         "Conectar cuentas sociales y revisar su estado (desconectar se hace en la web)."
@@ -3217,7 +3217,7 @@
           "linkedin_personal": "LinkedIn no comparte con apps los comentarios de perfiles personales. Los comentarios funcionan en páginas de empresa.",
           "discord_webhook": "Antwork publica en Discord con un webhook, que no puede leer respuestas.",
           "telegram_bot": "El bot de Antwork no está en el grupo de debate del canal, así que no puede leer comentarios.",
-          "youtube_reply_scope": "Todavía no se puede responder en YouTube. Puedes leer los comentarios aquí y contestarlos en YouTube."
+          "youtube_comments_scope": "Los comentarios de YouTube aún no están disponibles en Antwork: Google todavía está verificando el permiso que necesitan. Puedes leerlos y contestarlos en YouTube Studio."
         }
       },
       "timelineCreated": "Creado",
@@ -9343,7 +9343,7 @@
           },
           "comments": {
             "label": "Comentarios y primer comentario",
-            "hint": "Lee y responde comentarios de publicaciones ya publicadas, desde la web o tu IA, y publica un primer comentario en cuanto se publica. Hoy en X, páginas de LinkedIn, Bluesky y Mastodon, y lectura en YouTube; más redes a medida que lo aprueben."
+            "hint": "Lee y responde comentarios de publicaciones ya publicadas, desde la web o tu IA, y publica un primer comentario en cuanto se publica. Disponible en X, páginas de LinkedIn, Bluesky y Mastodon."
           },
           "api": {
             "label": "API REST",
@@ -10680,7 +10680,7 @@
         "post_not_editable": "`409` — solo se puede editar un borrador, una publicación programada, una fallida o una `pending_approval`.",
         "not_published": "`409` — la publicación aún no está publicada, así que no tiene comentarios que leer ni responder.",
         "comments_requires_upgrade": "`402` — leer y responder comentarios forma parte de todos los planes de pago, y el propietario del espacio de trabajo está en Free.",
-        "comments_unsupported": "`409` — esta red, o este tipo de cuenta, no comparte comentarios con apps (TikTok, Pinterest, Discord, Telegram, Google Business Profile, Slack, perfiles personales de LinkedIn), o sus comentarios aún no están en Antwork (Instagram, Facebook, Threads; respuestas en YouTube).",
+        "comments_unsupported": "`409` — esta red, o este tipo de cuenta, no comparte comentarios con apps (TikTok, Pinterest, Discord, Telegram, Google Business Profile, Slack, perfiles personales de LinkedIn), o sus comentarios aún no están en Antwork (Instagram, Facebook, Threads, YouTube).",
         "reconnect_for_comments": "`409` — la red rechazó el permiso de la cuenta para leer o responder comentarios. Vuelve a conectar la cuenta en Antwork.",
         "campaign_not_found": "`404` — no existe esa campaña en tu cuenta.",
         "too_many_posts": "`400` — la campaña tiene más publicaciones de las que envía una llamada; envíalas una a una.",

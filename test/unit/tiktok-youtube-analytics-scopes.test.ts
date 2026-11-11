@@ -81,7 +81,10 @@ describe('scope gating per user', () => {
     expect(youtubeConnectScope()).not.toContain('youtube.force-ssl')
     expect(youtubeConnectScope(REVIEWER).split(' ')).toContain('https://www.googleapis.com/auth/youtube.force-ssl')
     expect(youtubeRepliesRequestedFor(REVIEWER)).toBe(true)
-    expect(commentSupportFor('youtube', { ownerId: OUTSIDER } as SocialAccount).reply).toMatchObject({ ok: false, reason: 'youtube_reply_scope' })
+    const outsider = commentSupportFor('youtube', { ownerId: OUTSIDER } as SocialAccount)
+    expect(outsider.read).toMatchObject({ ok: false, reason: 'youtube_comments_scope' })
+    expect(outsider.reply).toMatchObject({ ok: false, reason: 'youtube_comments_scope' })
+    expect(outsider.read).not.toHaveProperty('reconnect')
     expect(commentSupportFor('youtube', { ownerId: REVIEWER } as SocialAccount).reply).toEqual({ ok: true })
   })
 
