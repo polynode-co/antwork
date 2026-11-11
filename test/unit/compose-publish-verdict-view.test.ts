@@ -119,9 +119,10 @@ describe('the validation bar reads the send verdict, not its own rules', () => {
     expect(bar).not.toContain('limits?:')
     // The canvas no longer fetches limits for the bar.
     expect(canvas).not.toContain('useWorkspaceLimits')
-    const start = canvas.indexOf('<ValidationBar')
-    const barProps = canvas.slice(start, canvas.indexOf('/>', start))
-    expect(barProps).toContain('serverReadiness={serverReadiness}')
+    const start = canvas.indexOf('useComposeValidation({')
+    expect(start).toBeGreaterThan(-1)
+    const barProps = canvas.slice(start, canvas.indexOf('})', start))
+    expect(barProps).toContain('serverReadiness,')
     expect(barProps).not.toContain('pinterestBoardIds')
     expect(barProps).not.toContain('limits=')
   })
@@ -134,10 +135,9 @@ describe('the validation bar reads the send verdict, not its own rules', () => {
 describe('the live verdict reaches the bar and the send buttons', () => {
   const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
   const bar = read('src/components/workspace/compose/validation-bar.tsx')
-  const actions = read('src/components/workspace/compose/compose-actions.tsx')
+  const send = read('src/components/workspace/compose/compose-send-button.tsx')
   const mobile = read('src/components/workspace/compose/mobile-compose.tsx')
   const canvas = read('src/components/workspace/compose-canvas.tsx')
-  const sidebar = read('src/components/workspace/compose/compose-sidebar.tsx')
   const page = read('src/app/[locale]/(app)/workspace/[workspaceId]/compose/page.tsx')
 
   it("has no client copy of the TikTok audience rule: the audience is the server's", () => {
@@ -153,17 +153,17 @@ describe('the live verdict reaches the bar and the send buttons', () => {
   it("blocks Post and Schedule while TikTok's publisher-only rules stand", () => {
     expect(bar).toContain('sendBlock = Boolean(tooLong || send.tiktok || picture)')
     expect(bar).toContain("t('sendBlocked'")
-    // Both desktop buttons, with the bar's message as the reason.
-    expect(actions.match(/nothingSendable \|\| Boolean\(sendBlockedReason\)/g)).toHaveLength(2)
-    expect(actions.match(/if \(sendBlockedReason\) return sendBlockedReason/g)).toHaveLength(2)
+    // The desktop send (Schedule or Post now, in the top bar), with the bar's
+    // message as the reason.
+    expect(send).toContain('nothingSendable || Boolean(sendBlockedReason)')
+    expect(send).toContain('if (sendBlockedReason) return sendBlockedReason')
     // The phone's bar, both buttons.
     expect(mobile).toContain('disabled={!hasTargets || Boolean(sendBlockedReason)}')
     expect(mobile).toContain('sendable.length === 0 || Boolean(sendBlockedReason)}')
-    // Wired from the bar, through the rail, and every other way in is guarded.
-    expect(canvas).toContain('onSendBlockChange={setSendBlockedReason}')
+    // Wired from the checks to the send button, and every other way in is guarded.
+    expect(canvas).toContain('onSendBlockChange: setSendBlockedReason')
     expect(canvas).toContain('toast.error(sendBlockedReasonRef.current)')
     expect(canvas).toContain('sendBlockedReason={sendBlockedReason}')
-    expect(sidebar).toContain('sendBlockedReason={sendBlockedReason}')
   })
 
   it('the page checks the post on screen, not only what was saved', () => {

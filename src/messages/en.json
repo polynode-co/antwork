@@ -3845,7 +3845,6 @@
       "noDate": "No date"
     },
     "actions": {
-      "publishingOptions": "Platform options",
       "reviewDecision": "Review Decision",
       "markedForApproval": "Marked for Approval",
       "saveAsDraft": "Draft",
@@ -4101,7 +4100,8 @@
       "railCollapse": "Hide preview panel",
       "railExpand": "Show preview panel",
       "railPublish": "Publish or schedule",
-      "railResize": "Drag to resize, double-click to reset"
+      "railResize": "Drag to resize, double-click to reset",
+      "optionNeeded": "1 needed"
     },
     "aiChat": {
       "welcome": "Welcome to AI Chat",
@@ -4148,8 +4148,6 @@
       "blocksPublishing": "Blocks publishing",
       "worthKnowing": "Worth knowing",
       "tailorFor": "Tailor for {platform}",
-      "editTailored": "Written separately. Click to edit its copy.",
-      "mediaCount": "{count} media",
       "tiktokVideoTooLong": "This video is {actual} long. TikTok lets this account post videos up to {max}. Trim it or choose a shorter one.",
       "tiktokVideoFrameRate": "This video runs at {fps} frames per second. TikTok accepts 23 to 60: export it again at 30 fps and attach the new file.",
       "tiktokVideoResolution": "This video is {width} x {height} pixels. TikTok accepts 360 to 4096 pixels on each side: export it again at 1080 x 1920 and attach the new file.",
@@ -4170,7 +4168,13 @@
       "xCeilingReached": "Your {ceiling} X posts this billing cycle are used (resets {date}).",
       "xCeilingThenWait": "After that, X posts wait for the reset or a larger plan. Your other networks are not affected.",
       "xCeilingThenCredits": "After that, each X post uses one X link credit ({count} left).",
-      "xCeilingThenBuy": "After that, each X post uses one X link credit, which you can buy on the plan page."
+      "xCeilingThenBuy": "After that, each X post uses one X link credit, which you can buy on the plan page.",
+      "ownCopyCounter": "Has its own copy",
+      "overBy": "{count} over",
+      "beforeItGoesOut": "Before it goes out",
+      "readySummary": "{ready} ready · {blocked} blocked",
+      "ready": "Ready",
+      "namesList": "{first} and {last}"
     },
     "postIdea": {
       "title": "Post Idea",
@@ -4223,7 +4227,6 @@
     },
     "editor": {
       "placeholder": "Write your post here.",
-      "composeTitle": "Compose",
       "publish": "Publish now",
       "saveDraft": "Save draft",
       "saving": "Saving…",
@@ -4252,7 +4255,14 @@
         "fitCropped": "Image cropped to fit. The original is still in your library.",
         "fitPadded": "Image fitted on a background. The original is still in your library.",
         "fitNothing": "This image couldn't be fitted. Try another image or crop it yourself.",
-        "fitFailed": "Couldn't fit the image. Try again."
+        "fitFailed": "Couldn't fit the image. Try again.",
+        "add": "Add",
+        "fromComputer": "Upload from computer",
+        "fromLibrary": "Choose from library",
+        "fromLink": "Add from a link",
+        "linkPlaceholder": "https://",
+        "linkAdd": "Add",
+        "linkInvalid": "Paste a link that starts with http:// or https://"
       },
       "aiHint": {
         "notConnected": {
@@ -4268,7 +4278,7 @@
       "allAccountsTab": "All {count} accounts",
       "scopeShared": "This text goes to all {count} accounts. Open an account above to write a separate version for it.",
       "scopeFollowing": "{account} is using the shared text. Type here to write a separate version just for it.",
-      "scopeTailored": "{account} has its own copy.",
+      "scopeTailored": "{account} has its own copy. Edits to the shared text no longer reach it.",
       "useSharedText": "Use the shared text instead",
       "close": "Close",
       "statusFailed": "Failed",
@@ -4289,7 +4299,12 @@
         "plainOn": "Plain text on {platforms}.",
         "linkedinTab": "To tag a company on LinkedIn, open the LinkedIn copy."
       },
-      "statusPendingApproval": "To approve"
+      "statusPendingApproval": "To approve",
+      "breadcrumbLabel": "Breadcrumb",
+      "breadcrumbPosts": "Posts",
+      "newPostTitle": "New post",
+      "editPostTitle": "Edit post",
+      "subtitle": "One post, with a version for each account. Nothing goes out until you schedule or publish it."
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",
@@ -4314,7 +4329,9 @@
       "clear": "Clear",
       "copyFor": "Copy for",
       "sharedCopy": "Shared copy, for every account",
-      "ownCopy": "Own copy"
+      "ownCopy": "Own copy",
+      "to": "To",
+      "ownCopyBadge": "own copy"
     },
     "toRow": {
       "chooseHint": "Pick where this post goes.",

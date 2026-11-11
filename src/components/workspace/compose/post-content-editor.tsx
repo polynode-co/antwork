@@ -39,7 +39,7 @@ const DEFAULT_TEXT_LIMIT = 3000
 
 /** The text box both the textarea and its highlight mirror use. */
 const TEXT_BOX =
-  'block w-full m-0 pt-0 pl-0 pr-3 pb-4 whitespace-pre-wrap [overflow-wrap:break-word] text-base leading-relaxed tracking-wide font-normal'
+  'block w-full m-0 pt-0 pl-0 pr-3 pb-4 whitespace-pre-wrap [overflow-wrap:break-word] text-[15px] leading-relaxed font-normal'
 
 /** Link blue per platform, as the platform shows a tag. */
 const TAG_COLOR: Partial<Record<string, string>> = { linkedin: '#0A66C2', instagram: '#00376B' }
@@ -204,9 +204,9 @@ export function PostContentEditor({
       <div
         className={cn(
           "transition-colors duration-200 relative overflow-visible flex flex-col",
-          "bg-paper"
+          "bg-white"
         )}
-        style={{ minHeight: '180px' }}
+        style={{ minHeight: '150px' }}
       >
         <div className="pt-3 pl-4 pb-4 pr-0.5 relative flex flex-col">
           {/* Mention chips bar */}

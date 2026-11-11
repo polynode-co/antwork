@@ -82,7 +82,9 @@ describe('per-account copy is discoverable', () => {
 
   it('does not put the affordance back on the character counters', () => {
     // They are status. Making them buttons is the version nobody could guess.
-    const counters = VALIDATION_BAR.slice(VALIDATION_BAR.indexOf('Per-platform character counts'))
+    const start = VALIDATION_BAR.indexOf('Per-platform character counts')
+    expect(start).toBeGreaterThan(-1)
+    const counters = VALIDATION_BAR.slice(start, VALIDATION_BAR.indexOf('function ReadinessList(', start))
     expect(counters).not.toMatch(/onClick=\{\(\) => onTailor\(/)
   })
 

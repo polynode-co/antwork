@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { AlertTriangle, Info, Image as ImageIcon, Pencil } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Info, Pencil } from 'lucide-react'
 import { SocialAccount } from '@/types/database'
 import {
   validateTextForPlatform,
@@ -26,12 +26,11 @@ import { mentionLimitProblem } from '@/lib/platforms/common/mention-rules'
 import { cashtagLimitProblem } from '@/lib/platforms/common/cashtag-rules'
 import Image from 'next/image'
 import { getPlatformLogo } from '@/lib/platform-utils'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useVideoDurations } from '@/hooks/use-video-durations'
 import type { LiveReadiness } from './server-readiness'
 import { publishVerdictView } from './publish-verdict-view'
 
-interface ValidationBarProps {
+interface ComposeValidationInput {
   text?: string // Legacy prop name
   content?: string // New prop name (alias for text)
   mediaUrls: string[]
@@ -39,7 +38,6 @@ interface ValidationBarProps {
   socialAccounts: SocialAccount[]
   onValidationChange?: (hasErrors: boolean) => void // Callback to report validation status
   onPlatformValidationsChange?: (validations: Record<string, boolean>) => void // Callback to report per-platform validation (accountId -> isValid)
-  className?: string
   // TikTok requires an explicit privacy choice per post; see the check below.
   tiktokConfigs?: Record<string, TikTokPostConfig> // accountId -> config
   /**
@@ -60,14 +58,6 @@ interface ValidationBarProps {
    * same text it always did.
    */
   forkedTexts?: Record<string, string>
-  /**
-   * Jump to one account's tab, forking it if it is still on the shared text.
-   *
-   * The account tabs above the editor are the general way in. This is the
-   * shortcut from a specific failure — "too long for X" has one good answer,
-   * and it is a shorter version written for X.
-   */
-  onTailor?: (accountId: string) => void
   /**
    * accountId -> the server's newest answer that applies to the post on
    * screen (`server-readiness.ts`): from the live check (`/api/posts/check`,
@@ -97,17 +87,9 @@ interface ValidationBarProps {
    * refuses per target.
    */
   onSendBlockChange?: (reason: string | null) => void
-  /**
-   * The way out of an Instagram feed image's aspect ratio: replace it with a
-   * copy cropped to fit (`crop`) or padded on a blurred background (`pad`).
-   * Offered beside that error only; absent = no buttons (read-only).
-   */
-  onFitMedia?: (accountId: string, mode: 'crop' | 'pad') => void
-  /** A fit is in flight: the buttons wait for it. */
-  fittingMedia?: boolean
 }
 
-interface PlatformValidation {
+export interface PlatformValidation {
   platformId: string
   platformName: string
   displayName: string
@@ -159,7 +141,13 @@ const STABLE_EMPTY_DURATION_CAPS: Record<string, number> = {}
 const STABLE_EMPTY_YOUTUBE_CONFIGS: Record<string, YouTubePostConfig> = {}
 const STABLE_EMPTY_READINESS: Record<string, LiveReadiness> = {}
 
-export function ValidationBar({
+/**
+ * Every check the compose page runs on the post, per selected account, and
+ * the reports the page needs from them (per-account validity, a send block).
+ * Rendered by `ComposeCounters` (the card footer) and `ReadinessList`
+ * ("Before it goes out", under the card).
+ */
+export function useComposeValidation({
   text,
   content,
   mediaUrls,
@@ -167,17 +155,13 @@ export function ValidationBar({
   socialAccounts,
   onValidationChange,
   onPlatformValidationsChange,
-  className,
   tiktokConfigs = STABLE_EMPTY_TIKTOK_CONFIGS,
   tiktokMaxDurationSec = STABLE_EMPTY_DURATION_CAPS,
   youtubeConfigs = STABLE_EMPTY_YOUTUBE_CONFIGS,
   forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
-  onTailor,
   serverReadiness = STABLE_EMPTY_READINESS,
   onSendBlockChange,
-  onFitMedia,
-  fittingMedia = false,
-}: ValidationBarProps) {
+}: ComposeValidationInput) {
   const t = useTranslations('compose.validation')
   const locale = useLocale()
 
@@ -691,200 +675,183 @@ export function ValidationBar({
       .filter((entry) => entry.issues.length > 0)
   }, [uniqueValidations, serverReadiness, t])
 
-  // Don't show validation bar if no platforms are selected
-  if (selectedPlatforms.length === 0) {
-    return null
+  return { validations, platformIssues }
+}
+
+export type ComposeValidation = ReturnType<typeof useComposeValidation>
+
+/**
+ * The per-network counters in the editor card's footer ("192/2200" in
+ * bWrAL). Over the limit the count turns red and says by how much.
+ */
+export function ComposeCounters({
+  validations,
+  forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
+}: {
+  validations: PlatformValidation[]
+  forkedTexts?: Record<string, string>
+}) {
+  const t = useTranslations('compose.validation')
+  if (validations.length === 0) return null
+  return (
+    // Per-platform character counts.
+    // Status, not a control. This row was briefly clickable (click a counter
+    // to write a separate version) and nobody could have guessed that: a
+    // readout reads as a readout. The copy tabs carry that affordance.
+    <div className="flex flex-wrap items-center justify-end gap-x-3.5 gap-y-1 min-w-0">
+      {validations.map((validation) => {
+        const isOverLimit = validation.textCount > validation.textMax
+        const isForked = forkedTexts[validation.platformId] !== undefined
+        return (
+          <span
+            key={validation.platformId}
+            title={[
+              validation.displayName,
+              validation.overallValid ? t('validated') : t('blocksPublishing'),
+              isForked ? t('ownCopyCounter') : null,
+            ].filter(Boolean).join(' · ')}
+            className="inline-flex items-center gap-1.5"
+          >
+            <PlatformMark platform={validation.platformName} label={validation.displayName} />
+            <span className={cn(
+              'font-mono text-[11px] tabular-nums',
+              isOverLimit ? 'text-danger' : 'text-ink-soft'
+            )}>
+              {validation.textCount}/{validation.textMax}
+            </span>
+            {isOverLimit && (
+              <span className="font-mono text-[11px] tabular-nums text-danger">
+                {t('overBy', { count: validation.textCount - validation.textMax })}
+              </span>
+            )}
+            {isForked && <Pencil className="w-[9px] h-[9px] text-flame" aria-hidden />}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * "Before it goes out": every selected account's state under the editor,
+ * one row per account that needs something (blocks publishing, or worth
+ * knowing), then one row naming the accounts that are ready. The fixes that
+ * already exist sit on their row: tailor the copy for the account, fit an
+ * image to Instagram's ratio.
+ */
+export function ReadinessList({
+  validation,
+  selectedCount,
+  forkedTexts = STABLE_EMPTY_FORKED_TEXTS,
+  onTailor,
+  onFitMedia,
+  fittingMedia = false,
+}: {
+  validation: ComposeValidation
+  selectedCount: number
+  forkedTexts?: Record<string, string>
+  onTailor?: (accountId: string) => void
+  onFitMedia?: (accountId: string, mode: 'crop' | 'pad') => void
+  fittingMedia?: boolean
+}) {
+  const t = useTranslations('compose.validation')
+  const { validations, platformIssues } = validation
+  if (validations.length === 0) return null
+
+  const withIssues = new Set(platformIssues.map((entry) => entry.validation.platformId))
+  const ready = validations.filter((v) => !withIssues.has(v.platformId))
+  const blockedCount = platformIssues.filter((entry) => entry.issues.some((i) => i.tone === 'error')).length
+  const readyCount = validations.length - blockedCount
+  const names = (list: PlatformValidation[]) => {
+    const unique = Array.from(new Set(list.map((v) => v.displayName)))
+    if (unique.length <= 1) return unique[0] ?? ''
+    return t('namesList', { first: unique.slice(0, -1).join(', '), last: unique[unique.length - 1] })
   }
 
-  const mediaCount = mediaUrls.length
-  const hasBlockingIssue = platformIssues.some((entry) =>
-    entry.issues.some((issue) => issue.tone === 'error')
+  const row = 'grid grid-cols-1 sm:grid-cols-[minmax(0,160px)_150px_minmax(0,1fr)] gap-x-4 gap-y-1 py-3 border-b border-rule'
+  const accountCell = (platform: string, label: string) => (
+    <span className="flex items-center gap-2 min-w-0">
+      <PlatformMark platform={platform} />
+      <span className="font-sans text-[13px] text-ink truncate">{label}</span>
+    </span>
   )
-  // A platform whose media rule is unmet must not see its attachment counted in
-  // the accent colour. "1 media" in flame beside a red account card is the
-  // screenshot this rewrite came from.
-  const mediaRuleUnmet = validations.some((v) => !v.mediaValid)
 
   return (
-    <div className={cn(
-      "overflow-hidden transition-all duration-200",
-      "bg-band border-t border-rule",
-      className
-    )}>
-      {/* The problems, stated on the page rather than behind a hover.
-          Ordered above the counters deliberately: the reason the post cannot
-          go out is the headline, and the character counts are the footnote. */}
-      {platformIssues.length > 0 && (
-        <div
-          role="status"
-          className={cn(
-            'flex flex-col gap-[11px] px-4 py-[11px] border-b',
-            // Same fault tint the account card uses when it is chosen and
-            // unusable, so the two read as one state rather than two warnings.
-            hasBlockingIssue ? 'bg-[#FBEDED] border-rule' : 'bg-band border-rule'
-          )}
-        >
-          {platformIssues.map(({ validation, issues }) => {
-            const blocks = issues.some((issue) => issue.tone === 'error')
-            return (
-              <div key={validation.platformId} className="flex flex-col gap-[5px]">
-                <span className="flex items-center gap-[7px]">
-                  <PlatformMark platform={validation.platformName} />
-                  <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
-                    {validation.displayName}
-                  </span>
-                  <span className={cn(
-                    "font-sans text-[12.5px] font-semibold text-ink-soft",
-                    blocks ? "text-danger" : "text-ink-warm"
-                  )}>
-                    {blocks ? t('blocksPublishing') : t('worthKnowing')}
-                  </span>
-                  {/* The way out of the failure, offered where the failure is
-                      stated. The tabs above the editor are the general route;
-                      this is the shortcut from this specific error. Only for
-                      length: a missing video is not something different copy
-                      fixes. */}
-                  {onTailor && !validation.textValid && selectedPlatforms.length > 1 &&
-                    forkedTexts[validation.platformId] === undefined && (
+    <section role="status" aria-label={t('beforeItGoesOut')} className="flex flex-col">
+      <div className="flex items-center justify-between gap-3 pb-2 border-b border-rule">
+        <span className="font-sans text-[13px] text-ink">{t('beforeItGoesOut')}</span>
+        <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+          {t('readySummary', { ready: readyCount, blocked: blockedCount })}
+        </span>
+      </div>
+      {platformIssues.map(({ validation: v, issues }) => {
+        const blocks = issues.some((issue) => issue.tone === 'error')
+        return (
+          <div key={v.platformId} className={row}>
+            {accountCell(v.platformName, v.displayName)}
+            <span className={cn('flex items-start gap-1.5 font-sans text-[13px]', blocks ? 'text-danger' : 'text-ink-soft')}>
+              {blocks
+                ? <AlertTriangle className="w-3.5 h-3.5 mt-[3px] shrink-0" aria-hidden />
+                : <Info className="w-3.5 h-3.5 mt-[3px] shrink-0 text-ink-warm" aria-hidden />}
+              {blocks ? t('blocksPublishing') : t('worthKnowing')}
+            </span>
+            <div className="flex flex-col gap-1.5 min-w-0">
+              {issues.map((issue, index) => (
+                <p key={index} className={cn('font-sans text-[13px] leading-[1.45]', issue.tone === 'error' ? 'text-ink' : 'text-ink-soft')}>
+                  {issue.message}
+                  {/* The fix, where the ratio is named: a fitted copy
+                      replaces the image, the original stays in the library.
+                      The MCP twin is add_media(fit=…). */}
+                  {issue.fit && onFitMedia && (
+                    <span className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
                       <button
                         type="button"
-                        onClick={() => onTailor(validation.platformId)}
-                        className="font-sans text-[11.5px] font-semibold text-flame hover:underline"
+                        disabled={fittingMedia}
+                        onClick={() => onFitMedia(v.platformId, 'crop')}
+                        className="font-sans text-[13px] font-semibold text-flame hover:underline disabled:opacity-50 disabled:no-underline"
                       >
-                        {t('tailorFor', { platform: validation.displayName })}
+                        {t('fitCrop')}
                       </button>
-                    )}
-                </span>
-
-                <ul className="flex flex-col gap-[5px] pl-[21px]">
-                  {issues.map((issue, index) => (
-                    <li key={index} className="flex items-start gap-[7px]">
-                      {issue.tone === 'error' ? (
-                        <AlertTriangle className="w-[12px] h-[12px] mt-[2px] shrink-0 text-danger" />
-                      ) : (
-                        <Info className="w-[12px] h-[12px] mt-[2px] shrink-0 text-ink-warm" />
-                      )}
-                      <span className={cn(
-                        "font-sans text-[11.5px] leading-[17px] min-w-0",
-                        issue.tone === 'error' ? "text-ink-soft" : "text-ink-muted"
-                      )}>
-                        {issue.message}
-                        {/* The fix, where the ratio is named: a fitted copy
-                            replaces the image, the original stays in the
-                            library. The MCP twin is add_media(fit=…). */}
-                        {issue.fit && onFitMedia && (
-                          <span className="flex flex-wrap gap-x-3 gap-y-1 mt-[3px]">
-                            <button
-                              type="button"
-                              disabled={fittingMedia}
-                              onClick={() => onFitMedia(validation.platformId, 'crop')}
-                              className="font-sans text-[11.5px] font-semibold text-flame hover:underline disabled:opacity-50 disabled:no-underline"
-                            >
-                              {t('fitCrop')}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={fittingMedia}
-                              onClick={() => onFitMedia(validation.platformId, 'pad')}
-                              className="font-sans text-[11.5px] font-semibold text-flame hover:underline disabled:opacity-50 disabled:no-underline"
-                            >
-                              {t('fitPad')}
-                            </button>
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )
-          })}
+                      <button
+                        type="button"
+                        disabled={fittingMedia}
+                        onClick={() => onFitMedia(v.platformId, 'pad')}
+                        className="font-sans text-[13px] font-semibold text-flame hover:underline disabled:opacity-50 disabled:no-underline"
+                      >
+                        {t('fitPad')}
+                      </button>
+                    </span>
+                  )}
+                </p>
+              ))}
+              {/* The way out of a length failure, where it is stated. The copy
+                  tabs are the general route; this is the shortcut from this
+                  error. Only for length: a missing video is not something
+                  different copy fixes. */}
+              {onTailor && !v.textValid && selectedCount > 1 && forkedTexts[v.platformId] === undefined && (
+                <button
+                  type="button"
+                  onClick={() => onTailor(v.platformId)}
+                  className="self-start font-sans text-[13px] font-semibold text-flame hover:underline"
+                >
+                  {t('tailorFor', { platform: v.displayName })}
+                </button>
+              )}
+            </div>
+          </div>
+        )
+      })}
+      {ready.length > 0 && (
+        <div className={row}>
+          {accountCell(ready[0].platformName, names(ready))}
+          <span className="flex items-center gap-1.5 font-sans text-[13px] text-ok">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden />
+            {t('ready')}
+          </span>
+          <span className="font-sans text-[13px] text-ink-soft">{t('validated')}</span>
         </div>
       )}
-
-      {/* Compact inline validation */}
-      <div className="flex items-center justify-between gap-3 px-4 py-2">
-        {/* Per-platform character counts */}
-        <div className="flex items-center gap-3">
-          {uniqueValidations.map((validation) => {
-            const isOverLimit = validation.textCount > validation.textMax
-            const isForked = forkedTexts[validation.platformId] !== undefined
-            // Status, not a control. This row was briefly clickable — click a
-            // counter to write a separate version — and nobody could have
-            // guessed that: "24 / 3,000" reads as a readout, because it is
-            // one. The account tabs above the editor carry that affordance.
-            return (
-              <TooltipProvider key={validation.platformId} delayDuration={200}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="flex items-center gap-1.5">
-                      <PlatformMark platform={validation.platformName} label={validation.displayName} />
-                      {/* Tokens, not the Tailwind default palette. This row used
-                          red-500 / amber-500 / emerald-500 / #333333, none of
-                          which appear anywhere else in the workspace. */}
-                      <span className={cn(
-                        "font-mono text-[10px] tabular-nums",
-                        isOverLimit ? "text-danger" :
-                        validation.overallValid ? "text-ok" : "text-ink-muted"
-                      )}>
-                        {validation.textCount} / {validation.textMax.toLocaleString()}
-                      </span>
-                      {isOverLimit && (
-                        <AlertTriangle className="w-[10px] h-[10px] text-danger" />
-                      )}
-                      {/* Which accounts carry their own copy, readable in one
-                          glance across the row. */}
-                      {isForked && (
-                        <Pencil className="w-[9px] h-[9px] text-flame" aria-hidden />
-                      )}
-                    </div>
-                  </TooltipTrigger>
-                  {/* Light surface, matching the app. The black tooltip this
-                      replaces was the only dark panel on the compose page. */}
-                  {/* Names the platform behind the icon and says whether it
-                      is ready. Deliberately NOT the failure message: that is
-                      spelled out in the strip directly above, and a tooltip
-                      repeating the sentence you can already read is noise. */}
-                  <TooltipContent
-                    side="top"
-                    className="bg-paper text-ink border-rule-strong font-sans text-[11px]"
-                  >
-                    <p className="font-sans text-[12.5px] font-semibold text-ink-soft">
-                      {validation.displayName}
-                    </p>
-                    <p className={cn(
-                      "font-sans text-[11.5px] leading-[17px] mt-1",
-                      validation.overallValid ? "text-ink-soft" : "text-danger"
-                    )}>
-                      {validation.overallValid ? t('validated') : t('blocksPublishing')}
-                    </p>
-                    {isForked && (
-                      <p className="font-sans text-[11px] leading-[16px] mt-1 text-ink-muted">
-                        {t('editTailored')}
-                      </p>
-                    )}
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )
-          })}
-        </div>
-
-        {/* Media count */}
-        <div className="flex items-center gap-1.5">
-          <ImageIcon className={cn(
-            "w-3 h-3",
-            mediaRuleUnmet ? "text-danger" : mediaCount > 0 ? "text-flame" : "text-ink-muted"
-          )} />
-          <span className={cn(
-            "font-mono text-[10px]",
-            mediaRuleUnmet ? "text-danger" : mediaCount > 0 ? "text-flame" : "text-ink-muted"
-          )}>
-            {t('mediaCount', { count: mediaCount })}
-          </span>
-        </div>
-      </div>
-    </div>
+    </section>
   )
 }
 

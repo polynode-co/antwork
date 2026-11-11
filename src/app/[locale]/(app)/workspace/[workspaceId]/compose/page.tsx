@@ -22,7 +22,7 @@ import { watchPublishOutcomes } from '@/components/posts/publish-outcome-toasts'
 import { offerAutopilotAfterFirstPublish } from '@/components/routines/autopilot-offer-toast'
 import { tiktokProfileUrl } from '@/lib/platforms/tiktok/post-url'
 import { shortPlatformName } from '@/lib/posts/publish-outcome'
-import { Save, X } from 'lucide-react'
+import { ChevronRight, Save, X } from 'lucide-react'
 import { ComposePostsSidebar } from '@/components/workspace/compose/compose-posts-sidebar'
 import {
   campaignSiblings,
@@ -72,9 +72,10 @@ import { activation, trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import { readComposeFocus, withoutComposeFocus, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
-import { raisedClass } from '@/components/ui/raised-button'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { cn } from '@/lib/utils'
+import Link from 'next/link'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
-import { MobilePreviewButton } from '@/components/workspace/compose/mobile-compose'
 import { billingHref } from '@/lib/billing/billing-link'
 
 /**
@@ -2651,6 +2652,9 @@ export default function ComposePage() {
   const dirtySetScheduledTime = useCallback((time: string) => { isDirtyRef.current = true; setScheduledTime(time) }, [])
   const handleUserTagsChange = useCallback((tags: UserTag[]) => { isDirtyRef.current = true; setUserTags(tags) }, [setUserTags])
 
+  // "Edit post" once the post exists (opened, or saved once); "New post" before.
+  const isEditingPost = loadedPostStatus !== null
+
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {
     return (
@@ -2661,7 +2665,7 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col bg-[#FDFCF9] overflow-hidden relative">
+    <div className="flex-1 min-w-0 flex flex-col bg-paper overflow-hidden relative">
       {/* Compose posts sidebar */}
       {showPostsSidebar && (
         <ComposePostsSidebar
@@ -2679,88 +2683,86 @@ export default function ComposePage() {
 
       {/* Left sidebar removed — drafts accessed from Posts page */}
 
-      {/* Page topbar.
-          The right rail is `fixed top-0 right-0 w-[448px]`, so it runs the full
-          height of the viewport and covers anything the page draws underneath
-          it — including a right-aligned button in a full-width bar, which is
-          exactly where Save draft went and stayed invisible. The margin keeps
-          the bar inside the editor column, matching what compose-canvas already
-          does for the same reason.
-
-          Two boxes, not one: the rule runs the full width of the editor column
-          so it meets the rail, while the bar's own contents sit in the same
-          centred 1280px column the post card uses. `md:pr-6` reproduces the
-          canvas wrapper's extra 1.5rem gutter, so both centres land on the same
-          axis — without it the title sits 12px left of the card it labels.
-
-          Three boxes, because that is exactly what compose-canvas sits in and
-          approximating it does not survive measurement: the page padding
-          (`px-4 sm:px-6 md:px-8`), then the rail's margin, then the centred
-          cap. Collapsing the middle two into one `pr-6` looked equivalent and
-          was not — Tailwind emits `pr-*` after `px-*`, so the padding-right
-          won, the bar's content box came out 28px wider than the card's, and
-          the two centres landed 14px apart. Only visible once the cap binds,
-          so only on a wide screen, which is where this all matters. */}
-      <div className="shrink-0 border-b border-[#D8D3C9] px-4 sm:px-6 md:px-8">
-        <div className="md:mr-[calc(448px+1.5rem)]">
-          <div className="mx-auto w-full max-w-[1280px] flex items-center justify-between gap-5 py-[18px]">
-        <div className="flex items-center gap-3.5 min-w-0">
-          {/* Phone only: the tab bar steps aside on Compose, so this is the
-              way back out ("Compose — mobile flow" in antwork.pen). */}
-          <button
-            type="button"
-            onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign(`/workspace/${workspaceId}/home`))}
-            aria-label={tCompose('close')}
-            className="md:hidden -ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] text-ink hover:bg-band"
-          >
-            <X className="h-[22px] w-[22px]" />
-          </button>
-          <h1 className="font-ibm-plex text-[22px] font-bold text-ink shrink-0">
-            {tCompose('composeTitle')}
-          </h1>
-          <span className="flex min-w-0 items-center gap-[7px] px-2.5 py-[5px] rounded-[3px] bg-band border border-[#D8D3C9]">
-            <span
-              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                loadedPostStatus === 'scheduled' ? 'bg-info'
-                  : loadedPostStatus === 'pending_approval' ? 'bg-white border-2 border-flame'
-                  : loadedPostStatus === 'failed' ? 'bg-danger'
-                  : 'bg-[#8C857D]'
-              }`}
-            />
-            <span className="font-sans text-[12.5px] font-semibold text-ink-soft whitespace-nowrap truncate">
-              {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled')
-                : loadedPostStatus === 'pending_approval' ? tCompose('statusPendingApproval')
-                : loadedPostStatus === 'failed' ? tCompose('statusFailed')
-                : tCompose('statusDraft')}
-              {/* Phones get the state; the "saved 2 min ago" clock needs the width. */}
-              {savedLabel ? <span className="hidden sm:inline">{` · ${savedLabel}`}</span> : null}
-            </span>
-          </span>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-        <MobilePreviewButton
-          onClick={() => setMobilePreviewOpen(true)}
-          disabled={!selectedPlatforms || selectedPlatforms.length === 0}
-        />
-        <button
-          onClick={handleSaveDraft}
-          disabled={isSaving || !content.trim()}
-          className={raisedClass('neutral', 'shrink-0 gap-2 px-4 py-2.5 rounded-[4px] font-sans text-[13px] font-semibold')}
-        >
-          {isSaving ? tCompose('saving') : tCompose('saveDraft')}
-        </button>
-        </div>
-          </div>
-        </div>
-      </div>
-
-      {/* A new workspace with nothing to post to hears why here, before it
-          writes a post it cannot save. Kept clear of the fixed right rail. */}
-      <FirstRunBanner surface="compose" className="md:mr-[448px]" />
-
-      <div className="flex-1 min-w-0 overflow-hidden relative">
-        <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 px-4 sm:px-6 md:px-8 overflow-hidden">
+      <div className="flex-1 min-h-0 min-w-0 overflow-hidden relative">
           <ComposeCanvas
+              // The top bar (bWrAL): where you are, whether it is saved, Save
+              // draft, and the send the canvas hands in. The phone keeps the
+              // title, Save draft and the way out (qOP2H).
+              topbar={(sendButton) => (
+                  <header className="flex items-center gap-3 h-[52px] px-4 sm:px-6 border-b border-rule bg-paper">
+                    <nav aria-label={tCompose('breadcrumbLabel')} className="hidden md:flex items-center gap-2 min-w-0 font-sans text-[13px]">
+                      <Link href={`/workspace/${workspaceId}/posts`} className="text-ink-muted hover:text-ink">
+                        {tCompose('breadcrumbPosts')}
+                      </Link>
+                      <ChevronRight className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden />
+                      <span className="text-ink truncate">{isEditingPost ? tCompose('editPostTitle') : tCompose('newPostTitle')}</span>
+                    </nav>
+                    <h1 className="md:hidden font-ibm-plex text-[20px] font-light text-ink truncate">
+                      {isEditingPost ? tCompose('editPostTitle') : tCompose('newPostTitle')}
+                    </h1>
+                    <div className="ml-auto flex items-center gap-2 shrink-0">
+                      {savedLabel ? (
+                        <span className="hidden sm:inline font-mono text-[11px] text-ink-muted whitespace-nowrap" role="status">
+                          {savedLabel}
+                        </span>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={handleSaveDraft}
+                        disabled={isSaving || !content.trim()}
+                        className={flatButtonClass('neutral')}
+                      >
+                        {isSaving ? tCompose('saving') : tCompose('saveDraft')}
+                      </button>
+                      {sendButton}
+                      {/* Phone only: the tab bar steps aside on Compose, so
+                          this is the way back out. */}
+                      <button
+                        type="button"
+                        onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign(`/workspace/${workspaceId}/home`))}
+                        aria-label={tCompose('close')}
+                        className="md:hidden -mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-ink hover:bg-band"
+                      >
+                        <X className="h-5 w-5" />
+                      </button>
+                    </div>
+                  </header>
+              )}
+              heading={
+                <>
+                {/* A new workspace with nothing to post to hears why here,
+                    before it writes a post it cannot save. */}
+                <FirstRunBanner surface="compose" />
+                <div className="hidden md:flex flex-col gap-1.5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <h1 className="font-ibm-plex font-light text-[26px] leading-[1.15] tracking-[-0.01em] text-ink truncate">
+                      {isEditingPost ? tCompose('editPostTitle') : tCompose('newPostTitle')}
+                    </h1>
+                    <span
+                      className={cn(
+                        'inline-flex shrink-0 items-center gap-1.5 h-5 px-1.5 rounded-[4px] border font-mono text-[10.5px]',
+                        loadedPostStatus === 'pending_approval' ? 'border-flame/30 bg-flame-tint text-flame' : 'border-rule text-ink-soft'
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'w-1.5 h-1.5 rounded-full shrink-0',
+                          loadedPostStatus === 'scheduled' ? 'bg-info'
+                            : loadedPostStatus === 'pending_approval' ? 'bg-flame'
+                            : loadedPostStatus === 'failed' ? 'bg-danger'
+                            : 'bg-ink-muted'
+                        )}
+                      />
+                      {loadedPostStatus === 'scheduled' ? tCompose('statusScheduled')
+                        : loadedPostStatus === 'pending_approval' ? tCompose('statusPendingApproval')
+                        : loadedPostStatus === 'failed' ? tCompose('statusFailed')
+                        : tCompose('statusDraft')}
+                    </span>
+                  </div>
+                  <p className="font-sans text-[13.5px] text-ink-soft">{tCompose('subtitle')}</p>
+                </div>
+                </>
+              }
               workspaceId={workspaceId}
               reviewPosts={workspacePostsForCanvas}
               scheduledPosts={workspacePostsForCanvas}
@@ -2787,7 +2789,6 @@ export default function ComposePage() {
                 setShowDraftSelection(false)
               }}
               showDraftSelection={showDraftSelection}
-              onSaveDraft={handleSaveDraft}
               isSavingDraft={isSaving}
               mobilePreviewOpen={mobilePreviewOpen}
               onMobilePreviewOpenChange={setMobilePreviewOpen}
@@ -2838,7 +2839,6 @@ export default function ComposePage() {
               focusRequest={focusRequest}
               onFocusHandled={handleFocusHandled}
             />
-        </div>
       </div>
 
       {/* Unsaved Changes Confirmation Dialog */}
