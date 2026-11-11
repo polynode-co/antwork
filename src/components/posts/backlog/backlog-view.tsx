@@ -18,7 +18,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
-import { RaisedButton } from '@/components/ui/raised-button'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { reportHandledError } from '@/lib/error-reporting'
@@ -426,10 +426,10 @@ export function BacklogView({
           <p className="font-sans text-[14px] font-semibold text-ink">{only === 'ideas' ? t('emptyIdeas.title') : only === 'drafts' ? t('emptyDrafts.title') : t('empty.title')}</p>
           <p className="max-w-[460px] font-sans text-[13px] text-ink-muted">{only === 'ideas' ? t('emptyIdeas.body') : only === 'drafts' ? t('emptyDrafts.body') : t('empty.body')}</p>
           {only !== 'drafts' && (
-            <RaisedButton variant="primary" onClick={() => setIdeaDialog('new')} className="mt-2 flex items-center gap-2 px-4 py-2 font-sans text-[13px] font-semibold">
+            <button type="button"  onClick={() => setIdeaDialog('new')} className={flatButtonClass('primary')}>
               <Lightbulb className="h-3.5 w-3.5" />
               {t('newIdea')}
-            </RaisedButton>
+            </button>
           )}
         </div>
       ) : (
@@ -586,14 +586,12 @@ export function BacklogView({
                       </div>
                     )}
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <RaisedButton
-                        variant="primary"
+                      <button type="button"
+
                         disabled={chosen.size === 0 || busy !== null}
-                        onClick={() => void convert(item.idea)}
-                        className="px-3.5 py-2 font-sans text-[13px] font-semibold"
-                      >
+                        onClick={() => void convert(item.idea)} className={flatButtonClass('primary')}>
                         {busy === `convert:${item.idea.id}` ? t('creating') : t('createDrafts', { count: chosen.size })}
-                      </RaisedButton>
+                      </button>
                       <span className="font-sans text-[12px] text-[#8C857D]">{t('orAskAi', { title: item.idea.title })}</span>
                     </div>
                   </div>
@@ -630,13 +628,13 @@ export function BacklogView({
           <DialogTitle className="font-sans text-[16px] font-bold text-ink">{t('confirmMove.title', { count: selectedDrafts.length })}</DialogTitle>
           <DialogDescription className="mt-2 font-sans text-[13px] text-ink-muted">{t('confirmMove.body')}</DialogDescription>
           <div className="mt-5 flex justify-end gap-2">
-            <RaisedButton onClick={() => setConfirmMove(false)} disabled={busy !== null} className="px-3.5 py-2 font-sans text-[13px] font-semibold">
+            <button type="button" onClick={() => setConfirmMove(false)} disabled={busy !== null} className={flatButtonClass()}>
               {t('cancel')}
-            </RaisedButton>
-            <RaisedButton variant="primary" onClick={() => void moveToIdeas()} disabled={busy !== null} className="flex items-center gap-1.5 px-3.5 py-2 font-sans text-[13px] font-semibold">
+            </button>
+            <button type="button"  onClick={() => void moveToIdeas()} disabled={busy !== null} className={flatButtonClass('primary')}>
               <Lightbulb className="h-3.5 w-3.5" />
               {busy === 'move' ? t('moving') : t('confirmMove.action', { count: selectedDrafts.length })}
-            </RaisedButton>
+            </button>
           </div>
         </DialogContent>
       </Dialog>
@@ -646,13 +644,13 @@ export function BacklogView({
           <DialogTitle className="font-sans text-[16px] font-bold text-ink">{t('confirmDelete.title', { count: selected.size })}</DialogTitle>
           <DialogDescription className="mt-2 font-sans text-[13px] text-ink-muted">{t('confirmDelete.body')}</DialogDescription>
           <div className="mt-5 flex justify-end gap-2">
-            <RaisedButton onClick={() => setConfirmDelete(false)} disabled={busy !== null} className="px-3.5 py-2 font-sans text-[13px] font-semibold">
+            <button type="button" onClick={() => setConfirmDelete(false)} disabled={busy !== null} className={flatButtonClass()}>
               {t('cancel')}
-            </RaisedButton>
-            <RaisedButton variant="primary" onClick={() => void deleteSelected()} disabled={busy !== null} className="flex items-center gap-1.5 px-3.5 py-2 font-sans text-[13px] font-semibold">
+            </button>
+            <button type="button"  onClick={() => void deleteSelected()} disabled={busy !== null} className={flatButtonClass('primary')}>
               <Trash2 className="h-3.5 w-3.5" />
               {busy === 'delete' ? t('deleting') : t('delete')}
-            </RaisedButton>
+            </button>
           </div>
         </DialogContent>
       </Dialog>
@@ -740,17 +738,15 @@ function IdeaDialog({
           </label>
         </div>
         <div className="flex justify-end gap-2 border-t border-rule px-5 py-3.5">
-          <RaisedButton onClick={onClose} disabled={saving} className="px-3.5 py-2 font-sans text-[13px] font-semibold">
+          <button type="button" onClick={onClose} disabled={saving} className={flatButtonClass()}>
             {t('cancel')}
-          </RaisedButton>
-          <RaisedButton
-            variant="primary"
+          </button>
+          <button type="button"
+
             onClick={() => void save()}
-            disabled={saving || (!title.trim() && !notes.trim() && !links.trim())}
-            className="px-3.5 py-2 font-sans text-[13px] font-semibold"
-          >
+            disabled={saving || (!title.trim() && !notes.trim() && !links.trim())} className={flatButtonClass('primary')}>
             {saving ? t('saving') : editing ? t('update') : t('save')}
-          </RaisedButton>
+          </button>
         </div>
       </DialogContent>
     </Dialog>

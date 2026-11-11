@@ -27,7 +27,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { FirstRunEmptyState, useFirstRunStep } from '@/components/onboarding/first-run-guide'
 import { PageShell } from '@/components/ui/app-page'
-import { RaisedButton } from '@/components/ui/raised-button'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
@@ -330,38 +330,36 @@ export default function PostsPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <ViewSwitch workspaceId={workspaceId} />
-            <RaisedButton
+            <button
+              type="button"
               onClick={() => router.push(`/workspace/${workspaceId}/posts/recurring`)}
-              className="flex items-center gap-2 px-3 py-2 font-sans text-[13px] font-semibold"
+              className={flatButtonClass()}
             >
               <Repeat className="w-3.5 h-3.5" />
               {t('recurringLink')}
-            </RaisedButton>
-            <RaisedButton
+            </button>
+            <button
+              type="button"
               onClick={() => router.push(`/workspace/${workspaceId}/posts/import`)}
-              className="flex items-center gap-2 px-3 py-2 font-sans text-[13px] font-semibold"
+              className={flatButtonClass()}
             >
               <FileUp className="w-3.5 h-3.5" />
               {t('importCsv')}
-            </RaisedButton>
+            </button>
             {onIdeas ? (
-              <RaisedButton
-                variant="primary"
-                onClick={() => setIdeaDialog('new')}
-                className="flex items-center gap-2 px-3 py-2 font-sans text-[13px] font-semibold"
-              >
+              <button type="button" onClick={() => setIdeaDialog('new')} className={flatButtonClass('primary')}>
                 <Lightbulb className="w-3.5 h-3.5" />
                 {t('backlog.newIdea')}
-              </RaisedButton>
+              </button>
             ) : (
-              <RaisedButton
-                variant="primary"
+              <button
+                type="button"
                 onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-                className="flex items-center gap-2 px-3 py-2 font-sans text-[13px] font-semibold"
+                className={flatButtonClass('primary')}
               >
                 <SquarePen className="w-3.5 h-3.5" />
                 {t('newPost')}
-              </RaisedButton>
+              </button>
             )}
           </div>
         </header>
@@ -375,13 +373,13 @@ export default function PostsPage() {
               title={t('noPosts.title')}
               description={t('noPosts.description')}
               action={
-                <RaisedButton
-                  variant="primary"
+                <button
+                  type="button"
                   onClick={() => router.push(`/workspace/${workspaceId}/connections`)}
-                  className="px-5 py-2.5 font-sans text-[13px] font-semibold"
+                  className={flatButtonClass('primary')}
                 >
                   {t('noPosts.installCta')}
-                </RaisedButton>
+                </button>
               }
             />
           ) : (
@@ -614,9 +612,9 @@ export default function PostsPage() {
 /** List here, Calendar one click away: the same posts on the calendar page. */
 function ViewSwitch({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations('posts.list.view')
-  const item = 'inline-flex items-center gap-1.5 px-2.5 h-7 rounded-[3px] font-sans text-[13px]'
+  const item = 'inline-flex items-center gap-1.5 px-2.5 h-[26px] rounded-[4px] font-sans text-[12.5px]'
   return (
-    <nav aria-label={t('label')} className="hidden sm:inline-flex items-center p-[3px] border border-rule-strong rounded-[5px] bg-white">
+    <nav aria-label={t('label')} className="hidden sm:inline-flex items-center p-[2px] border border-rule rounded-[6px] bg-white">
       <span aria-current="page" className={cn(item, 'bg-band font-semibold text-ink')}>
         <List className="w-3.5 h-3.5" />
         {t('list')}

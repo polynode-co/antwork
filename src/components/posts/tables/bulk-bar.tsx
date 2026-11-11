@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { CalendarPlus, Check, Lightbulb, Trash2 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { RaisedButton } from '@/components/ui/raised-button'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { reportHandledError } from '@/lib/error-reporting'
 import { canDeletePost } from '@/lib/utils'
 import { getPostOverallStatus } from '../shared/table-utils'
@@ -189,15 +189,13 @@ export function BulkBar({
           </DialogTitle>
           <DialogDescription>{confirm === 'move' ? t('confirmMove.body') : tBulk('confirmBody')}</DialogDescription>
           <div className="mt-2 flex justify-end gap-2">
-            <RaisedButton onClick={() => setConfirm(null)} disabled={busy !== null} className="px-4 py-2 font-sans text-[13px] font-semibold">
+            <button type="button" onClick={() => setConfirm(null)} disabled={busy !== null} className={flatButtonClass()}>
               {tBulk('cancel')}
-            </RaisedButton>
-            <RaisedButton
-              variant="primary"
+            </button>
+            <button type="button"
+
               disabled={busy !== null}
-              onClick={() => void (confirm === 'move' ? moveToIdeas() : deleteSelected())}
-              className="px-4 py-2 font-sans text-[13px] font-semibold"
-            >
+              onClick={() => void (confirm === 'move' ? moveToIdeas() : deleteSelected())} className={flatButtonClass('primary')}>
               {confirm === 'move'
                 ? busy === 'move'
                   ? t('moving')
@@ -205,7 +203,7 @@ export function BulkBar({
                 : busy === 'delete'
                   ? tBulk('deleting')
                   : tBulk('delete')}
-            </RaisedButton>
+            </button>
           </div>
         </DialogContent>
       </Dialog>

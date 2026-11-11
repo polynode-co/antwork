@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { CircleX, Link2, RotateCw, Trash2, TriangleAlert } from 'lucide-react'
 import type { PlatformError, ScheduledPost } from '@/types/database'
 import { cn } from '@/lib/utils'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportHandledError } from '@/lib/error-reporting'
 import { accountLabel, displayHandle } from '@/lib/platforms/display-handle'
@@ -106,18 +107,16 @@ export function AttentionPanel({
   return (
     <section
       aria-labelledby="attention-title"
-      className="mt-5 mb-1 rounded-[6px] border border-[#F0CFC9] bg-[#FBEDEA] overflow-hidden"
+      className="mt-5 mb-1 rounded-[8px] border border-rule bg-white overflow-hidden"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="w-8 h-8 shrink-0 rounded-full bg-danger flex items-center justify-center" aria-hidden>
-            <TriangleAlert className="w-4 h-4 text-white" />
-          </span>
-          <div className="min-w-0">
-            <h2 id="attention-title" className="font-sans text-[15px] font-semibold text-ink">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 min-h-[44px] bg-[#FFF8F6] border-b border-rule">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <TriangleAlert className="w-3.5 h-3.5 shrink-0 text-danger" aria-hidden />
+          <div className="min-w-0 flex flex-wrap items-baseline gap-x-2">
+            <h2 id="attention-title" className="font-sans text-[13.5px] font-semibold text-ink">
               {t('title', { count: rows.length })}
             </h2>
-            <p className="font-sans text-[13px] text-ink-soft">
+            <p className="font-sans text-[12.5px] text-ink-soft">
               {disconnected.length > 0
                 ? t('disconnected', { accounts: disconnected.join(', '), count: disconnected.length })
                 : t('subtitle')}
@@ -158,7 +157,7 @@ export function AttentionPanel({
         <button
           type="button"
           onClick={() => setExpanded((e) => !e)}
-          className="w-full px-5 py-2.5 border-t border-[#F0CFC9] bg-white font-sans text-[12px] font-semibold text-ink-soft hover:text-ink transition-colors"
+          className="w-full px-4 h-9 border-t border-rule bg-white font-sans text-[12.5px] font-medium text-ink-soft hover:text-ink transition-colors"
         >
           {expanded ? t('showFewer') : t('showAll', { count: rows.length })}
         </button>
@@ -195,15 +194,15 @@ function FailedRow({
   return (
     <li
       className={cn(
-        'flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 px-4 sm:px-5 py-3 bg-white border-t border-[#F0CFC9]',
-        onOpen && 'cursor-pointer hover:bg-[#FFFAF9]'
+        'flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 px-4 py-2 sm:py-0 sm:min-h-[44px] bg-white border-t border-rule first:border-t-0',
+        onOpen && 'cursor-pointer hover:bg-band/60'
       )}
       onClick={onOpen ? () => onOpen(post) : undefined}
     >
       <div className="flex items-center gap-3 flex-1 min-w-0">
-        {first && <PlatformAvatar platform={first.platform} size={28} />}
+        {first && <PlatformAvatar platform={first.platform} size={20} />}
         <div className="min-w-0">
-          <p className="font-sans text-[13.5px] text-ink truncate">
+          <p className="font-sans text-[13px] font-medium text-ink truncate">
             {post.content.text || <span className="italic text-ink-muted">{tTable('noContent')}</span>}
           </p>
           <p className="font-mono text-[11px] text-ink-muted truncate">
@@ -220,10 +219,10 @@ function FailedRow({
       </div>
 
       <p
-        className="sm:w-[260px] shrink-0 flex items-center gap-1.5 font-mono text-[11px] font-semibold text-danger min-w-0"
+        className="sm:w-[280px] shrink-0 flex items-center gap-1.5 font-sans text-[12.5px] text-danger min-w-0"
         title={reason.detail}
       >
-        <CircleX className="w-3.5 h-3.5 shrink-0" aria-hidden />
+        <CircleX className="w-3 h-3 shrink-0" aria-hidden />
         <span className="truncate">{reason.label ?? t(reason.key!, { platform: getPlatformDisplayName(row.platform) })}</span>
       </p>
 
@@ -255,18 +254,7 @@ function PanelButton({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean; small?: boolean }) {
   return (
-    <button
-      type="button"
-      {...props}
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-[4px] border font-sans font-semibold whitespace-nowrap transition-colors',
-        'disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40',
-        small ? 'px-2.5 py-[5px] text-[12px]' : 'px-3 py-[7px] text-[12px]',
-        primary
-          ? 'bg-ink border-ink text-white hover:bg-ink/90'
-          : 'bg-paper border-[#D8D3C9] text-ink hover:border-ink'
-      )}
-    >
+    <button type="button" {...props} className={flatButtonClass(primary ? 'primary' : 'neutral', small ? 'xs' : 'sm')}>
       {children}
     </button>
   )
