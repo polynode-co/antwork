@@ -4196,7 +4196,7 @@
       "schedule": "Schedule",
       "media": {
         "addMedia": "Add media",
-        "orPaste": "or paste {shortcut}",
+        "orPaste": "Paste ({shortcut}) or drop images here",
         "scheduledReadOnly": "This post is scheduled, so it's read-only.",
         "unscheduleToEdit": "Unschedule to edit",
         "unscheduling": "Unscheduling…",
@@ -4452,7 +4452,7 @@
     "searchPlaceholder": "Search media",
     "pending": "NEW",
     "drop": {
-      "title": "Drop files here",
+      "title": "Paste or drop files here",
       "hint": "Images, video, PDF"
     },
     "summary": {
@@ -4601,6 +4601,13 @@
       "upgrade": "See plans",
       "usage": "{used} of {limit} GB used across your workspaces",
       "usageNoLimit": "{used} GB used across your workspaces"
+    },
+    "paste": {
+      "hint": "Paste or drop images here",
+      "fetching": "Adding the pasted image…",
+      "fetched": "Image added",
+      "fetchFailed": "Couldn't add that image",
+      "fetchFailedHint": "Save it to your computer and upload the file instead."
     }
   },
   "socials": {

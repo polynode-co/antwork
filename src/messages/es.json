@@ -4212,7 +4212,7 @@
       "schedule": "Programar",
       "media": {
         "addMedia": "Añadir multimedia",
-        "orPaste": "o pega {shortcut}",
+        "orPaste": "Pega ({shortcut}) o suelta imágenes aquí",
         "scheduledReadOnly": "Este post está programado, así que es de solo lectura.",
         "unscheduleToEdit": "Desprogramar para editar",
         "unscheduling": "Desprogramando…",
@@ -4452,7 +4452,7 @@
     "searchPlaceholder": "Buscar medios",
     "pending": "NUEVO",
     "drop": {
-      "title": "Suelta los archivos aquí",
+      "title": "Pega o suelta archivos aquí",
       "hint": "Imágenes, vídeo, PDF"
     },
     "summary": {
@@ -4601,6 +4601,13 @@
       "upgrade": "Ver planes",
       "usage": "{used} de {limit} GB usados en todos tus espacios de trabajo",
       "usageNoLimit": "{used} GB usados en todos tus espacios de trabajo"
+    },
+    "paste": {
+      "hint": "Pega o suelta imágenes aquí",
+      "fetching": "Añadiendo la imagen pegada…",
+      "fetched": "Imagen añadida",
+      "fetchFailed": "No se pudo añadir esa imagen",
+      "fetchFailedHint": "Guárdala en tu ordenador y sube el archivo."
     }
   },
   "socials": {

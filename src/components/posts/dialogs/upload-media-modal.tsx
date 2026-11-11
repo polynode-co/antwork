@@ -22,6 +22,7 @@ import { readVideoDurationFromFile } from '@/lib/media/video-duration-probe'
 import { checkDurationSeconds } from '@/lib/platforms/common/video-duration-check'
 import { MediaFile } from '@/components/ui/media-upload'
 import { validateMediaForPlatform, type MediaType } from '@/lib/platforms/client'
+import { useMediaPasteDrop } from '@/hooks/use-media-paste-drop'
 
 /**
  * Pick media for a post: the workspace library and a fresh upload, in one view.
@@ -139,6 +140,7 @@ export function UploadMediaModal({
   const {
     files: libraryFiles,
     loading,
+    reload: reloadLibrary,
   } = useMediaLibrary(workspaceId, {
     enabled: open,
     scope: 'upload_media_modal',
@@ -164,7 +166,6 @@ export function UploadMediaModal({
   const [uploads, setUploads] = useState<
     Array<{ file: File; url: string; durationSeconds?: number | null }>
   >([])
-  const [dragActive, setDragActive] = useState(false)
   const [query, setQuery] = useState('')
   const [typeTab, setTypeTab] = useState<MediaTypeTab>('all')
   const [sort, setSort] = useState<MediaSortKey>('newest')
@@ -248,19 +249,20 @@ export function UploadMediaModal({
     }
   }
 
-  const handleDrag = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (e.type === 'dragenter' || e.type === 'dragover') setDragActive(true)
-    else if (e.type === 'dragleave') setDragActive(false)
-  }
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setDragActive(false)
-    if (e.dataTransfer.files?.length) addFiles(e.dataTransfer.files)
-  }
+  // Paste and drop, the hook every media surface shares. While this is open it
+  // owns the paste, so an image pasted here is staged in this selection rather
+  // than attached to the post behind the modal. A pasted image link is stored
+  // server-side, then shows up selected in the library grid.
+  const { dragActive, dropHandlers } = useMediaPasteDrop({
+    workspaceId,
+    enabled: open,
+    onFiles: (files) => addFiles(files),
+    onIngested: (media) => {
+      void reloadLibrary().then(() => {
+        setSelected((prev) => new Set(prev).add(media.mediaId))
+      })
+    },
+  })
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -509,10 +511,7 @@ export function UploadMediaModal({
           'shadow-[0_6px_0_0_theme(colors.lift)] overflow-hidden',
           '[&>button:last-child]:hidden'
         )}
-        onDrop={handleDrop}
-        onDragOver={handleDrag}
-        onDragEnter={handleDrag}
-        onDragLeave={handleDrag}
+        {...dropHandlers}
       >
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between gap-5 px-[22px] py-[17px] border-b-[1.5px] border-ink">
