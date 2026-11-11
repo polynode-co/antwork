@@ -112,6 +112,8 @@ describe('buildConnectLinks', () => {
     const links = await buildConnectLinks('u1', 'ws1')
     expect(links.requirements.facebook).toContain('full control')
     expect(links.requirements.facebook).toContain('/docs/troubleshooting/connect-account#facebook')
+    expect(links.requirements.youtube).toContain('youtube.com/create_channel')
+    expect(links.requirements.youtube).toContain('brand account')
     expect(links.requirements.instagram).toContain('Business or Creator')
     expect(links.requirements.bluesky).toContain('app password')
     expect(links.requirements.discord).toContain('webhook')
