@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { BookOpen, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Lightbulb, Plug, Plane, Plus, Settings, TriangleAlert, Webhook } from 'lucide-react'
+import { BookOpen, Bug, Calendar, ChartColumn, Check, ChevronDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Lightbulb, Plug, Plane, Plus, Settings, TriangleAlert, Webhook } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -27,7 +27,7 @@ import { PLATFORM_BRAND, type SocialPlatform } from "@/components/socials/platfo
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
 import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-modal"
 import { UserMenu } from "@/components/navigation/user-menu"
-import { FeatureRequestModal } from "@/components/navigation/feature-request-modal"
+import { FeedbackModal, type FeedbackKind } from "@/components/navigation/feedback-modal"
 import { getImageUrl } from "@/lib/image-utils"
 import { cn } from "@/lib/utils"
 import type { SocialAccount } from "@/types/database"
@@ -474,7 +474,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     useWorkspaceAccountCounts()
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
-  const [featureRequestOpen, setFeatureRequestOpen] = React.useState(false)
+  const [feedback, setFeedback] = React.useState<FeedbackKind | null>(null)
   const isMobile = useIsMobile()
   const { subscription } = useSubscription()
   // Desktop only: on a phone the sidebar is the off-canvas sheet, always full.
@@ -649,25 +649,32 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {/* Support and Docs as labelled rows above the profile, like the pages
             above them. Collapsing is ⌘B or dragging the rail's edge. */}
         <div className="flex flex-col gap-0.5">
-          {/* The one tinted row: an invitation, not a page, so it opens a
-              modal instead of navigating (antwork.pen "Feature request"). */}
-          {compact ? (
-            <NavLink
-              item={{ key: "featureRequest", labelKey: "featureRequest", href: "", match: "", icon: Lightbulb }}
-              isActive={false}
-              label={ts("featureRequest.button")}
-              onClick={() => setFeatureRequestOpen(true)}
-              compact
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => setFeatureRequestOpen(true)}
-              className="mb-1 flex w-full items-center gap-3 border border-transparent bg-flame-tint px-2.5 py-2 text-left font-sans text-[14px] font-medium text-ink transition-colors hover:border-rule"
-            >
-              <Lightbulb className="h-4 w-4 shrink-0 text-flame" strokeWidth={1.75} />
-              {ts("featureRequest.button")}
-            </button>
+          {/* The tinted rows: invitations, not pages, so they open a modal
+              instead of navigating (antwork.pen "Feature request"). */}
+          {([
+            { kind: "feature", key: "featureRequest", icon: Lightbulb },
+            { kind: "issue", key: "issueReport", icon: Bug },
+          ] as const).map(({ kind, key, icon: Icon }) =>
+            compact ? (
+              <NavLink
+                key={key}
+                item={{ key, labelKey: key, href: "", match: "", icon: Icon }}
+                isActive={false}
+                label={ts(`${key}.button`)}
+                onClick={() => setFeedback(kind)}
+                compact
+              />
+            ) : (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFeedback(kind)}
+                className={cn("flex w-full items-center gap-3 border border-transparent bg-flame-tint px-2.5 py-2 text-left font-sans text-[14px] font-medium text-ink transition-colors hover:border-rule", kind === "issue" && "mb-1")}
+              >
+                <Icon className="h-4 w-4 shrink-0 text-flame" strokeWidth={1.75} />
+                {ts(`${key}.button`)}
+              </button>
+            )
           )}
           {footerItems.map((item) => (
             <NavLink
@@ -686,7 +693,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarFooter>
       <WorkspaceIdentityModal open={workspaceModalOpen} onOpenChange={setWorkspaceModalOpen} />
       <CreateWorkspaceModal open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen} />
-      <FeatureRequestModal open={featureRequestOpen} onOpenChange={setFeatureRequestOpen} workspaceId={wsId} />
+      <FeedbackModal kind="feature" open={feedback === "feature"} onOpenChange={(o) => setFeedback(o ? "feature" : null)} workspaceId={wsId} />
+      <FeedbackModal kind="issue" open={feedback === "issue"} onOpenChange={(o) => setFeedback(o ? "issue" : null)} workspaceId={wsId} />
     </Sidebar>
   )
 }

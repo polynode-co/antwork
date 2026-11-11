@@ -35,9 +35,12 @@ export const EVENTS = {
   // properties that make it worth counting. Email remains the ground truth for
   // "did a message arrive"; this event only answers "how many, and from where".
   CONTACT_MESSAGE_SENT: 'contact_message_sent',
-  // In-app feature request (sidebar → "Request a feature"), fired by the
+  // In-app feature request (sidebar → "Request feature"), fired by the
   // server once the email to Iker is accepted. `has_why`, `length`.
   FEATURE_REQUEST_SENT: 'feature_request_sent',
+  // Its twin, sidebar → "Report issue": a person reporting a defect from the
+  // web app (an AI reports through MCP report_issue). Same properties.
+  ISSUE_REPORT_SENT: 'issue_report_sent',
   // The Agency card on /pricing: a fake door that measures whether agencies
   // want a plan before one is built. Its contact link carries `from=agency_card`.
   AGENCY_PLAN_CLICKED: 'agency_plan_clicked',
