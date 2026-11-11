@@ -3423,21 +3423,6 @@
     "searchPlaceholder": "Search posts",
     "allAccounts": "All accounts",
     "noMatches": "No posts match these filters.",
-    "groups": {
-      "attention": "Needs attention",
-      "nextUp": "Next up",
-      "later": "Later",
-      "drafts": "Drafts",
-      "published": "Published",
-      "noDateSet": "No date set",
-      "approval": "To approve"
-    },
-    "relative": {
-      "today": "today",
-      "tomorrow": "tomorrow",
-      "inDays": "in {count} days",
-      "overdue": "{count, plural, one {# day late} other {# days late}}"
-    },
     "attention": {
       "title": "{count, plural, one {# post didn't publish} other {# posts didn't publish}}",
       "subtitle": "Retry them, or open one to fix it first.",
@@ -3460,14 +3445,6 @@
     "eyebrowCount": "Posts · {count}",
     "lede": "Everything you and your agent have drafted, scheduled and published.",
     "statusTabs": "Filter by status",
-    "madeBy": {
-      "agent": "Agent",
-      "web": "Web app",
-      "api": "API",
-      "any": "any",
-      "filterLabel": "Filter by who made the post",
-      "filterPrefix": "Made by:"
-    },
     "failedBanner": {
       "title": "{count, plural, one {# post failed to publish.} other {# posts failed to publish.}}",
       "body": "Each one says why and what to do.",
@@ -3741,6 +3718,87 @@
         "saved": "Idea saved",
         "updated": "Idea updated",
         "failed": "Could not save the idea."
+      }
+    },
+    "list": {
+      "subtitlePosts": "{count, plural, one {# post} other {# posts}}",
+      "subtitleWeek": "{count} going out this week",
+      "view": {
+        "label": "View",
+        "list": "List",
+        "calendar": "Calendar"
+      },
+      "tabs": {
+        "ideas": "Ideas",
+        "all": "All",
+        "needs_you": "Needs you",
+        "draft": "Drafts",
+        "scheduled": "Scheduled",
+        "published": "Published"
+      },
+      "searchPlaceholder": "Search by text, hashtag or link",
+      "searchIdeas": "Search ideas",
+      "allNetworks": "All networks",
+      "refresh": "Refresh",
+      "count": "{count, plural, one {# post} other {# posts}}",
+      "countHint": "one row per account, next to go out first",
+      "ideasCount": "{count, plural, one {# idea} other {# ideas}}",
+      "ideasHint": "an idea becomes a draft, then a post",
+      "columns": {
+        "post": "Post",
+        "account": "Account",
+        "status": "Status",
+        "when": "When",
+        "media": "Media",
+        "views": "Views",
+        "likes": "Likes",
+        "comments": "Comments",
+        "shares": "Shares"
+      },
+      "sections": {
+        "today": "Today · {date}",
+        "thisWeek": "This week",
+        "later": "Later",
+        "noDate": "No date",
+        "published": "Published · last 7 days",
+        "earlier": "Earlier"
+      },
+      "sectionCount": "{count, plural, one {# post} other {# posts}}",
+      "sectionViews": "{count} views",
+      "state": {
+        "scheduled": "Scheduled",
+        "failed": "Failed",
+        "pendingApproval": "Pending approval",
+        "needsVideo": "Needs video",
+        "needsMedia": "Needs media",
+        "draft": "Draft",
+        "published": "Published",
+        "unknown": "Unknown",
+        "disconnected": "account disconnected"
+      },
+      "today": "Today",
+      "noTime": "No time yet",
+      "noContent": "No text yet",
+      "version": "Another version of the post above",
+      "addVideo": "Add a video",
+      "addMedia": "Add media",
+      "moreMedia": "{count, plural, one {# more attachment} other {# more attachments}}",
+      "inlineViews": "{count} views",
+      "selectAll": "Select all posts shown",
+      "selectRow": "Select this post",
+      "actions": "Post actions",
+      "showing": "Showing {shown} of {total}",
+      "loadMore": "Load more",
+      "bulk": {
+        "selected": "{count} selected",
+        "clear": "Clear",
+        "delete": "Delete",
+        "deleting": "Deleting…",
+        "confirmTitle": "{count, plural, one {Delete this post?} other {Delete # posts?}}",
+        "confirmBody": "They are removed from Antwork for good. Anything already live on a network stays there.",
+        "cancel": "Cancel",
+        "deleted": "{count, plural, one {Post deleted} other {# posts deleted}}",
+        "deleteFailed": "{count, plural, one {Could not delete it.} other {Could not delete # of them.}}"
       }
     }
   },

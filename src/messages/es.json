@@ -3423,21 +3423,6 @@
     "searchPlaceholder": "Buscar publicaciones",
     "allAccounts": "Todas las cuentas",
     "noMatches": "Ninguna publicación coincide con estos filtros.",
-    "groups": {
-      "attention": "Requiere atención",
-      "nextUp": "Próximas",
-      "later": "Más adelante",
-      "drafts": "Borradores",
-      "published": "Publicadas",
-      "noDateSet": "Sin fecha",
-      "approval": "Por aprobar"
-    },
-    "relative": {
-      "today": "hoy",
-      "tomorrow": "mañana",
-      "inDays": "en {count} días",
-      "overdue": "{count, plural, one {# día de retraso} other {# días de retraso}}"
-    },
     "attention": {
       "title": "{count, plural, one {# publicación no se publicó} other {# publicaciones no se publicaron}}",
       "subtitle": "Vuelve a intentarlo, o abre una para corregirla antes.",
@@ -3460,14 +3445,6 @@
     "eyebrowCount": "Posts · {count}",
     "lede": "Todo lo que tú y tu agente habéis redactado, programado y publicado.",
     "statusTabs": "Filtrar por estado",
-    "madeBy": {
-      "agent": "Agente",
-      "web": "App web",
-      "api": "API",
-      "any": "cualquiera",
-      "filterLabel": "Filtrar por quién creó el post",
-      "filterPrefix": "Creado por:"
-    },
     "failedBanner": {
       "title": "{count, plural, one {# post no se ha publicado.} other {# posts no se han publicado.}}",
       "body": "Cada uno dice por qué y qué hacer.",
@@ -3741,6 +3718,87 @@
         "saved": "Idea guardada",
         "updated": "Idea actualizada",
         "failed": "No se pudo guardar la idea."
+      }
+    },
+    "list": {
+      "subtitlePosts": "{count, plural, one {# publicación} other {# publicaciones}}",
+      "subtitleWeek": "{count} salen esta semana",
+      "view": {
+        "label": "Vista",
+        "list": "Lista",
+        "calendar": "Calendario"
+      },
+      "tabs": {
+        "ideas": "Ideas",
+        "all": "Todas",
+        "needs_you": "Te necesitan",
+        "draft": "Borradores",
+        "scheduled": "Programadas",
+        "published": "Publicadas"
+      },
+      "searchPlaceholder": "Busca por texto, hashtag o enlace",
+      "searchIdeas": "Buscar ideas",
+      "allNetworks": "Todas las redes",
+      "refresh": "Actualizar",
+      "count": "{count, plural, one {# publicación} other {# publicaciones}}",
+      "countHint": "una fila por cuenta, primero la que sale antes",
+      "ideasCount": "{count, plural, one {# idea} other {# ideas}}",
+      "ideasHint": "una idea pasa a borrador y después a publicación",
+      "columns": {
+        "post": "Publicación",
+        "account": "Cuenta",
+        "status": "Estado",
+        "when": "Cuándo",
+        "media": "Archivos",
+        "views": "Vistas",
+        "likes": "Me gusta",
+        "comments": "Comentarios",
+        "shares": "Compartidos"
+      },
+      "sections": {
+        "today": "Hoy · {date}",
+        "thisWeek": "Esta semana",
+        "later": "Más adelante",
+        "noDate": "Sin fecha",
+        "published": "Publicadas · últimos 7 días",
+        "earlier": "Anteriores"
+      },
+      "sectionCount": "{count, plural, one {# publicación} other {# publicaciones}}",
+      "sectionViews": "{count} vistas",
+      "state": {
+        "scheduled": "Programada",
+        "failed": "Falló",
+        "pendingApproval": "Pendiente de aprobación",
+        "needsVideo": "Falta el vídeo",
+        "needsMedia": "Falta un archivo",
+        "draft": "Borrador",
+        "published": "Publicada",
+        "unknown": "Desconocido",
+        "disconnected": "cuenta desconectada"
+      },
+      "today": "Hoy",
+      "noTime": "Aún sin hora",
+      "noContent": "Aún sin texto",
+      "version": "Otra versión de la publicación de arriba",
+      "addVideo": "Añadir un vídeo",
+      "addMedia": "Añadir un archivo",
+      "moreMedia": "{count, plural, one {# archivo más} other {# archivos más}}",
+      "inlineViews": "{count} vistas",
+      "selectAll": "Seleccionar todas las publicaciones visibles",
+      "selectRow": "Seleccionar esta publicación",
+      "actions": "Acciones de la publicación",
+      "showing": "Mostrando {shown} de {total}",
+      "loadMore": "Cargar más",
+      "bulk": {
+        "selected": "{count} seleccionadas",
+        "clear": "Quitar selección",
+        "delete": "Eliminar",
+        "deleting": "Eliminando…",
+        "confirmTitle": "{count, plural, one {¿Eliminar esta publicación?} other {¿Eliminar # publicaciones?}}",
+        "confirmBody": "Se borran de Antwork para siempre. Lo que ya está publicado en una red se queda allí.",
+        "cancel": "Cancelar",
+        "deleted": "{count, plural, one {Publicación eliminada} other {# publicaciones eliminadas}}",
+        "deleteFailed": "{count, plural, one {No se pudo eliminar.} other {No se pudieron eliminar #.}}"
       }
     }
   },
