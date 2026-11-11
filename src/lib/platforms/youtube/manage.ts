@@ -1,0 +1,265 @@
+import type { SocialAccount } from '@/types/database';
+import { truncateChars } from '../common/truncate';
+import { isInsufficientScope } from './analytics';
+import { isYouTubeTokenExpired, refreshYouTubeToken } from './token';
+import type { YouTubeCaptionInput } from './captions';
+
+/**
+ * Changes to a video already on the channel (#2766): its title and
+ * description, its caption tracks, and the playlist it sits in.
+ *
+ *   title/description  videos.list?part=snippet, then videos.update?part=snippet
+ *                      (the whole snippet goes back: categoryId is required,
+ *                      tags and the language would otherwise be wiped)
+ *   captions           POST upload/youtube/v3/captions?part=snippet&uploadType=multipart
+ *   playlist           playlists.list?mine=true (or ?id=), playlists.insert when
+ *                      a named one is missing, then playlistItems.insert
+ *
+ * Every one of them needs `youtube.force-ssl` (or `youtube`), the SENSITIVE
+ * answers 403 `insufficientPermissions`, thrown as `YouTubeScopeMissingError`
+ * so callers answer "reconnect YouTube", never a raw 403.
+ *
+ * Out of reach of the Data API, so never offered: end screens, the Shorts
+ * related video, playlist order beyond appending, channel homepage sections.
+ */
+
+const API = 'https://www.googleapis.com/youtube/v3';
+const UPLOAD_API = 'https://www.googleapis.com/upload/youtube/v3';
+
+export const YOUTUBE_TITLE_MAX = 100;
+export const YOUTUBE_DESCRIPTION_MAX = 5000;
+export const PLAYLIST_NAME_MAX = 150;
+
+/** The token lacks `youtube.force-ssl`: the channel has to reconnect and grant it. */
+export class YouTubeScopeMissingError extends Error {
+  constructor(detail: string) {
+    super(`YouTube needs the channel reconnected to allow this change (youtube.force-ssl). ${detail}`.trim());
+    this.name = 'YouTubeScopeMissingError';
+  }
+}
+
+/** YouTube refused the change; `message` carries its words. */
+export class YouTubeManageError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'YouTubeManageError';
+  }
+}
+
+type FetchImpl = typeof fetch;
+
+/** One Data API call with the channel's token: a 401 refreshes once; a missing scope throws `YouTubeScopeMissingError`. */
+async function ytCall<T>(account: SocialAccount, url: string, init: RequestInit = {}, fetchImpl: FetchImpl = fetch): Promise<T> {
+  let token = account.accessToken;
+  if (isYouTubeTokenExpired(account) && account.refreshToken) {
+    try {
+      token = await refreshYouTubeToken(account);
+    } catch (error) {
+      // error-reporting: log-only — the 401 below retries the refresh and a dead token is a reconnect
+      console.warn('[youtube manage] token refresh failed before the call:', error);
+    }
+  }
+  const send = (t: string | undefined) =>
+    fetchImpl(url, {
+      ...init,
+      headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${t ?? ''}` },
+      signal: AbortSignal.timeout(30_000),
+    });
+
+  let res = await send(token);
+  if (res.status === 401 && account.refreshToken) {
+    let fresh: string;
+    try {
+      fresh = await refreshYouTubeToken(account);
+    } catch (error) {
+      // error-reporting: log-only — a refresh Google refuses is a reconnect, answered as one
+      throw new YouTubeManageError(
+        `The YouTube connection has expired; reconnect the channel. ${error instanceof Error ? error.message : ''}`.trim(),
+        401,
+      );
+    }
+    res = await send(fresh);
+  }
+  if (res.ok) {
+    const text = await res.text();
+    return (text ? JSON.parse(text) : {}) as T;
+  }
+  const detail = await res
+    .text()
+    // error-reporting: log-only — an unreadable error body still answers with the status below.
+    .catch(() => '');
+  if (res.status === 403) {
+    let body: unknown = null;
+    try {
+      body = JSON.parse(detail);
+    } catch {
+      // error-reporting: log-only — a body that is not JSON is read by its status below
+    }
+    if (isInsufficientScope(body)) throw new YouTubeScopeMissingError('');
+  }
+  throw new YouTubeManageError(`YouTube API error (${res.status}): ${googleMessage(detail)}`, res.status);
+}
+
+/** Google's own sentence from an error body, else the body's start. */
+function googleMessage(detail: string): string {
+  try {
+    const message = (JSON.parse(detail) as { error?: { message?: unknown } })?.error?.message;
+    if (typeof message === 'string' && message) return message.slice(0, 300);
+  } catch {
+    // error-reporting: log-only — not JSON, the raw text is the message
+  }
+  return detail.slice(0, 300);
+}
+
+interface VideoSnippet {
+  title?: string;
+  description?: string;
+  categoryId?: string;
+  tags?: string[];
+  defaultLanguage?: string;
+  defaultAudioLanguage?: string;
+}
+
+/**
+ * Change a live video's title and/or description. The current snippet is read
+ * first and sent back whole, since videos.update replaces every snippet field.
+ */
+export async function updateYouTubeVideoSnippet(
+  account: SocialAccount,
+  videoId: string,
+  change: { title?: string; description?: string },
+  fetchImpl: FetchImpl = fetch,
+): Promise<{ title: string; description: string }> {
+  const listed = await ytCall<{ items?: Array<{ id: string; snippet?: VideoSnippet }> }>(
+    account,
+    `${API}/videos?part=snippet&id=${encodeURIComponent(videoId)}`,
+    {},
+    fetchImpl,
+  );
+  const current = listed.items?.[0]?.snippet;
+  if (!current) throw new YouTubeManageError('YouTube has no video with this id on the channel; it may have been deleted.', 404);
+
+  const title = truncateChars((change.title ?? current.title ?? '').trim(), YOUTUBE_TITLE_MAX);
+  const description = truncateChars(change.description ?? current.description ?? '', YOUTUBE_DESCRIPTION_MAX);
+  if (!title) throw new YouTubeManageError('A YouTube video needs a title.', 400);
+  const snippet: VideoSnippet = {
+    title,
+    description,
+    categoryId: current.categoryId || '22',
+    ...(current.tags ? { tags: current.tags } : {}),
+    ...(current.defaultLanguage ? { defaultLanguage: current.defaultLanguage } : {}),
+    ...(current.defaultAudioLanguage ? { defaultAudioLanguage: current.defaultAudioLanguage } : {}),
+  };
+  await ytCall(
+    account,
+    `${API}/videos?part=snippet`,
+    { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: videoId, snippet }) },
+    fetchImpl,
+  );
+  return { title, description };
+}
+
+/** Upload one caption track to a video. Returns YouTube's caption id. */
+export async function uploadYouTubeCaption(
+  account: SocialAccount,
+  videoId: string,
+  caption: YouTubeCaptionInput,
+  fetchImpl: FetchImpl = fetch,
+): Promise<{ id: string; language: string; name: string }> {
+  const boundary = `antwork-${Math.random().toString(36).slice(2)}`;
+  const metadata = { snippet: { videoId, language: caption.language, name: caption.name ?? '', isDraft: false } };
+  const body =
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+    `--${boundary}\r\nContent-Type: application/octet-stream\r\n\r\n${caption.srt}\r\n` +
+    `--${boundary}--`;
+  const created = await ytCall<{ id?: string }>(
+    account,
+    `${UPLOAD_API}/captions?part=snippet&uploadType=multipart`,
+    { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body },
+    fetchImpl,
+  );
+  return { id: created.id ?? '', language: caption.language, name: caption.name ?? '' };
+}
+
+/** A YouTube playlist id: `PL…`, `OL…`, `UU…`, `FL…`, `LL…` plus its base64url body. */
+const PLAYLIST_ID = /^(PL|OL|UU|FL|LL|RD)[A-Za-z0-9_-]{10,}$/;
+
+interface PlaylistsPage {
+  nextPageToken?: string;
+  items?: Array<{ id: string; snippet?: { title?: string } }>;
+}
+
+/**
+ * Put a video in a playlist, named by id or by title. A title is matched
+ * case-insensitively among the channel's own playlists and created when
+ * missing, with the video's own privacy (public when unknown).
+ */
+export async function addYouTubeVideoToPlaylist(
+  account: SocialAccount,
+  videoId: string,
+  playlist: string,
+  opts: { privacyStatus?: string; fetchImpl?: FetchImpl } = {},
+): Promise<{ playlistId: string; title: string; created: boolean }> {
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  const wanted = playlist.trim();
+  if (!wanted) throw new YouTubeManageError('The playlist is empty.', 400);
+
+  let playlistId: string | null = null;
+  let title = wanted;
+  let created = false;
+
+  if (PLAYLIST_ID.test(wanted)) {
+    const byId = await ytCall<PlaylistsPage>(account, `${API}/playlists?part=snippet&id=${encodeURIComponent(wanted)}`, {}, fetchImpl);
+    const hit = byId.items?.[0];
+    if (hit) {
+      playlistId = hit.id;
+      title = hit.snippet?.title ?? wanted;
+    }
+  }
+  if (!playlistId) {
+    const key = wanted.toLowerCase();
+    let pageToken: string | undefined;
+    for (let page = 0; page < 10 && !playlistId; page++) {
+      const url = `${API}/playlists?part=snippet&mine=true&maxResults=50${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+      const data = await ytCall<PlaylistsPage>(account, url, {}, fetchImpl);
+      const hit = (data.items ?? []).find((p) => (p.snippet?.title ?? '').trim().toLowerCase() === key);
+      if (hit) {
+        playlistId = hit.id;
+        title = hit.snippet?.title ?? wanted;
+      }
+      pageToken = data.nextPageToken;
+      if (!pageToken) break;
+    }
+  }
+  if (!playlistId) {
+    const privacyStatus = ['public', 'unlisted', 'private'].includes(opts.privacyStatus ?? '') ? opts.privacyStatus : 'public';
+    const made = await ytCall<{ id?: string }>(
+      account,
+      `${API}/playlists?part=snippet,status`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ snippet: { title: truncateChars(wanted, PLAYLIST_NAME_MAX) }, status: { privacyStatus } }),
+      },
+      fetchImpl,
+    );
+    if (!made.id) throw new YouTubeManageError('YouTube created the playlist without an id.', 502);
+    playlistId = made.id;
+    created = true;
+  }
+
+  await ytCall(
+    account,
+    `${API}/playlistItems?part=snippet`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ snippet: { playlistId, resourceId: { kind: 'youtube#video', videoId } } }),
+    },
+    fetchImpl,
+  );
+  return { playlistId, title, created };
+}

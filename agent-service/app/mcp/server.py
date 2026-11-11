@@ -2954,6 +2954,10 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
 # The next step is named: a conversation that met this refusal could end there, the user's
 # change never made.
 
+#: What can change on a live YouTube video, as platform_options (`YOUTUBE_LIVE_KEYS`
+#: in src/lib/posts/edit-published-youtube.ts, #2766).
+_YOUTUBE_LIVE_KEYS = frozenset({"title", "description", "captions", "playlist"})
+
 #: Where a live post's text can change (`src/lib/posts/live-edit-platforms.ts`).
 _LIVE_EDIT_PLATFORMS = "LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack"
 
@@ -2974,7 +2978,16 @@ def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any
         "Only if they want it replaced: create a new post with the revised version and send it, then "
         "delete_post with delete_from_platforms=true removes this one from the network (not TikTok)."
     )
-    if platform and guidance["canChangeInAntwork"]:
+    if platform == "youtube":
+        # TODO: document captions/playlist in update_post/create_post docstrings (#2766).
+        next_step = (
+            "Where the channel allows it, update_post with post_id and platform_options "
+            "{title, description, captions: [{language, name?, srt}], playlist} changes the live video "
+            "(text alone is its description); show the user the change first. If it answers "
+            "youtube_manage_unavailable or reconnect_required, give the user its message. For anything else, "
+            "tell the user where to change it (manualEdit). " + replace
+        )
+    elif platform and guidance["canChangeInAntwork"]:
         next_step = (
             "For a text change, update_post with post_id and text alone, after showing the user the new text: "
             "it changes what people already see. For anything else, tell the user where to change it (manualEdit). "
@@ -3029,7 +3042,7 @@ _CHAR_KEYS = ("characterCount", "characterLimit", "charactersRemaining", "overLi
 _UPDATE_NOTICE_KEYS = (
     "publishBlocker", "pinterestBoardCreated", "platformOptions", "derivedTitle", "mentions", "pinterestBoard",
     "similarRecent", "proposedTimeConflict", "editedLive", "editedAt", "publishedUrl",
-    "firstCommentNote", "upgradeUrl",
+    "firstCommentNote", "upgradeUrl", "youtubeChanges",
 )
 
 
@@ -3520,15 +3533,26 @@ async def _update_one(
         # A live post's text alone changes on the platform itself, where it
         # allows it; Next.js says which and refuses the rest. It changes what
         # people already see, so it needs `publish`, like sending it did.
+        # On YouTube the video's title, description, captions and playlist
+        # change too, as platform_options (#2766); Next.js checks the keys and
+        # whether the channel allows it.
+        live_options = (
+            platform_options
+            if post.get("platform") == "youtube"
+            and isinstance(platform_options, dict)
+            and platform_options
+            and set(platform_options) <= _YOUTUBE_LIVE_KEYS
+            else None
+        )
         others = (account_id, hashtags, goal, status, scheduled_for, campaign_id,
-                  pinterest_board_id, platform_options, slack_channel)
-        if text is None or any(v is not None for v in others):
+                  pinterest_board_id, None if live_options else platform_options, slack_channel)
+        if (text is None and live_options is None) or any(v is not None for v in others):
             return refusal
         require_scope("publish")
         return await _update_post_via_next(
             post, wid, post_id, reschedule=False, text=text, account_id=None, hashtags=None,
             goal=None, status=None, scheduled_for=None, campaign_id=None,
-            pinterest_board_id=None, platform_options=None,
+            pinterest_board_id=None, platform_options=live_options,
         )
     if status and status not in VALID_STATUSES:
         return {"error": f"Invalid status. Must be one of: {sorted(VALID_STATUSES)}"}

@@ -1,0 +1,218 @@
+/**
+ * Changing a video already on the channel (#2766): `youtube/manage.ts`, the
+ * caption checks in `youtube/captions.ts`, and the gate and refusals of
+ * `edit-published-youtube.ts`. No real YouTube is called.
+ */
+
+import {
+  addYouTubeVideoToPlaylist,
+  updateYouTubeVideoSnippet,
+  uploadYouTubeCaption,
+  YouTubeScopeMissingError,
+} from '@/lib/platforms/youtube/manage'
+import { normalizeCaptions } from '@/lib/platforms/youtube/captions'
+import { editPublishedYouTube, youtubeLiveChangeFrom } from '@/lib/posts/edit-published-youtube'
+import { normalizePlatformOptions } from '@/lib/posts/draft-input'
+import type { SocialAccount } from '@/types/database'
+
+jest.mock('@/lib/firebase-admin', () => ({
+  getAdminDb: () => ({ collection: () => ({ doc: () => ({ update: jest.fn(), set: jest.fn() }) }) }),
+  getAdminAuth: () => ({}),
+}))
+jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
+jest.mock('@/lib/platforms/youtube/token', () => ({
+  isYouTubeTokenExpired: () => false,
+  refreshYouTubeToken: jest.fn(async () => 'fresh'),
+}))
+jest.mock('firebase-admin/firestore', () => ({
+  Timestamp: { now: () => ({ toDate: () => new Date('2026-11-11T10:00:00Z') }) },
+  FieldPath: class {
+    segments: string[]
+    constructor(...segments: string[]) {
+      this.segments = segments
+    }
+  },
+}))
+let inReview = true
+jest.mock('@/lib/socials/youtube-scopes', () => ({
+  YOUTUBE_REPLY_SCOPES: ['https://www.googleapis.com/auth/youtube.force-ssl'],
+  youtubeForceSslRequestedFor: () => inReview,
+}))
+
+const account = { id: 'acc1', accessToken: 'tok', refreshToken: 'r', ownerId: 'owner1' } as unknown as SocialAccount
+const SRT = '1\n00:00:01,000 --> 00:00:04,000\nHello\n'
+
+const json = (body: unknown, status = 200) =>
+  ({ ok: status < 400, status, text: async () => JSON.stringify(body), json: async () => body }) as unknown as Response
+
+const scopeError = () =>
+  json({ error: { code: 403, message: 'Request had insufficient authentication scopes.', errors: [{ reason: 'insufficientPermissions' }] } }, 403)
+
+describe('updateYouTubeVideoSnippet', () => {
+  it('reads the snippet and sends it back whole with the new title', async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = []
+    const fetchImpl = jest.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init })
+      if (!init?.method) return json({ items: [{ id: 'v1', snippet: { title: 'Old', description: 'd', categoryId: '27', tags: ['a'], defaultLanguage: 'ar' } }] })
+      return json({ id: 'v1' })
+    }) as unknown as typeof fetch
+
+    const done = await updateYouTubeVideoSnippet(account, 'v1', { title: 'New title' }, fetchImpl)
+
+    expect(done).toEqual({ title: 'New title', description: 'd' })
+    expect(calls[1].url).toContain('/videos?part=snippet')
+    expect(calls[1].init?.method).toBe('PUT')
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({
+      id: 'v1',
+      snippet: { title: 'New title', description: 'd', categoryId: '27', tags: ['a'], defaultLanguage: 'ar' },
+    })
+  })
+
+  it('throws YouTubeScopeMissingError on a token without youtube.force-ssl', async () => {
+    const fetchImpl = jest.fn(async () => scopeError()) as unknown as typeof fetch
+    await expect(updateYouTubeVideoSnippet(account, 'v1', { title: 'x' }, fetchImpl)).rejects.toBeInstanceOf(YouTubeScopeMissingError)
+  })
+})
+
+describe('uploadYouTubeCaption', () => {
+  it('sends a multipart body with the snippet and the file text', async () => {
+    let sent: RequestInit | undefined
+    let target = ''
+    const fetchImpl = jest.fn(async (url: string, init?: RequestInit) => {
+      sent = init
+      target = url
+      return json({ id: 'cap1' })
+    }) as unknown as typeof fetch
+
+    const out = await uploadYouTubeCaption(account, 'v1', { language: 'ar', name: 'Arabic', srt: SRT }, fetchImpl)
+
+    expect(out.id).toBe('cap1')
+    expect(target).toContain('/upload/youtube/v3/captions?part=snippet&uploadType=multipart')
+    expect(String((sent?.headers as Record<string, string>)['Content-Type'])).toMatch(/^multipart\/related; boundary=/)
+    expect(String(sent?.body)).toContain('"language":"ar"')
+    expect(String(sent?.body)).toContain('00:00:01,000 --> 00:00:04,000')
+  })
+})
+
+describe('addYouTubeVideoToPlaylist', () => {
+  it('finds a playlist by name across pages, case-insensitively', async () => {
+    const urls: string[] = []
+    const fetchImpl = jest.fn(async (url: string) => {
+      urls.push(url)
+      if (url.includes('mine=true') && !url.includes('pageToken')) return json({ items: [{ id: 'PLa', snippet: { title: 'Other' } }], nextPageToken: 'n2' })
+      if (url.includes('pageToken=n2')) return json({ items: [{ id: 'PLb', snippet: { title: 'Example Lessons' } }] })
+      return json({ id: 'item1' })
+    }) as unknown as typeof fetch
+
+    const out = await addYouTubeVideoToPlaylist(account, 'v1', 'example lessons', { fetchImpl })
+
+    expect(out).toEqual({ playlistId: 'PLb', title: 'Example Lessons', created: false })
+    expect(urls.some((u) => u.includes('playlists?part=snippet,status'))).toBe(false)
+    expect(urls[urls.length - 1]).toContain('/playlistItems?part=snippet')
+  })
+
+  it('creates a missing playlist with the video privacy', async () => {
+    const bodies: unknown[] = []
+    const fetchImpl = jest.fn(async (url: string, init?: RequestInit) => {
+      if (init?.body) bodies.push(JSON.parse(String(init.body)))
+      if (url.includes('mine=true')) return json({ items: [] })
+      if (url.includes('playlists?part=snippet,status')) return json({ id: 'PLnew' })
+      return json({ id: 'item1' })
+    }) as unknown as typeof fetch
+
+    const out = await addYouTubeVideoToPlaylist(account, 'v1', 'Shorts 2026', { privacyStatus: 'unlisted', fetchImpl })
+
+    expect(out).toEqual({ playlistId: 'PLnew', title: 'Shorts 2026', created: true })
+    expect(bodies[0]).toEqual({ snippet: { title: 'Shorts 2026' }, status: { privacyStatus: 'unlisted' } })
+    expect(bodies[1]).toEqual({ snippet: { playlistId: 'PLnew', resourceId: { kind: 'youtube#video', videoId: 'v1' } } })
+  })
+})
+
+describe('caption checks', () => {
+  it('takes valid tracks and refuses a bad language, a non-caption file or too many', () => {
+    expect(normalizeCaptions([{ language: 'en', srt: SRT }])).toEqual({ captions: [{ language: 'en', srt: SRT }] })
+    expect('problem' in normalizeCaptions([{ language: 'english!', srt: SRT }])).toBe(true)
+    expect('problem' in normalizeCaptions([{ language: 'en', srt: 'just text' }])).toBe(true)
+    expect('problem' in normalizeCaptions(Array.from({ length: 6 }, () => ({ language: 'en', srt: SRT })))).toBe(true)
+  })
+
+  it('accepts captions and a playlist as YouTube draft settings', () => {
+    const out = normalizePlatformOptions('youtube', { playlist: 'Lessons', captions: [{ language: 'ar', srt: SRT }] }, { caller: 'mcp' })
+    expect(out).toEqual({ patch: { playlist: 'Lessons', captions: [{ language: 'ar', srt: SRT }] } })
+    const bad = normalizePlatformOptions('youtube', { captions: [{ language: 'ar' }] }, { caller: 'mcp' })
+    expect('error' in bad && bad.error).toMatch(/srt/)
+  })
+})
+
+describe('youtubeLiveChangeFrom', () => {
+  it('takes only the live keys on a YouTube post', () => {
+    expect(youtubeLiveChangeFrom({ platform: 'youtube' }, { title: 'T', playlist: 'P' })).toEqual({ title: 'T', playlist: 'P' })
+    expect(youtubeLiveChangeFrom({ platform: 'youtube' }, { privacyStatus: 'public' })).toBeNull()
+    expect(youtubeLiveChangeFrom({ platform: 'linkedin' }, { title: 'T' })).toBeNull()
+  })
+})
+
+describe('editPublishedYouTube', () => {
+  const postUpdate = jest.fn(async () => undefined)
+  const base = {
+    post: { accountId: 'acc1', platform: 'youtube', platformMetadata: { acc1: { privacyStatus: 'public' } } },
+    postRef: { update: postUpdate } as never,
+    account,
+    ownerId: 'owner1',
+    videoId: 'v1',
+    text: undefined,
+    actorId: 'owner1',
+  }
+  const realFetch = global.fetch
+
+  beforeEach(() => {
+    inReview = true
+    postUpdate.mockClear()
+  })
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it('answers youtube_manage_unavailable, with the Studio link, before calling YouTube outside the gate', async () => {
+    inReview = false
+    global.fetch = jest.fn() as unknown as typeof fetch
+
+    const out = await editPublishedYouTube({ ...base, change: { title: 'New' } })
+
+    expect(out).toEqual({ ok: false, refusal: { kind: 'youtube_manage_unavailable', studioUrl: 'https://studio.youtube.com/video/v1/edit' } })
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it('answers reconnect_required when the token lacks the scope', async () => {
+    global.fetch = jest.fn(async () => scopeError()) as unknown as typeof fetch
+
+    const out = await editPublishedYouTube({ ...base, change: { title: 'New' } })
+
+    expect(out).toEqual({ ok: false, refusal: expect.objectContaining({ kind: 'reconnect_required', platform: 'youtube' }) })
+    expect(postUpdate).not.toHaveBeenCalled()
+  })
+
+  it('refuses a bad change before YouTube is called', async () => {
+    global.fetch = jest.fn() as unknown as typeof fetch
+    expect((await editPublishedYouTube({ ...base, change: { title: 'x'.repeat(101) } })).ok).toBe(false)
+    expect((await editPublishedYouTube({ ...base, change: {} })).ok).toBe(false)
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it('changes the title, adds the playlist, and reports a caption YouTube refused', async () => {
+    global.fetch = jest.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/videos?part=snippet&id=')) return json({ items: [{ id: 'v1', snippet: { title: 'Old', description: 'd', categoryId: '22' } }] })
+      if (url.includes('/captions')) return json({ error: { message: 'Caption track already exists.' } }, 409)
+      if (url.includes('mine=true')) return json({ items: [{ id: 'PLx', snippet: { title: 'Lessons' } }] })
+      return json({ id: init?.method ? 'ok' : 'x' })
+    }) as unknown as typeof fetch
+
+    const out = await editPublishedYouTube({ ...base, change: { title: 'New', playlist: 'Lessons', captions: [{ language: 'en', srt: SRT }] } })
+
+    expect(out.ok).toBe(true)
+    if (!out.ok) return
+    expect(out.result.changed).toEqual(['title', 'playlist'])
+    expect(out.result.notApplied).toEqual([{ change: 'captions:en', message: expect.stringContaining('Caption track already exists.') }])
+    expect(postUpdate).toHaveBeenCalledTimes(1)
+  })
+})

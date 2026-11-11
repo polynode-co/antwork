@@ -984,7 +984,7 @@
       "name": "YouTube",
       "antwork": [],
       "where": "YouTube Studio",
-      "how": "Open the video's Details to change its title, description, tags, visibility (private, unlisted or public) and thumbnail. Antwork's YouTube connection uploads videos but cannot edit them.",
+      "how": "Open the video's Details to change its tags, visibility (private, unlisted or public), thumbnail, end screen and Shorts related video. Where Antwork's YouTube connection has the manage permission (youtube.force-ssl), Antwork itself changes the title and description, adds caption tracks and adds the video to a playlist; elsewhere those are changed in Studio too.",
       "url": "https://studio.youtube.com/video/{postId}/edit"
     },
     "bluesky": {
@@ -1257,6 +1257,19 @@
           "label": "Video tags",
           "type": "tags",
           "maxLength": 500
+        },
+        {
+          "key": "playlist",
+          "label": "Playlist",
+          "type": "text",
+          "maxLength": 150,
+          "placeholder": "A playlist id, or a name (created when missing)"
+        },
+        {
+          "key": "captions",
+          "label": "Caption tracks",
+          "type": "captions",
+          "maxItems": 5
         },
         {
           "key": "firstComment",

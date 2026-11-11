@@ -17,6 +17,7 @@ import { createDraftContext, NEW_BOARD_KEY, type DraftAccount } from '@/lib/post
 import { createEditBoard, prepareEdit } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost } from '@/lib/posts/update-post';
 import { editPublishedPost } from '@/lib/posts/edit-published-post';
+import { youtubeLiveChangeFrom } from '@/lib/posts/edit-published-youtube';
 import { canEditLive } from '@/lib/posts/live-edit-platforms';
 import { liveEditPlatformNames, liveEditRefusalAnswer } from '@/lib/posts/live-edit-refusals';
 import { publishedEditGuidance } from '@/lib/posts/published-edit-guidance';
@@ -260,21 +261,27 @@ async function handlePatch(
     const notEditable = editRefusal(post);
     if (notEditable?.kind === 'published') {
       // A live post: only its text changes, on the platform itself, where the
-      // platform allows it (`editPublishedPost`).
-      const onlyText = typeof body.text === 'string' && PATCH_FIELDS.every((k) => k === 'text' || body[k] === undefined);
+      // platform allows it (`editPublishedPost`). On YouTube also `options`
+      // title, description, captions and playlist (#2766).
+      const youtubeLive = youtubeLiveChangeFrom(post, body.options);
+      const liveKeys = youtubeLive ? ['text', 'options'] : ['text'];
+      const onlyText =
+        (typeof body.text === 'string' || youtubeLive !== null) &&
+        PATCH_FIELDS.every((k) => liveKeys.includes(k) || body[k] === undefined);
       if (!onlyText) {
         return apiError(
           409,
           'invalid_request_error',
           'post_already_published',
           `This post is already published. ${publishedEditGuidance(post).message} ` +
-            `Only \`text\` can change through this API, sent alone, and only on ${liveEditPlatformNames()}.`,
+            `Only \`text\` can change through this API, sent alone, and only on ${liveEditPlatformNames()}; ` +
+            'on YouTube, also `options` title, description, captions and playlist where the channel allows it.',
           undefined,
           headers,
         );
       }
       // A platform with no edit says so whatever the key may do, as MCP does.
-      if (!canEditLive(typeof post.platform === 'string' ? post.platform : '')) {
+      if (post.platform !== 'youtube' && !canEditLive(typeof post.platform === 'string' ? post.platform : '')) {
         const { message } = publishedEditGuidance(post);
         return apiError(409, 'invalid_request_error', 'edit_not_supported_on_platform', message, undefined, headers);
       }
@@ -293,7 +300,8 @@ async function handlePatch(
         actorId: ownerId,
         workspaceId: String(post.workspaceId ?? ''),
         post,
-        text: body.text as string,
+        ...(typeof body.text === 'string' ? { text: body.text } : {}),
+        ...(youtubeLive ? { youtube: youtubeLive } : {}),
         surface: 'api',
       });
       if (!edited.ok) {
@@ -312,12 +320,21 @@ async function handlePatch(
             return apiError(409, 'invalid_request_error', 'account_unavailable', message, undefined, headers);
           case 'platform_error':
             return apiError(502, 'api_error', 'platform_error', message, undefined, headers);
+          case 'invalid_change':
+            return apiError(400, 'invalid_request_error', 'invalid_option', message, 'options', headers);
+          case 'youtube_manage_unavailable':
+            return apiError(409, 'invalid_request_error', 'youtube_manage_unavailable', message, undefined, headers);
+          case 'reconnect_required':
+            return apiError(409, 'invalid_request_error', 'reconnect_required', message, undefined, headers);
           default:
             return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`, undefined, headers);
         }
       }
       const fresh = (await db.collection('posts').doc(postId).get()).data() as Json;
-      return NextResponse.json(postDetail(postId, fresh), { headers });
+      return NextResponse.json(
+        { ...postDetail(postId, fresh), ...(edited.youtube ? { youtubeChanges: edited.youtube } : {}) },
+        { headers },
+      );
     }
     if (notEditable) {
       return apiError(

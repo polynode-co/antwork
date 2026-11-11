@@ -3332,7 +3332,24 @@
         "saving": "Saving…",
         "cancel": "Cancel",
         "saved": "Updated on {platform}",
-        "failed": "Couldn't update the post on {platform}."
+        "failed": "Couldn't update the post on {platform}.",
+        "youtube": {
+          "open": "Edit video on YouTube",
+          "note": "Saving changes the live video on YouTube. Tags, visibility, thumbnail and end screens stay in YouTube Studio.",
+          "title": "Title",
+          "description": "Description",
+          "playlist": "Add to playlist",
+          "playlistPlaceholder": "A playlist name or id (created when missing)",
+          "captions": "Caption tracks (SRT or VTT)",
+          "language": "Caption language",
+          "languagePlaceholder": "en, ar…",
+          "captionFile": "Caption file",
+          "removeCaption": "Remove this caption track",
+          "languageRequired": "Type the track's language code first, such as en or ar.",
+          "captionInvalid": "That file is not an SRT or VTT caption file, or the language code is not valid.",
+          "captionTooLarge": "A caption file can be at most {kb} KB.",
+          "partly": "Updated on YouTube, except: {list}."
+        }
       },
       "recurrence": {
         "openRepeat": "Repeat",
@@ -10716,8 +10733,10 @@
         "invalid_posting_settings": "The account's posting settings were refused: a value is out of range (maxPostsPerDay above the platform's maximum on the plan, a gap over 1440 minutes, a slot that is not {day 1-7, \"HH:MM\"}, an unknown time zone). The message names which.",
         "no_posting_slots": "`scheduledFor: \"next_slot\"` on an account with no posting slots. Set `posting.slots` with PATCH /api/v1/accounts/{id}, or send an explicit time. Nothing was scheduled.",
         "no_free_slot": "`scheduledFor: \"next_slot\"`, but every posting slot is taken or full under the account's limits for the next 30 days. Add slots or send an explicit time. Nothing was scheduled.",
-        "edit_not_supported_on_platform": "The post is published on a platform that does not let apps change a live post (X, Instagram, Threads, TikTok, Bluesky, YouTube). Delete it and publish the new version, or publish a new post.",
+        "edit_not_supported_on_platform": "The post is published on a platform that does not let apps change a live post (X, Instagram, Threads, TikTok, Bluesky). Delete it and publish the new version, or publish a new post.",
         "live_post_not_found": "The post is marked published but Antwork has no id for it on the platform, so there is nothing to edit there.",
+        "youtube_manage_unavailable": "`409` — the post is a YouTube video and changing it from Antwork (title, description, captions, playlist) needs a YouTube permission Google is still verifying for Antwork. Change it in YouTube Studio for now; the message has the link.",
+        "reconnect_required": "`409` — the YouTube channel was connected before Antwork asked for the permission this change needs. Reconnect it in Connections, allow it, and send the change again. Nothing was changed.",
         "account_unavailable": "The account the post went out on is no longer connected to this workspace. Reconnect it to edit the live post.",
         "approval_required": "The workspace requires approval for what goes out, so only its owner can change a live post."
       },

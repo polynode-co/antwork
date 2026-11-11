@@ -57,6 +57,24 @@ export function liveEditRefusalAnswer(refusal: LiveEditRefusal): LiveEditRefusal
         code: 'account_unavailable',
         message: `The ${getPlatformDisplayName(refusal.platform)} account this post went out on is no longer connected to this workspace. Reconnect it to edit the post.`,
       };
+    case 'invalid_change':
+      return { status: 400, code: 'invalid_change', message: `${refusal.message} Nothing was changed.` };
+    case 'youtube_manage_unavailable':
+      return {
+        status: 409,
+        code: 'youtube_manage_unavailable',
+        message:
+          'Changing a published YouTube video from Antwork needs a YouTube permission this channel has not granted. ' +
+          `Until then, change it in YouTube Studio${refusal.studioUrl ? ` (${refusal.studioUrl})` : ''}: the video's Details hold its title, description, playlists and subtitles.`,
+      };
+    case 'reconnect_required':
+      return {
+        status: 409,
+        code: 'reconnect_required',
+        message:
+          `The ${getPlatformDisplayName(refusal.platform)} connection was made before Antwork asked for the permission this change needs. ` +
+          'Reconnect the channel in Connections and allow it, then try again. Nothing was changed.',
+      };
     case 'platform_error':
       return {
         status: 502,

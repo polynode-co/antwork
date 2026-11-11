@@ -23,7 +23,8 @@ from app.mcp.platform_rules import _RULES
 # read here from its generated copy, so `describe` and the Next.js drafts route
 # (`describePlatformOptions` in src/lib/posts/draft-input.ts) show the same
 # settings. One entry per field: `type` is enum | bool | text | url | tags (a
-# list of strings, `maxLength` their total). `default`
+# list of strings, `maxLength` their total) | thread | captions (YouTube caption
+# tracks, `[{language, name?, srt}]`, shown here without their text). `default`
 # is what the publisher does when the key is absent, shown so the model never
 # implies a choice was made that was not.
 _SETTINGS: dict[str, Any] = _RULES["postSettings"]
@@ -50,10 +51,22 @@ def describe(post: dict) -> dict[str, Any] | None:
     fields = fields_for(platform)
     if not fields and platform != "tiktok":
         return None
+    values = current_values(post)
+    if isinstance(values.get("captions"), list):
+        # The tracks' text stays on the post; a read shows what is there.
+        values["captions"] = [
+            {
+                "language": c.get("language"),
+                **({"name": c["name"]} if c.get("name") else {}),
+                "bytes": len(c["srt"].encode()) if isinstance(c.get("srt"), str) else 0,
+            }
+            for c in values["captions"]
+            if isinstance(c, dict)
+        ]
     return {
         "platform": platform,
         "fields": fields,
-        "values": current_values(post),
+        "values": values,
     }
 
 

@@ -39,7 +39,7 @@ describe('the platforms on the API', () => {
       const composer = platformSettingFields(platform).map(f => f.key)
       expect(apiOptionKeys(platform)).toEqual(destination[platform] ? [destination[platform], ...composer] : composer)
     }
-    expect(apiOptionKeys('youtube')).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags', 'firstComment'])
+    expect(apiOptionKeys('youtube')).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags', 'playlist', 'captions', 'firstComment'])
     expect(apiOptionKeys('linkedin')).toEqual(['firstComment'])
     expect(apiOptionKeys('x')).toEqual(['threadParts'])
     expect(apiOptionKeys('discord')).toEqual([])
@@ -82,7 +82,7 @@ describe('refusing what it does not recognise', () => {
     expect(errors).toEqual([
       {
         param: 'options.youtube.resolution',
-        message: 'unknown option. youtube accepts: categoryId, containsSyntheticMedia, firstComment, madeForKids, privacyStatus, tags, thumbnailUrl, title',
+        message: 'unknown option. youtube accepts: captions, categoryId, containsSyntheticMedia, firstComment, madeForKids, playlist, privacyStatus, tags, thumbnailUrl, title',
       },
     ])
   })

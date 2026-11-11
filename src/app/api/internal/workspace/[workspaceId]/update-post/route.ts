@@ -28,6 +28,7 @@ import {
 import { createEditBoard, prepareEdit, type EditRefusalKind, type EditSpec } from '@/lib/posts/edit-input';
 import { editRefusal, updatePost, type UpdateRefusal } from '@/lib/posts/update-post';
 import { editPublishedPost } from '@/lib/posts/edit-published-post';
+import { youtubeLiveChangeFrom } from '@/lib/posts/edit-published-youtube';
 import { liveEditPlatformNames, liveEditRefusalAnswer } from '@/lib/posts/live-edit-refusals';
 import { publishedPostRefusal } from '@/lib/posts/published-edit-guidance';
 import { inPastWindow, refusalTimeZone, tooFarWindow } from '@/lib/posts/schedule-refusal-window';
@@ -218,9 +219,24 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     // Before anything below can change Pinterest.
     const notEditable = editRefusal(post);
     // A live post's text alone: changed on the platform itself, where it allows it.
-    const EDIT_KEYS = ['hashtags', 'accountId', 'goal', 'campaignId', 'status', 'scheduledFor', 'pinterestBoardId', 'slackChannel', 'platformOptions'];
-    if (notEditable?.kind === 'published' && typeof body.text === 'string' && EDIT_KEYS.every((k) => body[k] === undefined || body[k] === null)) {
-      const edited = await editPublishedPost({ postId, actorId, workspaceId, post, text: body.text, surface: 'mcp' });
+    // On YouTube the video's title, description, captions and playlist too,
+    // as `platformOptions` (#2766).
+    const youtubeLive = notEditable?.kind === 'published' ? youtubeLiveChangeFrom(post, body.platformOptions) : null;
+    const EDIT_KEYS = ['hashtags', 'accountId', 'goal', 'campaignId', 'status', 'scheduledFor', 'pinterestBoardId', 'slackChannel', ...(youtubeLive ? [] : ['platformOptions'])];
+    if (
+      notEditable?.kind === 'published' &&
+      (typeof body.text === 'string' || youtubeLive) &&
+      EDIT_KEYS.every((k) => body[k] === undefined || body[k] === null)
+    ) {
+      const edited = await editPublishedPost({
+        postId,
+        actorId,
+        workspaceId,
+        post,
+        ...(typeof body.text === 'string' ? { text: body.text } : {}),
+        ...(youtubeLive ? { youtube: youtubeLive } : {}),
+        surface: 'mcp',
+      });
       if (!edited.ok) {
         const answer = liveEditRefusalAnswer(edited.refusal);
         if (edited.refusal.kind === 'unsupported') return refused(publishedPostRefusal(post, postId, answer.code));
@@ -229,11 +245,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json({
         success: true,
         postId,
-        text: body.text.trim(),
+        text: typeof body.text === 'string' ? body.text.trim() : null,
         hashtags: null,
         pinterestBoardId: null,
         editedLive: true,
         editedAt: edited.editedAt,
+        ...(edited.youtube ? { youtubeChanges: edited.youtube } : {}),
         ...(edited.publishedUrl ? { publishedUrl: edited.publishedUrl } : {}),
       });
     }

@@ -94,3 +94,30 @@ def test_the_guidance_matches_the_platform_rules():
     linkedin = platform_rules.published_edit_guidance("linkedin")
     assert linkedin["canChangeInAntwork"] == ["text"]
     assert linkedin["message"].startswith("On LinkedIn Antwork can change only the live post's text, sent alone. Anything else")
+
+
+async def test_a_youtube_title_and_captions_go_to_next_as_platform_options(monkeypatch):
+    # #2766: on a live YouTube video the title, description, captions and
+    # playlist change through Next.js, which checks the youtube.force-ssl gate.
+    sent, scopes = _wire(monkeypatch)
+    video = {**LIVE, "platform": "youtube", "platformStatus": {"youtube": {"status": "success", "postId": "vid123"}}}
+    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: dict(video))
+    options = {"title": "New title", "captions": [{"language": "ar", "srt": "1\n00:00:01,000 --> 00:00:02,000\nhi"}]}
+
+    out = await server.update_post_tool(post_id="p1", platform_options=options)
+
+    assert out["editedLive"] is True
+    assert "publish" in scopes
+    assert sent[0]["platform_options"] == options and sent[0]["text"] is None
+
+
+async def test_a_youtube_refusal_names_the_live_platform_options(monkeypatch):
+    sent, _ = _wire(monkeypatch)
+    video = {**LIVE, "platform": "youtube", "platformStatus": {"youtube": {"status": "success", "postId": "vid123"}}}
+    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: dict(video))
+
+    out = await server.update_post_tool(post_id="p1", platform_options={"title": "T", "privacyStatus": "public"})
+
+    assert out["error"] == "post_already_published"
+    assert "captions" in out["nextStep"] and "youtube_manage_unavailable" in out["nextStep"]
+    assert sent == []

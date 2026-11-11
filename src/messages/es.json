@@ -3332,7 +3332,24 @@
         "saving": "Guardando…",
         "cancel": "Cancelar",
         "saved": "Actualizada en {platform}",
-        "failed": "No se pudo actualizar la publicación en {platform}."
+        "failed": "No se pudo actualizar la publicación en {platform}.",
+        "youtube": {
+          "open": "Editar el vídeo en YouTube",
+          "note": "Al guardar cambias el vídeo publicado en YouTube. Las etiquetas, la visibilidad, la miniatura y las pantallas finales se cambian en YouTube Studio.",
+          "title": "Título",
+          "description": "Descripción",
+          "playlist": "Añadir a una lista de reproducción",
+          "playlistPlaceholder": "El nombre o id de una lista (se crea si no existe)",
+          "captions": "Pistas de subtítulos (SRT o VTT)",
+          "language": "Idioma de los subtítulos",
+          "languagePlaceholder": "es, ar…",
+          "captionFile": "Archivo de subtítulos",
+          "removeCaption": "Quitar esta pista de subtítulos",
+          "languageRequired": "Escribe primero el código de idioma de la pista, como es o ar.",
+          "captionInvalid": "Ese archivo no es un archivo de subtítulos SRT o VTT, o el código de idioma no es válido.",
+          "captionTooLarge": "Un archivo de subtítulos puede tener como máximo {kb} KB.",
+          "partly": "Actualizado en YouTube, salvo: {list}."
+        }
       },
       "recurrence": {
         "openRepeat": "Repetir",
@@ -10716,8 +10733,10 @@
         "invalid_posting_settings": "Se rechazó la configuración de publicación de la cuenta: un valor está fuera de rango (maxPostsPerDay por encima del máximo de la plataforma en el plan, un intervalo de más de 1440 minutos, una franja que no es {day 1-7, \"HH:MM\"}, una zona horaria desconocida). El mensaje indica cuál.",
         "no_posting_slots": "`scheduledFor: \"next_slot\"` en una cuenta sin franjas de publicación. Define `posting.slots` con PATCH /api/v1/accounts/{id} o envía una hora concreta. No se programó nada.",
         "no_free_slot": "`scheduledFor: \"next_slot\"`, pero todas las franjas están ocupadas o llenas según los límites de la cuenta en los próximos 30 días. Añade franjas o envía una hora concreta. No se programó nada.",
-        "edit_not_supported_on_platform": "La publicación está en una plataforma que no deja a las apps cambiar una publicación ya publicada (X, Instagram, Threads, TikTok, Bluesky, YouTube). Bórrala y publica la versión nueva, o publica una nueva.",
+        "edit_not_supported_on_platform": "La publicación está en una plataforma que no deja a las apps cambiar una publicación ya publicada (X, Instagram, Threads, TikTok, Bluesky). Bórrala y publica la versión nueva, o publica una nueva.",
         "live_post_not_found": "La publicación consta como publicada, pero Antwork no tiene su id en la plataforma, así que no hay nada que editar allí.",
+        "youtube_manage_unavailable": "`409` — la publicación es un vídeo de YouTube y cambiarlo desde Antwork (título, descripción, subtítulos, lista de reproducción) necesita un permiso de YouTube que Google aún está verificando para Antwork. Por ahora cámbialo en YouTube Studio; el mensaje trae el enlace.",
+        "reconnect_required": "`409` — el canal de YouTube se conectó antes de que Antwork pidiera el permiso que necesita este cambio. Vuelve a conectarlo en Conexiones, acéptalo y envía el cambio de nuevo. No se ha cambiado nada.",
         "account_unavailable": "La cuenta en la que salió la publicación ya no está conectada a este workspace. Vuelve a conectarla para editar la publicación.",
         "approval_required": "El workspace exige aprobación para lo que se publica, así que solo su propietario puede cambiar una publicación ya publicada."
       },

@@ -77,7 +77,7 @@ describe('normalizeMcpPlatformOptions', () => {
   })
 
   it.each([
-    ['youtube', { resolution: '4k' }, "Unknown youtube setting 'resolution'. Valid settings: categoryId, containsSyntheticMedia, firstComment, madeForKids, privacyStatus, tags, thumbnailUrl, title."],
+    ['youtube', { resolution: '4k' }, "Unknown youtube setting 'resolution'. Valid settings: captions, categoryId, containsSyntheticMedia, firstComment, madeForKids, playlist, privacyStatus, tags, thumbnailUrl, title."],
     ['pinterest', { boardId: 'x' }, "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle."],
     ['youtube', { privacyStatus: 'friends' }, 'privacyStatus must be one of: public, unlisted, private.'],
     ['youtube', { madeForKids: 'no' }, 'madeForKids must be true or false.'],
@@ -222,10 +222,10 @@ describe('normalizePlatformOptions for the API', () => {
     expect(api('youtube', { resolution: '4k', privacyStatus: 'friends' })).toEqual({
       error: 'invalid_option',
       message:
-        'unknown option. youtube accepts: categoryId, containsSyntheticMedia, firstComment, madeForKids, privacyStatus, tags, thumbnailUrl, title; ' +
+        'unknown option. youtube accepts: captions, categoryId, containsSyntheticMedia, firstComment, madeForKids, playlist, privacyStatus, tags, thumbnailUrl, title; ' +
         'privacyStatus must be one of: public, unlisted, private.',
       problems: [
-        { field: 'resolution', message: 'unknown option. youtube accepts: categoryId, containsSyntheticMedia, firstComment, madeForKids, privacyStatus, tags, thumbnailUrl, title' },
+        { field: 'resolution', message: 'unknown option. youtube accepts: captions, categoryId, containsSyntheticMedia, firstComment, madeForKids, playlist, privacyStatus, tags, thumbnailUrl, title' },
         { field: 'privacyStatus', message: 'privacyStatus must be one of: public, unlisted, private.' },
       ],
     })
@@ -252,7 +252,7 @@ describe('describePlatformOptions', () => {
       platformMetadata: { 'acc-yt': { privacyStatus: 'private' }, other: { title: 'not mine' } },
     })
     expect(block?.values).toEqual({ privacyStatus: 'private' })
-    expect(block?.fields.map((f) => f.key)).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags', 'firstComment'])
+    expect(block?.fields.map((f) => f.key)).toEqual(['privacyStatus', 'title', 'categoryId', 'madeForKids', 'containsSyntheticMedia', 'thumbnailUrl', 'tags', 'playlist', 'captions', 'firstComment'])
   })
 
   it('TikTok has a block with no fields; LinkedIn only the first comment; X only its thread; Discord none', () => {

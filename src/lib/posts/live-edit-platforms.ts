@@ -20,8 +20,10 @@
  *   threads    the Threads API has no edit
  *   tiktok     no edit endpoint
  *   bluesky    the protocol has no edit; rewriting the record breaks replies and likes
- *   youtube    `videos.update` needs the youtube or youtube.force-ssl scope, and
- *              Antwork asks for youtube.upload + youtube.readonly
+ *   youtube    not in this list: its title, description, captions and playlist
+ *              change through `edit-published-youtube.ts` (#2766), which needs
+ *              youtube.force-ssl, asked only where `youtube-scopes.ts` says
+ *              so (`YOUTUBE_REPLIES_LIVE`). The dialog asks the server (`GET .../live-edit`).
  *
  * No imports: the post details dialog reads it in the browser.
  */
