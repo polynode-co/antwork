@@ -14,6 +14,7 @@ import { ScheduledPost, SocialAccount, UserTag } from '@/types/database'
 import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { MediaFile } from '@/components/ui/media-upload'
 import { UploadMediaModal } from '@/components/posts/dialogs/upload-media-modal'
+import { useMediaPasteDrop } from '@/hooks/use-media-paste-drop'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
 import { ValidationBar } from './compose/validation-bar'
@@ -572,11 +573,6 @@ export function ComposeCanvas({
     onValidationChangeRef.current?.(!hasErrors)
   }, [])
 
-  // Document-level paste listener — intercept pasted images from anywhere on the
-  // compose page. This is the ONLY paste-to-upload path: the media carousel had
-  // a second one, and both ran for a single paste (React delegates to the app
-  // root, which is inside document), so every pasted screenshot was uploaded
-  // and attached twice.
   // Always-current, for uploads that land — or are retried from a toast — long
   // after the callback that started them was created. Reading `draftPost` from
   // that closure would write back a copy of the draft from before the user kept
@@ -806,39 +802,22 @@ export function ComposeCanvas({
   }, [user?.uid, workspaceId, attachMediaUrls, tMedia, tStorage, isMobileDevice])
   uploadAndAttachRef.current = uploadAndAttach
 
-  const handleDocumentPaste = React.useCallback((e: ClipboardEvent) => {
-    if (isReadOnly || !user?.uid || !workspaceId) return
-    // Somebody nearer the target already claimed this paste. Nothing does today;
-    // this is what stops the duplicate coming back if something does.
-    if (e.defaultPrevented) return
-    const items = e.clipboardData?.items
-    if (!items) return
-    const imageFiles: MediaFile[] = []
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]
-      if (item.type.startsWith('image/')) {
-        const file = item.getAsFile()
-        if (file) {
-          const ext = file.type.split('/')[1] || 'png'
-          const name = `pasted-image-${Date.now()}-${i}.${ext}`
-          const namedFile = new File([file], name, { type: file.type })
-          imageFiles.push({
-            file: namedFile,
-            preview: URL.createObjectURL(file),
-            type: 'image',
-          })
-        }
-      }
-    }
-    if (imageFiles.length === 0) return
-    e.preventDefault()
-    void uploadAndAttach(imageFiles)
-  }, [isReadOnly, user?.uid, workspaceId, uploadAndAttach])
-
-  React.useEffect(() => {
-    document.addEventListener('paste', handleDocumentPaste)
-    return () => document.removeEventListener('paste', handleDocumentPaste)
-  }, [handleDocumentPaste])
+  // Paste (anywhere on the page) and drop (on the editor card), through the
+  // one hook every media surface shares. Files upload like a pick; an image
+  // pasted as a link is stored server-side and attached as a library file.
+  // The picker, when open, takes the paste instead (the hook's owner stack).
+  const { dragActive: mediaDragActive, dropHandlers: mediaDropHandlers } = useMediaPasteDrop({
+    workspaceId,
+    enabled: !isReadOnly && !!user?.uid && !!workspaceId,
+    onFiles: (files) => {
+      void uploadAndAttach(files.map((file) => ({
+        file,
+        preview: URL.createObjectURL(file),
+        type: file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : 'pdf',
+      })))
+    },
+    onIngested: (media) => attachMediaUrls([media.url]),
+  })
 
   // Compute validation context for AI chat tab
   const aiChatValidationContext = React.useMemo(() => {
@@ -1629,8 +1608,10 @@ export function ComposeCanvas({
               gutter left a band of empty page under it. */}
           <Card
             ref={editorCardRef}
+            {...mediaDropHandlers}
             className={cn(
               raisedCardClass('bg-paper rounded-[4px] overflow-hidden'),
+              mediaDragActive && 'ring-2 ring-flame ring-offset-2',
               mode === 'compose' &&
                 // Hover/active variants too: a tap fires them on touch screens and
                 // they outrank the plain `shadow-none`, which left the desktop

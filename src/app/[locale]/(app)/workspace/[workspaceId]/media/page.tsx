@@ -50,6 +50,7 @@ import { cn } from '@/lib/utils'
 import { formatStorageGb } from '@/lib/media/storage-format'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
 import { GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
+import { useMediaPasteDrop } from '@/hooks/use-media-paste-drop'
 
 type MediaFile = LibraryMediaFile
 
@@ -189,11 +190,16 @@ export default function MediaPage() {
 
   const handleUploadClick = () => fileInputRef.current?.click()
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
 
     // Reset the input so the same file can be selected again
     if (fileInputRef.current) fileInputRef.current.value = ''
+    void uploadFiles(files)
+  }
+
+  /** The picker, a paste and a drop all upload through here. */
+  const uploadFiles = async (files: File[]) => {
     if (files.length === 0) return
 
     const validFiles = files.filter((file) => {
@@ -445,6 +451,18 @@ export default function MediaPage() {
     setPreviewMediaIndex(0)
   }
 
+  // Paste anywhere on the page, or drop on it: the same hook as the composer
+  // and the picker. A pasted image link is stored server-side.
+  const { dragActive, dropHandlers } = useMediaPasteDrop({
+    workspaceId,
+    enabled: !!user?.uid,
+    onFiles: (files) => void uploadFiles(files),
+    onIngested: () => {
+      void loadMediaFiles()
+      void loadStorage()
+    },
+  })
+
   if (!currentWorkspace) {
     return <BrandedLoading variant="inline" />
   }
@@ -624,8 +642,15 @@ export default function MediaPage() {
         </div>
       )}
 
-      {/* Library */}
-      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-8 pb-8">
+      {/* Library. The drop zone, outlined while a file is dragged over it. */}
+      <div
+        {...dropHandlers}
+        className={cn(
+          'flex-1 min-h-0 overflow-auto px-4 sm:px-8 pb-8',
+          dragActive && 'outline-dashed outline-2 -outline-offset-8 outline-flame bg-flame-tint'
+        )}
+      >
+        <p className="pt-3 font-mono text-[11px] text-ink-faint">{t('paste.hint')}</p>
         {loading ? (
           <BrandedLoading variant="inline" message={t('loading')} />
         ) : filtered.length === 0 ? (

@@ -176,7 +176,8 @@ export function MediaCarousel({
     setPasteShortcut(/mac|iphone|ipad/i.test(platform) ? '\u2318V' : 'Ctrl+V')
   }, [])
 
-  // Paste is handled once, by the document-level listener in `compose-canvas.tsx`.
+  // Paste and drop are handled once, by `useMediaPasteDrop` in `compose-canvas.tsx`
+  // (paste on the document, drop on the editor card).
   // This component used to have its own `onPaste` as well, and both ran for a
   // single paste: React delegates to the app root, which is INSIDE document, so
   // the synthetic handler fired on the way up and the document listener fired
@@ -244,7 +245,7 @@ export function MediaCarousel({
           </button>
 
           {/* Pasting a screenshot has always worked and nothing said so, which
-              is the same as it not working. */}
+              is the same as it not working. Dropping works on the whole card. */}
           {!isReadOnly && pasteShortcut && (
             <span className="font-sans text-[11px] text-ink-faint flex-shrink-0 whitespace-nowrap">
               {t('orPaste', { shortcut: pasteShortcut })}

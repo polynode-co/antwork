@@ -24,6 +24,7 @@ function read(path: string): string {
 
 const CANVAS = read('src/components/workspace/compose-canvas.tsx')
 const CAROUSEL = read('src/components/workspace/compose/media-carousel.tsx')
+const HOOK = read('src/hooks/use-media-paste-drop.ts')
 
 /**
  * Occurrences on code lines — a comment explaining the rule is not a breach of it.
@@ -42,9 +43,11 @@ function countOnCodeLines(source: string, pattern: RegExp): number {
 }
 
 describe('the compose surface reads the clipboard in exactly one place', () => {
-  it('has a single clipboard reader, and it is the document listener', () => {
-    expect(countOnCodeLines(CANVAS, /clipboardData/g)).toBe(1)
-    expect(CANVAS).toContain("document.addEventListener('paste'")
+  it('has a single clipboard reader, and it is the shared hook\'s document listener', () => {
+    // Since #2712 every media surface pastes through `useMediaPasteDrop`.
+    expect(countOnCodeLines(CANVAS, /clipboardData/g)).toBe(0)
+    expect(countOnCodeLines(CANVAS, /useMediaPasteDrop\(/g)).toBe(1)
+    expect(HOOK).toContain("document.addEventListener('paste'")
   })
 
   it('does not hand the carousel a second one', () => {
@@ -54,7 +57,7 @@ describe('the compose surface reads the clipboard in exactly one place', () => {
 
   it('bails when a handler nearer the target already claimed the paste', () => {
     // The guard that keeps this fixed if a nested handler is ever added back.
-    expect(CANVAS).toContain('if (e.defaultPrevented) return')
+    expect(HOOK).toContain('if (event.defaultPrevented) return false')
   })
 })
 
