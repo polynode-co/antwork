@@ -1809,6 +1809,14 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
     },
     pill: { en: 'Google Business Profile scheduler', es: 'Programador de Google Business Profile' },
+    crossLink: {
+      line: {
+        en: 'Running a restaurant, salon, clinic or shop on Google, Instagram and Facebook together? There is a page for that week.',
+        es: '¿Llevas un restaurante, peluquería, clínica o tienda en Google, Instagram y Facebook a la vez? Hay una página para esa semana.',
+      },
+      href: '/for/local-businesses',
+      label: { en: 'Social media for local businesses', es: 'Redes sociales para negocios locales' },
+    },
     h1: { en: 'Schedule Google Business Profile posts from ChatGPT or Claude.', es: 'Programa publicaciones en Google Business Profile desde ChatGPT o Claude.' },
     lede: {
       en: 'Connect the Google account that manages your business, pick the locations, and tell your AI what is new. You approve each update, and it goes out on schedule with up to {images} photo.',
