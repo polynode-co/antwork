@@ -119,6 +119,9 @@ describe('buildConnectLinks', () => {
     expect(links.requirements.discord).toContain('webhook')
     expect(links.requirements.mastodon).toContain('server')
     expect(links.requirements.telegram).toContain('administrator')
+    // Groups publish too (2026-11-10): the requirement must not say they cannot be connected.
+    expect(links.requirements.telegram).toContain('a group needs the bot as a member')
+    expect(links.requirements.telegram).not.toMatch(/groups[^.]*cannot be connected/i)
     expect(links.requirements.google_business).toContain('locations')
     expect(Object.keys(links.requirements).every((p) => p in links.urls)).toBe(true)
     for (const note of Object.values(rules.connectRequirements as Record<string, string>)) {
