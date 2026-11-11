@@ -1802,9 +1802,9 @@ async def get_post_context(
       `recentTags` (handles it tagged).
     - `xUsage` (X accounts only): this billing cycle's X posts against the
       plan's fair-use ceiling, link posts against those included, and the
-      owner's prepaid X link credits. `warning` from 80% of the ceiling:
-      tell the user its `message` once (past the ceiling each X post uses
-      one link credit). schedule_post and publish_post carry the same
+      owner's prepaid X link credits. `warning` (with its `message`) is set
+      from 80% of the ceiling; past the ceiling each X post uses one link
+      credit. schedule_post and publish_post carry the same
       `xUsage` when it has a warning.
     - `recentPosts`: up to 15 of the account's published posts with their
       metrics. They are the account's voice. Empty means no history.
