@@ -121,6 +121,7 @@ export const INTL_SCOPES = {
     'toasts',
     'workspace',
     'workspaceSupport',
+    'requestFeaturePage',
   ],
 } as const satisfies Record<string, readonly string[]>
 
