@@ -5,7 +5,7 @@ import { tokenCanPublish } from '@/lib/socials/account-attention';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { capTierFromUser, countRecentPublishes, dailyCapFor, dailyCapForPost } from '@/lib/posts/daily-cap';
-import { tagOwnLinks, tagPostText } from '@/lib/social-utm';
+import { linksAreClickableInText, tagLinkSettings, tagOwnLinks, tagPostText } from '@/lib/social-utm';
 import { threadPartsFor, type PublishResult } from '@/lib/platforms/common/thread-chain';
 import {
   firstCommentFor,
@@ -763,7 +763,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
             platformMetadata: { ...metadata, [account.id]: { ...metadata[account.id], threadParts: taggedParts } },
           };
         }
-        if (firstComment) {
+        // Plain-text platforms (Google Business Profile, Pinterest): the text
+        // stays as written and the clickable link in the post's settings, the
+        // button or the pin's destination, carries the tags instead (#2847).
+        const linkSettings = (postToPublish.platformMetadata as Record<string, Record<string, unknown>> | undefined)?.[account.id];
+        const taggedSettings = tagLinkSettings(linkSettings, { platform, website: ws.website, campaignId: post.campaignId });
+        if (taggedSettings && taggedSettings !== linkSettings) {
+          const metadata = (postToPublish.platformMetadata ?? {}) as Record<string, Record<string, unknown>>;
+          postToPublish = { ...postToPublish, platformMetadata: { ...metadata, [account.id]: taggedSettings } };
+        }
+        if (firstComment && linksAreClickableInText(platform)) {
           const taggedComment = tagOwnLinks(firstComment, { platform, website: ws.website, sourceOnly: true });
           if (taggedComment.length <= (firstCommentMax(platform) ?? Infinity)) firstComment = taggedComment;
         }
