@@ -11077,18 +11077,57 @@
     }
   },
   "webhooks": {
-    "eyebrow": "Desarrolladores",
-    "title": "Webhooks",
-    "subtitle": "Antwork avisa a tus herramientas en cuanto una publicación sale, falla o una cuenta te necesita.",
     "docs": "Documentación de webhooks",
     "add": "Añadir webhook",
     "full": "Este espacio de trabajo ya tiene sus {max} webhooks. Borra uno para añadir otro.",
-    "count": "{count} de {max} webhooks",
-    "createFailed": "No se pudo añadir el webhook.",
+    "section": "Webhooks",
+    "countOf": "{count} de {max}",
+    "intro": "Antwork envía un evento firmado a tu URL en cuanto pasa algo. Haz clic en una fila para ver las entregas.",
     "actionFailed": "No ha funcionado. Inténtalo de nuevo.",
-    "testQueued": "Prueba enviada. Aparece en Envíos recientes en unos segundos.",
-    "testFailedAfterAdd": "Webhook añadido, pero no se pudo enviar la prueba. Prueba con Enviar prueba.",
+    "testQueued": "Prueba enviada. Aparece en Entregas recientes en unos segundos.",
     "refusedTitle": "Los webhooks no están disponibles para ti aquí",
+    "retryNote": "Si tu URL no responde, reintentamos durante una hora aproximadamente ({tries} intentos). Tras {failures} fallos seguidos, el webhook se pausa.",
+    "slotsLeft": "Quedan {count} huecos",
+    "oneSlotLeft": "Queda 1 hueco",
+    "table": {
+      "endpoint": "Destino",
+      "events": "Eventos",
+      "status": "Estado",
+      "lastDelivery": "Última entrega"
+    },
+    "row": {
+      "allEvents": "Todos los eventos",
+      "never": "Nada enviado aún",
+      "test": "Enviar prueba",
+      "turnOn": "Activar",
+      "more": "Más opciones de {name}",
+      "deliveries": "Entregas"
+    },
+    "status": {
+      "on": "Activo",
+      "failing": "Activo · fallando",
+      "failingShort": "fallando",
+      "paused": "En pausa",
+      "pausedFailures": "Falló {failures} veces seguidas",
+      "pausedByYou": "Pausado por ti",
+      "failedInRow": "{count} fallos seguidos, reintentando",
+      "lastFailed": "La última respuesta no fue un 2xx",
+      "delivered": "Entregado",
+      "nothingYet": "Envía una prueba para comprobarlo"
+    },
+    "groups": {
+      "posts": "Publicaciones",
+      "accounts": "Cuentas",
+      "autopilot": "Piloto automático"
+    },
+    "events": {
+      "post_published": "Se publica una publicación",
+      "post_failed": "Falla una publicación",
+      "post_scheduled": "Se programa una publicación",
+      "account_needs_reconnect": "Una cuenta necesita reconectarse",
+      "account_disconnected": "Se elimina una cuenta",
+      "routine_due": "Toca ejecutar una rutina"
+    },
     "steps": {
       "paste": {
         "title": "Pega una URL",
@@ -11100,111 +11139,142 @@
       },
       "test": {
         "title": "Enviamos una prueba",
-        "body": "La ves llegar antes de cualquier evento real."
+        "body": "La ves llegar antes que cualquier evento real."
       }
     },
-    "create": {
-      "firstTitle": "Añade tu primer webhook",
-      "title": "Añadir un webhook",
-      "limit": "Hasta {max} por espacio de trabajo",
-      "url": "Tu URL",
-      "urlHint": "Debe empezar por https://",
-      "description": "Nombre (opcional)",
-      "descriptionPlaceholder": "Zapier · avisar en Slack cuando falle una publicación",
-      "events": "Avísame cuando…",
-      "retryNote": "Si tu URL no responde, reintentamos durante una hora aproximadamente. Tras {failures} fallos seguidos se pausa.",
-      "button": "Añadir webhook y enviar una prueba",
-      "cancel": "Cancelar"
+    "empty": {
+      "title": "Aún no hay webhooks",
+      "body": "Antwork avisa a tus herramientas en cuanto una publicación sale, falla o una cuenta te necesita. Hasta {max} por espacio de trabajo.",
+      "cta": "Añade tu primer webhook",
+      "where": "¿De dónde sale la URL?",
+      "aiNote": "Tu IA no necesita webhooks: pregunta a Antwork directamente por MCP."
     },
     "where": {
       "title": "¿A dónde va?",
-      "hint": "Elige uno para ver dónde encontrar la URL.",
       "zapier": {
         "label": "Zapier",
-        "hint": "En Zapier, empieza un Zap con Webhooks by Zapier → Catch Hook y copia la URL que te da."
+        "hint": "En Zapier, empieza un Zap con Webhooks by Zapier → Catch Hook y copia la URL que te da.",
+        "short": "Webhooks by Zapier → Catch Hook, copia su URL"
       },
       "n8n": {
         "label": "n8n",
-        "hint": "En n8n, añade un nodo Webhook con método POST y copia su Production URL."
+        "hint": "En n8n, añade un nodo Webhook en POST y copia su Production URL.",
+        "short": "Un nodo Webhook en POST, copia su Production URL"
       },
       "make": {
         "label": "Make",
-        "hint": "En Make, añade un módulo Webhooks → Custom webhook y copia su dirección."
+        "hint": "En Make, añade un módulo Webhooks → Custom webhook y copia su dirección.",
+        "short": "Webhooks → Custom webhook, copia su dirección"
       },
       "server": {
         "label": "Mi propio servidor",
-        "hint": "Cualquier URL https que responda 2xx. Comprueba la firma con tu secreto de firma (mira la documentación)."
+        "hint": "Cualquier URL https que responda 2xx. Comprueba la firma con tu secreto de firma (consulta la documentación).",
+        "short": "Cualquier URL https que responda 2xx; comprueba la firma"
       }
     },
-    "groups": {
-      "posts": "Publicaciones",
-      "accounts": "Cuentas",
-      "autopilot": "Piloto automático"
+    "create": {
+      "title": "Añadir un webhook",
+      "used": "{count} de {max} usados",
+      "url": "Tu URL",
+      "urlHint": "Debe empezar por https://",
+      "name": "Nombre (opcional)",
+      "namePlaceholder": "Zapier · avisar en Slack cuando falle una publicación",
+      "events": "Avísame cuando…",
+      "retryNote": "Si tu URL no responde, seguimos reintentando durante una hora aproximadamente. Tras {failures} fallos seguidos se pausa.",
+      "cancel": "Cancelar",
+      "button": "Añadir webhook y enviar una prueba",
+      "failed": "No se pudo añadir el webhook."
     },
-    "events": {
-      "post_published": "Se publica una publicación",
-      "post_failed": "Falla una publicación",
-      "post_scheduled": "Se programa una publicación",
-      "account_needs_reconnect": "Hay que reconectar una cuenta",
-      "account_disconnected": "Se elimina una cuenta",
-      "routine_due": "Toca una rutina"
-    },
-    "status": {
-      "on": "Activo",
-      "paused": "En pausa"
-    },
-    "row": {
-      "allEvents": "Todos los eventos",
+    "added": {
+      "title": "Webhook añadido",
+      "testEvent": "Evento de prueba",
+      "sending": "Enviando…",
       "delivered": "Entregado",
-      "failing": "Tu URL respondió {status}",
-      "nothingYet": "Aún no se ha enviado nada",
-      "nothingYetHint": "Envía una prueba para comprobarlo",
-      "paused": "En pausa",
-      "pausedFailures": "Tu URL falló {failures} veces seguidas",
-      "pausedByYou": "Lo pausaste tú",
-      "test": "Enviar prueba",
-      "turnOn": "Volver a activar",
-      "expand": "Ver envíos y ajustes",
-      "collapse": "Ocultar envíos y ajustes"
-    },
-    "detail": {
-      "deliveries": "Envíos recientes",
-      "last30": "Últimos 30 días",
-      "refresh": "Actualizar",
-      "noDeliveries": "Aún no se ha enviado nada. Envía una prueba para verla aquí.",
-      "thisWebhook": "Este webhook",
-      "changeEvents": "Cambiar eventos",
-      "done": "Hecho",
-      "pause": "Pausar",
-      "delete": "Borrar",
-      "confirmDelete": "Sí, borrarlo"
-    },
-    "delivery": {
-      "test": "Evento de prueba",
-      "delivered": "Entregado",
-      "deliveredOnTry": "Entregado en el intento {n}",
-      "answered": "Tu URL respondió {status}",
-      "noAnswer": "Tu URL no respondió",
-      "willRetry": "reintentando",
-      "gaveUp": "se dejó de intentar"
+      "notDelivered": "No entregado",
+      "slow": "Sigue en camino. Su página lo muestra cuando llegue.",
+      "testFailed": "No se pudo enviar la prueba. Usa Enviar prueba en su página.",
+      "zapierNote": "Zapier no comprueba firmas; sáltate esto si es tu herramienta."
     },
     "secret": {
       "title": "Secreto de firma",
-      "hint": "Compruébalo en tu servidor para saber que la petición viene de verdad de Antwork.",
-      "new": "Nuevo secreto"
-    },
-    "reveal": {
       "eyebrow": "Cópialo ahora",
-      "title": "Secreto de firma",
-      "body": "Úsalo para comprobar la cabecera webhook-signature de las peticiones a {url}. Solo se muestra esta vez; Nuevo secreto te da otro.",
+      "body": "Úsalo para comprobar la cabecera webhook-signature de las peticiones a {host}. Solo se muestra esta vez; Nuevo secreto te da otro.",
       "copy": "Copiar",
       "copied": "Copiado",
-      "dismiss": "Ya lo he copiado"
+      "dismiss": "Ya lo he copiado",
+      "hint": "Compruébalo en tu servidor para saber que una petición viene de verdad de Antwork. Se mostró una vez; Nuevo secreto te da otro.",
+      "new": "Nuevo secreto",
+      "newTitle": "Nuevo secreto de firma"
     },
-    "time": {
-      "justNow": "Ahora mismo",
-      "minutes": "hace {n} min",
-      "hours": "hace {n} h"
+    "deleteDialog": {
+      "title": "¿Borrar {name}?",
+      "body": "Antwork deja de enviar a {url} al instante, y su historial de entregas se borra con él. Pausa en su lugar si solo necesitas silenciarlo un tiempo.",
+      "pauseInstead": "Pausar en su lugar",
+      "confirm": "Sí, borrarlo"
+    },
+    "eventsRef": {
+      "title": "Eventos",
+      "meta": "{count} tipos · más ping para pruebas"
+    },
+    "verify": {
+      "title": "Verificar una petición",
+      "meta": "Standard Webhooks",
+      "line1": "HMAC-SHA256 de id.timestamp.body",
+      "line2": "con tu secreto de firma whsec_",
+      "line3": "deduplica por webhook-id: los reintentos lo repiten"
+    },
+    "detail": {
+      "back": "Webhooks",
+      "notFound": "Este webhook no está aquí",
+      "notFoundBody": "Puede que se haya borrado, o que sea de otro espacio de trabajo.",
+      "events": "Eventos",
+      "changeEvents": "Cambiar eventos",
+      "done": "Listo",
+      "details": "Detalles",
+      "name": "Nombre",
+      "workspace": "Espacio de trabajo",
+      "added": "Añadido",
+      "lastDelivery": "Última entrega",
+      "pause": "Pausar",
+      "delete": "Borrar",
+      "more": "Más",
+      "copyUrl": "Copiar URL"
+    },
+    "alert": {
+      "paused": "En pausa tras {failures} fallos seguidos. Arregla la URL y actívalo.",
+      "answered": "Tu URL respondió {status}.",
+      "answeredTimes": "Tu URL respondió {status} {count} veces seguidas.",
+      "noAnswer": "Tu URL no respondió, {count} veces seguidas.",
+      "body": "Cada evento se reintenta durante una hora aproximadamente. A los {failures} fallos seguidos, este webhook se pausa solo.",
+      "bodyShort": "A los {failures} se pausa."
+    },
+    "deliveries": {
+      "title": "Entregas recientes",
+      "meta": "Últimos 50 intentos · se guardan {days} días",
+      "metaShort": "Últimos 50",
+      "refresh": "Actualizar",
+      "time": "Hora",
+      "event": "Evento",
+      "eventId": "ID del evento",
+      "try": "Intento",
+      "status": "Estado",
+      "latency": "Latencia",
+      "result": "Resultado",
+      "none": "Nada enviado aún. Envía una prueba para ver una aquí.",
+      "test": "Prueba",
+      "testPrefix": "Prueba",
+      "tryN": "intento {n}",
+      "today": "Hoy {time}",
+      "yesterday": "Ayer {time}",
+      "ms": "{ms} ms",
+      "delivered": "Entregado",
+      "deliveredOnTry": "Entregado en el intento {n}",
+      "answered": "Respondió {status}",
+      "noAnswer": "Sin respuesta",
+      "retrying": "reintentando",
+      "gaveUp": "abandonado",
+      "showing": "Mostrando {shown} de {total}. Los reintentos de un evento comparten su id, así tu servidor puede deduplicar por webhook-id.",
+      "loadMore": "Cargar más"
     }
   },
   "routines": {
@@ -11509,59 +11579,136 @@
       "yourAiLower": "tu IA"
     }
   },
+  "developer": {
+    "title": "Desarrolladores",
+    "subtitle": "Claves y webhooks para tus propios servidores y automatizaciones. Tu IA no necesita ninguno de los dos: se conecta por MCP.",
+    "thisWorkspace": "este espacio de trabajo",
+    "tabs": {
+      "label": "Secciones para desarrolladores",
+      "keys": "Claves de API",
+      "keysScope": "tu cuenta",
+      "webhooks": "Webhooks"
+    },
+    "time": {
+      "justNow": "Ahora mismo",
+      "minutes": "hace {n} min",
+      "hours": "hace {n} h"
+    }
+  },
   "apiKeys": {
-    "title": "Claves de API",
-    "eyebrow": "Claves API · API REST",
-    "subtitle": "Claves para llamar a la API REST de Antwork desde tu propio servidor, o para conectar un cliente MCP que no puede abrir un navegador. Pertenecen a tu cuenta, no a un espacio de trabajo, y alcanzan todo lo que alcanza tu cuenta.",
     "docs": "Referencia de la API",
-    "countChip": "{active, plural, one {# activa} other {# activas}}",
-    "countChipWithRevoked": "{active, plural, one {# activa} other {# activas}} · {revoked, plural, one {# revocada} other {# revocadas}}",
-    "loadFailed": "No se han podido cargar tus claves de API.",
-    "createFailed": "No se ha podido crear la clave.",
-    "revokeFailed": "No se ha podido revocar la clave.",
-    "revoked": "{name} revocada.",
-    "reveal": {
-      "eyebrow": "Cópiala ahora",
-      "title": "{name} está lista",
-      "body": "Solo se guarda un hash de esta clave, así que esta es la única vez que se puede mostrar. Una clave perdida se sustituye, no se recupera.",
-      "copy": "Copiar",
-      "copied": "Copiada",
-      "dismiss": "Ya la he copiado"
-    },
-    "create": {
-      "title": "Crear una clave",
-      "body": "Ponle el nombre de lo que la va a usar, para que después sea obvio cuál revocar.",
-      "label": "Nombre",
-      "placeholder": "Servidor de producción",
-      "button": "Crear clave"
-    },
-    "list": {
-      "active": "Claves activas",
-      "revoked": "Revocadas",
-      "revoke": "Revocar clave",
-      "emptyTitle": "Todavía no hay claves",
-      "emptyBody": "Crea una arriba para llamar a la API de Antwork desde tu propio servidor.",
-      "revokedAt": "Revocada el {date}",
-      "lastUsed": "Último uso el {date}",
-      "neverUsed": "Sin usar",
-      "new": "Nueva"
-    },
+    "section": "Claves de API",
+    "countActive": "{count} activas",
+    "countRevoked": "{count} revocadas",
+    "surfaces": "API REST + MCP sin navegador",
+    "belongs": "Una clave es tuya, no de {workspace}: llega a todos los espacios de trabajo que tienes.",
+    "thisWorkspace": "este espacio de trabajo",
+    "loadFailed": "No se pudieron cargar tus claves de API.",
     "table": {
       "name": "Nombre",
       "key": "Clave",
+      "scopes": "Permisos",
       "created": "Creada",
       "lastUsed": "Último uso"
     },
-    "rail": {
-      "quickStart": "Primeros pasos",
-      "baseUrl": "URL base",
-      "next": "Siguiente",
-      "webhooksTitle": "Recibe avisos en vez de consultar",
-      "webhooksBody": "Los webhooks envían a tu URL los eventos de publicaciones y cuentas. Se configuran por espacio.",
-      "docsTitle": "Referencia de la API",
-      "docsBody": "Cada endpoint, sus errores y el archivo OpenAPI.",
-      "mcpTitle": "¿Usas Claude o ChatGPT?",
-      "mcpBody": "Conecta Antwork como conector MCP. No hace falta clave, el inicio de sesión ocurre en el navegador."
+    "list": {
+      "new": "Nueva",
+      "neverUsed": "Sin usar",
+      "revoke": "Revocar",
+      "revokeNamed": "Revocar {name}",
+      "revokedHeading": "Revocadas · {count}",
+      "revokedNote": "Se guardan como registro. Una clave revocada deja de funcionar al instante.",
+      "revokedOn": "Revocada {date}",
+      "hashNote": "Solo se guarda un hash de cada clave, así que una clave se muestra una vez, al crearla. Una clave perdida se sustituye, no se recupera.",
+      "hashNoteShort": "Una clave se muestra una vez, al crearla. Solo se guarda su hash."
+    },
+    "quickStart": {
+      "title": "Inicio rápido",
+      "emptyTitle": "Así es una llamada",
+      "baseUrl": "URL base"
+    },
+    "next": {
+      "title": "Siguiente",
+      "webhooks": {
+        "title": "Recibe avisos en vez de consultar",
+        "body": "Los webhooks envían a tu URL los eventos de publicaciones y cuentas.",
+        "cta": "Webhooks"
+      },
+      "docs": {
+        "title": "Referencia de la API",
+        "body": "Cada endpoint, sus errores y el archivo OpenAPI.",
+        "cta": "Abrir"
+      },
+      "mcp": {
+        "title": "¿Usas Claude o ChatGPT?",
+        "body": "Conéctalo por MCP. Sin clave, se inicia sesión en el navegador.",
+        "cta": "Conectar"
+      }
+    },
+    "empty": {
+      "title": "Aún no hay claves de API",
+      "body": "Una clave permite que tu propio servidor llame a la API REST de Antwork, o conecta un cliente MCP que no puede abrir un navegador. Ponle el nombre de lo que la va a usar.",
+      "note": "Se muestra una vez al crearla. Llega a todos los espacios de trabajo que tienes.",
+      "which": "¿Cuál necesitas?",
+      "ai": {
+        "title": "Tu IA redacta y programa por ti",
+        "meta": "Conector MCP · sin clave",
+        "cta": "Conecta tu IA"
+      },
+      "api": {
+        "title": "Tu servidor o script llama a Antwork",
+        "meta": "API REST · esta clave",
+        "cta": "Lee la referencia de la API"
+      },
+      "hook": {
+        "title": "Zapier, n8n o Make se enteran de las publicaciones",
+        "meta": "Webhooks · sin clave",
+        "cta": "Añade un webhook"
+      },
+      "footnote": "Con Claude o ChatGPT solo necesitas la primera: inician sesión en el navegador."
+    },
+    "create": {
+      "title": "Crear una clave",
+      "body": "Ponle el nombre de lo que la va a usar, así luego sabrás cuál revocar.",
+      "name": "Nombre",
+      "nameMax": "{max} caracteres como máximo",
+      "placeholder": "Servidor de producción",
+      "scopes": "Qué puede hacer",
+      "scopesNote": "Los mismos permisos que MCP",
+      "implies": "Escribir, publicar y medios incluyen leer.",
+      "cancel": "Cancelar",
+      "button": "Crear clave",
+      "failed": "No se pudo crear la clave."
+    },
+    "scope": {
+      "read": "Leer publicaciones, cuentas y métricas",
+      "write": "Crear y editar borradores",
+      "publish": "Programar y publicar",
+      "media": "Subir y adjuntar medios"
+    },
+    "reveal": {
+      "title": "{name} está lista",
+      "eyebrow": "Cópiala ahora",
+      "warning": "Solo se guarda un hash de esta clave, así que esta es la única vez que se puede mostrar. Una clave perdida se sustituye, no se recupera.",
+      "bearer": "Úsala como token bearer",
+      "scopes": "Permisos",
+      "reaches": "Alcance",
+      "reachesValue": "todos tus espacios de trabajo",
+      "footer": "El diálogo sigue abierto hasta que lo confirmes.",
+      "dismiss": "Ya la he copiado",
+      "copy": "Copiar",
+      "copied": "Copiada"
+    },
+    "revoke": {
+      "title": "¿Revocar {name}?",
+      "body": "Todo lo que llame a la API con esta clave recibirá un 401 desde la siguiente petición. No se puede deshacer; crea una clave nueva si la vuelves a necesitar.",
+      "cancel": "Cancelar",
+      "confirm": "Revocar clave",
+      "done": "{name} revocada.",
+      "failed": "No se pudo revocar la clave.",
+      "stillUsed": "Usada {when}. Algo sigue llamando con ella.",
+      "stillUsedNow": "Usada ahora mismo. Algo sigue llamando con ella.",
+      "unused": "Sin usar. Nada llama con ella todavía."
     }
   },
   "firstRun": {

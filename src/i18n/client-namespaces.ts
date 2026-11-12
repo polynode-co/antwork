@@ -93,6 +93,7 @@ export const INTL_SCOPES = {
     'aiNative.mcpInstall',
     'agency',
     'analytics',
+    'developer',
     'apiKeys',
     'webhooks',
     'routines',
