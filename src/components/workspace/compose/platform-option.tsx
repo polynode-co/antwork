@@ -2,12 +2,18 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Info } from 'lucide-react'
+import { ChevronDown, Info } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { Switch } from '@/components/ui/switch'
 import type { SocialAccount } from '@/types/database'
 import { displayHandle } from '@/lib/platforms/display-handle'
+import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
+import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
+import type { GoogleBusinessCtaConfig } from '@/hooks/use-post-editor'
+import { slackDefaultChannel } from '@/lib/platforms/slack/channels'
+import { googleBusinessCallToAction } from '@/lib/platforms/google-business/call-to-action'
 
 /**
  * The parts a platform's option panel is made of.
@@ -20,77 +26,75 @@ import { displayHandle } from '@/lib/platforms/display-handle'
  * already written; it just was not on screen. These rows put it there.
  */
 
-/** "TIKTOK ONLY" — whose rules the panel below is showing. */
-export function PlatformOptionChip({ platform }: { platform: string }) {
-  const logo = getPlatformLogo(platform)
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-paper border border-[#D8D3C9] rounded-[3px]">
-      {logo && (
-        <Image src={logo} alt="" width={11} height={11} className="w-[11px] h-[11px] object-contain" />
-      )}
-      <span className="font-sans text-[12.5px] font-semibold text-ink-soft whitespace-nowrap">
-        {getPlatformDisplayName(platform)}
-      </span>
-    </span>
-  )
+/**
+ * Whether an account's options hold a setting the post cannot publish
+ * without: the Options tab's dot and the section's "1 needed".
+ */
+export function optionNeedsAttention(
+  account: SocialAccount,
+  settings: {
+    tiktokConfigs?: Record<string, TikTokPostConfig>
+    pinterestBoardIds?: Record<string, string>
+    slackChannels?: Record<string, SlackChannelChoice>
+    googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
+  }
+): boolean {
+  const platform = account.platform.toLowerCase()
+  if (platform === 'tiktok') return !settings.tiktokConfigs?.[account.id]?.privacyLevel
+  if (platform === 'pinterest') return !settings.pinterestBoardIds?.[account.id]
+  // No channel of its own and no default to fall back on: cannot publish.
+  if (platform === 'slack') return !settings.slackChannels?.[account.id] && !slackDefaultChannel(account)
+  // A button with no working link is refused at schedule time.
+  if (platform === 'google_business') {
+    return Boolean(googleBusinessCallToAction(settings.googleBusinessCtas?.[account.id]).problem)
+  }
+  return false
 }
 
 /**
- * Which account these settings apply to.
- *
- * It was a 20px logo and a name in `text-sm`. With two TikTok accounts
- * connected, the panels below were told apart by a display name that is often
- * the same on both, so the immutable id is here too.
+ * One account's options in the rail (M6Xpj): the platform's mark, its name
+ * and the handle, then the fields. A section that holds a required setting
+ * still unset says so in its head; any section folds away.
  */
-export function PlatformOptionAccount({ account }: { account: SocialAccount }) {
-  const logo = getPlatformLogo(account.platform)
-  const shownHandle = displayHandle(account)
-  const name = shownHandle
-    ? `@${shownHandle.replace(/^@/, '')}`
-    : account.accountName || getPlatformDisplayName(account.platform)
-  const secondary = account.accountName && account.accountName !== name ? account.accountName : null
-
-  return (
-    <div className="flex items-center gap-2.5 px-3 py-2.5 bg-paper border border-[#D8D3C9] rounded-[4px]">
-      <span className="w-7 h-7 shrink-0 flex items-center justify-center bg-band border border-[#D8D3C9] rounded-[4px]">
-        {logo && (
-          <Image src={logo} alt="" width={14} height={14} className="w-3.5 h-3.5 object-contain" />
-        )}
-      </span>
-      <span className="flex-1 min-w-0 flex flex-col gap-px">
-        <span className="font-sans text-[13px] font-semibold text-ink truncate">{name}</span>
-        {secondary && (
-          <span className="font-mono text-[9px] text-ink-muted truncate">{secondary}</span>
-        )}
-      </span>
-    </div>
-  )
-}
-
-/**
- * What every platform panel opens with: whose rules, which account, then a rule.
- *
- * Each block used to hand-roll a 20px logo beside a `text-sm` name, so the
- * five panels differed in the one place they should have been identical, and
- * none of them said which platform's rules you were reading — you inferred it
- * from a logo the size of the text next to it.
- */
-export function PlatformOptionHeader({
+export function PlatformOptionSection({
   account,
-  sectionLabel,
+  needed = false,
+  children,
 }: {
   account: SocialAccount
-  sectionLabel: React.ReactNode
+  needed?: boolean
+  children: React.ReactNode
 }) {
+  const t = useTranslations('compose.sidebar')
+  const [open, setOpen] = React.useState(true)
+  const logo = getPlatformLogo(account.platform)
+  const handle = displayHandle(account)
+  const secondary = handle ? `@${handle.replace(/^@/, '')}` : account.accountName
   return (
-    <>
-      <div className="flex items-center justify-between gap-3">
-        <PlatformOptionLabel>{sectionLabel}</PlatformOptionLabel>
-        <PlatformOptionChip platform={account.platform} />
-      </div>
-      <PlatformOptionAccount account={account} />
-      <div className="h-px w-full bg-rule" />
-    </>
+    <section data-options-account={account.id} className="flex flex-col gap-3.5 pb-5 border-b border-rule">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex items-center gap-2 min-w-0 text-left"
+      >
+        {logo && <Image src={logo} alt="" width={14} height={14} className="w-3.5 h-3.5 object-contain shrink-0" />}
+        <span className="font-sans text-[13.5px] font-semibold text-ink shrink-0">
+          {getPlatformDisplayName(account.platform)}
+        </span>
+        {secondary && <span className="font-mono text-[11px] text-ink-muted truncate">{secondary}</span>}
+        <span className="ml-auto flex items-center gap-2 shrink-0">
+          {needed && (
+            <span className="inline-flex items-center gap-1.5 font-sans text-[12px] text-flame">
+              <span className="w-1.5 h-1.5 rounded-full bg-flame" aria-hidden />
+              {t('optionNeeded')}
+            </span>
+          )}
+          <ChevronDown className={cn('w-3.5 h-3.5 text-ink-muted transition-transform', !open && '-rotate-90')} aria-hidden />
+        </span>
+      </button>
+      {open && children}
+    </section>
   )
 }
 
@@ -104,7 +108,7 @@ export function PlatformOptionLabel({
 }) {
   return (
     <span className="flex flex-col gap-1">
-      <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
+      <span className="font-sans text-[13px] text-ink">
         {children}
       </span>
       {description && (
@@ -158,7 +162,7 @@ export function PlatformOptionToggle({
   return (
     <div className="flex items-start justify-between gap-3.5 w-full">
       <span className="flex-1 min-w-0 flex flex-col gap-[3px]">
-        <span className="font-sans text-[13px] font-semibold text-ink">{label}</span>
+        <span className="font-sans text-[13px] text-ink">{label}</span>
         {hint && (
           <span className="font-sans text-[11.5px] leading-[17px] text-ink-muted">{hint}</span>
         )}
@@ -190,8 +194,8 @@ export function PlatformOptionNote({
   return (
     <div
       className={cn(
-        'flex items-start gap-2.5 px-3 py-3 border rounded-[4px] w-full',
-        tone === 'warning' ? 'bg-[#FBEDED] border-danger' : 'bg-flame-tint border-[#D8D3C9]'
+        'flex items-start gap-2.5 px-3 py-2.5 border rounded-[6px] w-full',
+        tone === 'warning' ? 'bg-[#FBEDED] border-danger/40' : 'bg-band border-rule'
       )}
     >
       <Info
@@ -221,6 +225,6 @@ export function PlatformOptionNote({
  * is now, so it reads as debt against `input.tsx` rather than as a decision.
  */
 export const platformOptionInputClass =
-  'w-full px-3 py-2.5 bg-paper border-[1.5px] border-rule-strong rounded-[4px] ' +
+  'w-full px-3 py-2.5 bg-white border border-rule-strong rounded-[6px] ' +
   'font-sans text-[13px] text-ink placeholder:text-ink-muted ' +
   'focus:outline-none focus:border-ink transition-colors'

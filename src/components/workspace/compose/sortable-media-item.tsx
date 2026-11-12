@@ -143,7 +143,7 @@ export function SortableMediaItem({
         }}
         onDragEnd={handleDragEnd}
         className={cn(
-          "w-[80px] h-[80px] rounded-lg border overflow-hidden relative transition-all duration-200",
+          "w-[76px] h-[76px] rounded-[4px] border overflow-hidden relative transition-all duration-200",
           "border border-rule",
           !isImage && !isVideo && !isPdf ? "bg-band flex items-center justify-center" : "",
           isPdf ? "bg-white" : "",
@@ -171,7 +171,7 @@ export function SortableMediaItem({
               src={imageUrl}
               alt={`Media ${index + 1}`}
               fill
-              className="object-cover pointer-events-none rounded-lg"
+              className="object-cover pointer-events-none rounded-[4px]"
               sizes="96px"
               style={{ borderRadius: '0.5rem' }}
             />
@@ -179,7 +179,7 @@ export function SortableMediaItem({
             <div className="absolute inset-0">
               <iframe
                 src={`${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
-                className="absolute inset-0 w-full h-full pointer-events-none rounded-lg"
+                className="absolute inset-0 w-full h-full pointer-events-none rounded-[4px]"
                 title={`PDF ${index + 1}`}
               />
               <div className="absolute inset-0" />
@@ -188,7 +188,7 @@ export function SortableMediaItem({
             <div className="absolute inset-0">
               <video
                 src={videoUrl}
-                className="absolute inset-0 w-full h-full object-cover rounded-lg"
+                className="absolute inset-0 w-full h-full object-cover rounded-[4px]"
                 style={{ borderRadius: '0.5rem' }}
                 preload="metadata"
                 muted
@@ -209,7 +209,7 @@ export function SortableMediaItem({
                   }
                 }}
               />
-              <div className="video-fallback absolute inset-0 flex items-center justify-center bg-band rounded-lg" style={{ display: 'none' }}>
+              <div className="video-fallback absolute inset-0 flex items-center justify-center bg-band rounded-[4px]" style={{ display: 'none' }}>
                 <Play className="h-8 w-8 text-ink-faint" />
               </div>
               {/* Play icon overlay */}
@@ -257,7 +257,7 @@ export function SortableMediaItem({
             e.preventDefault()
             onRemove?.()
           }}
-          className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg z-10 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="absolute -top-2 -right-2 w-6 h-6 bg-ink text-white rounded-full flex items-center justify-center z-10 opacity-0 group-hover:opacity-100 transition-opacity"
           title="Remove image"
         >
           <XIcon className="h-4 w-4" />

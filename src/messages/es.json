@@ -3940,7 +3940,6 @@
       "noDate": "Sin fecha"
     },
     "actions": {
-      "publishingOptions": "Opciones por plataforma",
       "reviewDecision": "Decisión de Revisión",
       "pinterestBoard": "Tablero de Pinterest",
       "loadingBoards": "Cargando tableros...",
@@ -4196,7 +4195,8 @@
       "railCollapse": "Ocultar panel de vista previa",
       "railExpand": "Mostrar panel de vista previa",
       "railPublish": "Publicar o programar",
-      "railResize": "Arrastra para cambiar el ancho, doble clic para restablecer"
+      "railResize": "Arrastra para cambiar el ancho, doble clic para restablecer",
+      "optionNeeded": "1 pendiente"
     },
     "validation": {
       "validated": "Listo para publicar",
@@ -4222,8 +4222,6 @@
       "blocksPublishing": "Impide publicar",
       "worthKnowing": "Conviene saber",
       "tailorFor": "Adaptar para {platform}",
-      "editTailored": "Escrito aparte. Haz clic para editar su texto.",
-      "mediaCount": "{count, plural, one {# archivo} other {# archivos}}",
       "tiktokVideoTooLong": "Este vídeo dura {actual}. TikTok permite a esta cuenta publicar vídeos de hasta {max}. Recórtalo o elige uno más corto.",
       "tiktokVideoFrameRate": "Este vídeo va a {fps} fotogramas por segundo. TikTok acepta de 23 a 60: expórtalo de nuevo a 30 fps y adjunta el archivo nuevo.",
       "tiktokVideoResolution": "Este vídeo mide {width} x {height} píxeles. TikTok acepta de 360 a 4096 píxeles por lado: expórtalo de nuevo a 1080 x 1920 y adjunta el archivo nuevo.",
@@ -4244,7 +4242,13 @@
       "xCeilingReached": "Has usado tus {ceiling} posts de X de este ciclo de facturación (se reinicia el {date}).",
       "xCeilingThenWait": "Después, los posts de X esperan al reinicio o a un plan mayor. Tus otras redes no se ven afectadas.",
       "xCeilingThenCredits": "Después, cada post de X usa un crédito de enlace de X (te quedan {count}).",
-      "xCeilingThenBuy": "Después, cada post de X usa un crédito de enlace de X, que puedes comprar en la página del plan."
+      "xCeilingThenBuy": "Después, cada post de X usa un crédito de enlace de X, que puedes comprar en la página del plan.",
+      "ownCopyCounter": "Tiene su propio texto",
+      "overBy": "{count} de más",
+      "beforeItGoesOut": "Antes de publicar",
+      "readySummary": "{ready} listas · {blocked} bloqueadas",
+      "ready": "Lista",
+      "namesList": "{first} y {last}"
     },
     "postIdea": {
       "title": "Idea de Post",
@@ -4297,7 +4301,6 @@
     },
     "editor": {
       "placeholder": "Escribe tu publicación aquí.",
-      "composeTitle": "Redactar",
       "publish": "Publicar ahora",
       "saveDraft": "Guardar borrador",
       "saving": "Guardando…",
@@ -4326,7 +4329,14 @@
         "fitCropped": "Imagen recortada para ajustarse. La original sigue en tu biblioteca.",
         "fitPadded": "Imagen ajustada sobre un fondo. La original sigue en tu biblioteca.",
         "fitNothing": "No se pudo ajustar esta imagen. Prueba con otra o recórtala tú.",
-        "fitFailed": "No se pudo ajustar la imagen. Inténtalo de nuevo."
+        "fitFailed": "No se pudo ajustar la imagen. Inténtalo de nuevo.",
+        "add": "Añadir",
+        "fromComputer": "Subir desde el ordenador",
+        "fromLibrary": "Elegir de la biblioteca",
+        "fromLink": "Añadir desde un enlace",
+        "linkPlaceholder": "https://",
+        "linkAdd": "Añadir",
+        "linkInvalid": "Pega un enlace que empiece por http:// o https://"
       },
       "aiHint": {
         "notConnected": {
@@ -4342,7 +4352,7 @@
       "allAccountsTab": "Las {count} cuentas",
       "scopeShared": "Este texto se publica en las {count} cuentas. Abre una cuenta arriba para escribirle una versión aparte.",
       "scopeFollowing": "{account} usa el texto compartido. Escribe aquí para crearle una versión aparte.",
-      "scopeTailored": "{account} tiene su propio texto.",
+      "scopeTailored": "{account} tiene su propio texto. Los cambios en el texto compartido ya no le llegan.",
       "useSharedText": "Usar el texto compartido",
       "close": "Cerrar",
       "statusFailed": "Fallido",
@@ -4363,7 +4373,12 @@
         "plainOn": "Texto plano en {platforms}.",
         "linkedinTab": "Para etiquetar una empresa en LinkedIn, abre la versión de LinkedIn."
       },
-      "statusPendingApproval": "Por aprobar"
+      "statusPendingApproval": "Por aprobar",
+      "breadcrumbLabel": "Ruta de navegación",
+      "breadcrumbPosts": "Publicaciones",
+      "newPostTitle": "Nueva publicación",
+      "editPostTitle": "Editar publicación",
+      "subtitle": "Una publicación, con una versión para cada cuenta. No sale nada hasta que la programes o la publiques."
     },
     "picker": {
       "label": "Publicar en",
@@ -4372,7 +4387,9 @@
       "clear": "Quitar todas",
       "copyFor": "Texto para",
       "sharedCopy": "Texto compartido, para todas las cuentas",
-      "ownCopy": "Texto propio"
+      "ownCopy": "Texto propio",
+      "to": "A",
+      "ownCopyBadge": "texto propio"
     },
     "toRow": {
       "chooseHint": "Elige dónde se publica.",

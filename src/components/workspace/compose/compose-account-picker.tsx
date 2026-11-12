@@ -1,32 +1,49 @@
 'use client'
 
 import React from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Check, CheckCheck, Globe, Plus } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getPlatformDisplayName } from '@/lib/platform-utils'
-import { AccountAvatar, accountDisplayName } from '@/components/workspace/account-avatar'
+import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
+import { accountDisplayName } from '@/components/workspace/account-avatar'
 import { displayHandle } from '@/lib/platforms/display-handle'
 import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
 import type { SocialAccount } from '@/types/database'
 
+function PlatformLogo({ platform, size = 14 }: { platform: string; size?: number }) {
+  const logo = getPlatformLogo(platform)
+  if (!logo) return null
+  return (
+    <Image src={logo} alt="" width={size} height={size} className="object-contain shrink-0" style={{ width: size, height: size }} />
+  )
+}
+
 /**
- * Every connected account as a picture, above the editor, on desktop.
- *
- * "App - Compose · Postiz-style concept" in antwork.pen. The "To" chips inside
- * the editor showed the chosen accounts and hid the rest behind a "+"; with a
- * dozen accounts, choosing meant a search box. Here nothing is hidden: the
- * avatars wrap onto as many rows as they need, and a name costs a hover, so a
- * row holds twelve. The phone shows the same picker inside the editor card.
- *
- * Sizes are px, not rem: the app sets html { font-size: 14px }.
+ * The account's name on a chip or tab: the platform, and the handle too when
+ * another connected account is on the same platform.
+ */
+function chipLabel(account: SocialAccount, all: SocialAccount[]): string {
+  const platform = getPlatformDisplayName(account.platform)
+  const twin = all.some(a => a.id !== account.id && a.platform === account.platform)
+  if (!twin) return platform
+  return `${platform} · ${displayHandle(account) || accountDisplayName(account)}`
+}
+
+/**
+ * "Post to": every connected account as a chip with a checkbox (bWrAL). A
+ * chosen account that cannot take the post as it stands says why on the chip
+ * ("needs a video"). On the phone the same chips run in one scrolling row,
+ * headed "TO" (qOP2H).
  */
 export function ComposeAccountPicker({
   workspaceId,
   socialAccounts,
   selectedIds,
   platformValidations,
+  mediaCount,
+  compact = false,
   disabled,
   onAdd,
   onRemove,
@@ -36,6 +53,10 @@ export function ComposeAccountPicker({
   socialAccounts: SocialAccount[]
   selectedIds: string[]
   platformValidations: Record<string, boolean>
+  /** Attached media: a chip says "needs a video" only while there is none. */
+  mediaCount: number
+  /** Phone: one scrolling row, no header. */
+  compact?: boolean
   disabled?: boolean
   onAdd: (accountId: string) => void
   onRemove: (accountId: string) => void
@@ -55,13 +76,89 @@ export function ComposeAccountPicker({
   const allSelected = socialAccounts.length > 0 && socialAccounts.every(a => selectedIds.includes(a.id))
   const toggleAll = () => onSetAll(allSelected ? [] : socialAccounts.map(a => a.id))
 
+  const chips = socialAccounts.map(account => {
+    const isOn = selectedIds.includes(account.id)
+    const faulty = isOn && platformValidations[account.id] === false
+    const requirement = requirementFor(account)
+    const missing = isOn && mediaCount === 0 ? requirement : undefined
+    const label = chipLabel(account, socialAccounts)
+    return (
+      <li key={account.id} className="shrink-0">
+        <button
+          type="button"
+          role="option"
+          aria-selected={isOn}
+          aria-label={[accountDisplayName(account), getPlatformDisplayName(account.platform), requirement].filter(Boolean).join(' · ')}
+          title={displayHandle(account) || accountDisplayName(account)}
+          disabled={disabled}
+          onClick={() => (isOn ? onRemove(account.id) : onAdd(account.id))}
+          className={cn(
+            'inline-flex items-center gap-2 h-8 px-2.5 rounded-[6px] border font-sans text-[13px] whitespace-nowrap transition-colors',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flame/40',
+            isOn
+              ? faulty && missing
+                ? 'border-flame/50 bg-flame-tint text-ink'
+                : 'border-rule-strong bg-white text-ink'
+              : 'border-transparent bg-transparent text-ink-muted hover:text-ink hover:bg-band',
+            disabled && 'cursor-default'
+          )}
+        >
+          {!compact && (
+            <span
+              aria-hidden
+              className={cn(
+                'flex w-3.5 h-3.5 items-center justify-center rounded-[3px] border',
+                isOn ? 'bg-ink border-ink' : 'bg-white border-rule-strong'
+              )}
+            >
+              {isOn && <Check className="w-2.5 h-2.5 text-white" strokeWidth={3.5} />}
+            </span>
+          )}
+          <span className={cn('flex', !isOn && 'opacity-60 grayscale')}>
+            <PlatformLogo platform={account.platform} />
+          </span>
+          {label}
+          {missing && <span className="text-flame">· {missing}</span>}
+        </button>
+      </li>
+    )
+  })
+
+  const connect = (
+    <li className="shrink-0">
+      <Link
+        href={`/workspace/${workspaceId}/connections`}
+        aria-label={tRow('connectAnother')}
+        title={tRow('connectAnother')}
+        className="inline-flex items-center justify-center w-8 h-8 rounded-[6px] text-ink-muted hover:bg-band hover:text-ink transition-colors"
+      >
+        <Plus className="w-4 h-4" aria-hidden />
+      </Link>
+    </li>
+  )
+
+  if (compact) {
+    return (
+      <section className="flex items-center gap-2 min-w-0 -mx-4 px-4" aria-label={t('label')}>
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted shrink-0">{t('to')}</span>
+        <ul
+          className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="listbox"
+          aria-multiselectable
+          aria-label={t('label')}
+        >
+          {chips}
+          {connect}
+        </ul>
+      </section>
+    )
+  }
+
   return (
-    <section className="flex flex-col gap-3 min-w-0" aria-label={t('label')}>
-      <div className="flex items-center gap-[10px] min-w-0">
-        <span className="font-sans text-[12.5px] font-semibold text-ink-soft shrink-0">
-          {t('label')}
-        </span>
-        <span className="font-sans text-[12px] text-ink-muted">
+    <section className="flex flex-col gap-2.5 min-w-0" aria-label={t('label')}>
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="font-sans text-[13px] text-ink shrink-0">{t('label')}</span>
+        <span className="ml-auto font-mono text-[11px] text-ink-muted tabular-nums">
           {selectedIds.length === 0
             ? tRow('chooseHint')
             : t('count', { selected: selectedIds.length, total: socialAccounts.length })}
@@ -70,104 +167,31 @@ export function ComposeAccountPicker({
           <button
             type="button"
             onClick={toggleAll}
-            className="ml-auto inline-flex items-center gap-[6px] font-sans text-[12px] font-semibold text-ink-soft hover:text-ink"
+            className="font-sans text-[13px] text-ink hover:underline"
           >
-            <CheckCheck className="w-[13px] h-[13px]" aria-hidden />
             {allSelected ? t('clear') : t('selectAll')}
           </button>
         )}
       </div>
-
-      <ul className="flex flex-wrap gap-[10px]" role="listbox" aria-multiselectable aria-label={t('label')}>
-        {socialAccounts.map(account => {
-          const isOn = selectedIds.includes(account.id)
-          const faulty = isOn && platformValidations[account.id] === false
-          const name = accountDisplayName(account)
-          // The tooltip names the account by its username alone; the badge
-          // already says the platform.
-          const username = displayHandle(account) || name
-          const platform = getPlatformDisplayName(account.platform)
-          const requirement = requirementFor(account)
-          return (
-            <li key={account.id} className="group relative">
-              <button
-                type="button"
-                role="option"
-                aria-selected={isOn}
-                aria-label={[name, platform, requirement].filter(Boolean).join(' · ')}
-                disabled={disabled}
-                onClick={() => (isOn ? onRemove(account.id) : onAdd(account.id))}
-                className={cn(
-                  'relative flex items-center justify-center w-[48px] h-[48px] rounded-full transition-[opacity,box-shadow]',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper',
-                  isOn
-                    ? faulty
-                      ? 'ring-2 ring-inset ring-danger'
-                      : 'ring-2 ring-inset ring-flame'
-                    : 'ring-1 ring-inset ring-rule opacity-[0.45] hover:opacity-100',
-                  disabled && 'cursor-default'
-                )}
-              >
-                <AccountAvatar account={account} size={40} />
-                {isOn && (
-                  <span
-                    className={cn(
-                      'absolute -top-[1px] -right-[1px] w-[17px] h-[17px] rounded-full ring-2 ring-paper flex items-center justify-center',
-                      faulty ? 'bg-danger' : 'bg-flame'
-                    )}
-                  >
-                    <Check className="w-[10px] h-[10px] text-white" strokeWidth={3.5} aria-hidden />
-                  </span>
-                )}
-              </button>
-              {/* The username, on hover or focus: the picture alone is what
-                  lets a row hold twelve accounts. Anchored to the avatar's left
-                  edge, not centred, so the first one in a row is not cut off by
-                  the scrolling column. Out of layout (`hidden`) until shown,
-                  not just transparent: a transparent one still widened the
-                  scrolling column, so a click on the composer slid it sideways
-                  and cut off "Post to" (prd, 2026-10-24). Capped and truncated
-                  for the same reason while it is showing. */}
-              <span
-                role="tooltip"
-                className={cn(
-                  'pointer-events-none absolute left-0 top-[calc(100%+6px)] z-20 max-w-[200px] truncate',
-                  'rounded-[4px] bg-ink px-[9px] py-[5px] shadow-[0_2px_6px_rgba(0,0,0,0.2)]',
-                  'font-sans text-[11px] font-semibold text-white',
-                  'hidden group-hover:block group-has-[:focus-visible]:block'
-                )}
-              >
-                {username}
-              </span>
-            </li>
-          )
-        })}
-        <li>
-          <Link
-            href={`/workspace/${workspaceId}/connections`}
-            aria-label={tRow('connectAnother')}
-            title={tRow('connectAnother')}
-            className="flex items-center justify-center w-[48px] h-[48px] rounded-full border-[1.5px] border-[#D8D3C9] bg-paper text-ink-soft hover:border-ink hover:text-ink transition-colors"
-          >
-            <Plus className="w-[18px] h-[18px]" aria-hidden />
-          </Link>
-        </li>
+      <ul className="flex flex-wrap items-center gap-1.5" role="listbox" aria-multiselectable aria-label={t('label')}>
+        {chips}
+        {connect}
       </ul>
     </section>
   )
 }
 
 /**
- * Which copy the editor is showing: the shared text, or one account's own.
- *
- * Sits outside the editor card, as pictures only ("COPY FOR" in the frame), so
- * the card starts with the text. Opening an account changes nothing; typing on
- * it gives that account its own copy, marked with a dot.
+ * Which copy the editor is showing: the text every account shares, or one
+ * account's own version. Tabs along the head of the editor card (bWrAL):
+ * "All 4 accounts", then each account; once one has its own copy the first
+ * tab reads "Shared · 3" and that account's tab says "own copy". Opening an
+ * account changes nothing; typing on it gives that account its own copy.
  *
  * There is deliberately no close control on a tab. An X beside an account
  * reads as "remove this account", a different and much worse action than
- * "stop writing separately for it" — that one is spelled out in the notice in
- * the card.
+ * "stop writing separately for it": that one is spelled out in the notice
+ * under the tabs.
  */
 export function ComposeCopyTabs({
   accountIds,
@@ -183,38 +207,39 @@ export function ComposeCopyTabs({
   onSelect: (accountId: string | null) => void
 }) {
   const t = useTranslations('compose.picker')
+  const tEditor = useTranslations('compose.editor')
   if (accountIds.length <= 1) return null
 
-  const anyForked = accountIds.some(id => forkedTexts[id] !== undefined)
+  const sharedCount = accountIds.filter(id => forkedTexts[id] === undefined).length
+  const anyForked = sharedCount < accountIds.length
   const tabClass = (active: boolean) =>
     cn(
-      'relative flex items-center justify-center w-[40px] h-[40px] shrink-0 rounded-[8px] border transition-colors',
-      active
-        ? 'border-[1.5px] border-ink bg-flame-tint shadow-[0_2px_0_0_theme(colors.lift)]'
-        : 'border-[#D8D3C9] bg-paper hover:border-ink'
+      'relative shrink-0 inline-flex items-center gap-1.5 h-10 -mb-px border-b-2 font-sans text-[13px] whitespace-nowrap transition-colors',
+      active ? 'border-ink text-ink font-semibold' : 'border-transparent text-ink-soft hover:text-ink'
     )
 
   return (
-    <div role="tablist" aria-label={t('copyFor')} className="flex items-center gap-2 flex-wrap min-w-0">
-      <span className="font-sans text-[12.5px] font-semibold text-ink-soft shrink-0">
-        {t('copyFor')}
-      </span>
+    <div
+      role="tablist"
+      aria-label={t('copyFor')}
+      className="flex items-center gap-5 px-4 border-b border-rule overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       <button
         type="button"
         role="tab"
         aria-selected={activeAccount === null}
-        aria-label={t('sharedCopy')}
         title={t('sharedCopy')}
         onClick={() => onSelect(null)}
         className={tabClass(activeAccount === null)}
       >
-        <Globe className="w-[18px] h-[18px] text-ink-soft" aria-hidden />
+        {anyForked
+          ? tEditor('sharedTab', { count: sharedCount })
+          : tEditor('allAccountsTab', { count: accountIds.length })}
       </button>
-      <span className="w-px h-6 bg-[#D8D3C9] shrink-0" aria-hidden />
       {accountIds.map(accountId => {
         const account = socialAccounts.find(a => a.id === accountId)
         if (!account) return null
-        const label = `${accountDisplayName(account)} · ${getPlatformDisplayName(account.platform)}`
+        const label = chipLabel(account, socialAccounts)
         const forked = forkedTexts[accountId] !== undefined
         return (
           <button
@@ -223,23 +248,19 @@ export function ComposeCopyTabs({
             role="tab"
             aria-selected={activeAccount === accountId}
             aria-label={forked ? `${label} · ${t('ownCopy')}` : label}
-            title={label}
             onClick={() => onSelect(accountId)}
             className={tabClass(activeAccount === accountId)}
           >
-            <AccountAvatar account={account} size={28} />
+            <PlatformLogo platform={account.platform} size={13} />
+            {label}
             {forked && (
-              <span className="absolute -top-[3px] -right-[3px] w-[9px] h-[9px] rounded-full bg-flame ring-[1.5px] ring-paper" />
+              <span className="ml-0.5 px-1.5 py-px rounded-[3px] bg-flame-tint font-mono text-[10px] font-normal text-flame">
+                {t('ownCopyBadge')}
+              </span>
             )}
           </button>
         )
       })}
-      {anyForked && (
-        <span className="ml-auto inline-flex items-center gap-[5px] font-sans text-[11px] text-ink-muted">
-          <span className="w-[7px] h-[7px] rounded-full bg-flame" aria-hidden />
-          {t('ownCopy')}
-        </span>
-      )}
     </div>
   )
 }

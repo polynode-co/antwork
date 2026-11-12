@@ -1,0 +1,115 @@
+'use client'
+
+import React from 'react'
+import { useTranslations } from 'next-intl'
+import { CalendarClock, Loader2, Send } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+
+/**
+ * The one orange action of the compose page, in its top bar (bWrAL):
+ * "Schedule", "Schedule 3 posts" or "Schedule 3 of 4" in schedule mode,
+ * "Post Now" and its counts in now mode. The rail's "When to publish" picks
+ * the mode; this sends.
+ *
+ * The count is what the send will actually do. An account whose copy breaks
+ * its own platform's rules is excluded by the server anyway, so the label
+ * says "3 of 4" rather than letting the result summary surprise anyone.
+ */
+export function ComposeSendButton({
+  publishMode,
+  editPlatforms,
+  platformValidations,
+  hasAccounts,
+  sendBlockedReason,
+  isReadOnly,
+  isPosting,
+  isSavingDraft,
+  scheduledDate,
+  scheduledTime,
+  onSchedule,
+  onPostNow,
+  className,
+}: {
+  publishMode: 'now' | 'schedule'
+  editPlatforms: string[]
+  platformValidations: Record<string, boolean>
+  hasAccounts: boolean
+  sendBlockedReason: string | null
+  isReadOnly: boolean
+  isPosting: boolean
+  isSavingDraft: boolean
+  scheduledDate?: string
+  scheduledTime?: string
+  onSchedule?: () => void
+  onPostNow?: () => void
+  className?: string
+}) {
+  const t = useTranslations('compose.actions')
+  const scheduling = publishMode === 'schedule'
+  const onSend = scheduling ? onSchedule : onPostNow
+  if (!onSend) return null
+
+  const sendableCount = editPlatforms.filter(id => platformValidations[id] !== false).length
+  /** "Schedule" / "Schedule 3 posts" / "Schedule 2 of 3". */
+  const sendLabel = (single: string, all: string, partial: string) => {
+    if (editPlatforms.length <= 1) return t(single)
+    if (sendableCount === editPlatforms.length) return t(all, { count: editPlatforms.length })
+    return t(partial, { count: sendableCount, total: editPlatforms.length })
+  }
+
+  // Blocked only when NOTHING can go. With several accounts selected, one bad
+  // version excludes that account and the rest still send; the label says how
+  // many.
+  const nothingSendable = editPlatforms.length === 0 || sendableCount === 0
+  const missingTime = scheduling && (!scheduledDate || !scheduledTime)
+  const isDisabled =
+    isReadOnly || !hasAccounts || isSavingDraft || nothingSendable || Boolean(sendBlockedReason) ||
+    missingTime || (!scheduling && isPosting)
+  const disabledReason = (() => {
+    if (isReadOnly) return t('disabledReasons.postIsScheduled')
+    if (!hasAccounts) return t('disabledReasons.noAccountsConnected')
+    if (!scheduling && isPosting) return t('disabledReasons.currentlyPosting')
+    if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
+    if (sendBlockedReason) return sendBlockedReason
+    if (nothingSendable) {
+      if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
+      return t('disabledReasons.contentValidationFailed')
+    }
+    if (missingTime) return t('disabledReasons.noDateTimeSelected')
+    return ''
+  })()
+
+  const Icon = !scheduling && isPosting ? Loader2 : scheduling ? CalendarClock : Send
+  const button = (
+    <button
+      type="button"
+      onClick={onSend}
+      disabled={isDisabled}
+      data-compose-send
+      className={flatButtonClass('primary', 'sm', className)}
+    >
+      <Icon className={cn('h-3.5 w-3.5 shrink-0', !scheduling && isPosting && 'animate-spin')} aria-hidden />
+      <span className="truncate">
+        {scheduling
+          ? sendLabel('schedule', 'scheduleAll', 'schedulePartial')
+          : sendLabel('postNow', 'postNowAll', 'postNowPartial')}
+      </span>
+    </button>
+  )
+
+  if (!isDisabled || !disabledReason) return button
+  return (
+    <TooltipProvider delayDuration={0}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex cursor-not-allowed">{button}</span>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="bg-ink text-paper border-ink font-sans text-[12px] max-w-[260px]">
+          {disabledReason}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
