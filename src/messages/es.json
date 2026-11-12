@@ -8813,7 +8813,6 @@
     "backToLogin": "Volver al Inicio de Sesión"
   },
   "sidebar": {
-    "newPost": "Nueva publicación",
     "docs": "Documentación y prompts",
     "accounts": {
       "needReconnect": "{platform, select, none {{count, plural, one {# cuenta necesita} other {# cuentas necesitan}} reconectarse} other {{count, plural, one {# cuenta de {platform} necesita} other {# cuentas de {platform} necesitan}} reconectarse}}",

@@ -8813,7 +8813,6 @@
     "backToLogin": "Back to Login"
   },
   "sidebar": {
-    "newPost": "New post",
     "docs": "Docs & prompts",
     "accounts": {
       "needReconnect": "{platform, select, none {{count, plural, one {# account needs} other {# accounts need}} reconnecting} other {{count, plural, one {# {platform} account needs} other {# {platform} accounts need}} reconnecting}}",
