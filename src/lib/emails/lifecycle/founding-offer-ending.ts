@@ -1,8 +1,9 @@
 import { emailButton, emailText } from '../../email-layout'
-import { PAID_PLANS, PLANS } from '../../billing/entitlements'
+import { surfaceColors } from '../../colors'
+import { PAID_PLANS, PAID_PLAN_NAMES, PLANS, type PaidPlan } from '../../billing/entitlements'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, withUtm, type LocalizedEmail } from './shell'
-import { OFFER_PERCENT, firstYearLine, plainText, scheduledOnPausedLine } from './trial-copy'
+import { OFFER_PERCENT, firstYearLine, firstYearUsd, money, plainText, scheduledOnPausedLine } from './trial-copy'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'founding-offer-ending'
@@ -17,6 +18,40 @@ const OFF = OFFER_PERCENT
 const when = (cond: string, html: string) => `{% if ${cond} %}${html}{% endif %}`
 /** `{% if cond %}a{% else %}b{% endif %}`. */
 const either = (cond: string, a: string, b: string) => `{% if ${cond} %}${a}{% else %}${b}{% endif %}`
+
+/**
+ * The first year per plan as a table (antwork.pen, "Email v2 · A · Founding
+ * offer ending"): name, the monthly price with the year under it, accounts on
+ * the right. Hairline rows, like the link lists.
+ */
+const SANS = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+const { ink, inkMuted, rule, ruleStrong } = surfaceColors
+const PLAN_CELLS: Record<Locale, (plan: PaidPlan) => { price: string; year: string; accounts: string }> = {
+  en: (plan) => ({
+    price: `${money('en', firstYearUsd(plan) / 12)}/month`,
+    year: `${money('en', firstYearUsd(plan))} first year, then ${money('en', PLANS[plan].yearlyUsd)} a year`,
+    accounts: `Up to ${PLANS[plan].accounts} accounts`,
+  }),
+  es: (plan) => ({
+    price: `${money('es', firstYearUsd(plan) / 12)}/mes`,
+    year: `${money('es', firstYearUsd(plan))} el primer año, después ${money('es', PLANS[plan].yearlyUsd)} al año`,
+    accounts: `Hasta ${PLANS[plan].accounts} cuentas`,
+  }),
+}
+function planTable(locale: Locale): string {
+  const rows = PAID_PLANS.map((plan, i) => {
+    const c = PLAN_CELLS[locale](plan)
+    const cell = `padding:12px 0;${i === PAID_PLANS.length - 1 ? '' : `border-bottom:1px solid ${rule};`}font-family:${SANS};`
+    return `<tr>
+    <td width="96" valign="middle" style="${cell}font-size:14px;font-weight:600;color:${ink};">${PAID_PLAN_NAMES[plan]}</td>
+    <td valign="middle" style="${cell}font-size:14px;line-height:1.4;color:${ink};">${c.price}<br /><span style="font-size:12px;color:${inkMuted};">${c.year}</span></td>
+    <td align="right" valign="middle" style="${cell}font-size:12.5px;color:${inkMuted};">${c.accounts}</td>
+  </tr>`
+  })
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 20px;border-top:1px solid ${ruleStrong};border-bottom:1px solid ${ruleStrong};">
+  ${rows.join('\n')}
+</table>`
+}
 
 const PAYING = `${P}.paying`
 const ON_TRIAL = `${P}.on_trial`
@@ -82,7 +117,7 @@ function render(locale: Locale): LocalizedEmail {
       emailText(c.greeting),
       emailText(c.lead),
       emailText(c.intro),
-      ...plans.map((line) => emailText(line)),
+      planTable(locale),
       emailButton(url, c.cta),
       when(ON_TRIAL, emailText(c.free)),
       when(ON_GRACE, emailText(c.grace)),
@@ -106,5 +141,6 @@ export const foundingOfferEnding: LifecycleEmail = {
   name: 'Billing — founding offer ending',
   // A draft workflow in PostHog (pricing-v2), created 2026-10-29; enabled on launch day.
   target: { kind: 'hog_flow_action', id: '01a188ae-44f0-0000-3ad1-1410b8bf7ba5', actionId: 'email_founding_offer_ending' },
+  sender: 'iker',
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

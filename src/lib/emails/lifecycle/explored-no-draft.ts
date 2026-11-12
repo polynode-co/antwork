@@ -1,4 +1,5 @@
-import { emailButtonSecondary, emailText } from '../../email-layout'
+import { emailText, escapeHtml } from '../../email-layout'
+import { surfaceColors } from '../../colors'
 import { promptSection, promptSectionText, type Locale } from './blocks'
 import {
   bilingualEmail,
@@ -13,6 +14,14 @@ import {
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'explored-no-draft'
+
+/**
+ * The design's secondary action (antwork.pen, "Email v2 · A"): a flame text
+ * link with an arrow, under the prompts, rather than an outlined button that
+ * competed with them.
+ */
+const textLink = (href: string, label: string) =>
+  emailText(`<a href="${escapeHtml(href)}" style="color:${surfaceColors.flame};font-weight:600;text-decoration:none;">${label} &rarr;</a>`)
 const PLATFORM_SLUG = 'person.properties.last_connected_platform'
 const SLOT = 'PLATFORMNAMESLOT'
 const MEDIA_SLOT = 'MEDIAWORDSLOT'
@@ -92,7 +101,7 @@ function render(locale: Locale): LocalizedEmail {
       branch(f(emailText(c.leadMedia)), f(emailText(c.lead))),
       branch(f(promptSection(c.promptLabel, c.promptsMedia)), f(promptSection(c.promptLabel, c.prompts))),
       emailText(c.note),
-      branch(f(emailButtonSecondary(postsUrl, c.ctaMedia)), emailButtonSecondary(composeUrl, c.cta)),
+      branch(f(textLink(postsUrl, c.ctaMedia)), textLink(composeUrl, c.cta)),
       emailText(c.reply, { last: true }),
     ].join('\n'),
     text: [
@@ -124,5 +133,6 @@ export const exploredNoDraft: LifecycleEmail = {
   name: 'Activation — explored, never drafted',
   // Draft workflow "Explored, never drafted"; this deploy's sync writes the copy, then it is enabled.
   target: { kind: 'hog_flow_action', id: '01a134a0-0109-0000-f70e-303f1811c506', actionId: 'email_user' },
+  sender: 'iker',
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

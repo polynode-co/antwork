@@ -134,5 +134,6 @@ export const draftedNeverPublished: LifecycleEmail = {
     actionId: 'email_user',
     libraryTemplateId: '019feb8a-747b-0000-c687-d6d4185c57e0',
   },
+  sender: 'iker',
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

@@ -1,5 +1,6 @@
-import { emailButton, emailText } from '../../email-layout'
+import { emailButton, emailEyebrow, emailHeading, emailHero, emailText } from '../../email-layout'
 import type { Locale } from './blocks'
+import { emailTag, noticePanel } from './notice-blocks'
 import {
   LIQUID_PLATFORM_NAME,
   bilingualEmail,
@@ -45,27 +46,35 @@ function mediaLink(locale: Locale): string {
  */
 const COPY = {
   en: {
+    eyebrow: `Draft · ${SLOT}`,
     subject: 'Your file did not reach Antwork',
     preheader: 'Your caption is saved. Add the file from any browser, phone included.',
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    lead: `Your AI tried to add a ${MEDIA_SLOT} to your ${SLOT} draft, but the file never reached Antwork. The caption is saved, so the only thing missing is the ${MEDIA_SLOT}. You can add it here from your computer or your phone:`,
+    lead: `your AI tried to add a ${MEDIA_SLOT} to your ${SLOT} draft, but the file never reached Antwork. The caption is saved, so the only thing missing is the ${MEDIA_SLOT}. Add it from your computer or your phone:`,
+    panelHead: `${SLOT} draft`,
+    saved: 'caption saved',
+    missing: `${MEDIA_SLOT} missing`,
     cta: `Add your ${MEDIA_SLOT}`,
     tipClaude:
       'For next time: Claude can only send files to sites you allow. Add api.antwork.io under Settings > Capabilities and it can attach them itself.',
     tipOther: 'For next time: attaching the file directly in the chat usually lets your AI add it to the post.',
-    reply: 'Still stuck? Reply and tell me what happened, I read every one.',
+    human: 'Still stuck? Reply and tell me what happened. It goes to Iker, who reads every one.',
     reason: 'You get this because your AI tried to add a file to a draft in Antwork and the file did not arrive.',
   },
   es: {
+    eyebrow: `Borrador · ${SLOT}`,
     subject: 'Tu archivo no llegó a Antwork',
     preheader: 'Tu texto está guardado. Añade el archivo desde cualquier navegador, también el móvil.',
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    lead: `Tu IA intentó añadir ${MEDIA_SLOT} a tu borrador de ${SLOT}, pero el archivo no llegó a Antwork. El texto está guardado, así que solo falta ${MEDIA_SLOT}. Puedes añadirlo aquí desde el ordenador o el móvil:`,
+    lead: `tu IA intentó añadir ${MEDIA_SLOT} a tu borrador de ${SLOT}, pero el archivo no llegó a Antwork. El texto está guardado, así que solo falta ${MEDIA_SLOT}. Añádelo desde el ordenador o el móvil:`,
+    panelHead: `Borrador de ${SLOT}`,
+    saved: 'texto guardado',
+    missing: `falta ${MEDIA_SLOT}`,
     cta: `Añade tu ${MEDIA_SLOT}`,
     tipClaude:
       'Para la próxima: Claude solo puede enviar archivos a los sitios que permitas. Añade api.antwork.io en Ajustes > Capacidades y podrá adjuntarlos él mismo.',
     tipOther: 'Para la próxima: adjuntar el archivo directamente en el chat suele permitir que tu IA lo añada al post.',
-    reply: '¿Sigues atascado? Responde y cuéntame qué pasó, leo todos.',
+    human: '¿Sigues atascado? Responde y cuéntame qué pasó. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque tu IA intentó añadir un archivo a un borrador en Antwork y el archivo no llegó.',
   },
 }
@@ -81,22 +90,21 @@ function render(locale: Locale): LocalizedEmail {
     preheader: c.preheader,
     reason: c.reason,
     body: [
-      emailText(c.greeting),
-      f(emailText(c.lead)),
+      f(emailEyebrow(c.eyebrow)),
+      emailHeading(c.subject),
+      f(emailText(`${c.greeting} ${c.lead}`)),
+      f(noticePanel({ head: c.panelHead, body: `${emailTag(c.saved, 'ok')} ${emailTag(c.missing, 'danger')}` })),
       f(emailButton(url, c.cta)),
-      clientTip(emailText(c.tipClaude), emailText(c.tipOther)),
-      emailText(c.reply, { last: true }),
+      clientTip(emailText(c.tipClaude, { last: true }), emailText(c.tipOther, { last: true })),
     ].join('\n'),
     text: [
-      c.greeting,
+      c.subject,
       '',
-      f(c.lead),
+      f(`${c.greeting} ${c.lead}`),
       '',
       f(`${c.cta}: ${url}`),
       '',
       clientTip(c.tipClaude, c.tipOther),
-      '',
-      c.reply,
     ].join('\n'),
   }
 }
@@ -117,5 +125,14 @@ export const mediaUploadMissed: LifecycleEmail = {
     id: '01a1b62e-d43a-0000-c49f-d8640ef96286',
     actionId: 'email_media_upload_missed',
   },
-  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
+  sender: 'antwork',
+  ...bilingualEmail(
+    { en: render('en'), es: render('es') },
+    {
+      campaign: CAMPAIGN,
+      kind: 'system',
+      hero: emailHero('media-upload-missed', 'A draft waiting for its photo'),
+      human: { en: COPY.en.human, es: COPY.es.human },
+    }
+  ),
 }

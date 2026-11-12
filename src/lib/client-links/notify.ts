@@ -75,9 +75,12 @@ export async function notifyClientsOfPendingPosts(workspaceId: string, now = Dat
       const token = openClientLinkToken(link.tokenCipher);
       if (!token) continue;
       let sharedByName = '';
+      // The client's reply goes to whoever shared the link, not to Antwork.
+      let replyTo: string | undefined;
       try {
         const creator = await getAdminAuth().getUser(link.createdBy);
         sharedByName = creator.displayName || '';
+        replyTo = creator.email || undefined;
       } catch {
         // error-reporting: log-only — the email words itself without a name.
         sharedByName = '';
@@ -89,6 +92,7 @@ export async function notifyClientsOfPendingPosts(workspaceId: string, now = Dat
           count,
           reviewUrl: clientLinkUrl(token, link.locale),
           locale: link.locale === 'es' ? 'es' : 'en',
+          ...(replyTo ? { replyTo } : {}),
         });
         sent += 1;
         await captureServer(ownerId, EVENTS.CLIENT_APPROVAL_EMAIL_SENT, {

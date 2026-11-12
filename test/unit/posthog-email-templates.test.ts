@@ -77,9 +77,15 @@ describe('every lifecycle email', () => {
   it.each(LIFECYCLE_EMAILS.map((e) => [e.key, e] as const))(
     '%s carries the brand shell',
     (_key, email) => {
-      expect(email.html).toContain('https://antwork.io/email/header.png')
-      // The signature, except on the heads-ups addressed to Iker himself.
-      if (email.key !== 'admin-notice') expect(email.html).toContain('https://antwork.io/iker-avatar.png')
+      // Two voices (Emails v2, 2026-11-12): a note from Iker has no band and
+      // signs off with his photo; a notice from Antwork or billing opens with
+      // the black band and the white logo, and is not signed.
+      if (email.sender === 'iker') {
+        expect(email.html).not.toContain('https://antwork.io/email/logo-white.png')
+        expect(email.html).toContain('https://antwork.io/iker-avatar.png')
+      } else {
+        expect(email.html).toContain('https://antwork.io/email/logo-white.png')
+      }
     }
   )
 

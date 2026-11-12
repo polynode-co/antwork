@@ -1,6 +1,7 @@
-import { emailButton, emailHeading, emailText, escapeHtml } from '../../email-layout'
+import { emailEyebrow, emailHeading, emailHero, emailText } from '../../email-layout'
 import type { Locale } from './blocks'
-import { LIQUID_PLATFORM_NAME, bilingualEmail, withUtm, type LocalizedEmail } from './shell'
+import { emailActions, emailActionsText, emailTag, noticePanel, panelText } from './notice-blocks'
+import { LIQUID_PLATFORM_NAME, bilingualEmail, homeLink, withUtm, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
 /**
@@ -48,6 +49,7 @@ const branch = (checkpoint: string, otherwise: string) =>
 /** Only the reader can renew it: the platform requires their sign-in. */
 const COPY = {
   en: {
+    eyebrow: branch('Connection · Instagram', `Connection · ${LIQUID_PLATFORM_NAME}`),
     heading: branch(
       'Instagram wants you to check your account',
       `Your ${LIQUID_PLATFORM_NAME} connection ${EXPIRY_CLAUSE.en}`
@@ -58,14 +60,17 @@ const COPY = {
         `Scheduled posts to ${ref} will fail until you reconnect. Only you can do it, and it takes ten seconds.`
       ),
     fallback: 'this account',
+    tag: branch('check needed', EXPIRY_CLAUSE.en),
+    note: `${LIQUID_PLATFORM_NAME} asks you to sign in again every 60 days. Reconnecting is that sign-in.`,
     cta: branch('Open Instagram', `Reconnect ${LIQUID_PLATFORM_NAME}`),
-    help: 'What each of Instagram\'s messages means, and what fixes it:',
-    helpLink: 'Instagram disconnected my account',
-    reply: 'Getting this more often than seems right? Reply, that is a bug I want to know about.',
+    postsLink: 'Open your posts',
+    helpLink: 'Why Instagram disconnects',
+    human: 'Getting this more often than seems right? Reply, that is a bug Iker wants to know about.',
     preheader: 'Ten seconds, and your scheduled posts keep going out.',
     reason: 'You get this because a connected account needs attention.',
   },
   es: {
+    eyebrow: branch('Conexión · Instagram', `Conexión · ${LIQUID_PLATFORM_NAME}`),
     heading: branch(
       'Instagram quiere que revises tu cuenta',
       `Tu conexión con ${LIQUID_PLATFORM_NAME} ${EXPIRY_CLAUSE.es}`
@@ -76,17 +81,29 @@ const COPY = {
         `Los posts programados en ${ref} fallarán hasta que vuelvas a conectarla. Solo tú puedes hacerlo, y son diez segundos.`
       ),
     fallback: 'esta cuenta',
+    tag: branch('revisión pendiente', EXPIRY_CLAUSE.es),
+    note: `${LIQUID_PLATFORM_NAME} te pide iniciar sesión de nuevo cada 60 días. Volver a conectar es ese inicio de sesión.`,
     cta: branch('Abrir Instagram', `Volver a conectar ${LIQUID_PLATFORM_NAME}`),
-    help: 'Qué significa cada mensaje de Instagram y cómo arreglarlo:',
-    helpLink: 'Instagram ha desconectado mi cuenta',
-    reply: '¿Te llega esto más a menudo de lo que parece normal? Responde, es un bug que quiero conocer.',
+    postsLink: 'Abrir tus posts',
+    helpLink: 'Por qué Instagram se desconecta',
+    human: '¿Te llega esto más a menudo de lo que parece normal? Responde, es un bug que Iker quiere conocer.',
     preheader: 'Diez segundos y tus posts programados siguen publicándose.',
     reason: 'Recibes esto porque una cuenta conectada necesita tu atención.',
   },
 }
 
+const PLATFORM = 'event.properties.platform'
+
 /** Instagram only: its disconnections have four causes, explained on one docs page. */
-const instagramOnly = (inner: string) => `{% if event.properties.platform == 'instagram' %}${inner}{% endif %}`
+const instagramBranch = (instagram: string, other: string) =>
+  `{% if ${PLATFORM} == 'instagram' %}${instagram}{% else %}${other}{% endif %}`
+
+/**
+ * Instagram and Threads expire every 60 days by design, so the panel says so;
+ * a held Instagram account is not an expiry, so it gets no such note.
+ */
+const sixtyDayNote = (inner: string) =>
+  `{% if ${CHECKPOINT} %}{% elsif ${PLATFORM} == 'instagram' or ${PLATFORM} == 'threads' %}${inner}{% endif %}`
 
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
@@ -94,30 +111,33 @@ function render(locale: Locale): LocalizedEmail {
     `https://antwork.io${locale === 'es' ? '/es' : ''}/docs/troubleshooting/instagram-disconnected`,
     { campaign: 'social-connection-expiring', content: 'help' }
   )
+  const postsUrl = homeLink(locale, 'posts', { campaign: 'social-connection-expiring', content: 'open-posts' })
   const url = branch('https://www.instagram.com/', reconnectUrl(locale))
+  const button = { href: url, label: c.cta }
+  const help = { href: helpUrl, label: c.helpLink }
+  const posts = { href: postsUrl, label: c.postsLink }
+  const head = `${accountRef(c.fallback, { html: false })} · ${LIQUID_PLATFORM_NAME}`
   return {
     subject: c.heading,
     preheader: c.preheader,
     reason: c.reason,
     body: [
+      emailEyebrow(c.eyebrow),
       emailHeading(c.heading),
       emailText(c.lead(accountRef(c.fallback, { html: true }))),
-      emailButton(url, c.cta),
-      instagramOnly(
-        emailText(
-          `${c.help} <a href="${escapeHtml(helpUrl)}" style="color:#C2410C;font-weight:600;text-decoration:none;">${c.helpLink}</a>`
-        )
-      ),
-      emailText(c.reply, { last: true }),
+      noticePanel({
+        head,
+        tag: emailTag(c.tag, 'danger'),
+        body: sixtyDayNote(panelText(c.note, { last: true })),
+      }),
+      instagramBranch(emailActions(button, help), emailActions(button, posts)),
     ].join('\n'),
     text: [
       c.heading,
       '',
-      c.lead(accountRef(c.fallback, { html: false })),
+      c.lead(accountRef(c.fallback, { html: false })) + sixtyDayNote(`\n\n${c.note}`),
       '',
-      `${c.cta}: ${url}`,
-      '',
-      instagramOnly(`${c.help} ${helpUrl}\n\n`) + c.reply,
+      instagramBranch(emailActionsText(button, help), emailActionsText(button, posts)),
     ].join('\n'),
   }
 }
@@ -130,8 +150,15 @@ export const socialConnectionExpiring: LifecycleEmail = {
     id: '01a058ad-05b3-0000-a28d-bc85e0b2d6da',
     actionId: 'email_user',
   },
+  sender: 'antwork',
   ...bilingualEmail(
     { en: render('en'), es: render('es') },
-    { campaign: 'social-connection-expiring', unsubscribe: false }
+    {
+      campaign: 'social-connection-expiring',
+      unsubscribe: false,
+      kind: 'system',
+      hero: emailHero('connection-expiring', 'A connection about to expire'),
+      human: { en: COPY.en.human, es: COPY.es.human },
+    }
   ),
 }

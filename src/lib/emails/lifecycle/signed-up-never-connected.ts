@@ -1,9 +1,19 @@
 import { emailText } from '../../email-layout'
-import { INSTAGRAM_FIRST_ROWS as ROWS, linkSection, linkSectionText, type Locale } from './blocks'
+import { INSTAGRAM_FIRST_ROWS, linkSection, linkSectionText, type LinkRow, type Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'signed-up-never-connected'
+
+/**
+ * Every platform, Instagram first, with Facebook named "Facebook Page": profiles
+ * cannot be posted to through Meta's API, only Pages can, and the row says so
+ * where the reader is choosing (antwork.pen, "Email v2 · A · Signed up, never
+ * connected"). It used to be a paragraph of its own under the list.
+ */
+const FACEBOOK_PAGE: Record<Locale, string> = { en: 'Facebook Page', es: 'Página de Facebook' }
+const rows = (locale: Locale): LinkRow[] =>
+  INSTAGRAM_FIRST_ROWS.map((row) => (row.label === 'Facebook' ? { ...row, label: FACEBOOK_PAGE[locale] } : row))
 
 /**
  * One step, said once. The old copy ("has nothing to post to yet. Pick one")
@@ -20,8 +30,6 @@ const COPY = {
     label: 'Connect the account you post on most',
     after:
       'Once it is connected, your AI drafts posts in your own voice, learned from your recent posts there. Nothing is published until you say so.',
-    /** Profiles cannot be posted to through Meta's API; only Pages can. */
-    facebook: 'Facebook needs a Facebook Page you manage. Personal profiles cannot be posted to.',
     reply: 'Stuck on something? Reply and tell me, I read every one.',
     reason: 'You get this because you signed up for Antwork and have not connected an account.',
   },
@@ -33,7 +41,6 @@ const COPY = {
     label: 'Conecta la cuenta en la que más publicas',
     after:
       'Una vez conectada, tu IA escribe borradores con tu propia voz, aprendida de tus posts recientes en esa cuenta. No se publica nada hasta que tú lo digas.',
-    facebook: 'Facebook necesita una página de Facebook que gestiones. No se puede publicar en perfiles personales.',
     reply: '¿Te has atascado en algo? Responde y cuéntamelo, leo todos.',
     reason: 'Recibes esto porque te registraste en Antwork y aún no has conectado ninguna cuenta.',
   },
@@ -48,9 +55,8 @@ function render(locale: Locale): LocalizedEmail {
     body: [
       emailText(c.greeting),
       emailText(c.lead),
-      linkSection(c.label, ROWS, locale, CAMPAIGN),
+      linkSection(c.label, rows(locale), locale, CAMPAIGN),
       emailText(c.after),
-      emailText(c.facebook),
       emailText(c.reply, { last: true }),
     ].join('\n'),
     text: [
@@ -58,11 +64,9 @@ function render(locale: Locale): LocalizedEmail {
       '',
       c.lead,
       '',
-      linkSectionText(c.label, ROWS, locale, CAMPAIGN),
+      linkSectionText(c.label, rows(locale), locale, CAMPAIGN),
       '',
       c.after,
-      '',
-      c.facebook,
       '',
       c.reply,
     ].join('\n'),
@@ -87,5 +91,6 @@ export const signedUpNeverConnected: LifecycleEmail = {
     actionId: 'email_user',
     libraryTemplateId: '01a03464-2128-0000-3000-cd12fe31202d',
   },
+  sender: 'iker',
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

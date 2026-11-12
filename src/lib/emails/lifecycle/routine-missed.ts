@@ -1,5 +1,6 @@
-import { emailButton, emailText } from '../../email-layout'
+import { emailEyebrow, emailHeading, emailHero, emailText } from '../../email-layout'
 import type { Locale } from './blocks'
+import { emailActions, emailActionsText, emailTag, noticePanel, panelText } from './notice-blocks'
 import { bilingualEmail, liquidGreeting, withUtm, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -38,8 +39,8 @@ const REASONS: Record<Locale, Array<[string[], string]>> = {
   ],
 }
 const OTHER: Record<Locale, string> = {
-  en: `Antwork couldn’t reach ${AI.en} in time. Run it now from Autopilot, and if it happens again, reply and I’ll look into it.`,
-  es: `Antwork no pudo llegar a ${AI.es} a tiempo. Ejecútala ahora desde Piloto automático y, si vuelve a pasar, responde y lo miro.`,
+  en: `Antwork couldn’t reach ${AI.en} in time. Run it now from Autopilot, and if it happens again, reply and Iker will look into it.`,
+  es: `Antwork no pudo llegar a ${AI.es} a tiempo. Ejecútala ahora desde Piloto automático y, si vuelve a pasar, responde e Iker lo mirará.`,
 }
 
 /** A Liquid `case` over the event's reason. */
@@ -48,30 +49,41 @@ function reasonLiquid(locale: Locale): string {
   return `{% case ${REASON} %}${whens}{% else %}${OTHER[locale]}{% endcase %}`
 }
 
+const DUE: Record<Locale, string> = {
+  en: '{% if event.properties.due_label_en != blank %}on {{ event.properties.due_label_en }}{% else %}just now{% endif %}',
+  es: '{% if event.properties.due_label_es != blank %}el {{ event.properties.due_label_es }}{% else %}ahora{% endif %}',
+}
+const DUE_SHORT: Record<Locale, string> = {
+  en: '{% if event.properties.due_label_en != blank %}was due {{ event.properties.due_label_en }}{% else %}was due just now{% endif %}',
+  es: '{% if event.properties.due_label_es != blank %}tocaba el {{ event.properties.due_label_es }}{% else %}tocaba ahora{% endif %}',
+}
+
 const COPY = {
   en: {
+    eyebrow: 'Autopilot',
     subject: `Your autopilot routine “${NAME}” didn’t run`,
+    heading: `Your routine “${NAME}” didn’t run`,
     preheader: 'Here is why, and how to get it going again.',
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    lead: `Your autopilot routine <strong>${NAME}</strong> was due {% if event.properties.due_label_en != blank %}on {{ event.properties.due_label_en }}{% else %}just now{% endif %}, but it didn’t run.`,
+    lead: `your autopilot routine <strong>${NAME}</strong> was due ${DUE.en}, but it didn’t run. On the Autopilot page you can run it now or check its setup.`,
+    tag: 'didn’t run',
     cta: 'Open Autopilot',
-    after: 'On the Autopilot page you can run it now or check its setup.',
-    help: 'What each reason means and how to fix it:',
-    helpLink: 'why a routine didn’t run',
-    reply: 'Something else going on? Reply and tell me, I read every one.',
+    helpLink: 'Why a routine didn’t run',
+    human: 'Something else going on? Reply and tell me. It goes to Iker, who reads every one.',
     reason: 'You get this because one of your Antwork autopilot routines did not run.',
     fallbackAi: 'your AI',
   },
   es: {
+    eyebrow: 'Piloto automático',
     subject: `Tu rutina del piloto automático «${NAME}» no se ejecutó`,
+    heading: `Tu rutina «${NAME}» no se ejecutó`,
     preheader: 'Aquí tienes el motivo y cómo volver a ponerla en marcha.',
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    lead: `Tu rutina del piloto automático <strong>${NAME}</strong> tocaba {% if event.properties.due_label_es != blank %}el {{ event.properties.due_label_es }}{% else %}ahora{% endif %}, pero no se ejecutó.`,
+    lead: `tu rutina del piloto automático <strong>${NAME}</strong> tocaba ${DUE.es}, pero no se ejecutó. En la página de Piloto automático puedes ejecutarla ahora o revisar su configuración.`,
+    tag: 'no se ejecutó',
     cta: 'Abrir Piloto automático',
-    after: 'En la página de Piloto automático puedes ejecutarla ahora o revisar su configuración.',
-    help: 'Qué significa cada motivo y cómo arreglarlo:',
-    helpLink: 'por qué no se ejecutó una rutina',
-    reply: '¿Pasa otra cosa? Responde y cuéntamelo, leo todos.',
+    helpLink: 'Por qué no se ejecutó una rutina',
+    human: '¿Pasa otra cosa? Responde y cuéntamelo. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque una de tus rutinas del piloto automático de Antwork no se ejecutó.',
     fallbackAi: 'tu IA',
   },
@@ -96,23 +108,25 @@ const plain = (html: string) => html.replace(/<[^>]+>/g, '')
 
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
-  const url = autopilotLink(locale)
-  const help = helpLink(locale)
+  const button = { href: autopilotLink(locale), label: c.cta }
+  const help = { href: helpLink(locale), label: c.helpLink }
   const why = `${assignAi(c.fallbackAi)}${reasonLiquid(locale)}`
   return {
     subject: c.subject,
     preheader: c.preheader,
     reason: c.reason,
     body: [
-      emailText(c.greeting),
-      emailText(c.lead),
-      emailText(why),
-      emailButton(url, c.cta),
-      emailText(c.after),
-      emailText(`${c.help} <a href="${help}">${c.helpLink}</a>.`),
-      emailText(c.reply, { last: true }),
+      emailEyebrow(c.eyebrow),
+      emailHeading(c.heading),
+      emailText(`${c.greeting} ${c.lead}`),
+      noticePanel({
+        head: `${NAME} · ${DUE_SHORT[locale]}`,
+        tag: emailTag(c.tag, 'danger'),
+        body: panelText(why, { last: true }),
+      }),
+      emailActions(button, help),
     ].join('\n'),
-    text: [c.greeting, '', plain(c.lead), '', why, '', `${c.cta}: ${url}`, '', c.after, `${c.help} ${help}`, '', c.reply].join('\n'),
+    text: [c.heading, '', plain(`${c.greeting} ${c.lead}`), '', why, '', emailActionsText(button, help)].join('\n'),
   }
 }
 
@@ -136,5 +150,14 @@ export const routineMissed: LifecycleEmail = {
     id: '01a1bfb6-5df4-0000-2e52-1efc405bb4b1',
     actionId: 'email_routine_missed',
   },
-  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
+  sender: 'antwork',
+  ...bilingualEmail(
+    { en: render('en'), es: render('es') },
+    {
+      campaign: CAMPAIGN,
+      kind: 'system',
+      hero: emailHero('routine-missed', 'A routine that missed its slot'),
+      human: { en: COPY.en.human, es: COPY.es.human },
+    }
+  ),
 }

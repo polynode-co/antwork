@@ -1,5 +1,6 @@
-import { emailButton, emailText } from '../../email-layout'
+import { emailButton, emailEyebrow, emailHeading, emailHero, emailText } from '../../email-layout'
 import type { Locale } from './blocks'
+import { emailSteps, noticePanel, panelText } from './notice-blocks'
 import { LIQUID_PLATFORM_NAME, bilingualEmail, connectLink, liquidGreeting, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -20,29 +21,37 @@ const instagramBranch = (instagram: string, other: string) =>
  */
 const COPY = {
   en: {
+    eyebrow: `Setup · ${LIQUID_PLATFORM_NAME}`,
     subject: `Finish connecting your ${LIQUID_PLATFORM_NAME}`,
     preheader: 'Pick up where you left off. It takes a minute.',
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    lead: `You started connecting ${LIQUID_PLATFORM_NAME} to Antwork, but it did not finish.`,
+    lead: `you started connecting ${LIQUID_PLATFORM_NAME} to Antwork, but it did not finish.`,
+    whyHead: `Why ${LIQUID_PLATFORM_NAME} stops`,
     instagram:
-      'Instagram only connects a Professional account (Business or Creator), so a personal account stops on Instagram’s own sign-in screen. Switching is free and needs no Facebook Page: open the Instagram app, go to Settings → Account type and tools → Switch to professional account, then try again.',
+      'Instagram only connects a Professional account (Business or Creator), so a personal account stops on Instagram’s own sign-in screen. Switching is free and needs no Facebook Page. In the Instagram app:',
+    steps: ['Settings', 'Account type and tools', 'Switch to professional account'],
+    then: 'Then come back and connect again.',
     other: 'Usually a sign-in window closed early or a permission was left unticked. Trying again takes a minute.',
     cta: `Connect ${LIQUID_PLATFORM_NAME}`,
     ask: `Or ask your AI: “Connect my ${LIQUID_PLATFORM_NAME} to Antwork”. It replies with the link.`,
-    reply: 'Still stuck? Reply and tell me what you see, I read every one.',
+    human: 'Still stuck? Reply and tell me what you see. It goes to Iker, who reads every one.',
     reason: 'You get this because you started connecting an account to Antwork and it did not finish.',
   },
   es: {
+    eyebrow: `Configuración · ${LIQUID_PLATFORM_NAME}`,
     subject: `Termina de conectar tu ${LIQUID_PLATFORM_NAME}`,
     preheader: 'Retómalo donde lo dejaste. Es un minuto.',
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    lead: `Empezaste a conectar ${LIQUID_PLATFORM_NAME} a Antwork, pero no llegó a terminarse.`,
+    lead: `empezaste a conectar ${LIQUID_PLATFORM_NAME} a Antwork, pero no llegó a terminarse.`,
+    whyHead: `Por qué se para ${LIQUID_PLATFORM_NAME}`,
     instagram:
-      'Instagram solo conecta cuentas profesionales (de empresa o de creador), así que con una cuenta personal se queda en la pantalla de inicio de sesión de Instagram. Cambiarla es gratis y no necesita página de Facebook: abre la app de Instagram, ve a Configuración → Tipo de cuenta y herramientas → Cambiar a cuenta profesional y vuelve a intentarlo.',
+      'Instagram solo conecta cuentas profesionales (de empresa o de creador), así que con una cuenta personal se queda en la pantalla de inicio de sesión de Instagram. Cambiarla es gratis y no necesita página de Facebook. En la app de Instagram:',
+    steps: ['Configuración', 'Tipo de cuenta y herramientas', 'Cambiar a cuenta profesional'],
+    then: 'Después vuelve y conéctala otra vez.',
     other: 'Normalmente es una ventana de inicio de sesión cerrada antes de tiempo o un permiso sin marcar. Volver a intentarlo es un minuto.',
     cta: `Conectar ${LIQUID_PLATFORM_NAME}`,
     ask: `O pídeselo a tu IA: «Conecta mi ${LIQUID_PLATFORM_NAME} a Antwork». Te responde con el enlace.`,
-    reply: '¿Sigues atascado? Responde y cuéntame qué ves, leo todos.',
+    human: '¿Sigues atascado? Responde y cuéntame qué ves. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque empezaste a conectar una cuenta a Antwork y no llegó a terminarse.',
   },
 }
@@ -55,25 +64,29 @@ function render(locale: Locale): LocalizedEmail {
     preheader: c.preheader,
     reason: c.reason,
     body: [
-      emailText(c.greeting),
-      emailText(c.lead),
-      emailText(instagramBranch(c.instagram, c.other)),
+      emailEyebrow(c.eyebrow),
+      emailHeading(c.subject),
+      emailText(`${c.greeting} ${c.lead}`),
+      noticePanel({
+        head: c.whyHead,
+        body: instagramBranch(
+          [panelText(c.instagram), emailSteps(c.steps), panelText(c.then, { last: true })].join('\n'),
+          panelText(c.other, { last: true })
+        ),
+      }),
       emailButton(url, c.cta),
-      emailText(c.ask),
-      emailText(c.reply, { last: true }),
+      emailText(c.ask, { last: true }),
     ].join('\n'),
     text: [
-      c.greeting,
+      c.subject,
       '',
-      c.lead,
+      `${c.greeting} ${c.lead}`,
       '',
-      instagramBranch(c.instagram, c.other),
+      instagramBranch(`${c.instagram} ${c.steps.join(' → ')}. ${c.then}`, c.other),
       '',
       `${c.cta}: ${url}`,
       '',
       c.ask,
-      '',
-      c.reply,
     ].join('\n'),
   }
 }
@@ -96,5 +109,14 @@ export const connectAbandoned: LifecycleEmail = {
     id: '01a153c5-ed64-0000-d26e-775dcb280a55',
     actionId: 'email_finish_connect',
   },
-  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
+  sender: 'antwork',
+  ...bilingualEmail(
+    { en: render('en'), es: render('es') },
+    {
+      campaign: CAMPAIGN,
+      kind: 'system',
+      hero: emailHero('connect-abandoned', 'A connection that paused halfway'),
+      human: { en: COPY.en.human, es: COPY.es.human },
+    }
+  ),
 }

@@ -1,7 +1,9 @@
 import { Resend } from 'resend';
 import { TemplateEngine } from '@/lib/template-engine';
 import {
+  DATA_DELETION_DONE_SUBJECT,
   renderDataDeletionConfirmation,
+  renderDataDeletionConfirmationText,
   renderDataDeletionVerification,
 } from '@/lib/emails/data-deletion';
 import { renderWorkspaceInvite, type WorkspaceInviteInput } from '@/lib/emails/workspace-invite';
@@ -10,6 +12,21 @@ import {
   type ClientApprovalRequestInput,
 } from '@/lib/emails/client-approval-request';
 import { renderClientReport, type ClientReportEmailInput } from '@/lib/emails/client-report';
+
+/** The address every Resend email goes out from, whatever name it shows. */
+const DEFAULT_FROM_ADDRESS = 'iker.gonzalez@mail.antwork.io';
+
+/**
+ * `"<name>" <address>`, keeping the address `RESEND_FROM_EMAIL` sets (bare or
+ * as `Name <address>`). The name is quoted, with quotes and backslashes
+ * escaped and line breaks dropped, so a workspace called `Acme, Inc."` cannot
+ * break the header.
+ */
+export function senderFrom(name: string, configured: string | undefined = process.env.RESEND_FROM_EMAIL): string {
+  const address = configured?.match(/<([^>]+)>/)?.[1]?.trim() || configured?.trim() || DEFAULT_FROM_ADDRESS;
+  const safe = name.replace(/[\r\n]+/g, ' ').replace(/(["\\])/g, '\\$1').trim();
+  return `"${safe}" <${address}>`;
+}
 
 export interface DataDeletionVerificationData {
   email: string;
@@ -52,7 +69,9 @@ export interface FeatureRequestData {
 
 export class EmailService {
   // Using mail.antwork.io subdomain (verified in Resend)
-  // Who an email reads as from follows `SENDER_NAMES` (src/lib/emails/lifecycle/types.ts).
+  // Who an email reads as from follows `SENDER_NAMES` (src/lib/emails/lifecycle/types.ts):
+  // the internal ones (contact form, feature request) keep this; the user- and
+  // client-facing ones name their sender through `senderFrom`.
   private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Iker @ antwork 🐜 <iker.gonzalez@mail.antwork.io>';
   private static replyToEmail = 'iker.gonzalez@antwork.io';
   private static adminEmail = process.env.ADMIN_EMAIL || 'iker.gonzalez@antwork.io';
@@ -167,7 +186,7 @@ export class EmailService {
   static async sendWorkspaceInvite(to: string, data: WorkspaceInviteInput): Promise<void> {
     const email = renderWorkspaceInvite(data);
     const { error } = await this.getResendClient().emails.send({
-      from: this.fromEmail,
+      from: senderFrom('Antwork'),
       replyTo: this.replyToEmail,
       to,
       subject: email.subject,
@@ -187,8 +206,8 @@ export class EmailService {
   static async sendClientApprovalRequest(to: string, data: ClientApprovalRequestInput): Promise<void> {
     const email = renderClientApprovalRequest(data);
     const { error } = await this.getResendClient().emails.send({
-      from: this.fromEmail,
-      replyTo: this.replyToEmail,
+      from: senderFrom(`${data.workspaceName} via Antwork`),
+      replyTo: data.replyTo || this.replyToEmail,
       to,
       subject: email.subject,
       html: email.html,
@@ -203,8 +222,8 @@ export class EmailService {
   static async sendClientReport(to: string, data: ClientReportEmailInput): Promise<void> {
     const email = renderClientReport(data);
     const { error } = await this.getResendClient().emails.send({
-      from: this.fromEmail,
-      replyTo: this.replyToEmail,
+      from: senderFrom(`${data.workspaceName} via Antwork`),
+      replyTo: data.replyTo || this.replyToEmail,
       to,
       subject: email.subject,
       html: email.html,
@@ -226,10 +245,10 @@ export class EmailService {
         data.verificationLink,
       );
       const result = await resend.emails.send({
-        from: this.fromEmail,
+        from: senderFrom('Antwork'),
         replyTo: this.replyToEmail,
         to: data.email,
-        subject: 'Verify your data deletion request - Antwork',
+        subject: verification.subject,
         html: verification.html,
         text: verification.text,
       });
@@ -249,20 +268,22 @@ export class EmailService {
     try {
       const resend = this.getResendClient();
       
-      const html = renderDataDeletionConfirmation({
-        displayName: data.displayName,
+      const content = {
+        // First name, as the verification greets ("Hey <first name>").
+        displayName: (data.displayName || 'there').split(' ')[0],
         confirmationCode: data.confirmationCode,
         deletedAccountsCount: data.deletedAccountsCount,
         deletedPlatforms: data.deletedPlatforms,
         statusUrl: data.statusUrl,
-      });
+      };
 
       const result = await resend.emails.send({
-        from: this.fromEmail,
+        from: senderFrom('Antwork'),
         replyTo: this.replyToEmail,
         to: data.email,
-        subject: '✅ Your Data Deletion Request Has Been Completed - Antwork',
-        html,
+        subject: DATA_DELETION_DONE_SUBJECT,
+        html: renderDataDeletionConfirmation(content),
+        text: renderDataDeletionConfirmationText(content),
       });
       
       console.log('✅ Data deletion confirmation email sent successfully to', data.email, '- Result:', result);

@@ -1,7 +1,8 @@
-import { emailButton, emailText } from '../../email-layout'
+import { emailButton, emailEyebrow, emailHeading, emailHero, emailPanel, emailText } from '../../email-layout'
 import { PLANS } from '../../billing/entitlements'
+import { emailArrowLink, emailButtonWith, emailItem, emailSectionLabel } from '../parts'
 import { plural, type Locale } from './blocks'
-import { bilingualEmail, homeLink, liquidGreeting, upgradeLink, type LocalizedEmail } from './shell'
+import { bilingualEmail, homeLink, upgradeLink, type LocalizedEmail } from './shell'
 import { draftReasons, pitchedPlan, plainText, planFitLine } from './trial-copy'
 import type { LifecycleEmail } from './types'
 
@@ -16,6 +17,8 @@ const F = PLANS.free
 const OFFER_ENDED = `${P}.founding_offer_ended`
 
 const PAUSED = `${P}.accounts_paused`
+/** This month already used Free's posts, so new ones wait. */
+const AT_CAP = `${P}.posts_this_month >= ${P}.free_posts_per_month`
 const MOVED = `${P}.posts_moved_to_drafts`
 
 /** Undo the drop: the paused accounts, the moved posts, or both, named as they apply. */
@@ -28,7 +31,9 @@ const COPY = {
   en: {
     subject: 'You are on Antwork Free now',
     preheader: `${F.accounts} accounts and ${F.postsPerMonth} posts a month, still free.`,
-    greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
+    eyebrow: 'Billing · Your plan',
+    title: "You're on Free now",
+    moved: 'What moved',
     lead: `Your {{ ` + P + `.trial_plan_name }} trial has ended and your account is on <strong>Free: ${F.accounts} accounts and ${F.postsPerMonth} posts a month</strong>, at no cost. Analytics are on every paid plan.`,
     none: `You have not connected a social account yet. Free covers ${F.accounts}, so you can connect one and start posting without paying.`,
     paused: `<strong>${plural(PAUSED, 'Your newest account is paused.', `{{ ${PAUSED} }} of your newest accounts are paused.`)}</strong> ${plural(PAUSED, 'It stays', 'They stay')} connected; choose which ${F.accounts} stay active on the Connections page.`,
@@ -41,12 +46,15 @@ const COPY = {
     reactivate: 'Reactivate everything',
     reactivateLine: `Upgrade to ${pitchedPlan(P, 'name')} and everything comes back as it was: ${comesBack('en')}.`,
     manage: 'Choose your accounts',
+    human: 'Something look wrong? Reply to this email. It goes to Iker, who reads every one.',
     reason: 'You get this because your Antwork trial ended.',
   },
   es: {
     subject: 'Ya estás en Antwork Free',
     preheader: `${F.accounts} cuentas y ${F.postsPerMonth} posts al mes, sin coste.`,
-    greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
+    eyebrow: 'Facturación · Tu plan',
+    title: 'Ya estás en el plan Free',
+    moved: 'Lo que ha cambiado',
     lead: `Tu prueba de {{ ` + P + `.trial_plan_name }} ha terminado y tu cuenta está en el <strong>plan Free: ${F.accounts} cuentas y ${F.postsPerMonth} posts al mes</strong>, sin coste. Las analíticas están en todos los planes de pago.`,
     none: `Todavía no has conectado ninguna red social. El plan Free incluye ${F.accounts}, así que puedes conectar una y empezar a publicar sin pagar.`,
     paused: `<strong>${plural(PAUSED, 'Tu cuenta más reciente está en pausa.', `{{ ${PAUSED} }} de tus cuentas más recientes están en pausa.`)}</strong> ${plural(PAUSED, 'Sigue conectada', 'Siguen conectadas')}; elige qué ${F.accounts} siguen activas en la página de Conexiones.`,
@@ -59,6 +67,7 @@ const COPY = {
     reactivate: 'Reactivar todo',
     reactivateLine: `Pasa a ${pitchedPlan(P, 'name')} y todo vuelve a estar como antes: ${comesBack('es')}.`,
     manage: 'Elegir tus cuentas',
+    human: '¿Algo no cuadra? Responde a este correo. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque terminó tu prueba de Antwork.',
   },
 }
@@ -82,23 +91,30 @@ function render(locale: Locale): LocalizedEmail {
     preheader: c.preheader,
     reason: c.reason,
     body: [
-      emailText(c.greeting),
+      emailEyebrow(c.eyebrow),
+      emailHeading(c.title),
       emailText(c.lead),
       `${isEmpty}${emailText(c.none)}{% endif %}`,
-      `{% if ${PAUSED} > 0 %}${emailText(c.paused)}{% endif %}`,
-      `{% if ${MOVED} > 0 %}${emailText(c.drafts)}{% endif %}`,
-      `{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}${emailText(c.posts)}{% endif %}`,
+      // What the drop did to this account, one row each, only the rows that apply.
+      `{% if ${PAUSED} > 0 or ${MOVED} > 0 or ${AT_CAP} %}` +
+        emailPanel(
+          emailSectionLabel(c.moved) +
+            `{% if ${PAUSED} > 0 %}${emailItem(c.paused)}{% endif %}` +
+            `{% if ${MOVED} > 0 %}${emailItem(c.drafts)}{% endif %}` +
+            `{% if ${AT_CAP} %}${emailItem(c.posts)}{% endif %}`
+        ) +
+        `{% endif %}`,
       `{% if ${OFFER_ENDED} %}${emailText(c.offer)}{% endif %}`,
-      `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}${emailButton(reactivateUrl, c.reactivate)}` +
-        `{% if ${PAUSED} > 0 %}${emailText(`<a href="${manage}">${c.manage}</a>`, { last: true })}{% endif %}` +
-        `{% elsif ${P}.accounts != blank and ${empty} %}${emailButton(connect, c.connect)}${emailText(`<a href="${upgrade}">${c.orPlan}</a>`, { last: true })}` +
+      `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}` +
+        `{% if ${PAUSED} > 0 %}${emailButtonWith(emailButton(reactivateUrl, c.reactivate), emailArrowLink(manage, c.manage))}{% else %}${emailButton(reactivateUrl, c.reactivate)}{% endif %}` +
+        `{% elsif ${P}.accounts != blank and ${empty} %}${emailButtonWith(emailButton(connect, c.connect), emailArrowLink(upgrade, c.orPlan))}` +
         `{% else %}${emailButton(upgrade, c.cta)}{% endif %}`,
     ].join('\n'),
     text: plainText(
       [
-        c.greeting, '', c.lead, '',
+        c.title, '', c.lead, '',
         `${isEmpty}${c.none}\n\n{% endif %}{% if ${PAUSED} > 0 %}${c.paused}\n\n{% endif %}` +
-          `{% if ${MOVED} > 0 %}${c.drafts}\n\n{% endif %}{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}${c.posts}\n\n{% endif %}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}` +
+          `{% if ${MOVED} > 0 %}${c.drafts}\n\n{% endif %}{% if ${AT_CAP} %}${c.posts}\n\n{% endif %}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}` +
           `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => `${s}\n\n`)}${c.reactivateLine}\n\n${c.reactivate}: ${reactivateUrl}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
           `{% elsif ${P}.accounts != blank and ${empty} %}${c.connect}: ${connect}\n${c.orPlan}: ${upgrade}` +
           `{% else %}${c.cta}: ${upgrade}{% endif %}`,
@@ -113,5 +129,14 @@ export const proTrialEnded: LifecycleEmail = {
   name: 'Billing — trial ended',
   // A draft workflow in PostHog (pricing-v2), created 2026-10-29; enabled on launch day.
   target: { kind: 'hog_flow_action', id: '01a188ae-a350-0000-26b3-20052cdf8a66', actionId: 'email_trial_ended' },
-  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
+  sender: 'billing',
+  ...bilingualEmail(
+    { en: render('en'), es: render('es') },
+    {
+      campaign: CAMPAIGN,
+      kind: 'system',
+      hero: emailHero('trial-ended', 'Your Antwork Free plan: accounts and posts this month'),
+      human: { en: COPY.en.human, es: COPY.es.human },
+    }
+  ),
 }

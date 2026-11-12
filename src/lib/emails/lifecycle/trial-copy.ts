@@ -217,16 +217,15 @@ function listJoin(locale: Locale, items: string[]): string {
 }
 
 /**
- * What Free keeps, then what Pro adds on top (decided 2026-11-10, #2641), so
- * the day-5 email answers "what do I lose" and "what would I pay for" in two
- * sentences. Every item comes from `PLANS`: a Pro entitlement Free lacks is
- * named, one both share is not. `freePosts` is the Liquid for Free's monthly
- * posts (the event carries it, as the line this replaces did).
+ * What Free keeps and what Pro adds on top (decided 2026-11-10, #2641), as
+ * two lists, so the day-5 email answers "what do I lose" and "what would I
+ * pay for" side by side. Every item comes from `PLANS`: a Pro entitlement
+ * Free lacks is named, one both share is not. `freePosts` is the Liquid for
+ * Free's monthly posts (the event carries it).
  */
-export function freeKeepsProAddsLines(locale: Locale, freePosts: string): { keeps: string; adds: string } {
+export function freeKeepsProAddsItems(locale: Locale, freePosts: string): { keeps: string[]; adds: string[] } {
   const f = PLANS.free
   const p = PLANS.builder
-  const pro = PAID_PLAN_NAMES.builder
   const es = locale === 'es'
   const keeps: string[] = [
     es ? `${f.accounts} cuentas` : `${f.accounts} accounts`,
@@ -243,13 +242,26 @@ export function freeKeepsProAddsLines(locale: Locale, freePosts: string): { keep
   if (p.scheduleAheadDays === null && f.scheduleAheadDays !== null) adds.push(es ? 'programar sin límite de fecha' : 'scheduling as far ahead as you want')
   if (p.workspaces === null && f.workspaces !== null) adds.push(es ? 'espacios de trabajo ilimitados' : 'unlimited workspaces')
   if (p.teammates && !f.teammates) adds.push(es ? 'compañeros sin coste extra' : 'teammates at no extra cost')
-  return es
+  return { keeps, adds }
+}
+
+/** The line under Free's list: nothing they made goes anywhere. */
+export const FREE_KEEPS_CONTENT = {
+  en: 'Your drafts, posts and media stay where they are.',
+  es: 'Tus borradores, posts y archivos se quedan donde están.',
+}
+
+/** {@link freeKeepsProAddsItems} as two sentences. */
+export function freeKeepsProAddsLines(locale: Locale, freePosts: string): { keeps: string; adds: string } {
+  const { keeps, adds } = freeKeepsProAddsItems(locale, freePosts)
+  const pro = PAID_PLAN_NAMES.builder
+  return locale === 'es'
     ? {
-        keeps: `El plan Free mantiene ${listJoin('es', keeps)}. Tus borradores, posts y archivos se quedan donde están.`,
+        keeps: `El plan Free mantiene ${listJoin('es', keeps)}. ${FREE_KEEPS_CONTENT.es}`,
         adds: `<strong>${pro} añade</strong> ${listJoin('es', adds)}.`,
       }
     : {
-        keeps: `Free keeps ${listJoin('en', keeps)}. Your drafts, posts and media stay where they are.`,
+        keeps: `Free keeps ${listJoin('en', keeps)}. ${FREE_KEEPS_CONTENT.en}`,
         adds: `<strong>${pro} adds</strong> ${listJoin('en', adds)}.`,
       }
 }

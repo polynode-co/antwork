@@ -1,14 +1,26 @@
-import { emailButton, emailText } from '../../email-layout'
-import { PLANS } from '../../billing/entitlements'
-import { plural, type Locale } from './blocks'
-import { bilingualEmail, liquidGreeting, upgradeLink, type LocalizedEmail } from './shell'
+import { emailButton, emailEyebrow, emailHeading, emailHero, emailPanel, emailText } from '../../email-layout'
+import { PAID_PLAN_NAMES, PLANS } from '../../billing/entitlements'
 import {
+  BOX,
+  emailBox,
+  emailButtonWith,
+  emailColumns,
+  emailDivider,
+  emailItem,
+  emailSectionLabel,
+  emailSmall,
+  emailStats,
+} from '../parts'
+import { plural, type Locale } from './blocks'
+import { bilingualEmail, upgradeLink, type LocalizedEmail } from './shell'
+import {
+  FREE_KEEPS_CONTENT,
   OFFER_PERCENT,
   outgrowsTrialPlan,
   pausedOnFreeLine,
   pitchedPlan,
   plainText,
-  freeKeepsProAddsLines,
+  freeKeepsProAddsItems,
   planFitLine,
   planPricesLine,
   postsToDraftsLine,
@@ -67,14 +79,11 @@ const offerBranch = (offer: string, plain: string) => `{% if ${OFFER} %}${offer}
  * all, with its accounts and price, and the button opens that plan instead of
  * the trial's (`planFitLine`).
  */
-/**
- * What Free keeps and what Pro adds (#2641), then every plan's price without
- * repeating Pro's list.
- */
-function keepsAdds(locale: Locale) {
-  const { keeps, adds } = freeKeepsProAddsLines(locale, `{{ ${P}.free_posts_per_month }}`)
-  return { keeps, adds: `${adds} ${planPricesLine(locale, { proDetail: false })}` }
-}
+/** What Free keeps and what Pro adds (#2641), as the two lists side by side. */
+const keepsAdds = (locale: Locale) => freeKeepsProAddsItems(locale, `{{ ${P}.free_posts_per_month }}`)
+
+/** Capitalise a list item for its own line ("2 accounts", "Unlimited posts"). */
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** Something on Free differs from the trial: a paused account, a moved post, or posts past the cap. */
 const CHANGES = `${P}.accounts_over_free > 0 or ${P}.posts_to_drafts > 0 or ${P}.posts_over_free > 0`
@@ -89,15 +98,23 @@ const COPY = {
       'After that, Antwork is back to its usual price. Here is what you used, and what changes on Free.',
       'Here is what you used, and what changes on Free.'
     ),
-    greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
+    eyebrow: `Billing · Your {{ ${P}.trial_plan_name }} trial`,
+    title: `Your ${TRIAL.en} ends on {{ ${P}.trial_end_at_en }}`,
     offer: `<strong>Last call: ${OFF}% off your first year ends in ${plural(`${P}.founding_offer_days_left`, '1 day', `{{ ${P}.founding_offer_days_left }} days`)}.</strong> Pick any yearly plan before then and the discount is applied at checkout, no code needed.`,
-    lead: `Your ${TRIAL.en} ends on <strong>{{ ${P}.trial_end_at_en }}</strong>.`,
     used: `{% if ${P}.accounts > 0 %}During your trial you have scheduled or published ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, and you have ${plural(`${P}.accounts`, '1 account', `{{ ${P}.accounts }} accounts`)} connected.{% else %}You have not connected a social account yet. Free covers ${F.accounts}, so you can still connect one and start posting without paying.{% endif %}`,
+    soFar: 'Your trial so far',
+    postsStat: plural(`${P}.posts_in_trial`, 'post scheduled or published', 'posts scheduled or published'),
+    accountsStat: plural(`${P}.accounts`, 'account connected', 'accounts connected'),
+    changes: 'What changes on Free',
     postsOver: `You posted more than Free's ${F.postsPerMonth} a month during the trial. On Free, once ${F.postsPerMonth} posts are scheduled or published in a month, <strong>new ones wait for the next month</strong>{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: you have already used {{ ${P}.posts_this_month }} this month, so your next post would wait until {{ ${P}.posts_reset_on_en }}{% endif %}.`,
     nothing: `<strong>Nothing you have set up changes on Free</strong>: your accounts keep publishing and your scheduled posts stay scheduled.`,
-    ...keepsAdds('en'),
+    keepsLabel: 'Free keeps',
+    addsLabel: `${PAID_PLAN_NAMES.builder} adds`,
+    content: FREE_KEEPS_CONTENT.en,
+    prices: planPricesLine('en', { proDetail: false }),
     cta: `{% if ${outgrowsTrialPlan(P)} %}Move to {{ ${P}.recommended_plan }}{% else %}Keep {{ ${P}.trial_plan_name }}{% endif %}`,
     alt: 'Happy on Free? You do not need to do anything.',
+    human: 'Not sure which plan fits? Reply to this email. It goes to Iker, who reads every one.',
     reason: 'You get this because your Antwork trial is ending.',
   },
   es: {
@@ -109,21 +126,32 @@ const COPY = {
       'Después, Antwork vuelve a su precio normal. Esto es lo que has usado y lo que cambia en el plan Free.',
       'Esto es lo que has usado y lo que cambia en el plan Free.'
     ),
-    greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
+    eyebrow: `Facturación · Tu prueba de {{ ${P}.trial_plan_name }}`,
+    title: `Tu ${TRIAL.es} termina el {{ ${P}.trial_end_at_es }}`,
     offer: `<strong>Última oportunidad: tu ${OFF}% de descuento en el primer año termina en ${plural(`${P}.founding_offer_days_left`, '1 día', `{{ ${P}.founding_offer_days_left }} días`)}.</strong> Elige cualquier plan anual antes y el descuento se aplica al pagar, sin código.`,
-    lead: `Tu ${TRIAL.es} termina el <strong>{{ ${P}.trial_end_at_es }}</strong>.`,
     used: `{% if ${P}.accounts > 0 %}Durante tu prueba has programado o publicado ${plural(`${P}.posts_in_trial`, '1 post', `{{ ${P}.posts_in_trial }} posts`)}, y tienes ${plural(`${P}.accounts`, '1 cuenta conectada', `{{ ${P}.accounts }} cuentas conectadas`)}.{% else %}Todavía no has conectado ninguna red social. El plan Free incluye ${F.accounts}, así que puedes conectar una y empezar a publicar sin pagar.{% endif %}`,
+    soFar: 'Tu prueba hasta ahora',
+    postsStat: plural(`${P}.posts_in_trial`, 'post programado o publicado', 'posts programados o publicados'),
+    accountsStat: plural(`${P}.accounts`, 'cuenta conectada', 'cuentas conectadas'),
+    changes: 'Lo que cambia en el plan Free',
     postsOver: `En la prueba publicaste más de los ${F.postsPerMonth} posts al mes del plan Free. En el plan Free, cuando llegas a ${F.postsPerMonth} posts programados o publicados en un mes, <strong>los nuevos esperan al mes siguiente</strong>{% if ${P}.posts_this_month >= ${P}.free_posts_per_month %}: este mes ya llevas {{ ${P}.posts_this_month }}, así que tu próximo post esperaría hasta el {{ ${P}.posts_reset_on_es }}{% endif %}.`,
     nothing: `<strong>En el plan Free no cambia nada de lo que tienes</strong>: tus cuentas siguen publicando y tus posts programados siguen programados.`,
-    ...keepsAdds('es'),
+    keepsLabel: 'El plan Free mantiene',
+    addsLabel: `${PAID_PLAN_NAMES.builder} añade`,
+    content: FREE_KEEPS_CONTENT.es,
+    prices: planPricesLine('es', { proDetail: false }),
     cta: `{% if ${outgrowsTrialPlan(P)} %}Pasar a {{ ${P}.recommended_plan }}{% else %}Mantener {{ ${P}.trial_plan_name }}{% endif %}`,
     alt: '¿Te basta el plan Free? No tienes que hacer nada.',
+    human: '¿No sabes qué plan te encaja? Responde a este correo. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque tu prueba de Antwork está terminando.',
   },
 }
 
+const HUMAN = { en: COPY.en.human, es: COPY.es.human }
+
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
+  const { keeps, adds } = keepsAdds(locale)
   // The plan they tried, ready to check out, or the smallest one that holds
   // every connected account when the trial's would pause some (`planFitLine`).
   const url = upgradeLink(locale, { campaign: CAMPAIGN, content: 'pick-plan' }, pitchedPlan(P, 'id'))
@@ -136,29 +164,47 @@ function render(locale: Locale): LocalizedEmail {
     postsToDraftsLine(locale, P, wrap) +
     `{% if ${P}.posts_over_free > 0 %}${wrap(c.postsOver)}{% endif %}` +
     `{% elsif ${P}.accounts > 0 %}${wrap(c.nothing)}{% endif %}`
+  // The usage and what changes, in one panel; with no account and nothing
+  // changing there is nothing to show, so the panel goes.
+  const panel = emailPanel(
+    `{% if ${P}.accounts > 0 %}` +
+      emailSectionLabel(c.soFar) +
+      emailStats([
+        { value: `{{ ${P}.posts_in_trial }}`, label: c.postsStat },
+        { value: `{{ ${P}.accounts }}`, label: c.accountsStat },
+      ]) +
+      emailDivider() +
+      `{% endif %}` +
+      emailSectionLabel(c.changes) +
+      consequences((s) => emailItem(s))
+  )
+  const list = (items: string[]) => items.map((i) => `<div style="margin:0 0 4px;">· ${cap(i)}</div>`).join('')
   return {
     subject: c.subject,
     preheader: c.preheader,
     reason: c.reason,
     body: [
-      emailText(c.greeting),
+      emailEyebrow(c.eyebrow),
+      emailHeading(c.title),
       `{% if ${OFFER} %}${emailText(c.offer)}{% endif %}`,
-      emailText(c.lead),
       emailText(c.used),
       planFitLine(locale, P, 'notice', (s) => emailText(s), false),
-      consequences((s) => emailText(s)),
-      emailText(c.keeps),
-      emailText(c.adds),
-      emailButton(url, c.cta),
-      emailText(c.alt, { last: true }),
+      `{% if ${P}.accounts > 0 or ${CHANGES} %}${panel}{% endif %}`,
+      emailColumns(
+        emailBox(emailSectionLabel(c.keepsLabel) + list(keeps) + `<div style="margin:0 0 4px;">· ${c.content}</div>`, { ...BOX.white, margin: '0' }),
+        emailBox(emailSectionLabel(c.addsLabel, '#C2410C') + list(adds), { ...BOX.peach, margin: '0' })
+      ),
+      emailSmall(c.prices),
+      '<div style="height:20px;line-height:20px;font-size:0;">&nbsp;</div>',
+      emailButtonWith(emailButton(url, c.cta), c.alt),
     ].join('\n'),
     text: plainText(
       [
-        c.greeting, '',
-        `{% if ${OFFER} %}${c.offer}\n\n{% endif %}${c.lead}`, '',
-        c.used, '',
-        `${planFitLine(locale, P, 'notice', (s) => `${s}\n\n`, false)}${consequences((s) => `${s}\n\n`)}${c.keeps}`, '',
-        c.adds, '',
+        c.title, '',
+        `{% if ${OFFER} %}${c.offer}\n\n{% endif %}${c.used}`, '',
+        `${planFitLine(locale, P, 'notice', (s) => `${s}\n\n`, false)}${consequences((s) => `${s}\n\n`)}${c.keepsLabel}: ${keeps.join(', ')}. ${c.content}`, '',
+        `${c.addsLabel}: ${adds.join(', ')}.`, '',
+        c.prices, '',
         `${c.cta}: ${url}`, '',
         c.alt,
       ].join('\n')
@@ -172,5 +218,9 @@ export const proTrialEnding: LifecycleEmail = {
   name: 'Billing — trial ending',
   // A draft workflow in PostHog (pricing-v2), created 2026-10-29; enabled on launch day.
   target: { kind: 'hog_flow_action', id: '01a188ae-846d-0000-c921-8d7a3e163c19', actionId: 'email_trial_ending' },
-  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
+  sender: 'billing',
+  ...bilingualEmail(
+    { en: render('en'), es: render('es') },
+    { campaign: CAMPAIGN, kind: 'system', hero: emailHero('trial-ending', 'A calendar page for the day your trial ends'), human: HUMAN }
+  ),
 }

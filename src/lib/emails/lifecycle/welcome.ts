@@ -13,14 +13,16 @@
  * `{person.id}` does what `claimWelcomeEmail` did by hand, and the copy branches
  * on `signup_surface` rather than pretending everyone arrived through a browser.
  */
-import { emailSignature, emailSignatureText, emailText } from '../../email-layout'
+import { emailSignature, emailSignatureText, emailText, escapeHtml } from '../../email-layout'
 import { CLIENT_ROWS, PLATFORM_ROWS, linkSection, linkSectionText } from './blocks'
-import { LIQUID_IS_MCP, LIQUID_UNSUBSCRIBE_URL, UNSUBSCRIBE_LABEL, liquidGreeting, lifecycleHtml } from './shell'
+import { LIQUID_IS_MCP, LIQUID_UNSUBSCRIBE_URL, UNSUBSCRIBE_LABEL, fillSlots, liquidGreeting, lifecycleHtml } from './shell'
 import type { LifecycleEmail } from './types'
 
 interface WelcomeCopy {
   subject: string
   preheader: string
+  /** For someone who connected their AI on the way in. */
+  preheaderMcp: string
   greeting: string
   /** What Antwork is, in one line, for someone with no AI connected yet. */
   intro: string
@@ -39,9 +41,10 @@ const COPY: Record<'en' | 'es', WelcomeCopy> = {
   en: {
     subject: 'welcome to antwork',
     preheader: 'Two clicks and your AI can publish to your socials.',
+    preheaderMcp: 'Your AI is connected. Connect one social account and it can publish.',
     greeting: liquidGreeting((n) => `Hey ${n},`, 'Hey,'),
     intro: 'Antwork lets your AI publish, schedule and analyze your social posts. Two steps:',
-    introMcp: 'Your AI is already connected. One step left:',
+    introMcp: 'Antwork lets your AI publish, schedule and analyze your social posts. Yours is already connected, so one step is left:',
     accountsLabel: 'Connect a social account',
     aiLabel: 'Connect your AI',
     outro: 'Then ask your AI to write and publish a post.',
@@ -52,9 +55,10 @@ const COPY: Record<'en' | 'es', WelcomeCopy> = {
   es: {
     subject: 'bienvenido a antwork',
     preheader: 'Dos clics y tu IA podrá publicar en tus redes.',
+    preheaderMcp: 'Tu IA ya está conectada. Conecta una red social y podrá publicar.',
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
     intro: 'Antwork permite a tu IA publicar, programar y analizar tus posts. Dos pasos:',
-    introMcp: 'Tu IA ya está conectada. Te queda un paso:',
+    introMcp: 'Antwork permite a tu IA publicar, programar y analizar tus posts. La tuya ya está conectada, así que te queda un paso:',
     accountsLabel: 'Conecta una red social',
     aiLabel: 'Conecta tu IA',
     outro: 'Después pide a tu IA que escriba y publique un post.',
@@ -119,12 +123,22 @@ function render(locale: 'en' | 'es'): { html: string; text: string } {
     `${copy.unsubscribe}: ${LIQUID_UNSUBSCRIBE_URL}`,
   ].join('\n')
 
-  return { html: lifecycleHtml(copy.preheader, html, {
-      reason: copy.reason,
-      campaign: CAMPAIGN,
-      unsubscribeLabel: copy.unsubscribe,
-    }), text }
+  // The shell escapes the preheader, which would break the branch's quotes,
+  // so it goes in as a slot and the Liquid replaces it after rendering.
+  const rendered = lifecycleHtml('PREHEADERSLOT', html, {
+    reason: copy.reason,
+    campaign: CAMPAIGN,
+    unsubscribeLabel: copy.unsubscribe,
+    kind: 'personal',
+  })
+  return {
+    html: fillSlots(rendered, { PREHEADERSLOT: branch(escapeHtml(copy.preheaderMcp), escapeHtml(copy.preheader)) }),
+    text,
+  }
 }
+
+/** The inbox preview, decided per send like the intro. */
+const preheader = (locale: 'en' | 'es') => branch(COPY[locale].preheaderMcp, COPY[locale].preheader)
 
 export const welcomeEn: LifecycleEmail = {
   key: 'welcome-en',
@@ -136,7 +150,8 @@ export const welcomeEn: LifecycleEmail = {
     libraryTemplateId: '01a06146-c51c-0000-b0ca-7af047b5a713',
   },
   subject: COPY.en.subject,
-  preheader: COPY.en.preheader,
+  preheader: preheader('en'),
+  sender: 'iker',
   ...render('en'),
 }
 
@@ -150,6 +165,7 @@ export const welcomeEs: LifecycleEmail = {
     libraryTemplateId: '01a06146-e12e-0000-7e97-2608cf0e9fd2',
   },
   subject: COPY.es.subject,
-  preheader: COPY.es.preheader,
+  preheader: preheader('es'),
+  sender: 'iker',
   ...render('es'),
 }

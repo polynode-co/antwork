@@ -24,13 +24,21 @@ describe('founding-offer-ending email', () => {
   })
 
   it("prices every paid plan's first year at the offer, monthly and in total", () => {
-    for (const body of bodies(foundingOfferEnding)) {
-      for (const plan of PAID_PLANS) {
-        const year = firstYear(PLANS[plan].yearlyUsd)
-        expect(body).toContain(`${PAID_PLAN_NAMES[plan]}: $${usd(year / 12)}/month`)
-        expect(body).toContain(`$${usd(year)} for the first year (then $${usd(PLANS[plan].yearlyUsd)} a year)`)
-        expect(body).toContain(`${PAID_PLAN_NAMES[plan]}: ${usd(year / 12).replace('.', ',')} $/mes`)
-      }
+    // The html sets them as a table (name, price over the year, accounts);
+    // the text keeps one line per plan.
+    for (const plan of PAID_PLANS) {
+      const year = firstYear(PLANS[plan].yearlyUsd)
+      const yearly = PLANS[plan].yearlyUsd
+      const html = foundingOfferEnding.html
+      expect(html).toContain(`>${PAID_PLAN_NAMES[plan]}</td>`)
+      expect(html).toContain(`$${usd(year / 12)}/month`)
+      expect(html).toContain(`$${usd(year)} first year, then $${usd(yearly)} a year`)
+      expect(html).toContain(`${usd(year / 12).replace('.', ',')} $/mes`)
+      expect(html).toContain(`Up to ${PLANS[plan].accounts} accounts`)
+      const text = foundingOfferEnding.text
+      expect(text).toContain(`${PAID_PLAN_NAMES[plan]}: $${usd(year / 12)}/month`)
+      expect(text).toContain(`$${usd(year)} for the first year (then $${usd(yearly)} a year)`)
+      expect(text).toContain(`${PAID_PLAN_NAMES[plan]}: ${usd(year / 12).replace('.', ',')} $/mes`)
     }
   })
 
@@ -83,8 +91,9 @@ describe('pro-trial-ending email', () => {
       expect(body).not.toContain('event.properties.days_left')
       // Bold in the HTML, plain in the text version.
       const plain = body.replace(/<\/?strong>/g, '')
-      expect(plain).toContain('ends on {{ event.properties.trial_end_at_en }}.')
-      expect(plain).toContain('termina el {{ event.properties.trial_end_at_es }}.')
+      // The title names it (v2 design, 2026-11-12).
+      expect(plain).toContain('trial ends on {{ event.properties.trial_end_at_en }}')
+      expect(plain).toContain('termina el {{ event.properties.trial_end_at_es }}')
       expect(body).toContain('When your trial ends on {{ event.properties.trial_end_at_en }}, ')
       expect(body).toContain('Cuando tu prueba termine el {{ event.properties.trial_end_at_es }}, ')
     }
@@ -206,20 +215,23 @@ describe('what each trial email asks for, by situation', () => {
       const used = body.indexOf('During your trial you have')
       const paused = body.indexOf('newest account is paused')
       const nothing = body.indexOf('Nothing you have set up changes on Free')
-      const prices = body.indexOf('Free keeps 2 accounts')
+      const keeps = body.indexOf('Free keeps')
       expect(used).toBeGreaterThan(-1)
       expect(paused).toBeGreaterThan(used)
       expect(nothing).toBeGreaterThan(paused)
-      expect(prices).toBeGreaterThan(nothing)
-      // What Pro adds comes after what Free keeps (#2641).
-      expect(body.indexOf('5 accounts, unlimited posts, analytics on every post')).toBeGreaterThan(prices)
+      expect(keeps).toBeGreaterThan(nothing)
+      // What Pro adds comes after what Free keeps (#2641), then the prices.
+      const adds = body.indexOf('Pro adds')
+      expect(adds).toBeGreaterThan(keeps)
+      expect(body.indexOf('Pro is $')).toBeGreaterThan(adds)
     }
   })
 
   it('ending: Free keeps Autopilot, and Pro adds only what Free lacks', () => {
     for (const body of bodies(proTrialEnding)) {
       expect(body).toContain('Autopilot with as many routines as you like')
-      expect(body).toContain(`${PLANS.builder.accounts} accounts, unlimited posts, analytics on every post`)
+      const adds = body.slice(body.indexOf('Pro adds')).toLowerCase()
+      for (const item of [`${PLANS.builder.accounts} accounts`, 'unlimited posts', 'analytics on every post']) expect(adds).toContain(item)
       expect(body).not.toContain('X posts with a link')
       expect(body).not.toContain('GB of media')
       expect(body).not.toContain('Pro is $19 a month ($180 a year) for 5 accounts')

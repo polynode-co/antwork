@@ -1,5 +1,6 @@
-import { emailButton, emailHeading, emailText, escapeHtml } from '../../email-layout'
+import { emailEyebrow, emailHeading, emailHero, emailText } from '../../email-layout'
 import type { Locale } from './blocks'
+import { emailActions, emailActionsText, emailTag, noticePanel } from './notice-blocks'
 import { LIQUID_PLATFORM_NAME, bilingualEmail, homeLink, withUtm, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -33,80 +34,123 @@ const is = (...reasons: string[]) => reasons.map((r) => `${REASON} == '${r}'`).j
 interface ReasonCopy {
   ours: string
   oursRetry: string
-  reconnect: (link: (label: string) => string) => string
+  reconnect: string
   disconnected: string
-  unpaid: (link: (label: string) => string) => string
+  unpaid: string
   dailyCap: string
   rejected: string
   other: string
 }
 
 interface FailedCopy {
+  eyebrow: string
   subject: string
   preheader: string
   lines: ReasonCopy
+  /** The status tag on the panel, one per line above. */
+  tags: ReasonCopy
+  panelHead: string
   cta: string
-  help: string
+  reconnectCta: string
+  unpaidCta: string
   helpLink: string
-  reply: string
+  human: string
   reason: string
 }
 
 const COPY: Record<Locale, FailedCopy> = {
   en: {
+    eyebrow: `Your post · ${P}`,
     subject: `Your ${P} post did not go out`,
     preheader: 'What happened, and how to get it out.',
     lines: {
       ours: `This one is on Antwork's side, not yours: your ${P} connection is fine, so there is nothing to reconnect. Open the post and publish it again in a little while.`,
       oursRetry: `This one is on Antwork's side, not yours: your ${P} connection is fine. We are fixing it, and Antwork will publish the post for you as soon as it works again. If it has not gone out within a day, it stays in your posts to reschedule.`,
-      reconnect: (link) =>
-        `Your ${P} connection stopped working, so Antwork could not post for you. ${link('Reconnect it')}, then publish or schedule the post again.`,
+      reconnect: `Your ${P} connection stopped working, so Antwork could not post for you. Reconnect it, then publish or schedule the post again.`,
       disconnected: `The post is attached to a ${P} account that was disconnected. Open the post, switch it to a connected account, and schedule it again.`,
-      unpaid: (link) =>
-        `Adding that ${P} account was never finished, so it cannot publish yet. ${link('Finish adding it')}, then publish or schedule the post again.`,
+      unpaid: `Adding that ${P} account was never finished, so it cannot publish yet. Finish adding it, then publish or schedule the post again.`,
       dailyCap: `That ${P} account already reached the most posts Antwork sends to one account in 24 hours. Open the post and schedule it for later.`,
       rejected: `${P} refused the post. Open it in Antwork: the reason is on the post, along with what to change.`,
       other: 'Open it in Antwork to see what happened and try again.',
     },
+    tags: {
+      ours: "on Antwork's side",
+      oursRetry: 'Antwork is retrying',
+      reconnect: 'connection expired',
+      disconnected: 'account disconnected',
+      unpaid: 'account not finished',
+      dailyCap: 'daily limit reached',
+      rejected: `refused by ${P}`,
+      other: 'did not go out',
+    },
+    panelHead: `${P} post`,
     cta: 'Open your posts',
-    help: 'Why posts fail, per platform, and what fixes them:',
+    reconnectCta: `Reconnect ${P}`,
+    unpaidCta: `Finish adding ${P}`,
     helpLink: 'Why posts fail',
-    reply: 'Not sure what went wrong? Reply and tell me, I read every one.',
+    human: 'Stuck? Reply to this email. It goes to Iker, who reads every one.',
     reason: 'You get this because a post of yours in Antwork failed to publish.',
   },
   es: {
+    eyebrow: `Tu post · ${P}`,
     subject: `Tu post de ${P} no se ha publicado`,
     preheader: 'Qué ha pasado y cómo publicarlo.',
     lines: {
       ours: `Esta vez el fallo es de Antwork, no tuyo: tu conexión con ${P} funciona, así que no hay nada que reconectar. Abre el post y publícalo de nuevo dentro de un rato.`,
       oursRetry: `Esta vez el fallo es de Antwork, no tuyo: tu conexión con ${P} funciona. Lo estamos arreglando y Antwork publicará el post por ti en cuanto vuelva a funcionar. Si no ha salido en un día, se queda en tus posts para reprogramarlo.`,
-      reconnect: (link) =>
-        `Tu conexión con ${P} dejó de funcionar, así que Antwork no pudo publicar por ti. ${link('Vuelve a conectarla')} y después publica o programa el post de nuevo.`,
+      reconnect: `Tu conexión con ${P} dejó de funcionar, así que Antwork no pudo publicar por ti. Vuelve a conectarla y después publica o programa el post de nuevo.`,
       disconnected: `El post está asociado a una cuenta de ${P} que se desconectó. Abre el post, cámbialo a una cuenta conectada y vuelve a programarlo.`,
-      unpaid: (link) =>
-        `No terminaste de añadir esa cuenta de ${P}, así que todavía no puede publicar. ${link('Termina de añadirla')} y después publica o programa el post de nuevo.`,
+      unpaid: `No terminaste de añadir esa cuenta de ${P}, así que todavía no puede publicar. Termina de añadirla y después publica o programa el post de nuevo.`,
       dailyCap: `Esa cuenta de ${P} ya alcanzó el máximo de posts que Antwork publica en una cuenta en 24 horas. Abre el post y prográmalo para más tarde.`,
       rejected: `${P} rechazó el post. Ábrelo en Antwork: el motivo aparece en el propio post, junto con lo que hay que cambiar.`,
       other: 'Ábrelo en Antwork para ver qué ha pasado y volver a intentarlo.',
     },
+    tags: {
+      ours: 'fallo de Antwork',
+      oursRetry: 'Antwork lo reintenta',
+      reconnect: 'conexión caducada',
+      disconnected: 'cuenta desconectada',
+      unpaid: 'cuenta sin terminar',
+      dailyCap: 'límite diario alcanzado',
+      rejected: `rechazado por ${P}`,
+      other: 'no se ha publicado',
+    },
+    panelHead: `Post de ${P}`,
     cta: 'Abrir tus posts',
-    help: 'Los motivos más habituales, por plataforma, y cómo arreglarlos:',
+    reconnectCta: `Volver a conectar ${P}`,
+    unpaidCta: `Terminar de añadir ${P}`,
     helpLink: 'Por qué fallan los posts',
-    reply: '¿No sabes qué ha fallado? Responde y cuéntamelo, leo todos.',
+    human: '¿Atascado? Responde a este email. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque un post tuyo en Antwork no se pudo publicar.',
   },
 }
 
 /** `{% if reconnect %}…{% elsif … %}…{% else %}…{% endif %}`, decided per send. */
-function reasonBranch(lines: Record<keyof ReasonCopy, string>): string {
+function reasonBranch(lines: ReasonCopy): string {
   return [
-    `{% if event.properties.failure_kind == 'ours' %}{% if event.properties.auto_retry %}${lines.oursRetry}{% else %}${lines.ours}{% endif %}`,
+    `{% if ${OURS} %}{% if event.properties.auto_retry %}${lines.oursRetry}{% else %}${lines.ours}{% endif %}`,
     `{% elsif ${is('token_invalid', 'account_unhealthy')} %}${lines.reconnect}`,
     `{% elsif ${is('account_disconnected')} %}${lines.disconnected}`,
     `{% elsif ${is('account_unpaid')} %}${lines.unpaid}`,
     `{% elsif ${is('daily_cap')} %}${lines.dailyCap}`,
     `{% elsif ${is('platform_rejected')} %}${lines.rejected}`,
     `{% else %}${lines.other}{% endif %}`,
+  ].join('')
+}
+
+const OURS = "event.properties.failure_kind == 'ours'"
+
+/**
+ * The button: a dead or unfinished connection gets the fix itself, with the
+ * posts beside it; everything else opens the posts, with the help page beside.
+ * Branched whole, because an `href` is escaped and cannot hold quoted Liquid.
+ */
+function actionBranch(reconnect: string, unpaid: string, other: string): string {
+  return [
+    `{% if ${OURS} %}${other}`,
+    `{% elsif ${is('token_invalid', 'account_unhealthy')} %}${reconnect}`,
+    `{% elsif ${is('account_unpaid')} %}${unpaid}`,
+    `{% else %}${other}{% endif %}`,
   ].join('')
 }
 
@@ -119,42 +163,28 @@ function render(locale: Locale): LocalizedEmail {
     campaign: CAMPAIGN,
     content: 'help',
   })
-  const htmlLink = (label: string) =>
-    `<a href="${escapeHtml(connectionsUrl)}" style="color:#C2410C;font-weight:600;text-decoration:none;">${label}</a>`
-  const textLink = (label: string) => `${label} (${connectionsUrl})`
-  const lines = (link: (label: string) => string) => ({
-    ours: c.lines.ours,
-    oursRetry: c.lines.oursRetry,
-    reconnect: c.lines.reconnect(link),
-    disconnected: c.lines.disconnected,
-    unpaid: c.lines.unpaid(link),
-    dailyCap: c.lines.dailyCap,
-    rejected: c.lines.rejected,
-    other: c.lines.other,
-  })
+  const posts = { href: postsUrl, label: c.cta }
+  const help = { href: helpUrl, label: c.helpLink }
+  const reconnect = [{ href: connectionsUrl, label: c.reconnectCta }, posts] as const
+  const unpaid = [{ href: connectionsUrl, label: c.unpaidCta }, posts] as const
+  const other = [posts, help] as const
   return {
     subject: c.subject,
     preheader: c.preheader,
     reason: c.reason,
     body: [
+      emailEyebrow(c.eyebrow),
       emailHeading(c.subject),
-      emailText(reasonBranch(lines(htmlLink))),
-      emailButton(postsUrl, c.cta),
-      emailText(
-        `${c.help} <a href="${escapeHtml(helpUrl)}" style="color:#C2410C;font-weight:600;text-decoration:none;">${c.helpLink}</a>`
-      ),
-      emailText(c.reply, { last: true }),
+      emailText(reasonBranch(c.lines)),
+      noticePanel({ head: c.panelHead, tag: emailTag(reasonBranch(c.tags), 'danger') }),
+      actionBranch(emailActions(...reconnect), emailActions(...unpaid), emailActions(...other)),
     ].join('\n'),
     text: [
       c.subject,
       '',
-      reasonBranch(lines(textLink)),
+      reasonBranch(c.lines),
       '',
-      `${c.cta}: ${postsUrl}`,
-      '',
-      `${c.help} ${helpUrl}`,
-      '',
-      c.reply,
+      actionBranch(emailActionsText(...reconnect), emailActionsText(...unpaid), emailActionsText(...other)),
     ].join('\n'),
   }
 }
@@ -179,5 +209,15 @@ export const firstPublishFailed: LifecycleEmail = {
   name: 'Service — first publish failed',
   // Workflow "Publish failed"; the prd deploy's sync writes the copy.
   target: { kind: 'hog_flow_action', id: '01a1349f-e323-0000-3445-60e16d23e769', actionId: 'email_user' },
-  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN, unsubscribe: false }),
+  sender: 'antwork',
+  ...bilingualEmail(
+    { en: render('en'), es: render('es') },
+    {
+      campaign: CAMPAIGN,
+      unsubscribe: false,
+      kind: 'system',
+      hero: emailHero('publish-failed', 'A post that did not go out'),
+      human: { en: COPY.en.human, es: COPY.es.human },
+    }
+  ),
 }

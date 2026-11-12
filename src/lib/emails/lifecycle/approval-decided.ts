@@ -1,5 +1,6 @@
-import { emailButton, emailHeading, emailText } from '../../email-layout'
+import { emailButton, emailEyebrow, emailHeading, emailHero, emailMonoLabel, emailText } from '../../email-layout'
 import type { Locale } from './blocks'
+import { LINK_COLOR, emailTag, noticePanel } from './notice-blocks'
 import { LIQUID_PLATFORM_NAME, bilingualEmail, homeLink, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -30,42 +31,98 @@ const WHO = {
   es: `{% if ${FROM_CLIENT} %}Tu cliente{% else %}Un administrador{% endif %}`,
 }
 
-const APPROVED: Record<Locale, { subject: string; preheader: string; body: string; cta: string; reason: string }> = {
+const BY = {
+  en: `{% if ${FROM_CLIENT} %}by your client{% else %}by an admin{% endif %}`,
+  es: `{% if ${FROM_CLIENT} %}por tu cliente{% else %}por un administrador{% endif %}`,
+}
+
+interface ApprovedCopy {
+  eyebrow: string
+  subject: string
+  preheader: string
+  body: string
+  panelHead: string
+  tag: string
+  cta: string
+  human: string
+  reason: string
+}
+
+const APPROVED: Record<Locale, ApprovedCopy> = {
   en: {
+    eyebrow: `Approval · ${P}`,
     subject: `Your ${P} post was approved`,
     preheader: 'It goes out as you scheduled it.',
     body: `${WHO.en} approved your ${P} post. {% if event.properties.sent == 'published_now' %}It is publishing now.{% else %}It goes out as scheduled.{% endif %}`,
+    panelHead: `${P} post`,
+    tag: `approved ${BY.en}`,
     cta: 'Open your posts',
+    human: 'Questions? Reply to this email. It goes to Iker, who reads every one.',
     reason: 'You get this because you sent a post for approval in Antwork.',
   },
   es: {
+    eyebrow: `Aprobación · ${P}`,
     subject: `Tu post de ${P} está aprobado`,
     preheader: 'Se publica tal como lo programaste.',
     body: `${WHO.es} ha aprobado tu post de ${P}. {% if event.properties.sent == 'published_now' %}Se está publicando ahora.{% else %}Se publica tal como estaba programado.{% endif %}`,
+    panelHead: `Post de ${P}`,
+    tag: `aprobado ${BY.es}`,
     cta: 'Abrir tus posts',
+    human: '¿Preguntas? Responde a este email. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque enviaste un post para aprobar en Antwork.',
   },
 }
 
-const CHANGES: Record<Locale, { subject: string; preheader: string; body: string; quote: string; next: string; cta: string; reason: string }> = {
+interface ChangesCopy {
+  eyebrow: string
+  subject: string
+  preheader: string
+  body: string
+  panelHead: string
+  tag: string
+  noteLabel: string
+  next: string
+  cta: string
+  human: string
+  reason: string
+}
+
+const CHANGES: Record<Locale, ChangesCopy> = {
   en: {
+    eyebrow: `Approval · ${P}`,
     subject: `Changes requested on your ${P} post`,
     preheader: 'The post is back in your drafts with a note.',
     body: `${WHO.en} asked for changes on your ${P} post. It is back in your drafts.`,
-    quote: `{% if event.properties.note %}Their note: "${NOTE}"{% endif %}`,
+    panelHead: `${P} post`,
+    tag: 'back in drafts',
+    noteLabel: 'Their note',
     next: 'Edit it and send it again, and it goes back for approval.',
     cta: 'Open your posts',
+    human: 'Questions? Reply to this email. It goes to Iker, who reads every one.',
     reason: 'You get this because you sent a post for approval in Antwork.',
   },
   es: {
+    eyebrow: `Aprobación · ${P}`,
     subject: `Piden cambios en tu post de ${P}`,
     preheader: 'El post vuelve a tus borradores con una nota.',
     body: `${WHO.es} ha pedido cambios en tu post de ${P}. Vuelve a estar en tus borradores.`,
-    quote: `{% if event.properties.note %}Su nota: "${NOTE}"{% endif %}`,
+    panelHead: `Post de ${P}`,
+    tag: 'de vuelta en borradores',
+    noteLabel: 'Su nota',
     next: 'Edítalo y envíalo de nuevo, y volverá a aprobación.',
     cta: 'Abrir tus posts',
+    human: '¿Preguntas? Responde a este email. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque enviaste un post para aprobar en Antwork.',
   },
+}
+
+const HAS_NOTE = (inner: string) => `{% if event.properties.note %}${inner}{% endif %}`
+
+/** The reviewer's note, quoted under a flame rule. */
+function noteHtml(label: string): string {
+  return HAS_NOTE(
+    `<div style="margin:0 0 8px;">${emailMonoLabel(label)}</div><p style="margin:0;padding:2px 0 2px 14px;border-left:2px solid ${LINK_COLOR};font-family:Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.6;font-style:italic;color:#1A1A1A;">“${NOTE}”</p>`
+  )
 }
 
 function approved(locale: Locale): LocalizedEmail {
@@ -75,7 +132,13 @@ function approved(locale: Locale): LocalizedEmail {
     subject: c.subject,
     preheader: c.preheader,
     reason: c.reason,
-    body: [emailHeading(c.subject), emailText(c.body), emailButton(url, c.cta)].join('\n'),
+    body: [
+      emailEyebrow(c.eyebrow),
+      emailHeading(c.subject),
+      emailText(c.body),
+      noticePanel({ head: c.panelHead, tag: emailTag(c.tag, 'ok') }),
+      emailButton(url, c.cta),
+    ].join('\n'),
     text: [c.subject, '', c.body, '', `${c.cta}: ${url}`].join('\n'),
   }
 }
@@ -83,18 +146,20 @@ function approved(locale: Locale): LocalizedEmail {
 function changes(locale: Locale): LocalizedEmail {
   const c = CHANGES[locale]
   const url = homeLink(locale, 'posts', { campaign: 'post-changes-requested', content: 'open-posts' })
+  const quote = HAS_NOTE(`${c.noteLabel}: "${NOTE}"`)
   return {
     subject: c.subject,
     preheader: c.preheader,
     reason: c.reason,
     body: [
+      emailEyebrow(c.eyebrow),
       emailHeading(c.subject),
       emailText(c.body),
-      emailText(c.quote),
+      noticePanel({ head: c.panelHead, tag: emailTag(c.tag, 'flame'), body: noteHtml(c.noteLabel) }),
       emailText(c.next),
       emailButton(url, c.cta),
     ].join('\n'),
-    text: [c.subject, '', c.body, '', c.quote, '', c.next, '', `${c.cta}: ${url}`].join('\n'),
+    text: [c.subject, '', c.body, '', quote, '', c.next, '', `${c.cta}: ${url}`].join('\n'),
   }
 }
 
@@ -102,12 +167,32 @@ export const postApproved: LifecycleEmail = {
   key: 'post-approved',
   name: 'Service — post approved (Agency)',
   target: { kind: 'hog_flow_action', id: '01a182e1-e7cd-0000-29a0-3c4d5f2838a5', actionId: 'email_user' },
-  ...bilingualEmail({ en: approved('en'), es: approved('es') }, { campaign: 'post-approved', unsubscribe: false }),
+  sender: 'antwork',
+  ...bilingualEmail(
+    { en: approved('en'), es: approved('es') },
+    {
+      campaign: 'post-approved',
+      unsubscribe: false,
+      kind: 'system',
+      hero: emailHero('post-approved', 'A post marked approved'),
+      human: { en: APPROVED.en.human, es: APPROVED.es.human },
+    }
+  ),
 }
 
 export const postChangesRequested: LifecycleEmail = {
   key: 'post-changes-requested',
   name: 'Service — post changes requested (Agency)',
   target: { kind: 'hog_flow_action', id: '01a182e2-48fa-0000-da9a-709bb5bd2f3a', actionId: 'email_user' },
-  ...bilingualEmail({ en: changes('en'), es: changes('es') }, { campaign: 'post-changes-requested', unsubscribe: false }),
+  sender: 'antwork',
+  ...bilingualEmail(
+    { en: changes('en'), es: changes('es') },
+    {
+      campaign: 'post-changes-requested',
+      unsubscribe: false,
+      kind: 'system',
+      hero: emailHero('changes-requested', 'A draft with a note on it'),
+      human: { en: CHANGES.en.human, es: CHANGES.es.human },
+    }
+  ),
 }
