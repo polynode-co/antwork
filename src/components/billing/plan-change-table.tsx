@@ -28,8 +28,15 @@ export interface PlanAction {
 
 export function PlanActionButton({ action, className }: { action: PlanAction; className?: string }) {
   if (action.tone === 'current' || !action.onClick) {
+    // A status, not a button: plain text that wraps ("Your plan from Nov 18"
+    // does not fit a narrow column on one line).
     return (
-      <span className={cn(flatButtonClass('neutral', 'sm', 'cursor-default text-ink-muted bg-transparent hover:bg-transparent hover:border-rule'), className)}>
+      <span
+        className={cn(
+          'flex min-h-8 items-center justify-center rounded-[6px] border border-dashed border-rule px-2 py-1.5 text-center font-sans text-[12px] font-medium leading-[1.3] text-ink-muted',
+          className,
+        )}
+      >
         {action.label}
       </span>
     );
