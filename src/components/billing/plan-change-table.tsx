@@ -50,7 +50,14 @@ export function PlanChangeTable({
       <div className="hidden md:block">
         <PlanCompare
           interval={interval}
-          billing={{ current, highlighted, actionFor, offerPercent, yourPlanLabel: t('yourPlan') }}
+          billing={{
+            current,
+            highlighted,
+            actionFor,
+            offerPercent,
+            yourPlanLabel: t('yourPlan'),
+            firstYearLine: (first, full) => t('firstYearThen', { first, full }),
+          }}
         />
       </div>
 

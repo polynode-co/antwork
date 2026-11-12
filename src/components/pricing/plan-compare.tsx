@@ -47,6 +47,8 @@ export interface PlanCompareBilling {
   /** The yearly offer's percent, applied to the yearly price as on the plan box. */
   offerPercent: number | null;
   yourPlanLabel: string;
+  /** "$90 the first year, then $180", under a yearly price with the offer applied. */
+  firstYearLine: (first: string, full: string) => string;
 }
 
 export function PlanCompare({ interval, billing }: { interval: Interval; billing?: PlanCompareBilling }) {
@@ -150,6 +152,9 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                       <span className={cn('pb-[5px] font-sans text-[13px]', muted)}>
                         {plan === 'free' ? t('forever') : copy.t('perMonth')}
                       </span>
+                      {price.was && (
+                        <span className={cn('pb-[5px] font-sans text-[13px] line-through', muted)}>${price.was}</span>
+                      )}
                     </span>
                     <span
                       className={cn(
@@ -159,7 +164,9 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                     >
                       {plan === 'free'
                         ? copy.t('free.noCard')
-                        : interval === 'year'
+                        : price.firstYear && billing
+                          ? billing.firstYearLine(price.firstYear, price.yearTotal)
+                          : interval === 'year'
                           ? copy.t('billedYearly', { total: price.yearTotal })
                           : copy.t('orYearly', { total: price.yearTotal })}
                     </span>
@@ -170,7 +177,9 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                     )}
                     {embedded && action && (
                       <div className="mt-auto flex flex-col gap-1.5 pt-4">
-                        <PlanActionButton action={action} className="w-full px-2" />
+                        {/* Labels like "Get Business, 50% off" wrap inside the
+                            button rather than spilling out of a narrow column. */}
+                        <PlanActionButton action={action} className="h-auto min-h-8 w-full whitespace-normal px-2 py-1.5 text-center leading-[1.25]" />
                         {action.sub && (
                           <span className={cn('font-mono text-[9px] uppercase leading-[1.4] tracking-[0.1em]', dark ? 'text-[#A8A39A]' : 'text-ink-warm')}>
                             {action.sub}
