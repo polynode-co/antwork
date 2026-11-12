@@ -27,6 +27,7 @@ import { PLATFORM_BRAND, type SocialPlatform } from "@/components/socials/platfo
 import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-modal"
 import { UserMenu } from "@/components/navigation/user-menu"
 import { IssueReportModal } from "@/components/navigation/issue-report-modal"
+import { RequestFeatureModal } from "@/components/navigation/request-feature-modal"
 import { getImageUrl } from "@/lib/image-utils"
 import { settingsHref } from "@/lib/settings/sections"
 import { cn } from "@/lib/utils"
@@ -544,6 +545,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     useWorkspaceAccountCounts()
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
   const [reportOpen, setReportOpen] = React.useState(false)
+  const [requestOpen, setRequestOpen] = React.useState(false)
   const { folded, toggle: toggleGroup } = useFoldedGroups()
   const isMobile = useIsMobile()
   const { subscription } = useSubscription()
@@ -747,12 +749,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarFooter className={cn("gap-0 pt-2 pb-0 bg-band shrink-0", compact ? "px-1.5" : "px-2")}>
         <ReconnectAlert workspaceId={wsId} accounts={allAccounts} compact={compact} />
         <div className="flex flex-col gap-px pb-2">
-          {/* Request a feature is a page; Report issue opens over whatever
-              page broke, so the report keeps where it came from. */}
+          {/* Both open over the current page, so nobody loses their place;
+              a report also keeps the page it came from. */}
           <NavRow
-            item={{ key: "featureRequest", labelKey: "featureRequest", href: `/workspace/${wsId}/request-feature`, match: "/request-feature", icon: Lightbulb }}
-            isActive={pathname?.includes("/request-feature") || false}
+            item={{ key: "featureRequest", labelKey: "featureRequest", href: "", match: "", icon: Lightbulb }}
+            isActive={requestOpen}
             label={ts("featureRequest.button")}
+            onClick={() => setRequestOpen(true)}
             quiet
             compact={compact}
           />
@@ -798,6 +801,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </div>
       <CreateWorkspaceModal open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen} />
       <IssueReportModal open={reportOpen} onOpenChange={setReportOpen} workspaceId={wsId} />
+      <RequestFeatureModal open={requestOpen} onOpenChange={setRequestOpen} workspaceId={wsId} />
     </Sidebar>
   )
 }

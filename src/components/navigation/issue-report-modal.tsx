@@ -37,8 +37,8 @@ import type { SocialAccount } from '@/types/database'
  *
  * An account that needs reconnecting is an "it didn't post" the person can fix
  * themselves, so when one does the form says so first, with the fix, before anyone types.
- * Request a feature is its own page (`/request-feature`), so ideas do not
- * queue behind bugs.
+ * Request a feature is its own modal (`request-feature-modal.tsx`), so ideas
+ * do not queue behind bugs.
  */
 export function IssueReportModal({
   open,

@@ -25,6 +25,7 @@ import { useSidebar } from '@/components/ui/sidebar'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { UserMenu } from '@/components/navigation/user-menu'
 import { IssueReportModal } from '@/components/navigation/issue-report-modal'
+import { RequestFeatureModal } from '@/components/navigation/request-feature-modal'
 import { cn } from '@/lib/utils'
 
 /**
@@ -38,7 +39,7 @@ import { cn } from '@/lib/utils'
  * settings, so that logic is not duplicated.
  */
 
-type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'request-feature' | 'support' | 'api-keys' | 'webhooks' | 'slack'
+type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'support' | 'api-keys' | 'webhooks' | 'slack'
 
 const TITLE_KEYS: Record<Section, string> = {
   home: 'home',
@@ -48,7 +49,6 @@ const TITLE_KEYS: Record<Section, string> = {
   analytics: 'analytics',
   connections: 'connections',
   media: 'media',
-  'request-feature': 'requestFeature',
   support: 'support',
   'api-keys': 'apiKeys',
   webhooks: 'webhooks',
@@ -66,12 +66,13 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
   const section = sectionOf(useSafePathname())
   const [moreOpen, setMoreOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const [requestOpen, setRequestOpen] = useState(false)
   const base = `/workspace/${workspaceId}`
 
   // Compose brings its own bottom bar (Schedule / Post), so the tabs step aside.
   if (section === 'compose') return null
 
-  const moreSections: Section[] = ['analytics', 'connections', 'media', 'request-feature', 'support', 'api-keys', 'webhooks', 'slack']
+  const moreSections: Section[] = ['analytics', 'connections', 'media', 'support', 'api-keys', 'webhooks', 'slack']
   const moreActive = section !== null && moreSections.includes(section)
 
   return (
@@ -108,8 +109,13 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
           setMoreOpen(false)
           setReportOpen(true)
         }}
+        onRequest={() => {
+          setMoreOpen(false)
+          setRequestOpen(true)
+        }}
       />
       <IssueReportModal open={reportOpen} onOpenChange={setReportOpen} workspaceId={workspaceId} />
+      <RequestFeatureModal open={requestOpen} onOpenChange={setRequestOpen} workspaceId={workspaceId} />
     </>
   )
 }
@@ -133,12 +139,14 @@ function MoreSheet({
   base,
   section,
   onReport,
+  onRequest,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   base: string
   section: Section | null
   onReport: () => void
+  onRequest: () => void
 }) {
   const t = useTranslations('navigation')
   const ts = useTranslations('sidebar')
@@ -147,7 +155,6 @@ function MoreSheet({
     { key: 'analytics', icon: ChartColumn },
     { key: 'connections', icon: Share2 },
     { key: 'media', icon: ImageIcon },
-    { key: 'request-feature', icon: Lightbulb },
     { key: 'support', icon: LifeBuoy },
     { key: 'api-keys', icon: KeyRound },
     { key: 'webhooks', icon: Webhook },
@@ -188,8 +195,20 @@ function MoreSheet({
           <ul className="flex flex-col">
             {items.map(({ key, icon: Icon }) => (
               <Fragment key={key}>
-                {/* Just above Support, as in the desktop sidebar: it opens the
-                    report sheet over the page rather than leaving it. */}
+                {/* Just above Support, as in the desktop sidebar: both open a
+                    sheet over the page rather than leaving it. */}
+                {key === 'support' && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={onRequest}
+                      className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
+                    >
+                      <Lightbulb className="w-[19px] h-[19px]" />
+                      {ts('featureRequest.button')}
+                    </button>
+                  </li>
+                )}
                 {key === 'support' && (
                   <li>
                     <button

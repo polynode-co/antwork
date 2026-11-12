@@ -62,7 +62,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { buildNeeds } from '@/lib/home/overview'
 import { brokenAccounts, postsAtRisk } from '@/lib/support/broken-accounts'
 import { IssueReportBody } from '@/components/navigation/issue-report-modal'
-import { RequestFeatureView } from '@/components/support/request-feature-view'
+import { RequestFeatureBody } from '@/components/navigation/request-feature-modal'
 import SupportPage from '@/app/[locale]/(app)/workspace/[workspaceId]/support/page'
 
 const linkedin = {
@@ -110,20 +110,19 @@ describe.each(['en', 'es'] as const)('help v3 in %s', (locale) => {
     expect(html).toContain('owner@example.com')
   })
 
-  it('Request a feature lists the changelog and no stored requests', () => {
+  it('Request a feature is a modal with the changelog link and no stored requests', () => {
     const html = renderToStaticMarkup(
-      <RequestFeatureView shipped={[{ slug: '2026-11-05', date: '2026-11-05', title: 'Antwork in Slack' }]} />,
+      <RequestFeatureBody workspaceId="ws1" onClose={() => {}} busy={false} onBusy={() => {}} />,
     )
-    expect(html).toContain('href="/changelog#2026-11-05"')
-    expect(html).toContain('Antwork in Slack')
-    expect(html).toContain('iker.gonzalez@antwork.io')
+    expect(html).toContain('href="/changelog"')
+    expect(html).toContain('feature-what')
+    expect(html).not.toContain('Your requests')
   })
 
   it('Support checks name the broken account and link the fix', () => {
     const html = renderToStaticMarkup(<SupportPage />)
     expect(html).toContain('LinkedIn · Nighthawk Pizza')
     expect(html).toContain('href="/workspace/ws1/connections"')
-    expect(html).toContain('href="/workspace/ws1/request-feature"')
     expect(html).not.toContain('status.antwork.io')
   })
 })
