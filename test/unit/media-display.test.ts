@@ -1,5 +1,7 @@
 import {
   formatBytes,
+  formatDuration,
+  mediaFormatLabel,
   groupMediaByDate,
   mediaDisplayUrl,
   mediaGroupFor,
@@ -174,5 +176,35 @@ describe('seekToPosterFrame', () => {
     const video = { currentTime: 4.2, duration: 71.6 } as HTMLVideoElement
     seekToPosterFrame({ currentTarget: video })
     expect(video.currentTime).toBe(4.2)
+  })
+})
+
+describe('formatDuration', () => {
+  it('reads as a clock, hours only when there are some', () => {
+    expect(formatDuration(24)).toBe('0:24')
+    expect(formatDuration(62.4)).toBe('1:02')
+    expect(formatDuration(3725)).toBe('1:02:05')
+  })
+
+  it('shows nothing for an unknown length', () => {
+    expect(formatDuration(undefined)).toBeNull()
+    expect(formatDuration(0)).toBeNull()
+    expect(formatDuration(Number.NaN)).toBeNull()
+  })
+})
+
+describe('mediaFormatLabel', () => {
+  it('takes the extension from the name, then the URL', () => {
+    expect(mediaFormatLabel({ name: 'hero.png' }, 'image')).toBe('PNG')
+    expect(mediaFormatLabel({ name: 'clip', url: 'https://x/a%2Fclip.mov?alt=media' }, 'video')).toBe('MOV')
+  })
+
+  it('says JPG for jpeg, the way people say it', () => {
+    expect(mediaFormatLabel({ name: 'upload.jpeg' }, 'image')).toBe('JPG')
+  })
+
+  it('falls back to the kind', () => {
+    expect(mediaFormatLabel({ name: 'menu' }, 'document')).toBe('PDF')
+    expect(mediaFormatLabel({ name: 'clip' }, 'video')).toBe('MP4')
   })
 })

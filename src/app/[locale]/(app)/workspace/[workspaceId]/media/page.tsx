@@ -2,13 +2,11 @@
 
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  Check,
   Download,
-  Grid2x2,
   Image as ImageIcon,
   LayoutGrid,
   List,
@@ -23,15 +21,16 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { AppEmptyState } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
-import { RaisedButton } from '@/components/ui/raised-button'
-import { PageHeader, PageShell } from '@/components/ui/app-page'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { PageShell } from '@/components/ui/app-page'
 import { StorageService } from '@/services/storage-service'
 import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { DraftSelectionDialog } from '@/components/workspace/compose/draft-selection-dialog'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import type { ScheduledPost } from '@/types/database'
-import { MediaCard, type MediaDensity } from '@/components/media/media-card'
+import { MediaCard, type MediaMeasure } from '@/components/media/media-card'
+import { MediaTable, type MediaTableSection } from '@/components/media/media-table'
 import {
   MediaToolbar,
   filterAndSortMedia,
@@ -47,18 +46,18 @@ import {
 import { useMediaLibrary, type LibraryMediaFile } from '@/lib/media/use-media-library'
 import { formatUploadCap, uploadCapForFile } from '@/lib/media/upload-limits'
 import { cn } from '@/lib/utils'
-import { formatStorageGb } from '@/lib/media/storage-format'
+import { formatStorageGb, gbToBytes } from '@/lib/media/storage-format'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
-import { GROUP_LABEL, META_TEXT } from '@/components/ui/text-styles'
 import { useMediaPasteDrop } from '@/hooks/use-media-paste-drop'
 
 type MediaFile = LibraryMediaFile
 
 const TYPE_TABS: MediaTypeTab[] = ['all', 'image', 'video', 'document', 'unused']
 
-const DENSITIES: Array<{ key: MediaDensity; Icon: typeof Grid2x2 }> = [
-  { key: 'comfortable', Icon: Grid2x2 },
-  { key: 'compact', Icon: LayoutGrid },
+type MediaView = 'grid' | 'list'
+
+const VIEWS: Array<{ key: MediaView; Icon: typeof List }> = [
+  { key: 'grid', Icon: LayoutGrid },
   { key: 'list', Icon: List },
 ]
 
@@ -70,6 +69,8 @@ export default function MediaPage() {
   const tEmpty = useTranslations('media.empty')
   const tToasts = useTranslations('media.toasts')
   const tStorage = useTranslations('media.storage')
+  const tSelection = useTranslations('media.selection')
+  const locale = useLocale()
 
   const params = useParams()
   const workspaceId = params.workspaceId as string
@@ -84,7 +85,7 @@ export default function MediaPage() {
   const [query, setQuery] = useState('')
   const [typeTab, setTypeTab] = useState<MediaTypeTab>('all')
   const [sort, setSort] = useState<MediaSortKey>('newest')
-  const [density, setDensity] = useState<MediaDensity>('compact')
+  const [view, setView] = useState<MediaView>('grid')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [attaching, setAttaching] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -94,10 +95,11 @@ export default function MediaPage() {
    * Intrinsic sizes, learned as thumbnails load.
    *
    * We never stored width and height, so the caption would otherwise have
-   * nothing to show for a file whose byte size was also never recorded — which
-   * is every file discovered from a post rather than uploaded here.
+   * nothing to show for a file whose byte size was also never recorded: every
+   * file discovered from a post rather than uploaded here. A video also
+   * reports its length, for files uploaded before duration capture.
    */
-  const [dimensions, setDimensions] = useState<Record<string, { width: number; height: number }>>({})
+  const [dimensions, setDimensions] = useState<Record<string, MediaMeasure>>({})
 
   const [previewMediaUrls, setPreviewMediaUrls] = useState<string[] | null>(null)
   const [previewMediaIndex, setPreviewMediaIndex] = useState(0)
@@ -168,7 +170,7 @@ export default function MediaPage() {
     if (currentWorkspace) void loadStorage()
   }, [currentWorkspace, loadStorage])
 
-  const totalBytes = useMemo(() => mediaFiles.reduce((sum, f) => sum + (f.size || 0), 0), [mediaFiles])
+  const filteredBytes = useMemo(() => filtered.reduce((sum, f) => sum + (f.size || 0), 0), [filtered])
 
   const selectedFiles = useMemo(
     () => filtered.filter((file) => selected.has(file.id)),
@@ -184,7 +186,18 @@ export default function MediaPage() {
     })
   }
 
-  const measure = useCallback((id: string, size: { width: number; height: number }) => {
+  const setMany = (ids: string[], select: boolean) => {
+    setSelected((current) => {
+      const next = new Set(current)
+      for (const id of ids) {
+        if (select) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+  }
+
+  const measure = useCallback((id: string, size: MediaMeasure) => {
     setDimensions((current) => (current[id] ? current : { ...current, [id]: size }))
   }, [])
 
@@ -325,12 +338,13 @@ export default function MediaPage() {
     return true
   }
 
-  const handleDeleteSelected = async () => {
+  /** The selection bar's Delete and a row menu's Delete, one file or many. */
+  const deleteFiles = async (files: MediaFile[]) => {
     // A file on a post is not deletable: removing it would break the post that
     // renders it. Refused per file rather than for the whole batch, so a mixed
     // selection still deletes what it can.
-    const deletable = selectedFiles.filter((file) => file.usedInPosts === 0)
-    const blockedHere = selectedFiles.length - deletable.length
+    const deletable = files.filter((file) => file.usedInPosts === 0)
+    const blockedHere = files.length - deletable.length
 
     if (deletable.length === 0) {
       toast.error(tToasts('cannotDeleteSome', { count: blockedHere }))
@@ -342,7 +356,10 @@ export default function MediaPage() {
       const blocked = blockedHere + deleted.filter((ok) => !ok).length
       if (blocked > 0) toast.error(tToasts('cannotDeleteSome', { count: blocked }))
       if (deleted.some(Boolean)) toast.success(tToasts('deleteSuccess'))
-      setSelected(new Set())
+      setMany(
+        files.map((file) => file.id),
+        false
+      )
       await loadMediaFiles()
       void loadStorage()
     } catch (error) {
@@ -371,12 +388,12 @@ export default function MediaPage() {
     }, 100)
   }
 
-  const handleDownloadSelected = async () => {
+  const downloadFiles = async (files: MediaFile[]) => {
     try {
       toast.info(tToasts('downloadPreparing'))
       // Sequential: each one appends an anchor and clicks it, and browsers
       // suppress a burst of simultaneous downloads as a popup.
-      for (const file of selectedFiles) {
+      for (const file of files) {
         await downloadOne(file)
       }
       toast.success(tToasts('downloadSuccess'))
@@ -463,32 +480,83 @@ export default function MediaPage() {
     },
   })
 
+
   if (!currentWorkspace) {
     return <BrandedLoading variant="inline" />
   }
 
   const hasAnyMedia = mediaFiles.length > 0
-  const countChip =
-    formatBytes(totalBytes) === null
-      ? t('countChip', { count: mediaFiles.length })
-      : t('countChipWithSize', { count: mediaFiles.length, size: formatBytes(totalBytes) as string })
+  const pad = 'px-4 sm:px-6 md:px-7'
+  const usageLabel = (file: MediaFile) =>
+    file.usedInPosts > 0 ? t('usage', { count: file.usedInPosts }) : t('unused')
 
-  const gridClass =
-    density === 'compact'
-      ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-4'
-      : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'
+  /** "TODAY · WED 11 NOV": the day is spelled out only where it is one day. */
+  const groupLabel = (key: 'today' | 'thisWeek' | 'earlier') =>
+    key === 'today'
+      ? t('groups.todayDated', {
+          date: new Date()
+            .toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
+            .replace(/,/g, ''),
+        })
+      : t(`groups.${key}`)
 
-  const renderFiles = (files: MediaFile[]) => (
-    <div className={density === 'list' ? 'flex flex-col gap-2' : gridClass}>
+  /** "6 files · 2 unused". Unused is the reason to look at an old group at all. */
+  const groupMeta = (files: MediaFile[]) => {
+    const unused = files.filter((file) => file.usedInPosts === 0).length
+    const count = t('groupCount', { count: files.length })
+    return unused > 0 ? `${count} · ${t('groupUnused', { count: unused })}` : count
+  }
+
+  const sections: MediaTableSection<MediaFile>[] = grouped
+    ? grouped.map(({ key, files }) => ({ key, label: groupLabel(key), meta: groupMeta(files), files }))
+    : [{ key: 'all', label: null, meta: null, files: shown }]
+
+  const selectedBytes = selectedFiles.reduce((sum, f) => sum + (f.size || 0), 0)
+  const blockedSelected = selectedFiles.filter((file) => file.usedInPosts > 0).length
+
+  /** Grid / List. Labelled beside the meter from sm up, icons only in a phone's toolbar. */
+  const viewSwitch = (compact: boolean) => (
+    <div
+      role="group"
+      aria-label={t('view.label')}
+      className={cn(
+        'items-center rounded-[6px] border border-rule bg-white p-[2px]',
+        compact ? 'inline-flex sm:hidden' : 'hidden sm:inline-flex'
+      )}
+    >
+      {VIEWS.map(({ key, Icon }) => {
+        const active = view === key
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setView(key)}
+            aria-pressed={active}
+            aria-label={compact ? t(`view.${key}`) : undefined}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-[4px] font-sans text-[12.5px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40',
+              compact ? 'h-[30px] w-[34px] justify-center' : 'h-[26px] px-2.5',
+              active ? 'bg-band font-semibold text-ink' : 'text-ink-soft hover:text-ink'
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {!compact && t(`view.${key}`)}
+          </button>
+        )
+      })}
+    </div>
+  )
+
+  const renderGrid = (files: MediaFile[]) => (
+    <div className="grid grid-cols-3 gap-x-2 gap-y-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
       {files.map((file) => (
         <MediaCard
           key={file.id}
           file={file}
-          density={density}
           selected={selected.has(file.id)}
-          dimensions={dimensions[file.id]}
-          unusedLabel={t('unused')}
-          usedLabel={t('usedInPosts')}
+          selecting={selectedFiles.length > 0}
+          measured={dimensions[file.id]}
+          usageLabel={usageLabel(file)}
           onOpen={() => openPreview(file)}
           onToggleSelect={() => toggleSelect(file.id)}
           onMeasure={(size) => measure(file.id, size)}
@@ -499,219 +567,199 @@ export default function MediaPage() {
 
   return (
     <PageShell bleed>
-      {/* Topbar */}
-      <div className="shrink-0 px-4 sm:px-6 md:px-10 pt-6 md:pt-8">
-        <PageHeader
-          look="landing"
-          eyebrow={hasAnyMedia ? `${t('title')} · ${countChip}` : t('title')}
-          title={t('title')}
-          description={
-            storage ? (
-              <>
-                {t('description')}
-                <span className="mt-1 block font-mono text-[12px] tracking-[0.04em] text-ink-soft">
-                  {storage.limitGb === null
-                    ? tStorage('usageNoLimit', { used: formatStorageGb(storage.usedBytes) })
-                    : tStorage('usage', { used: formatStorageGb(storage.usedBytes), limit: storage.limitGb })}
-                </span>
-              </>
-            ) : (
-              t('description')
-            )
-          }
-          actions={
-              <div className="flex items-center gap-2.5">
-                {hasAnyMedia && (
-                  <div
-                    role="group"
-                    aria-label={t('density.label')}
-                    className="flex border-[1.5px] border-[#D8D3C9] rounded-[4px] overflow-hidden"
-                  >
-                    {DENSITIES.map(({ key, Icon }, i) => {
-                      const active = density === key
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setDensity(key)}
-                          aria-pressed={active}
-                          aria-label={t(`density.${key}`)}
-                          title={t(`density.${key}`)}
-                          className={cn(
-                            'w-[34px] h-[34px] flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40',
-                            i < DENSITIES.length - 1 && 'border-r-[1.5px] border-[#D8D3C9]',
-                            active ? 'bg-flame-tint text-flame' : 'bg-paper text-[#8C857D] hover:text-ink'
-                          )}
-                        >
-                          <Icon className="w-3.5 h-3.5" />
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-
-                {/* An empty library has its own Upload in the empty state; two
-                    orange buttons for the same action on one screen. */}
-                {hasAnyMedia && (
-                  <RaisedButton
-                    variant="primary"
-                    onClick={handleUploadClick}
-                    disabled={uploading}
-                    className="flex items-center gap-2 px-[17px] py-2.5 font-sans text-[13px] font-semibold"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    {uploading ? t('uploadingShort') : t('uploadMedia')}
-                  </RaisedButton>
-                )}
-              </div>
-          }
-        />
-      </div>
-
-      {/* A brand-new workspace says what this page will hold and what is
-          still missing. Renders nothing once the workspace has a post. */}
-      <FirstRunBanner surface="media" />
-
-      {/* Toolbar */}
-      {hasAnyMedia && (
-        <MediaToolbar
-          className="shrink-0 px-4 sm:px-8 py-3.5 border-b border-rule"
-          tabs={TYPE_TABS}
-          counts={counts}
-          activeTab={typeTab}
-          onTabChange={setTypeTab}
-          query={query}
-          onQueryChange={setQuery}
-          sort={sort}
-          onSortChange={setSort}
-          labels={{
-            tab: (tab) => t(`typeTabs.${tab}`),
-            sort: (key) => t(`sort.${key}`),
-            sortLabel: t('sort.label'),
-            searchPlaceholder: t('searchPlaceholder'),
-          }}
-        />
-      )}
-
-      {/* Selection bar */}
-      {selectedFiles.length > 0 && (
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-[11px] bg-flame-tint border-b-[1.5px] border-flame">
-          <div className="flex items-center gap-[11px]">
-            <span className="flex h-[15px] w-[15px] items-center justify-center rounded-[3px] bg-flame">
-              <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
-            </span>
-            <span className="font-sans text-[13px] font-semibold text-ink">
-              {t('selection.count', { count: selectedFiles.length })}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-[9px]">
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              disabled={attaching}
-              className="flex items-center gap-[7px] px-3 py-[7px] bg-paper border-[1.5px] border-ink rounded-[3px] font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50"
-            >
-              <Paperclip className="w-[13px] h-[13px]" />
-              {attaching ? t('selection.attaching') : t('selection.attach')}
-            </button>
-            <button
-              type="button"
-              onClick={handleDownloadSelected}
-              className="flex items-center gap-[7px] px-3 py-[7px] bg-paper border-[1.5px] border-ink rounded-[3px] font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors"
-            >
-              <Download className="w-[13px] h-[13px]" />
-              {t('selection.download')}
-            </button>
-            <button
-              type="button"
-              onClick={handleDeleteSelected}
-              className="flex items-center gap-[7px] px-3 py-[7px] bg-paper border-[1.5px] border-ink rounded-[3px] font-sans text-[12px] font-semibold text-[#B3261E] hover:bg-band transition-colors"
-            >
-              <Trash2 className="w-[13px] h-[13px]" />
-              {t('selection.delete')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelected(new Set())}
-              className="px-1 font-sans text-[12px] font-semibold text-ink-soft hover:text-ink transition-colors"
-            >
-              {t('selection.clear')}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Library. The drop zone, outlined while a file is dragged over it. */}
+      {/* The whole page is the drop zone, outlined while a file is over it. */}
       <div
         {...dropHandlers}
         className={cn(
-          'flex-1 min-h-0 overflow-auto px-4 sm:px-8 pb-8',
+          'flex-1 min-h-0 overflow-auto',
           dragActive && 'outline-dashed outline-2 -outline-offset-8 outline-flame bg-flame-tint'
         )}
       >
-        <p className="pt-3 font-mono text-[11px] text-ink-faint">{t('paste.hint')}</p>
-        {loading ? (
-          <BrandedLoading variant="inline" message={t('loading')} />
-        ) : filtered.length === 0 ? (
-          <AppEmptyState
-            icon={ImageIcon}
-            art={hasAnyMedia ? undefined : <Anty pose="carrying" height={120} />}
-            title={hasAnyMedia ? tEmpty('noMatches') : tEmpty('noMedia')}
-            description={
-              hasAnyMedia ? tEmpty('noMatchesDescription') : tEmpty('noMediaDescription')
-            }
-            action={
-              hasAnyMedia ? undefined : (
-                <RaisedButton
-                  variant="primary"
-                  onClick={handleUploadClick}
-                  disabled={uploading}
-                  className="gap-2 px-4 py-2.5 font-sans text-[13px] font-semibold"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  {tEmpty('uploadFirst')}
-                </RaisedButton>
-              )
-            }
-          />
-        ) : (
-          <>
-            {grouped
-              ? grouped.map(({ key, files }) => (
-                  <section key={key}>
-                    <div className="flex items-center justify-between px-[2px] pt-[18px] pb-2.5">
-                      <h2 className={GROUP_LABEL}>
-                        {t(`groups.${key}`)}
-                      </h2>
-                      <span className={META_TEXT}>
-                        {t('groupCount', { count: files.length })}
-                        {/* Unused is the reason to look at an old group at all —
-                            it is what you would clear out or finally use. */}
-                        {(() => {
-                          const unused = files.filter((file) => file.usedInPosts === 0).length
-                          return unused > 0 ? ` · ${t('groupUnused', { count: unused })}` : null
-                        })()}
-                      </span>
-                    </div>
-                    {renderFiles(files)}
-                  </section>
-                ))
-              : <div className="pt-[18px]">{renderFiles(shown)}</div>}
-
-            {filtered.length > shown.length && (
-              <div className="flex justify-center pt-6">
-                <button
-                  type="button"
-                  onClick={() => setVisible((v) => v + PAGE_SIZE)}
-                  className="px-4 py-2 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[13px] font-semibold text-ink-soft hover:border-ink hover:text-ink transition-colors"
-                >
-                  {t('showMore', { count: filtered.length - shown.length })}
-                </button>
-              </div>
+        {/* Header */}
+        <header className={cn(pad, 'pt-6 md:pt-8 flex flex-wrap items-start justify-between gap-4')}>
+          <div className="min-w-0 flex flex-col gap-1">
+            <h1 className="font-ibm-plex font-light text-[24px] leading-[1.15] tracking-[-0.01em] text-ink">
+              {t('title')}
+            </h1>
+            <p className="font-sans text-[13px] text-ink-soft">{t('description')}</p>
+          </div>
+          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+            {storage && <StorageMeter usedBytes={storage.usedBytes} limitGb={storage.limitGb} />}
+            {hasAnyMedia && viewSwitch(false)}
+            {/* An empty library has its own Upload in the empty state; two
+                orange buttons for the same action on one screen. */}
+            {hasAnyMedia && (
+              <button
+                type="button"
+                onClick={handleUploadClick}
+                disabled={uploading}
+                className={flatButtonClass('primary', 'sm', 'ml-auto sm:ml-0')}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {uploading ? t('uploadingShort') : t('uploadMedia')}
+              </button>
             )}
-          </>
-        )}
+          </div>
+        </header>
+
+        {/* A brand-new workspace says what this page will hold and what is
+            still missing. Renders nothing once the workspace has a post. */}
+        <FirstRunBanner surface="media" />
+
+        <div className={cn(pad, 'pt-5 pb-8')}>
+          {hasAnyMedia && (
+            <MediaToolbar
+              tabs={TYPE_TABS}
+              counts={counts}
+              activeTab={typeTab}
+              onTabChange={setTypeTab}
+              query={query}
+              onQueryChange={setQuery}
+              sort={sort}
+              onSortChange={setSort}
+              trailing={viewSwitch(true)}
+              labels={{
+                tab: (tab) => t(`typeTabs.${tab}`),
+                tabsLabel: t('typeTabsLabel'),
+                sort: (key) => t(`sort.${key}`),
+                sortLabel: t('sort.label'),
+                searchPlaceholder: t('searchPlaceholder'),
+              }}
+            />
+          )}
+
+          {/* Count row, or the selection bar in its place. */}
+          {hasAnyMedia &&
+            !loading &&
+            (selectedFiles.length > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                <span className="font-sans text-[13px] text-ink">
+                  <span className="font-semibold">{tSelection('selected', { count: selectedFiles.length })}</span>
+                  <span className="text-ink-soft">
+                    {' · '}
+                    {tSelection('ofTotal', { count: filtered.length })}
+                    {formatBytes(selectedBytes) && ` · ${formatBytes(selectedBytes)}`}
+                  </span>
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {blockedSelected > 0 && (
+                    <span className="font-sans text-[12.5px] text-ink-muted">
+                      {tSelection('blockedNote', { count: blockedSelected })}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPickerOpen(true)}
+                    disabled={attaching}
+                    className={flatButtonClass()}
+                  >
+                    <Paperclip className="h-3.5 w-3.5" />
+                    {attaching ? tSelection('attaching') : tSelection('attach')}
+                  </button>
+                  <button type="button" onClick={() => void downloadFiles(selectedFiles)} className={flatButtonClass()}>
+                    <Download className="h-3.5 w-3.5" />
+                    {tSelection('download')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void deleteFiles(selectedFiles)}
+                    className={flatButtonClass('neutral', 'sm', 'text-danger')}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {tSelection('delete')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(new Set())}
+                    className="px-1.5 font-sans text-[12.5px] text-ink-soft transition-colors hover:text-ink"
+                  >
+                    {tSelection('clear')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="py-3 font-sans text-[13px] text-ink">
+                <span className="font-semibold">{t('groupCount', { count: filtered.length })}</span>
+                <span className="text-ink-soft">
+                  {formatBytes(filteredBytes) && ` · ${formatBytes(filteredBytes)}`}
+                  <span className="hidden sm:inline">
+                    {' · '}
+                    {t(`sortHint.${sort}`)}
+                    {' · '}
+                    {t('paste.hint')}
+                  </span>
+                </span>
+              </p>
+            ))}
+
+          {loading ? (
+            <BrandedLoading variant="inline" message={t('loading')} />
+          ) : filtered.length === 0 ? (
+            <AppEmptyState
+              icon={ImageIcon}
+              art={hasAnyMedia ? undefined : <Anty pose="carrying" height={120} />}
+              title={hasAnyMedia ? tEmpty('noMatches') : tEmpty('noMedia')}
+              description={hasAnyMedia ? tEmpty('noMatchesDescription') : tEmpty('noMediaDescription')}
+              action={
+                hasAnyMedia ? undefined : (
+                  <button
+                    type="button"
+                    onClick={handleUploadClick}
+                    disabled={uploading}
+                    className={flatButtonClass('primary')}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {tEmpty('uploadFirst')}
+                  </button>
+                )
+              }
+            />
+          ) : view === 'list' ? (
+            <MediaTable
+              sections={sections}
+              selected={selected}
+              measured={dimensions}
+              usageLabel={usageLabel}
+              shownCount={shown.length}
+              totalCount={filtered.length}
+              onShowMore={() => setVisible((v) => v + PAGE_SIZE)}
+              onToggle={toggleSelect}
+              onToggleAll={setMany}
+              onOpen={openPreview}
+              onDownload={(file) => void downloadFiles([file])}
+              onDelete={(file) => void deleteFiles([file])}
+              onMeasure={measure}
+            />
+          ) : (
+            <>
+              {sections.map((section) => (
+                <section key={section.key}>
+                  {section.label && (
+                    <div className="flex items-center justify-between gap-3 pb-2.5 pt-4">
+                      <h2 className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-soft">
+                        {section.label}
+                      </h2>
+                      <span className="font-mono text-[10.5px] text-ink-muted tabular-nums">{section.meta}</span>
+                    </div>
+                  )}
+                  {renderGrid(section.files)}
+                </section>
+              ))}
+
+              {filtered.length > shown.length && (
+                <div className="flex justify-center pt-6">
+                  <button
+                    type="button"
+                    onClick={() => setVisible((v) => v + PAGE_SIZE)}
+                    className={flatButtonClass()}
+                  >
+                    {t('showMore', { count: filtered.length - shown.length })}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       <input
@@ -748,5 +796,46 @@ export default function MediaPage() {
         />
       )}
     </PageShell>
+  )
+}
+
+/**
+ * The owner's media storage across every workspace they own, against the
+ * plan's allowance: "6.1 GB of 25 GB", the percentage, a thin bar. With no
+ * allowance on record it is the used figure alone.
+ */
+function StorageMeter({ usedBytes, limitGb }: { usedBytes: number; limitGb: number | null }) {
+  const t = useTranslations('media.storage')
+  const used = formatStorageGb(usedBytes)
+  if (limitGb === null) {
+    return (
+      <span title={t('meterTitle')} className="font-mono text-[11px] text-ink-soft tabular-nums">
+        {t('meterNoLimit', { used })}
+      </span>
+    )
+  }
+  const ratio = limitGb > 0 ? usedBytes / gbToBytes(limitGb) : 1
+  const percent = Math.min(100, Math.round(ratio * 100))
+  const tight = percent >= 90
+  return (
+    <div title={t('meterTitle')} className="flex min-w-[150px] flex-1 flex-col gap-1.5 sm:w-[170px] sm:flex-none">
+      <span className="flex items-baseline justify-between gap-3 font-mono text-[11px] tabular-nums">
+        <span className="text-ink">{t('meter', { used, limit: limitGb })}</span>
+        <span className={tight ? 'text-danger' : 'text-ink-muted'}>{percent}%</span>
+      </span>
+      <span
+        role="progressbar"
+        aria-label={t('meterTitle')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        className="block h-[3px] w-full overflow-hidden rounded-full bg-rule"
+      >
+        <span
+          className={cn('block h-full rounded-full', tight ? 'bg-danger' : 'bg-ink')}
+          style={{ width: `${Math.max(percent, usedBytes > 0 ? 2 : 0)}%` }}
+        />
+      </span>
+    </div>
   )
 }

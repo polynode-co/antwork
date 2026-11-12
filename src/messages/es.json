@@ -4655,11 +4655,8 @@
       "attachAlreadyThere": "Ya está adjunto a esa publicación"
     },
     "uploadingShort": "Subiendo…",
-    "countChip": "{count, plural, =1 {1 archivo} other {# archivos}}",
-    "countChipWithSize": "{count, plural, =1 {1 archivo} other {# archivos}} · {size}",
     "groupCount": "{count, plural, =1 {1 archivo} other {# archivos}}",
     "unused": "Sin usar",
-    "usedInPosts": "publicaciones que usan este archivo",
     "showMore": "Ver {count} más",
     "typeTabs": {
       "all": "Todo",
@@ -4668,24 +4665,21 @@
       "document": "PDF",
       "unused": "Sin usar"
     },
-    "density": {
-      "label": "Densidad de la vista",
-      "comfortable": "Cuadrícula grande",
-      "compact": "Cuadrícula pequeña",
-      "list": "Lista"
-    },
     "groups": {
       "today": "Hoy",
       "thisWeek": "Esta semana",
-      "earlier": "Anteriores"
+      "earlier": "Anteriores",
+      "todayDated": "Hoy · {date}"
     },
     "selection": {
-      "count": "{count, plural, =1 {1 archivo seleccionado} other {# archivos seleccionados}}",
       "download": "Descargar",
       "delete": "Eliminar",
       "clear": "Quitar selección",
       "attach": "Adjuntar a publicación",
-      "attaching": "Adjuntando…"
+      "attaching": "Adjuntando…",
+      "selected": "{count, plural, =1 {1 seleccionado} other {# seleccionados}}",
+      "ofTotal": "de {count, plural, =1 {1 archivo} other {# archivos}}",
+      "blockedNote": "{count, plural, =1 {1 se usa en una publicación y no se eliminará} other {# se usan en publicaciones y no se eliminarán}}"
     },
     "groupUnused": "{count, plural, =1 {1 sin usar} other {# sin usar}}",
     "attach": {
@@ -4698,15 +4692,46 @@
       "fullBody": "Borra archivos que ya no necesites o mejora el plan para tener más espacio.",
       "fullBodyTopPlan": "Ya tienes el plan más grande. Borra archivos que ya no necesites para hacer sitio, o escribe a iker.gonzalez@antwork.io si necesitas más.",
       "upgrade": "Ver planes",
-      "usage": "{used} de {limit} GB usados en todos tus espacios de trabajo",
-      "usageNoLimit": "{used} GB usados en todos tus espacios de trabajo"
+      "meter": "{used} GB de {limit} GB",
+      "meterNoLimit": "{used} GB usados",
+      "meterTitle": "Almacenamiento de medios en todos tus espacios de trabajo"
     },
     "paste": {
-      "hint": "Pega o suelta imágenes aquí",
+      "hint": "pega o suelta imágenes en cualquier parte de esta página",
       "fetching": "Añadiendo la imagen pegada…",
       "fetched": "Imagen añadida",
       "fetchFailed": "No se pudo añadir esa imagen",
       "fetchFailedHint": "Guárdala en tu ordenador y sube el archivo."
+    },
+    "usage": "{count, plural, =1 {1 publicación} other {# publicaciones}}",
+    "typeTabsLabel": "Tipos de archivo",
+    "view": {
+      "label": "Vista",
+      "grid": "Cuadrícula",
+      "list": "Lista"
+    },
+    "sortHint": {
+      "newest": "más recientes primero",
+      "oldest": "más antiguos primero",
+      "largest": "más grandes primero",
+      "name": "de la A a la Z"
+    },
+    "table": {
+      "selectAll": "Seleccionar todo lo visible",
+      "file": "Archivo",
+      "type": "Tipo",
+      "size": "Tamaño",
+      "dimensions": "Dimensiones",
+      "usedIn": "Usado en",
+      "added": "Añadido",
+      "addedToday": "Hoy {time}",
+      "actions": "Acciones para {name}",
+      "preview": "Vista previa",
+      "download": "Descargar",
+      "delete": "Eliminar",
+      "deleteBlocked": "Se usa en una publicación, no se puede eliminar",
+      "showing": "Mostrando {shown} de {total}",
+      "showMore": "Mostrar {count} más"
     }
   },
   "socials": {

@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { ArrowUpDown, ChevronDown, Search } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
@@ -11,12 +11,16 @@ export type MediaSortKey = 'newest' | 'oldest' | 'largest' | 'name'
 export const MEDIA_SORTS: MediaSortKey[] = ['newest', 'oldest', 'largest', 'name']
 
 /**
- * Type tabs, search and sort — the one control strip over any media grid.
+ * Type tabs, search and sort: the one control strip over any media grid.
  *
  * The library page and the compose picker show the same three controls over the
  * same files, so they are one component rather than two that drift. The tab set
  * is a prop because the picker has nothing to do with the page's "unused" tab:
  * you are choosing what to attach, not auditing what nothing uses.
+ *
+ * The look is the v3 workspace pages' (Posts v3, Media v3): underlined tabs
+ * with mono counts over a full-width search and a "Sort Newest" select.
+ * `trailing` sits beside the sort (the page's Grid / List switch on a phone).
  */
 export function MediaToolbar({
   tabs,
@@ -28,6 +32,7 @@ export function MediaToolbar({
   sort,
   onSortChange,
   labels,
+  trailing,
   className,
 }: {
   tabs: MediaTypeTab[]
@@ -40,41 +45,39 @@ export function MediaToolbar({
   onSortChange: (sort: MediaSortKey) => void
   labels: {
     tab: (tab: MediaTypeTab) => string
+    tabsLabel: string
     sort: (sort: MediaSortKey) => string
     sortLabel: string
     searchPlaceholder: string
   }
+  trailing?: React.ReactNode
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-wrap items-center justify-between gap-4', className)}>
-      {/* Five segments at their natural width are wider than a phone, and both
-          callers sit in a frame that clips, so the last tabs were unreachable.
-          The strip scrolls instead; the negative margin gives its hard shadow
-          back the 2px that `overflow-x` would otherwise clip. */}
-      <div className="min-w-0 max-w-full overflow-x-auto pb-[3px] -mb-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex w-max items-stretch border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] overflow-hidden">
-          {tabs.map((tab, i) => {
+    <div className={cn('flex flex-col', className)}>
+      {/* Five tabs at their natural width are wider than a phone, and both
+          callers sit in a frame that clips, so the strip scrolls sideways. */}
+      <div className="overflow-x-auto border-b border-rule [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex w-max gap-6" role="tablist" aria-label={labels.tabsLabel}>
+          {tabs.map((tab) => {
             const active = tab === activeTab
             return (
               <button
                 key={tab}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => onTabChange(tab)}
-                aria-pressed={active}
                 className={cn(
-                  'shrink-0 whitespace-nowrap flex items-center gap-[7px] px-[13px] py-[8px] font-sans text-[13px] transition-colors',
-                  i < tabs.length - 1 && 'border-r-[1.5px] border-ink',
-                  active
-                    ? 'bg-flame-tint text-ink font-semibold'
-                    : 'bg-paper text-ink-soft hover:bg-band'
+                  '-mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 pb-2.5 pt-1 font-sans text-[13.5px] transition-colors',
+                  active ? 'border-ink font-semibold text-ink' : 'border-transparent text-ink-soft hover:text-ink'
                 )}
               >
                 {labels.tab(tab)}
                 <span
                   className={cn(
-                    'font-mono text-[10px] font-semibold tabular-nums',
-                    active ? 'text-flame' : 'text-[#8C857D]'
+                    'font-mono text-[10.5px] tabular-nums',
+                    active ? 'rounded-[3px] bg-band px-1.5 text-ink-soft' : 'text-ink-muted'
                   )}
                 >
                   {counts[tab]}
@@ -85,9 +88,9 @@ export function MediaToolbar({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="flex items-center gap-2 w-[230px] max-w-full px-3 py-[8px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] focus-within:border-ink transition-colors">
-          <Search className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
+      <div className="flex flex-wrap items-center gap-2.5 pt-4">
+        <div className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-[4px] border border-rule-strong bg-white px-3 transition-colors focus-within:border-ink">
+          <Search className="h-3.5 w-3.5 shrink-0 text-ink-warm" />
           <input
             type="search"
             value={query}
@@ -98,13 +101,13 @@ export function MediaToolbar({
           />
         </div>
 
-        <div className="relative flex items-center gap-2 px-3 py-[8px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] focus-within:border-ink transition-colors">
-          <ArrowUpDown className="w-[13px] h-[13px] shrink-0 text-[#8C857D]" />
+        <label className="relative flex h-9 items-center gap-1.5 rounded-[4px] border border-rule-strong bg-white pl-3 pr-8 transition-colors focus-within:border-ink">
+          <span className="font-sans text-[13px] text-ink-muted">{labels.sortLabel}</span>
           <select
             value={sort}
             onChange={(e) => onSortChange(e.target.value as MediaSortKey)}
             aria-label={labels.sortLabel}
-            className="appearance-none bg-transparent pr-4 font-sans text-[13px] text-ink-soft focus:outline-none cursor-pointer"
+            className="cursor-pointer appearance-none bg-transparent font-sans text-[13px] font-semibold text-ink focus:outline-none"
           >
             {MEDIA_SORTS.map((key) => (
               <option key={key} value={key}>
@@ -112,15 +115,17 @@ export function MediaToolbar({
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-3 w-3 h-3 text-[#8C857D]" />
-        </div>
+          <ChevronDown className="pointer-events-none absolute right-3 h-3 w-3 text-ink-warm" />
+        </label>
+
+        {trailing}
       </div>
     </div>
   )
 }
 
 /**
- * Search, then type, then sort — in that order, because the tab counts have to
+ * Search, then type, then sort, in that order, because the tab counts have to
  * describe the searched set or they contradict the grid under them.
  */
 export function filterAndSortMedia<
