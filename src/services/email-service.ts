@@ -52,7 +52,7 @@ export interface FeatureRequestData {
 
 export class EmailService {
   // Using mail.antwork.io subdomain (verified in Resend)
-  // Same sender name as the PostHog lifecycle emails (`EMAIL_FROM_NAME`).
+  // Who an email reads as from follows `SENDER_NAMES` (src/lib/emails/lifecycle/types.ts).
   private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Iker @ antwork 🐜 <iker.gonzalez@mail.antwork.io>';
   private static replyToEmail = 'iker.gonzalez@antwork.io';
   private static adminEmail = process.env.ADMIN_EMAIL || 'iker.gonzalez@antwork.io';

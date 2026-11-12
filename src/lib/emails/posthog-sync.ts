@@ -30,6 +30,8 @@ export interface SyncEmail {
   preheader: string
   html: string
   text: string
+  /** The From display name (`SENDER_NAMES`); the address is left as PostHog has it. */
+  fromName: string
 }
 
 export interface PostHogApi {
@@ -59,13 +61,6 @@ interface Design {
  */
 export const EMAIL_BODY_BACKGROUND = '#ffffff'
 
-/**
- * The sender name on every lifecycle email. Owned by git like the html: it was
- * "Iker from Antwork", set by hand per step in the PostHog editor. The address
- * and integration stay as PostHog has them; only the name is patched (deep
- * merge). Keep in step with `EmailService.fromEmail` for transactional mail.
- */
-export const EMAIL_FROM_NAME = 'Iker @ antwork 🐜'
 interface StepEmail {
   design?: Design
   from?: { name?: string; email?: string }
@@ -123,7 +118,7 @@ export function compareEmail(expected: SyncEmail, live: StepEmail): string[] {
   if ((live.design?.body?.values?.backgroundColor ?? '').toLowerCase() !== EMAIL_BODY_BACKGROUND) {
     problems.push('body background differs')
   }
-  if (live.from?.name !== EMAIL_FROM_NAME) problems.push('sender name differs')
+  if (live.from?.name !== expected.fromName) problems.push('sender name differs')
   if (live.subject !== expected.subject) problems.push('subject differs')
   if (live.text !== expected.text) problems.push('text differs')
   if (live.preheader !== expected.preheader) problems.push('preheader differs')
@@ -202,7 +197,7 @@ async function syncOne(api: PostHogApi, email: SyncEmail, apply: boolean): Promi
       subject: email.subject,
       preheader: email.preheader,
       text: email.text,
-      from: { name: EMAIL_FROM_NAME },
+      from: { name: email.fromName },
     },
   })
 

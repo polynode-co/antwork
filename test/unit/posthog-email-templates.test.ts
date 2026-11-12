@@ -12,6 +12,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { LIFECYCLE_EMAILS } from '@/lib/emails/lifecycle'
+import { SENDER_NAMES } from '@/lib/emails/lifecycle/types'
 
 const ARTIFACT = join(process.cwd(), 'config/posthog/email-templates.json')
 
@@ -29,6 +30,7 @@ function render(): string {
       preheader: email.preheader,
       html: email.html,
       text: email.text,
+      fromName: SENDER_NAMES[email.sender],
     })),
   }
   return `${JSON.stringify(payload, null, 2)}\n`

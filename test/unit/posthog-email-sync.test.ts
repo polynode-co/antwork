@@ -7,6 +7,7 @@ const email: SyncEmail = {
   preheader: 'See it live',
   html: '<p>new</p>',
   text: 'new',
+  fromName: 'Iker @ antwork 🐜',
 }
 
 function flow(overrides: { html?: string; blocks?: number; draft?: unknown; status?: string; background?: string; fromName?: string } = {}) {
