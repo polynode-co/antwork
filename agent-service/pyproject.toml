@@ -41,10 +41,10 @@ dependencies = [
     # reported nothing until app/analytics existed. Major-bounded: the client
     # constructor and `capture()` signature both changed across majors, and
     # `$set`/`$set_once` moving into `properties` is a 7.x contract.
-    # Exact: `posthog.mcp` (app/analytics/mcp_sdk.py) is a beta that hooks MCP
-    # SDK internals and may change in a minor release. Bump deliberately, and
-    # run tests/analytics/test_mcp_sdk.py when you do.
-    "posthog==7.86.0",
+    # `posthog.mcp` (app/analytics/mcp_sdk.py) is stable since 7.86.0: no
+    # breaking change to it or its `$mcp_*` events in a minor or patch. Still
+    # run tests/analytics/test_mcp_sdk.py when you bump it.
+    "posthog>=7.87.2,<8",
     "hypercorn>=0.17",
 ]
 
