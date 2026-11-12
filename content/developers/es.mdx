@@ -47,7 +47,7 @@ faqs:
   - question: "¿Cuánto cuesta?"
     answer: "Lo mismo que la app. El plan Free cubre {{freeAccounts}} cuentas sociales y {{freePosts}} publicaciones al mes. Pro cuesta {{proPrice}} al mes o {{proYearlyPrice}} al año por {{proAccounts}} cuentas, publicaciones ilimitadas y analíticas. Business cuesta {{businessPrice}} al mes o {{businessYearlyPrice}} al año por {{businessAccounts}} cuentas. Scale cuesta {{scalePrice}} al mes o {{scaleYearlyPrice}} al año por {{scaleAccounts}} cuentas. Agency cuesta {{agencyPrice}} al mes o {{agencyYearlyPrice}} al año por {{agencyAccounts}} cuentas, después {{agencyExtra}} al mes por cada cuenta extra, y añade aprobaciones del cliente y enlaces de cliente. Las cuentas nuevas empiezan con {{trialDays}} días de Pro gratis, sin tarjeta. La API no tiene un coste aparte."
   - question: "¿Puede usar esto mi agente de IA en lugar de la API?"
-    answer: "Sí. El servidor MCP de Antwork da a Claude, ChatGPT, Codex y Cursor la misma publicación, y el paquete antwork-skills añade flujos como /antwork ship, que convierte tus commits y versiones en borradores. Instálalo con /plugin marketplace add polynode-co/antwork en Claude Code, o con npx skills add polynode-co/antwork en cualquier agente."
+    answer: "Sí. El servidor MCP de Antwork da a Claude, ChatGPT, Codex y Cursor la misma publicación, y el paquete antwork-skills añade flujos como /antwork ship, que convierte tus commits y versiones en borradores. Instálalo con /plugin marketplace add polynode-co/antwork-skills en Claude Code, o con npx skills add polynode-co/antwork-skills en cualquier agente."
 published: true
 ---
 
@@ -102,6 +102,6 @@ La misma clave edita y envía lo que creó, así que puede haber un paso de revi
 
 La misma publicación está disponible para agentes de IA a través del [servidor MCP de Antwork](/es/docs/mcp), y las [skills para agentes](/es/docs/skills) añaden flujos encima, como `/antwork ship`, que convierte tus commits y versiones recientes en borradores con tu propia voz.
 
-- **Claude Code:** `/plugin marketplace add polynode-co/antwork` y después `/plugin install antwork@antwork`
-- **Codex:** `codex plugin marketplace add polynode-co/antwork && codex plugin add antwork@antwork && codex mcp login antwork`
-- **Cualquier agente:** `npx skills add polynode-co/antwork`
+- **Claude Code:** `/plugin marketplace add polynode-co/antwork-skills` y después `/plugin install antwork@antwork`
+- **Codex:** `codex plugin marketplace add polynode-co/antwork-skills && codex plugin add antwork@antwork && codex mcp login antwork`
+- **Cualquier agente:** `npx skills add polynode-co/antwork-skills`
