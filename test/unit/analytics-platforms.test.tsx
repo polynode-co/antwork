@@ -5,8 +5,8 @@
  * without inventing a number.
  */
 jest.mock('@/components/auth/auth-context', () => ({ useAuth: () => ({ user: null }) }))
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
-jest.mock('@/components/posts/dialogs/post-preview-modal', () => ({ PostPreviewModal: () => null }))
 jest.mock('@/i18n/routing', () => {
   const R = jest.requireActual('react')
   return { Link: ({ href, children, ...rest }: { href: string; children: unknown }) => R.createElement('a', { href, ...rest }, children) }

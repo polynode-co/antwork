@@ -123,8 +123,7 @@ export function SupportNote({
       setState(ok ? 'sent' : 'error')
     } catch (error) {
       // Literal scopes, not a prop: a scope is a fingerprint and must stay bounded.
-      if (defaultOpen) reportClientFailure(error, 'workspace_support.message')
-      else reportClientFailure(error, 'post_details.support_note')
+      reportClientFailure(error, 'post_details.support_note')
       setState('error')
     }
   }
