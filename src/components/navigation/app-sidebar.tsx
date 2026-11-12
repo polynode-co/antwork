@@ -716,17 +716,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           accountCounts={workspaceAccountCounts}
           compact={compact}
         />
-        {!compact && (
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            aria-label={t("collapseSidebar")}
-            title={`${t("collapseSidebar")} (⌘B)`}
-            className="flex items-center justify-center w-[26px] h-[26px] shrink-0 rounded-[6px] text-ink-warm hover:bg-ink/[0.03] hover:text-ink transition-colors"
-          >
-            <PanelLeft className="w-4 h-4" strokeWidth={1.75} />
-          </button>
-        )}
+        {/* No collapse button (removed 2026-11-12): ⌘B or dragging the edge
+            past half the minimum width still folds it to the rail. */}
       </SidebarHeader>
 
       <SidebarContent className={cn("gap-0 pt-2.5 pb-2 bg-band scrollbar-hide flex-1", compact ? "px-1.5" : "px-2")}>
