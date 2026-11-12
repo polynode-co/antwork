@@ -479,6 +479,33 @@ async def test_upload_mint_failure_points_at_the_composer(env, monkeypatch):
     assert "`mediaUrl`" in result["error"] and "uploadUrl" not in result
 
 
+async def test_upload_mint_timeout_is_retried_once(env, monkeypatch):
+    calls = []
+
+    def slow_then_fine(*_a, **_k):
+        calls.append(1)
+        if len(calls) == 1:
+            raise server.nextjs_client.InternalServerError("Timed out after 10s (ReadTimeout)", 504)
+        return "tkt-2"
+
+    monkeypatch.setattr(server.nextjs_client, "mint_upload_ticket", slow_then_fine)
+    result = await server.add_media(upload=server.UploadRequest())
+    assert len(calls) == 2
+    assert result["uploadUrl"].endswith("/uploads/tkt-2")
+
+
+async def test_upload_mint_timing_out_twice_is_a_retryable_refusal(env, monkeypatch, caplog):
+    def always_slow(*_a, **_k):
+        raise server.nextjs_client.InternalServerError("Timed out after 10s (ReadTimeout)", 504)
+
+    monkeypatch.setattr(server.nextjs_client, "mint_upload_ticket", always_slow)
+    result = await server.add_media(upload=server.UploadRequest())
+    assert result["error"] == "temporarily_unavailable" and result["retryable"] is True
+    assert "uploadUrl" not in result
+    # Logged without exc_info, so the logging bridge files no $exception.
+    assert not any(r.exc_info for r in caplog.records if "upload ticket" in r.getMessage())
+
+
 # --- library items: append, workspace-checked ---------------------------------
 
 
