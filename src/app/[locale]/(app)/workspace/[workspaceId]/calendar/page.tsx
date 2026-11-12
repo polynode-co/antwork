@@ -27,7 +27,6 @@ import {
   DropHint,
   EntryCard,
   FillDayButton,
-  GapsBanner,
   Legend,
   ListRow,
   PeriodNav,
@@ -582,7 +581,6 @@ export default function WorkspaceCalendar() {
     )
 
   const fillDayLabel = (date: Date) => t('gaps.fillDay', { day: formatAgendaDay(date, locale) })
-  const gapDaysText = gapDays.map(shortDay).join(', ')
   const pad = 'px-4 sm:px-6 md:px-7'
 
   const subtitle = [
@@ -630,10 +628,6 @@ export default function WorkspaceCalendar() {
           {/* A brand-new workspace says what this page will hold and what is
               still missing. Renders nothing once the workspace has a post. */}
           <FirstRunBanner surface="calendar" className="rounded-[6px] border" />
-
-          {gapDays.length > 0 && (
-            <GapsBanner count={gapDays.length} days={gapDaysText} onWrite={openCompose} />
-          )}
 
           {/* Desktop toolbar: ‹ Today ›, the period, the legend, Refresh. */}
           <div className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2">

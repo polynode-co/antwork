@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl'
 import {
   CalendarClock,
   CalendarDays,
-  CalendarPlus,
   CalendarRange,
   ChevronDown,
   ChevronLeft,
@@ -510,42 +509,3 @@ export function StatusDot({ status, label, onClick }: { status: PostStatus; labe
   )
 }
 
-/**
- * The empty days left in this week, said once and quietly: a white strip, not
- * the dark panel it replaces. It points at compose; nothing here drafts.
- */
-export function GapsBanner({ count, days, onWrite }: { count: number; days: string; onWrite: () => void }) {
-  const t = useTranslations('calendarPage.gaps')
-  return (
-    <div
-      data-testid="calendar-gaps"
-      className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 px-4 py-3 bg-white border border-rule rounded-[6px]"
-    >
-      <div className="flex items-start md:items-center gap-3 min-w-0 flex-1">
-        <span className="w-6 h-6 shrink-0 rounded-[4px] bg-flame-tint flex items-center justify-center" aria-hidden>
-          <CalendarPlus className="w-3.5 h-3.5 text-flame" />
-        </span>
-        <p className="min-w-0 font-sans text-[13px] leading-[1.5] text-ink-soft">
-          <span className="font-semibold text-ink">{t('title', { count })}</span>
-          <span className="hidden md:inline font-semibold text-ink">{`: ${days}.`}</span>{' '}
-          <span className="block md:inline">
-            <span className="md:hidden">{`${days}. `}</span>
-            {t('hint', { count })}
-          </span>
-        </p>
-      </div>
-      <button type="button" onClick={onWrite} className={cn(flatButtonClass(), 'hidden md:inline-flex')}>
-        <Plus className="w-3.5 h-3.5" aria-hidden />
-        {t('cta')}
-      </button>
-      <button
-        type="button"
-        onClick={onWrite}
-        className="md:hidden self-start ml-9 inline-flex items-center gap-1 font-sans text-[13px] font-medium text-ink"
-      >
-        {t('cta')}
-        <ChevronRight className="w-3.5 h-3.5" aria-hidden />
-      </button>
-    </div>
-  )
-}
