@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Link, useRouter } from "@/i18n/routing"
 import { useSafePathname } from "@/hooks/use-safe-pathname"
-import { BookOpen, Bug, Calendar, ChartColumn, Check, ChevronDown, ChevronRight, ChevronsUpDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Lightbulb, PanelLeft, PenLine, Plug, Plane, Plus, Settings, TriangleAlert, Webhook } from 'lucide-react'
+import { BookOpen, Bug, Calendar, ChartColumn, Check, ChevronDown, ChevronRight, ChevronsUpDown, FileText, House, KeyRound, LayoutGrid, Image as ImageIcon, LifeBuoy, Lightbulb, PanelLeft, PenLine, Plug, Plane, Plus, Settings, TriangleAlert, UserPlus, Webhook } from 'lucide-react'
 import type { LucideIcon } from "lucide-react"
 
 import {
@@ -24,11 +24,11 @@ import { useWorkspaceAccountCounts } from "@/hooks/use-workspace-account-counts"
 import { useSubscription } from "@/hooks/use-subscription"
 import { useWorkspaceAccess } from "@/hooks/use-workspace-access"
 import { PLATFORM_BRAND, type SocialPlatform } from "@/components/socials/platform-brand"
-import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
 import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-modal"
 import { UserMenu } from "@/components/navigation/user-menu"
 import { FeedbackModal, type FeedbackKind } from "@/components/navigation/feedback-modal"
 import { getImageUrl } from "@/lib/image-utils"
+import { settingsHref } from "@/lib/settings/sections"
 import { cn } from "@/lib/utils"
 import type { SocialAccount } from "@/types/database"
 import {
@@ -245,20 +245,23 @@ function WorkspaceMark({
   )
 }
 
+/** A menu row under the workspace list: icon, label, quiet hover. */
+const MENU_ROW =
+  "gap-2.5 h-8 px-2.5 mx-1.5 rounded-[6px] font-sans text-[13px] text-ink focus:bg-ink/[0.04] [&_svg]:text-ink-soft"
+
 /**
  * Workspace switcher: the workspace's mark, name and account count, opening a
- * menu of every workspace plus create and settings.
+ * menu of every workspace (antwork.pen sPsCW), then the workspace's settings,
+ * a shortcut to inviting members, and create.
  *
  * Ordering follows `userProfile.workspaceOrder` where it exists so accounts that
  * arranged their old rail keep that arrangement.
  */
 function WorkspaceSwitcher({
-  onOpenSettings,
   onCreateWorkspace,
   accountCounts,
   compact = false,
 }: {
-  onOpenSettings: () => void
   onCreateWorkspace: () => void
   /** The collapsed rail: the workspace mark alone. */
   compact?: boolean
@@ -336,48 +339,65 @@ function WorkspaceSwitcher({
       <DropdownMenuContent
         align="start"
         sideOffset={6}
-        className="w-64 p-0 overflow-hidden"
+        className="w-[264px] p-0 overflow-hidden bg-white border-rule rounded-[8px]"
       >
-        <div className="py-1.5 max-h-[320px] overflow-y-auto">
-          {ordered.map((ws) => (
-            <DropdownMenuItem
-              key={ws.id}
-              onClick={() => void handleSwitch(ws)}
-              className="py-2"
-            >
-              <WorkspaceMark name={ws.name} logoUrl={ws.logoUrl} className="w-5 h-5 text-[10px]" />
-              <span className="flex-1 min-w-0 truncate">{ws.name}</span>
-              {/* Shown at zero too, unlike the nav counts. This list is a
-                  choice between workspaces, and "nothing is connected here"
-                  is the most useful thing a row can say about one. */}
-              {user && ws.ownerId !== user.uid ? (
-                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-warm shrink-0">
-                  {t("sharedWorkspace")}
-                </span>
-              ) : accountCounts && (
-                <span className="font-mono text-[11px] text-ink-warm shrink-0 tabular-nums">
-                  {accountCounts[ws.id] ?? 0}
-                </span>
-              )}
-              {ws.id === currentWorkspace.id && (
-                <Check className="w-3.5 h-3.5 shrink-0 !text-ink" strokeWidth={2.5} />
-              )}
-            </DropdownMenuItem>
-          ))}
+        <div className="flex items-center justify-between px-3 pt-2.5 pb-1 font-mono text-[9.5px] uppercase tracking-[0.14em] text-ink-warm">
+          <span>{t("workspacesHeading")}</span>
+          <span className="tabular-nums">{ordered.length}</span>
         </div>
-        <DropdownMenuSeparator className="my-0" />
-        <DropdownMenuItem
-          onClick={onCreateWorkspace}
-        >
-          <Plus />
-          {t("createWorkspace")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={onOpenSettings}
-        >
-          <Settings />
-          {t("workspaceSettings")}
-        </DropdownMenuItem>
+        <div className="pb-1.5 max-h-[320px] overflow-y-auto">
+          {ordered.map((ws) => {
+            const isCurrent = ws.id === currentWorkspace.id
+            return (
+              <DropdownMenuItem
+                key={ws.id}
+                onClick={() => void handleSwitch(ws)}
+                className={cn(
+                  "gap-2.5 h-8 px-2 mx-1.5 rounded-[6px] font-sans text-[13px] text-ink focus:bg-ink/[0.04]",
+                  isCurrent && "bg-ink/[0.04]",
+                )}
+              >
+                <WorkspaceMark name={ws.name} logoUrl={ws.logoUrl} className="w-[18px] h-[18px] text-[10px]" />
+                <span className="flex-1 min-w-0 truncate">{ws.name}</span>
+                {/* Shown at zero too, unlike the nav counts. This list is a
+                    choice between workspaces, and "nothing is connected here"
+                    is the most useful thing a row can say about one. */}
+                {user && ws.ownerId !== user.uid ? (
+                  <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-warm shrink-0">
+                    {t("sharedWorkspace")}
+                  </span>
+                ) : accountCounts && (
+                  <span className="font-mono text-[11px] text-ink-warm shrink-0 tabular-nums">
+                    {accountCounts[ws.id] ?? 0}
+                  </span>
+                )}
+                {isCurrent && <Check className="w-3.5 h-3.5 shrink-0 !text-flame" strokeWidth={2.25} />}
+              </DropdownMenuItem>
+            )
+          })}
+        </div>
+        <DropdownMenuSeparator className="my-0 bg-rule" />
+        <div className="py-1.5">
+          <DropdownMenuItem asChild className={MENU_ROW}>
+            <Link href={settingsHref(currentWorkspace.id, "workspace") as never}>
+              <Settings />
+              {t("workspaceSettings")}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className={MENU_ROW}>
+            <Link href={settingsHref(currentWorkspace.id, "members", { invite: true }) as never}>
+              <UserPlus />
+              {t("inviteMembers")}
+            </Link>
+          </DropdownMenuItem>
+        </div>
+        <DropdownMenuSeparator className="my-0 bg-rule" />
+        <div className="py-1.5">
+          <DropdownMenuItem onClick={onCreateWorkspace} className={MENU_ROW}>
+            <Plus />
+            {t("createWorkspace")}
+          </DropdownMenuItem>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -522,7 +542,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { socialAccounts, allAccounts } = useSocialAccounts()
   const { counts: workspaceAccountCounts, refresh: refreshWorkspaceAccountCounts } =
     useWorkspaceAccountCounts()
-  const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
   const [feedback, setFeedback] = React.useState<FeedbackKind | null>(null)
   const { folded, toggle: toggleGroup } = useFoldedGroups()
@@ -686,7 +705,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         )}
       >
         <WorkspaceSwitcher
-          onOpenSettings={() => setWorkspaceModalOpen(true)}
           onCreateWorkspace={() => setCreateWorkspaceOpen(true)}
           accountCounts={workspaceAccountCounts}
           compact={compact}
@@ -776,7 +794,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       >
         <UserMenu variant={compact ? "avatar" : "row"} />
       </div>
-      <WorkspaceIdentityModal open={workspaceModalOpen} onOpenChange={setWorkspaceModalOpen} />
       <CreateWorkspaceModal open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen} />
       <FeedbackModal kind="feature" open={feedback === "feature"} onOpenChange={(o) => setFeedback(o ? "feature" : null)} workspaceId={wsId} />
       <FeedbackModal kind="issue" open={feedback === "issue"} onOpenChange={(o) => setFeedback(o ? "issue" : null)} workspaceId={wsId} />

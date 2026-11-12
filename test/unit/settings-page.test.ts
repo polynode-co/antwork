@@ -1,0 +1,91 @@
+import fs from 'fs'
+import path from 'path'
+import en from '@/messages/en.json'
+import es from '@/messages/es.json'
+import {
+  WORKSPACE_SECTIONS,
+  YOU_SECTIONS,
+  groupOf,
+  parseSection,
+  settingsHref,
+} from '@/lib/settings/sections'
+
+/**
+ * The Settings page (antwork.pen cEn6N / j7zyel / zvOfg) replaced three
+ * dialogs. These pin the routing it depends on, the keys it reads through
+ * template strings (which `i18n-keys-resolve` cannot see), and that nothing
+ * still opens the dialogs it replaced.
+ */
+
+const ROOT = process.cwd()
+const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+
+function resolve(messages: unknown, key: string): unknown {
+  return key.split('.').reduce<unknown>((node, part) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), messages)
+}
+
+describe('settings sections', () => {
+  it('reads only the sections it knows', () => {
+    expect(parseSection('members')).toBe('members')
+    expect(parseSection('profile')).toBe('profile')
+    expect(parseSection('billing')).toBeNull()
+    expect(parseSection('')).toBeNull()
+    expect(parseSection(null)).toBeNull()
+  })
+
+  it('splits sections into the two halves of the page', () => {
+    for (const s of YOU_SECTIONS) expect(groupOf(s)).toBe('you')
+    for (const s of WORKSPACE_SECTIONS) expect(groupOf(s)).toBe('workspace')
+  })
+
+  it('builds links into a section, with the invite shortcut', () => {
+    expect(settingsHref('ws1', 'workspace')).toBe('/workspace/ws1/settings?section=workspace')
+    expect(settingsHref('ws1', 'members', { invite: true })).toBe('/workspace/ws1/settings?section=members&invite=1')
+  })
+})
+
+describe('settings messages', () => {
+  const dynamicKeys = [
+    ...YOU_SECTIONS.map((s) => `settings.page.nav.${s}`),
+    'settings.page.nav.members',
+    'settings.page.nav.approvals',
+    'settings.page.nav.billing',
+    ...['publishFailed', 'connectionExpiring', 'approvalDecided', 'marketing'].flatMap((k) => [
+      `settings.notifications.${k}.label`,
+      `settings.notifications.${k}.hint`,
+    ]),
+    ...['account', 'workspaces', 'subscription', 'settings'].map((k) => `settings.deleteAccount.confirmItems.${k}`),
+    ...['free', 'builder', 'business', 'scale', 'agency', 'comped', 'trial'].map((k) => `plans.page.tier.${k}`),
+  ]
+
+  it.each([
+    ['en', en],
+    ['es', es],
+  ])('%s has every key the page reads by template', (_locale, messages) => {
+    const missing = dynamicKeys.filter((k) => typeof resolve(messages, k) !== 'string')
+    expect(missing).toEqual([])
+  })
+
+  it('has no em dash in the new copy', () => {
+    for (const messages of [en, es]) {
+      expect(JSON.stringify(resolve(messages, 'settings.page'))).not.toContain('—')
+    }
+  })
+})
+
+describe('entry points', () => {
+  it('links to the page instead of opening the dialogs it replaced', () => {
+    const sidebar = read('src/components/navigation/app-sidebar.tsx')
+    const userMenu = read('src/components/navigation/user-menu.tsx')
+    expect(sidebar).toContain(`settingsHref(currentWorkspace.id, "workspace")`)
+    expect(sidebar).toContain(`settingsHref(currentWorkspace.id, "members", { invite: true })`)
+    expect(userMenu).toContain(`settingsHref(currentWorkspace.id, 'profile')`)
+    for (const gone of [
+      'src/components/settings/user-settings-modal.tsx',
+      'src/components/settings/notifications-panel.tsx',
+      'src/components/workspace/workspace-identity-modal.tsx',
+    ]) {
+      expect(fs.existsSync(path.join(ROOT, gone))).toBe(false)
+    }
+  })
+})

@@ -86,7 +86,7 @@ const STORAGE_LIMIT_NOTE =
   "Refused before storing past the owner's plan media storage (`storage_limit_reached`, `checkMediaStorage`)"
 const COMPOSE_ACTIONS = 'src/components/workspace/compose/compose-actions.tsx'
 const COMPOSE_SIDEBAR = 'src/components/workspace/compose/compose-sidebar.tsx'
-const IDENTITY_MODAL = 'src/components/workspace/workspace-identity-modal.tsx'
+const WORKSPACE_SETTINGS = 'src/components/settings/workspace-sections.tsx'
 const SIDEBAR = 'src/components/navigation/app-sidebar.tsx'
 
 const ok = (...entry: [string, ...string[]]): SurfaceState => ({ state: 'supported', entry })
@@ -813,7 +813,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'update_identity',
     group: 'workspaces',
     label: 'Update workspace identity (name, website, logo)',
-    web: okNote('Saved through `editWorkspace` (src/lib/workspaces/update-workspace.ts); the browser no longer writes the document.', 'PATCH /api/workspace/[workspaceId]', IDENTITY_MODAL),
+    web: okNote('Saved through `editWorkspace` (src/lib/workspaces/update-workspace.ts); the browser no longer writes the document.', 'PATCH /api/workspace/[workspaceId]', WORKSPACE_SETTINGS),
     mcp: okNote('`logo_url` rather than an upload. `editWorkspace` through the internal update-workspace route.', 'update_workspace'),
     api: okNote('`name`, `website`, `logoUrl` (URL, not an upload); `editWorkspace`, bumps brandVersion.', 'PATCH /api/v1/workspaces/[workspaceId]'),
   },
@@ -821,7 +821,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'update_workspace_settings',
     group: 'workspaces',
     label: 'Workspace settings (timezone, preferred times, tag outbound links)',
-    web: okNote('Timezone and link tagging; preferred times are not on the form.', 'PATCH /api/workspace/[workspaceId]', IDENTITY_MODAL),
+    web: okNote('Timezone and link tagging; preferred times are not on the form.', 'PATCH /api/workspace/[workspaceId]', WORKSPACE_SETTINGS),
     mcp: ok('update_workspace'),
     api: okNote('`timezone`, `preferredTimes`, `tagOutboundLinks`; `editWorkspace`.', 'PATCH /api/v1/workspaces/[workspaceId]'),
   },
@@ -829,7 +829,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'delete_workspace',
     group: 'workspaces',
     label: 'Delete a workspace',
-    web: ok('DELETE /api/workspace/[workspaceId]', IDENTITY_MODAL),
+    web: ok('DELETE /api/workspace/[workspaceId]', WORKSPACE_SETTINGS),
     mcp: missing('No tool; no decision recorded either way.'),
     api: absent(
       'Deleting a workspace cancels every post scheduled in it; it stays a deliberate step in the web app.',

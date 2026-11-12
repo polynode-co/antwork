@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Link2, Loader2, Plus } from 'lucide-react'
+import { ArrowRight, Link2, Loader2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
@@ -9,6 +9,8 @@ import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { fieldInputClass } from '@/components/settings/settings-ui'
 
 interface ClientLinkRow {
   id: string
@@ -46,12 +48,12 @@ function ago(iso: string, locale: string, now = Date.now()): string {
  * login (`lib/client-links/`). Owners and admins make, copy and revoke them;
  * a new link is made inline, no modal.
  *
- * Hidden for an editor on Agency (the list answers 403). Off Agency it is one
- * line pointing at the plan (402 `client_links_require_agency`).
+ * Hidden for an editor on Agency (the list answers 403). Off Agency it is the
+ * row with a link to the plan (402 `client_links_require_agency`).
  *
- * Part of `WorkspaceIdentityModal`, beside the members section.
+ * The last row of the Approvals & client links card on the Settings page.
  */
-export function ClientLinksSection() {
+export function ClientLinksRow() {
   const t = useTranslations('settings.workspace.clientLinks')
   const locale = useLocale()
   const { user } = useAuth()
@@ -189,164 +191,124 @@ export function ClientLinksSection() {
   }
   const day = (iso: string) => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(new Date(iso))
 
-  if (!currentWorkspace || state === 'loading' || state === 'hidden') return null
+  if (!currentWorkspace || state === 'hidden') return null
+
+  const textInput = cn(fieldInputClass, 'flex-1')
 
   return (
-    <>
-      {/* Its own rule above it, so a hidden section leaves no stray divider. */}
-      <div className="h-px w-full bg-rule" />
-      <div className="flex flex-col gap-[11px]">
-        <div className="flex flex-col gap-1">
-          <span className="font-sans text-[13px] font-semibold text-ink">{t('heading')}</span>
+    <div className="flex flex-col gap-3 px-4 py-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span className="font-sans text-[13.5px] font-medium text-ink">{t('heading')}</span>
           <span className="font-sans text-[12px] leading-[17px] text-ink-muted">{t('help')}</span>
         </div>
-
-        {state === 'upgrade' ? (
-          <p className="font-sans text-[12.5px] text-ink-soft">
-            {t('agencyOnly')}{' '}
-            <Link href="/billing?plan=agency&reason=client_links" className="font-semibold text-[#C2410C] hover:underline">
-              {t('seePlans')}
-            </Link>
-          </p>
-        ) : (
-          <>
-            {links.length > 0 ? (
-              <ul className="flex flex-col border-[1.5px] border-[#D8D3C9] rounded-[4px] divide-y divide-rule">
-                {links.map((link) => (
-                  <li key={link.id} className="flex items-center gap-3 px-[13px] py-[10px]">
-                    <span className="flex-1 min-w-0 flex flex-col gap-[3px]">
-                      <span className="font-sans text-[13px] text-ink truncate">
-                        <span className="font-semibold">{link.clientName}</span>
-                        {link.clientEmail && <span className="text-ink-soft"> · {link.clientEmail}</span>}
-                      </span>
-                      <span className="font-mono text-[11px] text-ink-muted truncate">
-                        {[
-                          scopeLine(link.scopes),
-                          link.lastOpenedAt ? t('openedAgo', { ago: ago(link.lastOpenedAt, locale) }) : t('neverOpened'),
-                          link.expired ? t('expired', { date: day(link.expiresAt) }) : t('expires', { date: day(link.expiresAt) }),
-                        ].join(' · ')}
-                      </span>
-                    </span>
-                    {!link.expired && (
-                      <button
-                        type="button"
-                        onClick={() => void copyLink(link)}
-                        disabled={!!busy}
-                        className="shrink-0 flex items-center gap-1.5 px-2.5 py-[5px] bg-paper border-[1.5px] border-ink rounded-[3px] font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50"
-                      >
-                        {busy === `copy:${link.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Link2 className="w-3 h-3" />}
-                        {t('copy')}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => void revoke(link)}
-                      disabled={!!busy}
-                      className="shrink-0 font-sans text-[12px] font-semibold text-danger hover:underline disabled:opacity-50"
-                    >
-                      {t('revoke')}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              !formOpen && <p className="font-sans text-[12px] text-ink-muted">{t('empty')}</p>
-            )}
-
-            {formOpen ? (
-              <div className="flex flex-col gap-2 border-[1.5px] border-[#D8D3C9] rounded-[4px] p-[13px]">
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onKeyDown={(e) => {
-                      // Inside the settings form: Enter creates the link, not a save.
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        void create()
-                      }
-                    }}
-                    maxLength={80}
-                    autoFocus
-                    placeholder={t('namePlaceholder')}
-                    aria-label={t('namePlaceholder')}
-                    disabled={!!busy}
-                    className="flex-1 min-w-0 px-[13px] py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink disabled:opacity-50"
-                  />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        void create()
-                      }
-                    }}
-                    placeholder={t('emailPlaceholder')}
-                    aria-label={t('emailPlaceholder')}
-                    disabled={!!busy}
-                    className="flex-1 min-w-0 px-[13px] py-[9px] bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] font-sans text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink disabled:opacity-50"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="flex items-center gap-2 font-sans text-[12.5px] text-ink-soft">
-                    <input
-                      type="checkbox"
-                      checked={canConnect}
-                      onChange={(e) => setCanConnect(e.target.checked)}
-                      disabled={!!busy}
-                      className="accent-[#FF6D1F]"
-                    />
-                    {t('canConnect')}
-                  </label>
-                  <label className="flex items-center gap-2 font-sans text-[12.5px] text-ink-soft">
-                    <input
-                      type="checkbox"
-                      checked={monthlyReport}
-                      onChange={(e) => setMonthlyReport(e.target.checked)}
-                      disabled={!!busy}
-                      className="accent-[#FF6D1F]"
-                    />
-                    {t('monthlyReport')}
-                  </label>
-                  <span className="flex-1" />
-                  <button
-                    type="button"
-                    onClick={() => setFormOpen(false)}
-                    disabled={!!busy}
-                    className="font-sans text-[12px] font-semibold text-ink-soft hover:text-ink disabled:opacity-50"
-                  >
-                    {t('cancel')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void create()}
-                    disabled={!!busy || !name.trim()}
-                    className={cn(
-                      'flex items-center gap-[7px] px-3.5 py-[8px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)]',
-                      'font-sans text-[12px] font-semibold text-ink hover:bg-band transition-colors disabled:opacity-50'
-                    )}
-                  >
-                    {busy === 'create' && <Loader2 className="w-[13px] h-[13px] animate-spin" />}
-                    {busy === 'create' ? t('creating') : t('create')}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setFormOpen(true)}
-                className="self-start flex items-center gap-1.5 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                {t('newLink')}
-              </button>
-            )}
-          </>
+        {state === 'loading' && <Loader2 className="w-4 h-4 animate-spin text-ink-muted" aria-hidden />}
+        {state === 'upgrade' && (
+          <Link href="/billing?plan=agency&reason=client_links" className={flatButtonClass('neutral', 'sm', 'self-start sm:self-auto')}>
+            {t('seePlans')}
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden />
+          </Link>
+        )}
+        {state === 'ready' && !formOpen && (
+          <button type="button" onClick={() => setFormOpen(true)} className={flatButtonClass('neutral', 'sm', 'self-start sm:self-auto')}>
+            <Plus className="w-3.5 h-3.5" aria-hidden />
+            {t('newLink')}
+          </button>
         )}
       </div>
-    </>
+
+      {state === 'ready' && (
+        <>
+          {links.length > 0 ? (
+            <ul className="flex flex-col border border-rule rounded-[6px] divide-y divide-rule">
+              {links.map((link) => (
+                <li key={link.id} className="flex items-center gap-3 px-3 py-2.5">
+                  <span className="flex-1 min-w-0 flex flex-col gap-[3px]">
+                    <span className="font-sans text-[13px] text-ink truncate">
+                      <span className="font-medium">{link.clientName}</span>
+                      {link.clientEmail && <span className="text-ink-soft"> · {link.clientEmail}</span>}
+                    </span>
+                    <span className="font-mono text-[11px] text-ink-muted truncate">
+                      {[
+                        scopeLine(link.scopes),
+                        link.lastOpenedAt ? t('openedAgo', { ago: ago(link.lastOpenedAt, locale) }) : t('neverOpened'),
+                        link.expired ? t('expired', { date: day(link.expiresAt) }) : t('expires', { date: day(link.expiresAt) }),
+                      ].join(' · ')}
+                    </span>
+                  </span>
+                  {!link.expired && (
+                    <button type="button" onClick={() => void copyLink(link)} disabled={!!busy} className={flatButtonClass('neutral', 'xs')}>
+                      {busy === `copy:${link.id}` ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : <Link2 className="w-3 h-3" aria-hidden />}
+                      {t('copy')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void revoke(link)}
+                    disabled={!!busy}
+                    className={flatButtonClass('neutral', 'xs', 'text-danger hover:border-danger hover:bg-[#FDF2F2]')}
+                  >
+                    {t('revoke')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            !formOpen && <p className="font-sans text-[12px] text-ink-muted">{t('empty')}</p>
+          )}
+
+          {formOpen && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                void create()
+              }}
+              className="flex flex-col gap-2.5 border border-rule rounded-[6px] p-3"
+            >
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={80}
+                  autoFocus
+                  placeholder={t('namePlaceholder')}
+                  aria-label={t('namePlaceholder')}
+                  disabled={!!busy}
+                  className={textInput}
+                />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t('emailPlaceholder')}
+                  aria-label={t('emailPlaceholder')}
+                  disabled={!!busy}
+                  className={textInput}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 font-sans text-[12.5px] text-ink-soft">
+                  <input type="checkbox" checked={canConnect} onChange={(e) => setCanConnect(e.target.checked)} disabled={!!busy} className="accent-ink" />
+                  {t('canConnect')}
+                </label>
+                <label className="flex items-center gap-2 font-sans text-[12.5px] text-ink-soft">
+                  <input type="checkbox" checked={monthlyReport} onChange={(e) => setMonthlyReport(e.target.checked)} disabled={!!busy} className="accent-ink" />
+                  {t('monthlyReport')}
+                </label>
+                <span className="flex-1" />
+                <button type="button" onClick={() => setFormOpen(false)} disabled={!!busy} className={flatButtonClass('neutral', 'xs')}>
+                  {t('cancel')}
+                </button>
+                <button type="submit" disabled={!!busy || !name.trim()} className={flatButtonClass('neutral', 'xs')}>
+                  {busy === 'create' && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />}
+                  {busy === 'create' ? t('creating') : t('create')}
+                </button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
+    </div>
   )
 }

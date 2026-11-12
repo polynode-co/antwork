@@ -126,7 +126,7 @@
     "support": "Soporte",
     "team": "Equipo",
     "settings": "Configuración",
-    "workspaceSettings": "Configuración del Workspace",
+    "workspaceSettings": "Configuración del espacio",
     "userSettings": "Configuración de Usuario",
     "usage": "Uso y Cuotas",
     "billing": "Facturación",
@@ -164,7 +164,10 @@
     "sharedWorkspace": "Compartido",
     "allClients": "Todos los clientes",
     "webhooks": "Webhooks",
-    "slack": "Slack"
+    "slack": "Slack",
+    "planAndBilling": "Plan y facturación",
+    "workspacesHeading": "Espacios",
+    "inviteMembers": "Invitar miembros"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
@@ -2679,24 +2682,11 @@
     }
   },
   "settings": {
-    "title": "Configuración",
-    "close": "Cerrar ajustes",
-    "locked": "Bloqueado",
-    "unsavedChanges": "Cambios sin guardar",
-    "panels": {
-      "accountSub": "Cómo apareces en Antwork y cómo contactamos contigo.",
-      "notificationsSub": "De qué te avisa Antwork, y por dónde.",
-      "privacySub": "Qué guardamos sobre ti y cómo obtener una copia."
-    },
     "subtitle": "Gestiona tu cuenta, preferencias y privacidad",
     "backToWorkspace": "Volver al Espacio de Trabajo",
     "tabs": {
-      "account": "Cuenta",
       "workspace": "Espacio de Trabajo",
-      "language": "Idioma",
       "apiKeys": "Aplicaciones Conectadas",
-      "privacy": "Privacidad y Datos",
-      "notifications": "Notificaciones",
       "deleteAccount": "Eliminar Cuenta"
     },
     "apiKeys": {
@@ -2722,14 +2712,10 @@
       "deleteError": "Error al revocar el acceso de la app"
     },
     "workspace": {
-      "title": "Identidad",
-      "description": "Gestiona la identidad de tu espacio de trabajo. Estos datos aparecen en toda la app y en el contenido generado por IA.",
       "name": "Nombre del espacio",
       "namePlaceholder": "p. ej. Acme",
       "nameHelp": "Aparece en el selector. Tu IA lo usa para distinguir esta marca de las demás.",
       "logo": "Logo",
-      "logoHelp": "PNG, JPG o SVG de hasta 5 MB. Cuadrado se ve mejor.",
-      "logoUpload": "Subir logo",
       "logoReplace": "Reemplazar",
       "logoRemove": "Eliminar",
       "logoTooLarge": "El logo debe pesar 5 MB o menos.",
@@ -2745,7 +2731,6 @@
       "saveError": "No se pudo actualizar el espacio. Inténtalo de nuevo.",
       "savePermissionError": "No tienes permiso para actualizar este espacio de trabajo.",
       "deleteCta": "Eliminar espacio",
-      "deleteHelp": "Elimina sus publicaciones, archivos, conexiones y temas. Las publicaciones programadas se cancelan. No se puede deshacer.",
       "deleteOnlyWorkspaceHelp": "Este es tu único espacio de trabajo. Crea otro antes de eliminar este.",
       "deleteOnlyWorkspace": "No puedes eliminar tu único espacio de trabajo. Crea otro primero.",
       "deleteOwnerOnly": "Solo el propietario del espacio puede eliminarlo.",
@@ -2755,13 +2740,9 @@
       "deleteConfirming": "Eliminando…",
       "deleteSuccess": "Espacio eliminado",
       "deleteError": "No se pudo eliminar el espacio. Inténtalo de nuevo.",
-      "eyebrow": "Ajustes del espacio",
-      "editingChip": "Editando {name}",
-      "close": "Cerrar",
       "cancel": "Cancelar",
       "logoUploadShort": "Subir",
       "timezoneLabel": "Zona horaria",
-      "timezoneHelp": "Las horas programadas se interpretan en esta zona.",
       "statAccounts": "Cuentas",
       "statPosts": "Publicaciones",
       "statMedia": "Archivos",
@@ -2769,12 +2750,10 @@
       "unsaved": "Cambios sin guardar",
       "saved": "Todo guardado",
       "deleteShort": "Eliminar",
-      "tagLinksLabel": "Etiqueta mis enlaces para ver de dónde vienen los clics",
-      "tagLinksHelp": "Añade utm_source y utm_medium a los enlaces de tu propio sitio al publicar. Nunca toca otros sitios, y un post demasiado largo para etiquetar se publica sin cambios.",
       "tagLinksNeedsWebsite": "Añade tu web arriba primero — sin ella no hay forma de saber qué enlaces son tuyos.",
       "members": {
         "heading": "Miembros",
-        "helpOwner": "Invita a otras personas a redactar, programar y publicar aquí. Los miembros son gratis en todos los planes de pago; tú pagas las cuentas del espacio de trabajo como hasta ahora.",
+        "helpOwner": "Invita a otras personas a redactar, programar y publicar aquí. Los miembros son gratis en todos los planes de pago.",
         "helpMember": "{owner} es titular de este espacio de trabajo y paga sus cuentas. Ser miembro es gratis.",
         "you": "Tú",
         "owner": "Titular",
@@ -2819,7 +2798,6 @@
       "clientLinks": {
         "heading": "Enlaces para clientes",
         "help": "Un enlace privado por cliente: revisa los posts pendientes, conecta sus propias cuentas y lee un informe mensual, sin cuenta de Antwork.",
-        "agencyOnly": "Los enlaces para clientes son parte del plan Agencia.",
         "seePlans": "Ver Agencia",
         "empty": "Todavía no hay enlaces para clientes.",
         "scopeReview": "Revisar",
@@ -2857,10 +2835,7 @@
         }
       },
       "approvals": {
-        "label": "Aprobaciones",
         "title": "Las publicaciones necesitan aprobación antes de salir",
-        "help": "Programar o publicar, desde la app o desde tu IA, manda la publicación primero al enlace de cliente y a tus admins.",
-        "upsell": "Las aprobaciones de clientes son parte del plan Agency.",
         "upsellCta": "Ver Agency",
         "readOnly": "Solo la persona propietaria y los admins pueden cambiar esto.",
         "turnedOn": "Aprobaciones activadas. Los nuevos envíos esperan un sí.",
@@ -2871,83 +2846,44 @@
       "editorReadOnly": "Solo la persona propietaria y los admins pueden cambiar estos ajustes."
     },
     "account": {
-      "title": "Configuración de Cuenta",
       "description": "Gestiona tu información personal y detalles de la cuenta",
       "basicInfo": {
         "title": "Información Básica",
         "firstName": "Nombre",
         "firstNamePlaceholder": "Ingresa tu nombre",
         "lastName": "Apellido",
-        "lastNamePlaceholder": "Ingresa tu apellido",
-        "displayName": "Nombre para Mostrar",
-        "displayNamePlaceholder": "Cómo te gustaría que te muestren",
-        "email": "Dirección de Correo Electrónico",
-        "emailCannotChange": "El correo electrónico no se puede cambiar. Contacta al soporte si necesitas ayuda.",
-        "tooltips": {
-          "displayName": "Cómo aparece tu nombre a los miembros del equipo en espacios de trabajo compartidos. Esto es diferente de tu nombre y apellido."
-        }
+        "lastNamePlaceholder": "Ingresa tu apellido"
       },
       "professionalInfo": {
-        "title": "Información Profesional",
-        "company": "Empresa",
-        "companyPlaceholder": "Tu empresa u organización",
-        "role": "Rol/Cargo",
-        "rolePlaceholder": "Tu cargo o rol profesional",
-        "previewHint": "Se usa para el titular bajo tu nombre en la vista previa de LinkedIn."
-      },
-      "saveChanges": "Guardar Cambios",
-      "savingChanges": "Guardando Cambios...",
-      "saveSuccess": "¡Perfil actualizado exitosamente!",
-      "saveError": "Error al actualizar el perfil. Por favor intenta de nuevo.",
-      "avatar": {
-        "label": "Foto de perfil",
-        "source": "Viene de la cuenta con la que inicias sesión."
+        "title": "Información Profesional"
       }
     },
     "language": {
-      "title": "Preferencias de Idioma",
-      "description": "Elige tu idioma preferido para la interfaz",
-      "label": "Idioma",
-      "help": "Tu preferencia de idioma se guardará y se aplicará en todas las páginas",
       "saveSuccess": "Idioma actualizado exitosamente",
       "saveError": "Error al actualizar el idioma. Por favor intenta de nuevo.",
-      "tooltip": "Cambia el idioma de todos los menús, botones y texto de la interfaz. El idioma del contenido generado por IA se establece por campaña.",
-      "current": "Actual"
+      "tooltip": "Cambia el idioma de todos los menús, botones y texto de la interfaz. El idioma del contenido generado por IA se establece por campaña."
     },
     "privacy": {
-      "title": "Privacidad y Datos",
       "description": "Controla tus datos, configuraciones de privacidad y gestión de cuenta",
-      "exportDescription": "Solicita una exportación completa de los datos de tu cuenta, incluyendo posts, espacios de trabajo, campañas y configuraciones.",
-      "exportTitle": "Qué está incluido en la exportación:",
-      "exportItems": {
-        "profile": "Tu información de perfil y configuraciones",
-        "workspaces": "Todos los espacios de trabajo y campañas",
-        "posts": "Todos los posts y contenido programado",
-        "socialMedia": "Historial de conexiones de redes sociales",
-        "billing": "Datos de facturación y suscripción"
-      },
       "requestExport": "Solicitar Exportación de Datos",
-      "tooltip": "Recibe una copia completa de tus datos en formato JSON dentro de 48 horas. Incluye perfil, espacios de trabajo, posts, campañas e información de facturación.",
-      "exportHowTo": "Escribe a soporte y prepararemos tu exportación a mano."
+      "tooltip": "Recibe una copia completa de tus datos en formato JSON dentro de 48 horas. Incluye perfil, espacios de trabajo, posts, campañas e información de facturación."
     },
     "notifications": {
-      "title": "Notificaciones",
-      "intro": "Los correos que te envía Antwork. Los cambios se guardan en cuanto activas o desactivas un interruptor.",
       "marketing": {
         "label": "Consejos y recordatorios",
         "hint": "Recordatorios para empezar y consejos del producto. Equivale al enlace para darte de baja de esos correos."
       },
       "publishFailed": {
         "label": "Avisos de publicaciones fallidas",
-        "hint": "Un correo cuando una publicación no se pudo publicar, para que puedas corregirla y reintentarlo."
+        "hint": "Cuando un post no se pudo publicar, para que lo corrijas y lo reintentes."
       },
       "connectionExpiring": {
         "label": "Avisos de conexiones a punto de caducar",
-        "hint": "Un correo antes de que una cuenta conectada necesite reconectarse, para que tus publicaciones programadas sigan saliendo."
+        "hint": "Antes de que una cuenta conectada tenga que reconectarse, para que los posts programados sigan saliendo."
       },
       "approvalDecided": {
         "label": "Respuestas de aprobación",
-        "hint": "Un email cuando un cliente o un administrador aprueba un post que enviaste, o pide cambios."
+        "hint": "Cuando un cliente o un administrador aprueba un post que enviaste, o pide cambios."
       },
       "loading": "Cargando tus preferencias...",
       "unavailable": "Las preferencias de correo no se pueden cambiar en este entorno.",
@@ -2968,7 +2904,6 @@
       "refreshStatus": "Actualizar estado"
     },
     "deleteAccount": {
-      "title": "Eliminar Cuenta",
       "description": "Elimina permanentemente tu cuenta y todos los datos asociados",
       "warning": "Advertencia: Esta acción no se puede deshacer",
       "warningDescription": "Esto eliminará permanentemente tu cuenta y eliminará todos tus datos de nuestros servidores. Esto incluye todos tus espacios de trabajo, campañas, posts y configuraciones. No podrás recuperar ninguna de esta información.",
@@ -2983,14 +2918,12 @@
       },
       "cannotUndone": "⚠️ Esta acción no se puede deshacer",
       "cancel": "Cancelar",
-      "delete": "Eliminar Cuenta",
       "deleting": "Eliminando Cuenta...",
       "deleteConfirm": "Sí, Eliminar Mi Cuenta",
       "deletingConfirm": "Eliminando...",
       "deleteSuccess": "Cuenta eliminada exitosamente",
       "deleteError": "Error al eliminar la cuenta. Por favor intenta de nuevo.",
       "unableToDelete": "No se pudo eliminar la cuenta. Por favor intenta de nuevo.",
-      "shortWarning": "Elimina tus workspaces, cuentas conectadas y publicaciones programadas. No se puede deshacer.",
       "reasonLabel": "¿Por qué te vas?",
       "reasonOptional": "(opcional)",
       "reasonOtherPlaceholder": "Cuéntanos qué faltaba o qué salió mal",
@@ -3003,6 +2936,117 @@
         "privacy": "Privacidad o datos",
         "just_testing": "Solo estaba probando",
         "other": "Otro"
+      }
+    },
+    "page": {
+      "title": "Configuración",
+      "signedInGoogle": "sesión iniciada con Google",
+      "signedInEmail": "sesión iniciada con un enlace por email",
+      "youOwnIt": "es tuyo",
+      "sharedWithYou": "compartido contigo",
+      "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
+      "created": "creado el {date}",
+      "groupYou": "Tú",
+      "groupWorkspace": "Espacio",
+      "groupPlan": "Plan",
+      "nav": {
+        "profile": "Perfil",
+        "language": "Idioma",
+        "notifications": "Notificaciones por email",
+        "privacy": "Privacidad y datos",
+        "members": "Miembros",
+        "approvals": "Aprobaciones y enlaces de cliente",
+        "billing": "Plan y facturación"
+      },
+      "navNote": "Tú: te acompaña en cada espacio. Espacio: lo que comparten todos en {workspace}.",
+      "seatsShort": "{used} de {max}",
+      "approvalsTag": "Agency",
+      "profile": {
+        "title": "Perfil",
+        "description": "Cómo apareces en Antwork y cómo te contactamos.",
+        "pictureLabel": "Foto de perfil",
+        "pictureHintGoogle": "Viene de la cuenta de Google con la que inicias sesión.",
+        "pictureHint": "Antwork muestra tus iniciales. Todavía no se puede subir una foto.",
+        "pictureGoogleLink": "Cámbiala en tu cuenta de Google",
+        "displayName": "Nombre visible",
+        "displayNameHint": "Cómo ven tu nombre los miembros de los espacios compartidos.",
+        "displayNamePlaceholder": "Tu nombre",
+        "email": "Email",
+        "emailHint": "Escribe a soporte para cambiarlo.",
+        "locked": "Bloqueado",
+        "role": "Cargo",
+        "roleHint": "El titular bajo tu nombre en la vista previa de LinkedIn.",
+        "rolePlaceholder": "Fundador",
+        "company": "Empresa",
+        "companyPlaceholder": "Tu empresa",
+        "unsaved": "Cambios sin guardar",
+        "saved": "Todo guardado",
+        "discard": "Descartar",
+        "save": "Guardar cambios",
+        "saving": "Guardando…",
+        "saveSuccess": "Perfil guardado",
+        "saveError": "No se ha podido guardar tu perfil. Inténtalo de nuevo."
+      },
+      "language": {
+        "title": "Idioma",
+        "description": "Menús, botones y emails. Tu IA escribe los posts en el idioma que le pidas.",
+        "label": "Idioma de la interfaz",
+        "hint": "Se guarda en tu cuenta y se usa en todos tus dispositivos.",
+        "current": "Actual",
+        "saveError": "No se ha podido cambiar el idioma. Inténtalo de nuevo."
+      },
+      "notifications": {
+        "title": "Notificaciones por email",
+        "description": "Los emails que te envía Antwork. Cada interruptor se guarda en cuanto lo cambias.",
+        "onCount": "{count} activas"
+      },
+      "privacy": {
+        "title": "Privacidad y datos",
+        "description": "Qué guardamos sobre ti y cómo conseguir una copia.",
+        "exportLabel": "Exportar tus datos",
+        "exportHint": "Perfil, espacios, posts y calendario, historial de conexiones, facturación. Todavía no hay exportación automática: soporte la prepara a mano.",
+        "exportCta": "Pedir la exportación a soporte",
+        "cookiesLabel": "Preferencias de cookies",
+        "cookiesHint": "Analítica y grabación de sesiones en antwork.io. Las cookies necesarias están siempre activas.",
+        "cookiesCta": "Cambiar la configuración de cookies"
+      },
+      "deleteAccount": {
+        "title": "Eliminar cuenta",
+        "description": "Elimina tus espacios, cuentas conectadas y posts programados, y cancela tu suscripción.",
+        "rowLabel": "Eliminar tu cuenta",
+        "rowHint": "Te preguntamos por qué (opcional) y luego confirmas. No se puede deshacer.",
+        "button": "Eliminar cuenta"
+      },
+      "workspace": {
+        "title": "Espacio",
+        "description": "Tu IA lee esto cuando redacta para {name}. Todos en el espacio lo ven.",
+        "logoHint": "PNG, JPG o SVG de hasta 5 MB. Mejor cuadrado. Suelta un archivo aquí.",
+        "tagLinksLabel": "Etiquetar mis enlaces",
+        "tagLinksHint": "Añade utm_source y utm_medium a los enlaces a {site} cuando se publica un post. Los demás sitios no se tocan.",
+        "on": "Activado",
+        "off": "Desactivado",
+        "timezoneHint": "Las horas programadas se leen en esta zona.",
+        "discard": "Descartar",
+        "statsTitle": "Qué hay en este espacio",
+        "deleteDescription": "Solo tú, como propietario, ves esto.",
+        "deleteRowLabel": "Eliminar {name}",
+        "deleteRowHint": "Elimina sus posts, archivos, conexiones y temas. Los posts programados se cancelan. Escribes el nombre para confirmar. No se puede deshacer."
+      },
+      "members": {
+        "seats": "{used} de {max} plazas",
+        "colMember": "Miembro",
+        "colStatus": "Estado",
+        "colSince": "Desde",
+        "statusMember": "Miembro",
+        "inviteSentAgo": "Invitación enviada {ago}"
+      },
+      "approvals": {
+        "title": "Aprobaciones y enlaces de cliente",
+        "tag": "Agency",
+        "description": "Retén los envíos hasta tener un sí y da a cada cliente un enlace privado de revisión. Parte del plan Agency.",
+        "approvalHint": "Programar o publicar, desde la app o tu IA, espera a que un cliente o un administrador lo apruebe.",
+        "on": "Activado",
+        "off": "Desactivado"
       }
     }
   },

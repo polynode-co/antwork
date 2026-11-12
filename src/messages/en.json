@@ -126,7 +126,7 @@
     "support": "Support",
     "team": "Team",
     "settings": "Settings",
-    "workspaceSettings": "Workspace Settings",
+    "workspaceSettings": "Workspace settings",
     "userSettings": "User Settings",
     "usage": "Usage & Quotas",
     "billing": "Billing",
@@ -164,7 +164,10 @@
     "sharedWorkspace": "Shared",
     "allClients": "All clients",
     "webhooks": "Webhooks",
-    "slack": "Slack"
+    "slack": "Slack",
+    "planAndBilling": "Plan & billing",
+    "workspacesHeading": "Workspaces",
+    "inviteMembers": "Invite members"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -2679,24 +2682,11 @@
     }
   },
   "settings": {
-    "title": "Settings",
-    "close": "Close settings",
-    "locked": "Locked",
-    "unsavedChanges": "Unsaved changes",
-    "panels": {
-      "accountSub": "How you appear in Antwork and how we reach you.",
-      "notificationsSub": "What Antwork tells you about, and where.",
-      "privacySub": "What we hold about you, and how to get a copy."
-    },
     "subtitle": "Manage your account, preferences and privacy",
     "backToWorkspace": "Back to Workspace",
     "tabs": {
-      "account": "Account",
       "workspace": "Workspace",
-      "language": "Language",
       "apiKeys": "Connected Apps",
-      "privacy": "Privacy & Data",
-      "notifications": "Notifications",
       "deleteAccount": "Delete Account"
     },
     "apiKeys": {
@@ -2722,14 +2712,10 @@
       "deleteError": "Failed to revoke app access"
     },
     "workspace": {
-      "title": "Identity",
-      "description": "Manage your workspace identity. These details show up across the app and in AI-generated content.",
       "name": "Workspace name",
       "namePlaceholder": "e.g. Acme",
       "nameHelp": "Shown in the switcher. Your AI uses it to tell this brand from the others.",
       "logo": "Logo",
-      "logoHelp": "PNG, JPG or SVG up to 5 MB. Square renders best.",
-      "logoUpload": "Upload logo",
       "logoReplace": "Replace",
       "logoRemove": "Remove",
       "logoTooLarge": "Logo must be 5 MB or smaller.",
@@ -2745,7 +2731,6 @@
       "saveError": "Failed to update workspace. Please try again.",
       "savePermissionError": "You don't have permission to update this workspace.",
       "deleteCta": "Delete workspace",
-      "deleteHelp": "Removes its posts, media, connections and topics. Scheduled posts are cancelled. Cannot be undone.",
       "deleteOnlyWorkspaceHelp": "This is your only workspace. Create another one before deleting this one.",
       "deleteOnlyWorkspace": "You cannot delete your only workspace. Create another one first.",
       "deleteOwnerOnly": "Only the workspace owner can delete this workspace.",
@@ -2755,13 +2740,9 @@
       "deleteConfirming": "Deleting…",
       "deleteSuccess": "Workspace deleted",
       "deleteError": "Failed to delete workspace. Please try again.",
-      "eyebrow": "Workspace settings",
-      "editingChip": "Editing {name}",
-      "close": "Close",
       "cancel": "Cancel",
       "logoUploadShort": "Upload",
       "timezoneLabel": "Timezone",
-      "timezoneHelp": "Scheduled times are interpreted in this zone.",
       "statAccounts": "Accounts",
       "statPosts": "Posts",
       "statMedia": "Media",
@@ -2769,12 +2750,10 @@
       "unsaved": "Unsaved changes",
       "saved": "All changes saved",
       "deleteShort": "Delete",
-      "tagLinksLabel": "Tag my links so I can see where clicks come from",
-      "tagLinksHelp": "Adds utm_source and utm_medium to links on your own site when a post publishes. Other sites are never touched, and a post too long to tag publishes unchanged.",
       "tagLinksNeedsWebsite": "Add your website above first — without it there is no way to tell which links are yours.",
       "members": {
         "heading": "Members",
-        "helpOwner": "Invite people to draft, schedule and publish here. Members are free on every paid plan; you pay for the workspace's accounts as you do now.",
+        "helpOwner": "Invite people to draft, schedule and publish here. Members are free on every paid plan.",
         "helpMember": "{owner} owns this workspace and pays for its accounts. Being a member is free.",
         "you": "You",
         "owner": "Owner",
@@ -2819,7 +2798,6 @@
       "clientLinks": {
         "heading": "Client links",
         "help": "One private link per client: they review pending posts, connect their own accounts and read a monthly report, no Antwork login.",
-        "agencyOnly": "Client links are part of the Agency plan.",
         "seePlans": "See Agency",
         "empty": "No client links yet.",
         "scopeReview": "Review",
@@ -2857,10 +2835,7 @@
         }
       },
       "approvals": {
-        "label": "Approvals",
         "title": "Posts need approval before they go out",
-        "help": "Scheduling or publishing, from the app or your AI, sends the post to the client link and your admins first.",
-        "upsell": "Client approvals are part of the Agency plan.",
         "upsellCta": "See Agency",
         "readOnly": "Only the owner and admins can change this.",
         "turnedOn": "Approvals are on. New sends wait for a yes.",
@@ -2871,83 +2846,44 @@
       "editorReadOnly": "Only the owner and admins can change these settings."
     },
     "account": {
-      "title": "Account Settings",
       "description": "Manage your personal information and account details",
       "basicInfo": {
         "title": "Basic Information",
         "firstName": "First Name",
         "firstNamePlaceholder": "Enter your first name",
         "lastName": "Last Name",
-        "lastNamePlaceholder": "Enter your last name",
-        "displayName": "Display Name",
-        "displayNamePlaceholder": "How you'd like to be displayed",
-        "email": "Email Address",
-        "emailCannotChange": "Email cannot be changed. Contact support if you need assistance.",
-        "tooltips": {
-          "displayName": "How your name appears to team members in shared workspaces. This is different from your first and last name."
-        }
+        "lastNamePlaceholder": "Enter your last name"
       },
       "professionalInfo": {
-        "title": "Professional Information",
-        "company": "Company",
-        "companyPlaceholder": "Your company or organization",
-        "role": "Role/Title",
-        "rolePlaceholder": "Your job title or role",
-        "previewHint": "Used for the headline under your name in the LinkedIn preview."
-      },
-      "saveChanges": "Save Changes",
-      "savingChanges": "Saving Changes...",
-      "saveSuccess": "Profile updated successfully!",
-      "saveError": "Failed to update profile. Please try again.",
-      "avatar": {
-        "label": "Profile picture",
-        "source": "Comes from the account you sign in with."
+        "title": "Professional Information"
       }
     },
     "language": {
-      "title": "Language Preferences",
-      "description": "Choose your preferred language for the interface",
-      "label": "Language",
-      "help": "Your language preference will be saved and applied across all pages",
       "saveSuccess": "Language updated successfully",
       "saveError": "Failed to update language. Please try again.",
-      "tooltip": "Changes the language for all menus, buttons, and interface text. AI-generated content language is set per campaign.",
-      "current": "Current"
+      "tooltip": "Changes the language for all menus, buttons, and interface text. AI-generated content language is set per campaign."
     },
     "privacy": {
-      "title": "Privacy & Data",
       "description": "Control your data, privacy settings, and account management",
-      "exportDescription": "Request a complete export of your account data, including posts, workspaces, campaigns, and settings.",
-      "exportTitle": "What's included in the export:",
-      "exportItems": {
-        "profile": "Your profile information and settings",
-        "workspaces": "All workspaces and campaigns",
-        "posts": "All posts and scheduled content",
-        "socialMedia": "Social media connection history",
-        "billing": "Billing and subscription data"
-      },
       "requestExport": "Request Data Export",
-      "tooltip": "Receive a complete copy of your data in JSON format within 48 hours. Includes profile, workspaces, posts, campaigns, and billing information.",
-      "exportHowTo": "Email support and we will put your export together by hand."
+      "tooltip": "Receive a complete copy of your data in JSON format within 48 hours. Includes profile, workspaces, posts, campaigns, and billing information."
     },
     "notifications": {
-      "title": "Notifications",
-      "intro": "Emails Antwork sends you. Changes save as soon as you flip a switch.",
       "marketing": {
         "label": "Tips and reminders",
         "hint": "Getting-started nudges and product tips. Same as the unsubscribe link in those emails."
       },
       "publishFailed": {
         "label": "Failed post alerts",
-        "hint": "An email when a post could not be published, so you can fix it and retry."
+        "hint": "When a post could not be published, so you can fix it and retry."
       },
       "connectionExpiring": {
         "label": "Expiring connection alerts",
-        "hint": "An email before a connected account needs reconnecting, so scheduled posts keep going out."
+        "hint": "Before a connected account needs reconnecting, so scheduled posts keep going out."
       },
       "approvalDecided": {
         "label": "Approval answers",
-        "hint": "An email when a client or an admin approves a post you sent, or asks for changes."
+        "hint": "When a client or an admin approves a post you sent, or asks for changes."
       },
       "loading": "Loading your preferences...",
       "unavailable": "Email preferences can't be changed in this environment.",
@@ -2968,7 +2904,6 @@
       "refreshStatus": "Refresh Status"
     },
     "deleteAccount": {
-      "title": "Delete Account",
       "description": "Permanently delete your account and all associated data",
       "warning": "Warning: This action cannot be undone",
       "warningDescription": "This will permanently delete your account and remove all of your data from our servers. This includes all your workspaces, campaigns, posts, and settings. You will not be able to recover any of this information.",
@@ -2983,14 +2918,12 @@
       },
       "cannotUndone": "⚠️ This action cannot be undone",
       "cancel": "Cancel",
-      "delete": "Delete Account",
       "deleting": "Deleting Account...",
       "deleteConfirm": "Yes, Delete My Account",
       "deletingConfirm": "Deleting...",
       "deleteSuccess": "Account deleted successfully",
       "deleteError": "Failed to delete account. Please try again.",
       "unableToDelete": "Unable to delete account. Please try again.",
-      "shortWarning": "Removes your workspaces, connected accounts and scheduled posts. This cannot be undone.",
       "reasonLabel": "Why are you leaving?",
       "reasonOptional": "(optional)",
       "reasonOtherPlaceholder": "Tell us what was missing or what went wrong",
@@ -3003,6 +2936,117 @@
         "privacy": "Privacy or data concerns",
         "just_testing": "I was just testing",
         "other": "Other"
+      }
+    },
+    "page": {
+      "title": "Settings",
+      "signedInGoogle": "signed in with Google",
+      "signedInEmail": "signed in with an email link",
+      "youOwnIt": "you own it",
+      "sharedWithYou": "shared with you",
+      "accounts": "{count, plural, one {# account} other {# accounts}}",
+      "created": "created {date}",
+      "groupYou": "You",
+      "groupWorkspace": "Workspace",
+      "groupPlan": "Plan",
+      "nav": {
+        "profile": "Profile",
+        "language": "Language",
+        "notifications": "Email notifications",
+        "privacy": "Privacy & data",
+        "members": "Members",
+        "approvals": "Approvals & client links",
+        "billing": "Plan & billing"
+      },
+      "navNote": "You: follows you into every workspace. Workspace: what everyone in {workspace} shares.",
+      "seatsShort": "{used} of {max}",
+      "approvalsTag": "Agency",
+      "profile": {
+        "title": "Profile",
+        "description": "How you appear in Antwork and how we reach you.",
+        "pictureLabel": "Profile picture",
+        "pictureHintGoogle": "Comes from the Google account you sign in with.",
+        "pictureHint": "Antwork shows your initials. There is no picture upload yet.",
+        "pictureGoogleLink": "Change it in your Google account",
+        "displayName": "Display name",
+        "displayNameHint": "How your name appears to members of shared workspaces.",
+        "displayNamePlaceholder": "Your name",
+        "email": "Email",
+        "emailHint": "Contact support to change it.",
+        "locked": "Locked",
+        "role": "Role",
+        "roleHint": "Headline under your name in the LinkedIn preview.",
+        "rolePlaceholder": "Founder",
+        "company": "Company",
+        "companyPlaceholder": "Your company",
+        "unsaved": "Unsaved changes",
+        "saved": "All changes saved",
+        "discard": "Discard",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "saveSuccess": "Profile saved",
+        "saveError": "Could not save your profile. Try again."
+      },
+      "language": {
+        "title": "Language",
+        "description": "Menus, buttons and emails. Your AI writes posts in whatever language you ask it for.",
+        "label": "Interface language",
+        "hint": "Saved to your account and used on every device.",
+        "current": "Current",
+        "saveError": "Could not change the language. Try again."
+      },
+      "notifications": {
+        "title": "Email notifications",
+        "description": "Emails Antwork sends you. Each switch saves the moment you flip it.",
+        "onCount": "{count} on"
+      },
+      "privacy": {
+        "title": "Privacy & data",
+        "description": "What we hold about you, and how to get a copy.",
+        "exportLabel": "Export your data",
+        "exportHint": "Profile, workspaces, posts and schedule, connection history, billing. There is no self-serve export yet: support assembles it by hand.",
+        "exportCta": "Email support for an export",
+        "cookiesLabel": "Cookie preferences",
+        "cookiesHint": "Analytics and session replay on antwork.io. Necessary cookies are always on.",
+        "cookiesCta": "Change cookie settings"
+      },
+      "deleteAccount": {
+        "title": "Delete account",
+        "description": "Removes your workspaces, connected accounts and scheduled posts, and cancels your subscription.",
+        "rowLabel": "Delete your account",
+        "rowHint": "We ask why (optional), then you confirm. This cannot be undone.",
+        "button": "Delete account"
+      },
+      "workspace": {
+        "title": "Workspace",
+        "description": "Your AI reads these when it drafts for {name}. Everyone in the workspace sees them.",
+        "logoHint": "PNG, JPG or SVG up to 5 MB. Square renders best. Drop a file here.",
+        "tagLinksLabel": "Tag my links",
+        "tagLinksHint": "Adds utm_source and utm_medium to links to {site} when a post publishes. Other sites are never touched.",
+        "on": "On",
+        "off": "Off",
+        "timezoneHint": "Scheduled times are read in this zone.",
+        "discard": "Discard",
+        "statsTitle": "What is in this workspace",
+        "deleteDescription": "Only you, the owner, see this.",
+        "deleteRowLabel": "Delete {name}",
+        "deleteRowHint": "Removes its posts, media, connections and topics. Scheduled posts are cancelled. You type the name to confirm. Cannot be undone."
+      },
+      "members": {
+        "seats": "{used} of {max} seats",
+        "colMember": "Member",
+        "colStatus": "Status",
+        "colSince": "Since",
+        "statusMember": "Member",
+        "inviteSentAgo": "Invite sent {ago}"
+      },
+      "approvals": {
+        "title": "Approvals & client links",
+        "tag": "Agency",
+        "description": "Hold sends for a yes, and give a client a private review link. Part of the Agency plan.",
+        "approvalHint": "Scheduling or publishing, from the app or your AI, waits for a client or an admin to approve.",
+        "on": "On",
+        "off": "Off"
       }
     }
   },
