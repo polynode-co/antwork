@@ -325,7 +325,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: "Save a routine your own AI runs on a schedule (accounts, cadence, brief, mode, post limit)",
     web: okNote(
-      'Created, edited, paused and deleted on the Routines page, which also gives the prompt to paste into Claude, ChatGPT or Codex and shows each run, missed ones included (src/lib/routines/). Every plan keeps any number of routines (Free unlimited since 2026-11-10; `routine_limit_reached` stays for a plan that sets a limit). First offered after a workspace’s first published post (#2640): a toast from the composer (GET /api/workspace/[workspaceId]/autopilot-offer).',
+      'Listed, paused and deleted on the Autopilot page (routines/), created and edited on their own pages (routines/new, routines/[routineId]/edit); each routine’s page (routines/[routineId]) gives the prompt to paste into Claude, ChatGPT or Codex and shows each run and the posts it made, missed ones included (src/lib/routines/, Autopilot v3 2026-11-12). Every plan keeps any number of routines (Free unlimited since 2026-11-10; `routine_limit_reached` stays for a plan that sets a limit). First offered after a workspace’s first published post (#2640): a toast from the composer (GET /api/workspace/[workspaceId]/autopilot-offer).',
       'POST /api/workspace/[workspaceId]/routines',
       'src/app/[locale]/(app)/workspace/[workspaceId]/routines/page.tsx',
     ),

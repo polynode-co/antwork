@@ -11210,13 +11210,8 @@
   },
   "routines": {
     "title": "Autopilot",
-    "eyebrow": "[AUTOPILOT]",
     "subtitle": "A routine is a plan your own AI follows on its schedule: which accounts, how often, what to post and whether it may publish. Antwork keeps the plan, holds each run to it and tells you when a run doesn't happen.",
     "new": "New routine",
-    "empty": {
-      "title": "No autopilot routines yet",
-      "description": "Save a routine once (accounts, cadence, a brief) and your AI runs it on schedule: Antwork can start it in Claude or ChatGPT, or your AI runs it as a scheduled task in Grok or Codex."
-    },
     "loadFailed": "Couldn't load your routines.",
     "actionFailed": "Something went wrong. Try again.",
     "saved": "Routine saved.",
@@ -11243,20 +11238,14 @@
     "form": {
       "createTitle": "New routine",
       "editTitle": "Edit routine",
-      "name": "Name",
       "namePlaceholder": "Weekly product updates",
-      "accounts": "Accounts",
       "noAccounts": "Connect an account first, on Connections.",
-      "cadence": "How often",
       "weekly": "On these days",
       "interval": "Every few days",
       "everyDays": "Every {count} days",
-      "everyDaysLabel": "Days between runs",
       "time": "At",
       "timezone": "Time zone",
-      "brief": "Brief",
       "briefPlaceholder": "3 X posts a week about what we shipped, one LinkedIn post on Thursdays. Casual tone, no hashtags. Link the changelog.",
-      "briefHint": "What your AI should post each run: topics, how many, tone, links. It reads each account's past posts for the voice.",
       "mode": "Each run may",
       "maxPosts": "Most posts per run",
       "save": "Save routine",
@@ -11266,21 +11255,11 @@
       "resume": "Resume",
       "delete": "Delete",
       "confirmDelete": "Delete this routine? Your AI's scheduled task will stop working.",
-      "eyebrow": "Autopilot",
-      "description": "Name the routine, choose its accounts, when it runs and where it runs from.",
-      "accountsCount": "{selected} of {total} connected",
-      "accountsHint": "Every account connected to this workspace. Each keeps its own voice.",
-      "modeShort": {
-        "draft": "Draft",
-        "schedule": "Schedule",
-        "publish": "Publish"
-      }
+      "accountsCount": "{selected} of {total} connected"
     },
     "setup": {
-      "title": "Set it up in your AI",
       "body": "Antwork doesn't run your AI. Create a recurring task in your AI with the Antwork connector on, on this schedule, and paste the prompt.",
       "schedule": "Schedule",
-      "prompt": "Prompt",
       "copy": "Copy prompt",
       "copied": "Copied",
       "tabs": {
@@ -11299,7 +11278,6 @@
       },
       "promptText": "Run my Antwork routine \"{name}\". Call Antwork's get_post_context with routine_id=\"{id}\", then follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post. Don't ask me anything; if something blocks a post, skip it and say why at the end.",
       "docsLink": "Setup guide",
-      "lead": "Your AI runs the routine on its own schedule with the Antwork connector on. Four steps, about two minutes.",
       "where": {
         "claude": "In Claude, open claude.ai/code/routines and create a scheduled task. It runs in the cloud, so your computer can be off.",
         "claudecode": "In Claude Code, run /schedule (or open claude.ai/code/routines).",
@@ -11319,15 +11297,10 @@
       "yourAi": "your AI"
     },
     "runs": {
-      "title": "Recent runs",
       "empty": "No runs yet. The first one shows here once your AI runs the task.",
       "ran": "Ran",
       "missed": "Missed",
-      "offSchedule": "Off schedule",
-      "posts": "{count, plural, one {# draft} other {# drafts}}",
-      "scheduled": "{count} scheduled",
-      "published": "{count} published",
-      "via": "via {client}"
+      "offSchedule": "Off schedule"
     },
     "limitReached": "Upgrade to keep more routines.",
     "upgrade": "See plans",
@@ -11351,13 +11324,10 @@
       "claudeSteps": "In Claude, open claude.ai/code/routines and create a routine with the Antwork connector. Paste this as its prompt: \"Antwork starts this routine and its message says which Antwork routine is due. Follow the instructions in that message, using the Antwork connector.\" Claude only follows what Antwork sends when the routine's own prompt says to. Under Select a trigger, choose Add another trigger → API → Generate token. Paste the URL and the token here: Antwork stores the token encrypted and never shows it again."
     },
     "triggerSetup": {
-      "title": "How it runs",
       "claude_routine": "Antwork starts your Claude routine at each run time and tells it which Antwork routine to run. The Claude routine needs the Antwork connector and the prompt below: Claude only follows what Antwork sends when its own prompt says to. If Claude refuses the token, the run shows it here: generate a new token in Claude and save it with Change token.",
       "chatgpt_events": "In a ChatGPT Work chat with the Antwork plugin on, ask ChatGPT to subscribe to the event and run it, with the text below. Antwork sends the event at each run time; ChatGPT runs the task you described.",
       "webhook": "Add a webhook endpoint subscribed to routine.due (Developer → Webhooks). At each run time Antwork sends it, signed, with the routine and its brief; have your automation call Antwork with routine_id.",
       "chatgptPrompt": "Subscribe to Antwork's routine.due event for routine_id \"{id}\". Each time it arrives, call Antwork's get_post_context with routine_id=\"{id}\", follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post.",
-      "copy": "Copy",
-      "copied": "Copied",
       "claudePrompt": "Antwork starts this routine and its message says which Antwork routine is due. Follow the instructions in that message, using the Antwork connector.",
       "changeToken": "Change token",
       "tokenSaved": "Saved token ending in {last4}."
@@ -11383,22 +11353,10 @@
         "other": "Something went wrong starting it."
       }
     },
-    "heading": "Your AI on autopilot",
     "summary": {
       "count": "{count, plural, one {# routine} other {# routines}}",
       "on": "{count} on",
       "next": "next run {when}"
-    },
-    "columns": {
-      "routine": "Routine",
-      "lastRuns": "Last 8 runs",
-      "nextRun": "Next run",
-      "runsIn": "Runs in"
-    },
-    "chips": {
-      "draft": "Drafts only",
-      "schedule": "Schedules",
-      "publish": "Publishes"
     },
     "sentence": {
       "everyWeekly": "Every {days} at {time}",
@@ -11451,13 +11409,6 @@
       "forAi": "Set up for",
       "connectAi": "Connect your AI to run these",
       "use": "Use this",
-      "howItRuns": {
-        "claude_routine": "Antwork starts it in {ai} at each run time (Claude Pro or higher).",
-        "chatgpt_events": "Antwork starts it in {ai} at each run time (ChatGPT Plus or higher).",
-        "own_scheduler": "{ai} runs it as a scheduled task. Antwork checks each run.",
-        "webhook": "Antwork sends it to your automation at each run time.",
-        "none": "Connect Claude, ChatGPT or another AI on Connections, and it runs these for you."
-      },
       "presets": {
         "weeklyRecap": {
           "name": "Weekly recap",
@@ -11496,18 +11447,221 @@
       "claudeStep2": "Paste its URL and token here",
       "promptLink": "Prompt",
       "ownTitle": "{ai} runs it on its own schedule",
-      "ownSubForced": "{ai} can't be started from outside, so its own scheduled task runs the routine.",
-      "ownSub": "Its own scheduled task runs the routine.",
-      "ownNext1": "After you save, you get the prompt and the exact steps for {ai}.",
       "ownNext2": "Antwork checks every run and emails you when one is missed.",
-      "nothingElse": "Nothing else to fill in here.",
-      "useOwn": "Use {ai}'s own schedule instead",
-      "useAntwork": "Let Antwork start it instead",
-      "advancedWebhook": "Advanced: webhook",
       "webhookTitle": "Antwork sends a webhook",
       "backToAi": "Back to {ai}",
-      "yourAi": "Your AI",
-      "yourAiLower": "your AI"
+      "yourAi": "Your AI"
+    },
+    "list": {
+      "tabsLabel": "Filter routines",
+      "tabs": {
+        "all": "All",
+        "on": "On",
+        "paused": "Paused",
+        "needsYou": "Needs you"
+      },
+      "columns": {
+        "routine": "Routine",
+        "accounts": "Accounts",
+        "cadence": "Cadence",
+        "runsIn": "Runs in",
+        "lastRuns": "Last 8 runs",
+        "lastRun": "Last run",
+        "nextRun": "Next run"
+      },
+      "cadence": {
+        "days": "{days} at {time}",
+        "weekdays": "Weekdays at {time}",
+        "everyDay": "Every day at {time}",
+        "everyDays": "Every {count} days at {time}"
+      },
+      "modeLabel": {
+        "draft": "Drafts for my approval",
+        "schedule": "Schedules",
+        "publish": "Publishes without asking"
+      },
+      "modeShort": {
+        "draft": "Drafts",
+        "schedule": "Schedules",
+        "publish": "Publishes"
+      },
+      "postsCount": "{count, plural, one {# post} other {up to # posts}}",
+      "antworkStarts": "Antwork starts it",
+      "ownSchedule": "its own schedule",
+      "made": {
+        "drafts": "{count, plural, one {# draft} other {# drafts}}",
+        "scheduled": "{count} scheduled",
+        "published": "{count} published",
+        "none": "No posts"
+      },
+      "shortReasons": {
+        "token_invalid": "token refused",
+        "routine_paused_or_bad_request": "start refused",
+        "no_access": "no API access",
+        "routine_not_found": "routine gone",
+        "no_subscriptions": "no subscription",
+        "no_endpoints": "no endpoint",
+        "delivery_failed": "not delivered",
+        "expired": "too late",
+        "gave_up": "gave up",
+        "not_sent": "not sent",
+        "no_callback": "no answer",
+        "missed": "never started",
+        "other": "failed"
+      },
+      "alertTitle": "{name} didn't run on {date}.",
+      "noneInTab": "No routines here.",
+      "legend": {
+        "ran": "Ran",
+        "missed": "Didn't happen",
+        "pending": "Waiting for the AI"
+      },
+      "timesIn": "Times in {zone}",
+      "today": "Today · {time}",
+      "suggestionsFrom": "from your {count, plural, one {# connected account} other {# connected accounts}}"
+    },
+    "emptyState": {
+      "eyebrow": "Autopilot",
+      "title": "Your AI on autopilot.",
+      "body": "A routine is a plan your own AI follows on a schedule: which accounts, how often, what to post and whether it may publish. Antwork keeps the plan, holds every run to it and tells you when a run doesn't happen.",
+      "steps": {
+        "plan": {
+          "title": "You save the plan",
+          "body": "Accounts, days and time, a brief, and whether it drafts, schedules or publishes."
+        },
+        "runs": {
+          "title": "Your AI runs it",
+          "body": "At each run time Claude, ChatGPT or another AI drafts in each account's own voice."
+        },
+        "control": {
+          "title": "You stay in control",
+          "body": "Drafts wait for your approval. A run that doesn't happen shows here and in your inbox."
+        }
+      },
+      "ask": {
+        "title": "Ask your AI",
+        "body": "In any chat with Antwork connected, describe what you want. Your AI saves the routine here.",
+        "prompt": "Set up an Antwork routine: every Monday and Thursday at 10:00, draft 3 posts about what's new this week for my accounts, for my approval."
+      },
+      "build": {
+        "title": "Or build it here",
+        "body": "Pick the accounts, the days and a brief. Then choose how it runs: Antwork can start it in Claude or ChatGPT, or your AI runs it as its own scheduled task in Grok or Codex."
+      },
+      "suggestionsTitle": "Or start from one of these",
+      "suggestionsFor": "picked for your {count, plural, one {# account} other {# accounts}}"
+    },
+    "setupDialog": {
+      "eyebrowSaved": "Routine saved · {name}",
+      "title": "Set it up in {ai}",
+      "titleWebhook": "Set up the webhook",
+      "lead": "{ai} runs the routine on its own schedule with the Antwork connector on. Four steps, about two minutes.",
+      "close": "Close",
+      "done": "Done"
+    },
+    "editor": {
+      "lede": "Name it, choose its accounts, when it runs and where it runs from. Your AI writes every post; Antwork holds each run to this plan.",
+      "sections": {
+        "name": "Name",
+        "brief": "Brief",
+        "accounts": "Accounts",
+        "cadence": "How often",
+        "mode": "Each run may",
+        "howItRuns": "How it runs"
+      },
+      "hints": {
+        "brief": "What to post each run: topics, how many, tone, links. Each account's past posts set the voice.",
+        "accounts": "Up to {max}. Each keeps its own voice.",
+        "mode": "New routines leave drafts for your approval.",
+        "howItRuns": "Your AI writes the posts. This is what wakes it up."
+      },
+      "selectAll": "Select all",
+      "clearAll": "Clear",
+      "every": "Every",
+      "days": "days",
+      "ofMax": "of {max}",
+      "ownSub": "Its own scheduled task runs the routine. After you save, you get the prompt and the exact steps.",
+      "ownOnly": "{ai} can't be started from outside, so its own scheduled task runs the routine. After you save, you get the prompt and the exact steps.",
+      "webhookLink": "Advanced: webhook (n8n, Make, Zapier)",
+      "nothingRuns": "Nothing runs until {ai} is set up.",
+      "nothingRunsWebhook": "Nothing runs until a webhook endpoint listens for routine.due.",
+      "preview": "Preview",
+      "nextRuns": "Next runs",
+      "fromChat": "Or set it up from the chat",
+      "fromChatBody": "Ask your AI in any chat with Antwork connected. It saves the same routine.",
+      "copy": "Copy",
+      "chatPrompt": {
+        "draft": "Set up an Antwork routine called \"{name}\": {when}, draft {count, plural, one {# post} other {up to # posts}} for {platforms}, for my approval. Brief: {brief}",
+        "schedule": "Set up an Antwork routine called \"{name}\": {when}, schedule {count, plural, one {# post} other {up to # posts}} on {platforms}. Brief: {brief}",
+        "publish": "Set up an Antwork routine called \"{name}\": {when}, publish {count, plural, one {# post} other {up to # posts}} on {platforms} without asking me. Brief: {brief}"
+      },
+      "chatPromptUnnamed": "My routine",
+      "chatPromptAccounts": "my accounts",
+      "chatPromptNoBrief": "what's new this week."
+    },
+    "detail": {
+      "breadcrumb": "Breadcrumb",
+      "on": "On",
+      "off": "Off",
+      "setupIn": "Set up in {ai}",
+      "notFound": {
+        "title": "This routine isn't here",
+        "body": "It may have been deleted, or it belongs to another workspace.",
+        "back": "Back to Autopilot"
+      },
+      "stats": {
+        "ran": "Ran",
+        "ranSub": "of the last {count, plural, one {# run} other {# runs}}",
+        "posts": "Posts made",
+        "postsSub": "{count, plural, one {for # account} other {across # accounts}}",
+        "scheduled": "Scheduled",
+        "published": "Published",
+        "inTheseRuns": "in those runs"
+      },
+      "history": {
+        "title": "Run history",
+        "kept": "last {count} runs kept",
+        "due": "Due",
+        "outcome": "Outcome",
+        "started": "Started",
+        "posts": "Posts",
+        "sched": "Sched.",
+        "publ": "Publ.",
+        "noPosts": "No posts",
+        "waiting": "{count, plural, one {# draft} other {# drafts}} · waiting for you",
+        "postsCount": "{count, plural, one {# post} other {# posts}}",
+        "session": "Session",
+        "showing": "Showing {shown} of {total}",
+        "loadMore": "Load more",
+        "loadingPosts": "Loading posts…",
+        "postGone": "Deleted post",
+        "open": "Open",
+        "madeBy": "{count, plural, one {# post} other {# posts}} made by {ai} in this run.",
+        "review": "Review {count, plural, one {# draft} other {# drafts}}"
+      },
+      "postStatus": {
+        "draft": "Draft",
+        "pending_approval": "Pending approval",
+        "scheduled": "Scheduled",
+        "published": "Published",
+        "failed": "Failed"
+      },
+      "side": {
+        "instructions": "Instructions",
+        "edit": "Edit",
+        "change": "Change",
+        "schedule": "Schedule",
+        "nextRun": "next run {when}",
+        "accounts": "Accounts",
+        "accountsCount": "{selected} of {total}",
+        "missingAccount": "An account no longer connected",
+        "perRun": "{count, plural, one {# post per run.} other {Up to # posts per run.}}",
+        "trigger": "Trigger",
+        "token": "Token",
+        "tokenEnding": "ending in {last4}",
+        "copyPrompt": "Copy {ai} prompt",
+        "created": "Created {date} · id {id}",
+        "id": "id {id}"
+      }
     }
   },
   "apiKeys": {

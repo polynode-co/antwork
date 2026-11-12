@@ -1,637 +1,595 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useMemo, useState } from 'react'
+import { useLocale } from 'next-intl'
+import { useRouter } from 'next/navigation'
+import { BookOpen, CircleAlert, CircleCheck, Clock3, Copy, Ellipsis, ListChecks, Pencil, Play, Plus, Repeat, ShieldCheck, Trash2, Wand2 } from 'lucide-react'
 import { Link } from '@/i18n/routing'
-import { toast } from 'sonner'
-import { ArrowRight, Bot, CircleAlert, Ellipsis, Pencil, Play, Plus, Repeat, Trash2, Wand2, X, Zap } from 'lucide-react'
-import { useAuth } from '@/components/auth/auth-context'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { PageShell } from '@/components/ui/app-page'
-import { Panel, AppEmptyState } from '@/components/ui/app-surface'
-import { RaisedButton } from '@/components/ui/raised-button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { AppEmptyState } from '@/components/ui/app-surface'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
-import { resolveLocalZone } from '@/lib/timezones'
 import type { PublicRoutine } from '@/lib/routines/routines'
+import { nextRunLabel, problemReason, problemRun, routinePlatforms } from './routine-sentence'
 import {
-  RoutineForm,
-  RunsPanel,
-  SetupPanel,
-  TriggerSetupPanel,
-  cadenceOf,
-  draftFrom,
-  triggerOf,
-  type Draft,
-} from './routine-panels'
-import {
-  aiName,
-  cadencePhrase,
-  nextRunLabel,
-  platformName,
-  problemRun,
-  problemText,
-  routinePlatforms,
-  routineSentence,
-  runDots,
-  runsInLabel,
-  type RunDot,
-} from './routine-sentence'
-import { connectedAis, suggestRoutines, type SuggestedAi, type SuggestionKey } from './routine-suggestions'
-import { AiLogo, PlatformDot, WeekStrip } from './routine-visuals'
+  ROUTINE_TABS,
+  inTab,
+  madeLabel,
+  modeLine,
+  outcomeLabel,
+  routineAi,
+  runStamp,
+  runTone,
+  shortCadence,
+  shortReason,
+  type RoutineTab,
+} from './routine-summary'
+import { suggestRoutines, type RoutineSuggestion, type SuggestionKey } from './routine-suggestions'
 import { RoutineSuggestionsPanel } from './routine-suggestions-panel'
+import { AiLogo, DOT_CLASS, PlatformIcon, RoutineSwitch, RunDotStrip } from './routine-visuals'
+import { DeleteRoutineDialog } from './routine-dialogs'
+import { useRoutines } from './use-routines'
 
 /**
- * Routines: plans the user's own AI follows on a schedule (`src/lib/routines/`).
- *
- * Built from the Pencil frame "Routines · Concept A2 · Compact rows": one list,
- * a row per routine read as a sentence, with its switch, its last runs as
- * dots, the next run and what starts it. A run that went wrong shows under its
- * row with "Run it now" and "Check setup". Creating, editing and the hand-off
- * to the user's AI happen in a side panel.
+ * Autopilot (Pencil bDy07, mobile UkBCR, empty CcT87): the workspace's
+ * routines as a dense table, one row per routine with its switch, accounts,
+ * cadence, the AI that runs it, its last 8 runs as dots, its last run and its
+ * next. A routine whose latest run didn't happen gets a banner with "Check
+ * setup" and "Run it now". A row opens the routine's page
+ * (`routines/[routineId]`); creating and editing are pages too
+ * (`routines/new`, `routines/[routineId]/edit`).
  */
 
-// Handle-first platforms show `@handle` (two Instagram accounts often share a display name); the rest show the page or profile name.
-const HANDLE_PLATFORMS = new Set(['instagram', 'x', 'twitter', 'tiktok', 'threads', 'bluesky', 'mastodon'])
+type Translate = (key: string, values?: Record<string, string | number>) => string
 
-function accountChipLabel(a: { platform: string; accountName?: string; accountHandle?: string }): string {
-  const handle = (a.accountHandle ?? '').replace(/^@/, '')
-  if (handle && HANDLE_PLATFORMS.has(a.platform)) return `@${handle}`
-  return a.accountName || handle || platformName(a.platform)
-}
-
-type DrawerState = { kind: 'new'; preset?: Partial<Draft> } | { kind: 'edit'; id: string; focusTrigger?: boolean } | { kind: 'setup'; id: string } | null
-
-const DOT_CLASS: Record<RunDot, string> = {
-  ran: 'bg-[#22A06B]',
-  missed: 'bg-[#E5533D]',
-  pending: 'bg-[#F2B66D]',
-  none: 'bg-[#E5E2DC]',
-}
-
-const COLS = 'flex flex-wrap items-center gap-x-4 gap-y-2 md:grid md:grid-cols-[36px_minmax(0,1fr)_120px_150px_170px_24px] md:gap-4'
-const HEAD = 'font-mono text-[10px] tracking-[0.1em] uppercase text-[#8C857D]'
+const HEAD = 'font-mono text-[10px] tracking-[0.12em] uppercase text-ink-muted'
+const COLS = 'grid grid-cols-[44px_minmax(0,1fr)_96px_150px_150px_108px_150px_104px_28px] items-center gap-x-3'
 
 export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
-  const { user, loading: authLoading } = useAuth()
+  const { authLoading, rows, loadError, busy, upgradeUrl, ais, toggle, remove, runNow, t, tr } = useRoutines(workspaceId)
   const { socialAccounts } = useSocialAccounts()
-  const t = useTranslations('routines')
+  const { currentWorkspace } = useWorkspace()
   const locale = useLocale()
-
-  // A new routine starts in the user's own time zone; the dropdown changes it.
-  const zone = resolveLocalZone()
-  const [rows, setRows] = useState<PublicRoutine[] | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [drawer, setDrawer] = useState<DrawerState>(null)
-  const [draft, setDraft] = useState<Draft>(() => draftFrom(null, zone))
-  const [saving, setSaving] = useState(false)
-  const [busy, setBusy] = useState<string | null>(null)
+  const router = useRouter()
+  const [tab, setTab] = useState<RoutineTab>('all')
   const [deleting, setDeleting] = useState<PublicRoutine | null>(null)
-  const [upgradeUrl, setUpgradeUrl] = useState<string | null>(null)
-  // The AIs on the user's account, for "Suggested for you". Empty until read, and if the read fails.
-  const [ais, setAis] = useState<SuggestedAi[]>([])
   const [aiId, setAiId] = useState<string | null>(null)
-
-  const base = `/api/workspace/${workspaceId}/routines`
-
-  const call = useCallback(
-    async (path: string, init: RequestInit = {}) => {
-      if (!user) throw new Error('Not signed in')
-      const token = await user.getIdToken()
-      const res = await fetch(`${base}${path}`, {
-        ...init,
-        headers: { Authorization: `Bearer ${token}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
-      })
-      const data = await res
-        .json()
-        // error-reporting: log-only — a non-JSON answer falls through to the status check below.
-        .catch(() => ({}))
-      if (!res.ok) {
-        if (typeof data?.upgradeUrl === 'string') setUpgradeUrl(data.upgradeUrl)
-        throw new Error(typeof data?.error === 'string' ? data.error : `Request failed (${res.status})`)
-      }
-      return data
-    },
-    [user, base],
-  )
-
-  const load = useCallback(async () => {
-    try {
-      const data = await call('')
-      setRows(data.routines ?? [])
-      setLoadError(null)
-    } catch (error) {
-      // error-reporting: log-only — a non-member is refused here, and the page says so.
-      setLoadError(error instanceof Error ? error.message : t('loadFailed'))
-      setRows([])
-    }
-  }, [call, t])
-
-  useEffect(() => {
-    if (user) void load()
-  }, [user, load])
-
-  useEffect(() => {
-    if (!user) return
-    let cancelled = false
-    void (async () => {
-      try {
-        const res = await fetch('/api/user/mcp-clients', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } })
-        if (!res.ok) return
-        const data = (await res.json()) as { clients?: Array<{ clientName: string; surface?: string | null }> }
-        if (!cancelled) setAis(connectedAis(data.clients ?? []))
-      } catch {
-        // error-reporting: log-only — suggestions then read as "connect your AI"; the page works without them.
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [user])
 
   const platformOf = useMemo(() => {
     const map = new Map(socialAccounts.map((a) => [a.id, a.platform as string]))
     return (id: string) => map.get(id)
   }, [socialAccounts])
 
-  const tr = t as unknown as (key: string, values?: Record<string, string | number>) => string
-  const fmt = (iso: string | null) =>
-    iso ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : ''
-
-  const open = (state: DrawerState) => {
-    const target = state && state.kind !== 'new' ? rows?.find((r) => r.id === state.id) ?? null : null
-    const fresh = draftFrom(state?.kind === 'edit' ? target : null, zone)
-    // A new routine starts the way the chosen AI can run it (`HowItRuns`).
-    const fromAi = state?.kind === 'new' && ai ? { triggerKind: ai.trigger } : {}
-    setDraft(state?.kind === 'new' && state.preset ? { ...fresh, ...fromAi, ...state.preset } : { ...fresh, ...fromAi })
-    setUpgradeUrl(null)
-    setDrawer(state)
-  }
-
-  const save = async () => {
-    setSaving(true)
-    setUpgradeUrl(null)
-    const body = JSON.stringify({
-      name: draft.name,
-      brief: draft.brief,
-      accountIds: draft.accountIds,
-      cadence: cadenceOf(draft),
-      mode: draft.mode,
-      maxPostsPerRun: draft.maxPostsPerRun,
-      trigger: triggerOf(draft),
-    })
-    try {
-      const editId = drawer?.kind === 'edit' ? drawer.id : null
-      const data = editId ? await call(`/${editId}`, { method: 'PATCH', body }) : await call('', { method: 'POST', body })
-      toast.success(t('saved'))
-      await load()
-      // A new routine goes straight to its hand-off: it does nothing until the AI side is set up.
-      setDrawer(editId ? null : { kind: 'setup', id: data.routine.id })
-    } catch (error) {
-      // error-reporting: log-only — a refused field or the plan limit, shown as the server worded it.
-      toast.error(error instanceof Error ? error.message : t('actionFailed'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const toggle = async (r: PublicRoutine) => {
-    setBusy(r.id)
-    try {
-      await call(`/${r.id}`, { method: 'PATCH', body: JSON.stringify({ status: r.status === 'active' ? 'paused' : 'active' }) })
-      await load()
-    } catch (error) {
-      reportHandledError(error, 'ui.routines.toggle')
-      toast.error(error instanceof Error ? error.message : t('actionFailed'))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const remove = async (r: PublicRoutine) => {
-    setBusy(r.id)
-    try {
-      await call(`/${r.id}`, { method: 'DELETE' })
-      toast.success(t('deleted'))
-      setDeleting(null)
-      if (drawer && drawer.kind !== 'new' && drawer.id === r.id) setDrawer(null)
-      await load()
-    } catch (error) {
-      reportHandledError(error, 'ui.routines.delete')
-      toast.error(error instanceof Error ? error.message : t('actionFailed'))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const runNow = async (r: PublicRoutine) => {
-    const antwork = (r.trigger?.kind ?? 'own_scheduler') !== 'own_scheduler'
-    if (!antwork) {
-      // Antwork cannot start an AI it does not reach: the run starts where the prompt is pasted.
-      try {
-        await navigator.clipboard.writeText(t('setup.promptText', { name: r.name, id: r.id }))
-        toast.success(t('runNow.promptCopied', { ai: aiName(r, tr) }))
-      } catch {
-        // error-reporting: log-only — a browser that refuses the clipboard; the setup panel has the prompt.
-        open({ kind: 'setup', id: r.id })
-      }
-      return
-    }
-    setBusy(r.id)
-    try {
-      const data = await call(`/${r.id}/run`, { method: 'POST' })
-      if (data.outcome === 'fired') {
-        // The session link of the run just started (runs are newest first), when the AI returned one (Claude).
-        const session = (data.routine as PublicRoutine | undefined)?.runs?.[0]?.sessionUrl
-        toast.success(
-          t('runNow.started', { ai: aiName(r, tr) }),
-          session ? { action: { label: t('runNow.watch', { ai: aiName(r, tr) }), onClick: () => window.open(session, '_blank', 'noopener') } } : undefined,
-        )
-      }
-      else if (data.outcome === 'already_fired') toast.success(t('runNow.already'))
-      else if (data.outcome === 'retry') toast.message(t('runNow.retry'))
-      else if (data.outcome === 'fire_failed') toast.error(tr(`runsExtra.reasons.${data.reason ?? 'other'}`))
-      await load()
-    } catch (error) {
-      // error-reporting: log-only — a refusal (paused, no access) worded by the server.
-      toast.error(error instanceof Error ? error.message : t('actionFailed'))
-    } finally {
-      setBusy(null)
-    }
-  }
-
   if (authLoading || rows === null) return <BrandedLoading />
 
-  const active = rows.filter((r) => r.status === 'active')
-  const soonest = active
-    .filter((r) => r.nextDueAt)
-    .sort((a, b) => (a.nextDueAt ?? '').localeCompare(b.nextDueAt ?? ''))[0]
-  const summary = [
-    t('summary.count', { count: rows.length }),
-    t('summary.on', { count: active.length }),
-    soonest ? t('summary.next', { when: nextRunLabel(soonest.nextDueAt, soonest.cadence.timezone, { locale, t: tr, relative: true }) }) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
-  const drawerRoutine = drawer && drawer.kind !== 'new' ? rows.find((r) => r.id === drawer.id) ?? null : null
-
+  const href = (path = '') => `/workspace/${workspaceId}/routines${path}`
   const ai = ais.find((a) => a.id === aiId) ?? ais[0] ?? null
   const suggestions = suggestRoutines({
     accounts: socialAccounts.map((a) => ({ id: a.id, platform: a.platform as string })),
     nameOf: (key: SuggestionKey) => t(`suggestions.presets.${key}.name`),
     existingNames: rows.map((r) => r.name),
   })
-  const suggestionsPanel = (compact: boolean) => (
-    <RoutineSuggestionsPanel
-      suggestions={suggestions}
-      ais={ais}
-      ai={ai}
-      onPickAi={setAiId}
-      onUse={(preset) => open({ kind: 'new', preset })}
-      platformOf={platformOf}
-      workspaceId={workspaceId}
-      timezone={zone}
-      locale={locale}
-      compact={compact}
-      t={tr}
-    />
-  )
+  const suggestionHref = (s: RoutineSuggestion) => href(`/new?suggestion=${s.key}${ai ? `&ai=${encodeURIComponent(ai.id)}` : ''}`)
+  const newHref = href(`/new${ai ? `?ai=${encodeURIComponent(ai.id)}` : ''}`)
+  const setupHref = (r: PublicRoutine) => href(`/${r.id}?setup=1${ai ? `&ai=${encodeURIComponent(ai.id)}` : ''}`)
+  const tokenFixHref = (r: PublicRoutine) => href(`/${r.id}/edit?focus=trigger`)
+  const runNowOrSetup = (r: PublicRoutine) => void runNow(r, () => router.push(setupHref(r)))
+
+  if (!loadError && rows.length === 0) {
+    return (
+      <EmptyAutopilot
+        t={tr}
+        newHref={newHref}
+        suggestions={
+          <RoutineSuggestionsPanel
+            suggestions={suggestions}
+            ais={ais}
+            ai={ai}
+            onPickAi={setAiId}
+            hrefFor={suggestionHref}
+            platformOf={platformOf}
+            accountCount={socialAccounts.length}
+            workspaceId={workspaceId}
+            variant="empty"
+            t={tr}
+          />
+        }
+      />
+    )
+  }
+
+  const active = rows.filter((r) => r.status === 'active')
+  const soonest = active.filter((r) => r.nextDueAt).sort((a, b) => (a.nextDueAt ?? '').localeCompare(b.nextDueAt ?? ''))[0]
+  const summary = [
+    t('summary.count', { count: rows.length }),
+    t('summary.on', { count: active.length }),
+    soonest ? t('summary.next', { when: nextRunLabel(soonest.nextDueAt, soonest.cadence.timezone, { locale, t: tr, relative: true }) }) : null,
+    currentWorkspace?.name ?? null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  const problems = rows.filter((r) => problemRun(r))
+  const planPaused = rows.filter((r) => r.statusReason === 'plan')
+  const counts = Object.fromEntries(ROUTINE_TABS.map((k) => [k, rows.filter((r) => inTab(r, k)).length])) as Record<RoutineTab, number>
+  const shown = rows.filter((r) => inTab(r, tab))
+  const zones = [...new Set(rows.map((r) => r.cadence.timezone))]
+
+  const pad = 'px-4 sm:px-6 md:px-7'
 
   return (
     <PageShell bleed>
-      <div className="flex-1 min-h-0 overflow-auto px-4 sm:px-6 md:px-10 pt-6 md:pt-8 pb-10">
-        <div className="flex flex-col gap-6 w-full">
-          <header className="flex items-end justify-between gap-4 flex-wrap">
-            <div className="flex flex-col gap-1.5 min-w-0">
-              <span className="font-mono text-[11px] tracking-[0.08em] text-flame">{t('eyebrow')}</span>
-              <h1 className="font-sans text-[26px] leading-tight font-semibold text-ink">{t('heading')}</h1>
-              {rows.length > 0 && <p className="font-sans text-[14px] text-ink-muted">{summary}</p>}
-              <Link href="/docs/autopilot" className="font-sans text-[12.5px] font-semibold text-flame hover:underline w-fit">
-                {t('docsLink')} →
-              </Link>
-            </div>
-            {rows.length > 0 && (
-              <RaisedButton variant="primary" onClick={() => open({ kind: 'new' })} className="gap-2 px-4 py-2.5 rounded-[8px] font-sans text-[13px] font-semibold">
-                <Plus className="w-3.5 h-3.5" />
-                {t('new')}
-              </RaisedButton>
-            )}
-          </header>
+      <div className="flex-1 min-h-0 overflow-auto">
+        <header className={cn(pad, 'pt-6 md:pt-8 flex flex-wrap items-start justify-between gap-4')}>
+          <div className="min-w-0 flex flex-col gap-1">
+            <h1 className="font-ibm-plex font-light text-[24px] leading-[1.15] tracking-[-0.01em] text-ink">{t('title')}</h1>
+            <p className="font-sans text-[13px] text-ink-soft">{summary}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/docs/autopilot" className="flex items-center gap-1.5 font-sans text-[13px] text-ink-soft hover:text-ink">
+              <BookOpen className="w-3.5 h-3.5" aria-hidden />
+              {t('docsLink')}
+            </Link>
+            <Link href={newHref} className={flatButtonClass('primary', 'sm', 'hidden sm:inline-flex')}>
+              <Plus className="w-3.5 h-3.5" />
+              {t('new')}
+            </Link>
+          </div>
+        </header>
 
-          {loadError && (
-            <Panel>
-              <AppEmptyState icon={Repeat} title={t('loadFailed')} description={loadError} />
-            </Panel>
-          )}
+        <div className={cn(pad, 'pt-5 pb-10 flex flex-col gap-5')}>
+          {loadError && <AppEmptyState icon={Repeat} title={t('loadFailed')} description={loadError} />}
 
-          {upgradeUrl && !drawer && (
-            <Panel className="flex items-center justify-between gap-3 px-4 py-3">
+          {upgradeUrl && (
+            <div className="flex items-center justify-between gap-3 px-4 py-3 bg-white border border-rule rounded-[8px]">
               <span className="font-sans text-[13px] text-ink">{t('limitReached')}</span>
-              <a href={upgradeUrl} className="font-sans text-[13px] font-semibold text-flame hover:underline">
+              <a href={upgradeUrl} className={flatButtonClass()}>
                 {t('upgrade')}
               </a>
-            </Panel>
+            </div>
           )}
 
-          {!loadError && rows.length === 0 && (
-            <Panel>
-              <AppEmptyState
-                icon={Repeat}
-                title={t('empty.title')}
-                description={t('empty.description')}
-                action={
-                  <RaisedButton variant="primary" onClick={() => open({ kind: 'new' })} className="gap-2 px-4 py-2.5 rounded-[8px] font-sans text-[13px] font-semibold">
-                    <Plus className="w-3.5 h-3.5" />
-                    {t('new')}
-                  </RaisedButton>
-                }
-              />
-            </Panel>
+          {problems.map((r) => {
+            const run = problemRun(r)!
+            const tokenProblem = isTokenProblem(r)
+            return (
+              <div
+                key={r.id}
+                role="alert"
+                className="flex flex-col md:flex-row md:items-center gap-3 px-4 py-3 bg-white border border-rule rounded-[8px]"
+              >
+                <div className="flex items-start gap-3 flex-1 min-w-0">
+                  <CircleAlert className="w-4 h-4 mt-[2px] shrink-0 text-danger" aria-hidden />
+                  <p className="font-sans text-[13px] leading-[1.5] text-ink-soft min-w-0">
+                    <span className="font-semibold text-ink">
+                      {t('list.alertTitle', { name: r.name, date: alertDate(run.dueAt ?? run.firedAt ?? run.startedAt, r.cadence.timezone, locale) })}
+                    </span>{' '}
+                    {problemReason(run, r, tr)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 pl-7 md:pl-0">
+                  <Link href={tokenProblem ? tokenFixHref(r) : setupHref(r)} className={flatButtonClass()}>
+                    {tokenProblem ? t('triggerSetup.changeToken') : t('alert.checkSetup')}
+                  </Link>
+                  <button type="button" disabled={busy === r.id} onClick={() => runNowOrSetup(r)} className={flatButtonClass()}>
+                    <Play className="w-3.5 h-3.5" />
+                    {t('alert.runNow')}
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+
+          {planPaused.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-white border border-rule rounded-[8px]">
+              <CircleAlert className="w-4 h-4 shrink-0 text-ink-muted" aria-hidden />
+              <span className="font-sans text-[13px] text-ink-soft flex-1 min-w-0">
+                <span className="font-semibold text-ink">{planPaused.map((r) => r.name).join(', ')}</span> {t('pausedForPlan')}
+              </span>
+              <Link href="/billing?ref=routines" className={flatButtonClass()}>
+                {t('upgrade')}
+              </Link>
+            </div>
           )}
 
           {!loadError && rows.length > 0 && (
-            <div className="bg-white border border-rule rounded-[12px] overflow-hidden">
-              <div className={cn(COLS, 'hidden md:grid px-5 py-2.5 bg-[#FBFAF7] border-b border-rule')}>
-                <span />
-                <span className={HEAD}>{t('columns.routine')}</span>
-                <span className={HEAD}>{t('columns.lastRuns')}</span>
-                <span className={HEAD}>{t('columns.nextRun')}</span>
-                <span className={HEAD}>{t('columns.runsIn')}</span>
-                <span />
+            <>
+              <div className="-mx-4 sm:mx-0 px-4 sm:px-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-rule">
+                <div className="flex w-max gap-6" role="tablist" aria-label={t('list.tabsLabel')}>
+                  {ROUTINE_TABS.map((k) => {
+                    const on = tab === k
+                    const urgent = k === 'needsYou' && counts.needsYou > 0
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        role="tab"
+                        aria-selected={on}
+                        onClick={() => setTab(k)}
+                        className={cn(
+                          'shrink-0 whitespace-nowrap flex items-center gap-2 pb-2.5 pt-1 -mb-px border-b-2 font-sans text-[13.5px] transition-colors',
+                          on ? 'border-ink text-ink font-semibold' : 'border-transparent text-ink-soft hover:text-ink',
+                        )}
+                      >
+                        {t(`list.tabs.${k}`)}
+                        <span
+                          className={cn(
+                            'font-mono text-[10.5px] tabular-nums',
+                            urgent
+                              ? 'min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-ink text-paper'
+                              : 'text-ink-muted',
+                          )}
+                        >
+                          {counts[k]}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-              {rows.map((r) => (
-                <RoutineRow
-                  key={r.id}
-                  routine={r}
-                  busy={busy === r.id}
-                  locale={locale}
-                  t={tr}
-                  platformOf={platformOf}
-                  onToggle={() => void toggle(r)}
-                  onEdit={() => open({ kind: 'edit', id: r.id })}
-                  onSetup={() => open({ kind: 'setup', id: r.id })}
-                  onEditTrigger={() => open({ kind: 'edit', id: r.id, focusTrigger: true })}
-                  onDelete={() => setDeleting(r)}
-                  onRunNow={() => void runNow(r)}
-                />
-              ))}
-            </div>
+
+              {/* Desktop: the dense table. */}
+              <div className="hidden xl:block bg-white border border-rule rounded-[8px] overflow-hidden">
+                <div className={cn(COLS, 'px-4 h-[34px] border-b border-rule')}>
+                  <span />
+                  <span className={HEAD}>{t('list.columns.routine')}</span>
+                  <span className={HEAD}>{t('list.columns.accounts')}</span>
+                  <span className={HEAD}>{t('list.columns.cadence')}</span>
+                  <span className={HEAD}>{t('list.columns.runsIn')}</span>
+                  <span className={HEAD}>{t('list.columns.lastRuns')}</span>
+                  <span className={HEAD}>{t('list.columns.lastRun')}</span>
+                  <span className={HEAD}>{t('list.columns.nextRun')}</span>
+                  <span />
+                </div>
+                {shown.length === 0 && <p className="px-4 py-6 font-sans text-[13px] text-ink-muted">{t('list.noneInTab')}</p>}
+                {shown.map((r) => (
+                  <TableRow
+                    key={r.id}
+                    routine={r}
+                    href={href(`/${r.id}`)}
+                    busy={busy === r.id}
+                    locale={locale}
+                    t={tr}
+                    platformOf={platformOf}
+                    onOpen={() => router.push(href(`/${r.id}`))}
+                    onToggle={() => void toggle(r)}
+                    menu={<RowMenu routine={r} busy={busy === r.id} t={tr} onRunNow={() => runNowOrSetup(r)} editHref={href(`/${r.id}/edit`)} setupHref={setupHref(r)} onDelete={() => setDeleting(r)} />}
+                  />
+                ))}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 h-[38px] border-t border-rule">
+                  <span className="flex items-center gap-4">
+                    {(['ran', 'missed', 'pending'] as const).map((k) => (
+                      <span key={k} className={cn('flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em]', LEGEND_TONE[k])}>
+                        <span className={cn('w-1.5 h-1.5 rounded-full', DOT_CLASS[k])} />
+                        {t(`list.legend.${k}`)}
+                      </span>
+                    ))}
+                  </span>
+                  {zones.length === 1 && <span className="font-sans text-[12px] text-ink-muted">{t('list.timesIn', { zone: zones[0] })}</span>}
+                </div>
+              </div>
+
+              {/* Phone and tablet: a card per routine. */}
+              <div className="xl:hidden flex flex-col border-t border-rule">
+                {shown.length === 0 && <p className="py-6 font-sans text-[13px] text-ink-muted">{t('list.noneInTab')}</p>}
+                {shown.map((r) => (
+                  <MobileRow
+                    key={r.id}
+                    routine={r}
+                    href={href(`/${r.id}`)}
+                    busy={busy === r.id}
+                    locale={locale}
+                    t={tr}
+                    platformOf={platformOf}
+                    onToggle={() => void toggle(r)}
+                  />
+                ))}
+                <Link href={newHref} className={flatButtonClass('neutral', 'sm', 'sm:hidden mt-4 h-10 w-full')}>
+                  <Plus className="w-3.5 h-3.5" />
+                  {t('new')}
+                </Link>
+              </div>
+            </>
           )}
 
-          {!loadError && suggestionsPanel(rows.length > 0)}
+          {!loadError && (
+            <div className="pt-4">
+              <RoutineSuggestionsPanel
+                suggestions={suggestions}
+                ais={ais}
+                ai={ai}
+                onPickAi={setAiId}
+                hrefFor={suggestionHref}
+                platformOf={platformOf}
+                accountCount={socialAccounts.length}
+                workspaceId={workspaceId}
+                variant="list"
+                t={tr}
+              />
+            </div>
+          )}
         </div>
       </div>
 
-      <Dialog open={drawer !== null} onOpenChange={(o) => !o && !saving && setDrawer(null)}>
-        <DialogContent
-          className={cn(
-            'max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] p-0 gap-0 overflow-hidden bg-paper border-[1.5px] border-ink rounded-[4px]',
-            'shadow-[0_6px_0_0_theme(colors.lift)] [&>button]:hidden',
-            drawer?.kind === 'setup' ? 'w-[640px] sm:max-w-[640px]' : 'w-[900px] sm:max-w-[900px]',
-          )}
-        >
-          {(drawer?.kind === 'new' || drawer?.kind === 'edit') && (
-            <RoutineForm
-              draft={draft}
-              setDraft={setDraft}
-              accounts={socialAccounts.map((a) => ({ id: a.id, label: accountChipLabel(a), platform: a.platform as string }))}
-              title={drawer.kind === 'edit' ? t('form.editTitle') : t('form.createTitle')}
-              saving={saving}
-              onSave={save}
-              onCancel={() => setDrawer(null)}
-              locale={locale}
-              workspaceId={workspaceId}
-              t={t}
-              focusTrigger={drawer.kind === 'edit' && drawer.focusTrigger}
-              ai={ai}
-              notice={
-                upgradeUrl ? (
-                  <div className="flex items-center justify-between gap-3 px-4 py-3 bg-band border-[1.5px] border-flame rounded-[4px]">
-                    <span className="font-sans text-[13px] text-ink">{t('limitReached')}</span>
-                    <a href={upgradeUrl} className="font-sans text-[13px] font-semibold text-flame hover:underline">
-                      {t('upgrade')}
-                    </a>
-                  </div>
-                ) : undefined
-              }
-            />
-          )}
-          {drawer?.kind === 'setup' && drawerRoutine && (
-            <div className="flex flex-col min-w-0 max-h-[calc(100vh-2rem)]">
-              <div className="flex items-start justify-between gap-5 px-6 pt-[18px] pb-3.5 shrink-0">
-                <div className="flex flex-col items-start gap-[7px] min-w-0">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">{t('form.eyebrow')}</span>
-                  <DialogTitle className="font-ibm-plex text-[21px] font-bold leading-tight text-ink">{drawerRoutine.name || t('setup.title')}</DialogTitle>
-                  <DialogDescription className="sr-only">{routineSentence(drawerRoutine, { locale, t: tr, platformOf })}</DialogDescription>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDrawer(null)}
-                  aria-label={t('form.cancel')}
-                  className="flex items-center justify-center w-8 h-8 shrink-0 bg-paper border-[1.5px] border-[#D8D3C9] rounded-[4px] text-[#8C857D] hover:border-ink hover:text-ink transition-colors"
-                >
-                  <X className="w-[15px] h-[15px]" />
-                </button>
-              </div>
-              {/* The routine as a picture (Pencil EdZL5): AI → networks, and the week. */}
-              <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-band border-y-[1.5px] border-b-ink border-t-rule shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="flex items-center justify-center w-[34px] h-[34px] shrink-0 bg-white border border-rule rounded-[8px]">
-                    {(() => {
-                      // Antwork-started triggers name their AI; an own-schedule routine shows the one chosen.
-                      const kind = drawerRoutine.trigger?.kind ?? 'own_scheduler'
-                      const logo =
-                        kind === 'claude_routine' ? '/claude-logo.png' : kind === 'chatgpt_events' ? '/mcp-clients/chatgpt-logo.png' : kind === 'webhook' ? null : ai?.logo
-                      return logo ? (
-                        <AiLogo ai={{ logo, invert: kind === 'own_scheduler' ? ai?.invert : false }} size={20} />
-                      ) : (
-                        <Bot className="w-5 h-5 text-[#8C857D]" />
-                      )
-                    })()}
-                  </span>
-                  <ArrowRight className="w-4 h-4 shrink-0 text-[#8C857D]" aria-hidden />
-                  <span className="flex flex-wrap items-center gap-[5px]">
-                    {routinePlatforms(drawerRoutine.accountIds, platformOf).map((p) => (
-                      <PlatformDot key={p} platform={p} />
-                    ))}
-                  </span>
-                </div>
-                <div className="flex flex-col items-end gap-1">
-                  {drawerRoutine.cadence.kind === 'weekly' && <WeekStrip days={drawerRoutine.cadence.days} />}
-                  <span className="font-sans text-[11.5px] text-ink-muted">
-                    {cadencePhrase(drawerRoutine.cadence, locale, tr)} · {t(`modes.${drawerRoutine.mode}`)}
-                  </span>
-                </div>
-              </div>
-              <div className="flex flex-col gap-4 p-6 overflow-y-auto">
-                {(drawerRoutine.trigger?.kind ?? 'own_scheduler') === 'own_scheduler' ? (
-                  <SetupPanel key={`${drawerRoutine.id}:${ai?.id ?? ''}`} routine={drawerRoutine} cadence={cadencePhrase(drawerRoutine.cadence, locale, tr)} t={t} ai={ai} />
-                ) : (
-                  <TriggerSetupPanel routine={drawerRoutine} t={t} onEditTrigger={() => open({ kind: 'edit', id: drawerRoutine.id, focusTrigger: true })} />
-                )}
-                <RunsPanel routine={drawerRoutine} fmt={fmt} t={t} />
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('form.delete')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('form.confirmDelete')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('form.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleting && void remove(deleting)}>{t('form.delete')}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteRoutineDialog
+        open={deleting !== null}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        onConfirm={async () => {
+          if (deleting && (await remove(deleting))) setDeleting(null)
+        }}
+        t={tr}
+      />
     </PageShell>
   )
 }
 
-function RoutineRow(props: {
+const LEGEND_TONE = { ran: 'text-[#1F7A4D]', missed: 'text-danger', pending: 'text-[#B7791F]' } as const
+
+/** Claude refused the token or the trigger: the fix is a new token, so go straight to its field. */
+export function isTokenProblem(r: PublicRoutine): boolean {
+  const problem = problemRun(r)
+  return (
+    r.trigger?.kind === 'claude_routine' && !!problem && ['token_invalid', 'no_access', 'routine_not_found'].includes(problem.fireError ?? '')
+  )
+}
+
+/** "Mon 10 Nov". */
+function alertDate(iso: string | null, zone: string, locale: string): string {
+  if (!iso) return ''
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: zone }).format(new Date(iso))
+}
+
+/** "Thu 12 · 10:00", or "Today · 18:00". */
+function nextShort(iso: string | null, zone: string, locale: string, t: Translate): string {
+  if (!iso) return ''
+  const at = new Date(iso)
+  const key = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zone }).format(at)
+  if (key(at) === key(new Date())) return t('list.today', { time })
+  const day = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', timeZone: zone }).format(at)
+  return `${day} · ${time}`
+}
+
+function LastRunCell({ routine: r, locale, t }: { routine: PublicRoutine; locale: string; t: Translate }) {
+  const run = r.runs[0]
+  if (!run) return <span className="font-sans text-[12.5px] text-ink-muted">{t('neverRan')}</span>
+  const tone = runTone(run)
+  const Icon = tone === 'ok' ? CircleCheck : tone === 'bad' ? CircleAlert : Clock3
+  const label = tone === 'ok' ? madeLabel(run, t) : outcomeLabel(run, t)
+  const sub = tone === 'bad' ? `${runStamp(run.dueAt ?? run.firedAt, r.cadence.timezone, locale)} · ${shortReason(run, t)}` : runStamp(run.startedAt ?? run.firedAt ?? run.dueAt, r.cadence.timezone, locale)
+  return (
+    <span className="flex flex-col gap-0.5 min-w-0">
+      <span className={cn('flex items-center gap-1.5 font-sans text-[12.5px]', tone === 'bad' ? 'text-danger' : 'text-ink')}>
+        <Icon className={cn('w-3.5 h-3.5 shrink-0', tone === 'ok' ? 'text-[#22A06B]' : tone === 'bad' ? 'text-danger' : 'text-[#E8A23A]')} aria-hidden />
+        <span className="truncate">{label}</span>
+      </span>
+      <span className="font-mono text-[10.5px] text-ink-muted truncate">{sub}</span>
+    </span>
+  )
+}
+
+function RunsInCell({ routine: r, t }: { routine: PublicRoutine; t: Translate }) {
+  const ai = routineAi(r, t)
+  return (
+    <span className="flex items-center gap-2 min-w-0">
+      {ai.logo ? <AiLogo ai={{ logo: ai.logo, invert: ai.invert }} size={16} /> : <Wand2 className="w-4 h-4 shrink-0 text-ink-muted" aria-hidden />}
+      <span className="flex flex-col min-w-0">
+        <span className="font-sans text-[12.5px] text-ink truncate">{ai.name}</span>
+        <span className="font-mono text-[10px] text-ink-muted truncate">{ai.antwork ? t('list.antworkStarts') : t('list.ownSchedule')}</span>
+      </span>
+    </span>
+  )
+}
+
+function TableRow(props: {
   routine: PublicRoutine
+  href: string
   busy: boolean
   locale: string
-  t: (key: string, values?: Record<string, string | number>) => string
+  t: Translate
   platformOf: (id: string) => string | undefined
+  onOpen: () => void
   onToggle: () => void
-  onEdit: () => void
-  onSetup: () => void
-  onEditTrigger: () => void
-  onDelete: () => void
-  onRunNow: () => void
+  menu: React.ReactNode
 }) {
   const { routine: r, t, locale } = props
   const on = r.status === 'active'
-  const platforms = routinePlatforms(r.accountIds, props.platformOf).map(platformName)
-  const runsIn = runsInLabel(r, t)
-  const problem = problemRun(r)
-  // Claude refused the token or the trigger: the fix is a new token, so go straight to its field.
-  const tokenProblem =
-    r.trigger?.kind === 'claude_routine' &&
-    !!problem &&
-    ['token_invalid', 'no_access', 'routine_not_found'].includes(problem.fireError ?? '')
-
+  const problem = !!problemRun(r)
   return (
-    <div className="border-b border-rule last:border-b-0">
-      <div className={cn(COLS, 'px-5 py-4', !on && 'opacity-60')}>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label={on ? t('form.pause') : t('form.resume')}
-          disabled={props.busy}
-          onClick={props.onToggle}
-          className={cn(
-            'relative w-9 h-5 shrink-0 rounded-full transition-colors disabled:opacity-60 order-1 md:order-none',
-            on ? 'bg-[#22A06B]' : 'bg-[#D9D3C7]',
-          )}
-        >
-          <span className={cn('absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all', on ? 'left-[18px]' : 'left-0.5')} />
-        </button>
+    <div
+      onClick={props.onOpen}
+      className={cn(COLS, 'px-4 py-3 min-h-[56px] border-b border-rule last:border-b-0 cursor-pointer transition-colors', problem ? 'bg-[#FDF5F2] hover:bg-[#FBEDE8]' : 'hover:bg-band/60')}
+    >
+      <RoutineSwitch on={on} disabled={props.busy} onToggle={props.onToggle} label={on ? t('form.pause') : t('form.resume')} />
+      <span className="flex flex-col gap-0.5 min-w-0">
+        <Link href={props.href} onClick={(e) => e.stopPropagation()} className={cn('font-sans text-[13.5px] font-medium truncate hover:underline', on ? 'text-ink' : 'text-ink-soft')}>
+          {r.name}
+        </Link>
+        <span className="font-sans text-[12.5px] text-ink-soft truncate">{modeLine(r, t)}</span>
+      </span>
+      <span className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+        {routinePlatforms(r.accountIds, props.platformOf).map((p) => (
+          <PlatformIcon key={p} platform={p} size={15} />
+        ))}
+      </span>
+      <span className={cn('font-mono text-[11.5px] truncate', on ? 'text-ink' : 'text-ink-muted')}>{shortCadence(r.cadence, locale, t)}</span>
+      <RunsInCell routine={r} t={t} />
+      <RunDotStrip runs={r.runs} label={t('list.columns.lastRuns')} size={7} />
+      <LastRunCell routine={r} locale={locale} t={t} />
+      <span className={cn('font-mono text-[11.5px]', !on ? 'text-ink-muted font-sans text-[12.5px]' : problem ? 'text-danger' : 'text-ink')}>
+        {on ? nextShort(r.nextDueAt, r.cadence.timezone, locale, t) || t('noNextDue') : t('status.paused')}
+      </span>
+      <span onClick={(e) => e.stopPropagation()}>{props.menu}</span>
+    </div>
+  )
+}
 
-        <button type="button" onClick={props.onSetup} className="order-2 md:order-none flex-1 flex flex-col gap-1.5 text-left min-w-0 basis-[calc(100%-96px)] md:basis-auto">
-          {r.name.trim() && <span className="font-sans text-[12px] font-semibold leading-[1.3] text-ink-soft truncate">{r.name}</span>}
-          <span className="font-sans text-[14px] leading-[1.45] text-ink">{routineSentence(r, { locale, t, platformOf: props.platformOf })}</span>
-          <span className="flex flex-wrap gap-1.5">
-            {[...platforms, t(`chips.${r.mode}`)].map((c) => (
-              <span key={c} className="px-1.5 py-0.5 rounded-[5px] bg-[#F1EDE5] font-sans text-[11px] text-ink-muted">
-                {c}
-              </span>
+function MobileRow(props: {
+  routine: PublicRoutine
+  href: string
+  busy: boolean
+  locale: string
+  t: Translate
+  platformOf: (id: string) => string | undefined
+  onToggle: () => void
+}) {
+  const { routine: r, t, locale } = props
+  const on = r.status === 'active'
+  const problem = !!problemRun(r)
+  const ai = routineAi(r, t)
+  return (
+    <div className="flex flex-col gap-1.5 py-3.5 border-b border-rule">
+      <div className="flex items-center justify-between gap-3">
+        <Link href={props.href} className={cn('font-sans text-[15px] font-medium truncate', on ? 'text-ink' : 'text-ink-soft')}>
+          {r.name}
+        </Link>
+        <RoutineSwitch on={on} disabled={props.busy} onToggle={props.onToggle} label={on ? t('form.pause') : t('form.resume')} />
+      </div>
+      <Link href={props.href} className="flex flex-col gap-1.5">
+        <span className="font-sans text-[13px] text-ink-soft truncate">
+          {[shortCadence(r.cadence, locale, t), ai.name, t(`list.modeShort.${r.mode}`)].join(' · ')}
+        </span>
+        <span className="flex items-center gap-3">
+          <span className="flex items-center gap-1.5 shrink-0">
+            {routinePlatforms(r.accountIds, props.platformOf).map((p) => (
+              <PlatformIcon key={p} platform={p} size={14} />
             ))}
           </span>
-        </button>
-
-        {/* Mobile: the sentence and its switch and menu first, the run details on a second line under the sentence. */}
-        <span className="order-4 md:order-none ml-[52px] md:ml-0 flex items-center gap-1" aria-label={t('columns.lastRuns')}>
-          {runDots(r.runs).map((d, i) => (
-            <span key={i} className={cn('w-2.5 h-2.5 rounded-full', DOT_CLASS[d])} />
-          ))}
+          <RunDotStrip runs={r.runs} label={t('list.columns.lastRuns')} size={6} />
+          <span className={cn('ml-auto font-mono text-[11px] shrink-0', !on ? 'text-ink-muted' : problem ? 'text-danger' : 'text-ink')}>
+            {on ? nextShort(r.nextDueAt, r.cadence.timezone, locale, t) || t('noNextDue') : t('status.paused')}
+          </span>
         </span>
-
-        <span className={cn('order-5 md:order-none font-sans text-[13px] font-medium', on ? 'text-ink' : 'text-ink-muted')}>
-          {on ? nextRunLabel(r.nextDueAt, r.cadence.timezone, { locale, t }) || t('noNextDue') : t('status.paused')}
-        </span>
-
-        <span className="order-6 md:order-none basis-full md:basis-auto pl-[52px] md:pl-0 flex items-center gap-1.5 font-sans text-[12px] text-ink-muted min-w-0">
-          <Zap className={cn('w-3 h-3 shrink-0', runsIn.antwork ? 'text-[#15803D]' : 'text-[#B45309]')} />
-          <span className="truncate">{runsIn.label}</span>
-        </span>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger aria-label={t('menu.label')} className="order-3 md:order-none ml-auto md:ml-0 p-1 -m-1 text-[#8C857D] hover:text-ink">
-            <Ellipsis className="w-4 h-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuItem
-              disabled={!on || props.busy}
-              title={on ? undefined : t('menu.runNowPaused')}
-              onSelect={props.onRunNow}
-            >
-              <Play className="w-3.5 h-3.5" />
-              {t('menu.runNow')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={props.onEdit}>
-              <Pencil className="w-3.5 h-3.5" />
-              {t('menu.edit')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={props.onSetup}>
-              <Wand2 className="w-3.5 h-3.5" />
-              {t('menu.setup')}
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onSelect={props.onDelete}>
-              <Trash2 className="w-3.5 h-3.5" />
-              {t('form.delete')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      {r.statusReason === 'plan' && (
-        <div className="px-5 pb-3.5 md:pl-[72px]">
-          <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-[8px] bg-band">
-            <CircleAlert className="w-3.5 h-3.5 shrink-0 text-ink-muted" />
-            <span className="font-sans text-[12px] text-ink-soft flex-1 min-w-0">{t('pausedForPlan')}</span>
-            <Link href="/billing?ref=routines" className="font-sans text-[12px] font-semibold text-flame hover:underline">
-              {t('upgrade')}
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {problem && (
-        <div className="px-5 pb-3.5 md:pl-[72px]">
-          <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-[8px] bg-[#FDF0EC]">
-            <CircleAlert className="w-3.5 h-3.5 shrink-0 text-[#C2410C]" />
-            <span className="font-sans text-[12px] text-[#7C2D12] flex-1 min-w-0">{problemText(problem, r, { locale, t })}</span>
-            <button type="button" disabled={props.busy} onClick={props.onRunNow} className="font-sans text-[12px] font-semibold text-[#C2410C] hover:underline disabled:opacity-60">
-              {t('alert.runNow')}
-            </button>
-            <span className="font-sans text-[12px] text-[#C2410C]">·</span>
-            <button type="button" onClick={tokenProblem ? props.onEditTrigger : props.onSetup} className="font-sans text-[12px] font-semibold text-[#C2410C] hover:underline">
-              {tokenProblem ? t('triggerSetup.changeToken') : t('alert.checkSetup')}
-            </button>
-          </div>
-        </div>
-      )}
+      </Link>
     </div>
+  )
+}
+
+function RowMenu(props: {
+  routine: PublicRoutine
+  busy: boolean
+  t: Translate
+  onRunNow: () => void
+  editHref: string
+  setupHref: string
+  onDelete: () => void
+}) {
+  const { t } = props
+  const router = useRouter()
+  const on = props.routine.status === 'active'
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label={t('menu.label')} className="p-1 -m-1 rounded-[4px] text-ink-muted hover:text-ink">
+        <Ellipsis className="w-4 h-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem disabled={!on || props.busy} title={on ? undefined : t('menu.runNowPaused')} onSelect={props.onRunNow}>
+          <Play className="w-3.5 h-3.5" />
+          {t('menu.runNow')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push(props.editHref)}>
+          <Pencil className="w-3.5 h-3.5" />
+          {t('menu.edit')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push(props.setupHref)}>
+          <Wand2 className="w-3.5 h-3.5" />
+          {t('menu.setup')}
+        </DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" onSelect={props.onDelete}>
+          <Trash2 className="w-3.5 h-3.5" />
+          {t('form.delete')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** The first visit (Pencil CcT87): what a routine is, the two ways to make one, and suggestions. */
+function EmptyAutopilot(props: { t: Translate; newHref: string; suggestions: React.ReactNode }) {
+  const { t } = props
+  const [copied, setCopied] = useState(false)
+  const prompt = t('emptyState.ask.prompt')
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // error-reporting: log-only — a browser that refuses the clipboard; the prompt is on screen to copy by hand.
+    }
+  }
+  const steps = [
+    { key: 'plan', icon: ListChecks },
+    { key: 'runs', icon: Wand2 },
+    { key: 'control', icon: ShieldCheck },
+  ] as const
+  return (
+    <PageShell bleed>
+      <div className="flex-1 min-h-0 overflow-auto">
+        <div className="w-full max-w-[760px] mx-auto px-4 sm:px-6 pt-10 md:pt-[68px] pb-12 flex flex-col gap-8">
+          <div className="flex flex-col gap-3">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-flame">{t('emptyState.eyebrow')}</span>
+            <h1 className="font-ibm-plex font-light text-[30px] leading-[1.15] tracking-[-0.01em] text-ink">{t('emptyState.title')}</h1>
+            <p className="font-sans text-[14px] leading-[1.6] text-ink-soft">{t('emptyState.body')}</p>
+          </div>
+
+          <ol className="grid sm:grid-cols-3 gap-6 pt-6 border-t border-rule">
+            {steps.map((s, i) => (
+              <li key={s.key} className="flex flex-col gap-2">
+                <span className="flex items-center gap-2 font-mono text-[11px] text-ink-soft">
+                  {String(i + 1).padStart(2, '0')}
+                  <s.icon className="w-3.5 h-3.5" aria-hidden />
+                </span>
+                <span className="font-sans text-[13.5px] font-semibold text-ink">{t(`emptyState.steps.${s.key}.title`)}</span>
+                <span className="font-sans text-[12.5px] leading-[1.55] text-ink-soft">{t(`emptyState.steps.${s.key}.body`)}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-3 p-4 bg-white border border-rule rounded-[8px]">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-sans text-[13.5px] font-semibold text-ink">{t('emptyState.ask.title')}</span>
+                <span className="flex items-center gap-1.5">
+                  <AiLogo ai={{ logo: '/claude-logo.png' }} size={16} />
+                  <AiLogo ai={{ logo: '/mcp-clients/chatgpt-logo.png', invert: true }} size={16} />
+                  <AiLogo ai={{ logo: '/mcp-clients/grok-logo.png' }} size={16} />
+                </span>
+              </div>
+              <p className="font-sans text-[12.5px] leading-[1.55] text-ink-soft">{t('emptyState.ask.body')}</p>
+              <code className="px-3 py-2.5 rounded-[6px] bg-ink font-mono text-[11.5px] leading-[1.6] text-paper whitespace-pre-wrap break-words">
+                <span className="text-flame">❯ </span>
+                {prompt}
+              </code>
+              <div>
+                <button type="button" onClick={copy} className={flatButtonClass()}>
+                  <Copy className="w-3.5 h-3.5" />
+                  {copied ? t('setup.copied') : t('setup.copy')}
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-col gap-3 p-4 bg-white border border-rule rounded-[8px]">
+              <span className="font-sans text-[13.5px] font-semibold text-ink">{t('emptyState.build.title')}</span>
+              <p className="font-sans text-[12.5px] leading-[1.55] text-ink-soft flex-1">{t('emptyState.build.body')}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link href={props.newHref} className={flatButtonClass('primary')}>
+                  <Plus className="w-3.5 h-3.5" />
+                  {t('new')}
+                </Link>
+                <Link href="/docs/autopilot" className="font-sans text-[12.5px] text-ink-soft hover:text-ink">
+                  {t('docsLink')} →
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {props.suggestions}
+        </div>
+      </div>
+    </PageShell>
   )
 }
