@@ -134,7 +134,9 @@ export function SettingsPage({
         </div>
       )}
 
-      <div className={cn('w-full max-w-[1040px] px-4 md:px-7 pt-5 md:pt-10 pb-16', !section && 'hidden md:block')}>
+      {/* Plan & billing carries the five-plan table, so it gets the wider column
+          the design gives it (892 instead of 760). */}
+      <div className={cn('w-full px-4 md:px-7 pt-5 md:pt-10 pb-16', active === 'billing' ? 'max-w-[1180px]' : 'max-w-[1040px]', !section && 'hidden md:block')}>
         <Link
           href={`/workspace/${workspaceId}/settings` as never}
           className="md:hidden inline-flex items-center gap-1.5 mb-4 font-sans text-[13px] text-ink-soft"
@@ -165,7 +167,7 @@ export function SettingsPage({
             workspaceLogo={currentWorkspace.logoUrl}
           />
 
-          <div className="flex-1 min-w-0 max-w-[760px] flex flex-col gap-11">
+          <div className={cn('flex-1 min-w-0 flex flex-col gap-11', active === 'billing' ? 'max-w-[900px]' : 'max-w-[760px]')}>
             {group === 'plan' ? (
               <BillingPanel />
             ) : group === 'you' ? (
