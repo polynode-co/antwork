@@ -14881,7 +14881,8 @@
         "stripeCheckout": "Pago de Stripe",
         "footnote": "Bajar de plan o cancelar se aplica cuando termina tu periodo pagado, sin reembolso ni crédito. Precios en dólares estadounidenses, sin impuestos. Las cuentas por encima del límite de un plan menor se pausan, nunca se borran.",
         "compareAll": "Comparar todos los planes",
-        "yourPlan": "Tu plan"
+        "yourPlan": "Tu plan",
+        "firstYearThen": "${first} el primer año, luego ${full}"
       },
       "referral": {
         "title": "Recomienda Antwork",
