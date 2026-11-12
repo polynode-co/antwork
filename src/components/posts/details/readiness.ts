@@ -48,7 +48,7 @@ export function readinessRows(input: {
   const count = mediaUrls.length
   const mediaRefused =
     !!readiness?.mediaRequired ||
-    !!readiness?.publishBlocker ||
+    (!!readiness?.publishBlocker && MEDIA_CODES.has(String(readiness.publishBlocker.error))) ||
     !!verdict?.mediaFile ||
     !!verdict?.videoUnsupported ||
     verdict?.tiktok?.code === 'video_too_long' ||
@@ -70,6 +70,8 @@ export function readinessRows(input: {
     },
   ]
   if (firstComment) rows.push({ key: 'firstComment', ok: true })
-  if (blockers.some((code) => !MEDIA_CODES.has(code) && !CAPTION_CODES.has(code))) rows.push({ key: 'other', ok: false })
+  // A draft blocker that is not about the files (an Instagram tag Instagram refused) is "other" too.
+  const draftOther = readiness?.publishBlocker && !MEDIA_CODES.has(String(readiness.publishBlocker.error))
+  if (draftOther || blockers.some((code) => !MEDIA_CODES.has(code) && !CAPTION_CODES.has(code))) rows.push({ key: 'other', ok: false })
   return rows
 }

@@ -33,6 +33,7 @@ export const DISPATCH_GUARD_CODES = [
   'image_aspect_ratio',
   'tiktok_privacy_required',
   'slack_channel_required',
+  'instagram_tag_unavailable',
   'invalid_thread',
 ] as const;
 

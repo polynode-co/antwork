@@ -85,6 +85,9 @@ _EXPECTED_CODES = frozenset(
         "tiktok_privacy_required",
         # A Slack post with no channel and no default: the user picks one.
         "slack_channel_required",
+        # An Instagram post tagging a handle Instagram refused to tag on the
+        # account's last post: the user removes or corrects the tag.
+        "instagram_tag_unavailable",
         # A TikTok post sent without the user's choices for it, or with
         # choices TikTok does not offer: the refusal carries the questions the
         # model asks the user (`tiktokChoices`), then it calls again. And

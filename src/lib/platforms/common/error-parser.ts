@@ -217,6 +217,18 @@ export function isInstagramCheckpoint(message: string): boolean {
 }
 
 /**
+ * Instagram refusing a person tagged on the media: 400, code 110, subcode
+ * 2207018, "Invalid user id", localised `error_user_msg` ("No se puede acceder
+ * a los siguientes usuarios"). The tagged account was renamed or deleted, is
+ * private, or does not allow tags (prd 2026-11-11..12, three posts tagging the
+ * same handle). `instagram/untaggable-users.ts` holds the handle so the next
+ * post is refused before it is sent.
+ */
+export function isInstagramUntaggableUser(message: string): boolean {
+  return message.includes('2207018')
+}
+
+/**
  * Instagram refusing a feed image's shape: 400, code 36003, "The aspect ratio
  * is not supported", which a user retried again and again. Feed
  * images must sit between 4:5 and 1.91:1.
@@ -393,6 +405,10 @@ export function parsePlatformError(
   // Before the 400 branch, which would call it bad content.
   else if (platform === 'facebook' && isFacebookPageTokenMismatch(errorMessage)) {
     actionableAdvice = "Facebook refused this Page's access for this upload. Publish again; if it happens again, reconnect Facebook in Settings > Social Connections and select this Page.";
+  }
+  // Before the 400 branch, which would call it bad content (`untaggable-users.ts`).
+  else if (platform === 'instagram' && isInstagramUntaggableUser(errorMessage)) {
+    actionableAdvice = "Instagram couldn't tag one of the people tagged on this post: that account was renamed or deleted, is private, or doesn't allow tags. Your connection and the post are fine. Remove the tag or correct the username, then publish again.";
   }
   else if (platform === 'instagram' && isInstagramAspectRatio(errorMessage)) {
     actionableAdvice = 'Instagram only accepts feed images between 4:5 (portrait) and 1.91:1 (landscape). Crop the image to fit, then publish again.';

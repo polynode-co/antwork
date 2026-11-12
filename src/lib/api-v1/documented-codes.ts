@@ -137,6 +137,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'tiktok_creator_unavailable',
   'pinterest_board_required',
   'slack_channel_required',
+  'instagram_tag_unavailable',
   'token_invalid',
   'token_refresh_failed',
   'account_pending_payment',
