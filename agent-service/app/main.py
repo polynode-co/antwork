@@ -1143,6 +1143,25 @@ async def health() -> dict:
     return {"status": "ok", "error_bridge": errors.bridge_status()}
 
 
+# api.antwork.io is a machine endpoint, not a site, but crawlers read it anyway:
+# they find `/oauth/register` in the `.well-known` metadata and a GET there is a
+# 405 (antwork.io #2826). The protocol
+# endpoints are disallowed; the icons and `.well-known` files stay crawlable,
+# because favicon fetchers and directory crawlers (Glama, OpenAI) read them.
+# MCP clients and OAuth flows never consult robots.txt, so nothing that uses
+# the service changes.
+ROBOTS_TXT = """User-agent: *
+Disallow: /mcp
+Disallow: /oauth/
+Disallow: /uploads/
+"""
+
+
+@app.get("/robots.txt")
+async def robots_txt() -> PlainTextResponse:
+    return PlainTextResponse(ROBOTS_TXT, headers={"Cache-Control": "public, max-age=86400"})
+
+
 # The server's own icon, served here rather than linked to antwork.io because
 # MCP clients only trust an icon URL on the server's own authority — VS Code
 # checks `serverInfo.icons[].src` against the transport URL's host and silently
