@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
-import { fetchConnectTicket } from '@/lib/socials/connect-ticket-client';
+import { fetchConnectTicket, reauthConnectUrl } from '@/lib/socials/connect-ticket-client';
 import { CHAT_ORIGIN_PARAM, readMcpConnectOrigin } from '@/lib/socials/connect-origin';
 import { reportHandledError } from '@/lib/error-reporting';
 import { trackEvent } from '@/lib/analytics';
@@ -949,11 +949,13 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
 
       if (data.redirectUrl) {
         toast.success(tToasts('reauthRedirecting', { platform }), { id: `reauth-${accountId}` });
-        // The connect route now authenticates the initiator, so carry the ID
-        // token the same way handleConnect does (a server redirect cannot).
-        const reauthUrl = new URL(data.redirectUrl);
-        reauthUrl.searchParams.set('token', token);
-        if (opts.loginVia) reauthUrl.searchParams.set('loginVia', opts.loginVia);
+        // The connect route authenticates the initiator with a connect ticket,
+        // the same one handleConnect uses (a server redirect cannot carry it).
+        const reauthUrl = reauthConnectUrl(
+          data.redirectUrl,
+          await fetchConnectTicket(user, currentWorkspace.id),
+          { loginVia: opts.loginVia },
+        );
         markConnectStarted(platform);
         window.location.href = reauthUrl.toString();
       } else {

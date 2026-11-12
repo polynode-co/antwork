@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
 import { markConnectStarted } from '@/lib/connections/pending-connect'
 import { fetchWorkspaceAccounts, onAccountsChanged } from '@/lib/socials/workspace-accounts-client'
+import { fetchConnectTicket, reauthConnectUrl } from '@/lib/socials/connect-ticket-client'
 
 const dismissKey = (workspaceId: string, accountId: string) => `antwork:creator-reads-notice:${workspaceId}:${accountId}`
 
@@ -84,9 +85,7 @@ export function CreatorReadsNotice({ workspaceId }: { workspaceId: string }) {
         return {}
       })) as { redirectUrl?: string; error?: string }
       if (!response.ok || !data.redirectUrl) throw new Error(data.error || `reauthenticate ${response.status}`)
-      const url = new URL(data.redirectUrl)
-      url.searchParams.set('token', token)
-      url.searchParams.set('loginVia', 'unified')
+      const url = reauthConnectUrl(data.redirectUrl, await fetchConnectTicket(user, workspaceId), { loginVia: 'unified' })
       markConnectStarted('instagram')
       window.location.href = url.toString()
     } catch (error) {
