@@ -358,7 +358,7 @@ function PickList({
               onClick={() => onPick(item.key)}
               className={cn(
                 'flex h-[48px] items-center gap-3 border-b border-rule px-[18px] text-left transition-colors',
-                on ? 'bg-flame-tint shadow-[inset_2px_0_0_0_theme(colors.flame)]' : 'bg-paper hover:bg-white'
+                on ? 'bg-flame-tint shadow-[inset_2px_0_0_0_theme(colors.flame.DEFAULT)]' : 'bg-paper hover:bg-white'
               )}
             >
               <Logo mark={item.mark} name={item.name} size={28} />
