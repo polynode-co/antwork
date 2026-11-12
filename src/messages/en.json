@@ -14881,7 +14881,8 @@
         "differenceToday": "Difference today",
         "stripeCheckout": "Stripe checkout",
         "footnote": "Moving down or cancelling takes effect when your paid period ends, with no refund or credit. Prices in US dollars, before tax. Accounts above a smaller plan's limit pause, never delete.",
-        "compareAll": "Compare all plans"
+        "compareAll": "Compare all plans",
+        "yourPlan": "Your plan"
       },
       "referral": {
         "title": "Refer a friend",
