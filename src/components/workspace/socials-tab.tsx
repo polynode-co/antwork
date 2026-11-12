@@ -183,6 +183,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       billingHref({
         plan: recommendedPlan(reason, connectedCount + (plans?.accountsPaused ?? 0), plans?.tier),
         reason,
+        workspaceId,
       })
     );
   const isLimitReached =

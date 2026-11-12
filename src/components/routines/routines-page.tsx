@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { reportHandledError } from '@/lib/error-reporting'
+import { useBillingHref } from '@/hooks/use-billing-href'
 import { cn } from '@/lib/utils'
 import { resolveLocalZone } from '@/lib/timezones'
 import type { PublicRoutine } from '@/lib/routines/routines'
@@ -520,6 +521,7 @@ function RoutineRow(props: {
   onRunNow: () => void
 }) {
   const { routine: r, t, locale } = props
+  const upgradeHref = useBillingHref()
   const on = r.status === 'active'
   const platforms = routinePlatforms(r.accountIds, props.platformOf).map(platformName)
   const runsIn = runsInLabel(r, t)
@@ -610,7 +612,7 @@ function RoutineRow(props: {
           <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-[8px] bg-band">
             <CircleAlert className="w-3.5 h-3.5 shrink-0 text-ink-muted" />
             <span className="font-sans text-[12px] text-ink-soft flex-1 min-w-0">{t('pausedForPlan')}</span>
-            <Link href="/billing?ref=routines" className="font-sans text-[12px] font-semibold text-flame hover:underline">
+            <Link href={upgradeHref({ plan: 'builder', reason: 'routines' }) as never} className="font-sans text-[12px] font-semibold text-flame hover:underline">
               {t('upgrade')}
             </Link>
           </div>

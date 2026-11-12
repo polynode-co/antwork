@@ -44,7 +44,7 @@ describe('trialNotice', () => {
       daysLeft: 2,
       accountsPaused: 2,
       free: { accounts: 2, postsPerMonth: 10, analytics: false },
-      upgradeUrl: expect.stringMatching(/\/billing\?ref=trial_notice$/),
+      upgradeUrl: expect.stringMatching(/\/billing\?plan=pro&reason=trial&ref=trial_notice$/),
       instruction: expect.stringContaining('once in this conversation'),
     })
     expect(n?.userMessage).toMatch(/^Your Pro trial ends in 2 days, on Friday, November 6\./)

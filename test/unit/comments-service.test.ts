@@ -78,7 +78,7 @@ describe('the plan', () => {
     freeOwners.add('owner1')
     const read = await listPostComments(POST_ID, actor)
     expect(read).toMatchObject({ ok: false, code: 'comments_requires_upgrade', status: 402 })
-    expect(read.ok === false && read.upgradeUrl).toContain('/billing')
+    expect(read.ok === false && read.upgradeUrl).toContain('/workspace/ws1/settings?section=billing&plan=pro&reason=comments')
     const reply = await replyToPostComment(POST_ID, 'c1', 'thanks', actor)
     expect(reply).toMatchObject({ ok: false, code: 'comments_requires_upgrade', status: 402 })
     expect(mockMastodon.listComments).not.toHaveBeenCalled()

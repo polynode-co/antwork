@@ -486,7 +486,7 @@ export function ComposeActions({
         {firstCommentLocked && (
           <p className="font-sans text-[11.5px] leading-4 text-ink-muted">
             {t('firstCommentLocked')}{' '}
-            <Link href={billingHref({ plan: 'builder', reason: 'comments' })} className="underline underline-offset-2 text-ink">
+            <Link href={billingHref({ plan: 'builder', reason: 'comments', workspaceId })} className="underline underline-offset-2 text-ink">
               {t('firstCommentLockedCta')}
             </Link>
           </p>

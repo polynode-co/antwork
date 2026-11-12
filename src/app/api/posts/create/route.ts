@@ -127,14 +127,14 @@ export async function POST(request: NextRequest) {
     }
 
     if (!isDraft && (await isBeyondWorkspaceHorizon(scheduledDate, workspaceId, authenticatedUserId))) {
-      const tooFar = scheduleTooFarDetails();
+      const tooFar = scheduleTooFarDetails(new Date(), workspaceId);
       return NextResponse.json(
         {
           error: `On Free, posts can be scheduled up to ${tooFar.maxDays} days ahead. Upgrade to schedule any time.`,
           code: 'scheduled_for_too_far',
           maxDays: tooFar.maxDays,
           latestAt: tooFar.latestAt,
-          upgradeHref: billingHref(),
+          upgradeHref: billingHref({ plan: 'builder', reason: 'schedule_ahead', workspaceId }),
         },
         { status: 400 }
       );
@@ -175,7 +175,7 @@ export async function POST(request: NextRequest) {
     // the request had one target to begin with; with more, the survivors are
     // already queued and the caller reads `posts` to see who missed out.
     if (targets.length === 1) {
-      const writeRefusal = refusalForWriteFailure(result);
+      const writeRefusal = refusalForWriteFailure(result, workspaceId);
       if (writeRefusal) return writeRefusal;
     }
 
@@ -352,13 +352,13 @@ function textRefusalCode(result: CreatePostsResult): string {
 }
 
 /** The three ways a single-target request dies after validation passed. */
-function refusalForWriteFailure(result: CreatePostsResult): NextResponse | null {
+function refusalForWriteFailure(result: CreatePostsResult, workspaceId: string): NextResponse | null {
   const { quota, dailyCap, notBound, scheduleFailure } = result.diagnostics;
 
   if (dailyCap) {
     // error-reporting: log-only — the account's daily cap, a product outcome
     return NextResponse.json(
-      { ...dailyCapRefusalPayload(dailyCap), error: dailyCapMessage(dailyCap), code: dailyCapCode(dailyCap) },
+      { ...dailyCapRefusalPayload(dailyCap, workspaceId), error: dailyCapMessage(dailyCap), code: dailyCapCode(dailyCap) },
       { status: 429 }
     );
   }

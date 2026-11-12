@@ -225,7 +225,7 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
   const db = getAdminDb()
   const ownerId = (await db.collection('workspaces').doc(workspaceId).get()).data()?.ownerId as string | undefined
   if (!(await ownerHasDiscovery(ownerId))) {
-    const reply = limitReply('discovery')
+    const reply = limitReply('discovery', { workspaceId })
     return refuse(
       'discovery_requires_upgrade',
       402,

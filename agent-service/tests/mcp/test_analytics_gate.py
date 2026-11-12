@@ -20,6 +20,13 @@ def test_plan_refusal_gets_the_upgrade_link():
     assert "/billing?" in result["upgradeUrl"]
 
 
+def test_plan_refusal_links_the_workspace_billing_section():
+    result = server._analytics_refusal_payload(dict(REFUSAL), "ws1")
+    assert result["upgradeUrl"].endswith(
+        "/workspace/ws1/settings?section=billing&plan=pro&reason=analytics&ref=mcp_analytics"
+    )
+
+
 def test_next_wording_and_link_win_over_the_fallback():
     sent = {**REFUSAL, "upgradeUrl": "https://antwork.io/billing?ref=mcp_analytics", "userMessage": "Upgrade here."}
     assert server._analytics_refusal_payload(dict(sent)) == sent
@@ -46,4 +53,5 @@ def test_one_posts_history_re_emits_the_plan_refusal():
     ):
         result = asyncio.run(server.get_performance(post_id="p1"))
     assert result["error"] == "analytics_requires_upgrade"
+    assert "/workspace/ws1/settings?section=billing&plan=pro" in result["upgradeUrl"]
     assert "ref=mcp_analytics" in result["upgradeUrl"]

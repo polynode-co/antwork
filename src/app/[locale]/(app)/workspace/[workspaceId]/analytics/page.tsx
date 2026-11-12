@@ -320,6 +320,7 @@ export default function AnalyticsPage() {
                   subscription?.plans?.tier
                 ),
                 reason: 'analytics',
+                workspaceId,
               })}
               className="bg-flame px-4 py-2.5 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
             >

@@ -50,7 +50,13 @@ export async function memberWorkspacesForAgent(userId: string): Promise<Doc[]> {
 }
 
 /** `list_workspaces`' `account` block: profile fields, then the plan's quota when it can be read. */
-async function accountSummary(userId: string, user: Doc, createdAtMs: number | null): Promise<Doc> {
+async function accountSummary(
+  userId: string,
+  user: Doc,
+  createdAtMs: number | null,
+  /** The workspace whose Settings the plan links open (Plan & billing), or null for `/billing`. */
+  billingWorkspaceId: string | null
+): Promise<Doc> {
   const account: Doc = {
     userId,
     email: pyGet(user, 'email', ''),
@@ -71,10 +77,10 @@ async function accountSummary(userId: string, user: Doc, createdAtMs: number | n
       account.trialEndsAt = new Date(entitlements.trialEndsAt as number).toISOString();
     }
     // The plan page, the founding offer, what ends when, what is scheduled.
-    account.billing = billingContext(user, Date.now(), createdAtMs);
+    account.billing = billingContext(user, Date.now(), createdAtMs, billingWorkspaceId);
     // The trial's end, to tell the user once (`trial-notice.ts`).
     try {
-      const notice = await trialNotice(userId, user, Date.now(), createdAtMs);
+      const notice = await trialNotice(userId, user, Date.now(), createdAtMs, billingWorkspaceId);
       if (notice) account.trialNotice = notice;
     } catch (error) {
       // error-reporting: log-only — advisory, as the quota below; the emails
@@ -113,6 +119,18 @@ async function accountSummary(userId: string, user: Doc, createdAtMs: number | n
 }
 
 /**
+ * The workspace a plan link opens Settings in: the default when the user is
+ * still a member of it, else the first one they own, else the first they are
+ * in. Null without any, and the link stays `/billing`, which redirects.
+ */
+function billingWorkspaceFor(userId: string, workspaces: Doc[], defaultWorkspaceId: string | null): string | null {
+  if (defaultWorkspaceId && workspaces.some((w) => w.id === defaultWorkspaceId)) return defaultWorkspaceId;
+  const owned = workspaces.find((w) => w.ownerId === userId);
+  const first = owned ?? workspaces[0];
+  return first ? String(first.id) : null;
+}
+
+/**
  * `list_workspaces`' reads in one call: the member workspaces, the persisted
  * default, and the account block. One read of the user document serves the
  * default and the profile (the agent read it twice).
@@ -137,10 +155,16 @@ export async function listWorkspacesForAgent(userId: string): Promise<{
   ]);
   const user = userSnap && userSnap.exists ? ((userSnap.data() ?? {}) as Doc) : {};
   const stored = user.defaultWorkspaceId;
+  const defaultWorkspaceId = typeof stored === 'string' && stored ? stored : null;
   return {
     workspaces,
-    defaultWorkspaceId: typeof stored === 'string' && stored ? stored : null,
-    account: await accountSummary(userId, user, userSnap?.createTime ? userSnap.createTime.toMillis() : null),
+    defaultWorkspaceId,
+    account: await accountSummary(
+      userId,
+      user,
+      userSnap?.createTime ? userSnap.createTime.toMillis() : null,
+      billingWorkspaceFor(userId, workspaces, defaultWorkspaceId)
+    ),
   };
 }
 

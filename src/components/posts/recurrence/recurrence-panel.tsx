@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import type { User } from 'firebase/auth'
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { Link } from '@/i18n/routing'
+import { useBillingHref } from '@/hooks/use-billing-href'
 import { primaryButtonClass, secondaryButtonClass } from '@/components/posts/dialogs/post-details/failure-banner'
 import { DEFAULT_EVERGREEN_PER_WEEK, MAX_EVERGREEN_PER_WEEK, type RepeatUnit } from '@/lib/posts/recurrence/rule'
 import type { RecurrenceView } from '@/lib/posts/recurrence/store'
@@ -50,6 +51,7 @@ export function RecurrencePanel({
   user: User | null
 }) {
   const t = useTranslations('posts.details.recurrence')
+  const billingLink = useBillingHref()
   const locale = useLocale()
   const [loaded, setLoaded] = useState(false)
   const [recurrence, setRecurrence] = useState<RecurrenceView | null>(null)
@@ -104,7 +106,7 @@ export function RecurrencePanel({
     } catch (error) {
       reportClientFailure(error, 'post_preview_modal.recurrence_save', { platform })
       if (error instanceof ApiResponseError && error.code === 'recurring_requires_upgrade') {
-        setUpgradeHref(typeof error.body?.upgradeUrl === 'string' ? error.body.upgradeUrl : '/billing?ref=recurring')
+        setUpgradeHref(typeof error.body?.upgradeUrl === 'string' ? error.body.upgradeUrl : billingLink({ plan: 'builder', reason: 'recurring' }))
       }
       toast.error(error instanceof Error && error.message ? error.message : t('saveFailed'))
     } finally {

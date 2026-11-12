@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { BrandedLoading } from '@/components/ui/branded-loading'
+import { PlanBillingSection } from '@/components/billing/plan-billing-section'
 import Image from 'next/image'
 import {
   ArrowLeft,
@@ -63,9 +65,11 @@ import {
  * "Settings · Workspace", zvOfg mobile). It replaces three dialogs: account
  * settings, its notifications panel, and workspace settings.
  *
- * One page, two halves. `?section=` picks the half and the sub-nav row; the
- * half's sections stack, and picking a row scrolls to its section. With no
- * section a phone shows the list of rows (zvOfg) and a desktop shows Profile.
+ * One page, three groups. `?section=` picks the group and the sub-nav row;
+ * the group's sections stack, and picking a row scrolls to its section. With
+ * no section a phone shows the list of rows (zvOfg) and a desktop shows
+ * Profile. `?section=billing` is Plan & billing (dGxDU), where `/billing`
+ * and every upgrade link land.
  */
 export function SettingsPage({
   workspaceId,
@@ -93,7 +97,7 @@ export function SettingsPage({
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!section) return
-    const first = section === 'profile' || section === 'workspace'
+    const first = section === 'profile' || section === 'workspace' || section === 'billing'
     const el = first ? null : document.getElementById(section)
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     else scroller.current?.scrollTo({ top: 0 })
@@ -105,7 +109,7 @@ export function SettingsPage({
   const owns = currentWorkspace.ownerId === user.uid
   const created = formatCreated(currentWorkspace.createdAt, locale)
   const subtitle =
-    group === 'you'
+    group !== 'workspace'
       ? [name, user.email, google ? t('signedInGoogle') : t('signedInEmail')].filter(Boolean).join(' · ')
       : [
           currentWorkspace.name,
@@ -140,7 +144,14 @@ export function SettingsPage({
         </Link>
         <header className="flex flex-col gap-1.5">
           <h1 className="font-ibm-plex text-[26px] md:text-[28px] font-light tracking-[-0.5px] leading-tight text-ink">
-            {t('title')}
+            {group === 'plan' ? (
+              <>
+                <span className="md:hidden">{t('nav.billing')}</span>
+                <span className="hidden md:inline">{t('title')}</span>
+              </>
+            ) : (
+              t('title')
+            )}
           </h1>
           <p className="font-sans text-[13.5px] text-ink-soft truncate">{subtitle}</p>
         </header>
@@ -155,7 +166,9 @@ export function SettingsPage({
           />
 
           <div className="flex-1 min-w-0 max-w-[760px] flex flex-col gap-11">
-            {group === 'you' ? (
+            {group === 'plan' ? (
+              <BillingPanel />
+            ) : group === 'you' ? (
               <>
                 <ProfileSection />
                 <LanguageSection />
@@ -187,6 +200,23 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
   workspace: User,
   members: Users,
   approvals: CircleCheck,
+  billing: CreditCard,
+}
+
+/**
+ * The Plan & billing group: the plan section for anyone on the plans, read
+ * from the subscription the app shell already holds. Anyone else has no plan
+ * page; `/billing` sends them on (the Stripe portal, or Connections).
+ */
+function BillingPanel() {
+  const router = useRouter()
+  const { subscription, loading } = useSubscriptionContext()
+  const onPlans = hasPlanPage(subscription)
+  useEffect(() => {
+    if (!loading && subscription && !onPlans) router.replace('/billing')
+  }, [loading, subscription, onPlans, router])
+  if (!onPlans || !subscription?.plans) return <BrandedLoading />
+  return <PlanBillingSection initial={subscription.plans} />
 }
 
 /** Whether /billing has a page for this person, as the user menu decides it. */
@@ -210,8 +240,11 @@ function SubNav({
 }) {
   const t = useTranslations('settings.page')
   const showsBilling = useShowsBilling()
+  const { subscription } = useSubscriptionContext()
+  const planPage = hasPlanPage(subscription)
+  const plan = usePlanName()
 
-  const row = (section: SettingsSection, label: string, mark?: React.ReactNode) => {
+  const row = (section: SettingsSection, label: string, mark?: React.ReactNode, tag?: string | null) => {
     const isActive = section === active
     const Icon = ICONS[section]
     return (
@@ -235,6 +268,9 @@ function SubNav({
         {counts[section] !== undefined && (
           <span className="font-mono text-[11px] text-ink-warm tabular-nums">{counts[section]}</span>
         )}
+        {tag && (
+          <span className="shrink-0 font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-warm">{tag}</span>
+        )}
       </Link>
     )
   }
@@ -247,9 +283,15 @@ function SubNav({
       {row('workspace', workspaceName, <WorkspaceLogo name={workspaceName} logoUrl={workspaceLogo} className="w-4 h-4 rounded-[3px] text-[9px]" />)}
       {row('members', t('nav.members'))}
       {row('approvals', t('nav.approvals'))}
-      {showsBilling && (
+      {planPage ? (
         <>
           <GroupLabel className="px-2.5 pt-4 pb-1.5">{t('groupPlan')}</GroupLabel>
+          {row('billing', t('nav.billing'), undefined, plan)}
+        </>
+      ) : showsBilling && (
+        <>
+          <GroupLabel className="px-2.5 pt-4 pb-1.5">{t('groupPlan')}</GroupLabel>
+          {/* Off the plans: the Stripe portal, through /billing. */}
           <Link
             href="/billing"
             className="flex items-center gap-2.5 h-8 px-2.5 rounded-[6px] border border-transparent hover:bg-ink/[0.03] transition-colors"
@@ -286,6 +328,7 @@ function MobileIndex({
   const { currentWorkspace } = useWorkspace()
   const plan = usePlanName()
   const showsBilling = useShowsBilling()
+  const { subscription } = useSubscriptionContext()
   const [signingOut, setSigningOut] = useState(false)
   if (!user || !currentWorkspace) return null
 
@@ -360,7 +403,9 @@ function MobileIndex({
 
       <GroupLabel className="pt-2">{t('groupPlan')}</GroupLabel>
       <div className="flex flex-col bg-white border border-rule rounded-[8px] divide-y divide-rule">
-        {showsBilling && (
+        {hasPlanPage(subscription) ? (
+          link('billing', <CreditCard className={iconClass} aria-hidden />, t('nav.billing'), value(plan, true))
+        ) : showsBilling && (
           <Link href="/billing" className={rowClass}>
             <CreditCard className={iconClass} aria-hidden />
             <span className="flex-1 min-w-0 truncate">{t('nav.billing')}</span>

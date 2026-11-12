@@ -82,7 +82,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       tiktokSettings,
       actorId: typeof actorId === 'string' && actorId ? actorId : undefined,
     });
-    if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
+    if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE, params.workspaceId);
     const { platform } = outcome;
     if (outcome.pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, outcome.at));
 

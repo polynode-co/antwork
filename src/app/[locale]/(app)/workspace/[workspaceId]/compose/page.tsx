@@ -2381,7 +2381,7 @@ export default function ComposePage() {
       reportClientFailure(error, 'compose.publish_now')
       // Free's monthly posts are used up: the draft is saved, and Pro is the answer.
       if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
-        router.push(billingHref({ plan: 'builder', reason: 'post_limit' }))
+        router.push(billingHref({ plan: 'builder', reason: 'post_limit', workspaceId }))
       }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {
@@ -2577,7 +2577,7 @@ export default function ComposePage() {
     } catch (error) {
       reportClientFailure(error, 'compose.schedule')
       if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
-        router.push(billingHref({ plan: 'builder', reason: 'post_limit' }))
+        router.push(billingHref({ plan: 'builder', reason: 'post_limit', workspaceId }))
       }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       const platformNames = selectedPlatforms.map(accountId => {

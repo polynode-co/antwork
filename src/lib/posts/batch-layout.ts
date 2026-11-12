@@ -152,10 +152,16 @@ export function judgeAccountMoves(moves: LayoutMove[], account: AccountLayout): 
 }
 
 /** The internal route's answer for one refused move. */
-export function layoutRefusalPayload(postId: string, verdict: Exclude<LayoutVerdict, { ok: true }>) {
+export function layoutRefusalPayload(
+  postId: string,
+  verdict: Exclude<LayoutVerdict, { ok: true }>,
+  workspaceId?: string | null
+) {
   if ('refusal' in verdict) {
     const { refusal } = verdict;
-    const body = isDailyCapRefusal(refusal) ? dailyCapRefusalPayload(refusal) : postingGuardRefusalPayload(refusal);
+    const body = isDailyCapRefusal(refusal)
+      ? dailyCapRefusalPayload(refusal, workspaceId)
+      : postingGuardRefusalPayload(refusal, workspaceId);
     return { postId, ...body };
   }
   const named = verdict.dependsOn.join(', ');
@@ -241,7 +247,7 @@ export async function checkBatchLayout(
       fixed,
     });
     for (const [postId, verdict] of verdicts) {
-      if (!verdict.ok) refused.push(layoutRefusalPayload(postId, verdict));
+      if (!verdict.ok) refused.push(layoutRefusalPayload(postId, verdict, workspaceId));
     }
   }
   return refused;

@@ -12,7 +12,7 @@ import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text
 import { weightedLength } from '@/lib/platforms/common/weighted-count'
 import type { Comment } from '@/lib/comments/types'
 import { Link } from '@/i18n/routing'
-import { billingHref } from '@/lib/billing/billing-link'
+import { useBillingHref } from '@/hooks/use-billing-href'
 import { primaryButtonClass, secondaryButtonClass } from './failure-banner'
 
 /**
@@ -64,6 +64,7 @@ export function CommentsPanel({
   onReconnect: () => void
 }) {
   const t = useTranslations('posts.details.comments')
+  const upgradeHref = useBillingHref()
   const locale = useLocale()
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [loadingMore, setLoadingMore] = useState(false)
@@ -273,7 +274,7 @@ export function CommentsPanel({
         <div className="flex flex-col gap-2 px-3 py-2.5 bg-band border border-rule rounded-[4px]">
           <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink-muted">{t('upgradeEyebrow')}</span>
           <p className="font-sans text-[12.5px] leading-[1.5] text-ink-soft">{t('upgradeBody', { platform: platformName })}</p>
-          <Link href={billingHref({ plan: 'builder', reason: 'comments' })} className={cn(primaryButtonClass, 'self-start')}>
+          <Link href={upgradeHref({ plan: 'builder', reason: 'comments' })} className={cn(primaryButtonClass, 'self-start')}>
             {t('upgradeAction')}
           </Link>
         </div>

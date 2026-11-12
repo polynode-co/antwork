@@ -70,7 +70,7 @@ async function trialNoticeContext(workspaceId: string, actorId: string): Promise
     const user = snap.data();
     const createdAtMs = snap.createTime ? snap.createTime.toMillis() : null;
     if (!user || resolveBillingModel(user.billingModel, createdAtMs) !== 'plans') return {};
-    const notice = await trialNotice(actorId, user, Date.now(), createdAtMs);
+    const notice = await trialNotice(actorId, user, Date.now(), createdAtMs, workspaceId);
     return notice ? { trialNotice: notice } : {};
   } catch (error) {
     // error-reporting: log-only — advisory context; the emails and the

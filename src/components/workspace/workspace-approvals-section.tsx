@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { flatButtonClass } from '@/components/ui/flat-button'
+import { billingHref } from '@/lib/billing/billing-link'
 import { InkSwitch, SettingsCard, SettingsRow, SettingsSection } from '@/components/settings/settings-ui'
 import { ClientLinksRow } from '@/components/workspace/client-links-section'
 import { DatabaseService } from '@/services/database-service'
@@ -90,7 +91,7 @@ export function WorkspaceApprovalsSection({
         {access && !onPlan ? (
           <SettingsRow label={tLinks('heading')} hint={tLinks('help')} stack={false}>
             {canEdit && (
-              <Link href="/billing?plan=agency&reason=approvals" className={flatButtonClass('neutral', 'sm', 'ml-auto')}>
+              <Link href={billingHref({ plan: 'agency', workspaceId: currentWorkspace.id }) as never} className={flatButtonClass('neutral', 'sm', 'ml-auto')}>
                 {t('upsellCta')}
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden />
               </Link>

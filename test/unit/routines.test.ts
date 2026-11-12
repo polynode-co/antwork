@@ -199,7 +199,7 @@ describe('managing routines', () => {
     expect(await createRoutine('u1', 'ws1', input())).toMatchObject({ ok: true })
     const second = await createRoutine('u1', 'ws1', input({ name: 'Second' }))
     expect(second).toMatchObject({ ok: false, code: 'routine_limit_reached' })
-    expect((second as { upgradeUrl?: string }).upgradeUrl).toContain('/billing?plan=pro&reason=routines&ref=routines')
+    expect((second as { upgradeUrl?: string }).upgradeUrl).toContain('/workspace/ws1/settings?section=billing&plan=pro&reason=routines&ref=routines')
     routineLimit = null
     expect(await createRoutine('u1', 'ws1', input({ name: 'Second' }))).toMatchObject({ ok: true })
     expect(captured.filter((c) => c.event === 'routine_created')).toHaveLength(2)

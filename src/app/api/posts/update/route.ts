@@ -110,7 +110,7 @@ export async function PUT(request: NextRequest) {
           { status: 500 }
         );
       }
-      return webRefusal(outcome.refusal);
+      return webRefusal(outcome.refusal, typeof post.workspaceId === 'string' ? post.workspaceId : null);
     }
 
     return NextResponse.json({
@@ -134,7 +134,7 @@ export async function PUT(request: NextRequest) {
 // error-reporting: log-only — every refusal here is a product outcome (a
 // read-only post, a time outside the window, a plan or platform limit),
 // answered with a 4xx the composer shows as a toast.
-function webRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>) {
+function webRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>, workspaceId: string | null) {
   switch (refusal.kind) {
     case 'not_found':
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
@@ -153,14 +153,14 @@ function webRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
       return NextResponse.json({ error: 'Scheduled time must be in the future' }, { status: 400 });
     case 'schedule_too_far': {
       // Free's window; every paid plan schedules any time.
-      const tooFar = scheduleTooFarDetails();
+      const tooFar = scheduleTooFarDetails(new Date(), workspaceId);
       return NextResponse.json(
         {
           error: `On Free, posts can be scheduled up to ${tooFar.maxDays} days ahead. Upgrade to schedule any time.`,
           code: 'schedule_too_far',
           maxDays: tooFar.maxDays,
           latestAt: tooFar.latestAt,
-          upgradeHref: billingHref(),
+          upgradeHref: billingHref({ plan: 'builder', reason: 'schedule_ahead', workspaceId }),
         },
         { status: 400 }
       );

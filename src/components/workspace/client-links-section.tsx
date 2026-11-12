@@ -10,6 +10,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
+import { billingHref } from '@/lib/billing/billing-link'
 import { fieldInputClass } from '@/components/settings/settings-ui'
 
 interface ClientLinkRow {
@@ -204,7 +205,7 @@ export function ClientLinksRow() {
         </div>
         {state === 'loading' && <Loader2 className="w-4 h-4 animate-spin text-ink-muted" aria-hidden />}
         {state === 'upgrade' && (
-          <Link href="/billing?plan=agency&reason=client_links" className={flatButtonClass('neutral', 'sm', 'self-start sm:self-auto')}>
+          <Link href={billingHref({ plan: 'agency', workspaceId }) as never} className={flatButtonClass('neutral', 'sm', 'self-start sm:self-auto')}>
             {t('seePlans')}
             <ArrowRight className="w-3.5 h-3.5" aria-hidden />
           </Link>

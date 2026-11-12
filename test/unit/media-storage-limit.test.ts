@@ -180,13 +180,15 @@ describe('checkMediaStorage', () => {
     expect(refused.refusal).toMatchObject({
       code: 'storage_limit_reached',
       nextPlan: 'builder',
-      upgradeHref: '/billing?plan=pro&reason=storage_limit',
+      upgradeHref: '/workspace/ws-a/settings?section=billing&plan=pro&reason=storage_limit',
       usedBytes: 0.9 * GB,
       limitBytes: 1 * GB,
       incomingBytes: 0.2 * GB,
     })
     expect(refused.refusal.userMessage).toContain('Your Free plan includes 1 GB of media storage')
-    expect(refused.refusal.upgradeUrl).toContain('/billing?reason=storage_limit&ref=mcp_storage')
+    expect(refused.refusal.upgradeUrl).toContain(
+      '/workspace/ws-a/settings?section=billing&plan=pro&reason=storage_limit&ref=mcp_storage',
+    )
     expect(refused.refusal.message).toContain('0.9 GB used')
   })
 
@@ -252,6 +254,15 @@ describe('the browser side of a refusal', () => {
     expect(storageLimitHref(new ApiResponseError('full', 402, 'full', 'storage_limit_reached'))).toBe(
       '/billing?reason=storage_limit',
     )
+    // The workspace's Plan & billing settings, as the server now names them.
+    const section = '/workspace/ws1/settings?section=billing&plan=business&reason=storage_limit'
+    expect(storageLimitHref(new ApiResponseError('full', 402, 'full', 'storage_limit_reached', { upgradeHref: section }))).toBe(section)
+    // Anything else falls back to the generic link.
+    for (const other of ['https://evil.test/billing', '/workspace/ws1/settings?section=profile', '/billingx']) {
+      expect(storageLimitHref(new ApiResponseError('full', 402, 'full', 'storage_limit_reached', { upgradeHref: other }))).toBe(
+        '/billing?reason=storage_limit',
+      )
+    }
     expect(isStorageLimitError(new ApiResponseError('nope', 403, 'nope', 'forbidden'))).toBe(false)
     expect(isStorageLimitError(new Error('storage_limit_reached'))).toBe(false)
   })

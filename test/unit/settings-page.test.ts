@@ -3,12 +3,15 @@ import path from 'path'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
 import {
+  PLAN_SECTIONS,
   WORKSPACE_SECTIONS,
   YOU_SECTIONS,
+  billingSectionRedirect,
   groupOf,
   parseSection,
   settingsHref,
 } from '@/lib/settings/sections'
+import { billingHref, readBillingFocus, unlockPlanFor } from '@/lib/billing/billing-link'
 
 /**
  * The Settings page (antwork.pen cEn6N / j7zyel / zvOfg) replaced three
@@ -28,7 +31,8 @@ describe('settings sections', () => {
   it('reads only the sections it knows', () => {
     expect(parseSection('members')).toBe('members')
     expect(parseSection('profile')).toBe('profile')
-    expect(parseSection('billing')).toBeNull()
+    expect(parseSection('billing')).toBe('billing')
+    expect(parseSection('plans')).toBeNull()
     expect(parseSection('')).toBeNull()
     expect(parseSection(null)).toBeNull()
   })
@@ -36,11 +40,38 @@ describe('settings sections', () => {
   it('splits sections into the two halves of the page', () => {
     for (const s of YOU_SECTIONS) expect(groupOf(s)).toBe('you')
     for (const s of WORKSPACE_SECTIONS) expect(groupOf(s)).toBe('workspace')
+    for (const s of PLAN_SECTIONS) expect(groupOf(s)).toBe('plan')
+  })
+
+  it('sends /billing to the section with every parameter and the fragment', () => {
+    expect(billingSectionRedirect('ws1', '')).toBe('/workspace/ws1/settings?section=billing')
+    expect(billingSectionRedirect('ws1', '?plan=agency&reason=all_clients&ref=mcp_x')).toBe(
+      '/workspace/ws1/settings?section=billing&plan=agency&reason=all_clients&ref=mcp_x'
+    )
+    // Back from Stripe checkout, and an AI's credits link.
+    expect(billingSectionRedirect('ws1', '?success=pro_started')).toBe('/workspace/ws1/settings?section=billing&success=pro_started')
+    expect(billingSectionRedirect('ws1', '?ref=mcp_x_link_credits', '#x-link-credits')).toBe(
+      '/workspace/ws1/settings?section=billing&ref=mcp_x_link_credits#x-link-credits'
+    )
+    // A stray section never wins over billing.
+    expect(billingSectionRedirect('ws1', '?section=profile&interval=year')).toBe('/workspace/ws1/settings?section=billing&interval=year')
   })
 
   it('builds links into a section, with the invite shortcut', () => {
     expect(settingsHref('ws1', 'workspace')).toBe('/workspace/ws1/settings?section=workspace')
     expect(settingsHref('ws1', 'members', { invite: true })).toBe('/workspace/ws1/settings?section=members&invite=1')
+  })
+})
+
+describe('Plan & billing section links', () => {
+  it('reads the plan a deep link names, so the section offers it first', () => {
+    const href = billingHref({ plan: 'business', reason: 'storage_limit', workspaceId: 'ws1' })
+    const focus = readBillingFocus(new URL(href, 'https://antwork.io').searchParams)
+    expect(focus).toEqual({ plan: 'business', reason: 'storage_limit', interval: null })
+    const account = { tier: 'free' as const, comped: false, paid: null, trialPlan: null, accountsHeld: 1 }
+    expect(unlockPlanFor(focus, account)).toBe('business')
+    // A payer is never offered the plan they already have.
+    expect(unlockPlanFor(focus, { ...account, tier: 'business', paid: 'business' })).toBeNull()
   })
 })
 
@@ -80,10 +111,12 @@ describe('entry points', () => {
     expect(sidebar).toContain(`settingsHref(currentWorkspace.id, "workspace")`)
     expect(sidebar).toContain(`settingsHref(currentWorkspace.id, "members", { invite: true })`)
     expect(userMenu).toContain(`settingsHref(currentWorkspace.id, 'profile')`)
+    expect(userMenu).toContain(`settingsHref(currentWorkspace.id, 'billing')`)
     for (const gone of [
       'src/components/settings/user-settings-modal.tsx',
       'src/components/settings/notifications-panel.tsx',
       'src/components/workspace/workspace-identity-modal.tsx',
+      'src/components/billing/plan-billing-page.tsx',
     ]) {
       expect(fs.existsSync(path.join(ROOT, gone))).toBe(false)
     }
