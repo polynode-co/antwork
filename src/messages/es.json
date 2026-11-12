@@ -4833,7 +4833,33 @@
       "next24h": "Próximas 24 h",
       "postsLeft": "Quedan {left} de {limit}",
       "postsLeftTitle": "Quedan {left} de {limit} publicaciones en las próximas 24 horas, contando las publicadas y las programadas",
-      "status": "Estado"
+      "status": "Estado",
+      "sectionTitle": "Cuentas sociales",
+      "rowHint": "Haz clic en una fila para ver la página de la cuenta: horarios, perfil, historial.",
+      "headCount": "{used} de {limit}",
+      "headAccounts": "{count, plural, one {# cuenta} other {# cuentas}}",
+      "needsYou": "Te necesitan · {count}",
+      "needsYouHint": "Las publicaciones en estas cuentas fallan hasta que arregles cada una.",
+      "posting": "Publicando · {count}",
+      "openInstagram": "Abrir Instagram",
+      "openX": "Abrir X",
+      "fix": {
+        "reconnect": "{count, plural, =0 {Las publicaciones fallan hasta que reconectes. Son diez segundos.} one {# publicación programada falla hasta que reconectes. Son diez segundos.} other {# publicaciones programadas fallan hasta que reconectes. Son diez segundos.}}",
+        "instagramCheckpoint": "Confirma el aviso en Instagram. Reconectar no lo soluciona.",
+        "instagramBlocked": "Instagram está limitando esta cuenta, así que Antwork retiene sus publicaciones un día. Reconectar no lo soluciona.",
+        "xRestricted": "Resuelve el aviso en X con esta cuenta. Reconectar no lo soluciona."
+      },
+      "state": {
+        "healthy": "Saludable",
+        "expiresIn": "{days, plural, one {Caduca en # día} other {Caduca en # días}}",
+        "expiresToday": "Caduca hoy",
+        "expired": "Caducada",
+        "needsReconnection": "Hay que reconectar",
+        "instagramCheckpoint": "Aviso de Instagram",
+        "instagramBlocked": "Bloqueada por Instagram",
+        "xRestricted": "Restringida por X",
+        "unknown": "Desconocido"
+      }
     },
     "accountTypes": {
       "personal": "Personal",
@@ -4848,22 +4874,6 @@
       "expired": "Expirado",
       "needsReconnection": "Requiere Reconexión",
       "unknown": "Desconocido"
-    },
-    "attention": {
-      "headlineExpiresIn": "{days, plural, one {caduca en # día} other {caduca en # días}}",
-      "headlineExpiresToday": "caduca hoy",
-      "headlineExpired": "el token ha caducado",
-      "headlineNeedsReconnection": "necesita reconectarse",
-      "consequenceSoon": "Las publicaciones programadas en esta cuenta fallarán a partir de entonces.",
-      "consequenceNow": "Las publicaciones programadas en esta cuenta ya están fallando.",
-      "othersAlso": "{count, plural, one {# cuenta más necesita atención.} other {# cuentas más necesitan atención.}}",
-      "reconnect": "Reconectar",
-      "headlineInstagramCheckpoint": "tiene un aviso pendiente en Instagram",
-      "consequenceInstagramCheckpoint": "Instagram quiere que confirmes algo antes de que las apps puedan publicar, así que sus publicaciones fallan hasta que lo hagas. Abre instagram.com o la app de Instagram y sigue el aviso; reconectar no lo soluciona.",
-      "headlineXRestricted": "está restringida por X",
-      "consequenceXRestricted": "X ha bloqueado o limitado esta cuenta, así que sus publicaciones fallan hasta que lo resuelvas. Abre x.com o la app de X con esta cuenta y sigue el aviso; reconectarla no sirve.",
-      "headlineInstagramBlocked": "está bloqueada por Instagram de momento",
-      "consequenceInstagramBlocked": "Instagram está limitando esta cuenta, así que Antwork retiene sus publicaciones un día: publicar durante el bloqueo puede alargarlo. Revisa si hay un aviso en Instagram; reconectar no lo soluciona."
     },
     "actions": {
       "refreshConnection": "Actualizar Conexión",
@@ -5010,8 +5020,6 @@
       }
     },
     "pendingPayment": {
-      "title": "{count, plural, =1 {1 cuenta pendiente de pago} other {# cuentas pendientes de pago}}",
-      "body": "Completa la configuración para publicar desde {accounts}. 5 $ al mes por cuenta a partir de las 2 incluidas.",
       "cta": "Completar configuración",
       "resuming": "Abriendo el pago…",
       "resumeError": "No se pudo abrir el pago. Por favor, inténtalo de nuevo.",
@@ -5019,7 +5027,10 @@
       "remove": "Quitar",
       "removing": "Quitando…",
       "removed": "Cuenta eliminada.",
-      "removeError": "No se pudo eliminar la cuenta. Por favor, inténtalo de nuevo."
+      "removeError": "No se pudo eliminar la cuenta. Por favor, inténtalo de nuevo.",
+      "label": "Pendiente de pago · {count}",
+      "price": "{price} $ al mes por cuenta a partir de las {allowance} incluidas.",
+      "rowBody": "Completa la configuración para publicar desde {name}."
     },
     "paywall": {
       "title": "Tu plan Free incluye {allowance} cuentas",
@@ -5237,7 +5248,12 @@
       "instagramViaFacebook": "Conectar Instagram inicia sesión con Facebook y un portfolio empresarial de Meta.",
       "instagramOwnLoginLead": "¿No tienes portfolio empresarial o prefieres no usarlo?",
       "instagramOwnLoginCta": "Conecta con el inicio de sesión de Instagram",
-      "instagramOwnLoginBody": "Solo necesita una cuenta profesional."
+      "instagramOwnLoginBody": "Solo necesita una cuenta profesional.",
+      "close": "Cerrar",
+      "allNetworks": "Todas las redes",
+      "networksCount": "{count} redes",
+      "chipConnected": "{name}: {count, plural, one {# conectada} other {# conectadas}}. Conecta otra",
+      "googleBusinessShort": "Google Business"
     },
     "networkGuide": {
       "linkedin": {
@@ -9589,7 +9605,7 @@
     "title": "Conexiones",
     "subtitle": "Antwork necesita dos cosas antes de poder publicar por ti: una IA con la que redactar y al menos una cuenta social donde publicar.",
     "docs": "Documentación MCP",
-    "connect": "Conectar una red",
+    "connect": "Conectar una cuenta",
     "activation": {
       "label": "Pon Antwork en marcha",
       "progress": "{done} de {total}",
@@ -9624,41 +9640,38 @@
       "howTo": "Cómo instalarla",
       "download": "Descargar skill"
     },
-    "header": {
-      "title": "Tu IA y tus redes",
-      "sub": "Tu IA redacta y programa; Antwork publica en cada red conectada aquí."
-    },
-    "flow": {
-      "ai": "{count, plural, =0 {Ninguna IA conectada aún} one {# IA conectada} other {# IA conectadas}}",
-      "lastUsed": "{client} usado {ago}",
-      "networks": "{count, plural, =0 {Aún sin redes} one {# red} other {# redes}}",
-      "health": "{posting} publicando · {stopped} detenidas"
-    },
     "aiSection": {
       "title": "Tu IA",
-      "sub": "Estas son las más comunes. Cualquier agente de IA compatible con MCP funciona con la misma dirección.",
+      "sub": "Tu IA redacta y programa. Cualquier agente de IA compatible con MCP funciona con la misma dirección.",
       "connected": "Conectado",
       "notConnected": "Sin conectar",
-      "lastUsed": "usado {ago}",
       "connect": "Conectar",
       "hints": {
-        "claude-desktop": "añádelo como conector en Claude",
-        "chatgpt": "añade la app de Antwork en ChatGPT",
-        "claude-code": "un comando en tu terminal",
-        "codex": "un comando en tu terminal",
-        "cursor": "añade la dirección MCP en ajustes"
+        "claude-desktop": "Conector en claude.ai y la app de escritorio",
+        "chatgpt": "La app de Antwork en ChatGPT",
+        "claude-code": "Un comando en tu terminal",
+        "codex": "Un comando en tu terminal",
+        "cursor": "Añade la dirección MCP en ajustes"
       },
       "anyTitle": "Cualquier otro agente de IA",
       "anyBody": "Antigravity CLI, Gemini CLI, OpenClaw, VS Code, Hermes… cualquiera que hable MCP",
       "copy": "Copiar la dirección MCP",
       "copied": "Copiado",
-      "guide": "Guía de instalación"
+      "guide": "Guía de instalación",
+      "connectedCount": "{count, plural, one {# conectada} other {# conectadas}}",
+      "copyShort": "Copiar",
+      "columns": {
+        "client": "Cliente",
+        "status": "Estado",
+        "lastUsed": "Último uso",
+        "how": "Cómo se conecta"
+      }
     },
-    "networks": {
-      "title": "Tus redes",
-      "sub": "Cada perfil en el que publica Antwork. Conecta una red o añade otro perfil en una que ya tengas."
-    },
-    "slackNotifications": "Notificaciones de Slack"
+    "slackNotifications": "Notificaciones de Slack",
+    "subtitleAccounts": "{count, plural, =0 {Aún sin cuentas} one {# cuenta} other {# cuentas}}",
+    "subtitleNeedYou": "{count, plural, one {# te necesita} other {# te necesitan}}",
+    "subtitleAiUsed": "{client} la usó {ago}",
+    "subtitleNoAi": "Aún sin IA conectada"
   },
   "workspace": {
     "create": {
@@ -12881,7 +12894,8 @@
     "paused": {
       "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Elige en Conexiones cuáles siguen activas, o mejora el plan.",
       "badge": "En pausa",
-      "upgrade": "Mejorar plan"
+      "upgrade": "Mejorar plan",
+      "label": "En pausa · {count}"
     },
     "analyticsLocked": {
       "title": "Las analíticas están en todos los planes de pago",

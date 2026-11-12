@@ -65,3 +65,34 @@ export const PLATFORM_ORDER: SocialPlatform[] = [
  * public page, a count or a list anyone can see draws.
  */
 export const PUBLIC_PLATFORM_ORDER: SocialPlatform[] = PLATFORM_ORDER.filter((p) => !isGatedPlatform(p))
+
+/**
+ * The connect chips on Connections ("Add a network"), left to right. A fixed
+ * order, not a live query per page load. Networks missing here keep
+ * `PLATFORM_ORDER`'s order and fall to the end.
+ */
+export const CONNECT_CHIP_ORDER: SocialPlatform[] = [
+  'instagram',
+  'youtube',
+  'linkedin',
+  'tiktok',
+  'x',
+  'facebook',
+  'pinterest',
+  'threads',
+  'telegram',
+  'google_business',
+  'bluesky',
+  'discord',
+  'mastodon',
+  'slack',
+]
+
+/** `platforms` in `CONNECT_CHIP_ORDER`; one missing from it goes last, in its given order. */
+export function byConnectOrder(platforms: readonly SocialPlatform[]): SocialPlatform[] {
+  const rank = (p: SocialPlatform) => {
+    const i = CONNECT_CHIP_ORDER.indexOf(p)
+    return i === -1 ? CONNECT_CHIP_ORDER.length : i
+  }
+  return [...platforms].sort((a, b) => rank(a) - rank(b))
+}
