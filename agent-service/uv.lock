@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -65,7 +65,7 @@ requires-dist = [
     { name = "opentelemetry-exporter-gcp-trace", specifier = ">=1.14.0" },
     { name = "opentelemetry-sdk", specifier = ">=1.25.0" },
     { name = "pillow", specifier = ">=10.0.0" },
-    { name = "posthog", specifier = "==7.86.0" },
+    { name = "posthog", specifier = ">=7.87.2,<8" },
     { name = "pydantic", specifier = ">=2.13.4" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.1.1" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=1.4.0" },
@@ -1033,7 +1033,7 @@ wheels = [
 
 [[package]]
 name = "posthog"
-version = "7.86.0"
+version = "7.87.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "backoff" },
@@ -1041,9 +1041,9 @@ dependencies = [
     { name = "requests" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/12/8f/d85870b795a650b5fc5872f4985e4ce4025ed872f2c0371127f770e38aaa/posthog-7.86.0.tar.gz", hash = "sha256:fae11f4f2ebf92a8025d4de0547cc0c4098489b3a219ed538db5e58465813f5c", size = 910529, upload-time = "2026-11-06T23:37:37.769Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1e/b8/82452353335f4d183b7f8bd572e4899b65d99c0ded3b832f7c210fb24fd8/posthog-7.87.2.tar.gz", hash = "sha256:ccbb9e5e152c34ee383efa469f454c7bd6d1caee1c658be124aa499817b593a5", size = 936747, upload-time = "2026-11-12T11:03:20.977Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b3/6a/ed726f13bed86cee22e7b8eecfe54ab44b1942581bec5a6062d19c14ae84/posthog-7.86.0-py3-none-any.whl", hash = "sha256:616ff58e56891c89869e1cde77c410fd6ed3cfb1a95938844409b7b2a3c8bceb", size = 1054176, upload-time = "2026-11-06T23:37:35.812Z" },
+    { url = "https://files.pythonhosted.org/packages/fe/4b/23a502eccafe6e37228a787410600f0b948a5c22c98dec08de3ca54ea7df/posthog-7.87.2-py3-none-any.whl", hash = "sha256:ee4464016f11dde75e114781c334491bd15780628e843cbadfac60648e5bb461", size = 1081715, upload-time = "2026-11-12T11:03:19.157Z" },
 ]
 
 [[package]]
