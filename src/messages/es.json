@@ -2643,19 +2643,8 @@
         "chartEmpty": "Todavía no hay nada medido en este periodo.",
         "reconnect": "Reconectar",
         "untitled": "(sin texto)",
-        "engagementPerPost": "Interacción por publicación",
-        "noPosts": "No se publicó nada desde esta cuenta en este periodo.",
-        "perFormat": "{metric} por publicación, por formato",
-        "postsTitle": "Publicaciones del periodo",
-        "sortBy": "Ordenar:",
-        "sortDate": "Más recientes",
         "export": "Exportar CSV",
-        "post": "Publicación",
-        "showFewer": "Ver menos",
-        "showAll": "Ver las {count} publicaciones",
-        "accountMeta": "{kind} · {count, plural, =0 {sin publicaciones} one {# publicación} other {# publicaciones}} en este periodo",
-        "footnote": "Cuenta las publicaciones hechas con Antwork, frente a los {days} días anteriores. Un guion significa que aún no se ha medido, nunca cero.",
-        "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}"
+        "footnote": "Cuenta las publicaciones hechas con Antwork, frente a los {days} días anteriores. Un guion significa que aún no se ha medido, nunca cero."
       }
     },
     "v3": {
@@ -2718,6 +2707,1093 @@
         "title": "Cuándo funcionaron mejor",
         "sub": "Tasa de interacción por franja",
         "higher": "Más"
+      },
+      "platform": {
+        "common": {
+          "on": "{account} en {network}",
+          "keyMetricOn": "Métrica clave en {network}",
+          "keyMetric": "Métrica clave",
+          "howRanks": "Cómo ordena {network} una publicación",
+          "before": "{value} en los {days} días anteriores",
+          "beforeSentence": "{value} los {days} días anteriores.",
+          "beforeShort": "{value} antes",
+          "noBefore": "Aún no hay periodo anterior con el que comparar",
+          "onDate": "{value} el {date}",
+          "notMeasured": "Aún sin medir",
+          "points": "{value} pt",
+          "connected": "conectada el {date}",
+          "byFormat": "Por formato",
+          "byFormatSub": "Media por publicación, ordenada por {metric}",
+          "byFormatBarsSub": "{metric} media por publicación",
+          "format": "Formato",
+          "posts": "Publicaciones",
+          "avg": "{metric} media",
+          "whatReports": "Qué da {network}",
+          "noneThisPeriod": "Ninguna en este periodo",
+          "postsCount": "{count, plural, one {# publicación} other {# publicaciones}}",
+          "doMore": "Haz más de esto",
+          "doMoreLabel": "Haz más de esto",
+          "doMoreSub": "De tus {count, plural, one {# publicación} other {# publicaciones}} de estos {days} días",
+          "agentReads": "Tu agente lo lee antes de redactar",
+          "agentReadsEvery": "Tu agente lo lee antes de cada borrador para {network}",
+          "findingTitle": "{group} logran {multiple}× en {metric}",
+          "findingBody": "{count, plural, one {# publicación} other {# publicaciones}} de este tipo promediaron {average} en {metric}; tus otras {others} promediaron {other}. Antwork ordena las publicaciones de {network} primero por {metric}.",
+          "otherPosts": "Otras publicaciones",
+          "draftLikeIt": "Redacta una parecida",
+          "noFinding": "Aún nada destaca sobre el resto. Aparecerá una conclusión cuando dos tipos de publicación tengan dos publicaciones con cifras cada uno.",
+          "topBy": "Mejores publicaciones por {metric}",
+          "topSub": "Totales de por vida de lo publicado en {network} en estos {days} días",
+          "post": "Publicación",
+          "published": "Publicada",
+          "rate": "Tasa",
+          "heatSub": "Tasa de interacción por franja, solo {network}",
+          "notReportedBy": "Lo que {network} no da",
+          "notReportedSub": "Se muestra como un guion, nunca como cero",
+          "readByAntwork": "Lo que lee Antwork",
+          "notReported": "No disponible",
+          "nativeStats": "Estadísticas propias",
+          "footnote": "Cuenta lo publicado con Antwork en esta cuenta de {network}, frente a los {days} días anteriores. Un guion significa que aún no se ha medido, nunca cero.",
+          "judgedBy": "Se juzga por",
+          "status": "Estado",
+          "sent": "Enviada",
+          "delivered": "Entregada",
+          "open": "Abrir",
+          "noPosts": "Esta cuenta no publicó nada en este periodo.",
+          "lifetimeTotal": "{metric} de por vida",
+          "deliverySub": "Entrega de {count, plural, one {la # publicación enviada} other {las # publicaciones enviadas}} en estos {days} días, de la más reciente a la más antigua",
+          "untitled": "(sin texto)",
+          "reconnect": {
+            "title": "{network} dejó de aceptar el acceso de Antwork",
+            "titleSince": "{network} dejó de aceptar el acceso de Antwork el {date}",
+            "body": "Desde entonces no se ha leído ninguna cifra de tus {count, plural, one {# publicación} other {# publicaciones}}. Vuelve a conectar y la siguiente lectura completa lo que falta. {network} guarda sus propias cifras, así que no se pierde nada.",
+            "cta": "Volver a conectar {network}",
+            "notReadSince": "Sin leer desde el {date}",
+            "notRead": "Aún sin leer",
+            "chartTitle": "No hay días que mostrar hasta que vuelvas a conectar {network}",
+            "chartBody": "Los días quedan vacíos, nunca a cero.",
+            "postsTitle": "Publicaciones de estos {days} días",
+            "postsSub": "Las cifras vuelven al reconectar",
+            "neverRead": "Nunca leída",
+            "lastRead": "Última lectura el {date}",
+            "lastReadStat": "Última lectura"
+          },
+          "caption": {
+            "short": "Corto",
+            "medium": "Medio",
+            "long": "Largo",
+            "shortRange": "hasta 100",
+            "mediumRange": "de 101 a 400",
+            "longRange": "más de 400"
+          },
+          "allPosts": "Todas las publicaciones"
+        },
+        "instagram": {
+          "name": "Instagram",
+          "key": {
+            "explain": "Instagram trata un guardado como la señal más fuerte de que una publicación merecía la pena, así que Antwork ordena las publicaciones de Instagram primero por guardados. Tu agente ordena sus borradores igual."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Seguidores",
+              "caption": "se lee una vez al día"
+            },
+            "reach": {
+              "label": "Alcance",
+              "caption": "Cuentas a las que llegaron estas {count} publicaciones"
+            },
+            "views": {
+              "label": "Visualizaciones",
+              "caption": "Cada reproducción o apertura, como la cuenta Instagram"
+            },
+            "shares": {
+              "label": "Compartidos",
+              "caption": "Enviadas por mensaje o a una historia"
+            },
+            "follows": {
+              "label": "Nuevos seguidores",
+              "caption": "Solo de fotos y carruseles"
+            },
+            "profileVisits": {
+              "label": "Visitas al perfil",
+              "caption": "Solo de fotos y carruseles"
+            },
+            "watch": {
+              "label": "Tiempo de reels",
+              "caption": "Solo reels"
+            },
+            "likesComments": {
+              "label": "Me gusta · comentarios",
+              "caption": "Con los compartidos, {engagement} interacciones"
+            }
+          },
+          "chart": {
+            "title": "Cuentas alcanzadas por día",
+            "note": "De las estadísticas de la cuenta de Instagram, así que cuenta todas sus publicaciones"
+          },
+          "formats": {
+            "carousel": "Carruseles",
+            "video": "Reels",
+            "image": "Fotos",
+            "text": "Solo texto"
+          },
+          "formatNotes": {
+            "carousel": "Guardados, compartidos, seguidores, visitas",
+            "video": "Tiempo de visualización; sin seguidores ni visitas",
+            "image": "Guardados, compartidos, seguidores, visitas",
+            "text": "Guardados, compartidos, seguidores, visitas"
+          },
+          "notReported": {
+            "linkClicks": {
+              "title": "Clics en enlaces",
+              "body": "Instagram no tiene métrica de clics en enlaces para publicaciones"
+            },
+            "reelFollows": {
+              "title": "Seguidores y visitas en reels",
+              "body": "Solo se dan para fotos, carruseles e historias"
+            },
+            "watchOutsideReels": {
+              "title": "Tiempo de visualización fuera de reels",
+              "body": "Instagram solo lo da para reels"
+            },
+            "stories": {
+              "title": "Guardados y compartidos en historias",
+              "body": "Las historias dan visualizaciones, alcance, seguidores y visitas"
+            },
+            "storyReplies": {
+              "title": "Respuestas a historias",
+              "body": "Son mensajes privados, así que nunca cuentan como comentarios"
+            },
+            "dailyViews": {
+              "title": "Visualizaciones diarias de la cuenta",
+              "body": "Solo hay un total, así que el gráfico muestra alcance"
+            }
+          }
+        },
+        "facebook": {
+          "name": "Facebook",
+          "words": {
+            "likes": "Reacciones"
+          },
+          "key": {
+            "explain": "Reacciones más compartidos en las publicaciones de tu página. Facebook se juzga primero por interacción, luego por clics en enlaces y luego por alcance. Tu agente ordena sus borradores igual."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Seguidores",
+              "caption": "se lee una vez al día"
+            },
+            "reach": {
+              "label": "Alcance",
+              "caption": "Personas a las que llegaron estas {count} publicaciones"
+            },
+            "views": {
+              "label": "Visualizaciones",
+              "caption": "Cada vez que se vio una publicación"
+            },
+            "reactions": {
+              "label": "Reacciones",
+              "caption": "Me gusta y el resto de reacciones"
+            },
+            "shares": {
+              "label": "Compartidos",
+              "caption": "Veces que se compartieron"
+            },
+            "clicks": {
+              "label": "Clics",
+              "caption": "Cualquier clic en una publicación"
+            },
+            "linkClicks": {
+              "label": "Clics en enlaces",
+              "caption": "La parte de esos clics que fue al enlace"
+            },
+            "comments": {
+              "label": "Comentarios",
+              "caption": "No están en las estadísticas de publicaciones de página"
+            }
+          },
+          "chart": {
+            "title": "Visualizaciones de la página por día",
+            "note": "De las estadísticas de la página, así que cuenta todas sus publicaciones"
+          },
+          "formats": {
+            "image": "Fotos",
+            "carousel": "Varias fotos",
+            "video": "Vídeos",
+            "text": "Texto"
+          },
+          "formatNotes": {
+            "image": "Reacciones, compartidos, alcance, clics",
+            "carousel": "Reacciones, compartidos, alcance, clics",
+            "video": "Lo mismo, pero sin tiempo de visualización",
+            "text": "Reacciones, compartidos, alcance, clics"
+          },
+          "notReported": {
+            "comments": {
+              "title": "Comentarios en publicaciones de página",
+              "body": "Las estadísticas de la página no dan número de comentarios"
+            },
+            "saves": {
+              "title": "Guardados",
+              "body": "Facebook no tiene métrica de guardados para páginas"
+            },
+            "followsVisits": {
+              "title": "Seguidores y visitas al perfil",
+              "body": "No están en las estadísticas de publicaciones"
+            },
+            "watchTime": {
+              "title": "Tiempo de visualización",
+              "body": "No se lee para los vídeos de página"
+            },
+            "reachPlain": {
+              "title": "Alcance de fotos o vídeos sueltos",
+              "body": "Solo lo tienen las publicaciones leídas por las estadísticas de página"
+            },
+            "sharesViews": {
+              "title": "Compartidos y visualizaciones, a veces",
+              "body": "Es una segunda llamada a Meta; si falla, un guion"
+            }
+          }
+        },
+        "threads": {
+          "name": "Threads",
+          "words": {
+            "comments": "Respuestas",
+            "shares": "Reposts"
+          },
+          "key": {
+            "explain": "Me gusta, respuestas, reposts y citas en tus publicaciones de Threads. Threads se juzga primero por interacción y luego por visualizaciones. Tu agente ordena sus borradores igual."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Seguidores",
+              "caption": "se lee una vez al día"
+            },
+            "views": {
+              "label": "Visualizaciones",
+              "caption": "Cada vez que se vio una publicación"
+            },
+            "likes": {
+              "label": "Me gusta",
+              "caption": "Me gusta en estas {count} publicaciones"
+            },
+            "replies": {
+              "label": "Respuestas",
+              "caption": "Respuestas públicas a tus publicaciones"
+            },
+            "reposts": {
+              "label": "Reposts y citas",
+              "caption": "Sumados como compartidos"
+            },
+            "rate": {
+              "label": "Tasa de interacción",
+              "caption": "Interacción sobre visualizaciones"
+            },
+            "posts": {
+              "label": "Publicaciones",
+              "caption": "Publicadas con Antwork"
+            },
+            "reach": {
+              "label": "Alcance",
+              "caption": "Threads cuenta visualizaciones, no personas"
+            }
+          },
+          "chart": {
+            "title": "Interacción por publicación",
+            "note": "Threads no da cifras diarias de la cuenta, así que cada barra es una publicación"
+          },
+          "formats": {
+            "text": "Texto",
+            "image": "Fotos",
+            "carousel": "Carruseles",
+            "video": "Vídeos"
+          },
+          "formatNotes": {
+            "text": "Visualizaciones, me gusta, respuestas, reposts, citas",
+            "image": "Visualizaciones, me gusta, respuestas, reposts, citas",
+            "carousel": "Visualizaciones, me gusta, respuestas, reposts, citas",
+            "video": "Visualizaciones, me gusta, respuestas; sin tiempo de visualización"
+          },
+          "notReported": {
+            "reach": {
+              "title": "Alcance",
+              "body": "Threads cuenta visualizaciones, no personas distintas"
+            },
+            "saves": {
+              "title": "Guardados",
+              "body": "Threads no tiene métrica de guardados"
+            },
+            "linkClicks": {
+              "title": "Clics en enlaces",
+              "body": "No están en las estadísticas de Threads"
+            },
+            "followsVisits": {
+              "title": "Seguidores y visitas al perfil",
+              "body": "No se dan por publicación"
+            },
+            "watchTime": {
+              "title": "Tiempo de visualización",
+              "body": "No se da para los vídeos de Threads"
+            },
+            "dailyViews": {
+              "title": "Visualizaciones diarias de la cuenta",
+              "body": "No se leen, así que el gráfico es por publicación"
+            }
+          }
+        },
+        "tiktok": {
+          "name": "TikTok",
+          "key": {
+            "explain": "Veces que se reprodujeron tus vídeos. TikTok se juzga primero por visualizaciones, luego por compartidos y luego por interacción. Tu agente ordena sus borradores igual."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Seguidores",
+              "caption": "se lee una vez al día"
+            },
+            "shares": {
+              "label": "Compartidos",
+              "caption": "La segunda señal de TikTok tras las visualizaciones"
+            },
+            "likes": {
+              "label": "Me gusta",
+              "caption": "Me gusta en estos {count} vídeos"
+            },
+            "comments": {
+              "label": "Comentarios",
+              "caption": "Comentarios en estos {count} vídeos"
+            },
+            "engagement": {
+              "label": "Interacción",
+              "caption": "Me gusta, comentarios y compartidos"
+            },
+            "rate": {
+              "label": "Tasa de interacción",
+              "caption": "Interacción sobre visualizaciones"
+            },
+            "posts": {
+              "label": "Vídeos",
+              "caption": "Publicados con Antwork"
+            },
+            "watch": {
+              "label": "Tiempo de visualización",
+              "caption": "TikTok no devuelve tiempo de visualización a Antwork"
+            }
+          },
+          "chart": {
+            "title": "Visualizaciones por vídeo",
+            "note": "TikTok no da visualizaciones diarias de la cuenta, así que cada barra son las visualizaciones de por vida de un vídeo"
+          },
+          "byGroup": {
+            "title": "Por longitud del texto",
+            "sub": "En TikTok todo es vídeo, así que se divide por el texto, ordenado por visualizaciones",
+            "group": "Texto",
+            "posts": "Vídeos",
+            "note": "Mejor vídeo"
+          },
+          "videoLength": {
+            "label": "Duración del vídeo",
+            "note": "TikTok no devuelve duración ni retención"
+          },
+          "groups": {
+            "short": "Textos cortos",
+            "medium": "Textos medios",
+            "long": "Textos largos"
+          },
+          "topTitle": "Mejores vídeos por visualizaciones",
+          "topPost": "Vídeo",
+          "heatSub": "Tasa de interacción sobre visualizaciones, solo TikTok",
+          "notReported": {
+            "watchTime": {
+              "title": "Tiempo de visualización",
+              "body": "Query Videos no lo devuelve"
+            },
+            "completion": {
+              "title": "Tasa de finalización",
+              "body": "No se devuelve, así que no hay retención"
+            },
+            "reach": {
+              "title": "Alcance",
+              "body": "TikTok cuenta visualizaciones, no espectadores distintos"
+            },
+            "saves": {
+              "title": "Guardados (favoritos)",
+              "body": "No están en los campos que lee Antwork"
+            },
+            "followsVisits": {
+              "title": "Visitas al perfil y seguidores",
+              "body": "No se dan por vídeo"
+            },
+            "dailyViews": {
+              "title": "Visualizaciones diarias de la cuenta",
+              "body": "No hay serie de la cuenta, así que el gráfico es por vídeo"
+            }
+          }
+        },
+        "youtube": {
+          "name": "YouTube",
+          "words": {
+            "follows": "Suscriptores ganados"
+          },
+          "identity": {
+            "kind": "Canal de YouTube",
+            "followers": "Suscriptores",
+            "posts": "Vídeos",
+            "analytics": {
+              "label": "Acceso a Analytics",
+              "granted": "Concedido",
+              "missing": "No concedido"
+            }
+          },
+          "key": {
+            "caption": "{minutes} minutos vistos en {count, plural, one {# vídeo} other {# vídeos}}."
+          },
+          "tiles": {
+            "views": {
+              "label": "Visualizaciones",
+              "caption": "Visualizaciones de YouTube, no impresiones"
+            },
+            "avgView": {
+              "label": "Duración media",
+              "caption": "Tiempo de visualización entre visualizaciones"
+            },
+            "subsGained": {
+              "label": "Suscriptores ganados",
+              "caption": "Con estos {count} vídeos"
+            },
+            "engagement": {
+              "label": "Interacción",
+              "caption": "{likes} me gusta · {comments} comentarios · {shares} compartidos"
+            },
+            "subscribers": {
+              "label": "Suscriptores",
+              "caption": "Redondeado por YouTube"
+            }
+          },
+          "chart": {
+            "title": "Tiempo de visualización por día",
+            "note": "Minutos, de las lecturas de cada vídeo"
+          },
+          "formats": {
+            "video": "Vídeos",
+            "image": "Imágenes",
+            "carousel": "Carruseles",
+            "text": "Texto"
+          },
+          "barsTitle": "Por formato",
+          "barsSub": "Tiempo de visualización por vídeo",
+          "topTitle": "Mejores vídeos por tiempo de visualización",
+          "topPost": "Vídeo",
+          "notReported": {
+            "thumbnails": {
+              "title": "Impresiones de miniatura",
+              "body": "La API de YouTube no da impresiones ni porcentaje de clics de un vídeo, así que las visualizaciones son la única cifra de alcance aquí."
+            },
+            "linkClicksSaves": {
+              "title": "Clics en enlaces y guardados",
+              "body": "YouTube no cuenta los clics en enlaces de la descripción y no tiene guardados para vídeos."
+            },
+            "dailyTotals": {
+              "title": "Totales diarios del canal",
+              "body": "No se lee ninguna serie diaria del canal. El gráfico construye cada día con las lecturas de cada vídeo."
+            },
+            "exactSubscribers": {
+              "title": "Número exacto de suscriptores",
+              "body": "YouTube lo redondea a 3 cifras significativas. Un canal que lo oculta muestra un guion, no 0."
+            }
+          },
+          "footnote": "El tiempo de visualización, los compartidos y los suscriptores ganados vienen de YouTube Analytics, que el canal concede al conectarse. Si no lo concedió, se ven como un guion. Las visualizaciones nunca se suman a las impresiones de otras redes."
+        },
+        "x": {
+          "name": "X",
+          "words": {
+            "shares": "Reposts",
+            "comments": "Respuestas"
+          },
+          "identity": {
+            "kind": "Cuenta de X",
+            "followers": "Seguidores",
+            "followersNote": "se lee cada semana",
+            "posts": "Publicaciones",
+            "read": {
+              "label": "Cifras leídas",
+              "value": "3 días después de publicar"
+            }
+          },
+          "key": {
+            "caption": "{likes} me gusta · {shares} reposts · {comments} respuestas."
+          },
+          "tiles": {
+            "impressions": {
+              "label": "Impresiones",
+              "caption": "Veces que se mostraron tus publicaciones"
+            },
+            "linkClicks": {
+              "label": "Clics en enlaces",
+              "caption": "Clics en los enlaces de tus publicaciones"
+            },
+            "profileVisits": {
+              "label": "Visitas al perfil",
+              "caption": "Desde estas {count} publicaciones"
+            },
+            "bookmarks": {
+              "label": "Marcadores",
+              "caption": "Los guardados de X"
+            },
+            "followers": {
+              "label": "Seguidores",
+              "caption": "se lee cada semana"
+            }
+          },
+          "chart": {
+            "title": "Interacción por publicación",
+            "note": "Cada publicación se lee una vez, 3 días después de salir"
+          },
+          "formats": {
+            "image": "Imagen",
+            "text": "Texto",
+            "video": "Vídeo",
+            "carousel": "Varias imágenes"
+          },
+          "barsTitle": "Por formato",
+          "barsSub": "Interacción media por publicación",
+          "topSub": "Tal como se leyó el día 3",
+          "notReported": {
+            "reach": {
+              "title": "Alcance",
+              "body": "X cuenta impresiones, no personas distintas, así que X nunca suma al alcance total de Todas las cuentas."
+            },
+            "videoViews": {
+              "title": "Visualizaciones de vídeo",
+              "body": "Antwork aún no lee las visualizaciones de vídeo de X, así que un vídeo se juzga por interacción como cualquier otra publicación."
+            },
+            "after30": {
+              "title": "Cifras después de 30 días",
+              "body": "X da impresiones, clics en enlaces y visitas al perfil solo durante 30 días. Las publicaciones más antiguas conservan su lectura del día 3."
+            },
+            "live": {
+              "title": "Cifras en directo",
+              "body": "X cobra cada lectura, así que estas cifras son una foto del día 3, no en directo. Una publicación de menos de 3 días muestra un guion."
+            }
+          },
+          "footnote": "X cobra a Antwork por cada publicación que lee, así que cada una se lee una vez, 3 días después de salir, cuando ya ha llegado casi toda su interacción. Los seguidores se leen una vez por semana. Las impresiones, los clics en enlaces y las visitas al perfil necesitan las métricas privadas de la cuenta; sin ellas se ven como un guion, nunca como 0."
+        },
+        "linkedin": {
+          "name": "LinkedIn",
+          "words": {
+            "likes": "Reacciones",
+            "shares": "Republicaciones",
+            "reach": "Únicas"
+          },
+          "identity": {
+            "kind": "Página de empresa de LinkedIn",
+            "kindProfile": "Perfil de LinkedIn",
+            "followers": "Seguidores",
+            "posts": "Publicaciones",
+            "daily": {
+              "label": "Cifras diarias",
+              "value": "De LinkedIn"
+            }
+          },
+          "key": {
+            "caption": "{likes} reacciones · {comments} comentarios · {shares} republicaciones."
+          },
+          "tiles": {
+            "impressions": {
+              "label": "Impresiones",
+              "caption": "Veces que se mostraron tus publicaciones"
+            },
+            "unique": {
+              "label": "Impresiones únicas",
+              "caption": "Miembros alcanzados. Nunca se suman a las impresiones"
+            },
+            "clicks": {
+              "label": "Clics",
+              "caption": "Todos los clics en tus publicaciones"
+            },
+            "linkClicks": {
+              "label": "Clics en enlaces",
+              "caption": "Clics en el enlace de tus publicaciones"
+            },
+            "followers": {
+              "label": "Seguidores",
+              "caption": "se lee cada día"
+            }
+          },
+          "chart": {
+            "title": "Interacción por día",
+            "note": "Reacciones, comentarios y republicaciones ganadas cada día"
+          },
+          "formats": {
+            "text": "Texto",
+            "carousel": "Carrusel",
+            "image": "Imagen",
+            "video": "Vídeo"
+          },
+          "barsTitle": "Por formato",
+          "barsSub": "Interacción por publicación",
+          "topSub": "Totales de por vida",
+          "notReported": {
+            "saves": {
+              "title": "Guardados",
+              "body": "Las estadísticas de página de LinkedIn no tienen guardados. Los perfiles personales sí; las páginas de empresa no."
+            },
+            "linkClicks": {
+              "title": "Clics en enlaces",
+              "body": "Las páginas dan todos los clics de una publicación juntos, no cuáles fueron al enlace."
+            },
+            "profileVisitsFollows": {
+              "title": "Visitas y seguidores por publicación",
+              "body": "Las páginas solo dan el total de seguidores, leído una vez al día, no los que trajo cada publicación."
+            },
+            "videoWatch": {
+              "title": "Tiempo de visualización de vídeo",
+              "body": "Las estadísticas de vídeo de LinkedIn son otra llamada que Antwork no hace, así que un vídeo se juzga por interacción."
+            },
+            "clicks": {
+              "title": "Clics",
+              "body": "Un perfil personal da clics en enlaces, no todos los clics de una publicación."
+            }
+          },
+          "notReportedTitle": "Lo que no dan las páginas de empresa de LinkedIn",
+          "footnote": "Las impresiones cuentan cada vez que se mostró una publicación y las impresiones únicas cuentan miembros, así que nunca se suman. Las cifras de página necesitan el acceso de un administrador de LinkedIn; si caduca, todo se ve como un guion con un botón para volver a conectar, nunca como 0."
+        },
+        "pinterest": {
+          "name": "Pinterest",
+          "words": {
+            "linkClicks": "Clics salientes",
+            "clicks": "Clics en el pin",
+            "impressions": "Impresiones"
+          },
+          "identity": {
+            "kind": "Cuenta de empresa de Pinterest",
+            "followers": "Seguidores",
+            "posts": "Pines",
+            "daily": {
+              "label": "Cifras diarias",
+              "value": "Últimos 90 días"
+            }
+          },
+          "key": {
+            "caption": "Clics desde tus pines a tu web."
+          },
+          "tiles": {
+            "saves": {
+              "label": "Guardados",
+              "caption": "El compartido de Pinterest: un guardado pone tu pin en un tablero"
+            },
+            "pinClicks": {
+              "label": "Clics en el pin",
+              "caption": "Aperturas del pin en grande"
+            },
+            "impressions": {
+              "label": "Impresiones",
+              "caption": "Totales diarios de la cuenta, de Pinterest"
+            },
+            "profileVisits": {
+              "label": "Visitas al perfil",
+              "caption": "Solo pines de imagen"
+            },
+            "followers": {
+              "label": "Seguidores",
+              "caption": "{follows} te siguieron desde un pin"
+            }
+          },
+          "chart": {
+            "title": "Guardados por día",
+            "note": "Guardados ganados cada día, de las lecturas diarias de cada pin"
+          },
+          "formats": {
+            "image": "Imagen",
+            "video": "Vídeo",
+            "carousel": "Carrusel",
+            "text": "Texto"
+          },
+          "barsTitle": "Pines de imagen y de vídeo",
+          "barsSub": "Clics salientes por pin",
+          "topTitle": "Mejores pines por clics salientes",
+          "topSub": "Se lee cada día durante los primeros 30 días de cada pin",
+          "topPost": "Pin",
+          "heatEmpty": "No hay franja que ordenar. Pinterest no da me gusta, comentarios ni compartidos, así que un pin no tiene tasa de interacción que mostrar.",
+          "notReported": {
+            "likesCommentsShares": {
+              "title": "Me gusta, comentarios y compartidos",
+              "body": "La API de Pinterest no tiene ninguno, así que aquí no hay total de interacción. Los guardados son su compartido."
+            },
+            "lifetimeImpressions": {
+              "title": "Impresiones de por vida",
+              "body": "Las impresiones de cada pin cubren 30 días móviles, así que nunca se suman al alcance de otras redes."
+            },
+            "videoWatch": {
+              "title": "Tiempo de visualización de vídeo",
+              "body": "El campo de Pinterest tiene una unidad sin documentar, así que Antwork no muestra un total."
+            },
+            "videoProfile": {
+              "title": "Visitas y seguidores en pines de vídeo",
+              "body": "Pinterest no los da para pines de vídeo. Se ven como un guion, no como 0."
+            }
+          },
+          "footnote": "Las impresiones por día vienen de las estadísticas de cuenta de Pinterest. Los clics salientes, clics en el pin, visitas al perfil y seguidores se leen por pin, cada día durante sus primeros 30 días."
+        },
+        "bluesky": {
+          "name": "Bluesky",
+          "words": {
+            "comments": "Respuestas",
+            "shares": "Reposts"
+          },
+          "banner": {
+            "title": "Se juzga por interacción: me gusta, respuestas y reposts",
+            "body": "Bluesky no cuenta visualizaciones ni impresiones para nadie, así que esta página no tiene alcance ni tasa de interacción. Tu agente ordena tus publicaciones de Bluesky por esa misma interacción antes de cada borrador."
+          },
+          "tiles": {
+            "likes": {
+              "label": "Me gusta",
+              "caption": ""
+            },
+            "replies": {
+              "label": "Respuestas",
+              "caption": ""
+            },
+            "reposts": {
+              "label": "Reposts",
+              "caption": "citas incluidas"
+            },
+            "followers": {
+              "label": "Seguidores",
+              "caption": "se lee una vez al día"
+            }
+          },
+          "chart": {
+            "title": "Interacción por día",
+            "note": "Me gusta, respuestas y reposts ganados cada día"
+          },
+          "readBy": {
+            "likes": {
+              "title": "Me gusta",
+              "body": "Por publicación, del AppView público de Bluesky"
+            },
+            "replies": {
+              "title": "Respuestas",
+              "body": "Por publicación"
+            },
+            "reposts": {
+              "title": "Reposts",
+              "body": "Por publicación, con las citas incluidas"
+            },
+            "followers": {
+              "title": "Seguidores",
+              "body": "Se leen una vez al día, así que la tendencia empieza el día que conectaste"
+            }
+          },
+          "notRead": {
+            "views": {
+              "title": "Visualizaciones e impresiones",
+              "body": "Bluesky no las cuenta para nadie"
+            },
+            "rate": {
+              "title": "Tasa de interacción",
+              "body": "No hay visualizaciones entre las que dividir"
+            },
+            "clicksVisits": {
+              "title": "Clics en enlaces y visitas al perfil",
+              "body": "No están en la API de Bluesky"
+            }
+          },
+          "native": "Bluesky no tiene página de estadísticas propia. Cada publicación muestra sus me gusta, reposts y respuestas en la app.",
+          "link": "Abrir perfil en Bluesky",
+          "footnote": "Totales de por vida de lo publicado con Antwork, frente a los {days} días anteriores. Las citas cuentan como reposts. Un guion significa que aún no se ha medido, nunca cero."
+        },
+        "mastodon": {
+          "name": "Mastodon",
+          "words": {
+            "likes": "Favoritos",
+            "shares": "Impulsos",
+            "comments": "Respuestas"
+          },
+          "banner": {
+            "title": "Se juzga por interacción: favoritos, impulsos y respuestas",
+            "body": "Mastodon no cuenta visualizaciones para nadie, así que no hay alcance ni tasa de interacción. Las cifras son las que ha visto tu servidor; no incluyen la respuesta de un servidor del que nunca supo nada."
+          },
+          "tiles": {
+            "favourites": {
+              "label": "Favoritos",
+              "caption": ""
+            },
+            "boosts": {
+              "label": "Impulsos",
+              "caption": ""
+            },
+            "replies": {
+              "label": "Respuestas",
+              "caption": ""
+            },
+            "followers": {
+              "label": "Seguidores",
+              "caption": "se lee una vez al día"
+            }
+          },
+          "chart": {
+            "title": "Interacción por día",
+            "note": "Favoritos, impulsos y respuestas ganados cada día"
+          },
+          "readBy": {
+            "favourites": {
+              "title": "Favoritos",
+              "body": "Por publicación, como los cuenta tu servidor"
+            },
+            "boosts": {
+              "title": "Impulsos",
+              "body": "Por publicación"
+            },
+            "replies": {
+              "title": "Respuestas",
+              "body": "Por publicación, las que recibió tu servidor"
+            },
+            "followers": {
+              "title": "Seguidores",
+              "body": "Se leen una vez al día de tu servidor"
+            }
+          },
+          "notRead": {
+            "views": {
+              "title": "Visualizaciones e impresiones",
+              "body": "Mastodon no las cuenta para nadie"
+            },
+            "rate": {
+              "title": "Tasa de interacción",
+              "body": "No hay visualizaciones entre las que dividir"
+            },
+            "unseen": {
+              "title": "Interacciones que tu servidor no vio",
+              "body": "La federación puede dejar fuera algunas respuestas y favoritos remotos"
+            }
+          },
+          "native": "Mastodon no tiene página de estadísticas. Cada publicación muestra sus favoritos, impulsos y respuestas.",
+          "link": "Abrir perfil en Mastodon",
+          "footnote": "Totales de por vida de lo publicado con Antwork, tal como los cuenta tu servidor, frente a los {days} días anteriores. Un guion significa que aún no se ha medido, nunca cero."
+        },
+        "telegram": {
+          "name": "Telegram",
+          "banner": {
+            "title": "Telegram no comparte las visualizaciones con las apps",
+            "body": "El bot de Antwork puede contar los suscriptores de tu canal y confirmar que cada publicación llegó. Las visualizaciones, reacciones y reenvíos se quedan dentro de Telegram."
+          },
+          "link": "Abrir el canal en Telegram",
+          "tiles": {
+            "subscribers": {
+              "label": "Suscriptores",
+              "caption": "se cuentan cada día"
+            },
+            "sent": {
+              "label": "Publicaciones enviadas",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Entregadas",
+              "caption": "Publicadas en el canal; las fallidas están en Publicaciones"
+            },
+            "views": {
+              "label": "Visualizaciones",
+              "phrase": "No se comparten",
+              "caption": "Telegram las guarda dentro de la app"
+            }
+          },
+          "chart": {
+            "title": "Suscriptores nuevos por día",
+            "note": "Cambio neto en el número de suscriptores, leído una vez al día"
+          },
+          "table": {
+            "title": "Publicaciones del canal",
+            "post": "Publicación"
+          },
+          "readBy": {
+            "subscribers": {
+              "title": "Suscriptores",
+              "body": "El número del canal, leído una vez al día por el bot de Antwork"
+            },
+            "delivery": {
+              "title": "Entrega",
+              "body": "Si cada publicación llegó al canal"
+            }
+          },
+          "notRead": {
+            "views": {
+              "title": "Visualizaciones por publicación",
+              "body": "Telegram no se las da a los bots"
+            },
+            "reactions": {
+              "title": "Reacciones y reenvíos",
+              "body": "Solo se ven dentro de Telegram"
+            },
+            "comments": {
+              "title": "Comentarios",
+              "body": "Los grupos de debate no se leen"
+            }
+          },
+          "native": "Telegram muestra el número de visualizaciones bajo cada publicación del canal, y los canales grandes tienen una pantalla de Estadísticas en la información del canal.",
+          "footnote": "Cuenta lo enviado con Antwork en estos {days} días. Los suscriptores son el número del propio canal; aquí no se estima nada."
+        },
+        "discord": {
+          "name": "Discord",
+          "banner": {
+            "title": "Los webhooks de Discord solo pueden enviar",
+            "body": "Antwork publica en tu canal con un webhook, que no puede leer nada de vuelta. Antwork sabe que cada mensaje llegó; las reacciones, respuestas y quién lo vio se quedan en Discord."
+          },
+          "tiles": {
+            "sent": {
+              "label": "Mensajes enviados",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Entregados",
+              "caption": "Publicados en el canal; los fallidos están en Publicaciones"
+            },
+            "lastSent": {
+              "label": "Último envío",
+              "caption": "A las {time}"
+            },
+            "reactions": {
+              "label": "Reacciones",
+              "phrase": "No se pueden leer",
+              "caption": "Un webhook solo puede enviar"
+            }
+          },
+          "table": {
+            "title": "Mensajes",
+            "post": "Mensaje"
+          },
+          "readBy": {
+            "delivery": {
+              "title": "Entrega",
+              "body": "Si cada mensaje llegó al canal"
+            }
+          },
+          "notRead": {
+            "reactions": {
+              "title": "Reacciones",
+              "body": "Un webhook no puede leerlas"
+            },
+            "replies": {
+              "title": "Respuestas e hilos",
+              "body": "No se pueden leer con un webhook"
+            },
+            "views": {
+              "title": "Visualizaciones",
+              "body": "Discord no las cuenta en los mensajes de canal"
+            },
+            "members": {
+              "title": "Miembros",
+              "body": "Un webhook no tiene audiencia propia que contar"
+            }
+          },
+          "native": "Discord no muestra estadísticas por mensaje. Los servidores de comunidad tienen Server Insights en los ajustes del servidor.",
+          "footnote": "Cuenta los mensajes enviados con Antwork en estos {days} días. Discord no devuelve nada a un webhook, así que aquí no hay cifras de interacción."
+        },
+        "googleBusiness": {
+          "name": "Perfil de Empresa de Google",
+          "banner": {
+            "title": "Antwork no lee las estadísticas del Perfil de Empresa",
+            "body": "Antwork confirma que cada novedad se publicó en tu perfil. Las búsquedas, visualizaciones, llamadas y solicitudes de cómo llegar están en el informe de Rendimiento de Google."
+          },
+          "link": "Abrir Rendimiento en Google",
+          "tiles": {
+            "sent": {
+              "label": "Novedades publicadas",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Publicadas en Google",
+              "caption": "Publicadas en tu perfil; las fallidas están en Publicaciones"
+            },
+            "lastSent": {
+              "label": "Última novedad",
+              "caption": "A las {time}"
+            },
+            "views": {
+              "label": "Visualizaciones",
+              "phrase": "No se leen",
+              "caption": "Consulta el informe de Rendimiento de Google"
+            }
+          },
+          "table": {
+            "title": "Novedades",
+            "post": "Novedad",
+            "delivered": "Publicada en Google"
+          },
+          "readBy": {
+            "delivery": {
+              "title": "Entrega",
+              "body": "Si cada novedad se publicó en tu perfil"
+            }
+          },
+          "notRead": {
+            "viewsClicks": {
+              "title": "Visualizaciones y clics en el botón",
+              "body": "Antwork no lee las estadísticas del Perfil de Empresa"
+            },
+            "followers": {
+              "title": "Seguidores",
+              "body": "Un perfil no tiene: la gente lo encuentra en la Búsqueda y en Maps"
+            },
+            "calls": {
+              "title": "Llamadas, rutas y visitas a la web",
+              "body": "Están en el informe de Rendimiento de Google"
+            }
+          },
+          "native": "El Rendimiento del Perfil de Empresa en Google muestra cómo te encontró la gente y cuántos llamaron, pidieron cómo llegar o visitaron tu web.",
+          "footnote": "Cuenta las novedades publicadas con Antwork en estos {days} días. Un Perfil de Empresa no tiene seguidores, así que aquí no hay cifra de audiencia."
+        },
+        "slack": {
+          "name": "{network}",
+          "banner": {
+            "title": "Antwork envía aquí y no lee nada de vuelta",
+            "body": "Antwork sabe que cada mensaje llegó. Las reacciones, respuestas y quién lo vio se quedan en {network}."
+          },
+          "tiles": {
+            "sent": {
+              "label": "Mensajes enviados",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Entregados",
+              "caption": "Publicados en el canal; los fallidos están en Publicaciones"
+            },
+            "lastSent": {
+              "label": "Último envío",
+              "caption": "A las {time}"
+            },
+            "reactions": {
+              "label": "Reacciones",
+              "phrase": "No se leen",
+              "caption": "Antwork solo envía aquí"
+            }
+          },
+          "table": {
+            "title": "Mensajes",
+            "post": "Mensaje"
+          },
+          "readBy": {
+            "delivery": {
+              "title": "Entrega",
+              "body": "Si cada mensaje llegó al canal"
+            }
+          },
+          "notRead": {
+            "reactions": {
+              "title": "Reacciones",
+              "body": "Antwork no las lee"
+            },
+            "replies": {
+              "title": "Respuestas e hilos",
+              "body": "Antwork no las lee"
+            },
+            "views": {
+              "title": "Visualizaciones",
+              "body": "No se cuentan en los mensajes de canal"
+            }
+          },
+          "native": "{network} muestra las reacciones y respuestas de cada mensaje.",
+          "footnote": "Cuenta los mensajes enviados con Antwork en estos {days} días. No se lee nada de vuelta, así que aquí no hay cifras de interacción."
+        }
       }
     }
   },
