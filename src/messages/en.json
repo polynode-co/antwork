@@ -2716,7 +2716,6 @@
       "platform": {
         "common": {
           "on": "{account} on {network}",
-          "keyMetricOn": "Key metric on {network}",
           "keyMetric": "Key metric",
           "howRanks": "How {network} ranks a post",
           "before": "{value} in the {days} days before",
