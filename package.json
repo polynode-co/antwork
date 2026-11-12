@@ -2,6 +2,7 @@
   "name": "antwork",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "node scripts/preflight-adc.js && concurrently --names \"NEXT,OPEN\" --prefix-colors \"blue,yellow\" \"next dev\" \"node scripts/open-localhost.js\"",
     "prepare": "git config core.hooksPath .githooks && git config merge.autoStash true && git config rebase.autoStash true || true",

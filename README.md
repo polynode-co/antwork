@@ -1,474 +1,69 @@
-# 🚀 Antwork - Social Media Management Platform
+# Antwork
 
-**Draft, schedule and publish social content without leaving your AI assistant. Antwork exposes your whole social presence over MCP, so Claude (or any MCP client) can plan a week of posts, attach media and publish — while the web app stays available for calendar, library and analytics work.**
+The social media scheduler your AI runs. Connect Claude, ChatGPT or any MCP client, and your AI drafts, schedules and publishes posts across your accounts, in each account's own voice. The web app covers the calendar, media library and analytics.
 
-## 🏗 Architecture
+Hosted at [antwork.io](https://antwork.io), free to start. This repository is the whole product, under the [AGPL-3.0](LICENSE).
 
-![Antwork production architecture](docs/architecture/antwork-architecture.svg)
+## What it does
 
-Two front doors onto one Firestore: browsers reach the Next.js app, AI clients reach
-`agent-service` over MCP. Only the Next.js app holds platform tokens and calls the
-networks. **The interactive version** — pan, zoom, search, trace a relationship, export —
-is `docs/architecture/antwork-architecture.html`; open it from a clone, since GitHub
-serves committed HTML as plain text. See [`docs/architecture/`](docs/architecture/) to
-regenerate it.
+- **An MCP server for social media.** 23 tools to draft, schedule, publish, measure and reply, plus Autopilot routines your AI runs on a schedule.
+- **14 networks:** LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Telegram, Discord, Slack and Google Business Profile.
+- **Per-account voice.** Drafts read each account's recent posts (`get_post_context`); nothing is stored as a voice profile.
+- **One post, a version per network.** Each version has its own copy, schedule and result.
+- **A REST API and a CLI** that behave like the MCP server (`src/lib/surfaces/capabilities.ts` keeps them in step).
 
-## ✨ Key Features
-
-- **🤖 MCP-Native**: A full MCP server (`agent-service/`) with 22 tools — draft, schedule, publish, analyse. Tools answer in text and link into the web app (`editUrl` / `mediaUrl` / `settingsUrl`), so every MCP client gets the same thing
-- **📅 Visual Calendar**: Schedule posts across all connected accounts from the web dashboard
-- **🔗 8 Platforms**: LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, Pinterest
-- **🗣 Per-Account Voice**: Drafts read each account's own recent posts (`get_post_context`), so they sound like that account. Nothing is stored as a profile
-- **🏢 Workspaces**: Multi-workspace with per-workspace accounts, media library and settings
-- **🔐 OAuth Everywhere**: Platform OAuth for publishing, plus an MCP OAuth provider (dynamic client registration + PKCE) for AI clients
-- **💳 Usage Billing**: Two connected accounts free, then per account per month, billed through Stripe
-- **📈 Product Analytics**: PostHog for events, session replay and error tracking; MCP tool calls through PostHog MCP Analytics (`$mcp_tool_call`)
-- **☁️ Cloud-Native**: Two Cloud Run services on GCP, Terraform IaC
-
-## 🛠 Tech Stack
-
-- **Frontend**: Next.js 15 (App Router), TypeScript, Tailwind CSS, shadcn/ui, next-intl (en/es)
-- **Agent service**: Python FastAPI on Cloud Run — hosts the MCP server and the MCP OAuth provider
-- **Database**: Firestore with security rules
-- **Authentication**: Firebase Authentication (magic links + Google One Tap)
-- **Payments**: Stripe (subscriptions, webhooks, customer portal)
-- **Social APIs**: LinkedIn, X, Facebook, Instagram, Threads, TikTok, YouTube, Pinterest
-- **Observability**: PostHog (analytics, replays, error tracking), Cloud Trace
-- **Infrastructure**: Google Cloud Platform (Cloud Run, Cloud Build, Cloud Tasks, Cloud Scheduler)
-- **IaC**: Terraform
-
-## 🧭 Repository Layout
+## Architecture
 
 | Path | What it is |
 |---|---|
-| `src/` | Next.js app — UI plus the API routes used by the browser, OAuth callbacks and the agent service |
-| `agent-service/` | Python FastAPI service: MCP server (`app/mcp/server.py`), MCP OAuth provider (`app/oauth/`) |
-| `terraform/` | `app/` module plus `dev/` and `prd/` environments |
-| `test/` | Jest unit + integration; `test/e2e/` hits real APIs and costs money |
-| `docs/` | Runbooks and setup guides |
+| `src/` | Next.js app (App Router, TypeScript, next-intl en/es): the UI, the API routes, OAuth callbacks and every call to a network |
+| `agent-service/` | Python FastAPI service: the MCP server (`app/mcp/server.py`) and the MCP OAuth provider (`app/oauth/`) |
+| `packages/cli` | The `antwork` CLI, an MCP client (MIT) |
+| `integrations/` | Zapier, Make and Power Platform connectors over the REST API |
+| `test/` | Jest unit and integration tests; `test/e2e/` calls real APIs |
 
-## ⚡️ Quick Start
+Two front doors onto one Firestore database: browsers reach the Next.js app, AI clients reach `agent-service` over MCP. Only the Next.js app holds platform tokens. Scheduled posts are Cloud Tasks that call the app back at publish time.
+
+## Running it yourself
+
+Self-hosting is supported on a best-effort basis: it works, but there is no support contract and the hosted version gets features first.
+
+**You bring your own platform apps.** Antwork's hosted version publishes through its own developer app on each network. A self-hosted copy needs its own app on every network you want (X, Meta for Facebook, Instagram and Threads, LinkedIn, TikTok, Google for YouTube and Business Profile, Pinterest, a Telegram bot, and so on), and some networks review apps before they can post for anyone other than you. Put each app's keys in `.env`.
+
+You also need:
+
+- Node 22 and Python 3.12 with [uv](https://docs.astral.sh/uv/)
+- A Firebase project (Firestore and Authentication), or the local emulators for development
+- Google Cloud Tasks for scheduled publishing (publishing now works without it)
+- [Resend](https://resend.com) for notification emails (sign-in links are sent by Firebase)
+- Stripe for plans and billing. Running with billing switched off is not a supported mode yet
 
 ```bash
-# 1. Clone and install
-git clone <your-repo-url> antwork
-cd antwork
+git clone https://github.com/polynode-co/antwork.git && cd antwork
 npm install
+cp .env.example .env                        # fill in Firebase, Resend and your platform apps
+cp agent-service/.env.example agent-service/.env
+cd agent-service && uv sync --extra dev && cd ..
 
-# 2. Set up environment
-cp .env.example .env
-# Edit .env with your Firebase, Stripe and social-platform credentials
-
-# 3. Create Stripe products (via Terraform)
-cd terraform/dev && terraform apply
-
-# 4. Start development with ngrok (includes Stripe webhook listener)
-npm run dev:ngrok
+npm run dev:emu        # Next.js, the agent service and the Firebase emulators
+npm run dev:emu:seed -- --email=you@example.com   # optional demo data, after signing in once
 ```
 
-**🎉 Open http://localhost:3000**
+`dev:emu` also starts an ngrok tunnel (platform OAuth callbacks need a public URL) and the Stripe CLI listener, so install both first. Then point your MCP client at the agent service's `/mcp` endpoint, or use the CLI in `packages/cli`.
 
-## 🔑 Social Media Setup
+## Development
 
-### LinkedIn Integration
+| Need | Command |
+|---|---|
+| Type-check, lint, unit tests | `npm run type-check`, `npm run lint`, `npm test` |
+| Python lint and tests | `cd agent-service && ruff check . && pytest` |
+| Unused files and dependencies | `npx knip --include files,dependencies,unlisted,unresolved` |
+| Generated docs are current | `node scripts/generate-platform-rules.mjs --check`, `node scripts/generate-openapi.mjs --check` |
 
-1. **Create LinkedIn App**: https://www.linkedin.com/developers/apps
-2. **Add Products**:
-   - Sign In with LinkedIn using OpenID Connect
-   - Share on LinkedIn
-   - **Community Management API** (required for company pages)
-3. **Add Redirect URI**: `http://localhost:3000/api/socials/linkedin/callback` (and production URLs)
-4. **Add to .env**:
-   ```env
-   LINKEDIN_CLIENT_ID=your_client_id
-   LINKEDIN_CLIENT_SECRET=your_client_secret
-   ```
+`npm run build` does not type-check or lint; run the commands above before a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Note**: Company page access requires LinkedIn's Community Management API approval (1-2 days). See `LINKEDIN_SETUP_GUIDE.md` for details.
+## Licence
 
-### Other platforms
-X, Facebook, Instagram, Threads, TikTok, YouTube and Pinterest each follow the
-same shape: a developer app, a redirect URI of
-`/api/socials/<platform>/callback`, and a `<PLATFORM>_CLIENT_ID` /
-`<PLATFORM>_CLIENT_SECRET` pair in `.env`. The publish and fetch clients live in
-`src/lib/platforms/<platform>/`.
+Antwork is licensed under the [GNU Affero General Public License v3.0](LICENSE). If you run a modified version as a network service, you must offer its source to its users. `packages/cli` is MIT.
 
-## 📋 Prerequisites
-
-- **Node.js 18+** and npm
-- **Firebase Project** with Firestore enabled
-- **Stripe Account** (for subscriptions)
-- **A developer app for each social platform you want to connect**
-- **Stripe CLI** (for local webhook testing)
-- **Google Cloud CLI** (for deployment - optional)
-- **Terraform** (for infrastructure - optional)
-
-## 🚀 Complete Setup Guide
-
-### Step 1: Clone and Install
-
-```bash
-git clone <your-repo-url>
-cd antwork
-npm install
-```
-
-### Step 2: Environment Configuration
-
-1. **Copy the environment template:**
-   ```bash
-   cp .env.example .env
-   ```
-
-2. **Edit `.env` with your configuration:**
-   ```env
-   # App Configuration
-   NEXT_PUBLIC_APP_NAME="Your SaaS Name"
-   NEXT_PUBLIC_APP_URL=http://localhost:3000
-   
-   # Firebase Configuration (get from Firebase Console)
-   NEXT_PUBLIC_FIREBASE_API_KEY=your_api_key
-   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-   NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
-   # ... (see .env.example for complete list)
-   
-   # Stripe Configuration (get from Stripe Dashboard)
-   STRIPE_SECRET_KEY=sk_test_your_secret_key
-   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_your_publishable_key
-   STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
-   ```
-
-### Step 3: Firebase Setup
-
-1. **Create a Firebase project:**
-   - Go to [Firebase Console](https://console.firebase.google.com/)
-   - Click "Create a project"
-   - Follow the setup wizard
-   - Note your project ID
-
-2. **Enable Authentication:**
-   - Go to "Authentication" → "Sign-in method"
-   - Enable "Google" provider
-   - Enable "Email/Password" (optional)
-   - Set your support email
-
-3. **Create Firestore database:**
-   - Go to "Firestore Database"
-   - Click "Create database"
-   - Choose "Start in test mode"
-   - Select a location
-
-4. **Get Firebase configuration:**
-   - Go to Project Settings → General → Your apps
-   - Click "Add app" → Web app
-   - Register your app
-   - Copy the configuration to your `.env` file
-
-5. **Update security rules:**
-   - Go to Firestore Database → Rules
-   - Replace with content from `firestore.rules`
-   - Click "Publish"
-
-### Step 4: Stripe Setup
-
-1. **Create a Stripe account:**
-   - Sign up at [stripe.com](https://stripe.com)
-   - Get your API keys from Dashboard → Developers → API keys
-
-2. **Install Stripe CLI:**
-   ```bash
-   # macOS
-   brew install stripe/stripe-cli/stripe
-   
-   # Or download from https://stripe.com/docs/stripe-cli
-   ```
-
-3. **Create products and prices via Terraform:**
-   ```bash
-   cd terraform/dev
-   terraform apply
-   ```
-   
-   This will:
-   - Create all 4 pricing tiers (Starter, Growth, Business, Agency)
-   - Set up monthly/yearly pricing with 7-day free trials
-   - **Automatically generate** `config/stripe/price-ids.dev.json` from Terraform outputs
-   - The application automatically uses these IDs at build time
-   
-   **Note**: The price IDs file is generated automatically by Terraform - no manual script needed!
-   **File Location**: `config/stripe/price-ids.{env}.json` - organized by service in a dedicated config directory
-   
-   **All Stripe resources (products, prices, webhooks, customer portal) are now managed via Terraform.**
-   See `docs/STRIPE_TERRAFORM_SETUP.md` for details.
-
-4. **Set up webhooks:**
-   
-   **For local development (automatic with `npm run dev:ngrok`):**
-   - The `dev:ngrok` script automatically starts Stripe CLI listener
-   - Webhook secret is extracted and displayed in the console
-   - Copy the secret and add to `.env.local`:
-     ```bash
-     STRIPE_WEBHOOK_SECRET=whsec_...
-     ```
-   - The secret is also saved to `.stripe-webhook-secret` (gitignored)
-   - **Note:** Stripe CLI must be installed and authenticated:
-     ```bash
-     brew install stripe/stripe-cli/stripe
-     stripe login
-     ```
-   
-   **For dev/prod environments (managed via Terraform):**
-   ```bash
-   # Webhooks are automatically created by Terraform
-   # Set APP_URL in your terraform.tfvars:
-   # app_url = "https://dev.antwork.io"  # or https://antwork.io for prd
-   
-   cd terraform/dev  # or stg/prd
-   terraform apply
-   ```
-   
-   Terraform will:
-   - Create webhook endpoint if it doesn't exist
-   - Update webhook endpoint if URL or events changed
-   - Print the webhook secret on creation (copy to STRIPE_WEBHOOK_SECRET in your .env)
-
-### Step 5: Verify Setup
-
-```bash
-# Run automated tests to verify configuration
-npm test
-```
-
-This will run all automated tests which verify:
-- Environment variables
-- Firebase connection
-- Stripe API integration
-- Required files and configuration
-
-### Step 6: Start Development
-
-**Start development server (local only, no ngrok):**
-```bash
-npm run dev
-```
-
-**Start development with ngrok (recommended for OAuth testing):**
-```bash
-npm run dev:ngrok
-```
-
-This will automatically:
-- Start Next.js dev server
-- Start ngrok tunnel (for OAuth callbacks)
-- Start Stripe CLI webhook listener (for local webhook testing)
-- Extract and display webhook secret
-- Open browser with ngrok URL
-
-**Setting up Stripe webhook secret:**
-- The webhook secret is automatically displayed when `dev:ngrok` starts
-- Copy the secret from the console output
-- Add it to `.env.local`:
-  ```bash
-  STRIPE_WEBHOOK_SECRET=whsec_...
-  ```
-- The secret is also saved to `.stripe-webhook-secret` (gitignored) for reference
-
-**Note:** For production environments (dev/prd), webhooks are managed via Terraform. See `docs/STRIPE_TERRAFORM_SETUP.md` for details.
-
-## 📁 Project Structure
-
-```
-antwork/
-├── src/
-│   ├── app/
-│   │   ├── [locale]/(app)/workspace/[workspaceId]/   # Authenticated app
-│   │   │   ├── calendar/    compose/    dashboard/
-│   │   │   ├── media/       posts/      socials/     support/
-│   │   ├── [locale]/(public)/                        # Marketing, blog, legal, tools
-│   │   └── api/                                      # Route handlers
-│   │       ├── internal/    # Called by agent-service over the shared VPC
-│   │       ├── cron/        # Cloud Scheduler targets
-│   │       ├── socials/     # Per-platform OAuth connect/callback
-│   │       └── stripe/      # Checkout + webhooks
-│   ├── components/          # workspace/, posts/, socials/, landing/, ui/, …
-│   ├── contexts/  hooks/  services/  types/
-│   ├── lib/platforms/       # Per-platform publish + fetch clients (8 platforms)
-│   └── messages/{en,es}.json  # next-intl — both locales required
-├── agent-service/
-│   ├── app/mcp/server.py    # MCP server: every tool the host LLM calls
-│   ├── app/oauth/           # MCP OAuth provider (DCR + PKCE)
-│   └── app/firestore/       # Firestore access from the Python side
-├── terraform/{app,dev,prd}/
-├── test/{unit,integration,e2e}/
-└── scripts/                 # Local dev + ops helpers
-```
-
-## 🗂️ Data Model
-
-```
-User
- └── Workspace (brand / client / project)
-      ├── Social Accounts        # one OAuth connection each, 8 platforms
-      ├── Media Library
-      └── Posts                  # single-account: accountId + platform
-           └── optional campaignId   # groups related posts
-```
-
-A post targets **exactly one account**. Cross-account variants are separate
-posts sharing a `campaignId` — there is no per-platform text on a single post.
-
-## 🎨 How the pieces fit
-
-### MCP server (`agent-service/app/mcp/server.py`)
-The primary interface. Tools cover drafting (`get_post_context` → `create_post`
-→ `schedule_post`/`publish_post`), media, analytics and account management.
-Nothing renders inside the AI client: every post result carries `editUrl`,
-`mediaUrl` and `settingsUrl`, deep links into the composer (`?focus=media|settings`).
-
-### Compose (`src/app/[locale]/(app)/workspace/[workspaceId]/compose/`)
-The web editor: one body of text per post, account picker, media carousel,
-platform validation and a live preview per platform.
-
-### Publishing
-`schedule_post` writes a Cloud Task; the task calls back into
-`src/app/api/internal/.../publish-post`, which dispatches to the matching
-client in `src/lib/platforms/<platform>/`.
-
-### Voice
-`get_post_context` returns an account's recent posts and the host LLM writes
-in that voice. Nothing is stored as a voice profile, and Antwork does not run
-its own model for this.
-
-## 🚀 Deployment
-
-### Development Environment
-
-```bash
-# Start development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Run tests
-npm test
-```
-
-### Deployment Workflow
-
-The application uses a three-environment deployment strategy:
-- **dev**: Auto-deploys on `dev` branch pushes
-- **stg**: Auto-deploys on `main` branch merges  
-- **prd**: Manual trigger only (after staging validation)
-
-**📖 For detailed deployment instructions, see [DEPLOYMENT.md](docs/DEPLOYMENT.md)**
-
-This includes:
-- Step-by-step production deployment process
-- Manual trigger instructions (Cloud Build UI and gcloud CLI)
-- Troubleshooting guide
-- Rollback procedures
-
-## 📚 Available Scripts
-
-### Development
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run linting
-- `npm run type-check` - Run TypeScript checks
-
-### Testing
-- `npm test` - Run all automated tests (unit, integration, E2E)
-- `npm run test:coverage` - Run tests with coverage report
-- **Stripe resources are now managed via Terraform** - see `docs/STRIPE_TERRAFORM_SETUP.md`
-- **Test documentation** - see `test/README.md` for detailed testing guide
-
-### Deployment
-- `make deploy` - Deploy to production
-- `make setup-dev-env` - Set up development infrastructure
-
-## 🔄 User Workflows
-
-### Getting Started
-
-1. **Sign up** at antwork.io with email or Google
-2. **Connect accounts** on the Connections page (LinkedIn, X, Instagram, Facebook, Threads, TikTok, YouTube, Pinterest). The first two are free
-3. **Add Antwork to your AI**: the MCP URL `https://api.antwork.io/mcp` in Claude, Cursor, VS Code or Claude Code (setup per client at `/docs/mcp`). ChatGPT needs no URL: open [Antwork in the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ac36cf55bac8191817aa3d3d7cf7b80) and click Connect
-4. **Ask your AI** for a post. It drafts with `get_post_context` → `create_post`, then `schedule_post` / `publish_post` once you approve. Every result links back into the composer and calendar
-
-### Connecting LinkedIn
-
-1. Go to **Connections** in your workspace
-2. Click **Connect** on LinkedIn and authorize Antwork
-3. Your **personal profile** and the **company pages** you manage are offered; connect the ones you want, each counts as an account
-
-### Managing Subscriptions
-
-- Profile dropdown → **Manage Billing** → Stripe Customer Portal
-- Update payment methods, view invoices, change plans, or cancel
-
-## Recent-post reading by platform
-
-`get_post_context` (and `fetch_platform_posts`) hand the host LLM an account's
-recent posts with their metrics, read live from the platform. That is the only
-voice model: nothing is stored and Antwork runs no model of its own.
-
-| Platform | Recent posts | Scope | Notes |
-|---|---|---|---|
-| X | Yes | `tweet.read` | Recent posts via v2 API |
-| Instagram | Yes | Instagram Graph API | Basic and business login |
-| Facebook | Yes | Page access token | Page posts via Graph API |
-| Threads | Yes | Threads API | |
-| YouTube | Yes | `youtube.readonly` | Video titles + descriptions |
-| Pinterest | Yes | Pinterest API v5 | Pin titles + descriptions |
-| LinkedIn (org) | Yes | `r_organization_social` | Organization page posts only |
-| LinkedIn (personal) | No | `r_member_social` (closed) | LinkedIn closed this scope |
-| TikTok | No | — | No post fetcher |
-
-## 🚧 Roadmap
-
-Tracked in GitHub issues rather than here — a README roadmap goes stale the moment
-something ships, and this one had shipped features still listed as "in progress".
-
-## 📚 Additional Documentation
-
-- **DEPLOYMENT.md** - Complete deployment workflow and production deployment guide
-- **LINKEDIN_SETUP_GUIDE.md** - Detailed LinkedIn OAuth setup with company page access
-- **IMPLEMENTATION_SUMMARY.md** - Technical implementation details
-- **firestore.rules** - Database security rules
-- **terraform/** - Infrastructure as code
-
-## 🔒 Security Notes
-
-**Important for Production:**
-- Encrypt OAuth tokens using Google Cloud KMS
-- Implement token refresh logic
-- Add rate limiting to API endpoints
-- Use environment variables for all secrets
-- Enable Firestore security rules
-- Implement proper error handling and logging
-
-## 🐛 Troubleshooting
-
-### LinkedIn Company Pages Not Appearing
-→ See `LINKEDIN_SETUP_GUIDE.md` - You need Community Management API approval
-
-### Stripe Webhooks Not Working
-→ Make sure `stripe listen` is running and webhook secret is in `.env`
-
-### Posts Not Showing in Calendar
-→ Check Firestore security rules and ensure `scheduledFor` field is a Date object
-
-## 🆘 Support
-
-- Review code comments for implementation details
-- Check Firestore console for data structure
-- Verify environment variables are set correctly
-- Test OAuth flows in incognito/private browsing
-
----
-
-**🚀 Built with Next.js, Firebase, and Stripe**
-
-Antwork helps you manage social media content across multiple platforms from one unified dashboard.
+Security issues: see [SECURITY.md](SECURITY.md).
