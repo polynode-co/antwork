@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic';
 
 /**
  * GET / POST /api/workspace/[workspaceId]/ideas: the Ideas tab's
- * list and "New idea" (`src/lib/ideas/ideas.ts`).
+ * list and "New idea" (`src/lib/ideas/ideas.ts`). `?includeConverted=1` adds
+ * the ideas already turned into posts, for the tab's Drafted group.
  */
 export async function GET(request: NextRequest, props: { params: Promise<{ workspaceId: string }> }) {
   let userId: string | undefined;
@@ -17,7 +18,8 @@ export async function GET(request: NextRequest, props: { params: Promise<{ works
     const auth = await verifyAuthOrRespond(request);
     if (auth instanceof NextResponse) return auth;
     userId = auth.userId;
-    const result = await listIdeas(userId, workspaceId);
+    const includeConverted = request.nextUrl.searchParams.get('includeConverted') === '1';
+    const result = await listIdeas(userId, workspaceId, { includeConverted });
     if (!result.ok) return ideaAppRefusal(result);
     return NextResponse.json({ ideas: result.ideas });
   } catch (error) {
