@@ -14901,18 +14901,25 @@
     }
   },
   "agency": {
-    "kicker": "Agency · {clients, plural, one {# cliente} other {# clientes}} · {accounts, plural, one {# cuenta} other {# cuentas}}",
     "title": "Todos los clientes",
-    "description": "Todos los espacios de tus clientes en un solo lugar: qué espera aprobación, qué sale después y qué cuentas necesitan atención.",
     "newClient": "Nuevo cliente",
     "loadFailed": "No se pudieron cargar tus clientes. Inténtalo de nuevo en un momento.",
     "retry": "Reintentar",
-    "tile": {
+    "summary": {
+      "clients": "{count, plural, one {# cliente} other {# clientes}}",
       "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
+      "waiting": "{count, plural, one {# publicación espera aprobación} other {# publicaciones esperan aprobación}}",
+      "reconnect": "{count, plural, one {# cuenta por reconectar} other {# cuentas por reconectar}}"
+    },
+    "table": {
+      "client": "Cliente",
+      "accounts": "Cuentas",
+      "toApprove": "Por aprobar",
+      "nextPost": "Próxima publicación",
+      "clientLink": "Enlace del cliente",
       "toReconnect": "{count} por reconectar",
-      "toApprove": "{count} por aprobar",
-      "next": "próximo {when}",
-      "nothingNext": "nada programado",
+      "approveCount": "{count} por aprobar",
+      "nothingNext": "Nada programado",
       "open": "Abrir {name}"
     },
     "tabs": {
@@ -14933,8 +14940,9 @@
       "sentTo": "Enviado al cliente",
       "error": "Error"
     },
-    "sentTo": "{when} · {name}",
+    "sentTo": "{name} · {when}",
     "open": "Abrir",
+    "openInPosts": "Abrir en Publicaciones",
     "noText": "(sin texto)",
     "empty": {
       "pending_approval": "Nada espera aprobación.",
@@ -14943,6 +14951,7 @@
       "published": "Aún no hay nada publicado."
     },
     "limited": "Se muestran las primeras {count}. Filtra por cliente para ver el resto.",
+    "showing": "Mostrando {shown} de {total}",
     "footnote": "Aprobar aquí cuenta como tu propia aprobación. Los clientes aprueban desde su enlace; Antwork nunca publica una publicación pendiente."
   },
   "slack": {

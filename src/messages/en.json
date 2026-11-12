@@ -14901,18 +14901,25 @@
     }
   },
   "agency": {
-    "kicker": "Agency · {clients, plural, one {# client} other {# clients}} · {accounts, plural, one {# account} other {# accounts}}",
     "title": "All clients",
-    "description": "Every client workspace in one place: what waits for approval, what goes out next, which accounts need attention.",
     "newClient": "New client",
     "loadFailed": "Could not load your clients. Try again in a moment.",
     "retry": "Try again",
-    "tile": {
+    "summary": {
+      "clients": "{count, plural, one {# client} other {# clients}}",
       "accounts": "{count, plural, one {# account} other {# accounts}}",
+      "waiting": "{count, plural, one {# post waiting for approval} other {# posts waiting for approval}}",
+      "reconnect": "{count, plural, one {# account to reconnect} other {# accounts to reconnect}}"
+    },
+    "table": {
+      "client": "Client",
+      "accounts": "Accounts",
+      "toApprove": "To approve",
+      "nextPost": "Next post",
+      "clientLink": "Client link",
       "toReconnect": "{count} to reconnect",
-      "toApprove": "{count} to approve",
-      "next": "next {when}",
-      "nothingNext": "nothing scheduled",
+      "approveCount": "{count} to approve",
+      "nothingNext": "Nothing scheduled",
       "open": "Open {name}"
     },
     "tabs": {
@@ -14933,8 +14940,9 @@
       "sentTo": "Sent to client",
       "error": "Error"
     },
-    "sentTo": "{when} · {name}",
+    "sentTo": "{name} · {when}",
     "open": "Open",
+    "openInPosts": "Open in Posts",
     "noText": "(no text)",
     "empty": {
       "pending_approval": "Nothing waits for approval.",
@@ -14943,6 +14951,7 @@
       "published": "Nothing published yet."
     },
     "limited": "Showing the first {count}. Filter by client to see the rest.",
+    "showing": "Showing {shown} of {total}",
     "footnote": "Approving here counts as your own approval. Clients approve from their link; Antwork never publishes a pending post."
   },
   "slack": {
