@@ -1,42 +1,14 @@
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { openLabelled, sealLabelled } from '@/lib/crypto/sealed';
 
 /**
  * Sealing for Slack secrets (the bot token, a pasted webhook URL) and the
  * install's `state`. AES-256-GCM like webhook signing secrets
- * (`webhooks/secret.ts`), keyed from `MCP_CONNECT_SECRET` with its own label
- * so it is domain-separated from every other use of it.
+ * (`webhooks/secret.ts`), by `crypto/sealed.ts` under its own label.
  */
 
-function cipherKey(label: string): Buffer | null {
-  const secret = process.env.MCP_CONNECT_SECRET;
-  if (!secret) return null;
-  return createHash('sha256').update(`${label}:${secret}`).digest();
-}
-
-function seal(label: string, plain: string): string | null {
-  const key = cipherKey(label);
-  if (!key) return null;
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const body = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
-}
-
-function open(label: string, sealed: unknown): string | null {
-  const key = cipherKey(label);
-  if (!key || typeof sealed !== 'string' || !sealed) return null;
-  try {
-    const raw = Buffer.from(sealed, 'base64url');
-    if (raw.length < 29) return null;
-    const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12));
-    decipher.setAuthTag(raw.subarray(12, 28));
-    return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8');
-  } catch {
-    // error-reporting: log-only — a value that will not open (tampered, or the
-    // key changed) is answered by each caller as "not connected" / "invalid link".
-    return null;
-  }
-}
+const seal = sealLabelled;
+const open = openLabelled;
 
 export const sealSlackSecret = (secret: string) => seal('slack-secret', secret);
 export const openSlackSecret = (sealed: unknown) => open('slack-secret', sealed);
