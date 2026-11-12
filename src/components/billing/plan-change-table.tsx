@@ -87,9 +87,11 @@ export function PlanChangeTable({
 
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between md:gap-8">
         <p className="max-w-[640px] font-sans text-[12px] leading-[17px] text-ink-muted">{t('footnote')}</p>
+        {/* Desktop already shows every plan's full comparison above; a phone
+            gets the short list, so the full table is one link away. */}
         <Link
           href="/pricing"
-          className="inline-flex shrink-0 items-center gap-1 font-sans text-[13px] font-medium text-ink hover:underline"
+          className="inline-flex shrink-0 items-center gap-1 font-sans text-[13px] font-medium text-ink hover:underline md:hidden"
         >
           {t('compareAll')}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
