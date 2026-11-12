@@ -8,7 +8,7 @@ import type { User } from 'firebase/auth'
 import { cn } from '@/lib/utils'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { CAPTION_MAX_BYTES, CAPTIONS_MAX_TRACKS, captionProblem, type YouTubeCaptionInput } from '@/lib/platforms/youtube/captions'
-import { primaryButtonClass } from './failure-banner'
+import { flatButtonClass } from '@/components/ui/flat-button'
 
 const inputClass =
   'w-full px-2.5 py-2 bg-paper border-[1.5px] border-rule rounded-[4px] font-sans text-[14px] leading-[1.5] text-ink focus:outline-none focus:border-ink'
@@ -85,7 +85,7 @@ export function YouTubeLiveEditPanel({
           setTracks([])
           setOpen(true)
         }}
-        className="self-start flex items-center gap-1.5 font-sans text-[12px] font-semibold text-flame hover:underline underline-offset-2"
+        className="self-start flex items-center gap-1.5 font-sans text-[12.5px] font-medium text-ink-soft hover:text-ink hover:underline underline-offset-2"
       >
         <Pencil className="w-[12px] h-[12px]" />
         {t('youtube.open')}
@@ -139,7 +139,7 @@ export function YouTubeLiveEditPanel({
       setOpen(false)
       await onSaved()
     } catch (error) {
-      reportClientFailure(error, 'post_preview_modal.youtube_live_edit', { platform: 'youtube' })
+      reportClientFailure(error, 'post_details.youtube_live_edit', { platform: 'youtube' })
       toast.error(error instanceof Error && error.message ? error.message : t('failed', { platform: 'YouTube' }))
     } finally {
       setSaving(false)
@@ -216,7 +216,7 @@ export function YouTubeLiveEditPanel({
         >
           {t('cancel')}
         </button>
-        <button type="button" onClick={() => void save()} disabled={nothing || invalid || saving} className={primaryButtonClass}>
+        <button type="button" onClick={() => void save()} disabled={nothing || invalid || saving} className={flatButtonClass('primary')}>
           {saving ? t('saving') : t('save', { platform: 'YouTube' })}
         </button>
       </div>

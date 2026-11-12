@@ -1,20 +1,20 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Repeat } from 'lucide-react'
+import { Leaf, Repeat } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { User } from 'firebase/auth'
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { Link } from '@/i18n/routing'
-import { primaryButtonClass, secondaryButtonClass } from '@/components/posts/dialogs/post-details/failure-banner'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { DEFAULT_EVERGREEN_PER_WEEK, MAX_EVERGREEN_PER_WEEK, type RepeatUnit } from '@/lib/posts/recurrence/rule'
 import type { RecurrenceView } from '@/lib/posts/recurrence/store'
 
 const fieldClass =
-  'px-2 py-1 bg-paper border-[1.5px] border-rule rounded-[4px] font-sans text-[13px] text-ink focus:outline-none focus:border-ink'
+  'h-8 px-2 bg-white border border-rule rounded-[6px] font-sans text-[13px] text-ink focus:outline-none focus:border-ink'
 const textareaClass =
-  'w-full min-h-[72px] resize-y px-2.5 py-2 bg-paper border-[1.5px] border-rule rounded-[4px] font-sans text-[13px] leading-[1.5] text-ink focus:outline-none focus:border-ink'
+  'w-full min-h-[72px] resize-y px-3 py-2 bg-white border border-rule rounded-[6px] font-sans text-[13px] leading-[1.5] text-ink focus:outline-none focus:border-ink'
 
 /** Skip reasons with their own sentence; anything else reads as `skip.other`. */
 const SKIP_REASONS = new Set([
@@ -34,7 +34,7 @@ const VERSION_SEPARATOR = /\n\s*---\s*\n/
 
 /**
  * "Repeat" and "Evergreen" on one post (`lib/posts/recurrence/`), in the post
- * details dialog. A repeat makes the post again on a rhythm from its own time;
+ * details page. A repeat makes the post again on a rhythm from its own time;
  * evergreen re-sends it into the account's empty posting slots. Each post made
  * is a normal post, with every check a scheduled one gets.
  */
@@ -78,7 +78,7 @@ export function RecurrencePanel({
         const body = (await res.json()) as { recurrence: RecurrenceView | null }
         if (!cancelled) setRecurrence(body.recurrence)
       } catch (error) {
-        reportClientFailure(error, 'post_preview_modal.recurrence_load', { platform })
+        reportClientFailure(error, 'post_details.recurrence_load', { platform })
       } finally {
         if (!cancelled) setLoaded(true)
       }
@@ -102,7 +102,7 @@ export function RecurrencePanel({
       setMode('idle')
       toast.success(next.recurrence ? t('saved') : t('stopped'))
     } catch (error) {
-      reportClientFailure(error, 'post_preview_modal.recurrence_save', { platform })
+      reportClientFailure(error, 'post_details.recurrence_save', { platform })
       if (error instanceof ApiResponseError && error.code === 'recurring_requires_upgrade') {
         setUpgradeHref(typeof error.body?.upgradeUrl === 'string' ? error.body.upgradeUrl : '/billing?ref=recurring')
       }
@@ -131,7 +131,7 @@ export function RecurrencePanel({
 
   const saveEvergreen = () => send('PUT', { evergreen: true, evergreenPerWeek: perWeek, variants: variants() })
 
-  if (!loaded) return null
+  if (!loaded) return <p className="font-sans text-[12.5px] text-ink-muted">{t('loading')}</p>
 
   const date = (iso?: string) =>
     iso ? new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '—'
@@ -157,14 +157,14 @@ export function RecurrencePanel({
         if (!res.ok) throw await apiResponseError(res, t('saveFailed'))
         setRecurrence(((await res.json()) as { recurrence: RecurrenceView }).recurrence)
       } catch (error) {
-        reportClientFailure(error, 'post_preview_modal.recurrence_status', { platform })
+        reportClientFailure(error, 'post_details.recurrence_status', { platform })
         toast.error(error instanceof Error && error.message ? error.message : t('saveFailed'))
       } finally {
         setSaving(false)
       }
     }
     return (
-      <div className="flex flex-col gap-1.5 px-3 py-2.5 bg-band border border-rule rounded-[4px]">
+      <div className="flex flex-col gap-1.5">
         <span className="flex items-center gap-1.5 font-sans text-[12.5px] font-semibold text-ink">
           <Repeat className="w-[13px] h-[13px]" />
           {recurrence.kind === 'repeat' ? t('repeatTitle') : t('evergreenTitle')}
@@ -185,15 +185,15 @@ export function RecurrencePanel({
         )}
         <span className="flex items-center gap-2 pt-0.5">
           {recurrence.status === 'active' ? (
-            <button type="button" disabled={saving} onClick={() => void changeStatus('paused')} className={secondaryButtonClass}>
+            <button type="button" disabled={saving} onClick={() => void changeStatus('paused')} className={flatButtonClass()}>
               {t('pause')}
             </button>
           ) : recurrence.status === 'paused' ? (
-            <button type="button" disabled={saving} onClick={() => void changeStatus('active')} className={secondaryButtonClass}>
+            <button type="button" disabled={saving} onClick={() => void changeStatus('active')} className={flatButtonClass()}>
               {t('resume')}
             </button>
           ) : null}
-          <button type="button" disabled={saving} onClick={() => void send('DELETE')} className={secondaryButtonClass}>
+          <button type="button" disabled={saving} onClick={() => void send('DELETE')} className={flatButtonClass()}>
             {t('stop')}
           </button>
         </span>
@@ -203,28 +203,22 @@ export function RecurrencePanel({
 
   if (mode === 'idle') {
     return (
-      <div className="flex flex-col gap-1">
-        <span className="flex items-center gap-3">
+      <div className="flex flex-col gap-3">
+        <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t('intro')}</p>
+        <span className="flex flex-wrap items-center gap-2">
           {canRepeat && (
-            <button
-              type="button"
-              onClick={() => setMode('repeat')}
-              className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-flame hover:underline underline-offset-2"
-            >
-              <Repeat className="w-[12px] h-[12px]" />
+            <button type="button" onClick={() => setMode('repeat')} className={flatButtonClass()}>
+              <Repeat className="w-3.5 h-3.5" />
               {t('openRepeat')}
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setMode('evergreen')}
-            className="font-sans text-[12px] font-semibold text-flame hover:underline underline-offset-2"
-          >
+          <button type="button" onClick={() => setMode('evergreen')} className={flatButtonClass()}>
+            <Leaf className="w-3.5 h-3.5" />
             {t('openEvergreen')}
           </button>
         </span>
         {upgradeHref && (
-          <Link href={upgradeHref.replace(/^https?:\/\/[^/]+/, '')} className="font-sans text-[12px] font-semibold text-flame underline">
+          <Link href={upgradeHref.replace(/^https?:\/\/[^/]+/, '')} className="font-sans text-[12.5px] font-medium text-ink underline underline-offset-2">
             {t('upgrade')}
           </Link>
         )}
@@ -233,7 +227,7 @@ export function RecurrencePanel({
   }
 
   return (
-    <div className="flex flex-col gap-2 px-3 py-2.5 bg-band border border-rule rounded-[4px]">
+    <div className="flex flex-col gap-2.5">
       {mode === 'repeat' ? (
         <>
           <span className="flex flex-wrap items-center gap-1.5 font-sans text-[12.5px] text-ink">
@@ -300,14 +294,14 @@ export function RecurrencePanel({
         <p className="font-sans text-[11.5px] leading-[1.45] text-ink-muted">{t('duplicateNote')}</p>
       )}
       <span className="flex items-center justify-end gap-2">
-        <button type="button" onClick={() => setMode('idle')} disabled={saving} className="font-sans text-[12px] font-semibold text-ink-soft hover:text-ink">
+        <button type="button" onClick={() => setMode('idle')} disabled={saving} className={flatButtonClass()}>
           {t('cancel')}
         </button>
         <button
           type="button"
           disabled={saving || (mode === 'repeat' && end === 'until' && !until)}
           onClick={() => void (mode === 'repeat' ? saveRepeat() : saveEvergreen())}
-          className={primaryButtonClass}
+          className={flatButtonClass('primary')}
         >
           {saving ? t('saving') : t('save')}
         </button>

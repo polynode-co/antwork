@@ -150,7 +150,6 @@ function TopPosts({ rows, days, workspaceId }: { rows: PerformanceRow[]; days: n
               type="button"
               role="row"
               onClick={() => preview.open(row.postId, row.platform)}
-              disabled={preview.pendingId === row.postId}
               className={cn(
                 'grid w-full cursor-pointer items-center gap-x-4 border-b border-rule px-4 py-2 text-left transition-colors last:border-b-0 hover:bg-band/60',
                 TOP_COLUMNS,
@@ -184,7 +183,6 @@ function TopPosts({ rows, days, workspaceId }: { rows: PerformanceRow[]; days: n
               <button
                 type="button"
                 onClick={() => preview.open(row.postId, row.platform)}
-                disabled={preview.pendingId === row.postId}
                 className="flex w-full cursor-pointer items-center gap-3 border-b border-rule py-2.5 text-left"
               >
                 <PostThumb row={row} size={36} />
@@ -203,7 +201,6 @@ function TopPosts({ rows, days, workspaceId }: { rows: PerformanceRow[]; days: n
           )
         })}
       </ul>
-      {preview.modal}
     </section>
   )
 }

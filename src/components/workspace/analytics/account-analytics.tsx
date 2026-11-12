@@ -359,7 +359,6 @@ function HeroView({ view }: { view: ViewModel }) {
 
       <NotReported view={view} boxed />
       <Footnote view={view} />
-      {view.preview.modal}
     </div>
   )
 }
@@ -423,7 +422,6 @@ function BarView({ view }: { view: ViewModel }) {
 
       <NotReported view={view} />
       <Footnote view={view} />
-      {view.preview.modal}
     </div>
   )
 }
@@ -472,7 +470,6 @@ function EngagementView({ view }: { view: ViewModel }) {
         />
       </div>
       <Footnote view={view} />
-      {view.preview.modal}
     </div>
   )
 }
@@ -549,7 +546,6 @@ function DeliveryView({ view }: { view: ViewModel }) {
         />
       </div>
       <Footnote view={view} />
-      {view.preview.modal}
     </div>
   )
 }
@@ -641,7 +637,6 @@ function ReconnectView({ view }: { view: ViewModel }) {
 
       <NotReported view={view} boxed={config.layout === 'hero'} />
       <Footnote view={view} />
-      {view.preview.modal}
     </div>
   )
 }
@@ -945,7 +940,6 @@ function PostCell({ view, row, sub }: { view: ViewModel; row: PerformanceRow; su
     <button
       type="button"
       onClick={() => view.preview.open(row.postId, row.platform)}
-      disabled={view.preview.pendingId === row.postId}
       className="flex min-w-0 cursor-pointer items-center gap-2.5 text-left"
     >
       <PostThumb row={row} size={32} />

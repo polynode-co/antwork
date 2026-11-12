@@ -20,7 +20,6 @@ import {
   type PostStatus,
 } from '@/components/ui/app-surface'
 import { raisedButtonClass } from '@/components/ui/raised-button'
-import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import {
   formatMetricNumber,
   getPostOverallStatus,
@@ -81,7 +80,7 @@ const STAT_DOT: Record<string, string> = {
  *
  * Nothing here is a second source of truth: the counters come from the same
  * `getPostOverallStatus` the posts tabs use, and a row opens the same
- * `PostPreviewModal` that /posts, /calendar and the analytics panel open.
+ * post details page that /posts, /calendar and the analytics panel open.
  */
 export function SocialAccountDetail({
   account,
@@ -94,8 +93,6 @@ export function SocialAccountDetail({
   const tPosts = useTranslations('socials.accountDetail.recentPosts')
   const tStats = useTranslations('socials.accountDetail.stats')
   const tStatus = useTranslations('posts.status')
-
-  const [preview, setPreview] = React.useState<ScheduledPost | null>(null)
 
   const brand = PLATFORM_BRAND[account.platform as SocialPlatform]
   const profileImageUrl = account.profileImageUrl ? getImageUrl(account.profileImageUrl) : null
@@ -269,10 +266,9 @@ export function SocialAccountDetail({
                   : formatDateTime(post.publishedAt ?? post.scheduledFor)
 
               return (
-                <button
+                <Link
                   key={post.id}
-                  type="button"
-                  onClick={() => setPreview(post)}
+                  href={`/${locale}/workspace/${workspaceId}/posts/${post.id}`}
                   className={rowClass(
                     'w-full items-start gap-4 hover:bg-band focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40'
                   )}
@@ -312,21 +308,12 @@ export function SocialAccountDetail({
                         ))}
                     </span>
                   )}
-                </button>
+                </Link>
               )
             })}
           </div>
         )}
       </Panel>
-
-      {preview && (
-        <PostPreviewModal
-          post={preview}
-          socialAccounts={[account]}
-          open
-          onOpenChange={(open) => !open && setPreview(null)}
-        />
-      )}
     </>
   )
 }

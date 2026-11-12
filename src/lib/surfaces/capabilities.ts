@@ -112,7 +112,7 @@ const ROLES_DECISION = 'Agency plan, PR 4 "Roles": set_member_role is web only (
 /** Where a first comment goes (`src/lib/comments/first-comment.ts`), and what holds it back. */
 const FIRST_COMMENT_NETWORKS =
   'LinkedIn (pages and personal profiles), Bluesky and Mastodon; Instagram, Facebook and Threads behind their comment permissions, YouTube behind `youtube.force-ssl`, both as for replies, so others get it skipped with the reason. Not X: a self-reply is a billed X post and would get around `x_link_requires_paid`. Not on a story. Links in YouTube Shorts comments are not clickable'
-const COMMENTS_PANEL = 'src/components/posts/dialogs/post-details/comments-panel.tsx'
+const COMMENTS_PANEL = 'src/components/posts/details/comments-panel.tsx'
 /** Which networks do what: `src/lib/comments/registry.ts`, one table for every surface. */
 const COMMENTS_NETWORKS =
   'X, Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads (`commentThreads.list` with an OAuth token) and replies (`comments.insert` / `commentThreads.insert`) both need `youtube.force-ssl`, a sensitive scope, so only `inScopeReview` owners are asked for it and everyone else answers `comments_unsupported` with `reason: youtube_comments_scope` for both until `YOUTUBE_REPLIES_LIVE` (src/lib/socials/youtube-scopes.ts); a token without it answers `reconnect_for_comments` with `scopes`. X reads are billed per reply, so a read is capped at 50, never auto-pages, is cached 10 minutes in `comment_cache` (a reply clears it), and reaches back only 7 days (`olderThanSearchWindow` on an older post). Instagram, Facebook and Threads read and reply (src/lib/platforms/{instagram,facebook,threads}/comments.ts), but their comment scopes are asked only of `inScopeReview` owners, everyone else answers "coming soon" (`reason: coming_soon`, naming the permission in `scopes`) until `META_COMMENTS_LIVE` (src/lib/socials/meta-comments-scopes.ts); an account without the scope answers `reconnect_for_comments` with `scopes`; TikTok, Pinterest, Google Business Profile (updates have no comments), Discord (webhook), Telegram (bot outside the discussion group), Slack (thread replies not read in v1) and LinkedIn personal profiles answer `comments_unsupported`. Live from the network, never stored (src/lib/comments/service.ts).'
@@ -496,7 +496,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'read_approval',
     group: 'sending',
     label: "See a post's approval: changes requested and the reviewer's note",
-    web: okNote('The note on a handed-back draft in the post details timeline.', 'src/components/posts/dialogs/post-preview-modal.tsx'),
+    web: okNote('The note on a handed-back draft in the post details timeline.', 'src/components/posts/details/post-details-page.tsx'),
     mcp: okNote('`approval` {state, note, decidedBy, decidedAt, requestedFor} on each post (src/lib/posts/approval-summary.ts); their descriptions say a `changes_requested` draft is re-sent after the edit.', 'get_post', 'list_posts'),
     api: okNote('`approval` on every post read, the same `approvalSummary`.', 'GET /api/v1/posts/[postId]', 'GET /api/v1/posts'),
   },
@@ -571,7 +571,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'edit_live_post',
     group: 'sending',
     label: "Change a published post's text on the platform",
-    web: okNote('"Edit text" in the post details dialog, where the platform allows it.', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/dialogs/post-details/live-edit.tsx'),
+    web: okNote('"Edit text" on the post details page, where the platform allows it.', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/details/live-edit.tsx'),
     mcp: okNote('`text` alone on a published post; needs the publish scope. `editPublishedPost` through the internal update-post route. Any other change, or text on a platform with no edit, is refused with what can change there, the manual path and its link (`manualEdit`: YouTube Studio, the Instagram app...) and that recreating it publishes a duplicate (`publishedEdits` in platform-rules.json, `published-edit-guidance.ts`). YouTube: see `youtube_live_video_changes`; its visibility stays manual.', 'update_post'),
     api: okNote('`text` alone on a published post; needs `publish`. Other platforms answer `edit_not_supported_on_platform`, and other fields `post_already_published`, each message naming the manual path as on MCP (`publishedEditGuidance`).', 'PATCH /api/v1/posts/[postId]'),
   },
@@ -579,7 +579,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'youtube_live_video_changes',
     group: 'sending',
     label: "Change a published YouTube video: title, description, caption tracks, playlist",
-    web: okNote('"Edit video on YouTube" in the post details dialog, shown when `GET /api/posts/[postId]/live-edit` says the channel\'s owner has `youtube.force-ssl` (review accounts until `YOUTUBE_REPLIES_LIVE`; #2766).', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/dialogs/post-details/youtube-live-edit.tsx'),
+    web: okNote('"Edit video on YouTube" on the post details page, shown when `GET /api/posts/[postId]/live-edit` says the channel\'s owner has `youtube.force-ssl` (review accounts until `YOUTUBE_REPLIES_LIVE`; #2766).', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/details/youtube-live-edit.tsx'),
     mcp: okNote('`update_post(post_id, platform_options={title, description, captions, playlist})` on a published YouTube post, through `editPublishedPost` → `edit-published-youtube.ts`. Refused `youtube_manage_unavailable` (scope not asked yet) or `reconnect_required` (token without it). Taught through the published-post refusal, not the docstring, while the ChatGPT review is pending.', 'update_post'),
     api: okNote('`options` `title`, `description`, `captions`, `playlist` on a published YouTube post; same refusals; the answer carries `youtubeChanges`.', 'PATCH /api/v1/posts/[postId]'),
   },
@@ -596,7 +596,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: 'Repeat a post, or keep it in an evergreen queue that fills empty posting slots',
     web: okNote(
-      '"Repeat" and "Evergreen" in the post details dialog; the "Recurring & evergreen" list on Posts. Paid plans; not on TikTok.',
+      '"Repeat" and "Evergreen" on the post details page; the "Recurring & evergreen" list on Posts. Paid plans; not on TikTok.',
       'PUT /api/posts/[postId]/recurrence',
       'GET /api/workspace/[workspaceId]/recurrences',
       'PATCH /api/recurrences/[recurrenceId]',
