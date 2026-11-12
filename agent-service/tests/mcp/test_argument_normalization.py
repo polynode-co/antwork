@@ -262,3 +262,28 @@ class TestNormalizeHashtags:
         assert server._normalize_hashtags("one,,  ,two") == ["one", "two"]
         assert server._normalize_hashtags([]) == []
         assert server._normalize_hashtags("") == []
+
+
+class TestPinterestBoardId:
+    """Board ids are long numbers; a model sending one unquoted got a pydantic
+    `string_type` dump instead of a draft."""
+
+    BOARD = 1000000000000000872
+
+    @pytest.mark.parametrize("tool_name", ["create_post", "update_post"])
+    def test_a_numeric_board_id_is_taken_as_its_string(self, tool_name):
+        tools = {t.name: t for t in mcp._tool_manager.list_tools()}
+        model = tools[tool_name].fn_metadata.arg_model
+        parsed = model.model_validate({"pinterest_board_id": self.BOARD})
+        assert parsed.pinterest_board_id == str(self.BOARD)
+
+    def test_a_string_or_none_is_unchanged(self):
+        assert server._board_id("abc") == "abc"
+        assert server._board_id(None) is None
+
+    def test_a_draft_spec_carries_the_string(self):
+        spec = server._draft_spec(
+            text="t", account_id="a", hashtags=None, goal=None, user_tags=None,
+            pinterest_board_id=self.BOARD,
+        )
+        assert spec["pinterestBoardId"] == str(self.BOARD)
