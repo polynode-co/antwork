@@ -379,12 +379,6 @@ function WorkspaceSwitcher({
         <DropdownMenuSeparator className="my-0 bg-rule" />
         <div className="py-1.5">
           <DropdownMenuItem asChild className={MENU_ROW}>
-            <Link href={settingsHref(currentWorkspace.id, "workspace") as never}>
-              <Settings />
-              {t("workspaceSettings")}
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild className={MENU_ROW}>
             <Link href={settingsHref(currentWorkspace.id, "members", { invite: true }) as never}>
               <UserPlus />
               {t("inviteMembers")}
@@ -641,7 +635,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     },
   ]
 
+  // Settings is always one click away here, so the user menu and the
+  // workspace switcher no longer carry it.
   const footerItems: (NavItem & { label: string })[] = [
+    { key: "settings", labelKey: "settings", label: t("settings"), href: `/workspace/${wsId}/settings`, match: "/settings", icon: Settings },
     { key: "support", labelKey: "support", label: t("support"), href: `/workspace/${wsId}/support`, match: "/support", icon: LifeBuoy },
     { key: "docs", labelKey: "docs", label: ts("docs"), href: "/docs/mcp", match: "/docs", icon: BookOpen },
   ]
