@@ -130,9 +130,9 @@ function WorkspaceLayoutInner({ children }: { children: React.ReactNode }) {
           <CreatorReadsNotice workspaceId={workspaceId} />
           {children}
           {/* Phone chrome (below `md`): the bottom tab bar from "Workspace —
-              mobile" in antwork.pen. Inside SidebarProvider because its More
-              sheet opens the sidebar's off-canvas panel for workspace
-              switching and settings. */}
+              mobile" in antwork.pen. The sidebar is not rendered on a phone;
+              the tab bar's More sheet has the workspace switcher, workspace
+              settings and plan & billing. */}
           <MobileTabBar workspaceId={workspaceId} />
         </SidebarInset>
       </SidebarProvider>

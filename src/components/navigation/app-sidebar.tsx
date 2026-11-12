@@ -257,17 +257,22 @@ const MENU_ROW =
  *
  * Ordering follows `userProfile.workspaceOrder` where it exists so accounts that
  * arranged their old rail keep that arrangement.
+ *
+ * Also the switcher at the top of the phone's More sheet (`mobile-nav.tsx`),
+ * which passes `onSwitched` to close the sheet once the new workspace loads.
  */
-function WorkspaceSwitcher({
+export function WorkspaceSwitcher({
   onCreateWorkspace,
   accountCounts,
   compact = false,
+  onSwitched,
 }: {
   onCreateWorkspace: () => void
   /** The collapsed rail: the workspace mark alone. */
   compact?: boolean
   /** Publish targets per workspace id. Null while the first read is in flight. */
   accountCounts: Record<string, number> | null
+  onSwitched?: () => void
 }) {
   const router = useRouter()
   const pathname = useSafePathname()
@@ -292,6 +297,7 @@ function WorkspaceSwitcher({
     const i = parts.indexOf("workspace")
     const page = i !== -1 && parts.length > i + 2 ? parts.slice(i + 2).join("/") : "dashboard"
     router.push(`/workspace/${workspace.id}/${page}` as never)
+    onSwitched?.()
   }
 
   if (!currentWorkspace) return null
@@ -543,7 +549,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { folded, toggle: toggleGroup } = useFoldedGroups()
   const isMobile = useIsMobile()
   const { subscription } = useSubscription()
-  // Desktop only: on a phone the sidebar is the off-canvas sheet, always full.
+  // Desktop only: a phone gets no sidebar at all (see the early return).
   // ⌘B / Ctrl+B toggles it too (SidebarProvider), and the choice is kept.
   const { state, setOpen, toggleSidebar } = useSidebar()
   const compact = !isMobile && state === "collapsed"
@@ -581,7 +587,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const showAllClients =
     ownAgency || (!!access && access.rolesOn && (access.role === "owner" || access.role === "admin"))
 
-  if (!currentWorkspace) return null
+  // On a phone the bottom tab bar and its More sheet (`mobile-nav.tsx`) are the
+  // whole navigation, workspace switcher included, so the sidebar is not
+  // rendered there at all: no off-canvas panel for anything to open.
+  if (!currentWorkspace || isMobile) return null
 
   const wsId = currentWorkspace.id
 
@@ -670,33 +679,32 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   )
 
   return (
-    // `collapsible="none"` renders a bare 16rem div at every width, which left
-    // ~119px for content on a 375px phone. Only mobile switches to "offcanvas"
-    // (a Sheet driven by `openMobile`); desktop keeps the always-open panel.
+    // Desktop only (phones return above): the always-open panel, never the
+    // off-canvas sheet.
     <Sidebar
-      collapsible={isMobile ? "offcanvas" : "none"}
+      collapsible="none"
       data-collapsed={compact || undefined}
       className={cn(
-        "relative bg-band border-r border-rule h-full flex flex-col overflow-hidden",
+        // `max-md:hidden` covers the first frame, before `useIsMobile` has
+        // measured and the early return above can take over.
+        "relative bg-band border-r border-rule h-full flex flex-col overflow-hidden max-md:hidden",
         !dragging && "transition-[width] duration-200",
         compact && "w-[3.75rem]",
       )}
-      style={!isMobile && !compact ? { width } : undefined}
+      style={!compact ? { width } : undefined}
       {...props}
     >
-      {!isMobile && (
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={ts("resize")}
-          title={ts("resize")}
-          {...handleProps}
-          className={cn(
-            "absolute inset-y-0 right-0 z-20 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-ink/10",
-            dragging && "bg-ink/20",
-          )}
-        />
-      )}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={ts("resize")}
+        title={ts("resize")}
+        {...handleProps}
+        className={cn(
+          "absolute inset-y-0 right-0 z-20 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-ink/10",
+          dragging && "bg-ink/20",
+        )}
+      />
       <SidebarHeader
         className={cn(
           "h-[52px] shrink-0 flex-row items-center gap-1.5 py-0 bg-band border-b border-rule",
@@ -708,7 +716,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           accountCounts={workspaceAccountCounts}
           compact={compact}
         />
-        {!compact && !isMobile && (
+        {!compact && (
           <button
             type="button"
             onClick={toggleSidebar}

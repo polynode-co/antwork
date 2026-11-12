@@ -6,7 +6,7 @@ import {
   Bug,
   Calendar,
   ChartColumn,
-  ChevronsUpDown,
+  CreditCard,
   FileText,
   House,
   Image as ImageIcon,
@@ -15,17 +15,21 @@ import {
   Lightbulb,
   Menu,
   Plus,
+  Settings,
   Share2,
   Webhook,
   type LucideIcon,
 } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
-import { useSidebar } from '@/components/ui/sidebar'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { UserMenu } from '@/components/navigation/user-menu'
 import { IssueReportModal } from '@/components/navigation/issue-report-modal'
 import { RequestFeatureModal } from '@/components/navigation/request-feature-modal'
+import { WorkspaceSwitcher } from '@/components/navigation/app-sidebar'
+import { CreateWorkspaceModal } from '@/components/workspace/create-workspace-modal'
+import { useWorkspaceAccountCounts } from '@/hooks/use-workspace-account-counts'
+import { settingsHref } from '@/lib/settings/sections'
 import { cn } from '@/lib/utils'
 
 /**
@@ -33,13 +37,13 @@ import { cn } from '@/lib/utils'
  * antwork.pen (2026-10-10): a bottom tab bar — Home, Posts, Compose on the
  * centre button, Calendar, More. Each page's own header is the top bar (it
  * already carries the title and the page's main action), so there is no
- * second one; the account menu lives in the More sheet. The
- * desktop sidebar is not rendered as a rail here; it survives only as the
- * off-canvas panel the More sheet opens to switch workspace or reach its
- * settings, so that logic is not duplicated.
+ * second one; the account menu lives in the More sheet. The desktop sidebar
+ * is not rendered on a phone at all: the More sheet carries the workspace
+ * switcher (the sidebar's own component), workspace settings and plan &
+ * billing.
  */
 
-type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'support' | 'api-keys' | 'webhooks' | 'slack'
+type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'support' | 'api-keys' | 'webhooks' | 'slack' | 'settings'
 
 const TITLE_KEYS: Record<Section, string> = {
   home: 'home',
@@ -53,6 +57,7 @@ const TITLE_KEYS: Record<Section, string> = {
   'api-keys': 'apiKeys',
   webhooks: 'webhooks',
   slack: 'slack',
+  settings: 'settings',
 }
 
 function sectionOf(pathname: string | null): Section | null {
@@ -72,7 +77,7 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
   // Compose brings its own bottom bar (Schedule / Post), so the tabs step aside.
   if (section === 'compose') return null
 
-  const moreSections: Section[] = ['analytics', 'connections', 'media', 'support', 'api-keys', 'webhooks', 'slack']
+  const moreSections: Section[] = ['analytics', 'connections', 'media', 'support', 'api-keys', 'webhooks', 'slack', 'settings']
   const moreActive = section !== null && moreSections.includes(section)
 
   return (
@@ -104,6 +109,7 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
         open={moreOpen}
         onOpenChange={setMoreOpen}
         base={base}
+        workspaceId={workspaceId}
         section={section}
         onReport={() => {
           setMoreOpen(false)
@@ -137,6 +143,7 @@ function MoreSheet({
   open,
   onOpenChange,
   base,
+  workspaceId,
   section,
   onReport,
   onRequest,
@@ -144,13 +151,15 @@ function MoreSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
   base: string
+  workspaceId: string
   section: Section | null
   onReport: () => void
   onRequest: () => void
 }) {
   const t = useTranslations('navigation')
   const ts = useTranslations('sidebar')
-  const { setOpenMobile } = useSidebar()
+  const { counts: accountCounts } = useWorkspaceAccountCounts()
+  const [createOpen, setCreateOpen] = useState(false)
   const items: Array<{ key: Section; icon: LucideIcon }> = [
     { key: 'analytics', icon: ChartColumn },
     { key: 'connections', icon: Share2 },
@@ -159,87 +168,103 @@ function MoreSheet({
     { key: 'api-keys', icon: KeyRound },
     { key: 'webhooks', icon: Webhook },
   ]
+  // Both land on the one Settings page; `?section=` picks the group.
+  const settingsRows = [
+    { key: 'workspace', label: t('workspaceSettings'), icon: Settings, href: settingsHref(workspaceId, 'workspace') },
+    { key: 'billing', label: t('planAndBilling'), icon: CreditCard, href: settingsHref(workspaceId, 'billing') },
+  ]
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="p-0 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink rounded-t-[20px] [&>button]:hidden"
-      >
-        <SheetTitle className="sr-only">{t('more')}</SheetTitle>
-        <SheetDescription className="sr-only">{t('workspace')}</SheetDescription>
-        <div className="flex justify-center pt-2.5 pb-2">
-          <span className="w-10 h-[5px] rounded-full bg-[#D8D3C9]" aria-hidden />
-        </div>
-        <div className="flex flex-col gap-1.5 px-4">
-          {/* The sidebar panel already owns switching workspace and opening its
-              settings, so this hands over to it rather than rebuilding both. */}
-          <button
-            type="button"
-            onClick={() => {
-              onOpenChange(false)
-              setOpenMobile(true)
-            }}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-[6px] bg-band border border-rule text-left"
-          >
-            <span className="flex-1 min-w-0 flex flex-col">
-              <span className="font-sans text-[14px] font-semibold text-ink">{t('workspace')}</span>
-              <span className="font-sans text-[12px] text-ink-muted">{t('switchOrSettings')}</span>
-            </span>
-            <ChevronsUpDown className="w-4 h-4 text-ink-muted" />
-          </button>
-          <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-[6px] border border-rule">
-            <span className="font-sans text-[14px] font-semibold text-ink">{t('account')}</span>
-            <UserMenu />
+    <>
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent
+          side="bottom"
+          className="p-0 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink rounded-t-[20px] [&>button]:hidden"
+        >
+          <SheetTitle className="sr-only">{t('more')}</SheetTitle>
+          <SheetDescription className="sr-only">{t('workspace')}</SheetDescription>
+          <div className="flex justify-center pt-2.5 pb-2">
+            <span className="w-10 h-[5px] rounded-full bg-[#D8D3C9]" aria-hidden />
           </div>
-          <ul className="flex flex-col">
-            {items.map(({ key, icon: Icon }) => (
-              <Fragment key={key}>
-                {/* Just above Support, as in the desktop sidebar: both open a
-                    sheet over the page rather than leaving it. */}
-                {key === 'support' && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={onRequest}
-                      className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
-                    >
-                      <Lightbulb className="w-[19px] h-[19px]" />
-                      {ts('featureRequest.button')}
-                    </button>
-                  </li>
-                )}
-                {key === 'support' && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={onReport}
-                      className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
-                    >
-                      <Bug className="w-[19px] h-[19px]" />
-                      {ts('issueReport.button')}
-                    </button>
-                  </li>
-                )}
-              <li>
-                <Link
-                  href={`${base}/${key}` as never}
-                  onClick={() => onOpenChange(false)}
-                  aria-current={section === key ? 'page' : undefined}
-                  className={cn(
-                    'flex items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold',
-                    section === key ? 'text-flame' : 'text-ink'
+          <div className="flex flex-col gap-1.5 px-4">
+            {/* The sidebar's own switcher, so the list, its order and create
+                workspace behave exactly as on desktop. */}
+            <div className="flex items-center px-1.5 py-1.5 rounded-[6px] bg-band border border-rule">
+              <WorkspaceSwitcher
+                accountCounts={accountCounts}
+                onCreateWorkspace={() => {
+                  onOpenChange(false)
+                  setCreateOpen(true)
+                }}
+                onSwitched={() => onOpenChange(false)}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-[6px] border border-rule">
+              <span className="font-sans text-[14px] font-semibold text-ink">{t('account')}</span>
+              <UserMenu />
+            </div>
+            <ul className="flex flex-col">
+              {items.map(({ key, icon: Icon }) => (
+                <Fragment key={key}>
+                  {/* Just above Support, as in the desktop sidebar: both open a
+                      sheet over the page rather than leaving it. */}
+                  {key === 'support' && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={onRequest}
+                        className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
+                      >
+                        <Lightbulb className="w-[19px] h-[19px]" />
+                        {ts('featureRequest.button')}
+                      </button>
+                    </li>
                   )}
-                >
-                  <Icon className="w-[19px] h-[19px]" />
-                  {t(TITLE_KEYS[key])}
-                </Link>
-              </li>
-              </Fragment>
-            ))}
-          </ul>
-        </div>
-      </SheetContent>
-    </Sheet>
+                  {key === 'support' && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={onReport}
+                        className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
+                      >
+                        <Bug className="w-[19px] h-[19px]" />
+                        {ts('issueReport.button')}
+                      </button>
+                    </li>
+                  )}
+                <li>
+                  <Link
+                    href={`${base}/${key}` as never}
+                    onClick={() => onOpenChange(false)}
+                    aria-current={section === key ? 'page' : undefined}
+                    className={cn(
+                      'flex items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold',
+                      section === key ? 'text-flame' : 'text-ink'
+                    )}
+                  >
+                    <Icon className="w-[19px] h-[19px]" />
+                    {t(TITLE_KEYS[key])}
+                  </Link>
+                </li>
+                </Fragment>
+              ))}
+              {settingsRows.map(({ key, label, icon: Icon, href }) => (
+                <li key={key}>
+                  <Link
+                    href={href as never}
+                    onClick={() => onOpenChange(false)}
+                    className="flex items-center gap-3 px-1.5 py-3 border-b border-rule last:border-b-0 font-sans text-[15px] font-semibold text-ink"
+                  >
+                    <Icon className="w-[19px] h-[19px]" />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </SheetContent>
+      </Sheet>
+      <CreateWorkspaceModal open={createOpen} onOpenChange={setCreateOpen} />
+    </>
   )
 }
