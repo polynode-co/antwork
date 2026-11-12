@@ -1,3 +1,4 @@
+import { recordUntaggableUsername, refusedUsername } from '@/lib/platforms/instagram/untaggable-users';
 import { NextRequest, NextResponse } from 'next/server';
 import { isComped } from '@/lib/billing/entitlements';
 import { ownerHasComments } from '@/lib/billing/analytics-access';
@@ -41,6 +42,7 @@ import {
   isTikTokUnauditedClient,
   isTikTokApiRateLimit,
   isInstagramActionBlocked,
+  isInstagramUntaggableUser,
   isXSpendCap,
   isXContentRefusal,
   isPinterestLinkBlocked,
@@ -950,6 +952,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           // error-reporting: log-only — a courtesy mark; this post's failure is recorded below.
           console.warn(`[publish] could not mark hold on account ${account.id}:`, holdError);
         }
+      }
+
+      // A person Instagram would not tag (`isInstagramUntaggableUser`): held on
+      // the account, so the next post tagging them is refused at draft and
+      // schedule time instead of failing here again.
+      if (platform === 'instagram' && isInstagramUntaggableUser(publishError.message)) {
+        const username = refusedUsername(post.content?.userTags);
+        if (username) await recordUntaggableUsername(account.id, username);
       }
 
       // Our X spend cap: every X post fails until it is raised in the X

@@ -53,6 +53,9 @@ import {
 import { weightedLength } from '@/lib/platforms/common/weighted-count';
 import { getDerivedTitleWarning, textLimitFor, type Platform } from '@/lib/platforms/common/text-validations';
 import { composeUrl } from '@/lib/compose/compose-focus';
+import { instagramMediaTags } from '@/lib/platforms/instagram/user-tags';
+import { readHeldUsernames, untaggableTagProblem } from '@/lib/platforms/instagram/untaggable-users';
+import type { UserTag } from '@/types/database';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { getAdminDb } from '@/lib/firebase-admin';
 import {
@@ -131,6 +134,12 @@ export interface MediaLookups {
    * call. Optional: defaults to creator info for the account.
    */
   tiktokChoices?(accountId: string, workspaceId: string, mediaUrls: string[]): Promise<Json | null>;
+  /**
+   * The Instagram handles this account's last posts could not tag
+   * (`untaggable-users.ts`), read only for a post that tags someone.
+   * Optional: defaults to a read of the account doc.
+   */
+  instagramHeldTags?(accountId: string): Promise<ReadonlySet<string>>;
 }
 
 /** A Slack account's default channel, read from its doc. An unreadable doc is let through: the publisher decides again. */
@@ -265,6 +274,21 @@ async function slackChannelProblem(post: ReadinessPost, lookups: MediaLookups, s
   if (hasDefault) return null;
   const problem: Json = { error: SLACK_CHANNEL_REQUIRED, message: NO_SLACK_CHANNEL_MESSAGE, platform: 'slack', postId: post.id ?? null };
   if (settingsUrl) problem.settingsUrl = settingsUrl;
+  return problem;
+}
+
+/**
+ * An Instagram post tagging a handle Instagram refused to tag on this
+ * account's last post (`instagram_tag_unavailable`). The account is read only
+ * when the post tags someone.
+ */
+async function instagramTagBlocker(post: ReadinessPost, lookups: MediaLookups, editUrl?: string | null): Promise<Json | null> {
+  if ((post.platform || '').toLowerCase() !== 'instagram' || !post.accountId) return null;
+  const tags = Array.isArray(post.userTags) ? post.userTags : (post.content as { userTags?: unknown } | null | undefined)?.userTags;
+  if (!Array.isArray(tags) || !instagramMediaTags(tags as UserTag[]).length) return null;
+  const held = await (lookups.instagramHeldTags ?? readHeldUsernames)(post.accountId);
+  const problem = untaggableTagProblem(tags, held, post.id) as Json | null;
+  if (problem && editUrl) problem.editUrl = editUrl;
   return problem;
 }
 
@@ -920,6 +944,9 @@ export async function publishBlockers(
     return mediaProblem;
   }
 
+  const tagProblem = await instagramTagBlocker(post, lookups, composeUrl(post.workspaceId, post.id, null, baseUrl));
+  if (tagProblem) return tagProblem;
+
   const settingsUrl = composeUrl(post.workspaceId, post.id, 'settings', baseUrl);
   return checkPlatformSettingsForPublish(platform, post, settingsUrl) ?? (await slackChannelProblem(post, lookups, settingsUrl));
 }
@@ -1027,7 +1054,7 @@ export async function assessPost(
   // the platform has a rule (an image's ratio on an Instagram feed post), so
   // an `image_aspect_ratio` refusal reaches the draft instead of waiting for
   // publish_post / schedule_post.
-  const publishBlocker =
+  const fileBlocker =
     !mediaRequired && mediaUrls.length
       ? await mediaFileBlocker(
           { platform, accountId: post.accountId ?? null, platformMetadata: post.platformMetadata },
@@ -1036,6 +1063,10 @@ export async function assessPost(
           options.lookups ?? FIRESTORE_LOOKUPS
         )
       : null;
+  // A tag Instagram already refused on this account: the send refuses it too.
+  const publishBlocker =
+    fileBlocker ??
+    (await instagramTagBlocker({ ...post, workspaceId }, options.lookups ?? FIRESTORE_LOOKUPS, links.editUrl ?? null));
 
   return {
     chars: charLimitInfo(platform, text, mediaUrls.length > 0),

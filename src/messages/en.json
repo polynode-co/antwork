@@ -12339,6 +12339,7 @@
         "linkedin_company_lookup_failed": "LinkedIn could not be asked about the Page right now, or the account needs reconnecting.",
         "account_limit_reached": "A limit the account's owner set (`posting.maxPostsPerDay` or `posting.minGapMinutes`) is reached around the requested time. `nextFreeAt` is the earliest time it fits; the draft is kept.",
         "slack_channel_required": "A Slack post was to publish with no channel, on an account with no default channel yet. Pass `channel` (an id or #name) in the Slack options.",
+        "instagram_tag_unavailable": "An Instagram post tags a person (`usernames`) Instagram refused to tag on this account's last post: the account was renamed or deleted, is private, or does not allow tags. Remove the tag or correct the username. Held for 7 days.",
         "unknown_slack_channel": "The Slack `channel` is not one the person who connected the account is a member of. GET /api/v1/accounts/{id} lists the channels as `slackChannels`."
       }
     },

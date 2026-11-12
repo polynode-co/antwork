@@ -87,6 +87,7 @@ export const updatePost: EndpointSpec = {
     'tiktok_privacy_required',
     'pinterest_board_required',
     'slack_channel_required',
+    'instagram_tag_unavailable',
     'token_invalid',
     'account_pending_payment',
     'quota_exceeded',

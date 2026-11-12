@@ -111,6 +111,8 @@ export type RejectionReason =
   | 'pinterest_board_required'
   // A Slack post with no channel, on an account with no default one.
   | 'slack_channel_required'
+  // A person Instagram already refused to tag on this account (untaggable-users.ts).
+  | 'instagram_tag_unavailable'
   // TikTok's per-post audience, which only the account owner may choose.
   | 'tiktok_privacy_required'
   // Platform-standing guards, see posting-guards.ts.
@@ -135,6 +137,7 @@ const GUARD_REASONS: Record<string, RejectionReason> = {
   image_aspect_ratio: 'image_aspect_ratio',
   tiktok_privacy_required: 'tiktok_privacy_required',
   slack_channel_required: 'slack_channel_required',
+  instagram_tag_unavailable: 'instagram_tag_unavailable',
   invalid_thread: 'invalid_thread',
 };
 
