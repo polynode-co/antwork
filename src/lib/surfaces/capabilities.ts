@@ -86,7 +86,7 @@ const STORAGE_LIMIT_NOTE =
   "Refused before storing past the owner's plan media storage (`storage_limit_reached`, `checkMediaStorage`)"
 const COMPOSE_ACTIONS = 'src/components/workspace/compose/compose-actions.tsx'
 const COMPOSE_SIDEBAR = 'src/components/workspace/compose/compose-sidebar.tsx'
-const IDENTITY_MODAL = 'src/components/workspace/workspace-identity-modal.tsx'
+const WORKSPACE_SETTINGS = 'src/components/settings/workspace-sections.tsx'
 const SIDEBAR = 'src/components/navigation/app-sidebar.tsx'
 
 const ok = (...entry: [string, ...string[]]): SurfaceState => ({ state: 'supported', entry })
@@ -112,7 +112,7 @@ const ROLES_DECISION = 'Agency plan, PR 4 "Roles": set_member_role is web only (
 /** Where a first comment goes (`src/lib/comments/first-comment.ts`), and what holds it back. */
 const FIRST_COMMENT_NETWORKS =
   'LinkedIn (pages and personal profiles), Bluesky and Mastodon; Instagram, Facebook and Threads behind their comment permissions, YouTube behind `youtube.force-ssl`, both as for replies, so others get it skipped with the reason. Not X: a self-reply is a billed X post and would get around `x_link_requires_paid`. Not on a story. Links in YouTube Shorts comments are not clickable'
-const COMMENTS_PANEL = 'src/components/posts/dialogs/post-details/comments-panel.tsx'
+const COMMENTS_PANEL = 'src/components/posts/details/comments-panel.tsx'
 /** Which networks do what: `src/lib/comments/registry.ts`, one table for every surface. */
 const COMMENTS_NETWORKS =
   'X, Mastodon, Bluesky and LinkedIn company pages read and reply; YouTube reads (`commentThreads.list` with an OAuth token) and replies (`comments.insert` / `commentThreads.insert`) both need `youtube.force-ssl`, a sensitive scope, so only `inScopeReview` owners are asked for it and everyone else answers `comments_unsupported` with `reason: youtube_comments_scope` for both until `YOUTUBE_REPLIES_LIVE` (src/lib/socials/youtube-scopes.ts); a token without it answers `reconnect_for_comments` with `scopes`. X reads are billed per reply, so a read is capped at 50, never auto-pages, is cached 10 minutes in `comment_cache` (a reply clears it), and reaches back only 7 days (`olderThanSearchWindow` on an older post). Instagram, Facebook and Threads read and reply (src/lib/platforms/{instagram,facebook,threads}/comments.ts), but their comment scopes are asked only of `inScopeReview` owners, everyone else answers "coming soon" (`reason: coming_soon`, naming the permission in `scopes`) until `META_COMMENTS_LIVE` (src/lib/socials/meta-comments-scopes.ts); an account without the scope answers `reconnect_for_comments` with `scopes`; TikTok, Pinterest, Google Business Profile (updates have no comments), Discord (webhook), Telegram (bot outside the discussion group), Slack (thread replies not read in v1) and LinkedIn personal profiles answer `comments_unsupported`. Live from the network, never stored (src/lib/comments/service.ts).'
@@ -290,9 +290,9 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'support',
     label: 'Report a defect to the Antwork team',
     web: okNote(
-      'Sidebar → "Report issue", the feature-request modal with its own copy (issue #2678, 2026-11-10): emailed to Iker with the person as reply-to and the page they were on. No call trail, the person describes it; limited to five an hour.',
+      'Sidebar → "Report issue" (also the More sheet on a phone, as a bottom sheet, and the Support page header): emailed to Iker with the person as reply-to and the page they were on, and points at a reconnect first when an account needs one (Help v3). No call trail, the person describes it; limited to five an hour. Feature requests use their own modal (Request feature, same places), on the same route.',
       'POST /api/user/feature-request',
-      'src/components/navigation/feedback-modal.tsx',
+      'src/components/navigation/issue-report-modal.tsx',
     ),
     mcp: okNote('Emails Iker through the Admin notices workflow with the session call trail; throttled per fingerprint and per user.', 'report_issue'),
     api: absent(
@@ -325,7 +325,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: "Save a routine your own AI runs on a schedule (accounts, cadence, brief, mode, post limit)",
     web: okNote(
-      'Created, edited, paused and deleted on the Routines page, which also gives the prompt to paste into Claude, ChatGPT or Codex and shows each run, missed ones included (src/lib/routines/). Every plan keeps any number of routines (Free unlimited since 2026-11-10; `routine_limit_reached` stays for a plan that sets a limit). First offered after a workspace’s first published post (#2640): a toast from the composer (GET /api/workspace/[workspaceId]/autopilot-offer).',
+      'Listed, paused and deleted on the Autopilot page (routines/), created and edited on their own pages (routines/new, routines/[routineId]/edit); each routine’s page (routines/[routineId]) gives the prompt to paste into Claude, ChatGPT or Codex and shows each run and the posts it made, missed ones included (src/lib/routines/, Autopilot v3 2026-11-12). Every plan keeps any number of routines (Free unlimited since 2026-11-10; `routine_limit_reached` stays for a plan that sets a limit). First offered after a workspace’s first published post (#2640): a toast from the composer (GET /api/workspace/[workspaceId]/autopilot-offer).',
       'POST /api/workspace/[workspaceId]/routines',
       'src/app/[locale]/(app)/workspace/[workspaceId]/routines/page.tsx',
     ),
@@ -382,7 +382,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'media_upload',
     group: 'media',
     label: 'Upload media to the library',
-    web: okNote(`${STORAGE_LIMIT_NOTE}: checked at POST /api/media/upload-url before the browser writes the bytes, and again at register; a toast links to /billing?reason=storage_limit. Files come from the picker, a paste or a drop (\`useMediaPasteDrop\`, the composer, the media picker and the media page). An image pasted or dropped as a link (\`<img src>\` html: Safari's Copy Image, a picture off a site) is fetched server-side by \`ingestUrl\`, as MCP add_media(url) is (POST /api/workspace/[workspaceId]/media/ingest, 2026-11-11); there is no field to type a link into, so a Drive file is downloaded first.`, 'POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
+    web: okNote(`${STORAGE_LIMIT_NOTE}: checked at POST /api/media/upload-url before the browser writes the bytes, and again at register; a toast links to the workspace's Plan & billing settings (\`/workspace/<id>/settings?section=billing&plan=<next>&reason=storage_limit\`). Files come from the picker, a paste or a drop (\`useMediaPasteDrop\`, the composer, the media picker and the media page). An image pasted or dropped as a link (\`<img src>\` html: Safari's Copy Image, a picture off a site) is fetched server-side by \`ingestUrl\`, as MCP add_media(url) is (POST /api/workspace/[workspaceId]/media/ingest, 2026-11-11); Compose also takes a typed link ("Add from a link" beside the media, \`MediaSources\`, the same ingest, 2026-11-11).`, 'POST /api/workspace/[workspaceId]/media', MEDIA_PAGE),
     mcp: okNote(`One source per call: ChatGPT \`file\`, \`url\` (or \`urls\`: up to 10 links in order, e.g. a carousel, attached only when all stored, \`_add_from_urls\`), \`upload\` ticket. The agent moves the bytes of a \`file\` or an upload; the library record is \`registerMedia\` (internal media-register route) and the ticket \`mintUploadTicket\` (internal upload-ticket route), as on the web and the API. A \`url\` may be a Google Drive, Docs, Slides, Dropbox or OneDrive share link (\`ingestUrl\` resolves it, \`share-links.ts\`). A \`url\` this workspace stored in the last 24 hours answers with that file (\`reused: true\`, \`findRecentIngest\`), not fetched again and not counted against the agent's URL limit. A Canva or InVideo page answers \`design_link\` unfetched (\`designToolLink\`); Wikimedia hosts get a bot User-Agent and one short Retry-After. An upload PUT that stored a file gives its rate-limit slot back (\`upload_limiter\`); a 429 carries \`retryAfterSeconds\` and \`nextStep\`. ${STORAGE_LIMIT_NOTE}: the agent asks the internal storage-check route before it stores, and answers with \`userMessage\` / \`upgradeUrl\`.`, 'add_media'),
     api: okNote(`\`{url}\` (the same \`ingestUrl\` as MCP \`add_media(url=…)\` once its switch is on, reusing a link stored in the last 24 hours the same way; a Google Drive, Docs, Slides, Dropbox or OneDrive share link is fetched from the file behind it, \`share-links.ts\`, and a Canva or InVideo page is \`design_link\`) or \`{urls}\` (up to 10 links in order, as \`add_media(urls=…)\`: \`ingestUrlList\` in src/lib/api-v1/ingest-urls.ts fetches each as \`{url}\` does, the URL limit counted per link and the 24-hour reuse answering a limited key, a host that answered 401/403 not asked again in the call; attached only when every link stored a file, otherwise \`incomplete_media_set\` with \`storedMediaIds\`), or \`{upload}\` (a one-time address on the agent's \`PUT /uploads/{ticket}\`, as \`add_media(upload=…)\`). ${STORAGE_LIMIT_NOTE}, 402.`, 'POST /api/v1/media'),
   },
@@ -496,7 +496,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'read_approval',
     group: 'sending',
     label: "See a post's approval: changes requested and the reviewer's note",
-    web: okNote('The note on a handed-back draft in the post details timeline.', 'src/components/posts/dialogs/post-preview-modal.tsx'),
+    web: okNote('The note on a handed-back draft in the post details timeline.', 'src/components/posts/details/post-details-page.tsx'),
     mcp: okNote('`approval` {state, note, decidedBy, decidedAt, requestedFor} on each post (src/lib/posts/approval-summary.ts); their descriptions say a `changes_requested` draft is re-sent after the edit.', 'get_post', 'list_posts'),
     api: okNote('`approval` on every post read, the same `approvalSummary`.', 'GET /api/v1/posts/[postId]', 'GET /api/v1/posts'),
   },
@@ -521,14 +521,17 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'drafting',
     label: 'Keep post ideas with no account yet, and turn one into drafts',
     web: okNote(
-      'The Ideas tab on Posts, first in idea → draft → scheduled → published: New idea, edit, delete, "Turn into post" (one draft per chosen account from the idea\'s text). `src/lib/ideas/ideas.ts`.',
+      'The Ideas tab on Posts, first in idea → draft → scheduled → published (open ideas, then the ones drafted this month), and each idea\'s own page: New idea, edit, delete, "Turn into post" (one draft per chosen account from the idea\'s text) and what it became. `src/lib/ideas/ideas.ts`.',
       'GET /api/workspace/[workspaceId]/ideas',
       'POST /api/workspace/[workspaceId]/ideas',
+      'GET /api/workspace/[workspaceId]/ideas/[ideaId]',
       'PATCH /api/workspace/[workspaceId]/ideas/[ideaId]',
       'DELETE /api/workspace/[workspaceId]/ideas/[ideaId]',
       'POST /api/workspace/[workspaceId]/ideas/[ideaId]/convert',
-      'src/components/posts/backlog/backlog-view.tsx',
+      'src/components/posts/ideas/ideas-view.tsx',
+      'src/components/posts/ideas/idea-detail.tsx',
       'src/app/[locale]/(app)/workspace/[workspaceId]/posts/page.tsx',
+      'src/app/[locale]/(app)/workspace/[workspaceId]/posts/ideas/[ideaId]/page.tsx',
     ),
     mcp: okNote(
       '`create_post(idea=true)` saves one, `list_posts(status="idea")` lists them, `create_post(idea_id=…)` marks one done once the AI wrote each account\'s draft itself. Editing or deleting an idea is web only for now.',
@@ -568,7 +571,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'edit_live_post',
     group: 'sending',
     label: "Change a published post's text on the platform",
-    web: okNote('"Edit text" in the post details dialog, where the platform allows it.', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/dialogs/post-details/live-edit.tsx'),
+    web: okNote('"Edit text" on the post details page, where the platform allows it.', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/details/live-edit.tsx'),
     mcp: okNote('`text` alone on a published post; needs the publish scope. `editPublishedPost` through the internal update-post route. Any other change, or text on a platform with no edit, is refused with what can change there, the manual path and its link (`manualEdit`: YouTube Studio, the Instagram app...) and that recreating it publishes a duplicate (`publishedEdits` in platform-rules.json, `published-edit-guidance.ts`). YouTube: see `youtube_live_video_changes`; its visibility stays manual.', 'update_post'),
     api: okNote('`text` alone on a published post; needs `publish`. Other platforms answer `edit_not_supported_on_platform`, and other fields `post_already_published`, each message naming the manual path as on MCP (`publishedEditGuidance`).', 'PATCH /api/v1/posts/[postId]'),
   },
@@ -576,7 +579,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'youtube_live_video_changes',
     group: 'sending',
     label: "Change a published YouTube video: title, description, caption tracks, playlist",
-    web: okNote('"Edit video on YouTube" in the post details dialog, shown when `GET /api/posts/[postId]/live-edit` says the channel\'s owner has `youtube.force-ssl` (review accounts until `YOUTUBE_REPLIES_LIVE`; #2766).', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/dialogs/post-details/youtube-live-edit.tsx'),
+    web: okNote('"Edit video on YouTube" on the post details page, shown when `GET /api/posts/[postId]/live-edit` says the channel\'s owner has `youtube.force-ssl` (review accounts until `YOUTUBE_REPLIES_LIVE`; #2766).', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/details/youtube-live-edit.tsx'),
     mcp: okNote('`update_post(post_id, platform_options={title, description, captions, playlist})` on a published YouTube post, through `editPublishedPost` → `edit-published-youtube.ts`. Refused `youtube_manage_unavailable` (scope not asked yet) or `reconnect_required` (token without it). Taught through the published-post refusal, not the docstring, while the ChatGPT review is pending.', 'update_post'),
     api: okNote('`options` `title`, `description`, `captions`, `playlist` on a published YouTube post; same refusals; the answer carries `youtubeChanges`.', 'PATCH /api/v1/posts/[postId]'),
   },
@@ -593,7 +596,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'sending',
     label: 'Repeat a post, or keep it in an evergreen queue that fills empty posting slots',
     web: okNote(
-      '"Repeat" and "Evergreen" in the post details dialog; the "Recurring & evergreen" list on Posts. Paid plans; not on TikTok.',
+      '"Repeat" and "Evergreen" on the post details page; the "Recurring & evergreen" list on Posts. Paid plans; not on TikTok.',
       'PUT /api/posts/[postId]/recurrence',
       'GET /api/workspace/[workspaceId]/recurrences',
       'PATCH /api/recurrences/[recurrenceId]',
@@ -716,7 +719,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'analytics',
     label: 'What brought followers (per post, and per stretch between follower counts)',
     web: absent(
-      'The analytics page is charts first (design C, 2026-11-07) and the text-heavy "What brought followers" panel was left out of it; follower growth shows as the followers chart and per-account cards. The per-post and per-stretch attribution stays on MCP and the API, where an AI explains it.',
+      'The analytics page is charts first (design C, 2026-11-07) and the text-heavy "What brought followers" panel was left out of it; follower growth shows as the followers tile, its per-day chart and the "By account" table (design MgB71, 2026-11-11). The per-post and per-stretch attribution stays on MCP and the API, where an AI explains it.',
       'Decided by Iker, 2026-11-07',
     ),
     mcp: okNote('`findings.growth` (per-post follows) and `findings.growth.days` (stretches between daily follower counts, growth with posts vs without), plus the digest line.', 'get_performance'),
@@ -813,7 +816,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'update_identity',
     group: 'workspaces',
     label: 'Update workspace identity (name, website, logo)',
-    web: okNote('Saved through `editWorkspace` (src/lib/workspaces/update-workspace.ts); the browser no longer writes the document.', 'PATCH /api/workspace/[workspaceId]', IDENTITY_MODAL),
+    web: okNote('Saved through `editWorkspace` (src/lib/workspaces/update-workspace.ts); the browser no longer writes the document.', 'PATCH /api/workspace/[workspaceId]', WORKSPACE_SETTINGS),
     mcp: okNote('`logo_url` rather than an upload. `editWorkspace` through the internal update-workspace route.', 'update_workspace'),
     api: okNote('`name`, `website`, `logoUrl` (URL, not an upload); `editWorkspace`, bumps brandVersion.', 'PATCH /api/v1/workspaces/[workspaceId]'),
   },
@@ -821,7 +824,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'update_workspace_settings',
     group: 'workspaces',
     label: 'Workspace settings (timezone, preferred times, tag outbound links)',
-    web: okNote('Timezone and link tagging; preferred times are not on the form.', 'PATCH /api/workspace/[workspaceId]', IDENTITY_MODAL),
+    web: okNote('Timezone and link tagging; preferred times are not on the form.', 'PATCH /api/workspace/[workspaceId]', WORKSPACE_SETTINGS),
     mcp: ok('update_workspace'),
     api: okNote('`timezone`, `preferredTimes`, `tagOutboundLinks`; `editWorkspace`.', 'PATCH /api/v1/workspaces/[workspaceId]'),
   },
@@ -829,7 +832,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'delete_workspace',
     group: 'workspaces',
     label: 'Delete a workspace',
-    web: ok('DELETE /api/workspace/[workspaceId]', IDENTITY_MODAL),
+    web: ok('DELETE /api/workspace/[workspaceId]', WORKSPACE_SETTINGS),
     mcp: missing('No tool; no decision recorded either way.'),
     api: absent(
       'Deleting a workspace cancels every post scheduled in it; it stays a deliberate step in the web app.',
@@ -977,7 +980,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'webhook_delivery_log',
     group: 'workspaces',
     label: "Read a webhook endpoint's delivery attempts",
-    web: ok('GET /api/workspace/[workspaceId]/webhooks/[webhookId]/deliveries', 'src/components/webhooks/webhooks-page.tsx'),
+    web: ok('GET /api/workspace/[workspaceId]/webhooks/[webhookId]/deliveries', 'src/components/webhooks/webhook-detail.tsx'),
     mcp: absent('An AI chat has no server to receive callbacks, and every MCP tool description loads into every session.', 'Webhooks plan, 2026-11-03: REST API and web app only'),
     api: ok('GET /api/v1/webhooks/[webhookId]/deliveries'),
   },
@@ -1273,8 +1276,8 @@ export const CAPABILITIES: readonly Capability[] = [
       'GET /api/workspace/[workspaceId]/limits',
       'src/components/workspace/socials-tab.tsx',
     ),
-    mcp: okNote('`account.plan`, `account.quota` and `account.billing` (`billingContext`: plan page link, founding offer, end of unlimited posts, renewal, scheduled change). `trialNotice` in the trial\'s last 2 days and the week after, also in get_post_context for the billing owner (`trial-notice.ts`).', 'list_workspaces'),
-    api: okNote('Same `getPostQuotaSnapshot` / `getWorkspaceQuota`, and `billing` from the same `billingContext`, and `trialNotice` from the same `trialNotice`.', 'GET /api/v1/usage'),
+    mcp: okNote('`account.plan`, `account.quota` and `account.billing` (`billingContext`: the Plan & billing settings link of the default workspace, founding offer, end of unlimited posts, renewal, scheduled change). `trialNotice` in the trial\'s last 2 days and the week after, also in get_post_context for the billing owner (`trial-notice.ts`).', 'list_workspaces'),
+    api: okNote('Same `getPostQuotaSnapshot` / `getWorkspaceQuota`, and `billing` from the same `billingContext` (API keys belong to the owner, not a workspace, so its link is `/billing`, which redirects), and `trialNotice` from the same `trialNotice`.', 'GET /api/v1/usage'),
   },
   {
     id: 'x_usage',

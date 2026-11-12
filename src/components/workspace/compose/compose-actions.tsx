@@ -10,25 +10,22 @@ import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
 import { firstCommentMax, supportsFirstComment } from '@/lib/platforms/common/first-comment'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
-import { reportHandledError } from '@/lib/error-reporting';
-import Image from 'next/image'
-import { Calendar, CalendarClock, Zap, Send, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X, Share2, LayoutGrid, Plus } from 'lucide-react'
+import { SkipForward, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X, Share2, LayoutGrid, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { AccountChoiceCard } from './account-choice-card'
 import {
-  PlatformOptionAccount,
-  PlatformOptionChip,
   PlatformOptionField,
-  PlatformOptionHeader,
   PlatformOptionLabel,
+  PlatformOptionSection,
   PlatformOptionNote,
   PlatformOptionToggle,
   platformOptionInputClass,
+  optionNeedsAttention,
 } from './platform-option'
 import { useTiktokCreatorInfo } from './use-tiktok-creator-info'
 import { DateTimePicker } from './date-time-picker'
-import { SuggestedTimeChips } from './suggested-time-chips'
+import { ScheduleDistance, SuggestedTimeChips } from './suggested-time-chips'
 import { tomorrowISODate, type SuggestedTime } from '@/lib/compose/suggested-times'
 import { SocialAccount, UserTag } from '@/types/database'
 import { useTranslations } from 'next-intl'
@@ -38,7 +35,6 @@ import { YouTubeTagsField } from './youtube-tags-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSubscription } from '@/hooks/use-subscription'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -46,11 +42,10 @@ import { billingHref } from '@/lib/billing/billing-link'
 import { toast } from 'sonner'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { getPlatformLogo } from '@/lib/platform-utils'
 import { getRequiredMediaTypes, isMediaRequired } from '@/lib/platforms/common/media-specs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
-import { raisedClass, raisedButtonClass } from '@/components/ui/raised-button'
+import { raisedButtonClass } from '@/components/ui/raised-button'
 import { AppInlineEmpty } from '@/components/ui/app-surface'
 import { Anty } from '@/components/brand/anty'
 import { isPinterestLink, PINTEREST_LINK_MAX } from '@/lib/platforms/pinterest/link'
@@ -103,12 +98,8 @@ interface ComposeActionsProps {
   scheduledTime?: string
   editDate?: string
   editTime?: string
-  isSavingDraft?: boolean
-  isPosting?: boolean
   previewTheme: 'light' | 'dark'
   onSaveDraft?: () => void
-  onPostNow?: () => void
-  onSchedule?: () => void
   onPublishModeChange?: (mode: 'now' | 'schedule') => void
   onPreviewThemeChange: (theme: 'light' | 'dark') => void
   onScheduledDateChange?: (date: string) => void
@@ -122,14 +113,7 @@ interface ComposeActionsProps {
   onPlatformAdd?: (platformId: string) => void
   onPlatformRemove?: (platformOrId: string) => void
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
-  isContentValid?: boolean
   platformValidations?: Record<string, boolean> // Per-platform validation status (accountId -> isValid)
-  /**
-   * The validation bar's message while a selected account breaks a TikTok
-   * rule only the publisher refuses (`ValidationBar`'s `onSendBlockChange`).
-   * Post and Schedule are disabled, for every account, until it is fixed.
-   */
-  sendBlockedReason?: string | null
   // Review mode props
   reviewDecision?: 'approve' | 'draft' | 'discard' | null
   onApprove?: () => void
@@ -193,14 +177,10 @@ export function ComposeActions({
   scheduledTime,
   editDate,
   editTime,
-  isSavingDraft = false,
-  isPosting = false,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   previewTheme: _previewTheme,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onSaveDraft: _onSaveDraft,
-  onPostNow,
-  onSchedule,
   onPublishModeChange,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onPreviewThemeChange: _onPreviewThemeChange,
@@ -217,9 +197,7 @@ export function ComposeActions({
   onPlatformRemove,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   canSelectPlatform: _canSelectPlatform,
-  isContentValid = true,
   platformValidations = {},
-  sendBlockedReason = null,
   // Review mode props
   reviewDecision,
   onApprove,
@@ -343,23 +321,8 @@ export function ComposeActions({
    */
   const postAccounts = socialAccounts
 
-  // What the send button will actually do. An account whose copy breaks its
-  // own platform's rules is excluded by the server anyway, so previewing the
-  // real number here is the difference between "Post to 2 of 3" and a silent
-  // surprise in the result summary.
-  const sendableAccounts = React.useMemo(
-    () => editPlatforms.filter(id => platformValidations[id] !== false),
-    [editPlatforms, platformValidations]
-  )
-
-  /** "Schedule" / "Schedule 3 posts" / "Schedule 2 of 3". */
-  const sendLabel = (single: string, all: string, partial: string) => {
-    if (editPlatforms.length <= 1) return t(single)
-    if (sendableAccounts.length === editPlatforms.length) {
-      return t(all, { count: editPlatforms.length })
-    }
-    return t(partial, { count: sendableAccounts.length, total: editPlatforms.length })
-  }
+  const optionNeeded = (account: SocialAccount) =>
+    optionNeedsAttention(account, { tiktokConfigs, pinterestBoardIds, slackChannels, googleBusinessCtas })
 
   const handlePlatformToggle = (accountId: string) => {
     // Multi-select, and that is all it is now: no sections to place an account
@@ -486,7 +449,7 @@ export function ComposeActions({
         {firstCommentLocked && (
           <p className="font-sans text-[11.5px] leading-4 text-ink-muted">
             {t('firstCommentLocked')}{' '}
-            <Link href={billingHref({ plan: 'builder', reason: 'comments' })} className="underline underline-offset-2 text-ink">
+            <Link href={billingHref({ plan: 'builder', reason: 'comments', workspaceId })} className="underline underline-offset-2 text-ink">
               {t('firstCommentLockedCta')}
             </Link>
           </p>
@@ -1050,19 +1013,12 @@ export function ComposeActions({
               looking for. */}
           {!optionsHidden && (
           <div className="flex flex-col gap-4 min-h-0 flex-1 overflow-y-auto overflow-x-hidden compose-sidebar-scrollbar -mr-2 pr-2">
-          {/* No standalone group heading here.
-              There used to be one, reading the same `publishingOptions` string
-              that every `PlatformOptionHeader` below already prints as its
-              section label — so a post to a single account (which is now the
-              only shape a post has) rendered "PLATFORM OPTIONS" twice, once
-              over nothing and once over the account it actually described.
-              The per-account header carries the label, the platform chip, the
-              account and its rule, which is a complete panel head on its own. */}
+          {/* No group heading: each account's section head (PlatformOptionSection)
+              names the platform and the account. */}
           
           {/* Instagram/Facebook Post Configuration - Show when Instagram or Facebook accounts are selected in post section */}
           {selectedInstagramFacebookPostAccounts.length > 0 && (
             <>
-              <div className="border-t border-rule"></div>
               <div className="flex flex-col gap-4">
                 {selectedInstagramFacebookPostAccounts.map(account => {
                   const config = instagramFacebookPostConfigs[account.id] || {}
@@ -1070,11 +1026,7 @@ export function ComposeActions({
                   const platform = account.platform.toLowerCase()
 
                   return (
-                    <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
-                    <PlatformOptionHeader
-                      account={account}
-                      sectionLabel={t('publishingOptions')}
-                    />
+                    <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
                       
                       <PlatformOptionField
                         label={t('publishType')}
@@ -1149,7 +1101,7 @@ export function ComposeActions({
 
                       {/* A story has no comments. */}
                       {publishType === 'timeline' && renderFirstCommentField(account)}
-                    </div>
+                    </PlatformOptionSection>
                   )
                 })}
               </div>
@@ -1159,7 +1111,6 @@ export function ComposeActions({
           {/* Pinterest Configuration - Show when Pinterest accounts are selected */}
           {selectedPinterestAccounts.length > 0 && (
             <>
-              <div className="border-t border-rule"></div>
               <div className="flex flex-col gap-4">
                 {selectedPinterestAccounts.map(account => {
                 const boards = pinterestBoards[account.id] || []
@@ -1171,11 +1122,7 @@ export function ComposeActions({
                 const pinLinkInvalid = pinLink.trim() !== '' && !isPinterestLink(pinLink.trim())
 
                 return (
-                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
-                    <PlatformOptionHeader
-                      account={account}
-                      sectionLabel={t('publishingOptions')}
-                    />
+                  <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
                     
                     <PlatformOptionField
                       label={t('board')}
@@ -1340,7 +1287,7 @@ export function ComposeActions({
                         <PlatformOptionNote tone="warning">{t('pinLinkInvalid')}</PlatformOptionNote>
                       )}
                     </PlatformOptionField>
-                  </div>
+                  </PlatformOptionSection>
                 )
               })}
               </div>
@@ -1350,7 +1297,6 @@ export function ComposeActions({
           {/* TikTok Configuration - Show when TikTok accounts are selected */}
           {selectedTiktokAccounts.length > 0 && (
             <>
-              <div className="border-t border-rule"></div>
               <div className="flex flex-col gap-[18px]">
                 {selectedTiktokAccounts.map(account => {
                 const tiktokConfig = tiktokConfigs[account.id] || {}
@@ -1378,11 +1324,7 @@ export function ComposeActions({
                     : null
 
                 return (
-                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-[18px]">
-                    <PlatformOptionHeader
-                      account={account}
-                      sectionLabel={t('publishingOptions')}
-                    />
+                  <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
 
                     {/* TikTok's sharing guidelines: show the creator's current
                         nickname, from creator info rather than the name saved
@@ -1550,7 +1492,7 @@ export function ComposeActions({
                     <PlatformOptionNote>
                       {tiktokConfig.brandedContent === true ? t('tiktokConsentBranded') : t('tiktokConsent')}
                     </PlatformOptionNote>
-                  </div>
+                  </PlatformOptionSection>
                 )
               })}
               </div>
@@ -1561,11 +1503,9 @@ export function ComposeActions({
           {/* Slack: the channel each post goes to. */}
           {selectedSlackAccounts.length > 0 && workspaceId && (
             <>
-              <div className="border-t border-rule"></div>
               <div className="flex flex-col gap-4">
                 {selectedSlackAccounts.map(account => (
-                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
-                    <PlatformOptionHeader account={account} sectionLabel={t('publishingOptions')} />
+                  <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
                     <SlackChannelField
                       account={account}
                       workspaceId={workspaceId}
@@ -1573,7 +1513,7 @@ export function ComposeActions({
                       onChange={(accountId, channel) => onSlackChannelChange?.(accountId, channel)}
                       disabled={isReadOnly}
                     />
-                  </div>
+                  </PlatformOptionSection>
                 ))}
               </div>
             </>
@@ -1582,7 +1522,6 @@ export function ComposeActions({
           {/* Google Business Profile: the post's button and the page it opens. */}
           {selectedGoogleBusinessAccounts.length > 0 && (
             <>
-              <div className="border-t border-rule"></div>
               <div className="flex flex-col gap-4">
                 {selectedGoogleBusinessAccounts.map(account => {
                   const cta = googleBusinessCtas[account.id] || {}
@@ -1591,8 +1530,7 @@ export function ComposeActions({
                   const urlInvalid = url.trim() !== '' && !isCtaUrl(url.trim())
                   const urlMissing = action !== '' && action !== 'call' && url.trim() === ''
                   return (
-                    <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
-                      <PlatformOptionHeader account={account} sectionLabel={t('publishingOptions')} />
+                    <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
                       <PlatformOptionField label={t('gbpButton')} hint={t('tooltips.gbpButton')}>
                         <Select
                           value={action || 'none'}
@@ -1630,7 +1568,7 @@ export function ComposeActions({
                         </PlatformOptionField>
                       )}
                       {action === 'call' && <PlatformOptionNote>{t('gbpButtonCallNote')}</PlatformOptionNote>}
-                    </div>
+                    </PlatformOptionSection>
                   )
                 })}
               </div>
@@ -1640,18 +1578,16 @@ export function ComposeActions({
           {/* X: the thread, the replies after the post. */}
           {selectedThreadAccounts.length > 0 && (
             <>
-              <div className="border-t border-rule"></div>
               <div className="flex flex-col gap-4">
                 {selectedThreadAccounts.map(account => (
-                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
-                    <PlatformOptionHeader account={account} sectionLabel={t('publishingOptions')} />
+                  <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
                     <ThreadPartsEditor
                       platform="x"
                       parts={threadParts[account.id] ?? []}
                       onChange={(parts) => onThreadPartsChange?.(account.id, parts)}
                       disabled={isReadOnly}
                     />
-                  </div>
+                  </PlatformOptionSection>
                 ))}
               </div>
             </>
@@ -1660,13 +1596,11 @@ export function ComposeActions({
           {/* LinkedIn, Threads, Bluesky, Mastodon: only the first comment. */}
           {selectedFirstCommentOnlyAccounts.length > 0 && (
             <>
-              <div className="border-t border-rule"></div>
               <div className="flex flex-col gap-4">
                 {selectedFirstCommentOnlyAccounts.map(account => (
-                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
-                    <PlatformOptionHeader account={account} sectionLabel={t('publishingOptions')} />
+                  <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
                     {renderFirstCommentField(account)}
-                  </div>
+                  </PlatformOptionSection>
                 ))}
               </div>
             </>
@@ -1675,7 +1609,6 @@ export function ComposeActions({
           {/* YouTube Configuration - Show when YouTube accounts are selected in reels section */}
           {selectedYoutubeAccounts.length > 0 && (
             <>
-              <div className="border-t border-rule"></div>
               <div className="flex flex-col gap-4">
                 {selectedYoutubeAccounts.map(account => {
                 const youtubeConfig = youtubeConfigs[account.id] || {}
@@ -1684,11 +1617,7 @@ export function ComposeActions({
                 const categoryId = youtubeConfig.categoryId || '22'
 
                 return (
-                  <div key={account.id} data-options-account={account.id} className="flex flex-col gap-4">
-                    <PlatformOptionHeader
-                      account={account}
-                      sectionLabel={t('publishingOptions')}
-                    />
+                  <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
                     
                     <PlatformOptionField
                       label={t('whoCanSeeThis')}
@@ -1817,7 +1746,7 @@ export function ComposeActions({
                     />
 
                     {renderFirstCommentField(account)}
-                  </div>
+                  </PlatformOptionSection>
                 )
               })}
               </div>
@@ -1827,42 +1756,41 @@ export function ComposeActions({
           </div>
           )}
 
-          {/* Separator before publish mode toggle - only show if there are platform configs */}
-          {!optionsHidden && (selectedPinterestAccounts.length > 0 || selectedTiktokAccounts.length > 0 || selectedInstagramFacebookPostAccounts.length > 0 || selectedYoutubeAccounts.length > 0 || selectedSlackAccounts.length > 0 || selectedGoogleBusinessAccounts.length > 0 || selectedFirstCommentOnlyAccounts.length > 0 || selectedThreadAccounts.length > 0) && (
-            <div className="border-t border-rule shrink-0"></div>
-          )}
-          
-          {/* When to Publish.
-              A segmented control rather than two buttons: the black fill the
-              active half used to take read as a primary action sitting next to
-              the real one, which is how you press Post meaning to schedule. The
-              selected half is tinted and carries the platform accent instead. */}
+          {/* When to publish (bWrAL): the label, a small Now | Schedule
+              switch opposite it, then the day and time, how far away that is,
+              and the suggested times. The send itself is the orange button in
+              the page's top bar. */}
           {onPublishModeChange && (
-            <div className="flex flex-col gap-3 w-full">
-              <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
+            <div className="flex items-center justify-between gap-3 w-full">
+              <span className="font-sans text-[13px] text-ink">
                 {t('whenToPublish')}
               </span>
-              <div className={cn(
-                "flex items-stretch w-full rounded-[4px] border-[1.5px] border-ink overflow-hidden shadow-[0_2px_0_0_theme(colors.lift)]",
-                isReadOnly && "opacity-50 cursor-not-allowed"
-              )}>
+              <div
+                role="radiogroup"
+                aria-label={t('whenToPublish')}
+                className={cn(
+                  'inline-flex items-stretch p-0.5 rounded-[6px] border border-rule bg-white',
+                  isReadOnly && 'opacity-50 cursor-not-allowed'
+                )}
+              >
                 {([
-                  { mode: 'now' as const, Icon: Zap, label: t('now') },
-                  { mode: 'schedule' as const, Icon: CalendarClock, label: t('schedule') },
-                ]).map(({ mode: m, Icon, label }, i) => {
+                  { mode: 'now' as const, label: t('now') },
+                  { mode: 'schedule' as const, label: t('schedule') },
+                ]).map(({ mode: m, label }) => {
                   const active = publishMode === m
                   return (
                     <button
                       key={m}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
                       onClick={() => onPublishModeChange(m)}
                       disabled={isReadOnly}
                       className={cn(
-                        "flex-1 flex items-center justify-center gap-[8px] px-[10px] py-[11px] text-[13px] font-semibold transition-colors",
-                        i === 0 && "border-r-[1.5px] border-ink",
-                        active ? "bg-flame-tint text-ink" : "bg-paper text-ink-soft hover:bg-band"
+                        'px-3 h-7 rounded-[4px] font-sans text-[12.5px] transition-colors',
+                        active ? 'bg-ink text-white font-medium' : 'text-ink-soft hover:text-ink'
                       )}
                     >
-                      <Icon className={cn("w-[14px] h-[14px]", active ? "text-flame" : "text-[#8C857D]")} />
                       {label}
                     </button>
                   )
@@ -1886,6 +1814,7 @@ export function ComposeActions({
                   onOpened={onDatePickerOpened}
                 />
               </div>
+              <ScheduleDistance date={scheduledDate} time={scheduledTime} />
               {mode === 'compose' && !isReadOnly && suggestedTimes && suggestedTimes.length > 0 && (
                 <SuggestedTimeChips
                   suggestions={suggestedTimes}
@@ -1898,134 +1827,21 @@ export function ComposeActions({
                     onScheduledTimeChange?.(time)
                     onDateTimeUpdate?.(date, time)
                   }}
+                  action={!isReadOnly && editPlatforms.length === 1 ? (
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 font-sans text-[12.5px] text-ink-soft hover:text-ink disabled:opacity-60"
+                      onClick={() => fillNextSlot(editPlatforms[0])}
+                      disabled={nextSlotLoading}
+                    >
+                      {nextSlotLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <SkipForward className="h-3.5 w-3.5" />}
+                      {t('nextSlot.button')}
+                    </button>
+                  ) : undefined}
                 />
-              )}
-              {!isReadOnly && editPlatforms.length === 1 && (
-                <button
-                  type="button"
-                  className="flex items-center gap-1.5 self-start font-sans text-[12px] text-ink-soft hover:text-ink disabled:opacity-60"
-                  onClick={() => fillNextSlot(editPlatforms[0])}
-                  disabled={nextSlotLoading}
-                >
-                  {nextSlotLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarClock className="h-3.5 w-3.5" />}
-                  {t('nextSlot.button')}
-                </button>
               )}
             </div>
           )}
-
-          {/* Schedule Button */}
-          {onSchedule && publishMode === 'schedule' && (() => {
-            const noAccounts = socialAccounts.length === 0
-            // Blocked only when NOTHING can go. With several accounts
-            // selected, one bad variant excludes that account and the rest
-            // still send — the label says how many, so it is not a surprise.
-            const nothingSendable = editPlatforms.length === 0 || sendableAccounts.length === 0
-            const isDisabled = isReadOnly || noAccounts || !scheduledDate || !scheduledTime || isSavingDraft || nothingSendable || Boolean(sendBlockedReason)
-            const getDisabledReason = () => {
-              if (isReadOnly) return t('disabledReasons.postIsScheduled')
-              if (noAccounts) return t('disabledReasons.noAccountsConnected')
-              if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
-              if (sendBlockedReason) return sendBlockedReason
-              if (nothingSendable) {
-                if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
-                return t('disabledReasons.contentValidationFailed')
-              }
-              if (!scheduledDate || !scheduledTime) return t('disabledReasons.noDateTimeSelected')
-              return ''
-            }
-            const disabledReason = getDisabledReason()
-
-            const button = (
-              <Button
-                onClick={onSchedule}
-                disabled={isDisabled}
-                className={cn(
-                  "flex items-center justify-center gap-2 h-10 px-5 w-full min-w-0 font-sans text-[13px] font-semibold",
-                  raisedClass('primary'),
-                  isDisabled && "cursor-not-allowed"
-                )}
-              >
-                <Calendar className="h-4 w-4 flex-shrink-0" />
-                <span className="truncate">
-                  {sendLabel('schedule', 'scheduleAll', 'schedulePartial')}
-                </span>
-              </Button>
-            )
-
-            if (isDisabled && disabledReason) {
-              return (
-                <TooltipProvider delayDuration={0}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="w-full cursor-not-allowed">{button}</span>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="bg-ink text-paper border-ink font-sans text-[11px]">
-                      <p className="text-sm">{disabledReason}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )
-            }
-            return button
-          })()}
-
-          {/* Post Now Button */}
-          {onPostNow && publishMode === 'now' && (() => {
-            const noAccounts = socialAccounts.length === 0
-            const nothingSendable = editPlatforms.length === 0 || sendableAccounts.length === 0
-            const isDisabled = isReadOnly || noAccounts || isPosting || isSavingDraft || nothingSendable || Boolean(sendBlockedReason)
-            const getDisabledReason = () => {
-              if (isReadOnly) return t('disabledReasons.postIsScheduled')
-              if (noAccounts) return t('disabledReasons.noAccountsConnected')
-              if (isPosting) return t('disabledReasons.currentlyPosting')
-              if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
-              if (sendBlockedReason) return sendBlockedReason
-              if (nothingSendable) {
-                if (editPlatforms.length === 0) return t('disabledReasons.noPlatformSelected')
-                return t('disabledReasons.contentValidationFailed')
-              }
-              return ''
-            }
-            const disabledReason = getDisabledReason()
-
-            const button = (
-              <Button
-                onClick={onPostNow}
-                disabled={isDisabled}
-                className={cn(
-                  "flex items-center justify-center gap-2 h-10 px-5 w-full min-w-0 font-sans text-[13px] font-semibold",
-                  raisedClass('primary'),
-                  isDisabled && "cursor-not-allowed"
-                )}
-              >
-                {isPosting ? (
-                  <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
-                ) : (
-                  <Send className="h-4 w-4 flex-shrink-0" />
-                )}
-                <span className="truncate">
-                  {sendLabel('postNow', 'postNowAll', 'postNowPartial')}
-                </span>
-              </Button>
-            )
-
-            if (isDisabled && disabledReason) {
-              return (
-                <TooltipProvider delayDuration={0}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="w-full cursor-not-allowed">{button}</span>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="bg-ink text-paper border-ink font-sans text-[11px]">
-                      <p className="text-sm">{disabledReason}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )
-            }
-            return button
-          })()}
         </div>
       )}
 

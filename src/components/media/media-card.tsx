@@ -2,45 +2,48 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Check, File as FileIcon, Link2, Play } from 'lucide-react'
+import { Check, FileText, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   formatBytes,
+  formatDuration,
   mediaDisplayUrl,
+  mediaFormatLabel,
   resolveMediaKind,
   seekToPosterFrame,
   type MediaFileLike,
+  type MediaKind,
 } from '@/lib/media/media-display'
 
-export type MediaDensity = 'comfortable' | 'compact' | 'list'
-
-interface MediaCardProps {
-  file: MediaFileLike
-  selected: boolean
-  density: MediaDensity
-  dimensions?: { width: number; height: number }
-  unusedLabel: string
-  usedLabel: string
-  onOpen: () => void
-  onToggleSelect: () => void
-  onMeasure?: (size: { width: number; height: number }) => void
+/** What a thumbnail learns about its file once it loads. Never stored. */
+export interface MediaMeasure {
+  width: number
+  height: number
+  /** Seconds, videos only. */
+  duration?: number
 }
 
 /**
- * The thumbnail. Images and video render themselves; anything else gets a mark.
+ * The thumbnail. Images and video render themselves; a PDF or anything else
+ * gets a tile with its mark.
  *
  * `unoptimized` because these are user uploads behind a proxy that already
- * serves them at the stored size — running them through the Next image
+ * serves them at the stored size: running them through the Next image
  * optimiser bills a transform for no gain.
  */
-function Thumbnail({
+export function MediaThumbnail({
   file,
   kind,
+  sizes,
+  showLabel = true,
   onMeasure,
 }: {
   file: MediaFileLike
-  kind: ReturnType<typeof resolveMediaKind>
-  onMeasure?: (size: { width: number; height: number }) => void
+  kind: MediaKind
+  sizes: string
+  /** The "PDF" caption under the tile's mark. Off where the tile is 22px. */
+  showLabel?: boolean
+  onMeasure?: (size: MediaMeasure) => void
 }) {
   const src = mediaDisplayUrl(file.url)
   const hide = (event: { currentTarget: HTMLElement }) => {
@@ -53,7 +56,7 @@ function Thumbnail({
         src={src}
         alt={file.name}
         fill
-        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 220px"
+        sizes={sizes}
         className="object-cover"
         unoptimized
         onLoad={(event) => {
@@ -71,15 +74,18 @@ function Thumbnail({
     return (
       <video
         src={src}
-        className="w-full h-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover"
         preload="metadata"
         muted
         playsInline
-        loop
         onLoadedMetadata={(event) => {
           const video = event.currentTarget
           if (video.videoWidth && video.videoHeight) {
-            onMeasure?.({ width: video.videoWidth, height: video.videoHeight })
+            onMeasure?.({
+              width: video.videoWidth,
+              height: video.videoHeight,
+              duration: Number.isFinite(video.duration) ? video.duration : undefined,
+            })
           }
           // Same reason as the composer: frame zero of anything with a fade-in
           // is a blank rectangle.
@@ -91,8 +97,13 @@ function Thumbnail({
   }
 
   return (
-    <div className="flex h-full w-full items-center justify-center">
-      <FileIcon className="h-7 w-7 text-[#8C857D]" />
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-band">
+      <FileText aria-hidden className={cn('text-ink-warm', showLabel ? 'h-6 w-6' : 'h-3 w-3')} strokeWidth={1.5} />
+      {showLabel && (
+        <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-warm">
+          {mediaFormatLabel(file, kind)}
+        </span>
+      )}
     </div>
   )
 }
@@ -111,101 +122,66 @@ function SelectBox({
 }) {
   return (
     <label
-      className={cn('flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border-[1.5px] transition-colors',
-        selected ? 'border-flame bg-flame' : 'border-[#D8D3C9] bg-white hover:border-ink',
+      className={cn(
+        'flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border transition-colors',
+        selected ? 'border-flame bg-flame' : 'border-rule-strong bg-white hover:border-ink',
         className
       )}
       onClick={(event) => event.stopPropagation()}
     >
-      <input
-        type="checkbox"
-        checked={selected}
-        onChange={onToggle}
-        aria-label={label}
-        className="sr-only"
-      />
+      <input type="checkbox" checked={selected} onChange={onToggle} aria-label={label} className="sr-only" />
       {selected && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
     </label>
   )
 }
 
-function KindBadge({ kind }: { kind: ReturnType<typeof resolveMediaKind> }) {
-  if (kind !== 'video' && kind !== 'document') return null
+/** "1080×1350 · 2.4 MB", whichever halves we know. Dimensions only from sm up. */
+function MetaLine({ file, measured }: { file: MediaFileLike; measured?: MediaMeasure }) {
+  const size = formatBytes(file.size)
+  const dims = measured ? `${measured.width}×${measured.height}` : null
   return (
-    <span className="absolute bottom-2 left-2 z-[3] flex items-center gap-[5px] rounded-[3px] bg-ink px-[7px] py-[3px] font-mono text-[8px] font-semibold text-white">
-      {kind === 'video' ? <Play className="h-2 w-2" /> : <FileIcon className="h-2 w-2" />}
-      {kind === 'video' ? 'MP4' : 'PDF'}
+    <span className="min-w-0 truncate font-mono text-[10.5px] text-ink-muted tabular-nums">
+      {dims && (
+        <span className="hidden sm:inline">
+          {dims}
+          {size && ' · '}
+        </span>
+      )}
+      {size}
     </span>
   )
 }
 
-/** Dimensions when we know them, file size when we don't, nothing when neither. */
-function metaFor(
-  file: MediaFileLike,
-  dimensions?: { width: number; height: number }
-): string | null {
-  if (dimensions) return `${dimensions.width}×${dimensions.height}`
-  return formatBytes(file.size)
-}
-
+/**
+ * One file in the grid (Media v3, rtEnU): a flat card with the file's name, its
+ * mono dimensions and size, and how many posts use it. A video carries a play
+ * mark and its format and length; a PDF a quiet tile. On a phone (dSo8y) the
+ * card drops its frame and name: thumbnail, size and usage only.
+ */
 export function MediaCard({
   file,
   selected,
-  density,
-  dimensions,
-  unusedLabel,
-  usedLabel,
+  selecting = false,
+  measured,
+  usageLabel,
   onOpen,
   onToggleSelect,
   onMeasure,
-}: MediaCardProps) {
+}: {
+  file: MediaFileLike
+  selected: boolean
+  /** Something is selected, so every tick shows rather than only on hover. */
+  selecting?: boolean
+  measured?: MediaMeasure
+  /** "3 posts" or "Unused". */
+  usageLabel: string
+  onOpen: () => void
+  onToggleSelect: () => void
+  onMeasure?: (size: MediaMeasure) => void
+}) {
   const kind = resolveMediaKind(file)
-  const meta = metaFor(file, dimensions)
   const used = file.usedInPosts > 0
-
-  const usage = used ? (
-    <span className="flex items-center gap-[5px] font-sans text-[11px] font-semibold text-ink-soft">
-      <Link2 aria-hidden className="h-[9px] w-[9px] text-[#8C857D]" />
-      <span className="tabular-nums">{file.usedInPosts}</span>
-      <span className="sr-only">{usedLabel}</span>
-    </span>
-  ) : (
-    <span className="font-sans text-[11px] font-semibold text-flame">
-      {unusedLabel}
-    </span>
-  )
-
-  if (density === 'list') {
-    return (
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onOpen}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            onOpen()
-          }
-        }}
-        className={cn(
-          'flex w-full cursor-pointer items-center gap-3 rounded-[4px] border-[1.5px] bg-paper px-3 py-2.5 transition-colors',
-          selected ? 'border-flame' : 'border-[#D8D3C9] hover:border-ink'
-        )}
-      >
-        <SelectBox selected={selected} label={file.name} onToggle={onToggleSelect} />
-        <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-[3px] border border-rule bg-band">
-          <Thumbnail file={file} kind={kind} onMeasure={onMeasure} />
-        </div>
-        <span className="min-w-0 flex-1 truncate font-sans text-[13px] text-ink">{file.name}</span>
-        {meta && (
-          <span className="hidden shrink-0 font-mono text-[9px] text-ink-muted sm:inline tabular-nums">
-            {meta}
-          </span>
-        )}
-        <span className="shrink-0">{usage}</span>
-      </div>
-    )
-  }
+  const duration = kind === 'video' ? formatDuration(file.durationSeconds ?? measured?.duration) : null
 
   return (
     <div
@@ -218,34 +194,71 @@ export function MediaCard({
           onOpen()
         }
       }}
-      className={cn(
-        'flex cursor-pointer flex-col overflow-hidden rounded-[4px] bg-paper transition-colors',
-        selected
-          ? 'border-2 border-flame shadow-[0_2px_0_0_theme(colors.lift)]'
-          : 'border-[1.5px] border-[#D8D3C9] hover:border-ink'
-      )}
+      className="group flex min-w-0 cursor-pointer flex-col gap-1.5 sm:gap-0 focus:outline-none"
     >
       <div
         className={cn(
-          'relative w-full shrink-0 overflow-hidden border-b border-rule bg-band',
-          density === 'compact' ? 'h-[104px]' : 'h-[138px]'
+          'flex flex-col overflow-hidden rounded-[6px] transition-colors sm:border sm:bg-white',
+          selected
+            ? 'ring-2 ring-flame sm:ring-0 sm:border-flame sm:shadow-[0_0_0_1px_theme(colors.flame.DEFAULT)]'
+            : 'sm:border-rule group-hover:sm:border-rule-strong group-focus-visible:ring-2 group-focus-visible:ring-flame/40'
         )}
       >
-        <Thumbnail file={file} kind={kind} onMeasure={onMeasure} />
-        <SelectBox
-          selected={selected}
-          label={file.name}
-          onToggle={onToggleSelect}
-          className="absolute left-2 top-2 z-[2]"
-        />
-        <KindBadge kind={kind} />
+        <div className="relative aspect-square w-full overflow-hidden rounded-[6px] bg-band sm:aspect-[6/5] sm:rounded-none">
+          <MediaThumbnail
+            file={file}
+            kind={kind}
+            sizes="(max-width: 640px) 33vw, (max-width: 1280px) 25vw, 200px"
+            onMeasure={onMeasure}
+          />
+          {kind === 'video' && (
+            <>
+              <span
+                aria-hidden
+                className="absolute left-1/2 top-1/2 flex h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-ink/70"
+              >
+                <Play className="ml-[1px] h-2.5 w-2.5 fill-white text-white" />
+              </span>
+              <span className="absolute bottom-1.5 right-1.5 rounded-[3px] bg-ink/85 px-1.5 py-[2px] font-mono text-[9.5px] text-white tabular-nums">
+                <span className="hidden sm:inline">
+                  {mediaFormatLabel(file, kind)}
+                  {duration && ` ${duration}`}
+                </span>
+                <span className="sm:hidden">{duration ?? mediaFormatLabel(file, kind)}</span>
+              </span>
+            </>
+          )}
+          <SelectBox
+            selected={selected}
+            label={file.name}
+            onToggle={onToggleSelect}
+            className={cn(
+              'absolute left-2 top-2 z-[2]',
+              !selected && !selecting && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
+            )}
+          />
+        </div>
+
+        <div className="hidden min-w-0 flex-col gap-1 border-t border-rule px-2.5 pb-2 pt-2 sm:flex">
+          <span className="truncate font-sans text-[13px] text-ink" title={file.name}>
+            {file.name}
+          </span>
+          <span className="flex items-center justify-between gap-2">
+            <MetaLine file={file} measured={measured} />
+            <span className={cn('shrink-0 font-mono text-[10.5px] tabular-nums', used ? 'text-ok' : 'text-ink-muted')}>
+              {usageLabel}
+            </span>
+          </span>
+        </div>
       </div>
-      <div className="flex w-full shrink-0 items-center justify-between gap-2 px-2.5 py-2">
-        <span className="truncate font-mono text-[10.5px] text-ink-muted tabular-nums">
-          {meta ?? file.name}
+
+      {/* Phone: size and usage under a frameless thumbnail. */}
+      <span className="flex items-center justify-between gap-1 sm:hidden">
+        <MetaLine file={file} measured={measured} />
+        <span className={cn('shrink-0 font-mono text-[10px] tabular-nums', used ? 'text-ok' : 'text-ink-muted')}>
+          {usageLabel}
         </span>
-        {usage}
-      </div>
+      </span>
     </div>
   )
 }

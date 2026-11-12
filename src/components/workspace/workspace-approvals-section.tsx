@@ -6,22 +6,25 @@ import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { Switch } from '@/components/ui/switch'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { billingHref } from '@/lib/billing/billing-link'
+import { InkSwitch, SettingsCard, SettingsRow, SettingsSection } from '@/components/settings/settings-ui'
+import { ClientLinksRow } from '@/components/workspace/client-links-section'
 import { DatabaseService } from '@/services/database-service'
 import { reportHandledError } from '@/lib/error-reporting'
 import type { WorkspaceAccessView } from '@/hooks/use-workspace-access'
 
 /**
- * The approvals switch (Agency): "Posts need approval before they go out".
- * On, every send from the app, the AI or the API waits for a person's yes
- * (`lib/posts/approval-gate.ts`). The [APPROVALS] block of the "Team &
- * clients" frame in Pencil (ZSedL).
+ * Settings · Approvals & client links (Agency, antwork.pen j7zyel).
  *
- * Saved the moment it flips, apart from the identity form's Save: it is a
- * switch, and the form's dirty state is about the fields above it.
+ * The switch is "Posts need approval before they go out": on, every send
+ * from the app, the AI or the API waits for a person's yes
+ * (`lib/posts/approval-gate.ts`). It saves the moment it flips. Client links
+ * (`client-links-section.tsx`) sit under it in the same card.
  *
- * - Owner's plan without approvals: one line saying it is part of Agency,
- *   linking to that card on /billing.
+ * - Owner's plan without approvals: the switch shows off and disabled, and the
+ *   client-links row offers the Agency card on /billing, to people who can
+ *   change settings (an editor cannot buy the owner a plan).
  * - Owners and admins flip it; editors see it, disabled, and why.
  */
 export function WorkspaceApprovalsSection({
@@ -32,37 +35,18 @@ export function WorkspaceApprovalsSection({
   onChanged: () => void
 }) {
   const t = useTranslations('settings.workspace.approvals')
+  const tp = useTranslations('settings.page.approvals')
+  const tLinks = useTranslations('settings.workspace.clientLinks')
   const { currentWorkspace, refreshData } = useWorkspace()
   const saved = currentWorkspace?.settings?.requireApproval === true
   // The flip shows at once; the workspace document takes over once it reloads.
   const [flipped, setFlipped] = useState<boolean | null>(null)
-  const on = flipped ?? saved
   const [saving, setSaving] = useState(false)
 
-  // Until the role and plan are known nothing is offered, rather than a
-  // switch that may turn out to be an upsell.
-  if (!access || !currentWorkspace) return null
-
-  if (!access.approvalsOn) {
-    // Only someone who can change settings can act on the upsell, and an
-    // editor cannot buy the owner a plan.
-    if (!access.canEditSettings) return null
-    return (
-      <div className="flex flex-col gap-2">
-        <SectionLabel>{t('label')}</SectionLabel>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[13px] text-ink-soft">
-          {t('upsell')}
-          <Link
-            href="/billing?plan=agency&reason=approvals"
-            className="inline-flex items-center gap-1 font-semibold text-flame hover:underline underline-offset-2"
-          >
-            {t('upsellCta')}
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        </p>
-      </div>
-    )
-  }
+  if (!currentWorkspace) return null
+  const onPlan = !!access?.approvalsOn
+  const on = onPlan && (flipped ?? saved)
+  const canEdit = !!access?.canEditSettings
 
   const toggle = async (next: boolean) => {
     setFlipped(next)
@@ -88,33 +72,35 @@ export function WorkspaceApprovalsSection({
     }
   }
 
-  return (
-    <div className="flex flex-col gap-2.5">
-      <SectionLabel>{t('label')}</SectionLabel>
-      <div className="flex items-start justify-between gap-5">
-        <label htmlFor="ws-modal-require-approval" className="flex-1 min-w-0 flex flex-col gap-1 cursor-pointer">
-          <span className="font-sans text-[14px] font-semibold text-ink">{t('title')}</span>
-          <span className="font-sans text-[12.5px] leading-[18px] text-ink-muted">
-            {access.canEditSettings ? t('help') : `${t('help')} ${t('readOnly')}`}
-          </span>
-        </label>
-        <Switch
-          id="ws-modal-require-approval"
-          checked={on}
-          onCheckedChange={toggle}
-          disabled={saving || !access.canEditSettings}
-          className="mt-0.5"
-        />
-      </div>
-    </div>
-  )
-}
+  const switchHint = onPlan && access && !canEdit ? `${tp('approvalHint')} ${t('readOnly')}` : tp('approvalHint')
 
-/** "[APPROVALS]": the mono bracketed label the design heads each block with. */
-function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">
-      [{children}]
-    </span>
+    <SettingsSection id="approvals" title={tp('title')} tag={tp('tag')} description={tp('description')}>
+      <SettingsCard>
+        <SettingsRow label={t('title')} labelFor="settings-require-approval" hint={switchHint} stack={false}>
+          <span className="flex items-center gap-2.5">
+            <InkSwitch
+              id="settings-require-approval"
+              checked={on}
+              onCheckedChange={(next) => void toggle(next)}
+              disabled={!access || !onPlan || !canEdit || saving}
+            />
+            <span className="font-sans text-[13px] text-ink-soft">{on ? tp('on') : tp('off')}</span>
+          </span>
+        </SettingsRow>
+        {access && !onPlan ? (
+          <SettingsRow label={tLinks('heading')} hint={tLinks('help')} stack={false}>
+            {canEdit && (
+              <Link href={billingHref({ plan: 'agency', workspaceId: currentWorkspace.id }) as never} className={flatButtonClass('neutral', 'sm', 'ml-auto')}>
+                {t('upsellCta')}
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden />
+              </Link>
+            )}
+          </SettingsRow>
+        ) : (
+          access && <ClientLinksRow />
+        )}
+      </SettingsCard>
+    </SettingsSection>
   )
 }

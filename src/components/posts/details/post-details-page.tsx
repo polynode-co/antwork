@@ -1,0 +1,1184 @@
+'use client'
+
+import React, { useEffect, useState } from 'react'
+import Image from 'next/image'
+import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { toast } from 'sonner'
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  BarChart3,
+  CalendarClock,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  CircleDashed,
+  Clock,
+  Copy,
+  Ellipsis,
+  Hourglass,
+  Link2,
+  Pencil,
+  Repeat2,
+  Send,
+  Sparkles,
+  Trash2,
+  TriangleAlert,
+  Undo2,
+  type LucideIcon,
+} from 'lucide-react'
+import type { ScheduledPost, SocialAccount } from '@/types/database'
+import { Link } from '@/i18n/routing'
+import { cn, canDeletePost, canEditOrDeletePost } from '@/lib/utils'
+import { useAuth } from '@/components/auth/auth-context'
+import { reportClientFailure } from '@/lib/client-failure'
+import { reportHandledError } from '@/lib/error-reporting'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { BrandedLoading } from '@/components/ui/branded-loading'
+import { PageShell } from '@/components/ui/app-page'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { getPlatformDisplayName, getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
+import { getPublishedLink } from '@/components/posts/shared/table-utils'
+import { accountLabel, accountSubtitle } from '@/lib/platforms/display-handle'
+import { translatePlatformError } from '@/lib/error-translations'
+import { firstCommentFor } from '@/lib/platforms/common/first-comment'
+import { draftProposal } from '@/lib/posts/draft-proposal'
+import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
+import { buildMetricCells } from '@/lib/metrics/build-cells'
+import { hasUnmeasuredField } from '@/lib/metrics/unmeasured'
+import { capabilityVariantFor } from '@/lib/metrics/capabilities'
+import { refreshCadence, usesCheckpoints } from '@/lib/metrics/refresh-cadence'
+import type { ReachDay } from '@/lib/metrics/post-reach-series'
+import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
+import { weightedLength } from '@/lib/platforms/common/weighted-count'
+import { canEditLive } from '@/lib/posts/live-edit-platforms'
+import { recurrenceAllowedOn } from '@/lib/posts/recurrence/rule'
+import { useWorkspaceAccess } from '@/hooks/use-workspace-access'
+import { useWorkspaceMemberNames } from '@/hooks/use-workspace-member-names'
+import { approvalDate, approvalOf, heldForApproval } from '@/components/posts/shared/approval'
+import { ApprovalButtons, ApprovalPanel, useApproveAction, type ApprovalPanelMode } from '@/components/posts/shared/approval-panel'
+import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
+import { SchedulePostModal } from '@/components/posts/dialogs/schedule-post-modal'
+import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
+import { RecurrencePanel } from '@/components/posts/recurrence/recurrence-panel'
+import { usePostDetails } from './use-post-details'
+import {
+  ageInDays,
+  countdown,
+  detailsStatus,
+  formatList,
+  metricsFor,
+  platformError,
+  postKind,
+  postTitle,
+  relativeDay,
+  resolvePlatform,
+  toDate,
+  type DetailsStatus,
+} from './post-view'
+import { VersionsStrip } from './versions-strip'
+import { PerformanceSection } from './performance-section'
+import { CommentsPanel } from './comments-panel'
+import { Timeline, type TimelineEvent } from './timeline'
+import { FailureCard } from './failure-card'
+import { SupportNote } from './support-note'
+import { PostCard } from './post-card'
+import { ReadinessChecklist } from './readiness-checklist'
+import { LiveEditPanel } from './live-edit'
+import { YouTubeLiveEditPanel } from './youtube-live-edit'
+
+interface PerformanceData {
+  series: ReachDay[]
+  usual: number | null
+  peers: number
+}
+
+/**
+ * The post details page, `/workspace/[workspaceId]/posts/[postId]` (Pencil
+ * `o8CNN` published, `OPCda` scheduled, `zRvFQ` failed, `ppNvU` mobile,
+ * `PmfnY` the ⋯ menu and delete). It replaced the post details modal: every
+ * place that opened the modal links here.
+ *
+ * `?platform=` opens the page for a platform the post is no longer bound to
+ * (the analytics tables, for posts from before the single-account migration).
+ */
+export function PostDetailsPage({
+  workspaceId,
+  postId,
+  platformOverride,
+}: {
+  workspaceId: string
+  postId: string
+  platformOverride: string | null
+}) {
+  const t = useTranslations('posts.details')
+  const { state, reload } = usePostDetails(workspaceId, postId)
+
+  if (state.kind === 'loading') return <BrandedLoading variant="inline" />
+  if (state.kind === 'missing') {
+    return (
+      <PageShell>
+        <div className="flex flex-col items-start gap-3 py-10">
+          <p className="font-ibm-plex font-light text-[24px] text-ink">{t('page.missingTitle')}</p>
+          <p className="font-sans text-[13.5px] text-ink-soft">{t('page.missingBody')}</p>
+          <Link href={`/workspace/${workspaceId}/posts`} className={flatButtonClass()}>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {t('page.backToPosts')}
+          </Link>
+        </div>
+      </PageShell>
+    )
+  }
+  return (
+    <PostDetails
+      key={state.post.id}
+      workspaceId={workspaceId}
+      post={state.post}
+      accounts={state.accounts}
+      versions={state.versions}
+      platformOverride={platformOverride}
+      reload={reload}
+    />
+  )
+}
+
+/** A section title, with an optional mono figure on the right. */
+function SectionTitle({ children, meta }: { children: React.ReactNode; meta?: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className="font-sans text-[15px] font-semibold text-ink">{children}</h2>
+      {meta && <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted text-right">{meta}</span>}
+    </div>
+  )
+}
+
+/**
+ * A section that sits open on desktop and folds into one row on a phone
+ * (Pencil `ppNvU`: Timeline, Details, Send it again).
+ */
+function Fold({
+  title,
+  summary,
+  meta,
+  className,
+  children,
+}: {
+  title: string
+  summary?: string | null
+  meta?: React.ReactNode
+  className?: string
+  children: React.ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <section className={cn('flex flex-col gap-3', className)}>
+      <div className="hidden lg:block">
+        <SectionTitle meta={meta}>{title}</SectionTitle>
+      </div>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="lg:hidden flex items-center gap-3 px-3.5 py-3 bg-white border border-rule rounded-[6px] text-left"
+      >
+        <span className="font-sans text-[14px] font-medium text-ink">{title}</span>
+        <span className="flex-1 min-w-0 text-right font-sans text-[12.5px] text-ink-soft truncate">{summary}</span>
+        <ChevronRight className={cn('w-4 h-4 shrink-0 text-ink-muted transition-transform', open && 'rotate-90')} />
+      </button>
+      <div className={cn(open ? 'block' : 'hidden', 'lg:block')}>{children}</div>
+    </section>
+  )
+}
+
+const STATUS_CHIP: Record<DetailsStatus, { cls: string; icon: LucideIcon; key: string }> = {
+  published: { cls: 'bg-[#E6F2E9] text-ok', icon: CircleCheck, key: 'statusPublished' },
+  scheduled: { cls: 'bg-band text-ink border border-rule', icon: CalendarClock, key: 'statusScheduled' },
+  failed: { cls: 'bg-[#FBEDEA] text-danger', icon: TriangleAlert, key: 'statusFailed' },
+  draft: { cls: 'bg-band text-ink-soft border border-rule', icon: CircleDashed, key: 'statusDraft' },
+  pending_approval: { cls: 'bg-flame-tint text-flame', icon: Hourglass, key: 'statusPendingApproval' },
+  unknown: { cls: 'bg-band text-ink-soft border border-rule', icon: CircleDashed, key: 'statusUnknown' },
+}
+
+interface Action {
+  key: string
+  label: string
+  icon: LucideIcon
+  onClick?: () => void
+  href?: string
+  primary?: boolean
+  danger?: boolean
+  disabled?: boolean
+}
+
+function PostDetails({
+  workspaceId,
+  post,
+  accounts,
+  versions,
+  platformOverride,
+  reload,
+}: {
+  workspaceId: string
+  post: ScheduledPost
+  accounts: SocialAccount[]
+  versions: ScheduledPost[]
+  platformOverride: string | null
+  reload: () => Promise<void>
+}) {
+  const router = useRouter()
+  const locale = useLocale()
+  const { user } = useAuth()
+  const t = useTranslations('posts.details')
+  const tp = useTranslations('posts.details.page')
+  const tErrors = useTranslations('posts.errors')
+  const tDelete = useTranslations('posts.delete')
+  const tToasts = useTranslations('toasts.common')
+  const tApproval = useTranslations('posts.approval')
+
+  const status = detailsStatus(post)
+  const isPending = status === 'pending_approval'
+  const { access } = useWorkspaceAccess(isPending)
+  const memberNames = useWorkspaceMemberNames()
+  const [approvalPanel, setApprovalPanel] = useState<ApprovalPanelMode | null>(null)
+  const afterDecision = async () => {
+    setApprovalPanel(null)
+    await reload()
+  }
+  const { approve, busy: approving } = useApproveAction(afterDecision, () => setApprovalPanel('time'))
+
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null)
+  const [showDelete, setShowDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [retrying, setRetrying] = useState(false)
+  const [rescheduling, setRescheduling] = useState(false)
+  const [busy, setBusy] = useState<'publishNow' | 'unschedule' | null>(null)
+  const [performance, setPerformance] = useState<PerformanceData | null>(null)
+  // One clock for the countdown and "today", ticking each half minute.
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30_000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  const { platform, isBoundPlatform, account } = resolvePlatform(post, accounts, platformOverride)
+  const platformName = platform ? getPlatformDisplayName(platform) : ''
+  const logo = platform ? getPlatformLogo(platform) : null
+  const publishedLink = platform ? getPublishedLink(post, platform, account) : null
+  const handle = account ? accountLabel(account) : platformName
+  const subtitle = account ? accountSubtitle(account) : null
+  const text = post.content.text || ''
+  const mediaUrls = post.content.mediaUrls || []
+  const kind = postKind(mediaUrls)
+  const canEdit = canEditOrDeletePost(post)
+  const canDelete = canDeletePost(post)
+  const isPublished = status === 'published'
+
+  useEffect(() => {
+    if (!isPublished || !isBoundPlatform || !user) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const token = await user.getIdToken()
+        const res = await fetch(`/api/posts/${post.id}/performance`, { headers: { Authorization: `Bearer ${token}` } })
+        if (!res.ok) return
+        const data = (await res.json()) as PerformanceData
+        if (!cancelled) setPerformance(data)
+      } catch (error) {
+        // The card renders without it; only the comparison and the bars are missing.
+        reportClientFailure(error, 'post_details.performance')
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [isPublished, isBoundPlatform, user, post.id])
+
+  // ── Formatting ────────────────────────────────────────────────────────────
+  const zone = (d: Date) =>
+    new Intl.DateTimeFormat(locale, { timeZoneName: 'short' }).formatToParts(d).find((p) => p.type === 'timeZoneName')?.value ?? ''
+  const clock = (d: Date) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+  /** "today, 12:00 CET" / "Tue 10 Nov, 19:00 CET". */
+  const when = (value: unknown) => {
+    const d = toDate(value)
+    if (!d) return null
+    const rel = relativeDay(d, now)
+    const day = rel ? tp(`day.${rel}`) : d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
+    return `${day}, ${clock(d)} ${zone(d)}`.trim()
+  }
+  /** "Tue 10 Nov 2026, 19:00 CET". */
+  const longWhen = (value: unknown) => {
+    const d = toDate(value)
+    if (!d) return null
+    return `${d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, ${clock(d)} ${zone(d)}`.trim()
+  }
+  /** The timeline's right column: "TUE 10 · 09:12", "TODAY · 14:00". */
+  const railStamp = (value: unknown) => {
+    const d = toDate(value)
+    if (!d) return null
+    const rel = relativeDay(d, now)
+    const day = rel === 'today' ? tp('day.today') : d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })
+    return `${day} · ${clock(d)}`
+  }
+
+  // ── State-specific reads ──────────────────────────────────────────────────
+  const rawError = platform ? platformError(post, platform) : null
+  const failKind = rawError ? failureKind(platform, rawError) : null
+  const errorDetails = rawError ? translatePlatformError(rawError, tErrors) : null
+  const firstComment = isBoundPlatform ? firstCommentFor(post.platformMetadata, post.accountId) : undefined
+  const firstCommentState = post.firstCommentStatus
+  const approval = approvalOf(post)
+  const askedNow = approval?.intent?.kind === 'now'
+  const canDecide = isPending && !!access?.canDecide
+  const proposal = draftProposal({ status, scheduledFor: post.scheduledFor, createdAt: post.createdAt })
+
+  const metricsEntry = metricsFor(post, platform, platformOverride)
+  const cells = buildMetricCells(
+    platform,
+    metricsEntry,
+    capabilityVariantFor(platform, account ?? undefined, {
+      impressions: metricsEntry?.metrics?.impressions,
+      reach: metricsEntry?.metrics?.reach,
+      watchTimeSeconds: metricsEntry?.metrics?.watchTimeSeconds,
+      comments: metricsEntry?.metrics?.comments,
+      basis: metricsEntry?.basis,
+      degradedFields: metricsEntry?.degradedFields,
+    }),
+  )
+  const cadence = refreshCadence(toDate(post.publishedAt), now, {
+    unmeasured: hasUnmeasuredField(post),
+    checkpoints: usesCheckpoints(platform),
+  })
+  const synced = toDate(post.metricsUpdatedAt)
+  const syncedLine = [
+    synced && tp('synced', { time: railStamp(synced) ?? '' }),
+    cadence && t(`refreshCadence.${cadence}`),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  const limit = PLATFORM_TEXT_LIMITS[platform as Platform] as number | undefined
+  const charCount = platform ? weightedLength(platform, text) : text.length
+
+  // ── Actions ───────────────────────────────────────────────────────────────
+  const goEdit = () => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
+  // Duplicate and "Post again" are the compose reuse flow: the content loads,
+  // the post id is dropped, and what gets saved is a new draft.
+  const goReuse = () => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}&reuse=true`)
+  const goConnections = () => router.push(`/workspace/${workspaceId}/connections`)
+  const scheduledDate = toDate(post.scheduledFor)
+  const calendarHref = scheduledDate
+    ? `/workspace/${workspaceId}/calendar?date=${scheduledDate.getFullYear()}-${String(scheduledDate.getMonth() + 1).padStart(2, '0')}-${String(scheduledDate.getDate()).padStart(2, '0')}`
+    : null
+
+  const copyText = async (value: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(value)
+      toast.success(done)
+    } catch (error) {
+      // error-reporting: log-only — a browser that refuses the clipboard is told so
+      console.warn('[post-details] clipboard refused', error)
+      toast.error(tp('copyFailed'))
+    }
+  }
+  const copyLink = () =>
+    void copyText(
+      isPublished && publishedLink ? publishedLink.url : `${window.location.origin}${window.location.pathname}`,
+      tp('linkCopied'),
+    )
+
+  const handleRetry = async () => {
+    if (!user) return
+    setRetrying(true)
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch('/api/posts/retry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ postId: post.id }),
+      })
+      // error-reporting: log-only — a non-JSON body only loses the message
+      const data = (await response.json().catch(() => ({}))) as { error?: string; message?: string }
+      if (response.ok) {
+        toast.success(t('retryQueued'))
+        await reload()
+      } else if (response.status === 429) {
+        toast.error(t('retryQuota'))
+      } else {
+        toast.error(data.message || data.error || t('retryFailed'))
+      }
+    } catch (error) {
+      reportClientFailure(error, 'post_details.retry')
+      toast.error(t('retryFailed'))
+    } finally {
+      setRetrying(false)
+    }
+  }
+
+  const handlePublishNow = async () => {
+    if (!user?.uid) return
+    setBusy('publishNow')
+    try {
+      // A minute out rather than now: the publish path is a Cloud Task, and a
+      // time already in the past races the scheduler that is meant to pick it up.
+      const at = new Date()
+      at.setMinutes(at.getMinutes() + 1)
+      const token = await user.getIdToken()
+      const response = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          postId: post.id,
+          scheduledFor: at.toISOString(),
+          status: post.status === 'draft' ? 'scheduled' : undefined,
+          userId: user.uid,
+        }),
+      })
+      const data = await response.json()
+      if (response.ok && data.success) {
+        if (heldForApproval(data)) {
+          toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
+        } else {
+          toast.success(tToasts('postScheduledForNow'))
+        }
+        await reload()
+      } else {
+        toast.error(data.error || tToasts('failedPostNow'))
+      }
+    } catch (error) {
+      reportClientFailure(error, 'post_details.publish_now')
+      toast.error(tToasts('failedPostNow'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const handleUnschedule = async () => {
+    if (!user?.uid) return
+    setBusy('unschedule')
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch('/api/posts/disapprove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ postIds: [post.id], userId: user.uid }),
+      })
+      const data = await response.json()
+      if (response.ok && data.success) {
+        toast.success(tToasts('postUnscheduled'))
+        await reload()
+      } else {
+        toast.error(data.error || tToasts('failedUnschedule'))
+      }
+    } catch (error) {
+      reportHandledError(error, 'post_details.unschedule')
+      toast.error(tToasts('failedUnschedule'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const handleDelete = async (confirm?: { deleteFromPlatforms: string[] }) => {
+    if (!user?.uid) return
+    setDeleting(true)
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch('/api/posts/delete', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          postId: post.id,
+          userId: user.uid,
+          deleteFromPlatforms: confirm?.deleteFromPlatforms?.length ? confirm.deleteFromPlatforms : undefined,
+        }),
+      })
+      if (response.ok) {
+        toast.success(tDelete('success'))
+        setShowDelete(false)
+        router.push(`/workspace/${workspaceId}/posts`)
+        await reload()
+      } else {
+        // error-reporting: log-only — the body of a non-OK response may not be
+        // JSON; the empty object feeds the message fallback below
+        const data = await response.json().catch(() => ({}))
+        toast.error((data as { error?: string })?.error || tDelete('error'))
+      }
+    } catch (error) {
+      reportClientFailure(error, 'post_details.delete')
+      toast.error(tDelete('error'))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  // Reuse copies the post into compose bound to its CURRENT account; from an
+  // archived platform's page that would target another network than the one
+  // on screen, so it is not offered there.
+  const duplicate: Action | null = isBoundPlatform ? { key: 'duplicate', label: t('duplicate'), icon: Copy, onClick: goReuse } : null
+  const edit: Action | null = canEdit && isBoundPlatform ? { key: 'edit', label: tp('edit'), icon: Pencil, onClick: goEdit } : null
+  const reschedule: Action | null =
+    post.status === 'scheduled' || post.status === 'draft'
+      ? { key: 'reschedule', label: post.status === 'draft' ? tp('schedule') : t('reschedule'), icon: CalendarDays, onClick: () => setRescheduling(true) }
+      : null
+  const publishNow: Action = {
+    key: 'publishNow',
+    label: busy === 'publishNow' ? tp('publishingNow') : tp('publishNow'),
+    icon: Send,
+    onClick: () => void handlePublishNow(),
+    primary: true,
+    disabled: busy !== null,
+  }
+
+  let actions: Array<Action | null> = []
+  switch (status) {
+    case 'published':
+      actions = [
+        publishedLink
+          ? {
+              key: 'view',
+              label: publishedLink.kind === 'profile' ? t('viewProfileOn', { platform: platformName }) : t('viewOn', { platform: platformName }),
+              icon: ArrowUpRight,
+              href: publishedLink.url,
+            }
+          : null,
+        duplicate,
+        isBoundPlatform ? { key: 'again', label: t('postAgain'), icon: Repeat2, onClick: goReuse, primary: true } : null,
+      ]
+      break
+    case 'scheduled':
+      actions = [edit, reschedule, publishNow]
+      break
+    case 'draft':
+      actions = [duplicate, reschedule, edit ? { ...edit, primary: true } : null]
+      break
+    case 'pending_approval':
+      actions = [edit]
+      break
+    case 'failed':
+      actions = [
+        duplicate,
+        canDelete ? { key: 'delete', label: t('delete'), icon: Trash2, onClick: () => setShowDelete(true), danger: true } : null,
+      ]
+      break
+    default:
+      actions = [duplicate]
+  }
+  const shown = actions.filter((a): a is Action => a !== null)
+  const hasMenu = status !== 'failed'
+
+  const renderAction = (a: Action, extra?: string) => {
+    const cls = flatButtonClass(
+      a.primary ? 'primary' : 'neutral',
+      'sm',
+      cn(a.danger && 'text-danger hover:text-danger', extra),
+    )
+    const body = (
+      <>
+        {a.key !== 'view' && <a.icon className="w-3.5 h-3.5" />}
+        {a.label}
+        {a.key === 'view' && <a.icon className="w-3.5 h-3.5" />}
+      </>
+    )
+    return a.href ? (
+      <a key={a.key} href={a.href} target="_blank" rel="noopener noreferrer" className={cls}>
+        {body}
+      </a>
+    ) : (
+      <button key={a.key} type="button" onClick={a.onClick} disabled={a.disabled} className={cls}>
+        {body}
+      </button>
+    )
+  }
+
+  const menu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={flatButtonClass('neutral', 'sm', 'w-8 px-0')} aria-label={tp('more')}>
+        <Ellipsis className="w-4 h-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        {isBoundPlatform && (
+          <DropdownMenuItem onClick={goReuse}>
+            <Copy />
+            {tp('duplicateAsDraft')}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onClick={copyLink}>
+          <Link2 />
+          {tp('copyLink')}
+        </DropdownMenuItem>
+        {calendarHref && status !== 'draft' && (
+          <DropdownMenuItem onClick={() => router.push(calendarHref)}>
+            <CalendarDays />
+            {tp('showInCalendar')}
+          </DropdownMenuItem>
+        )}
+        {canDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={() => setShowDelete(true)}>
+              <Trash2 />
+              {tp('deleteEllipsis')}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
+  // ── Header line ───────────────────────────────────────────────────────────
+  const title = postTitle(text) || t('untitled')
+  const chip = STATUS_CHIP[status]
+  const whenLine =
+    status === 'published' ? tp('whenPublished', { when: when(post.publishedAt || post.scheduledFor) ?? '' })
+    : status === 'scheduled' ? tp('whenScheduled', { when: when(post.scheduledFor) ?? '' })
+    : status === 'failed' ? tp('whenFailed', { when: when(post.scheduledFor) ?? '' })
+    : status === 'pending_approval' ? (askedNow ? t('whenPendingApprovalNow') : t('whenPendingApproval', { datetime: when(post.scheduledFor) ?? '' }))
+    : status === 'draft' ? tp('whenDraft', { when: when(post.createdAt) ?? '' })
+    : null
+  const madeWith =
+    post.createdVia === 'mcp' ? tp('draftedWithAi') : post.createdVia === 'api' ? tp('madeWithApi') : null
+
+  // ── Timeline ──────────────────────────────────────────────────────────────
+  const decider = (() => {
+    const by = approval?.decidedBy
+    if (!by) return null
+    if (by === user?.uid) return t('approvalYou')
+    if (by.startsWith('client:')) return null
+    return memberNames?.[by] ?? null
+  })()
+  const events: TimelineEvent[] = [
+    {
+      key: 'created',
+      label: post.createdVia === 'mcp' ? t('postedVia') : t('timelineCreated'),
+      at: railStamp(post.createdAt),
+    },
+  ]
+  if (approval) {
+    events.push({
+      key: 'sentForApproval',
+      label: t('timelineSentForApproval'),
+      at: railStamp(approvalDate(approval.requestedAt)),
+      tone: approval.state === 'pending' ? 'active' : 'done',
+    })
+    if (approval.state === 'approved') {
+      events.push({
+        key: 'approved',
+        label:
+          approval.decidedVia === 'client_link'
+            ? decider ? t('timelineApprovedViaLink', { name: decider }) : t('timelineApprovedClient')
+            : decider ? t('timelineApproved', { name: decider }) : t('timelineApprovedSomeone'),
+        at: railStamp(approvalDate(approval.decidedAt)),
+      })
+    }
+    if (approval.state === 'changes_requested') {
+      events.push({
+        key: 'changesRequested',
+        label: approval.note ? t('timelineChangesRequested', { note: approval.note }) : t('timelineChangesRequestedNoNote'),
+        at: railStamp(approvalDate(approval.decidedAt)),
+        tone: status === 'draft' ? 'active' : 'done',
+      })
+    }
+  }
+  if (status === 'draft' && proposal !== 'none') {
+    events.push({ key: 'proposed', label: t('timelineProposed'), at: railStamp(post.scheduledFor) })
+  }
+  if ((status === 'scheduled' || status === 'failed') && post.publishTrigger !== 'now') {
+    events.push({ key: 'scheduled', label: t('timelineScheduled'), at: null, tone: status === 'scheduled' ? 'active' : 'done' })
+  }
+  if (status === 'scheduled' || status === 'pending_approval') {
+    events.push({ key: 'goesOut', label: tp('timelineGoesOut', { platform: platformName }), at: askedNow ? null : railStamp(post.scheduledFor), tone: 'future' })
+    if (firstComment) events.push({ key: 'firstComment', label: t('firstComment'), at: askedNow ? null : railStamp(post.scheduledFor), tone: 'future' })
+  }
+  if (status === 'published') {
+    events.push({ key: 'published', label: t('timelinePublished'), at: railStamp(post.publishedAt || post.scheduledFor), tone: 'active' })
+    if (firstComment && firstCommentState?.status === 'posted') {
+      events.push({ key: 'firstComment', label: tp('timelineFirstCommentPosted'), at: railStamp(firstCommentState.at) })
+    } else if (firstComment && firstCommentState && firstCommentState.status !== 'posted') {
+      events.push({ key: 'firstComment', label: tp('timelineFirstCommentMissed'), sub: firstCommentState.message, at: railStamp(firstCommentState.at), tone: 'failed' })
+    }
+    if (synced) events.push({ key: 'synced', label: t('timelineSynced'), at: railStamp(synced) })
+  }
+  if (status === 'failed') {
+    events.push({
+      key: 'failed',
+      label: t('timelineFailed', { platform: platformName }),
+      sub: rawError?.statusCode ? t('timelineFailedMetaCode', { code: rawError.statusCode }) : t('timelineFailedMeta'),
+      at: railStamp(post.scheduledFor),
+      tone: 'failed',
+    })
+  }
+
+  // ── Details table ─────────────────────────────────────────────────────────
+  const kindShort = tp(`kindShort.${kind}`)
+  const via = post.createdVia ? tp(`createdVia.${post.createdVia}`) : null
+  const created = toDate(post.createdAt)
+  const detailRows: Array<{ key: string; label: string; value: React.ReactNode }> = [
+    { key: 'account', label: tp('detail.account'), value: handle || '—' },
+    { key: 'network', label: tp('detail.network'), value: `${platformName} · ${kindShort}` },
+    ...(status === 'published' ? [{ key: 'published', label: tp('detail.published'), value: longWhen(post.publishedAt || post.scheduledFor) }]
+      : status === 'scheduled' || (status === 'pending_approval' && !askedNow) ? [{ key: 'scheduled', label: tp('detail.scheduled'), value: longWhen(post.scheduledFor) }]
+      : status === 'failed' ? [{ key: 'due', label: tp('detail.wasDue'), value: longWhen(post.scheduledFor) }]
+      : status === 'draft' && proposal !== 'none' ? [{ key: 'proposed', label: tp('detail.proposed'), value: longWhen(post.scheduledFor) }]
+      : []),
+    {
+      key: 'created',
+      label: tp('detail.created'),
+      value: created
+        ? [`${created.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })}, ${clock(created)}`, via].filter(Boolean).join(' · ')
+        : '—',
+    },
+    {
+      key: 'id',
+      label: tp('detail.postId'),
+      value: (
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="font-mono text-[12.5px] truncate">{post.id}</span>
+          <button
+            type="button"
+            onClick={() => void copyText(post.id, tp('idCopied'))}
+            aria-label={tp('copyId')}
+            className="shrink-0 text-ink-muted hover:text-ink"
+          >
+            <Copy className="w-3.5 h-3.5" />
+          </button>
+        </span>
+      ),
+    },
+  ]
+
+  // ── Goes out ──────────────────────────────────────────────────────────────
+  const goesOutAt = toDate(post.scheduledFor)
+  const left = goesOutAt ? countdown(goesOutAt, now) : null
+  const otherScheduled = versions.filter((v) => v.id !== post.id && (detailsStatus(v) === 'scheduled' || detailsStatus(v) === 'pending_approval'))
+  const othersLine =
+    otherScheduled.length > 0
+      ? tp('othersGoOut', {
+          count: otherScheduled.length,
+          platforms: formatList(locale, otherScheduled.map((v) => getPlatformDisplayName(v.platform || ''))),
+          times: formatList(locale, otherScheduled.map((v) => (toDate(v.scheduledFor) ? clock(toDate(v.scheduledFor)!) : '—'))),
+        })
+      : null
+
+  const showGoesOut = (status === 'scheduled' || status === 'pending_approval') && !!goesOutAt
+  const otherVersionPlatforms = versions.filter((v) => v.id !== post.id).map((v) => v.platform || '').filter(Boolean)
+
+  const firstCommentCard = firstComment && (
+    <div className="flex flex-col gap-2.5 px-3.5 py-3 bg-white border border-rule rounded-[6px]">
+      <p className="font-sans text-[13.5px] leading-[1.5] text-ink whitespace-pre-wrap break-words">{firstComment}</p>
+      <FirstCommentNote state={firstCommentState} published={isPublished} />
+    </div>
+  )
+
+  return (
+    <PageShell bleed>
+      <div className="flex-1 min-h-0 overflow-auto">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 md:px-7 pt-4 lg:pt-6 pb-28 lg:pb-12 flex flex-col gap-5 lg:gap-6">
+          {/* Mobile top row */}
+          <div className="lg:hidden flex items-center justify-between">
+            <Link href={`/workspace/${workspaceId}/posts`} className="flex items-center gap-1 font-sans text-[14px] font-medium text-ink">
+              <ChevronLeft className="w-4 h-4" />
+              {tp('breadcrumbPosts')}
+            </Link>
+            {(hasMenu || canDelete) && menu}
+          </div>
+
+          {/* Header */}
+          <header className="flex flex-col gap-3">
+            <nav className="hidden lg:flex items-center gap-2 font-sans text-[13px] text-ink-soft" aria-label={tp('breadcrumb')}>
+              <Link href={`/workspace/${workspaceId}/posts`} className="flex items-center gap-1.5 hover:text-ink">
+                <ArrowLeft className="w-3.5 h-3.5" />
+                {tp('breadcrumbPosts')}
+              </Link>
+              <span className="text-ink-muted">/</span>
+              <span className="truncate max-w-[480px] text-ink">{title}</span>
+            </nav>
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 lg:gap-6">
+              <div className="min-w-0 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <h1 className="font-ibm-plex font-light text-[24px] lg:text-[28px] leading-[1.15] tracking-[-0.01em] text-ink break-words">
+                    {title}
+                  </h1>
+                  <span className={cn('inline-flex items-center gap-1.5 h-6 px-2 rounded-[4px] font-sans text-[12.5px] font-medium', chip.cls)}>
+                    <chip.icon className="w-3.5 h-3.5" />
+                    {t(chip.key)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[13px] text-ink-soft">
+                  <span className="flex items-center gap-1.5 text-ink font-medium">
+                    {logo && (
+                      <Image src={logo} alt="" width={13} height={13} className={cn('w-[13px] h-[13px] object-contain', platformLogoNeedsInvert(platform) && 'brightness-0')} />
+                    )}
+                    {handle || t('noPlatforms')}
+                  </span>
+                  {platformName && (
+                    <>
+                      <span className="text-ink-muted">·</span>
+                      <span>{tp(`kind.${kind}`, { platform: platformName })}</span>
+                    </>
+                  )}
+                  {whenLine && (
+                    <>
+                      <span className="text-ink-muted">·</span>
+                      <span className={cn(status === 'failed' && 'text-danger')}>{whenLine}</span>
+                    </>
+                  )}
+                  {madeWith && (
+                    <>
+                      <span className="text-ink-muted">·</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-3.5 h-3.5 flex items-center justify-center rounded-[3px] bg-flame-tint">
+                          <Sparkles className="w-2.5 h-2.5 text-flame" />
+                        </span>
+                        {madeWith}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="hidden lg:flex flex-wrap items-center justify-end gap-2 shrink-0">
+                {canDecide && (
+                  <ApprovalButtons
+                    onApprove={() => approve(post)}
+                    onRequestChanges={() => setApprovalPanel('changes')}
+                    approving={approving === 'approve'}
+                  />
+                )}
+                {shown.map((a) => renderAction(a))}
+                {hasMenu && menu}
+              </div>
+            </div>
+          </header>
+
+          {canDecide && approvalPanel && (
+            <ApprovalPanel
+              post={post}
+              mode={approvalPanel}
+              onClose={() => setApprovalPanel(null)}
+              onDecided={afterDecision}
+              className="border border-rule rounded-[6px] bg-white"
+            />
+          )}
+
+          {/* Versions */}
+          <div className="hidden lg:block">
+            <VersionsStrip workspaceId={workspaceId} current={post} versions={versions} variant="tabs" />
+          </div>
+          <div className="lg:hidden">
+            <VersionsStrip workspaceId={workspaceId} current={post} versions={versions} variant="chips" />
+          </div>
+
+          {/* Body: two columns from lg; one, reordered, on a phone. */}
+          <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_384px] lg:items-start lg:gap-7">
+            <div className="contents lg:flex lg:flex-col lg:gap-7 lg:min-w-0">
+              {failKind && rawError && (
+                <div className="order-1 lg:order-none">
+                  <FailureCard
+                    kind={failKind}
+                    platformName={platformName}
+                    advice={usefulAdvice(rawError)}
+                    canEdit={canEdit && isBoundPlatform}
+                    retrying={retrying}
+                    onRetry={() => void handleRetry()}
+                    onEdit={goEdit}
+                    onReschedule={goEdit}
+                    onReconnect={goConnections}
+                    technical={[
+                      [rawError.statusCode ? `HTTP ${rawError.statusCode}` : null, platformName].filter(Boolean).join(' · '),
+                      errorDetails?.errorMessage || rawError.errorMessage,
+                    ].filter(Boolean)}
+                  />
+                </div>
+              )}
+
+              {showGoesOut && goesOutAt && (
+                <section className="order-3 lg:order-none flex flex-col gap-3">
+                  <SectionTitle>{tp('goesOut')}</SectionTitle>
+                  <div className="flex flex-col bg-white border border-rule rounded-[6px] overflow-hidden">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 px-5 py-4">
+                      <div className="flex flex-col gap-1.5 min-w-0">
+                        <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-muted">
+                          {askedNow
+                            ? tp('onceApproved')
+                            : `${goesOutAt.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })} · ${zone(goesOutAt)}`}
+                        </span>
+                        {!askedNow && (
+                          <span className="flex flex-wrap items-center gap-3">
+                            <span className="font-ibm-plex font-light text-[36px] leading-none text-ink tabular-nums">
+                              {relativeDay(goesOutAt, now)
+                                ? `${tp(`dayTitle.${relativeDay(goesOutAt, now)}`)}, ${clock(goesOutAt)}`
+                                : `${goesOutAt.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' })}, ${clock(goesOutAt)}`}
+                            </span>
+                            {left && (
+                              <span className="px-1.5 py-0.5 bg-band border border-rule rounded-[3px] font-mono text-[10.5px] uppercase text-ink tabular-nums">
+                                {left.days > 0 ? tp('inDays', { days: left.days, hours: left.hours }) : tp('inHours', { hours: left.hours, minutes: left.minutes })}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                        {othersLine && <span className="font-sans text-[13px] text-ink-soft">{othersLine}</span>}
+                      </div>
+                      {status === 'scheduled' && (
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button type="button" onClick={() => void handleUnschedule()} disabled={busy !== null} className={flatButtonClass()}>
+                            <Undo2 className="w-3.5 h-3.5" />
+                            {busy === 'unschedule' ? tp('movingToDraft') : tp('moveToDraft')}
+                          </button>
+                          <button type="button" onClick={() => setRescheduling(true)} className={flatButtonClass()}>
+                            <CalendarDays className="w-3.5 h-3.5" />
+                            {t('reschedule')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    {isBoundPlatform && (
+                      <ReadinessChecklist
+                        post={post}
+                        platform={platform}
+                        platformName={platformName}
+                        account={account}
+                        firstComment={firstComment}
+                        user={user}
+                        workspaceId={workspaceId}
+                      />
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {status === 'draft' && (
+                <section className="order-3 lg:order-none flex flex-col gap-3">
+                  <SectionTitle>{tp('goesOut')}</SectionTitle>
+                  <div className="flex flex-col gap-1.5 px-5 py-4 bg-white border border-rule rounded-[6px]">
+                    <p className="font-sans text-[13.5px] font-medium text-ink">{tp('draftTitle')}</p>
+                    <p className="font-sans text-[13px] leading-[1.55] text-ink-soft">
+                      {proposal === 'passed' ? t('proposalPassed') : proposal === 'none' ? tp('draftBody') : tp('draftProposed', { when: longWhen(post.scheduledFor) ?? '' })}
+                    </p>
+                  </div>
+                </section>
+              )}
+
+              {isPublished ? (
+                <section className="order-4 lg:order-none flex flex-col gap-3">
+                  <SectionTitle meta={syncedLine || null}>{t('performance')}</SectionTitle>
+                  {metricsEntry ? (
+                    <PerformanceSection
+                      cells={cells}
+                      platformName={platformName}
+                      usual={performance?.usual ?? null}
+                      peers={performance?.peers ?? 0}
+                      series={performance?.series ?? null}
+                      age={ageInDays(toDate(post.publishedAt), now)}
+                    />
+                  ) : (
+                    <EmptyCard title={tp('nothingYetTitle')} body={t('metricsComingSoon')} />
+                  )}
+                </section>
+              ) : status !== 'failed' && status !== 'unknown' ? (
+                <section className="order-4 lg:order-none flex flex-col gap-3">
+                  <SectionTitle>{tp('performanceAndComments')}</SectionTitle>
+                  <EmptyCard
+                    title={tp('nothingYetTitle')}
+                    body={
+                      goesOutAt && status !== 'draft' && !askedNow
+                        ? tp('nothingYetBody', { time: clock(goesOutAt), platform: platformName })
+                        : tp('nothingYetBodyNoTime', { platform: platformName })
+                    }
+                  />
+                </section>
+              ) : null}
+
+              {isPublished && isBoundPlatform && platform && (
+                <div className="order-5 lg:order-none">
+                  <CommentsPanel
+                    postId={post.id}
+                    platform={platform}
+                    platformName={platformName}
+                    accountName={account ? accountLabel(account) : null}
+                    user={user}
+                    onReconnect={goConnections}
+                    total={cells.comments.value}
+                    openUrl={publishedLink?.kind === 'post' ? publishedLink.url : null}
+                  />
+                </div>
+              )}
+
+              <Fold
+                className="order-7 lg:order-none"
+                title={status === 'failed' ? t('whatHappened') : t('timeline')}
+                summary={whenLine}
+              >
+                <Timeline events={events} />
+              </Fold>
+
+              {rawError && user?.email && (
+                <section className="order-[10] lg:order-none flex flex-col gap-3">
+                  <SectionTitle>{t('ifItFailsAgain')}</SectionTitle>
+                  <div className="flex flex-col gap-3 px-4 py-3.5 bg-white border border-rule rounded-[6px]">
+                    <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t('ifItFailsAgainBody')}</p>
+                    <SupportNote
+                      inline
+                      name={user.displayName || user.email.split('@')[0]}
+                      email={user.email}
+                      subject={t('supportSubject', { platform: platformName })}
+                      details={t('supportDetails', { postId: post.id, platform: platformName, workspaceId, error: rawError.errorMessage })}
+                    />
+                  </div>
+                </section>
+              )}
+            </div>
+
+            <div className="contents lg:flex lg:flex-col lg:gap-6 lg:min-w-0">
+              <section className="order-2 lg:order-none flex flex-col gap-3">
+                <div className="hidden lg:block">
+                  <SectionTitle meta={limit ? t('charactersOf', { count: charCount, limit }) : t('charactersCount', { count: charCount })}>
+                    {t('postLabel')}
+                  </SectionTitle>
+                </div>
+                <PostCard
+                  platform={platform}
+                  name={account?.accountHandle?.replace(/^@/, '') || account?.accountName || platformName}
+                  subtitle={subtitle}
+                  avatarUrl={account?.profileImageUrl ?? null}
+                  text={text}
+                  mediaUrls={mediaUrls}
+                  onOpenMedia={(i) => setPreviewIndex(i)}
+                >
+                  {(post.content.hashtags?.length || post.content.mentions?.length) ? (
+                    <p className="font-sans text-[13px] text-ink-soft break-words">
+                      {[...(post.content.hashtags ?? []).map((h) => `#${h}`), ...(post.content.mentions ?? []).map((m) => `@${m}`)].join(' ')}
+                    </p>
+                  ) : null}
+                  {isPublished && isBoundPlatform && canEditLive(platform) && (
+                    <LiveEditPanel postId={post.id} platform={platform} platformName={platformName} text={text} user={user} onSaved={reload} />
+                  )}
+                  {isPublished && isBoundPlatform && platform === 'youtube' && (
+                    <YouTubeLiveEditPanel postId={post.id} description={text} user={user} onSaved={reload} />
+                  )}
+                  {firstComment && (
+                    <div className="lg:hidden flex flex-col gap-1.5 pt-3 border-t border-rule">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
+                        {[t('firstComment'), firstCommentState?.status === 'posted' ? tp('firstCommentPostedShort') : null].filter(Boolean).join(' · ')}
+                      </span>
+                      <p className="font-sans text-[13px] leading-[1.5] text-ink-soft whitespace-pre-wrap break-words">{firstComment}</p>
+                    </div>
+                  )}
+                </PostCard>
+              </section>
+
+              {firstCommentCard && (
+                <section className="order-2 hidden lg:flex lg:order-none flex-col gap-3">
+                  <SectionTitle>{t('firstComment')}</SectionTitle>
+                  {firstCommentCard}
+                </section>
+              )}
+
+              {isBoundPlatform && status !== 'failed' && recurrenceAllowedOn(platform) && (
+                <Fold className="order-9 lg:order-none" title={tp('sendAgain')} summary={tp('sendAgainSummary')}>
+                  <div className="px-3.5 py-3.5 bg-white border border-rule rounded-[6px]">
+                    <RecurrencePanel postId={post.id} postStatus={String(post.status ?? '')} platform={platform} user={user} />
+                  </div>
+                </Fold>
+              )}
+
+              <Fold
+                className="order-8 lg:order-none"
+                title={tp('details')}
+                summary={created && via ? tp('createdSummary', { via }) : null}
+              >
+                <dl className="flex flex-col bg-white border border-rule rounded-[6px] overflow-hidden">
+                  {detailRows.map((row) => (
+                    <div key={row.key} className="flex items-center gap-3 px-3.5 py-2 border-b border-rule last:border-b-0">
+                      <dt className="w-[92px] shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">{row.label}</dt>
+                      <dd className="flex-1 min-w-0 font-sans text-[13px] text-ink truncate">{row.value ?? '—'}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Fold>
+            </div>
+          </div>
+        </div>
+
+        {/* Phone: the two actions that matter, pinned to the bottom. */}
+        {(shown.length > 0 || canDecide) && (
+          <div className="lg:hidden sticky bottom-0 z-10 flex items-center gap-2 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-paper border-t border-rule">
+            {canDecide ? (
+              <ApprovalButtons
+                className="flex-1 [&>button]:flex-1"
+                onApprove={() => approve(post)}
+                onRequestChanges={() => setApprovalPanel('changes')}
+                approving={approving === 'approve'}
+              />
+            ) : (
+              shown.filter((a) => a.key !== 'view').slice(-2).map((a) => renderAction(a, 'flex-1 h-10'))
+            )}
+          </div>
+        )}
+      </div>
+
+      {previewIndex !== null && mediaUrls.length > 0 && (
+        <MediaPreviewDialog
+          mediaUrls={mediaUrls}
+          initialIndex={Math.min(previewIndex, mediaUrls.length - 1)}
+          open
+          onOpenChange={(o) => !o && setPreviewIndex(null)}
+        />
+      )}
+      <SchedulePostModal post={post} open={rescheduling} onOpenChange={setRescheduling} onScheduleComplete={reload} />
+      <DeletePostConfirmationDialog
+        open={showDelete}
+        onOpenChange={setShowDelete}
+        onConfirm={handleDelete}
+        isDeleting={deleting}
+        post={post}
+        otherVersions={otherVersionPlatforms}
+      />
+    </PageShell>
+  )
+}
+
+function EmptyCard({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="flex flex-col gap-1.5 px-5 py-4 bg-white border border-rule rounded-[6px]">
+      <span className="flex items-center gap-2 font-sans text-[13.5px] font-medium text-ink">
+        <BarChart3 className="w-3.5 h-3.5 text-ink-muted" />
+        {title}
+      </span>
+      <p className="font-sans text-[13px] leading-[1.55] text-ink-soft">{body}</p>
+    </div>
+  )
+}
+
+/** Under the first comment: posted, waiting for the post, or why it was not. */
+function FirstCommentNote({ state, published }: { state: ScheduledPost['firstCommentStatus']; published: boolean }) {
+  const t = useTranslations('posts.details')
+  if (state?.status === 'posted') {
+    return (
+      <span className="flex items-center gap-1.5 font-sans text-[12px] text-ink-soft">
+        <CircleCheck className="w-3.5 h-3.5 text-ok" />
+        {t('firstCommentPosted')}
+      </span>
+    )
+  }
+  if (state?.message) {
+    return (
+      <span className="flex items-center gap-1.5 font-sans text-[12px] text-danger">
+        <TriangleAlert className="w-3.5 h-3.5" />
+        {state.message}
+      </span>
+    )
+  }
+  if (published) return null
+  return (
+    <span className="flex items-center gap-1.5 font-sans text-[12px] text-ink-soft">
+      <Clock className="w-3.5 h-3.5" />
+      {t('firstCommentPending')}
+    </span>
+  )
+}

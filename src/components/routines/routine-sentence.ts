@@ -163,14 +163,16 @@ export function problemText(
   const day = at
     ? new Intl.DateTimeFormat(opts.locale, { weekday: 'long', timeZone: r.cadence.timezone }).format(new Date(at))
     : ''
-  const ai = aiName(r, opts.t)
-  const reason =
-    run.outcome === 'no_callback'
-      ? opts.t('alert.noCallback', { ai })
-      : run.outcome === 'missed' && !run.fireError
-        ? opts.t('alert.neverStarted', { ai })
-        : opts.t(`runsExtra.reasons.${run.fireError && KNOWN_REASONS.has(run.fireError) ? run.fireError : 'other'}`)
+  const reason = problemReason(run, r, opts.t)
   return day ? opts.t('alert.didntRun', { day, reason }) : reason
+}
+
+/** Why a run didn't happen, as a sentence: "Claude refused the token: generate a new one…". */
+export function problemReason(run: PublicRoutineRun, r: Pick<PublicRoutine, 'trigger' | 'runs'>, t: Translate): string {
+  const ai = aiName(r, t)
+  if (run.outcome === 'no_callback') return t('alert.noCallback', { ai })
+  if (run.outcome === 'missed' && !run.fireError) return t('alert.neverStarted', { ai })
+  return t(`runsExtra.reasons.${run.fireError && KNOWN_REASONS.has(run.fireError) ? run.fireError : 'other'}`)
 }
 
 /** "Started by Antwork" for a routine Antwork starts; "ChatGPT's own schedule" for the rest. */

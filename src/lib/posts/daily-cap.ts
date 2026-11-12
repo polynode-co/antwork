@@ -181,13 +181,14 @@ export function dailyCapMessage(refusal: DailyCapRefusal): string {
  * next to the next free time. Only `day`: a full queue clears on its own and
  * an owner's own limit is not a plan's.
  */
-function dailyCapUpgrade(refusal: DailyCapRefusal) {
+function dailyCapUpgrade(refusal: DailyCapRefusal, workspaceId?: string | null) {
   if (refusal.kind !== 'day' || refusal.tier !== 'free' || !(refusal.paidCap > refusal.cap)) return null
   const reply = limitReply('daily_cap', {
     limit: refusal.cap,
     paidLimit: refusal.paidCap,
     platform: PLATFORM_LABEL[refusal.platform] ?? refusal.platform,
     nextFreeLabel: refusal.nextFreeAt ? utcLabel(refusal.nextFreeAt) : undefined,
+    workspaceId,
   })
   return { userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl, instruction: reply.instruction }
 }
@@ -195,8 +196,8 @@ function dailyCapUpgrade(refusal: DailyCapRefusal) {
 const PLATFORM_LABEL: Record<string, string> = { x: 'X', threads: 'Threads', instagram: 'Instagram', linkedin: 'LinkedIn', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', bluesky: 'Bluesky', pinterest: 'Pinterest', mastodon: 'Mastodon' }
 
 /** Refusal body for the internal routes, which the agent service dispatches on by `error`. */
-export function dailyCapRefusalPayload(refusal: DailyCapRefusal) {
-  const upgrade = dailyCapUpgrade(refusal)
+export function dailyCapRefusalPayload(refusal: DailyCapRefusal, workspaceId?: string | null) {
+  const upgrade = dailyCapUpgrade(refusal, workspaceId)
   return {
     error: dailyCapCode(refusal),
     ...(upgrade ? { userMessage: upgrade.userMessage, upgradeUrl: upgrade.upgradeUrl } : {}),

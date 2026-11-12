@@ -1,36 +1,36 @@
 'use client'
 
 import React from 'react'
+import Image from 'next/image'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
-  CalendarPlus,
+  CalendarClock,
   Check,
-  ChevronDown,
+  CircleCheck,
+  CircleDashed,
   Clock,
   Copy,
-  ExternalLink,
+  CornerDownRight,
+  Ellipsis,
   Eye,
   FileText,
-  Film,
-  Heart,
-  Layers,
-  MessageCircle,
+  Hourglass,
   MessageSquareText,
-  MoreVertical,
-  Paperclip,
-  Pencil,
+  Play,
   RotateCw,
   Send,
   Trash2,
+  TriangleAlert,
+  Video,
+  type LucideIcon,
 } from 'lucide-react'
-import type { ScheduledPost, SocialAccount } from '@/types/database'
+import type { PlatformError, ScheduledPost, SocialAccount } from '@/types/database'
 import { canDeletePost, cn } from '@/lib/utils'
 import { accountLabel } from '@/lib/platforms/display-handle'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
 import { reportHandledError } from '@/lib/error-reporting'
-import { StatusChip, type PostStatus } from '@/components/ui/app-surface'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,61 +43,65 @@ import { SchedulePostModal } from '../dialogs/schedule-post-modal'
 import { heldForApproval } from '../shared/approval'
 import { ApprovalPanel, useApproveAction, type ApprovalPanelMode } from '../shared/approval-panel'
 import {
-  formatMetricNumber,
-  getAggregatedMetrics,
   getPlatformDisplayName,
+  getPlatformLogo,
   getPostOverallStatus,
-  getPublishedLink,
   isVideoUrl,
   type PostPlatformRow,
 } from '../shared/table-utils'
 import {
-  daysUntil,
-  hasDate,
-  showsRelativeTime,
-  type PostCluster,
-  type PostGroupKey,
-} from '../shared/post-groups'
-import { PlatformAvatar } from './platform-avatar'
-import { COLUMN_HEAD, GROUP_LABEL } from '@/components/ui/text-styles'
+  formatWhen,
+  goesOutAt,
+  missingMedia,
+  type ListEntry,
+  type ListSection,
+} from '../shared/post-sections'
 
 export type PostRow = PostPlatformRow & {
   platformAccounts: Array<{ platform: string; account: SocialAccount | null }>
 }
 
 /**
- * Post, when, state, how it did, what you can do about it.
+ * Posts v3 (Pencil `jqMAq`, mobile `C6qBX`): one dense, flat row per account
+ * post, modelled on PostHog's tables. Nothing expands. The versions of one
+ * post sit under the one that goes out first, indented with ↳, so a post on
+ * four networks reads as one block without hiding any of its four rows.
  *
- * Content stays the widest column because it is the one people scan, now led
- * by the post's own image so a row is recognised before it is read. The
- * performance column is back in a narrow form: the old one duplicated the
- * analytics page, this one is three numbers for posts that went out, so you can
- * tell which ones landed without leaving the list. Failed posts are not a group
- * here at all: the page lifts them into `AttentionPanel`, which says why.
+ * Desktop is a full-width grid that scrolls sideways before it squeezes the
+ * post text; below `md` the same sections render as a two-line list.
  */
 export function PostsTable({
-  clusters,
+  sections,
   now,
   loading,
   hideActions,
+  selected,
+  onSelect,
   onRowClick,
   onPreviewClick,
   onEditPost,
+  onAddMedia,
   onDeletePost,
   onReusePost,
   onRefresh,
   canDecide,
   empty,
 }: {
-  /** Already filtered, ordered by `clusterRows`, and sliced to the page. */
-  clusters: Array<PostCluster<PostRow>>
-  /** Held by the caller so every row on a page dates itself off one clock. */
+  /** Built by `buildSections` and already limited to what is shown. */
+  sections: Array<ListSection<PostRow>>
+  /** Held by the caller so every row dates itself off one clock. */
   now: Date
   loading?: boolean
+  /** A picker: no checkboxes, no row menu. */
   hideActions?: boolean
+  /** Selected post ids; with `onSelect`, rows get a checkbox. */
+  selected?: ReadonlySet<string>
+  onSelect?: (postIds: string[], on: boolean) => void
   onRowClick?: (post: ScheduledPost) => void
-  onPreviewClick?: (row: PostRow, e: React.MouseEvent) => void
+  onPreviewClick?: (row: PostRow) => void
   onEditPost?: (post: ScheduledPost) => void
+  /** The orange "add a video" box on a post its network refuses without media. */
+  onAddMedia?: (post: ScheduledPost) => void
   onDeletePost?: (post: ScheduledPost) => void
   onReusePost?: (post: ScheduledPost) => void
   onRefresh?: () => void
@@ -113,25 +117,23 @@ export function PostsTable({
   const [previewMedia, setPreviewMedia] = React.useState<{ urls: string[]; index: number } | null>(null)
   const [postToSchedule, setPostToSchedule] = React.useState<ScheduledPost | null>(null)
 
-  // Group boundaries are derived from the page's own rows, so the count beside
-  // a heading is the number of rows under it — countable by the reader, unlike
-  // a whole-collection total sitting above a partial page.
-  const sections = React.useMemo(() => {
-    const out: Array<{ key: PostGroupKey; clusters: Array<PostCluster<PostRow>> }> = []
-    for (const cluster of clusters) {
-      const last = out[out.length - 1]
-      if (last && last.key === cluster.group) last.clusters.push(cluster)
-      else out.push({ key: cluster.group, clusters: [cluster] })
-    }
-    return out
-  }, [clusters])
+  const selectable = !hideActions && !!onSelect && !!selected
+  const shownIds = React.useMemo(
+    () => sections.flatMap((s) => s.entries.map((e) => e.row.post.id)),
+    [sections],
+  )
+  const allSelected = selectable && shownIds.length > 0 && shownIds.every((id) => selected!.has(id))
 
-  const rowProps = {
+  const handlers: RowHandlers = {
     now,
     hideActions,
+    selectable,
+    selected,
+    onSelect,
     onRowClick,
     onPreviewClick,
     onEditPost,
+    onAddMedia,
     onDeletePost,
     onReusePost,
     onRefresh,
@@ -143,37 +145,44 @@ export function PostsTable({
   return (
     <>
       {loading ? (
-        <div className="bg-white border border-rule rounded-[4px]">
-          <ColumnHead />
+        <div className="bg-white border border-rule rounded-[6px] overflow-hidden">
           <RowSkeletons />
         </div>
-      ) : clusters.length === 0 ? (
-        empty ?? null
+      ) : sections.length === 0 ? (
+        (empty ?? null)
       ) : (
-        // One ruled table, the landing's product shot at app scale: a band
-        // header of mono labels, then each lifecycle group as a band row
-        // inside the same frame rather than a separate card per group.
-        <div className="bg-white border border-rule rounded-[4px]">
-          <ColumnHead />
-          {sections.map((section) => (
-            <section
-              key={section.key}
-              aria-labelledby={`group-${section.key}`}
-              className="border-t border-rule first-of-type:border-t-0"
-            >
-              <GroupHeading group={section.key} count={section.clusters.length} />
-              <div className="divide-y divide-rule">
-                {section.clusters.map((cluster) =>
-                  cluster.rows.length > 1 ? (
-                    <CampaignRow key={cluster.key} cluster={cluster} {...rowProps} />
-                  ) : (
-                    <Row key={cluster.key} row={cluster.lead} group={section.key} {...rowProps} />
-                  ),
-                )}
+        <>
+          {/* Desktop: the ruled grid. */}
+          <div className="hidden md:block bg-white border border-rule rounded-[6px] overflow-x-auto">
+            <div role="table" className="min-w-[980px]">
+              <HeadRow
+                selectable={selectable}
+                allSelected={allSelected}
+                onToggleAll={() => onSelect?.(shownIds, !allSelected)}
+              />
+              {sections.map((section) => (
+                <div role="rowgroup" key={section.key}>
+                  <SectionRow section={section} now={now} />
+                  {section.entries.map((entry) => (
+                    <DesktopRow key={entry.row.post.id} entry={entry} {...handlers} />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Phone: the same sections as a two-line list (C6qBX). */}
+          <div className="md:hidden -mx-4 sm:-mx-6 border-b border-rule bg-white">
+            {sections.map((section) => (
+              <div key={section.key}>
+                <SectionRow section={section} now={now} compact />
+                {section.entries.map((entry) => (
+                  <MobileRow key={entry.row.post.id} entry={entry} now={now} onRowClick={onRowClick} />
+                ))}
               </div>
-            </section>
-          ))}
-        </div>
+            ))}
+          </div>
+        </>
       )}
 
       {previewMedia && (
@@ -196,65 +205,87 @@ export function PostsTable({
 
 /* -------------------------------------------------------------------------- */
 
-const HEAD_LABEL = COLUMN_HEAD
-// Shared by the head, the rows and the skeletons, so the columns line up.
-// Account gets a column of its own from `xl`, Performance from `2xl`;
-// narrower, they ride under the post text. The breakpoints are the viewport's,
-// and the app sidebar takes ~220px of it: with every fixed column on from
-// `lg`/`xl`, a 1280px window left the post text about 40px wide (prd,
-// 2026-10-24). These thresholds keep it near 300px.
-const COL = {
-  when: 'sm:w-[200px] shrink-0',
-  account: 'hidden xl:flex xl:w-[180px] shrink-0 min-w-0',
-  state: 'sm:w-[116px] shrink-0',
-  perf: 'hidden 2xl:flex 2xl:w-[150px] shrink-0',
-  actions: 'w-[64px] shrink-0',
-}
+// Checkbox · Post · Account · Status · When · Media · Views · Likes · Comments · Shares · menu.
+const GRID =
+  'grid grid-cols-[32px_minmax(200px,1fr)_136px_170px_104px_64px_60px_52px_76px_56px_32px] items-center gap-x-2 px-3'
+const HEAD = 'font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted'
+const NUM = 'text-right font-mono text-[12px] tabular-nums'
 
-function ColumnHead() {
-  const t = useTranslations('posts.table')
+function HeadRow({
+  selectable,
+  allSelected,
+  onToggleAll,
+}: {
+  selectable: boolean
+  allSelected: boolean
+  onToggleAll: () => void
+}) {
+  const t = useTranslations('posts.list')
   return (
-    <div className="hidden sm:flex items-center gap-4 px-4 py-2.5 bg-band border-b border-rule rounded-t-[4px] sticky top-0 z-10">
-      <span className={cn(HEAD_LABEL, COL.when)}>{t('when')}</span>
-      <span className={cn(HEAD_LABEL, COL.account)}>{t('account')}</span>
-      <span className={cn(HEAD_LABEL, 'flex-1')}>{t('post')}</span>
-      <span className={cn(HEAD_LABEL, COL.state)}>{t('state')}</span>
-      <span className={cn(HEAD_LABEL, COL.perf)}>{t('performance')}</span>
-      <span className={COL.actions} aria-hidden />
+    <div role="row" className={cn(GRID, 'h-9 bg-band')}>
+      <span role="columnheader" className="flex items-center">
+        {selectable && (
+          <RowCheckbox checked={allSelected} onChange={onToggleAll} label={t('selectAll')} />
+        )}
+      </span>
+      <span role="columnheader" className={HEAD}>{t('columns.post')}</span>
+      <span role="columnheader" className={HEAD}>{t('columns.account')}</span>
+      <span role="columnheader" className={HEAD}>{t('columns.status')}</span>
+      <span role="columnheader" className={HEAD}>{t('columns.when')}</span>
+      <span role="columnheader" className={HEAD}>{t('columns.media')}</span>
+      <span role="columnheader" className={cn(HEAD, 'text-right')}>{t('columns.views')}</span>
+      <span role="columnheader" className={cn(HEAD, 'text-right')}>{t('columns.likes')}</span>
+      <span role="columnheader" className={cn(HEAD, 'text-right')}>{t('columns.comments')}</span>
+      <span role="columnheader" className={cn(HEAD, 'text-right')}>{t('columns.shares')}</span>
+      <span role="columnheader" aria-hidden />
     </div>
   )
 }
 
-function GroupHeading({ group, count }: { group: PostGroupKey; count: number }) {
-  const t = useTranslations('posts.groups')
+/** A thin, non-collapsible band: "TODAY · WED 11 NOV" and the count on the right. */
+function SectionRow({ section, now, compact }: { section: ListSection<PostRow>; now: Date; compact?: boolean }) {
+  const t = useTranslations('posts.list')
+  const locale = useLocale()
+  const label =
+    section.key === 'today'
+      ? t('sections.today', {
+          date: now.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, ''),
+        })
+      : t(`sections.${section.key}`)
+  const views =
+    section.key === 'published'
+      ? section.all.reduce((sum, e) => sum + (metricsOf(e.row.post)?.views ?? 0), 0)
+      : null
+  const number = new Intl.NumberFormat(locale)
+
   return (
-    <div className="flex items-center gap-3 px-4 py-2 bg-band/60 border-b border-rule">
-      <h2 id={`group-${group}`} className={GROUP_LABEL}>
-        {t(group)} <span className="font-normal text-ink-muted tabular-nums">· {count}</span>
-      </h2>
-      {group === 'drafts' && (
-        <span className="font-sans text-[12px] text-ink-muted">{t('noDateSet')}</span>
+    <div
+      role="row"
+      className={cn(
+        'flex items-center justify-between gap-3 h-8 bg-band border-t border-rule',
+        compact ? 'px-4 sm:px-6' : 'px-4',
       )}
+    >
+      <span role="cell" className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-soft truncate">
+        {label}
+      </span>
+      <span role="cell" className="font-mono text-[10.5px] text-ink-muted tabular-nums whitespace-nowrap">
+        {compact ? section.total : t('sectionCount', { count: section.total })}
+        {views !== null && views > 0 && <> · {t('sectionViews', { count: number.format(views) })}</>}
+      </span>
     </div>
   )
 }
 
 function RowSkeletons() {
   return (
-    <div aria-busy="true" className="divide-y divide-rule">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="flex items-center gap-4 px-4 py-3">
-          <div className={cn(COL.when, 'hidden sm:flex flex-col gap-1.5')}>
-            <Skeleton className="h-3.5 w-20" />
-          </div>
-          <div className={COL.account}>
-            <Skeleton className="h-3.5 w-28" />
-          </div>
-          <div className="flex-1 flex items-center gap-3">
-            <Skeleton className="w-10 h-10 shrink-0" />
-            <Skeleton className="h-4 w-full max-w-[420px]" />
-          </div>
-          <Skeleton className="hidden sm:block h-6 w-[92px] shrink-0 sm:mr-[84px]" />
+    <div aria-busy="true">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4 h-9 px-4 border-b border-rule last:border-b-0">
+          <Skeleton className="w-4 h-4 shrink-0" />
+          <Skeleton className="h-3.5 flex-1 max-w-[360px]" />
+          <Skeleton className="hidden md:block h-3.5 w-24" />
+          <Skeleton className="hidden md:block h-3.5 w-24" />
         </div>
       ))}
     </div>
@@ -263,21 +294,16 @@ function RowSkeletons() {
 
 /* -------------------------------------------------------------------------- */
 
-const CHIP_STATUS: Record<string, PostStatus> = {
-  success: 'published',
-  scheduled: 'scheduled',
-  draft: 'draft',
-  failed: 'failed',
-  pending_approval: 'pending_approval',
-  unknown: 'unknown',
-}
-
 type RowHandlers = {
   now: Date
   hideActions?: boolean
+  selectable: boolean
+  selected?: ReadonlySet<string>
+  onSelect?: (postIds: string[], on: boolean) => void
   onRowClick?: (post: ScheduledPost) => void
-  onPreviewClick?: (row: PostRow, e: React.MouseEvent) => void
+  onPreviewClick?: (row: PostRow) => void
   onEditPost?: (post: ScheduledPost) => void
+  onAddMedia?: (post: ScheduledPost) => void
   onDeletePost?: (post: ScheduledPost) => void
   onReusePost?: (post: ScheduledPost) => void
   onRefresh?: () => void
@@ -286,636 +312,345 @@ type RowHandlers = {
   onOpenMedia: (urls: string[], index: number) => void
 }
 
-function Row({
-  row,
-  group,
-  nested,
-  ...handlers
-}: RowHandlers & {
-  row: PostRow
-  group: PostGroupKey
-  /** Rendered underneath an expanded campaign, on the campaign's rail. */
-  nested?: boolean
-}) {
-  const { now, hideActions, onRowClick, onEditPost, onReusePost, onSchedule, onOpenMedia, onRefresh, canDecide } = handlers
-  const t = useTranslations('posts.table')
-  const tStatus = useTranslations('posts.status')
-  const { post, platformAccounts } = row
-  const status = getPostOverallStatus(post)
-  const first = platformAccounts[0] ?? null
+function DesktopRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<PostRow> }) {
+  const { now, hideActions, selectable, selected, onSelect, onRowClick, onOpenMedia, onAddMedia, onRefresh, canDecide } =
+    handlers
+  const t = useTranslations('posts.list')
+  const locale = useLocale()
+  const { row, version } = entry
+  const { post } = row
+  const platform = row.platformAccounts[0]?.platform ?? row.platform
+  const account = row.platformAccounts[0]?.account ?? row.account
+  const state = useRowState(row)
+  const metrics = metricsOf(post)
+  const number = new Intl.NumberFormat(locale)
+  const at = goesOutAt(post)
+
   // The note or the "time has passed" choice, open under this row.
   const [panel, setPanel] = React.useState<ApprovalPanelMode | null>(null)
-  const reviewable = !!canDecide && !hideActions && status === 'pending_approval'
+  const reviewable = !!canDecide && !hideActions && getPostOverallStatus(post) === 'pending_approval'
   const { approve, busy } = useApproveAction(onRefresh, () => setPanel('time'))
+  const isSelected = !!selected?.has(post.id)
 
   return (
     <>
       <div
+        role="row"
         className={cn(
-          'group flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 px-4 py-3 transition-colors',
-          onRowClick && 'cursor-pointer hover:bg-band/60',
-          // The rail is what tells the eye these rows belong to the campaign
-          // row above them.
-          nested && 'border-l-2 border-l-flame/60 bg-band/30'
+          GRID,
+          'h-9 border-t border-rule transition-colors font-sans text-[13px]',
+          state.kind === 'failed' ? 'bg-[#FDF3F1]' : isSelected && 'bg-flame-tint/40',
+          onRowClick && 'cursor-pointer hover:bg-band/70',
         )}
         onClick={onRowClick ? () => onRowClick(post) : undefined}
       >
-        {/* First in the DOM so a phone reads the post before its metadata; the
-            `sm:order-*` classes put it back in its column on wide screens. */}
-        <div className="flex-1 min-w-0 flex items-center gap-3 sm:order-3">
-          <Thumb post={post} onOpen={onOpenMedia} />
-          <div className="flex-1 min-w-0 flex flex-col gap-1">
-            <PostText post={post} />
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 empty:hidden">
-              {first && (
-                <span className="xl:hidden inline-flex min-w-0">
-                  <AccountMark platform={first.platform} account={first.account} />
-                </span>
-              )}
-              <MediaCount post={post} onOpen={onOpenMedia} />
-              <PublishedLink post={post} first={first} />
-            </div>
-          </div>
-        </div>
+        <span role="cell" className="flex items-center">
+          {selectable && (
+            <RowCheckbox checked={isSelected} onChange={() => onSelect?.([post.id], !isSelected)} label={t('selectRow')} />
+          )}
+        </span>
 
-        {/* `sm:contents` dissolves this wrapper at the breakpoint, so the
-            remaining cells become columns on wide screens and share one line
-            under the content on narrow ones. */}
-        <div className="flex items-center justify-between gap-3 sm:contents">
-          <When
-            post={post}
-            group={group}
-            now={now}
-            onSchedule={hideActions ? undefined : onSchedule}
-            className="sm:order-1"
-          />
+        <span role="cell" className={cn('flex items-center gap-2 min-w-0', version && 'pl-5')}>
+          {version && (
+            <CornerDownRight className="w-3.5 h-3.5 shrink-0 text-ink-faint" aria-label={t('version')} />
+          )}
+          <PlatformLogo platform={platform} />
+          <span className={cn('truncate', version ? 'text-ink-soft' : 'text-ink')} title={post.content.text || undefined}>
+            {firstLine(post.content.text) || <span className="italic text-ink-muted">{t('noContent')}</span>}
+          </span>
+        </span>
 
-          <div className={cn(COL.account, 'sm:order-2')}>
-            {first && <AccountMark platform={first.platform} account={first.account} />}
-          </div>
+        <span role="cell" className="truncate text-ink-soft">
+          {(account && accountLabel(account)) || getPlatformDisplayName(platform)}
+        </span>
 
-          <div className={cn(COL.state, 'sm:order-5')}>
-            <StatusChip status={CHIP_STATUS[status] ?? 'draft'} label={tStatus(status)} />
-          </div>
+        <span role="cell" className="min-w-0">
+          <StatusLabel state={state} />
+        </span>
 
-          <Performance post={post} />
+        <span role="cell" className={cn('font-mono text-[12px] whitespace-nowrap', at ? 'text-ink' : 'text-ink-muted')}>
+          {at ? formatWhen(at, now, locale, t('today')) : t('noTime')}
+        </span>
 
-          <div className={cn(COL.actions, 'sm:order-7 flex items-center justify-end gap-1')}>
-            {!hideActions && (
-              <>
-                {reviewable ? (
-                  <ApproveQuick onApprove={() => approve(post)} busy={busy === 'approve'} />
-                ) : (
-                  <QuickActions post={post} onEditPost={onEditPost} onReusePost={onReusePost} label={t} />
-                )}
-                <RowActions
-                  row={row}
-                  {...handlers}
-                  review={
-                    reviewable
-                      ? {
-                          approve: () => approve(post),
-                          requestChanges: () => setPanel('changes'),
-                          approving: busy === 'approve',
-                        }
-                      : undefined
-                  }
-                />
-              </>
-            )}
-          </div>
-        </div>
+        <span role="cell">
+          <MediaCell post={post} onOpen={onOpenMedia} onAddMedia={hideActions ? undefined : onAddMedia} />
+        </span>
+
+        {(['views', 'likes', 'comments', 'shares'] as const).map((key) => (
+          <span role="cell" key={key} className={cn(NUM, metrics ? 'text-ink' : 'text-ink-faint')}>
+            {metrics && metrics[key] !== null ? number.format(metrics[key]!) : '—'}
+          </span>
+        ))}
+
+        <span role="cell" className="flex justify-end">
+          {!hideActions && (
+            <RowActions
+              row={row}
+              {...handlers}
+              review={
+                reviewable
+                  ? {
+                      approve: () => approve(post),
+                      requestChanges: () => setPanel('changes'),
+                      approving: busy === 'approve',
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </span>
       </div>
       {reviewable && panel && (
-        <ApprovalPanel
-          post={post}
-          mode={panel}
-          onClose={() => setPanel(null)}
-          onDecided={onRefresh}
-        />
+        <ApprovalPanel post={post} mode={panel} onClose={() => setPanel(null)} onDecided={onRefresh} />
       )}
     </>
   )
 }
 
-/** Approve, one click away on a held post, where Edit sits on the others. */
-function ApproveQuick({ onApprove, busy }: { onApprove: () => void; busy: boolean }) {
-  const t = useTranslations('posts.approval')
+function MobileRow({
+  entry,
+  now,
+  onRowClick,
+}: {
+  entry: ListEntry<PostRow>
+  now: Date
+  onRowClick?: (post: ScheduledPost) => void
+}) {
+  const t = useTranslations('posts.list')
+  const locale = useLocale()
+  const { row, version } = entry
+  const { post } = row
+  const platform = row.platformAccounts[0]?.platform ?? row.platform
+  const state = useRowState(row)
+  const metrics = state.kind === 'published' ? metricsOf(post) : null
+  const at = goesOutAt(post)
+  // The phone has room for the time only; the day is in the section header
+  // for today and this week, and leads the time further out.
+  const when = at ? formatWhen(at, now, locale, t('today')).replace(`${t('today')} `, '') : t('noTime')
+
   return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation()
-        onApprove()
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onRowClick ? () => onRowClick(post) : undefined}
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && onRowClick) {
+          e.preventDefault()
+          onRowClick(post)
+        }
       }}
-      disabled={busy}
-      aria-label={t('approve')}
-      title={t('approve')}
-      className="hidden lg:inline-flex items-center justify-center w-[26px] h-[26px] rounded-[4px] border border-flame bg-flame-tint text-flame hover:bg-flame hover:text-white transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
-    >
-      <Check className="w-3.5 h-3.5" />
-    </button>
-  )
-}
-
-/**
- * A fan-out, collapsed into one entry.
- *
- * The four posts underneath are four real documents and every one of them
- * keeps its own actions. What this row removes is the reading cost: four
- * lines with the same timestamp and the same opening sentence, differing only
- * in an account mark at the far right.
- *
- * Clicking the row expands rather than opening a post. Which of the four a
- * campaign row would open is not a question with an answer, and guessing at
- * the lead is the kind of thing that quietly edits the wrong one.
- */
-function CampaignRow({ cluster, ...handlers }: RowHandlers & { cluster: PostCluster<PostRow> }) {
-  const { now, onOpenMedia } = handlers
-  const t = useTranslations('posts.table')
-  const tStatus = useTranslations('posts.status')
-  const [open, setOpen] = React.useState(false)
-  const { lead, rows, group } = cluster
-
-  const statuses = rows.map((r) => getPostOverallStatus(r.post))
-  const headline = MIXED_ORDER.find((s) => statuses.includes(s)) ?? 'draft'
-  const uniform = new Set(statuses).size === 1
-  const settled = statuses.filter((s) => s === headline).length
-
-  // Whether the copy was tailored per account or sent as one shared body. It
-  // is the difference between one post on four networks and four posts, and
-  // it is invisible unless the collapsed row says so.
-  const tailored = new Set(rows.map((r) => r.post.content.text)).size > 1
-
-  return (
-    <>
-      <div
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            setOpen((o) => !o)
-          }
-        }}
-        className={cn(
-          'flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 px-4 py-3 bg-band/60',
-          'transition-colors cursor-pointer hover:bg-band',
-          open && 'bg-band'
-        )}
-      >
-        <div className="flex-1 min-w-0 flex items-center gap-3 sm:order-3">
-          <Thumb post={lead.post} onOpen={onOpenMedia} />
-          <div className="flex-1 min-w-0 flex flex-col gap-1">
-            <span className="flex items-center gap-2 min-w-0">
-              <Layers className="w-3.5 h-3.5 shrink-0 text-flame" aria-hidden />
-              <span className="font-sans text-[13px] font-semibold text-ink shrink-0">{t('campaign')}</span>
-              <span className="font-mono text-[11px] text-ink-muted whitespace-nowrap">
-                {t('campaignAccounts', { count: rows.length })}
-              </span>
-              {tailored && <Tag>{t('campaignTailored')}</Tag>}
-            </span>
-            <PostText post={lead.post} lines={1} />
-            <div className="xl:hidden flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-              <AccountStack rows={rows} />
-              <MediaCount post={lead.post} onOpen={onOpenMedia} />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 sm:contents">
-          <When post={lead.post} group={group} now={now} className="sm:order-1" />
-
-          <div className={cn(COL.account, 'sm:order-2 items-center gap-2')}>
-            <AccountStack rows={rows} />
-            <MediaCount post={lead.post} onOpen={onOpenMedia} />
-          </div>
-
-          <div className={cn(COL.state, 'sm:order-5 flex flex-col items-start gap-1')}>
-            <StatusChip status={CHIP_STATUS[headline] ?? 'draft'} label={tStatus(headline)} />
-            {!uniform && (
-              <span className="font-mono text-[10px] text-ink-muted tabular-nums">
-                {t('campaignMixed', { count: settled, total: rows.length })}
-              </span>
-            )}
-          </div>
-
-          <CampaignPerformance rows={rows} />
-
-          <div className={cn(COL.actions, 'sm:order-7 flex justify-end')}>
-            <ChevronDown
-              className={cn('w-4 h-4 text-ink-muted transition-transform', open && 'rotate-180')}
-              aria-hidden
-            />
-          </div>
-        </div>
-      </div>
-
-      {open &&
-        rows.map((row) => (
-          <Row key={row.post.id} row={row} group={group} nested {...handlers} />
-        ))}
-    </>
-  )
-}
-
-/**
- * Which state speaks for a campaign whose posts disagree.
- *
- * Most urgent first, so one failure out of four is what the row reports. The
- * count beside it says how many share that state, because "failed" alone
- * would read as all four.
- */
-const MIXED_ORDER = ['failed', 'unknown', 'pending_approval', 'scheduled', 'draft', 'success'] as const
-
-function PostText({ post, lines = 2 }: { post: ScheduledPost; lines?: 1 | 2 }) {
-  const t = useTranslations('posts.table')
-  return (
-    <p
       className={cn(
-        'font-sans text-[14px] leading-[21px] text-ink break-words',
-        lines === 1 ? 'line-clamp-1' : 'line-clamp-2'
+        'flex items-center gap-3 min-h-[50px] py-2 px-4 sm:px-6 border-t border-rule',
+        state.kind === 'failed' && 'bg-[#FDF3F1]',
       )}
     >
-      {post.content.text || <span className="italic text-ink-muted">{t('noContent')}</span>}
-    </p>
+      {version && <CornerDownRight className="w-3.5 h-3.5 shrink-0 text-ink-faint" aria-label={t('version')} />}
+      <PlatformLogo platform={platform} size={18} />
+      <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <span className={cn('truncate font-sans text-[14px]', version ? 'text-ink-soft' : 'text-ink')}>
+          {firstLine(post.content.text) || <span className="italic text-ink-muted">{t('noContent')}</span>}
+        </span>
+        <span className="flex items-center gap-1 min-w-0 font-sans text-[12px]">
+          <StatusLabel state={state} small />
+          {metrics?.views != null && (
+            <span className="shrink-0 text-ink-muted">· {t('inlineViews', { count: new Intl.NumberFormat(locale).format(metrics.views) })}</span>
+          )}
+        </span>
+      </div>
+      <span className={cn('shrink-0 font-mono text-[12px] whitespace-nowrap', at ? 'text-ink' : 'text-ink-muted')}>{when}</span>
+    </div>
   )
 }
 
-function Tag({ children }: { children: React.ReactNode }) {
+/* -------------------------------------------------------------------------- */
+
+type RowState = {
+  kind: 'published' | 'failed' | 'unknown' | 'needsVideo' | 'needsMedia' | 'pendingApproval' | 'scheduled' | 'draft'
+  label: string
+  reason?: string
+}
+
+const STATE_LOOK: Record<RowState['kind'], { icon: LucideIcon; className: string; text: string }> = {
+  published: { icon: CircleCheck, className: 'text-ok', text: 'text-ink' },
+  failed: { icon: TriangleAlert, className: 'text-danger', text: 'text-danger' },
+  unknown: { icon: TriangleAlert, className: 'text-ink-muted', text: 'text-ink' },
+  needsVideo: { icon: CircleDashed, className: 'text-flame', text: 'text-ink' },
+  needsMedia: { icon: CircleDashed, className: 'text-flame', text: 'text-ink' },
+  pendingApproval: { icon: Hourglass, className: 'text-ink', text: 'text-ink' },
+  scheduled: { icon: CalendarClock, className: 'text-ink', text: 'text-ink' },
+  draft: { icon: CircleDashed, className: 'text-ink-muted', text: 'text-ink-soft' },
+}
+
+function useRowState(row: PostRow): RowState {
+  const t = useTranslations('posts.list.state')
+  const status = getPostOverallStatus(row.post)
+  if (status === 'success') return { kind: 'published', label: t('published') }
+  if (status === 'failed') return { kind: 'failed', label: t('failed'), reason: failureReason(row, t('disconnected')) }
+  if (status === 'unknown') return { kind: 'unknown', label: t('unknown') }
+  const missing = missingMedia(row.post)
+  if (missing === 'video') return { kind: 'needsVideo', label: t('needsVideo') }
+  if (missing === 'media') return { kind: 'needsMedia', label: t('needsMedia') }
+  if (status === 'pending_approval') return { kind: 'pendingApproval', label: t('pendingApproval') }
+  if (status === 'scheduled') return { kind: 'scheduled', label: t('scheduled') }
+  return { kind: 'draft', label: t('draft') }
+}
+
+function StatusLabel({ state, small }: { state: RowState; small?: boolean }) {
+  const look = STATE_LOOK[state.kind]
+  const Icon = look.icon
+  const full = state.reason ? `${state.label} · ${state.reason}` : state.label
   return (
-    <span className="font-mono text-[10px] text-ink-muted px-1.5 py-[3px] bg-band rounded-[3px]">
-      {children}
+    <span className={cn('flex items-center gap-1.5 min-w-0', look.text)} title={full}>
+      <Icon className={cn('shrink-0', small ? 'w-3 h-3' : 'w-3.5 h-3.5', look.className)} aria-hidden />
+      <span className="truncate">{full}</span>
     </span>
   )
 }
 
 /**
- * The post's first attachment, or a quiet text mark when it has none.
- *
- * A video shows its own first frame (`preload="metadata"` fetches only what
- * that needs), which is what makes it recognisable; a generic film icon would
- * make every video row look the same.
+ * The short reason a post failed: a disconnected account outranks whatever the
+ * platform said, because it is the likelier cause and the one with a fix.
  */
-function Thumb({ post, onOpen }: { post: ScheduledPost; onOpen: (urls: string[], index: number) => void }) {
-  const t = useTranslations('posts.table')
+function failureReason(row: PostRow, disconnected: string): string | undefined {
+  const account = row.platformAccounts[0]?.account
+  if (!account || account.isActive === false) return disconnected
+  const entry = row.post.platformStatus?.[row.platform as keyof NonNullable<ScheduledPost['platformStatus']>]
+  if (entry && typeof entry === 'object' && entry.status === 'failed') {
+    const message = (entry as PlatformError).errorMessage
+    if (message) return message
+  }
+  return row.post.errorMessage || undefined
+}
+
+/**
+ * Views, likes, comments and shares on this post's own network, from the
+ * metrics the 6h cron writes onto the post. Null until it is published and
+ * measured.
+ */
+function metricsOf(post: ScheduledPost): Record<'views' | 'likes' | 'comments' | 'shares', number | null> | null {
+  if (getPostOverallStatus(post) !== 'success' || !post.platform) return null
+  const m = post.platformMetrics?.[post.platform as keyof NonNullable<ScheduledPost['platformMetrics']>]?.metrics
+  if (!m) return null
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  return { views: n(m.impressions), likes: n(m.likes), comments: n(m.comments), shares: n(m.shares) }
+}
+
+function firstLine(text: string | undefined): string {
+  return (text ?? '').split('\n').map((l) => l.trim()).find(Boolean) ?? ''
+}
+
+function PlatformLogo({ platform, size = 16 }: { platform: string; size?: number }) {
+  const logo = getPlatformLogo(platform)
+  const name = getPlatformDisplayName(platform)
+  if (!logo) {
+    return (
+      <span style={{ width: size, height: size }} className="shrink-0 inline-flex items-center justify-center font-mono text-[9px] text-ink-muted" title={name}>
+        {name.slice(0, 1)}
+      </span>
+    )
+  }
+  return <Image src={logo} alt={name} title={name} width={size} height={size} className="shrink-0 object-contain" />
+}
+
+function RowCheckbox({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
+  return (
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={onChange}
+      onClick={(e) => e.stopPropagation()}
+      aria-label={label}
+      className="w-3.5 h-3.5 rounded-[3px] border-rule-strong accent-flame cursor-pointer"
+    />
+  )
+}
+
+/**
+ * The first attachment at 26px, a play mark on a video, "+N" for the rest.
+ * A post its network refuses without media gets the orange add box instead.
+ */
+function MediaCell({
+  post,
+  onOpen,
+  onAddMedia,
+}: {
+  post: ScheduledPost
+  onOpen: (urls: string[], index: number) => void
+  onAddMedia?: (post: ScheduledPost) => void
+}) {
+  const t = useTranslations('posts.list')
   const urls = post.content.mediaUrls ?? []
   const url = urls[0]
   const [broken, setBroken] = React.useState(false)
-  const box = 'w-10 h-10 shrink-0 rounded-[4px] border border-rule bg-band overflow-hidden flex items-center justify-center'
+  const missing = missingMedia(post)
 
-  if (!url || broken) {
-    return (
-      <span className={box} aria-hidden>
-        {url ? <Film className="w-4 h-4 text-[#8C857D]" /> : <FileText className="w-4 h-4 text-[#B5AEA4]" />}
-      </span>
-    )
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation()
-        onOpen(urls, 0)
-      }}
-      aria-label={t('mediaCount', { count: urls.length })}
-      className={cn(box, 'hover:border-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40')}
-    >
-      {isVideoUrl(url) ? (
-        <video
-          src={`${url}#t=0.1`}
-          preload="metadata"
-          muted
-          playsInline
-          className="w-full h-full object-cover pointer-events-none"
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={url}
-          alt=""
-          loading="lazy"
-          className="w-full h-full object-cover"
-          onError={() => setBroken(true)}
-        />
-      )}
-    </button>
-  )
-}
-
-/** Only worth a chip once there is more than the thumbnail already shows. */
-function MediaCount({ post, onOpen }: { post: ScheduledPost; onOpen: (urls: string[], index: number) => void }) {
-  const t = useTranslations('posts.table')
-  const count = post.content.mediaUrls?.length ?? 0
-  if (count < 2) return null
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation()
-        onOpen(post.content.mediaUrls!, 0)
-      }}
-      className="inline-flex items-center gap-1.5 px-1.5 py-[3px] bg-band rounded-[3px] hover:bg-flame-tint transition-colors"
-      aria-label={t('mediaCount', { count })}
-    >
-      <Paperclip className="w-2.5 h-2.5 text-[#8C857D]" />
-      <span className="font-mono text-[10px] font-semibold text-ink-muted tabular-nums">{count}</span>
-    </button>
-  )
-}
-
-/** Up to four platform marks, overlapped, then a count for the rest. */
-function AccountStack({ rows }: { rows: PostRow[] }) {
-  const shown = rows.slice(0, 4)
-  const rest = rows.length - shown.length
-
-  return (
-    <span className="inline-flex items-center">
-      {shown.map((row, i) => {
-        const platform = row.platformAccounts[0]?.platform ?? row.post.platform ?? ''
-        return (
-          <PlatformAvatar
-            key={row.post.id}
-            platform={platform}
-            title={row.platformAccounts[0]?.account?.accountName || getPlatformDisplayName(platform)}
-            className={cn('ring-2 ring-white', i > 0 && '-ml-1.5')}
-          />
-        )
-      })}
-      {rest > 0 && (
-        <span className="ml-1 font-mono text-[10px] text-ink-muted tabular-nums">+{rest}</span>
-      )}
-    </span>
-  )
-}
-
-function When({
-  post,
-  group,
-  now,
-  onSchedule,
-  className,
-}: {
-  post: ScheduledPost
-  group: PostGroupKey
-  now: Date
-  /** Present when the viewer may schedule; turns "no date" into the control. */
-  onSchedule?: (post: ScheduledPost) => void
-  className?: string
-}) {
-  const t = useTranslations('posts.table')
-  const tRel = useTranslations('posts.relative')
-  // Not `undefined`: that resolves to the runtime's locale, which differs
-  // between the server pass and the browser and throws a hydration mismatch.
-  const locale = useLocale()
-
-  if (!hasDate(post)) {
-    const edited = post.updatedAt ?? post.createdAt
-    return (
-      <div className={cn(COL.when, 'flex flex-row sm:flex-col items-center sm:items-start gap-2 sm:gap-1', className)}>
-        {onSchedule ? (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onSchedule(post)
-            }}
-            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[4px] border border-dashed border-[#C9C2B7] font-sans text-[12px] text-ink-soft hover:border-ink hover:text-ink transition-colors"
-          >
-            <CalendarPlus className="w-3 h-3" />
-            {t('setDate')}
-          </button>
-        ) : (
-          <span className="font-sans text-[13px] font-semibold text-ink-muted">{t('noDate')}</span>
-        )}
-        {edited && (
-          <span className="font-mono text-[10px] text-ink-muted whitespace-nowrap">
-            {t('edited', { when: relativeTime(edited, now, locale) })}
-          </span>
-        )}
-      </div>
-    )
-  }
-
-  const at = post.scheduledFor
-  const sameYear = at.getFullYear() === now.getFullYear()
-  const days = daysUntil(at, now)
-
-  return (
-    <div className={cn(COL.when, 'flex flex-row sm:flex-col items-baseline sm:items-start gap-2 sm:gap-[3px]', className)}>
-      {/* "Thu, 29 Oct · 12:00" in mono. The month stays: the list spans
-          months, and a bare "Thu 29" would not say which. */}
-      <span className="font-mono text-[12px] text-ink whitespace-nowrap tabular-nums">
-        {at.toLocaleDateString(locale, {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-          ...(sameYear ? {} : { year: 'numeric' }),
-        })}
-        <span className="text-ink-muted"> · </span>
-        {at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
-      </span>
-      {showsRelativeTime(group) && (
-        <span
-          className={cn(
-            'font-mono text-[10px] font-semibold whitespace-nowrap',
-            days < 0 ? 'text-danger' : 'text-flame'
-          )}
-        >
-          {days < 0
-            ? tRel('overdue', { count: Math.abs(days) })
-            : days === 0
-              ? tRel('today')
-              : days === 1
-                ? tRel('tomorrow')
-                : tRel('inDays', { count: days })}
-        </span>
-      )}
-    </div>
-  )
-}
-
-/** "2 hours ago", "yesterday", in the page's locale, from the page's clock. */
-function relativeTime(date: Date, now: Date, locale: string): string {
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  const minutes = Math.round((date.getTime() - now.getTime()) / 60_000)
-  if (Math.abs(minutes) < 60) return rtf.format(Math.min(minutes, 0), 'minute')
-  const hours = Math.round(minutes / 60)
-  if (Math.abs(hours) < 24) return rtf.format(hours, 'hour')
-  const days = daysUntil(date, now)
-  if (Math.abs(days) < 30) return rtf.format(days, 'day')
-  return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
-}
-
-function AccountMark({
-  platform,
-  account,
-}: {
-  platform: string
-  account: SocialAccount | null
-}) {
-  const name = getPlatformDisplayName(platform)
-  // "@handle", or the name for an account without one: a Business Profile
-  // location is never "@" anything.
-  const handle = (account && accountLabel(account)) || name
-
-  return (
-    <span className="inline-flex items-center gap-2 min-w-0">
-      <PlatformAvatar platform={platform} size={20} />
-      <span className="font-sans text-[13px] text-ink truncate max-w-[220px]">
-        {handle}
-      </span>
-    </span>
-  )
-}
-
-/** Only rendered once there is somewhere to link: the post, or a TikTok profile. */
-function PublishedLink({
-  post,
-  first,
-}: {
-  post: ScheduledPost
-  first: { platform: string; account: SocialAccount | null } | null
-}) {
-  const t = useTranslations('posts.table')
-  if (post.status !== 'published' || !first) return null
-  const link = getPublishedLink(post, first.platform, first.account)
-  if (!link) return null
-  const name = getPlatformDisplayName(first.platform)
-
-  return (
-    <a
-      href={link.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1.5 font-mono text-[10px] text-ink-muted hover:text-flame transition-colors"
-    >
-      <ExternalLink className="w-2.5 h-2.5" />
-      {t(link.kind === 'profile' ? 'viewProfileOn' : 'viewOn', { platform: name })}
-    </a>
-  )
-}
-
-/* -------------------------------------------------------------------------- */
-
-/**
- * Views, likes, comments, for posts that went out.
- *
- * Read from the metrics already on the post (refreshed by the 6h cron), so it
- * costs no fetch. Shares are left out: three numbers fit the column, and
- * reach plus reactions is what says whether a post landed.
- */
-function Performance({ post }: { post: ScheduledPost }) {
-  const metrics = getPostOverallStatus(post) === 'success' ? getAggregatedMetrics(post) : null
-  return <Metrics metrics={metrics} />
-}
-
-function CampaignPerformance({ rows }: { rows: PostRow[] }) {
-  const all = rows
-    .filter((r) => getPostOverallStatus(r.post) === 'success')
-    .map((r) => getAggregatedMetrics(r.post))
-    .filter((m): m is NonNullable<typeof m> => !!m)
-  const metrics = all.length
-    ? all.reduce((a, b) => ({
-        likes: a.likes + b.likes,
-        comments: a.comments + b.comments,
-        shares: a.shares + b.shares,
-        impressions: a.impressions + b.impressions,
-      }))
-    : null
-  return <Metrics metrics={metrics} />
-}
-
-function Metrics({ metrics }: { metrics: ReturnType<typeof getAggregatedMetrics> }) {
-  const t = useTranslations('posts.table')
-  if (!metrics) {
-    return (
-      <div className={cn(COL.perf, 'sm:order-6')}>
-        <span className="font-mono text-[11px] text-[#C9C2B7]" aria-hidden>—</span>
-      </div>
-    )
-  }
-  const items = [
-    { icon: Eye, value: metrics.impressions, label: t('metricViews') },
-    { icon: Heart, value: metrics.likes, label: t('metricLikes') },
-    { icon: MessageCircle, value: metrics.comments, label: t('metricComments') },
-  ]
-  return (
-    <div className={cn(COL.perf, 'sm:order-6 items-center gap-3.5')}>
-      {items.map(({ icon: Icon, value, label }) => (
-        <span key={label} className="inline-flex items-center gap-1" title={label}>
-          <Icon className="w-3 h-3 text-[#8C857D]" aria-hidden />
-          <span className="font-mono text-[11px] font-semibold text-ink tabular-nums">
-            {formatMetricNumber(value)}
-          </span>
-          <span className="sr-only">{label}</span>
-        </span>
-      ))}
-    </div>
-  )
-}
-
-/**
- * Edit and Clone, one click away on wide screens.
- *
- * Shortcuts, not a replacement: both are also in the kebab, which stays
- * visible on every row. The old hover-only controls were removed because they
- * were the only way in and touch could not reach them; these are a second way
- * in, so that concern does not apply.
- */
-function QuickActions({
-  post,
-  onEditPost,
-  onReusePost,
-  label,
-}: {
-  post: ScheduledPost
-  onEditPost?: (post: ScheduledPost) => void
-  onReusePost?: (post: ScheduledPost) => void
-  label: (key: 'editPost' | 'reusePost') => string
-}) {
-  const canEdit = !!onEditPost && post.status !== 'published'
-  const items = [
-    canEdit && { key: 'editPost' as const, icon: Pencil, run: () => onEditPost!(post) },
-    !canEdit && onReusePost && { key: 'reusePost' as const, icon: Copy, run: () => onReusePost(post) },
-  ].filter(Boolean) as Array<{ key: 'editPost' | 'reusePost'; icon: typeof Pencil; run: () => void }>
-
-  return (
-    <>
-      {items.map(({ key, icon: Icon, run }) => (
+  if (!url) {
+    if (missing) {
+      const label = missing === 'video' ? t('addVideo') : t('addMedia')
+      return (
         <button
-          key={key}
           type="button"
+          disabled={!onAddMedia}
           onClick={(e) => {
             e.stopPropagation()
-            run()
+            onAddMedia?.(post)
           }}
-          aria-label={label(key)}
-          title={label(key)}
-          className="hidden lg:inline-flex opacity-0 group-hover:opacity-100 focus-visible:opacity-100 items-center justify-center w-[26px] h-[26px] rounded-[4px] border border-[#D8D3C9] bg-white text-ink hover:border-ink transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
+          aria-label={label}
+          title={label}
+          className="w-[26px] h-[26px] inline-flex items-center justify-center rounded-[4px] border border-flame bg-flame-tint text-flame hover:bg-flame hover:text-white transition-colors disabled:cursor-default"
         >
-          <Icon className="w-3.5 h-3.5" />
+          <Video className="w-3.5 h-3.5" />
         </button>
-      ))}
-    </>
+      )
+    }
+    return <span className="font-mono text-[12px] text-ink-faint">—</span>
+  }
+
+  const video = isVideoUrl(url)
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          onOpen(urls, 0)
+        }}
+        className="relative w-[26px] h-[26px] shrink-0 rounded-[4px] border border-rule bg-band overflow-hidden hover:border-ink transition-colors"
+        aria-label={getPlatformDisplayName(post.platform ?? '')}
+      >
+        {broken ? (
+          <FileText className="w-3 h-3 m-auto text-ink-faint" />
+        ) : video ? (
+          <video
+            src={`${url}#t=0.1`}
+            preload="metadata"
+            muted
+            playsInline
+            className="w-full h-full object-cover pointer-events-none"
+            onError={() => setBroken(true)}
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt="" loading="lazy" className="w-full h-full object-cover" onError={() => setBroken(true)} />
+        )}
+        {video && (
+          <span className="absolute inset-0 flex items-center justify-center bg-black/25" aria-hidden>
+            <Play className="w-2.5 h-2.5 text-white fill-white" />
+          </span>
+        )}
+      </button>
+      {urls.length > 1 && (
+        <span className="font-mono text-[11px] text-ink-muted tabular-nums" title={t('moreMedia', { count: urls.length - 1 })}>
+          +{urls.length - 1}
+        </span>
+      )}
+    </span>
   )
 }
 
 /* -------------------------------------------------------------------------- */
 
-/**
- * Every action lives in the kebab.
- *
- * The old row carried up to six icon buttons that appeared on hover, which
- * meant the row's controls were invisible until you were already pointing at
- * them and unreachable entirely by touch. `QuickActions` repeats two of these
- * on hover, as shortcuts only; this menu stays the complete set.
- */
+/** Every action lives in the "…" menu, which stays visible on every row. */
 function RowActions({
   row,
   onPreviewClick,
@@ -925,18 +660,13 @@ function RowActions({
   onRefresh,
   onSchedule,
   review,
-}: {
+}: RowHandlers & {
   row: PostRow
   /** Approve and Request changes, on a held post the viewer may decide on. */
   review?: { approve: () => void; requestChanges: () => void; approving: boolean }
-  onPreviewClick?: (row: PostRow, e: React.MouseEvent) => void
-  onEditPost?: (post: ScheduledPost) => void
-  onDeletePost?: (post: ScheduledPost) => void
-  onReusePost?: (post: ScheduledPost) => void
-  onRefresh?: () => void
-  onSchedule: (post: ScheduledPost) => void
 }) {
   const t = useTranslations('posts.table')
+  const tList = useTranslations('posts.list')
   const tToasts = useTranslations('toasts.common')
   const tApproval = useTranslations('posts.approval')
   const { user } = useAuth()
@@ -1029,10 +759,10 @@ function RowActions({
     <div onClick={(e) => e.stopPropagation()}>
       <DropdownMenu>
         <DropdownMenuTrigger
-          className="inline-flex items-center justify-center w-[26px] h-[26px] rounded-[3px] text-[#8C857D] hover:text-ink hover:bg-band transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
-          aria-label={t('actions')}
+          className="inline-flex items-center justify-center w-6 h-6 rounded-[3px] text-ink-warm hover:text-ink hover:bg-band transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
+          aria-label={tList('actions')}
         >
-          <MoreVertical className="w-4 h-4" />
+          <Ellipsis className="w-4 h-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {review && (
@@ -1054,7 +784,7 @@ function RowActions({
             </DropdownMenuItem>
           )}
           {canPreview && (
-            <DropdownMenuItem onClick={(e) => onPreviewClick!(row, e as unknown as React.MouseEvent)}>
+            <DropdownMenuItem onClick={() => onPreviewClick!(row)}>
               <Eye />
               {t('previewPost')}
             </DropdownMenuItem>

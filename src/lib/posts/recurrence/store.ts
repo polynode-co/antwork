@@ -57,7 +57,8 @@ export type RecurrenceRefusal =
   | { kind: 'post_not_found' }
   | { kind: 'recurrence_not_found' }
   | { kind: 'forbidden' }
-  | { kind: 'requires_upgrade' }
+  /** `workspaceId`: the upgrade link opens that workspace's Plan & billing settings. */
+  | { kind: 'requires_upgrade'; workspaceId?: string }
   | { kind: 'unsupported_platform'; platform: string }
   | { kind: 'not_bound' }
   | { kind: 'needs_scheduled_post' }
@@ -117,7 +118,7 @@ export function recurrenceRefusalAnswer(refusal: RecurrenceRefusal): {
     case 'forbidden':
       return { status: 403, code: 'forbidden', message: 'You do not have access to this post.' };
     case 'requires_upgrade': {
-      const upgradeUrl = billingUrl('recurring', { plan: 'builder', reason: 'recurring' });
+      const upgradeUrl = billingUrl('recurring', { plan: 'builder', reason: 'recurring', workspaceId: refusal.workspaceId });
       return {
         status: 402,
         code: 'recurring_requires_upgrade',
@@ -249,7 +250,7 @@ export async function setRecurrence(input: SetRecurrenceInput): Promise<Recurren
   if (!recurrenceAllowedOn(platform)) return { ok: false, refusal: { kind: 'unsupported_platform', platform } };
 
   const ownerId = await workspaceBillingOwner(workspaceId, input.actorId);
-  if (!(await ownerHasRecurring(ownerId))) return { ok: false, refusal: { kind: 'requires_upgrade' } };
+  if (!(await ownerHasRecurring(ownerId))) return { ok: false, refusal: { kind: 'requires_upgrade', workspaceId } };
 
   const base: Json = {
     sourcePostId: input.postId,
@@ -362,7 +363,7 @@ export async function setRecurrenceStatus(input: {
   }
   const patch: Json = { status: input.status, statusReason: null, updatedAt: Timestamp.fromDate(now) };
   if (input.status === 'active') {
-    if (!(await ownerHasRecurring(String(d.ownerId ?? '')))) return { ok: false, refusal: { kind: 'requires_upgrade' } };
+    if (!(await ownerHasRecurring(String(d.ownerId ?? '')))) return { ok: false, refusal: { kind: 'requires_upgrade', workspaceId } };
     if (d.kind === 'repeat' && isObject(d.repeat)) {
       const rule = d.repeat as unknown as RepeatRule;
       const next = d.nextAt instanceof Timestamp ? d.nextAt.toDate() : now;

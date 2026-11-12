@@ -254,3 +254,59 @@ export function keyMetricFormula(platform: string, metric: KeyMetric): string {
       return FIELD_WORDS[metric] ?? metric
   }
 }
+
+/**
+ * A key metric over many posts, as the analytics page's key-metric block
+ * shows it: a rate pooled over the posts it counts (their numerators over
+ * their denominators, the floor applied), a conversation score or a counter
+ * summed. Null when no post measured it.
+ */
+export function keyMetricTotal(rows: readonly PerformanceRow[], metric: KeyMetric): number | null {
+  if (!(metric in RATES)) {
+    const score = metricScorer(metric, rows)
+    let total: number | null = null
+    for (const row of rows) {
+      const v = score(row)
+      if (v !== null) total = (total ?? 0) + v
+    }
+    return total
+  }
+  const { numerator, denominator } = RATES[metric as keyof typeof RATES]
+  const score = metricScorer(metric, rows)
+  let top = 0
+  let bottom = 0
+  for (const row of rows) {
+    if (score(row) === null) continue
+    const n = numerator === 'conversation' ? conversationOf(row) : numerator === 'engagement' ? row.engagement : cellValue(row, numerator)
+    top += n ?? 0
+    bottom += cellValue(row, denominator) ?? 0
+  }
+  return bottom > 0 ? top / bottom : null
+}
+
+/**
+ * The same figure from a window's platform totals (the previous window's
+ * summary, which has no per-post rows: a rate there is pooled without the
+ * floor). Null when a part it needs was not measured.
+ */
+export function keyMetricFromTotals(
+  platform: string,
+  metric: KeyMetric,
+  totals: Partial<Record<CumulativeMetricField, number | null>>,
+  engagement: number | null,
+): number | null {
+  if (metric === 'engagement') return engagement
+  const conversation = (): number | null => {
+    const w = CONVERSATION_WEIGHTS[platform] ?? { likes: 1, comments: 1, shares: 1 }
+    const { likes, comments, shares } = totals
+    if (likes == null && comments == null && shares == null) return null
+    // Totals cannot tell which posts had quotes read, so X uses its unsplit weight.
+    return (likes ?? 0) * w.likes + (comments ?? 0) * w.comments + (shares ?? 0) * w.shares
+  }
+  if (metric === 'conversation') return conversation()
+  if (!(metric in RATES)) return totals[metric as CumulativeMetricField] ?? null
+  const { numerator, denominator } = RATES[metric as keyof typeof RATES]
+  const d = totals[denominator]
+  const n = numerator === 'conversation' ? conversation() : numerator === 'engagement' ? engagement : totals[numerator] ?? null
+  return d && d > 0 && n !== null ? n / d : null
+}

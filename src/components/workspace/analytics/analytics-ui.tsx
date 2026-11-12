@@ -4,62 +4,19 @@ import * as React from 'react'
 import Image from 'next/image'
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { panelClass } from '@/components/ui/app-surface'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { formatDuration } from '@/lib/metrics/format-duration'
 import { isRateMetric, type KeyMetric } from '@/lib/metrics/key-metric'
 import type { ReachBasis } from '@/lib/metrics/metric-model'
 import { reachBasisFor } from '@/lib/metrics/capabilities'
-import type { Bucket } from '@/lib/metrics/analytics-buckets'
 
 /**
- * The pieces every analytics panel shares: the ruled panel with its bracketed
- * mono head, the bars, the change badge and the number formats. One place, so
- * a dash means the same thing in every panel.
+ * The pieces every analytics section shares: the number formats, the change
+ * badge, metric labels and logos. One place, so a dash means the same thing in
+ * every section.
  */
 
 export const DASH = '—'
-
-/** The ghost colour for "the previous window" and for every bar but the newest. */
-export const QUIET_BAR = 'bg-[#E9E3D8]'
-
-/** Shared with every workspace page; see `text-styles.ts`. */
-export { COLUMN_HEAD, FIELD_LABEL as METRIC_LABEL } from '@/components/ui/text-styles'
-
-/**
- * A ruled panel headed by what it is: a bold title, then one plain sentence on
- * what it answers or how to read it. The old head was a bracketed 11px mono
- * label with a fragment on the right, identical on every panel, so no section
- * could be told apart at a glance.
- */
-export function AnalyticsPanel({
-  title,
-  note,
-  actions,
-  className,
-  bodyClassName,
-  children,
-}: {
-  title: string
-  note?: React.ReactNode
-  actions?: React.ReactNode
-  className?: string
-  bodyClassName?: string
-  children: React.ReactNode
-}) {
-  return (
-    <section className={panelClass(cn('flex min-w-0 flex-col', className))}>
-      <header className="flex items-start justify-between gap-4 border-b border-rule bg-band px-5 py-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="font-sans text-[16px] font-semibold leading-tight tracking-[-0.01em] text-ink">{title}</h2>
-          {note && <p className="font-sans text-[13px] leading-[1.45] text-ink-soft">{note}</p>}
-        </div>
-        {actions && <div className="flex shrink-0 items-center gap-2 pt-0.5">{actions}</div>}
-      </header>
-      <div className={cn('flex min-w-0 flex-1 flex-col', bodyClassName)}>{children}</div>
-    </section>
-  )
-}
 
 /** Compact counts, "18.4K", in the reader's locale; a per-reach rate as a percentage. */
 export function useCompact() {
@@ -146,135 +103,6 @@ export function keyMetricBasis(platform: string, metric: KeyMetric): ReachBasis 
 
 function basisKey(basis: ReachBasis): 'impressions' | 'views' | 'reach' | 'reach30d' {
   return basis === 'reach_30d' ? 'reach30d' : basis
-}
-
-/**
- * Sparkbars: one bar per bucket, the newest in flame. A null bucket is a stub
- * at the axis with a dashed outline, so "not measured" never looks like zero.
- */
-export function SparkBars({
-  values,
-  tips,
-  height = 34,
-  gap = 3,
-  className,
-}: {
-  values: (number | null)[]
-  /** One line per bar ("Oct 3 – Oct 9: 120"), shown while it is hovered. */
-  tips?: string[]
-  height?: number
-  gap?: number
-  className?: string
-}) {
-  const [active, setActive] = React.useState<number | null>(null)
-  const peak = Math.max(0, ...values.map((v) => v ?? 0))
-  return (
-    <div className={cn('relative w-full', className)} style={{ height }} onMouseLeave={() => setActive(null)}>
-      <div className="flex h-full w-full items-end" style={{ gap }} aria-hidden>
-        {values.map((v, i) => {
-          const last = i === values.length - 1
-          const h = v === null ? 2 : peak > 0 ? Math.max((Math.max(v, 0) / peak) * height, 2) : 2
-          return (
-            // The column is the hover target, so a 2px bar is as easy to point at as a tall one.
-            <span key={i} className="flex h-full flex-1 items-end" onMouseEnter={tips ? () => setActive(i) : undefined}>
-              <span
-                className={cn(
-                  'w-full transition-opacity',
-                  v === null ? 'bg-rule' : cn('rounded-[1px]', last ? 'bg-flame' : QUIET_BAR),
-                  active !== null && active !== i && 'opacity-40',
-                )}
-                style={{ height: h }}
-              />
-            </span>
-          )
-        })}
-      </div>
-      {tips && active !== null && <BarTip text={tips[active]} index={active} count={values.length} />}
-    </div>
-  )
-}
-
-/**
- * The hovered bar's line, above the chart. Anchored to the bar, and kept inside
- * the chart at the edges, where a centred label would be cut off. Every bar
- * chart on the page uses it, so a hover reads the same everywhere.
- */
-export function BarTip({ text, index, count }: { text: string | undefined; index: number; count: number }) {
-  if (!text) return null
-  const at = (index + 0.5) / count
-  return (
-    <span
-      role="tooltip"
-      className={cn(
-        'pointer-events-none absolute bottom-full z-10 mb-1.5 whitespace-nowrap rounded-[3px] bg-ink px-2 py-1 font-mono text-[10.5px] tabular-nums text-paper',
-        at < 0.25 ? 'translate-x-0' : at > 0.75 ? '-translate-x-full' : '-translate-x-1/2',
-      )}
-      style={{ left: at < 0.25 ? `${(index / count) * 100}%` : at > 0.75 ? `${((index + 1) / count) * 100}%` : `${at * 100}%` }}
-    >
-      {text}
-    </span>
-  )
-}
-
-/**
- * "Oct 3" for a one-day bucket, "Oct 3 – Oct 9" otherwise, then the value: the
- * line a hovered bar shows. `previous` adds the same span of the window before.
- */
-export function useBarTip() {
-  const t = useTranslations('analytics.v2.bars')
-  const shortDate = useShortDate()
-  return React.useCallback(
-    (range: { start: string; end: string }, value: string | null, previous?: string | null): string => {
-      const when = range.start === range.end ? shortDate(range.start) : `${shortDate(range.start)} – ${shortDate(range.end)}`
-      const now = value === null ? t('notMeasured', { when }) : t('value', { when, value })
-      return previous ? t('withPrevious', { line: now, previous }) : now
-    },
-    [t, shortDate],
-  )
-}
-
-/**
- * Small multiples: each bucket's previous-window bar (ghost) beside its
- * current one. The newest current bar is flame, the rest ink-quiet, as drawn.
- */
-export function GhostBars({
-  buckets,
-  tip,
-  compare = true,
-  height = 70,
-  className,
-}: {
-  buckets: Bucket[]
-  /** The hovered bucket's line; see `useBarTip`. */
-  tip?: (bucket: Bucket) => string
-  /** Draw the previous window's ghost beside each bucket. */
-  compare?: boolean
-  height?: number
-  className?: string
-}) {
-  const [active, setActive] = React.useState<number | null>(null)
-  const peak = Math.max(0, ...buckets.flatMap((b) => (compare ? [b.value ?? 0, b.previous ?? 0] : [b.value ?? 0])))
-  const h = (v: number | null) => (v === null || peak <= 0 ? 0 : Math.max((Math.max(v, 0) / peak) * height, 2))
-  return (
-    <div className={cn('relative w-full', className)} style={{ height }} onMouseLeave={() => setActive(null)}>
-      <div className="flex h-full w-full items-end gap-1 border-b border-rule" aria-hidden>
-        {buckets.map((b, i) => (
-          <div
-            key={b.start}
-            className={cn('flex h-full flex-1 items-end gap-px transition-opacity', active !== null && active !== i && 'opacity-40')}
-            onMouseEnter={tip ? () => setActive(i) : undefined}
-          >
-            {compare && <span className={cn('flex-1 opacity-70', QUIET_BAR)} style={{ height: h(b.previous) }} />}
-            <span
-              className={cn('flex-1', i === buckets.length - 1 ? 'bg-flame' : 'bg-[#CFC6B8]')}
-              style={{ height: h(b.value) }}
-            />
-          </div>
-        ))}
-      </div>
-      {tip && active !== null && <BarTip text={tip(buckets[active])} index={active} count={buckets.length} />}
-    </div>
-  )
 }
 
 /** A platform's real logo, as the rest of the app draws it. */

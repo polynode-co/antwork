@@ -93,6 +93,7 @@ export const INTL_SCOPES = {
     'aiNative.mcpInstall',
     'agency',
     'analytics',
+    'developer',
     'apiKeys',
     'webhooks',
     'routines',
@@ -121,6 +122,7 @@ export const INTL_SCOPES = {
     'toasts',
     'workspace',
     'workspaceSupport',
+    'requestFeaturePage',
   ],
 } as const satisfies Record<string, readonly string[]>
 

@@ -42,7 +42,6 @@ import {
 } from '@/components/socials/instagram-account-check';
 import { ConnectedAccountsList } from '@/components/socials/connected-accounts-list';
 import { INSTAGRAM_LOGIN_VIA_PARAM } from '@/lib/socials/instagram-login-type';
-import { AccountAttentionBanner } from '@/components/socials/account-attention-banner';
 import {
   FacebookPageRecovery,
   type FacebookNoPagesReason,
@@ -53,11 +52,13 @@ import { YOUTUBE_CHANNEL_RECOVERY } from '@/lib/socials/youtube-channel-recovery
 import {
   PLATFORM_BRAND,
   PLATFORM_ORDER,
+  byConnectOrder,
   type SocialPlatform,
 } from '@/components/socials/platform-brand';
-import { AddNetworkPanel } from '@/components/connections/add-network-panel';
+import { AddNetworkPanel, NetworkChips } from '@/components/connections/add-network-panel';
 import { InstagramLoginChoice } from '@/components/connections/instagram-login-choice';
-import { RaisedButton } from '@/components/ui/raised-button';
+import { flatButtonClass } from '@/components/ui/flat-button';
+import { CreditCard, PauseCircle } from 'lucide-react';
 import { PaywallDialog } from '@/components/connections/paywall-dialog';
 import { NextAccountDialog } from '@/components/connections/next-account-dialog';
 import { ChooseActiveDialog } from '@/components/connections/choose-active-dialog';
@@ -107,9 +108,14 @@ interface SocialsTabProps {
     usageBilled: boolean;
     maxAccounts: number | null;
   }) => void;
+  /**
+   * Bumped by the page's Connect an account: opens "Add a network" in place
+   * of its chip row. A counter, so a second press while it is open is a no-op.
+   */
+  openRequest?: number;
 }
 
-export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
+export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: SocialsTabProps) {
   const tActions = useTranslations('socials.actions');
   const tDialog = useTranslations('socials.dialog');
   const tToasts = useTranslations('socials.toasts');
@@ -122,6 +128,9 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   const tSwitch = useTranslations('socials.switchAccount');
   const tPlatforms = useTranslations('socials.platforms');
   const tPlans = useTranslations('plans');
+  const tTable = useTranslations('socials.table');
+  const tAdd = useTranslations('socials.addNetwork');
+  const tSections = useTranslations('socials.sections');
 
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
@@ -183,6 +192,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
       billingHref({
         plan: recommendedPlan(reason, connectedCount + (plans?.accountsPaused ?? 0), plans?.tier),
         reason,
+        workspaceId,
       })
     );
   const isLimitReached =
@@ -222,6 +232,8 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
   // The network open in "Add a network". Until the user picks one, the first
   // the workspace has not connected yet (see `selectedPlatform` below).
   const [pickedPlatform, setPickedPlatform] = useState<SocialPlatform | null>(null);
+  // Whether "Add a network" is open as the panel rather than the chip row.
+  const [panelOpen, setPanelOpen] = useState(false);
   // Facebook returned no Pages. A panel rather than a toast: see
   // `FacebookPageRecovery` for why this one outcome needs room to explain.
   const [facebookNoPages, setFacebookNoPages] = useState<FacebookNoPagesReason | null>(null);
@@ -368,6 +380,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
           setInstagramReturned(true);
           setInstagramCheckOpen(true);
           setPickedPlatform('instagram');
+          setPanelOpen(true);
         } else {
           toast.info(
             tErrorToasts('connectAbandoned', {
@@ -1083,6 +1096,7 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     if (platform === 'instagram' && (hasInstagram || instagramCheckNeeded(false))) {
       setInstagramCheckOpen(true);
       setPickedPlatform('instagram');
+      setPanelOpen(true);
       return;
     }
     void handleConnect(platform);
@@ -1230,180 +1244,224 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
     if (platform === 'instagram' && (hasInstagram || instagramCheckNeeded(false))) {
       setInstagramCheckOpen(true);
       setPickedPlatform('instagram');
+      setPanelOpen(true);
       return;
     }
     void handleConnect(platform);
   };
 
+  // The networks this user is offered, ordered by `CONNECT_CHIP_ORDER`,
+  // the same order in the chips and the panel's list. A gated network
+  // (`platforms/gated.ts`) only for the people allowed to use it.
+  const offeredPlatforms = byConnectOrder(PLATFORM_ORDER.filter((platform) => canUsePlatform(platform, user)));
   // The first network this workspace has not connected yet (and can), or the
   // first in the list once every one is.
-  // A gated network (`platforms/gated.ts`) only for the people allowed to use it.
-  const offeredPlatforms = PLATFORM_ORDER.filter((platform) => canUsePlatform(platform, user));
-  const selectedPlatform: SocialPlatform =
-    (pickedPlatform && offeredPlatforms.includes(pickedPlatform) ? pickedPlatform : null) ??
+  const firstMissing: SocialPlatform =
     offeredPlatforms.find(
       (platform) => !accounts.some((a) => a.platform === platform) && !isConnectComingSoon(platform, user?.uid)
-    ) ??
-    offeredPlatforms[0];
+    ) ?? offeredPlatforms[0];
+  const selectedPlatform: SocialPlatform =
+    (pickedPlatform && offeredPlatforms.includes(pickedPlatform) ? pickedPlatform : null) ?? firstMissing;
+
+  // "Add a network" is a chip row until a chip, "All networks" or the page's
+  // Connect an account opens the panel in its place (antwork.pen lidk8 [A]).
+  // With no account yet the panel is the whole section, so it stays open.
+  const noAccountsYet = !accountsLoading && accounts.length === 0;
+  const showPanel = panelOpen || instagramCheckOpen || noAccountsYet;
+  const openPanel = (platform?: SocialPlatform) => {
+    if (platform) setPickedPlatform(platform);
+    setPanelOpen(true);
+  };
+  const lastOpenRequest = useRef(openRequest);
+  useEffect(() => {
+    if (openRequest === lastOpenRequest.current) return;
+    lastOpenRequest.current = openRequest;
+    setPanelOpen(true);
+  }, [openRequest]);
+
+  // "6 of 10 · Business": the plan's account limit, owner-wide like Stripe
+  // bills it. Usage billing has no limit, so only the count.
+  const planName = plans ? limitPlanName : null;
+  const usage =
+    plans && plans.accountLimit !== null
+      ? tTable('headCount', { used: plans.accountsUsed, limit: plans.accountLimit })
+      : !plans && !isUsageBilled && maxSocialAccounts
+        ? tTable('headCount', { used: connectedCount, limit: maxSocialAccounts })
+        : tTable('headAccounts', { count: plans ? plans.accountsUsed : connectedCount });
+  const connectedPlatforms = offeredPlatforms.filter((p) => accounts.some((a) => a.platform === p)).length;
 
   return (
     <>
-      {/* An account connected but not yet paid for. Without this the user sees
-          nothing at all: it is `isActive: false`, so it is absent from the list
-          below, and they are left with a platform that looks unconnected after
-          they just connected it. */}
-      {pendingAccounts.length > 0 && (
-        <div className="mb-6 border-[1.5px] border-ink bg-flame-tint p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="grow">
-            <p className="font-sans text-[13px] font-semibold text-ink">
-              {tPending('title', { count: pendingAccounts.length })}
-            </p>
-            <p className="font-sans text-[12px] text-ink-soft mt-0.5">
-              {tPending('body', {
-                accounts: pendingAccounts.map((a) => a.accountName || a.platform).join(', '),
+      {/* antwork.pen a9ILvN: the accounts first, as one table with the ones
+          that need you on top, then "Add a network". */}
+      {(accountsLoading || accounts.length > 0 || pendingAccounts.length > 0) && (
+        <section className="flex flex-col gap-2.5" aria-labelledby="social-accounts-title">
+          <SectionHead
+            id="social-accounts-title"
+            title={tTable('sectionTitle')}
+            meta={[usage, planName].filter(Boolean).join(' · ')}
+            hint={accounts.length > 0 ? tTable('rowHint') : undefined}
+          />
+
+          {/* An account connected but not yet paid for. Without this the user
+              sees nothing at all: it is `isActive: false`, so it is absent from
+              the table, and they are left with a platform that looks
+              unconnected after they just connected it. One row per parked
+              account, each with its own Finish setup and Remove (antwork.pen
+              lidk8 [B]). */}
+          {pendingAccounts.length > 0 && (
+            <div className="rounded-[6px] border border-rule bg-white overflow-hidden" role="status">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 bg-[#FFF8F6]">
+                <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.12em] uppercase text-[#C2410C]">
+                  <CreditCard className="w-3 h-3" aria-hidden />
+                  {tPending('label', { count: pendingAccounts.length })}
+                </span>
+                <span className="font-sans text-[12px] text-ink-soft">{tPending('price', { price: ACCOUNT_PRICE_USD, allowance: allowance ?? 0 })}</span>
+              </div>
+              {pendingAccounts.map((pending) => {
+                const brand = PLATFORM_BRAND[pending.platform as keyof typeof PLATFORM_BRAND];
+                const name = pending.accountName || pending.platform;
+                const handle = pending.accountHandle?.replace(/^@/, '');
+                return (
+                  <div
+                    key={pending.id}
+                    className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 border-t border-rule"
+                  >
+                    {/* Platform mark and handle: two parked LinkedIn
+                        connections must not read as two identical lines. */}
+                    <div className="grow min-w-0 flex items-center gap-2.5">
+                      {brand ? (
+                        <Image
+                          src={brand.logo}
+                          alt=""
+                          width={18}
+                          height={18}
+                          className="object-contain w-[18px] h-[18px] shrink-0"
+                          unoptimized
+                        />
+                      ) : null}
+                      <span className="flex flex-col gap-px min-w-0">
+                        <span className="flex items-baseline gap-2 min-w-0">
+                          <span className="font-sans text-[13.5px] font-medium text-ink truncate">{name}</span>
+                          {handle && handle.toLowerCase() !== name.toLowerCase() && (
+                            <span className="font-mono text-[11px] text-ink-muted truncate">@{handle}</span>
+                          )}
+                        </span>
+                        <span className="font-sans text-[12px] text-ink-soft">{tPending('rowBody', { name })}</span>
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        className="px-2 font-sans text-[12.5px] text-ink-soft hover:text-ink disabled:opacity-50"
+                        disabled={releasingPendingId === pending.id}
+                        onClick={() => releasePending(pending.id)}
+                      >
+                        {releasingPendingId === pending.id ? tPending('removing') : tPending('remove')}
+                      </button>
+                      <button
+                        type="button"
+                        className={flatButtonClass('primary')}
+                        disabled={resumingCheckout || releasingPendingId === pending.id}
+                        onClick={() => resumeCheckout(pending.id)}
+                      >
+                        {resumingCheckout ? tPending('resuming') : tPending('cta')}
+                      </button>
+                    </div>
+                  </div>
+                );
               })}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* One row per parked account.
-          The single shared button called `resumeCheckout(pendingAccounts[0].id)`
-          — always the first — so with two pending it named both and paid for
-          one, with nothing saying which. Per-account rows make the target
-          explicit and give each one a way out. */}
-      {pendingAccounts.length > 0 && (
-        <div className="mb-6 -mt-4 border-[1.5px] border-t-0 border-ink divide-y-[1.5px] divide-ink">
-          {pendingAccounts.map((pending) => {
-            const brand = PLATFORM_BRAND[pending.platform as keyof typeof PLATFORM_BRAND];
-            const name = pending.accountName || pending.platform;
-            const handle = pending.accountHandle?.replace(/^@/, '');
-            return (
-            <div
-              key={pending.id}
-              className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 bg-paper"
-            >
-              {/* Same identity block as `ConnectedAccountsList`, deliberately.
-                  These rows named the account and nothing else, so two parked
-                  LinkedIn connections read as two identical lines and the only
-                  way to tell which was which — or which network either was —
-                  was to finish a checkout and see what appeared. The platform
-                  mark is the thing you scan a connection list for; the handle
-                  is what separates two accounts with the same display name. */}
-              <div className="grow min-w-0 flex items-center gap-[11px]">
-                <span className="w-[30px] h-[30px] shrink-0 flex items-center justify-center bg-band border border-[#D8D3C9] rounded-[4px]">
-                  {brand ? (
-                    <Image
-                      src={brand.logo}
-                      alt=""
-                      width={15}
-                      height={15}
-                      className="object-contain w-[15px] h-[15px]"
-                      unoptimized
-                    />
-                  ) : null}
-                </span>
-                <span className="flex flex-col gap-px min-w-0">
-                  <span className="font-sans text-[14px] font-semibold text-ink truncate">
-                    {name}
-                  </span>
-                  {handle && handle.toLowerCase() !== name.toLowerCase() && (
-                    <span className="font-mono text-[11px] text-ink-muted truncate">@{handle}</span>
-                  )}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  className="font-sans text-[12px] text-ink-soft underline underline-offset-2 hover:text-ink disabled:opacity-50"
-                  disabled={releasingPendingId === pending.id}
-                  onClick={() => releasePending(pending.id)}
-                >
-                  {releasingPendingId === pending.id
-                    ? tPending('removing')
-                    : tPending('remove')}
-                </button>
-                <RaisedButton
-                  variant="primary"
-                  className="px-4 py-2 text-[13px] font-semibold"
-                  disabled={resumingCheckout || releasingPendingId === pending.id}
-                  onClick={() => resumeCheckout(pending.id)}
-                >
-                  {resumingCheckout ? tPending('resuming') : tPending('cta')}
-                </RaisedButton>
-              </div>
             </div>
-            );
-          })}
-        </div>
+          )}
+
+          {facebookNoPages && (
+            <FacebookPageRecovery
+              reason={facebookNoPages}
+              onDismiss={() => setFacebookNoPages(null)}
+              onRetry={({ businessAccess }) =>
+                handleConnect('facebook', { businessAccess, recovery: FACEBOOK_PAGE_RECOVERY })
+              }
+            />
+          )}
+
+          {youtubeNoChannel && (
+            <YouTubeChannelRecovery
+              onDismiss={() => setYoutubeNoChannel(false)}
+              onRetry={() => handleConnect('youtube', { recovery: YOUTUBE_CHANNEL_RECOVERY })}
+            />
+          )}
+
+          {accountsLoading ? (
+            <div className="flex items-center justify-center py-12 rounded-[6px] border border-rule bg-white">
+              <BrandedLoading />
+            </div>
+          ) : accounts.length > 0 ? (
+            <ConnectedAccountsList
+              accounts={accounts}
+              onDisconnect={handleDisconnectAccount}
+              onRefresh={handleRefreshAccount}
+              onReauthenticate={handleReauthenticateAccount}
+              onUseDifferentAccount={handleUseDifferentAccount}
+              onReconnectWithFacebook={(id, name, platform) => void handleReauthenticateAccount(id, name, platform, { loginVia: 'unified' })}
+              onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
+              limits={limits}
+              footer={
+                quota ? (
+                  <p className="font-sans text-[12.5px] text-ink-soft">
+                    {quota.kind === 'none'
+                      ? tLimits('noMonthlyLimit')
+                      : tLimits('monthlyUsed', { used: quota.used, limit: quota.limit })}{' '}
+                    {tLimits('dailyHint')}{' '}
+                    <Link href="/docs/limits" className="text-[#C2410C] hover:underline underline-offset-2">
+                      {tLimits('docsLink')}
+                    </Link>
+                  </p>
+                ) : undefined
+              }
+            />
+          ) : null}
+        </section>
       )}
 
-      {facebookNoPages && (
-        <FacebookPageRecovery
-          reason={facebookNoPages}
-          onDismiss={() => setFacebookNoPages(null)}
-          onRetry={({ businessAccess }) =>
-            handleConnect('facebook', { businessAccess, recovery: FACEBOOK_PAGE_RECOVERY })
-          }
+      <section className="flex flex-col gap-2.5" aria-labelledby="add-network-title">
+        <SectionHead
+          id="add-network-title"
+          title={tAdd('label')}
+          meta={[
+            tAdd('networksCount', { count: offeredPlatforms.length }),
+            connectedPlatforms > 0 ? tAdd('connectedCount', { count: connectedPlatforms }) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          hint={tSections('addHint')}
         />
-      )}
 
-      {youtubeNoChannel && (
-        <YouTubeChannelRecovery
-          onDismiss={() => setYoutubeNoChannel(false)}
-          onRetry={() => handleConnect('youtube', { recovery: YOUTUBE_CHANNEL_RECOVERY })}
-        />
-      )}
+        {/* No account yet: the facebook and youtube recoveries still need a
+            place, and the accounts section above is not drawn. */}
+        {noAccountsYet && pendingAccounts.length === 0 && facebookNoPages && (
+          <FacebookPageRecovery
+            reason={facebookNoPages}
+            onDismiss={() => setFacebookNoPages(null)}
+            onRetry={({ businessAccess }) =>
+              handleConnect('facebook', { businessAccess, recovery: FACEBOOK_PAGE_RECOVERY })
+            }
+          />
+        )}
+        {noAccountsYet && pendingAccounts.length === 0 && youtubeNoChannel && (
+          <YouTubeChannelRecovery
+            onDismiss={() => setYoutubeNoChannel(false)}
+            onRetry={() => handleConnect('youtube', { recovery: YOUTUBE_CHANNEL_RECOVERY })}
+          />
+        )}
 
-      {/* antwork.pen "Connections v2 · C (two-pane)": the accounts already
-          connected first, as a table, then "Add a network". */}
-      <div className="flex flex-col gap-9">
-        {accountsLoading ? (
-          <div className="flex items-center justify-center py-12 border border-rule bg-white">
-            <BrandedLoading />
-          </div>
-        ) : accounts.length > 0 ? (
-          <div className="flex flex-col gap-2.5">
-            {/* Above the table, not inside it: "your posts are about to stop
-                going out" is the one state worth interrupting someone for. */}
-            <div className="empty:hidden">
-              <AccountAttentionBanner
-                accounts={accounts}
-                onReauthenticate={handleReauthenticateAccount}
-              />
+        {/* Paused accounts: a thin line over the networks (antwork.pen lidk8 [C]). */}
+        {plans && plans.accountsPaused > 0 && (
+          <div role="status" className="rounded-[6px] border border-rule bg-white overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-2 bg-band font-mono text-[10px] tracking-[0.12em] uppercase text-ink-soft">
+              <PauseCircle className="w-3 h-3" aria-hidden />
+              {tPlans('paused.label', { count: plans.accountsPaused })}
             </div>
-            <div className="border border-rule bg-white">
-              <ConnectedAccountsList
-                accounts={accounts}
-                onDisconnect={handleDisconnectAccount}
-                onRefresh={handleRefreshAccount}
-                onReauthenticate={handleReauthenticateAccount}
-                onUseDifferentAccount={handleUseDifferentAccount}
-                onReconnectWithFacebook={(id, name, platform) => void handleReauthenticateAccount(id, name, platform, { loginVia: 'unified' })}
-                onRowClick={(accountId) => router.push(`/${locale}/workspace/${workspaceId}/socials/account/${accountId}`)}
-                limits={limits}
-              />
-            </div>
-            {quota && (
-              <p className="font-sans text-[12.5px] text-ink-soft">
-                {quota.kind === 'none'
-                  ? tLimits('noMonthlyLimit')
-                  : tLimits('monthlyUsed', { used: quota.used, limit: quota.limit })}{' '}
-                {tLimits('dailyHint')}{' '}
-                <Link href="/docs/limits" className="text-[#C2410C] hover:underline underline-offset-2">
-                  {tLimits('docsLink')}
-                </Link>
-              </p>
-            )}
-          </div>
-        ) : null}
-
-        <div className="flex flex-col gap-3">
-          {plans && plans.accountsPaused > 0 && (
-            <div
-              role="status"
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-ink bg-white px-3.5 py-3"
-            >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-t border-rule">
               <p className="font-sans text-[13px] leading-[1.45] text-ink">
                 {tPlans('paused.body', {
                   count: plans.accountsPaused,
@@ -1411,48 +1469,40 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
                 })}
               </p>
               <div className="flex shrink-0 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setChooseActiveOpen(true)}
-                  className="border border-ink bg-white px-4 py-2 font-sans text-[13px] font-semibold text-ink hover:bg-band"
-                >
+                <button type="button" onClick={() => setChooseActiveOpen(true)} className={flatButtonClass()}>
                   {tChoose('open')}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openPlans('paused')}
-                  className="bg-flame px-4 py-2 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
-                >
+                <button type="button" onClick={() => openPlans('paused')} className={flatButtonClass()}>
                   {tPlans('paused.upgrade')}
                 </button>
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* The wall, said on the page: a disabled button alone does not
-              say why, and its tooltip never opens on touch. */}
-          {isLimitReached && (
-            <div
-              role="status"
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-ink bg-white px-3.5 py-3"
+        {/* The wall, said on the page: a disabled button alone does not
+            say why, and its tooltip never opens on touch. */}
+        {isLimitReached && (
+          <div
+            role="status"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[6px] border border-rule bg-white px-4 py-3"
+          >
+            <p className="font-sans text-[13px] leading-[1.45] text-ink">{tPlatforms('accountLimitReached')}</p>
+            <button
+              type="button"
+              onClick={() => router.push(`/${locale}/billing`)}
+              className={flatButtonClass('primary', 'sm', 'shrink-0')}
             >
-              <p className="font-sans text-[13px] leading-[1.45] text-ink">
-                {tPlatforms('accountLimitReached')}
-              </p>
-              <button
-                type="button"
-                onClick={() => router.push(`/${locale}/billing`)}
-                className="shrink-0 bg-flame px-4 py-2 font-sans text-[13px] font-semibold text-ink hover:bg-[#FF8A4C]"
-              >
-                {tPlatforms('accountLimitAction')}
-              </button>
-            </div>
-          )}
+              {tPlatforms('accountLimitAction')}
+            </button>
+          </div>
+        )}
 
-          {/* `id` is the scroll target for the page's Connect a network
-              button, and `tabIndex={-1}` lets that control land focus here.
-              `outline-none` because the ring flash it adds is the visible cue. */}
-          <div id="add-account" tabIndex={-1} className="scroll-mt-24 outline-none">
+        {/* `id` is the scroll target for the page's Connect an account
+            button, and `tabIndex={-1}` lets that control land focus here.
+            `outline-none` because the ring flash it adds is the visible cue. */}
+        <div id="add-account" tabIndex={-1} className="scroll-mt-24 outline-none">
+          {showPanel ? (
             <AddNetworkPanel
               accounts={accounts}
               selected={selectedPlatform}
@@ -1461,6 +1511,15 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
               isComingSoon={(platform) => isConnectComingSoon(platform, user?.uid)}
               platforms={offeredPlatforms}
               onConnect={(platform) => connectFromPanel(platform)}
+              onClose={
+                noAccountsYet
+                  ? undefined
+                  : () => {
+                      setPanelOpen(false);
+                      setInstagramCheckOpen(false);
+                      setInstagramReturned(false);
+                    }
+              }
               belowConnect={
                 selectedPlatform === 'instagram' && !isConnectComingSoon('instagram', user?.uid) ? (
                   <InstagramLoginChoice
@@ -1490,9 +1549,17 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
                 ) : null
               }
             />
-          </div>
+          ) : (
+            <NetworkChips
+              accounts={accounts}
+              platforms={offeredPlatforms}
+              isComingSoon={(platform) => isConnectComingSoon(platform, user?.uid)}
+              onPick={(platform) => openPanel(platform)}
+              onAll={() => openPanel(firstMissing)}
+            />
+          )}
         </div>
-      </div>
+      </section>
 
       <NextAccountDialog
         open={nextAccountPlatform !== null}
@@ -1582,5 +1649,20 @@ export function SocialsTab({ workspaceId, onAccountsChange }: SocialsTabProps) {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+/** A section's head row, as antwork.pen a9ILvN draws it: title, a mono count, a hint on the right. */
+function SectionHead({ id, title, meta, hint }: { id: string; title: string; meta?: string; hint?: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <div className="flex items-baseline gap-3 min-w-0">
+        <h2 id={id} className="font-sans text-[14px] font-semibold text-ink">
+          {title}
+        </h2>
+        {meta && <span className="font-mono text-[10px] tracking-[0.12em] uppercase text-ink-soft">{meta}</span>}
+      </div>
+      {hint && <p className="hidden sm:block font-sans text-[12.5px] text-ink-soft">{hint}</p>}
+    </div>
   );
 }

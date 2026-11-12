@@ -191,7 +191,7 @@ export async function checkMediaStorage(input: {
   const plan = planName(tier, trialPlan);
   const nextPlan = recommendedPlan('storage_limit', 0, tier, trialPlan);
   const topPlan = (tier === 'trial' ? trialPlan : tier) === 'agency';
-  const reply = limitReply('storage', { limit: limitGb, plan, topPlan });
+  const reply = limitReply('storage', { limit: limitGb, plan, topPlan, nextPlan, workspaceId: input.workspaceId });
   return {
     ok: false,
     refusal: {
@@ -207,7 +207,7 @@ export async function checkMediaStorage(input: {
           : 'Nothing stored is affected. Delete files that are no longer needed from the media library, or upgrade for more.'),
       userMessage: reply.userMessage,
       upgradeUrl: reply.upgradeUrl,
-      upgradeHref: billingHref({ plan: nextPlan, reason: 'storage_limit' }),
+      upgradeHref: billingHref({ plan: nextPlan, reason: 'storage_limit', workspaceId: input.workspaceId }),
       nextPlan,
       topPlan,
       usedBytes,

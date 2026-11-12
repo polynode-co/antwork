@@ -126,7 +126,7 @@
     "support": "Support",
     "team": "Team",
     "settings": "Settings",
-    "workspaceSettings": "Workspace Settings",
+    "workspaceSettings": "Workspace settings",
     "userSettings": "User Settings",
     "usage": "Usage & Quotas",
     "billing": "Billing",
@@ -164,7 +164,12 @@
     "sharedWorkspace": "Shared",
     "allClients": "All clients",
     "webhooks": "Webhooks",
-    "slack": "Slack"
+    "slack": "Slack",
+    "requestFeature": "Request feature",
+    "planAndBilling": "Plan & billing",
+    "workspacesHeading": "Workspaces",
+    "inviteMembers": "Invite members",
+    "openProfile": "Open your profile settings"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",
@@ -2225,8 +2230,8 @@
       "from": "From",
       "to": "To",
       "lastDays": "{days, plural, =365 {Last year} other {Last # days}}",
-      "days": "{days} days",
-      "more": "More"
+      "more": "More",
+      "short": "{days}d"
     },
     "metric": {
       "postsCount": "{count, plural, one {# post} other {# posts}}",
@@ -2365,13 +2370,6 @@
           "question": "Is my content worth keeping?"
         },
         "vsPrevious": "vs previous {days} days",
-        "followersOn": "Followers on {networks}",
-        "visitsOn": "Link clicks on {networks}",
-        "reachOn": "{basis} on {networks}",
-        "notAdded": "{networks} count something else, not added",
-        "savesSharesOn": "Saves and shares on {networks}",
-        "engagementOn": "Likes, comments and shares on {networks}",
-        "none": "No network here reports this yet",
         "noComparison": "No earlier period to compare yet"
       },
       "metric": {
@@ -2649,11 +2647,6 @@
           "common": "Research"
         }
       },
-      "bars": {
-        "value": "{when}: {value}",
-        "notMeasured": "{when}: not measured",
-        "withPrevious": "{line} (before: {previous})"
-      },
       "byAccount": {
         "title": "By account, this window",
         "titleOn": "By account, {when}"
@@ -2664,55 +2657,1176 @@
       },
       "c": {
         "notMeasured": "Not measured yet",
-        "totalFollowers": "Total followers",
         "thisPeriod": "Last {days} days",
         "previousPeriod": "{days} days before",
         "thisPeriodShort": "This period",
         "previousShort": "Before",
         "chartEmpty": "Nothing measured in this window yet.",
-        "engagementPerDay": "Engagement per day",
-        "engagementPerWeek": "Engagement per week",
         "reconnect": "Reconnect",
-        "topPosts": "Top posts by engagement",
         "untitled": "(no text)",
-        "engagementPerPost": "Engagement per post",
-        "noPosts": "Nothing published from this account in this window.",
-        "perFormat": "{metric} per post, by format",
-        "postsTitle": "Posts in this period",
-        "sortBy": "Sort:",
-        "sortDate": "Newest",
         "export": "Export CSV",
+        "footnote": "Counts posts published through Antwork, compared with the {days} days before. A dash means not measured yet, never zero."
+      }
+    },
+    "v3": {
+      "range": "{from} to {to}, against the {days} days before",
+      "accounts": "{count, plural, one {# account} other {# accounts}}",
+      "excludedPart": "{network} {metric}",
+      "listJoin": ", ",
+      "tiles": {
+        "onDate": "{value} on {date}",
+        "before": "{value} before",
+        "noBefore": "No earlier period yet",
+        "counted": "{counted} of {total} accounts counted",
+        "notAdded": "{what} not added",
+        "engagementWhat": "likes, comments and shares",
+        "savesSharesWhat": "saves and shares"
+      },
+      "chart": {
+        "perDay": "{metric} per day",
+        "followersPerDay": "Followers gained per day",
+        "hint": "Click a tile to chart that number"
+      },
+      "doMore": {
+        "sub": "Patterns in your best posts these {days} days"
+      },
+      "byAccount": {
+        "title": "By account",
+        "sub": "Click a row to open that account",
+        "account": "Account",
+        "status": "Status",
+        "followers": "Followers",
+        "days": "{days} days",
+        "followersDays": "Followers · {days} days",
+        "trend": "Trend",
+        "reach": "Reach",
+        "engagement": "Engagement",
+        "posts": "Posts",
+        "bestPost": "Best post",
+        "all": "All accounts",
+        "measured": "{measured} of {total} measured",
+        "notInReach": "{what} not in reach"
+      },
+      "unit": {
+        "impressions": "impr.",
+        "views": "views",
+        "reach": "reach",
+        "reach30d": "30-day reach"
+      },
+      "top": {
+        "title": "Top posts by engagement",
+        "sub": "Lifetime totals of posts published in these {days} days",
+        "allPosts": "All posts",
         "post": "Post",
-        "showFewer": "Show fewer",
-        "showAll": "Show all {count} posts",
-        "accountMeta": "{kind} · {count, plural, =0 {no posts} one {# post} other {# posts}} in this period",
-        "footnote": "Counts posts published through Antwork, compared with the {days} days before. A dash means not measured yet, never zero.",
-        "total": "Total",
-        "postsCount": "{count, plural, one {# post} other {# posts}}",
-        "followersPerWeek": "Followers gained per week",
-        "followersPerDay": "Followers gained per day"
+        "published": "Published",
+        "views": "Views",
+        "engagement": "Engagement",
+        "rate": "Rate",
+        "viewsCount": "{views} views"
+      },
+      "heatmap": {
+        "title": "When posts did best",
+        "sub": "Engagement rate by slot",
+        "higher": "Higher"
+      },
+      "platform": {
+        "common": {
+          "on": "{account} on {network}",
+          "keyMetric": "Key metric",
+          "howRanks": "How {network} ranks a post",
+          "before": "{value} in the {days} days before",
+          "beforeSentence": "{value} the {days} days before.",
+          "beforeShort": "{value} before",
+          "noBefore": "No earlier period to compare yet",
+          "onDate": "{value} on {date}",
+          "notMeasured": "Not measured yet",
+          "points": "{value} pt",
+          "connected": "connected {date}",
+          "byFormat": "By format",
+          "byFormatSub": "Average per post, ranked by {metric}",
+          "byFormatBarsSub": "Average {metric} per post",
+          "format": "Format",
+          "posts": "Posts",
+          "avg": "Avg {metric}",
+          "whatReports": "What {network} reports",
+          "noneThisPeriod": "None this period",
+          "postsCount": "{count, plural, one {# post} other {# posts}}",
+          "doMore": "Do more of this",
+          "doMoreLabel": "Do more of this",
+          "doMoreSub": "From your {count, plural, one {# post} other {# posts}} these {days} days",
+          "agentReads": "Your agent reads this before drafting",
+          "agentReadsEvery": "Your agent reads this before every {network} draft",
+          "findingTitle": "{group} get {multiple}× the {metric}",
+          "findingBody": "{count, plural, one {# post} other {# posts}} there averaged {average} {metric}; your other {others} averaged {other}. Antwork ranks {network} posts by {metric} first.",
+          "otherPosts": "Other posts",
+          "draftLikeIt": "Draft one like it",
+          "noFinding": "Nothing clears the rest yet. A finding appears once two kinds of post each have two posts with numbers.",
+          "topBy": "Top posts by {metric}",
+          "topSub": "Lifetime totals of {network} posts published in these {days} days",
+          "post": "Post",
+          "published": "Published",
+          "rate": "Rate",
+          "heatSub": "Engagement rate by slot, {network} only",
+          "notReportedBy": "Not reported by {network}",
+          "notReportedSub": "Shown as a dash, never as zero",
+          "readByAntwork": "Read by Antwork",
+          "notReported": "Not reported",
+          "nativeStats": "Native stats",
+          "footnote": "Counts posts published through Antwork to this {network} account, compared with the {days} days before. A dash means not measured yet, never zero.",
+          "judgedBy": "Judged by",
+          "status": "Status",
+          "sent": "Sent",
+          "delivered": "Delivered",
+          "open": "Open",
+          "noPosts": "Nothing published from this account in this window.",
+          "lifetimeTotal": "Lifetime {metric}",
+          "deliverySub": "Delivery of the {count, plural, one {# post} other {# posts}} sent in these {days} days, newest first",
+          "untitled": "(no text)",
+          "reconnect": {
+            "title": "{network} stopped accepting Antwork's access",
+            "titleSince": "{network} stopped accepting Antwork's access on {date}",
+            "body": "No numbers have been read for your {count, plural, one {# post} other {# posts}} since then. Reconnect and the next read fills in what is missing. {network} keeps its own numbers, so nothing is lost.",
+            "cta": "Reconnect {network}",
+            "notReadSince": "Not read since {date}",
+            "notRead": "Not read yet",
+            "chartTitle": "No days to chart until {network} is reconnected",
+            "chartBody": "Days stay empty, never zero.",
+            "postsTitle": "Posts these {days} days",
+            "postsSub": "Numbers return after reconnecting",
+            "neverRead": "Never read",
+            "lastRead": "Last read {date}",
+            "lastReadStat": "Last read"
+          },
+          "caption": {
+            "short": "Short",
+            "medium": "Medium",
+            "long": "Long",
+            "shortRange": "up to 100",
+            "mediumRange": "101 to 400",
+            "longRange": "over 400"
+          },
+          "allPosts": "All posts"
+        },
+        "instagram": {
+          "name": "Instagram",
+          "key": {
+            "explain": "Shares per reach: how many of the people who saw a post sent it on. Instagram says sends are its strongest signal, so Antwork ranks posts by shares per reach, then likes per reach, then saves, leaving out posts seen by under 30% of your usual reach. Your agent ranks its drafts the same way."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            },
+            "reach": {
+              "label": "Reach",
+              "caption": "Accounts these {count} posts reached"
+            },
+            "views": {
+              "label": "Views",
+              "caption": "Every play or open, as Instagram counts it"
+            },
+            "shares": {
+              "label": "Shares",
+              "caption": "Sent in a DM or to a story"
+            },
+            "follows": {
+              "label": "Follows",
+              "caption": "From photos and carousels only"
+            },
+            "profileVisits": {
+              "label": "Profile visits",
+              "caption": "From photos and carousels only"
+            },
+            "watch": {
+              "label": "Reel watch time",
+              "caption": "Reels only"
+            },
+            "likesComments": {
+              "label": "Likes · comments",
+              "caption": "With shares, {engagement} engagement"
+            }
+          },
+          "chart": {
+            "title": "Accounts reached per day",
+            "note": "From Instagram account insights, so it counts every post on the account"
+          },
+          "formats": {
+            "carousel": "Carousels",
+            "video": "Reels",
+            "image": "Photos",
+            "text": "Text posts"
+          },
+          "formatNotes": {
+            "carousel": "Saves, shares, follows, profile visits",
+            "video": "Watch time; no follows or visits",
+            "image": "Saves, shares, follows, profile visits",
+            "text": "Saves, shares, follows, profile visits"
+          },
+          "notReported": {
+            "linkClicks": {
+              "title": "Link clicks",
+              "body": "Instagram has no link-click metric for posts"
+            },
+            "reelFollows": {
+              "title": "Follows and visits on Reels",
+              "body": "Reported for photos, carousels and stories only"
+            },
+            "watchOutsideReels": {
+              "title": "Watch time outside Reels",
+              "body": "Instagram reports watch time for Reels only"
+            },
+            "stories": {
+              "title": "Saves and shares on Stories",
+              "body": "Stories report views, reach, follows and visits"
+            },
+            "storyReplies": {
+              "title": "Story replies",
+              "body": "Private messages, so never counted as comments"
+            },
+            "dailyViews": {
+              "title": "Daily views for the account",
+              "body": "One total only, so the chart shows reach"
+            }
+          }
+        },
+        "facebook": {
+          "name": "Facebook",
+          "words": {
+            "likes": "Reactions"
+          },
+          "key": {
+            "explain": "Conversation per reach: reactions plus 3 times comments and shares, over the people reached. Facebook weighs comments and shares above reactions, so Antwork ranks by that first, then the same total where reach is missing, then reach. Your agent ranks its drafts the same way."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            },
+            "reach": {
+              "label": "Reach",
+              "caption": "People these {count} posts reached"
+            },
+            "views": {
+              "label": "Views",
+              "caption": "Every time a post was seen"
+            },
+            "reactions": {
+              "label": "Reactions",
+              "caption": "Likes and the other reactions"
+            },
+            "shares": {
+              "label": "Shares",
+              "caption": "Shares of these posts"
+            },
+            "clicks": {
+              "label": "Clicks",
+              "caption": "Any click on a post"
+            },
+            "linkClicks": {
+              "label": "Link clicks",
+              "caption": "The link share of those clicks"
+            },
+            "comments": {
+              "label": "Comments",
+              "caption": "Where Meta lets Antwork read the count"
+            }
+          },
+          "chart": {
+            "title": "Page views per day",
+            "note": "From Page insights, so it counts every post on the Page"
+          },
+          "formats": {
+            "image": "Photos",
+            "carousel": "Multi-photo",
+            "video": "Videos",
+            "text": "Text"
+          },
+          "formatNotes": {
+            "image": "Reactions, shares, reach, clicks",
+            "carousel": "Reactions, shares, reach, clicks",
+            "video": "The same, but no watch time",
+            "text": "Reactions, shares, reach, clicks"
+          },
+          "notReported": {
+            "comments": {
+              "title": "Comments, at times",
+              "body": "Read with views and shares when Meta allows it for the Page; otherwise a dash, never a zero"
+            },
+            "saves": {
+              "title": "Saves",
+              "body": "Facebook has no save metric for Page posts"
+            },
+            "followsVisits": {
+              "title": "Follows and profile visits",
+              "body": "Not in Page post insights"
+            },
+            "watchTime": {
+              "title": "Watch time",
+              "body": "Not read for Page videos"
+            },
+            "reachPlain": {
+              "title": "Reach on plain photos or videos",
+              "body": "Only posts read through Page insights have it"
+            },
+            "sharesViews": {
+              "title": "Shares and views, at times",
+              "body": "A second call to Meta; if it fails, a dash"
+            }
+          }
+        },
+        "threads": {
+          "name": "Threads",
+          "words": {
+            "comments": "Replies",
+            "shares": "Reposts"
+          },
+          "key": {
+            "explain": "Conversation per view: likes, plus 3 times replies and 2 times reposts and quotes, over views. Threads ranks replies and reposts above likes, so Antwork ranks by that first, then views. Your agent ranks its drafts the same way."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            },
+            "views": {
+              "label": "Views",
+              "caption": "Every time a post was seen"
+            },
+            "likes": {
+              "label": "Likes",
+              "caption": "Likes on these {count} posts"
+            },
+            "replies": {
+              "label": "Replies",
+              "caption": "Public replies to your posts"
+            },
+            "reposts": {
+              "label": "Reposts and quotes",
+              "caption": "Added together as shares"
+            },
+            "rate": {
+              "label": "Engagement rate",
+              "caption": "Engagement on views"
+            },
+            "posts": {
+              "label": "Posts",
+              "caption": "Published through Antwork"
+            },
+            "reach": {
+              "label": "Reach",
+              "caption": "Threads counts views, not people"
+            }
+          },
+          "chart": {
+            "title": "Engagement by post",
+            "note": "Threads gives no daily account numbers, so each bar is one post"
+          },
+          "formats": {
+            "text": "Text",
+            "image": "Photos",
+            "carousel": "Carousels",
+            "video": "Videos"
+          },
+          "formatNotes": {
+            "text": "Views, likes, replies, reposts, quotes",
+            "image": "Views, likes, replies, reposts, quotes",
+            "carousel": "Views, likes, replies, reposts, quotes",
+            "video": "Views, likes, replies; no watch time on Threads"
+          },
+          "notReported": {
+            "reach": {
+              "title": "Reach",
+              "body": "Threads counts views, not distinct people"
+            },
+            "saves": {
+              "title": "Saves",
+              "body": "Threads has no save metric"
+            },
+            "linkClicks": {
+              "title": "Link clicks",
+              "body": "Not in Threads post insights"
+            },
+            "followsVisits": {
+              "title": "Follows and profile visits",
+              "body": "Not reported per post"
+            },
+            "watchTime": {
+              "title": "Watch time",
+              "body": "Not reported for Threads videos"
+            },
+            "dailyViews": {
+              "title": "Daily account views",
+              "body": "Not read, so the chart is per post"
+            }
+          }
+        },
+        "tiktok": {
+          "name": "TikTok",
+          "key": {
+            "explain": "Times your videos were played. TikTok is judged by views first, then shares, then engagement. Your agent ranks its drafts the same way."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            },
+            "shares": {
+              "label": "Shares",
+              "caption": "TikTok's second signal after views"
+            },
+            "likes": {
+              "label": "Likes",
+              "caption": "Likes on these {count} videos"
+            },
+            "comments": {
+              "label": "Comments",
+              "caption": "Comments on these {count} videos"
+            },
+            "engagement": {
+              "label": "Engagement",
+              "caption": "Likes, comments and shares"
+            },
+            "rate": {
+              "label": "Engagement rate",
+              "caption": "Engagement on views"
+            },
+            "posts": {
+              "label": "Videos",
+              "caption": "Published through Antwork"
+            },
+            "watch": {
+              "label": "Watch time",
+              "caption": "TikTok returns no watch time to Antwork"
+            }
+          },
+          "chart": {
+            "title": "Views by video",
+            "note": "TikTok gives no daily account views, so each bar is one video's lifetime views"
+          },
+          "byGroup": {
+            "title": "By caption length",
+            "sub": "Every TikTok post is a video, so this splits by caption, ranked by views",
+            "group": "Caption",
+            "posts": "Videos",
+            "note": "Top video"
+          },
+          "videoLength": {
+            "label": "Video length",
+            "note": "TikTok returns no duration or completion"
+          },
+          "groups": {
+            "short": "Short captions",
+            "medium": "Medium captions",
+            "long": "Long captions"
+          },
+          "topTitle": "Top videos by views",
+          "topPost": "Video",
+          "heatSub": "Engagement rate on views, TikTok only",
+          "notReported": {
+            "watchTime": {
+              "title": "Watch time",
+              "body": "Query Videos returns no watch time"
+            },
+            "completion": {
+              "title": "Completion rate",
+              "body": "Not returned, so no retention split"
+            },
+            "reach": {
+              "title": "Reach",
+              "body": "TikTok counts views, not distinct viewers"
+            },
+            "saves": {
+              "title": "Saves (favorites)",
+              "body": "Not in the fields Antwork reads"
+            },
+            "followsVisits": {
+              "title": "Profile visits and follows",
+              "body": "Not reported per video"
+            },
+            "dailyViews": {
+              "title": "Daily account views",
+              "body": "No account series, so the chart is per video"
+            }
+          }
+        },
+        "youtube": {
+          "name": "YouTube",
+          "words": {
+            "follows": "Subscribers gained"
+          },
+          "identity": {
+            "kind": "YouTube channel",
+            "followers": "Subscribers",
+            "posts": "Videos",
+            "analytics": {
+              "label": "Analytics access",
+              "granted": "Granted",
+              "missing": "Not granted"
+            }
+          },
+          "key": {
+            "caption": "{minutes} minutes watched across {count, plural, one {# video} other {# videos}}."
+          },
+          "tiles": {
+            "views": {
+              "label": "Views",
+              "caption": "YouTube views, not impressions"
+            },
+            "avgView": {
+              "label": "Avg view duration",
+              "caption": "Watch time over views"
+            },
+            "subsGained": {
+              "label": "Subscribers gained",
+              "caption": "From these {count} videos"
+            },
+            "engagement": {
+              "label": "Engagement",
+              "caption": "{likes} likes · {comments} comments · {shares} shares"
+            },
+            "subscribers": {
+              "label": "Subscribers",
+              "caption": "Rounded by YouTube"
+            }
+          },
+          "chart": {
+            "title": "Watch time per day",
+            "note": "Minutes, from each video's reads"
+          },
+          "formats": {
+            "video": "Videos",
+            "image": "Images",
+            "carousel": "Carousels",
+            "text": "Text"
+          },
+          "barsTitle": "By format",
+          "barsSub": "Watch time per video",
+          "topTitle": "Top videos by watch time",
+          "topPost": "Video",
+          "notReported": {
+            "thumbnails": {
+              "title": "Thumbnail impressions",
+              "body": "YouTube's API has no impressions or click-through rate for a video, so views are the only reach number here."
+            },
+            "linkClicksSaves": {
+              "title": "Link clicks and saves",
+              "body": "YouTube does not count clicks on links in a description, and has no saves for videos."
+            },
+            "dailyTotals": {
+              "title": "Daily channel totals",
+              "body": "No per-day channel series is read. The chart builds each day from every video's own reads."
+            },
+            "exactSubscribers": {
+              "title": "Exact subscriber count",
+              "body": "YouTube rounds it to 3 significant figures. A channel that hides it shows a dash, not 0."
+            }
+          },
+          "footnote": "Watch time, shares and subscribers gained come from YouTube Analytics, which the channel grants when it connects. A channel that did not shows them as a dash. Views are never added to other networks' impressions."
+        },
+        "x": {
+          "name": "X",
+          "words": {
+            "shares": "Reposts",
+            "comments": "Replies"
+          },
+          "identity": {
+            "kind": "X account",
+            "followers": "Followers",
+            "followersNote": "read weekly",
+            "posts": "Posts",
+            "read": {
+              "label": "Metrics read",
+              "value": "3 days after posting"
+            }
+          },
+          "key": {
+            "caption": "{likes} likes · {shares} reposts · {comments} replies."
+          },
+          "tiles": {
+            "impressions": {
+              "label": "Impressions",
+              "caption": "Times your posts were shown"
+            },
+            "linkClicks": {
+              "label": "Link clicks",
+              "caption": "Clicks on links in your posts"
+            },
+            "profileVisits": {
+              "label": "Profile visits",
+              "caption": "From these {count} posts"
+            },
+            "bookmarks": {
+              "label": "Bookmarks",
+              "caption": "X's saves"
+            },
+            "followers": {
+              "label": "Followers",
+              "caption": "read weekly"
+            }
+          },
+          "chart": {
+            "title": "Engagement per post",
+            "note": "Each post read once, 3 days after it went out"
+          },
+          "formats": {
+            "image": "Image",
+            "text": "Text",
+            "video": "Video",
+            "carousel": "Several images"
+          },
+          "barsTitle": "By format",
+          "barsSub": "Average engagement per post",
+          "topSub": "As read on day 3",
+          "notReported": {
+            "reach": {
+              "title": "Reach",
+              "body": "X counts impressions, not distinct people, so X never adds to the reach total on All accounts."
+            },
+            "videoViews": {
+              "title": "Video views",
+              "body": "Antwork does not read X video views today, so a video post is judged on conversation per impression like any other."
+            },
+            "after30": {
+              "title": "Numbers after 30 days",
+              "body": "X serves impressions, link clicks and profile visits for 30 days only. Older posts keep their day-3 read."
+            },
+            "live": {
+              "title": "Live counts",
+              "body": "X bills every read, so numbers here are a day-3 snapshot, not live. A post under 3 days old shows a dash."
+            }
+          },
+          "footnote": "X bills Antwork for every post it reads, so each post is read once, 3 days after it goes out, when nearly all of its engagement has arrived. Followers are read once a week. Impressions, link clicks and profile visits need the account's non-public metrics; without them they show as a dash, never as 0."
+        },
+        "linkedin": {
+          "name": "LinkedIn",
+          "words": {
+            "likes": "Reactions",
+            "shares": "Reposts",
+            "reach": "Unique"
+          },
+          "identity": {
+            "kind": "LinkedIn company page",
+            "kindProfile": "LinkedIn profile",
+            "followers": "Followers",
+            "posts": "Posts",
+            "daily": {
+              "label": "Daily stats",
+              "value": "From LinkedIn"
+            }
+          },
+          "key": {
+            "caption": "{likes} reactions · {comments} comments · {shares} reposts."
+          },
+          "tiles": {
+            "impressions": {
+              "label": "Impressions",
+              "caption": "Times your posts were shown"
+            },
+            "unique": {
+              "label": "Unique impressions",
+              "caption": "Members reached. Never added to impressions"
+            },
+            "clicks": {
+              "label": "Clicks",
+              "caption": "Every click on your posts"
+            },
+            "linkClicks": {
+              "label": "Link clicks",
+              "caption": "Clicks on the link in your posts"
+            },
+            "followers": {
+              "label": "Followers",
+              "caption": "read daily"
+            }
+          },
+          "chart": {
+            "title": "Engagement per day",
+            "note": "Reactions, comments and reposts gained each day"
+          },
+          "formats": {
+            "text": "Text",
+            "carousel": "Carousel",
+            "image": "Image",
+            "video": "Video"
+          },
+          "barsTitle": "By format",
+          "barsSub": "Engagement per post",
+          "topSub": "Lifetime totals",
+          "notReported": {
+            "saves": {
+              "title": "Saves",
+              "body": "LinkedIn's page statistics have no saves. Personal profiles report them; company pages do not."
+            },
+            "linkClicks": {
+              "title": "Link clicks",
+              "body": "Pages report every click on a post together, not which ones were on your link."
+            },
+            "profileVisitsFollows": {
+              "title": "Profile visits and follows per post",
+              "body": "Pages report only the follower total, read once a day, not followers won by a post."
+            },
+            "videoWatch": {
+              "title": "Video watch time",
+              "body": "LinkedIn's video analytics are a separate call Antwork does not make, so a video is judged on engagement per impression."
+            },
+            "clicks": {
+              "title": "Clicks",
+              "body": "A personal profile reports link clicks, not every click on a post."
+            }
+          },
+          "notReportedTitle": "Not reported for LinkedIn company pages",
+          "footnote": "Impressions count every time a post was shown and unique impressions count members, so the two are never added together. Page numbers need a LinkedIn admin's access; when it lapses everything shows a dash with a Reconnect button, never a 0."
+        },
+        "pinterest": {
+          "name": "Pinterest",
+          "words": {
+            "linkClicks": "Outbound clicks",
+            "clicks": "Pin clicks",
+            "impressions": "Impressions"
+          },
+          "identity": {
+            "kind": "Pinterest business account",
+            "followers": "Followers",
+            "posts": "Pins",
+            "daily": {
+              "label": "Daily stats",
+              "value": "Last 90 days"
+            }
+          },
+          "key": {
+            "caption": "Pinterest's share: a save puts your pin on a board."
+          },
+          "tiles": {
+            "saves": {
+              "label": "Saves",
+              "caption": "Pinterest's share: a save puts your pin on a board"
+            },
+            "pinClicks": {
+              "label": "Pin clicks",
+              "caption": "Opens of a pin's close-up"
+            },
+            "impressions": {
+              "label": "Impressions",
+              "caption": "Daily account totals from Pinterest"
+            },
+            "profileVisits": {
+              "label": "Profile visits",
+              "caption": "Image pins only"
+            },
+            "followers": {
+              "label": "Followers",
+              "caption": "{follows} followed from a pin"
+            },
+            "linkClicks": {
+              "label": "Link clicks",
+              "caption": "Clicks from your pins to your site"
+            }
+          },
+          "chart": {
+            "title": "Saves per day",
+            "note": "Saves gained each day, from each pin's daily reads"
+          },
+          "formats": {
+            "image": "Image",
+            "video": "Video",
+            "carousel": "Carousel",
+            "text": "Text"
+          },
+          "barsTitle": "Image vs video pins",
+          "barsSub": "Outbound clicks per pin",
+          "topTitle": "Top pins by outbound clicks",
+          "topSub": "Read daily for each pin's first 30 days",
+          "topPost": "Pin",
+          "heatEmpty": "No slot to rank. Pinterest reports no likes, comments or shares, so a pin has no engagement rate to map.",
+          "notReported": {
+            "likesCommentsShares": {
+              "title": "Likes, comments and shares",
+              "body": "Pinterest's API has none of them, so there is no engagement total here. Saves are its share."
+            },
+            "lifetimeImpressions": {
+              "title": "Lifetime impressions",
+              "body": "Each pin's impressions cover a rolling 30 days, so they are never added to other networks' reach."
+            },
+            "videoWatch": {
+              "title": "Video watch time",
+              "body": "Pinterest's watch-time field has an undocumented unit, so Antwork does not show a total."
+            },
+            "videoProfile": {
+              "title": "Profile visits and follows on video pins",
+              "body": "Pinterest does not report them for video pins. They show as a dash, not 0."
+            }
+          },
+          "footnote": "Impressions per day come from Pinterest's account analytics. Outbound clicks, pin clicks, profile visits and follows are read per pin, every day for its first 30 days."
+        },
+        "bluesky": {
+          "name": "Bluesky",
+          "words": {
+            "comments": "Replies",
+            "shares": "Reposts"
+          },
+          "banner": {
+            "title": "Judged by conversation: likes, plus 2 times replies and reposts",
+            "body": "Bluesky counts no views or impressions, for anyone, so this page has no reach and no engagement rate. Your agent ranks your Bluesky posts by the same conversation score before every draft."
+          },
+          "tiles": {
+            "likes": {
+              "label": "Likes",
+              "caption": ""
+            },
+            "replies": {
+              "label": "Replies",
+              "caption": ""
+            },
+            "reposts": {
+              "label": "Reposts",
+              "caption": "quote posts included"
+            },
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            }
+          },
+          "chart": {
+            "title": "Engagement per day",
+            "note": "Likes, replies and reposts gained each day"
+          },
+          "readBy": {
+            "likes": {
+              "title": "Likes",
+              "body": "Per post, from Bluesky's public AppView"
+            },
+            "replies": {
+              "title": "Replies",
+              "body": "Per post"
+            },
+            "reposts": {
+              "title": "Reposts",
+              "body": "Per post, quote posts counted in"
+            },
+            "followers": {
+              "title": "Followers",
+              "body": "Read once a day, so the trend starts the day you connected"
+            }
+          },
+          "notRead": {
+            "views": {
+              "title": "Views and impressions",
+              "body": "Bluesky counts none, for anyone"
+            },
+            "rate": {
+              "title": "Engagement rate",
+              "body": "There are no views to divide by"
+            },
+            "clicksVisits": {
+              "title": "Link clicks and profile visits",
+              "body": "Not in Bluesky's API"
+            }
+          },
+          "native": "Bluesky has no stats page of its own. Each post shows its likes, reposts and replies in the app.",
+          "link": "Open profile on Bluesky",
+          "footnote": "Lifetime totals of posts published through Antwork, compared with the {days} days before. Quote posts count as reposts. A dash means not measured yet, never zero."
+        },
+        "mastodon": {
+          "name": "Mastodon",
+          "words": {
+            "likes": "Favourites",
+            "shares": "Boosts",
+            "comments": "Replies"
+          },
+          "banner": {
+            "title": "Judged by boosts, then by favourites, boosts and replies",
+            "body": "Mastodon counts no views, for anyone, so there is no reach or engagement rate. Counts are what your server has seen; a reply from a server it never heard from is not included."
+          },
+          "tiles": {
+            "favourites": {
+              "label": "Favourites",
+              "caption": ""
+            },
+            "boosts": {
+              "label": "Boosts",
+              "caption": ""
+            },
+            "replies": {
+              "label": "Replies",
+              "caption": ""
+            },
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            }
+          },
+          "chart": {
+            "title": "Engagement per day",
+            "note": "Favourites, boosts and replies gained each day"
+          },
+          "readBy": {
+            "favourites": {
+              "title": "Favourites",
+              "body": "Per post, as your server counts them"
+            },
+            "boosts": {
+              "title": "Boosts",
+              "body": "Per post"
+            },
+            "replies": {
+              "title": "Replies",
+              "body": "Per post, those your server received"
+            },
+            "followers": {
+              "title": "Followers",
+              "body": "Read once a day from your server"
+            }
+          },
+          "notRead": {
+            "views": {
+              "title": "Views and impressions",
+              "body": "Mastodon counts none, for anyone"
+            },
+            "rate": {
+              "title": "Engagement rate",
+              "body": "There are no views to divide by"
+            },
+            "unseen": {
+              "title": "Interactions your server never saw",
+              "body": "Federation can leave out some remote replies and favourites"
+            }
+          },
+          "native": "Mastodon has no stats page. Each post shows its own favourites, boosts and replies.",
+          "link": "Open profile on Mastodon",
+          "footnote": "Lifetime totals of posts published through Antwork, as your server counts them, compared with the {days} days before. A dash means not measured yet, never zero."
+        },
+        "telegram": {
+          "name": "Telegram",
+          "banner": {
+            "title": "Telegram doesn't share post views with apps",
+            "body": "Antwork's bot can count your channel's subscribers and confirm that every post arrived. Views, reactions and forwards stay inside Telegram."
+          },
+          "link": "Open channel in Telegram",
+          "tiles": {
+            "subscribers": {
+              "label": "Subscribers",
+              "caption": "counted daily"
+            },
+            "sent": {
+              "label": "Posts sent",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Delivered",
+              "caption": "Published to the channel; failed ones are on Posts"
+            },
+            "views": {
+              "label": "Post views",
+              "phrase": "Not shared",
+              "caption": "Telegram keeps views inside the app"
+            }
+          },
+          "chart": {
+            "title": "New subscribers per day",
+            "note": "Net change in the subscriber count, read once a day"
+          },
+          "table": {
+            "title": "Channel posts",
+            "post": "Post"
+          },
+          "readBy": {
+            "subscribers": {
+              "title": "Subscribers",
+              "body": "The channel's count, read once a day by Antwork's bot"
+            },
+            "delivery": {
+              "title": "Delivery",
+              "body": "Whether each post reached the channel"
+            }
+          },
+          "notRead": {
+            "views": {
+              "title": "Views per post",
+              "body": "Telegram doesn't give them to bots"
+            },
+            "reactions": {
+              "title": "Reactions and forwards",
+              "body": "Shown only inside Telegram"
+            },
+            "comments": {
+              "title": "Comments",
+              "body": "Discussion groups aren't read"
+            }
+          },
+          "native": "Telegram shows a view count under every channel post, and larger channels get a Statistics screen in channel info.",
+          "footnote": "Counts posts sent through Antwork in these {days} days. Subscribers are the channel's own count; nothing here is estimated."
+        },
+        "discord": {
+          "name": "Discord",
+          "banner": {
+            "title": "Discord webhooks can only send",
+            "body": "Antwork posts into your channel through a webhook, which can't read anything back. Antwork knows each message arrived; reactions, replies and who saw it stay in Discord."
+          },
+          "tiles": {
+            "sent": {
+              "label": "Messages sent",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Delivered",
+              "caption": "Published to the channel; failed ones are on Posts"
+            },
+            "lastSent": {
+              "label": "Last sent",
+              "caption": "At {time}"
+            },
+            "reactions": {
+              "label": "Reactions",
+              "phrase": "Not readable",
+              "caption": "A webhook can only send"
+            }
+          },
+          "table": {
+            "title": "Messages",
+            "post": "Message"
+          },
+          "readBy": {
+            "delivery": {
+              "title": "Delivery",
+              "body": "Whether each message reached the channel"
+            }
+          },
+          "notRead": {
+            "reactions": {
+              "title": "Reactions",
+              "body": "A webhook can't read them"
+            },
+            "replies": {
+              "title": "Replies and threads",
+              "body": "Not readable through a webhook"
+            },
+            "views": {
+              "title": "Views",
+              "body": "Discord doesn't count them for channel messages"
+            },
+            "members": {
+              "title": "Members",
+              "body": "A webhook has no audience of its own to count"
+            }
+          },
+          "native": "Discord shows no per-message stats. Community servers have Server Insights in the server settings.",
+          "footnote": "Counts messages sent through Antwork in these {days} days. Discord reports nothing back to a webhook, so there are no engagement numbers here."
+        },
+        "googleBusiness": {
+          "name": "Google Business Profile",
+          "banner": {
+            "title": "Antwork doesn't read Business Profile stats",
+            "body": "Antwork confirms that each update went live on your profile. Searches, views, calls and direction requests are in Google's Performance report."
+          },
+          "link": "Open Performance on Google",
+          "tiles": {
+            "sent": {
+              "label": "Updates published",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Live on Google",
+              "caption": "Published to your profile; failed ones are on Posts"
+            },
+            "lastSent": {
+              "label": "Last update",
+              "caption": "At {time}"
+            },
+            "views": {
+              "label": "Post views",
+              "phrase": "Not read",
+              "caption": "See Google's Performance report"
+            }
+          },
+          "table": {
+            "title": "Updates",
+            "post": "Update",
+            "delivered": "Live on Google"
+          },
+          "readBy": {
+            "delivery": {
+              "title": "Delivery",
+              "body": "Whether each update went live on your profile"
+            }
+          },
+          "notRead": {
+            "viewsClicks": {
+              "title": "Update views and button clicks",
+              "body": "Antwork doesn't read Business Profile insights"
+            },
+            "followers": {
+              "title": "Followers",
+              "body": "A profile has none: people find it in Search and Maps"
+            },
+            "calls": {
+              "title": "Calls, directions and website visits",
+              "body": "Kept in Google's Performance report"
+            }
+          },
+          "native": "Business Profile Performance on Google shows how people found you, and how many called, asked for directions or visited your website.",
+          "footnote": "Counts updates published through Antwork in these {days} days. A Business Profile has no followers, so there is no audience count here."
+        },
+        "slack": {
+          "name": "{network}",
+          "banner": {
+            "title": "Antwork sends here, and reads nothing back",
+            "body": "Antwork knows each message arrived. Reactions, replies and who saw it stay in {network}."
+          },
+          "tiles": {
+            "sent": {
+              "label": "Messages sent",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Delivered",
+              "caption": "Published to the channel; failed ones are on Posts"
+            },
+            "lastSent": {
+              "label": "Last sent",
+              "caption": "At {time}"
+            },
+            "reactions": {
+              "label": "Reactions",
+              "phrase": "Not read",
+              "caption": "Antwork only sends here"
+            }
+          },
+          "table": {
+            "title": "Messages",
+            "post": "Message"
+          },
+          "readBy": {
+            "delivery": {
+              "title": "Delivery",
+              "body": "Whether each message reached the channel"
+            }
+          },
+          "notRead": {
+            "reactions": {
+              "title": "Reactions",
+              "body": "Not read by Antwork"
+            },
+            "replies": {
+              "title": "Replies and threads",
+              "body": "Not read by Antwork"
+            },
+            "views": {
+              "title": "Views",
+              "body": "Not counted for channel messages"
+            }
+          },
+          "native": "{network} shows reactions and replies on each message.",
+          "footnote": "Counts messages sent through Antwork in these {days} days. Nothing is read back, so there are no engagement numbers here."
+        }
       }
     }
   },
   "settings": {
-    "title": "Settings",
-    "close": "Close settings",
-    "locked": "Locked",
-    "unsavedChanges": "Unsaved changes",
-    "panels": {
-      "accountSub": "How you appear in Antwork and how we reach you.",
-      "notificationsSub": "What Antwork tells you about, and where.",
-      "privacySub": "What we hold about you, and how to get a copy."
-    },
     "subtitle": "Manage your account, preferences and privacy",
     "backToWorkspace": "Back to Workspace",
     "tabs": {
-      "account": "Account",
       "workspace": "Workspace",
-      "language": "Language",
       "apiKeys": "Connected Apps",
-      "privacy": "Privacy & Data",
-      "notifications": "Notifications",
       "deleteAccount": "Delete Account"
     },
     "apiKeys": {
@@ -2738,14 +3852,10 @@
       "deleteError": "Failed to revoke app access"
     },
     "workspace": {
-      "title": "Identity",
-      "description": "Manage your workspace identity. These details show up across the app and in AI-generated content.",
       "name": "Workspace name",
       "namePlaceholder": "e.g. Acme",
       "nameHelp": "Shown in the switcher. Your AI uses it to tell this brand from the others.",
       "logo": "Logo",
-      "logoHelp": "PNG, JPG or SVG up to 5 MB. Square renders best.",
-      "logoUpload": "Upload logo",
       "logoReplace": "Replace",
       "logoRemove": "Remove",
       "logoTooLarge": "Logo must be 5 MB or smaller.",
@@ -2761,7 +3871,6 @@
       "saveError": "Failed to update workspace. Please try again.",
       "savePermissionError": "You don't have permission to update this workspace.",
       "deleteCta": "Delete workspace",
-      "deleteHelp": "Removes its posts, media, connections and topics. Scheduled posts are cancelled. Cannot be undone.",
       "deleteOnlyWorkspaceHelp": "This is your only workspace. Create another one before deleting this one.",
       "deleteOnlyWorkspace": "You cannot delete your only workspace. Create another one first.",
       "deleteOwnerOnly": "Only the workspace owner can delete this workspace.",
@@ -2771,13 +3880,9 @@
       "deleteConfirming": "Deleting…",
       "deleteSuccess": "Workspace deleted",
       "deleteError": "Failed to delete workspace. Please try again.",
-      "eyebrow": "Workspace settings",
-      "editingChip": "Editing {name}",
-      "close": "Close",
       "cancel": "Cancel",
       "logoUploadShort": "Upload",
       "timezoneLabel": "Timezone",
-      "timezoneHelp": "Scheduled times are interpreted in this zone.",
       "statAccounts": "Accounts",
       "statPosts": "Posts",
       "statMedia": "Media",
@@ -2785,12 +3890,10 @@
       "unsaved": "Unsaved changes",
       "saved": "All changes saved",
       "deleteShort": "Delete",
-      "tagLinksLabel": "Tag my links so I can see where clicks come from",
-      "tagLinksHelp": "Adds utm_source and utm_medium to links on your own site when a post publishes. Other sites are never touched, and a post too long to tag publishes unchanged.",
       "tagLinksNeedsWebsite": "Add your website above first — without it there is no way to tell which links are yours.",
       "members": {
         "heading": "Members",
-        "helpOwner": "Invite people to draft, schedule and publish here. Members are free on every paid plan; you pay for the workspace's accounts as you do now.",
+        "helpOwner": "Invite people to draft, schedule and publish here. Members are free on every paid plan.",
         "helpMember": "{owner} owns this workspace and pays for its accounts. Being a member is free.",
         "you": "You",
         "owner": "Owner",
@@ -2835,7 +3938,6 @@
       "clientLinks": {
         "heading": "Client links",
         "help": "One private link per client: they review pending posts, connect their own accounts and read a monthly report, no Antwork login.",
-        "agencyOnly": "Client links are part of the Agency plan.",
         "seePlans": "See Agency",
         "empty": "No client links yet.",
         "scopeReview": "Review",
@@ -2873,10 +3975,7 @@
         }
       },
       "approvals": {
-        "label": "Approvals",
         "title": "Posts need approval before they go out",
-        "help": "Scheduling or publishing, from the app or your AI, sends the post to the client link and your admins first.",
-        "upsell": "Client approvals are part of the Agency plan.",
         "upsellCta": "See Agency",
         "readOnly": "Only the owner and admins can change this.",
         "turnedOn": "Approvals are on. New sends wait for a yes.",
@@ -2887,83 +3986,44 @@
       "editorReadOnly": "Only the owner and admins can change these settings."
     },
     "account": {
-      "title": "Account Settings",
       "description": "Manage your personal information and account details",
       "basicInfo": {
         "title": "Basic Information",
         "firstName": "First Name",
         "firstNamePlaceholder": "Enter your first name",
         "lastName": "Last Name",
-        "lastNamePlaceholder": "Enter your last name",
-        "displayName": "Display Name",
-        "displayNamePlaceholder": "How you'd like to be displayed",
-        "email": "Email Address",
-        "emailCannotChange": "Email cannot be changed. Contact support if you need assistance.",
-        "tooltips": {
-          "displayName": "How your name appears to team members in shared workspaces. This is different from your first and last name."
-        }
+        "lastNamePlaceholder": "Enter your last name"
       },
       "professionalInfo": {
-        "title": "Professional Information",
-        "company": "Company",
-        "companyPlaceholder": "Your company or organization",
-        "role": "Role/Title",
-        "rolePlaceholder": "Your job title or role",
-        "previewHint": "Used for the headline under your name in the LinkedIn preview."
-      },
-      "saveChanges": "Save Changes",
-      "savingChanges": "Saving Changes...",
-      "saveSuccess": "Profile updated successfully!",
-      "saveError": "Failed to update profile. Please try again.",
-      "avatar": {
-        "label": "Profile picture",
-        "source": "Comes from the account you sign in with."
+        "title": "Professional Information"
       }
     },
     "language": {
-      "title": "Language Preferences",
-      "description": "Choose your preferred language for the interface",
-      "label": "Language",
-      "help": "Your language preference will be saved and applied across all pages",
       "saveSuccess": "Language updated successfully",
       "saveError": "Failed to update language. Please try again.",
-      "tooltip": "Changes the language for all menus, buttons, and interface text. AI-generated content language is set per campaign.",
-      "current": "Current"
+      "tooltip": "Changes the language for all menus, buttons, and interface text. AI-generated content language is set per campaign."
     },
     "privacy": {
-      "title": "Privacy & Data",
       "description": "Control your data, privacy settings, and account management",
-      "exportDescription": "Request a complete export of your account data, including posts, workspaces, campaigns, and settings.",
-      "exportTitle": "What's included in the export:",
-      "exportItems": {
-        "profile": "Your profile information and settings",
-        "workspaces": "All workspaces and campaigns",
-        "posts": "All posts and scheduled content",
-        "socialMedia": "Social media connection history",
-        "billing": "Billing and subscription data"
-      },
       "requestExport": "Request Data Export",
-      "tooltip": "Receive a complete copy of your data in JSON format within 48 hours. Includes profile, workspaces, posts, campaigns, and billing information.",
-      "exportHowTo": "Email support and we will put your export together by hand."
+      "tooltip": "Receive a complete copy of your data in JSON format within 48 hours. Includes profile, workspaces, posts, campaigns, and billing information."
     },
     "notifications": {
-      "title": "Notifications",
-      "intro": "Emails Antwork sends you. Changes save as soon as you flip a switch.",
       "marketing": {
         "label": "Tips and reminders",
         "hint": "Getting-started nudges and product tips. Same as the unsubscribe link in those emails."
       },
       "publishFailed": {
         "label": "Failed post alerts",
-        "hint": "An email when a post could not be published, so you can fix it and retry."
+        "hint": "When a post could not be published, so you can fix it and retry."
       },
       "connectionExpiring": {
         "label": "Expiring connection alerts",
-        "hint": "An email before a connected account needs reconnecting, so scheduled posts keep going out."
+        "hint": "Before a connected account needs reconnecting, so scheduled posts keep going out."
       },
       "approvalDecided": {
         "label": "Approval answers",
-        "hint": "An email when a client or an admin approves a post you sent, or asks for changes."
+        "hint": "When a client or an admin approves a post you sent, or asks for changes."
       },
       "loading": "Loading your preferences...",
       "unavailable": "Email preferences can't be changed in this environment.",
@@ -2984,7 +4044,6 @@
       "refreshStatus": "Refresh Status"
     },
     "deleteAccount": {
-      "title": "Delete Account",
       "description": "Permanently delete your account and all associated data",
       "warning": "Warning: This action cannot be undone",
       "warningDescription": "This will permanently delete your account and remove all of your data from our servers. This includes all your workspaces, campaigns, posts, and settings. You will not be able to recover any of this information.",
@@ -2999,14 +4058,12 @@
       },
       "cannotUndone": "⚠️ This action cannot be undone",
       "cancel": "Cancel",
-      "delete": "Delete Account",
       "deleting": "Deleting Account...",
       "deleteConfirm": "Yes, Delete My Account",
       "deletingConfirm": "Deleting...",
       "deleteSuccess": "Account deleted successfully",
       "deleteError": "Failed to delete account. Please try again.",
       "unableToDelete": "Unable to delete account. Please try again.",
-      "shortWarning": "Removes your workspaces, connected accounts and scheduled posts. This cannot be undone.",
       "reasonLabel": "Why are you leaving?",
       "reasonOptional": "(optional)",
       "reasonOtherPlaceholder": "Tell us what was missing or what went wrong",
@@ -3019,6 +4076,117 @@
         "privacy": "Privacy or data concerns",
         "just_testing": "I was just testing",
         "other": "Other"
+      }
+    },
+    "page": {
+      "title": "Settings",
+      "signedInGoogle": "signed in with Google",
+      "signedInEmail": "signed in with an email link",
+      "youOwnIt": "you own it",
+      "sharedWithYou": "shared with you",
+      "accounts": "{count, plural, one {# account} other {# accounts}}",
+      "created": "created {date}",
+      "groupYou": "You",
+      "groupWorkspace": "Workspace",
+      "groupPlan": "Plan",
+      "nav": {
+        "profile": "Profile",
+        "language": "Language",
+        "notifications": "Email notifications",
+        "privacy": "Privacy & data",
+        "members": "Members",
+        "approvals": "Approvals & client links",
+        "billing": "Plan & billing"
+      },
+      "navNote": "You: follows you into every workspace. Workspace: what everyone in {workspace} shares.",
+      "seatsShort": "{used} of {max}",
+      "approvalsTag": "Agency",
+      "profile": {
+        "title": "Profile",
+        "description": "How you appear in Antwork and how we reach you.",
+        "pictureLabel": "Profile picture",
+        "pictureHintGoogle": "Comes from the Google account you sign in with.",
+        "pictureHint": "Antwork shows your initials. There is no picture upload yet.",
+        "pictureGoogleLink": "Change it in your Google account",
+        "displayName": "Display name",
+        "displayNameHint": "How your name appears to members of shared workspaces.",
+        "displayNamePlaceholder": "Your name",
+        "email": "Email",
+        "emailHint": "Contact support to change it.",
+        "locked": "Locked",
+        "role": "Role",
+        "roleHint": "Headline under your name in the LinkedIn preview.",
+        "rolePlaceholder": "Founder",
+        "company": "Company",
+        "companyPlaceholder": "Your company",
+        "unsaved": "Unsaved changes",
+        "saved": "All changes saved",
+        "discard": "Discard",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "saveSuccess": "Profile saved",
+        "saveError": "Could not save your profile. Try again."
+      },
+      "language": {
+        "title": "Language",
+        "description": "Menus, buttons and emails. Your AI writes posts in whatever language you ask it for.",
+        "label": "Interface language",
+        "hint": "Saved to your account and used on every device.",
+        "current": "Current",
+        "saveError": "Could not change the language. Try again."
+      },
+      "notifications": {
+        "title": "Email notifications",
+        "description": "Emails Antwork sends you. Each switch saves the moment you flip it.",
+        "onCount": "{count} on"
+      },
+      "privacy": {
+        "title": "Privacy & data",
+        "description": "What we hold about you, and how to get a copy.",
+        "exportLabel": "Export your data",
+        "exportHint": "Profile, workspaces, posts and schedule, connection history, billing. There is no self-serve export yet: support assembles it by hand.",
+        "exportCta": "Email support for an export",
+        "cookiesLabel": "Cookie preferences",
+        "cookiesHint": "Analytics and session replay on antwork.io. Necessary cookies are always on.",
+        "cookiesCta": "Change cookie settings"
+      },
+      "deleteAccount": {
+        "title": "Delete account",
+        "description": "Removes your workspaces, connected accounts and scheduled posts, and cancels your subscription.",
+        "rowLabel": "Delete your account",
+        "rowHint": "We ask why (optional), then you confirm. This cannot be undone.",
+        "button": "Delete account"
+      },
+      "workspace": {
+        "title": "Workspace",
+        "description": "Your AI reads these when it drafts for {name}. Everyone in the workspace sees them.",
+        "logoHint": "PNG, JPG or SVG up to 5 MB. Square renders best. Drop a file here.",
+        "tagLinksLabel": "Tag my links",
+        "tagLinksHint": "Adds utm_source and utm_medium to links to {site} when a post publishes. Other sites are never touched.",
+        "on": "On",
+        "off": "Off",
+        "timezoneHint": "Scheduled times are read in this zone.",
+        "discard": "Discard",
+        "statsTitle": "What is in this workspace",
+        "deleteDescription": "Only you, the owner, see this.",
+        "deleteRowLabel": "Delete {name}",
+        "deleteRowHint": "Removes its posts, media, connections and topics. Scheduled posts are cancelled. You type the name to confirm. Cannot be undone."
+      },
+      "members": {
+        "seats": "{used} of {max} seats",
+        "colMember": "Member",
+        "colStatus": "Status",
+        "colSince": "Since",
+        "statusMember": "Member",
+        "inviteSentAgo": "Invite sent {ago}"
+      },
+      "approvals": {
+        "title": "Approvals & client links",
+        "tag": "Agency",
+        "description": "Hold sends for a yes, and give a client a private review link. Part of the Agency plan.",
+        "approvalHint": "Scheduling or publishing, from the app or your AI, waits for a client or an admin to approve.",
+        "on": "On",
+        "off": "Off"
       }
     }
   },
@@ -3040,13 +4208,14 @@
     "delete": {
       "success": "Post deleted successfully",
       "error": "Failed to delete post",
-      "title": "Delete Post",
-      "message": "Are you sure you want to delete this post? This action cannot be undone.",
+      "title": "Delete this post?",
+      "message": "This removes the post from Antwork. It can't be undone.",
       "confirm": "Delete",
       "deleting": "Deleting...",
-      "publishedMessage": "This removes the post from Antwork. It will remain live on {platforms} unless you also delete it there.",
-      "alsoDeleteFrom": "Also delete from",
-      "notDeletableNote": "{platforms} must be removed from the platform's own app."
+      "publishedMessage": "This removes the {platforms} version from Antwork. It will remain live on {platforms} unless you also delete it there.",
+      "notDeletableNote": "{platforms} must be removed from the platform's own app.",
+      "alsoDeleteFromOne": "Also delete from {platform}",
+      "otherVersionsStay": "The {platforms} {count, plural, one {version stays} other {versions stay}}. Delete them from their own pages."
     },
     "pagination": {
       "showing": "Showing {start} to {end} of {total} {post}",
@@ -3235,7 +4404,11 @@
           "discord_webhook": "Antwork posts to Discord through a webhook, which can't read replies.",
           "telegram_bot": "Antwork's bot isn't in the channel's discussion group, so it can't read comments.",
           "youtube_comments_scope": "YouTube comments aren't available in Antwork yet: Google is still verifying the permission they need. You can read and answer them in YouTube Studio."
-        }
+        },
+        "age": "{n}{unit, select, m {m} h {h} other {d}}",
+        "youViaAntwork": "You · via Antwork",
+        "showingOf": "Showing {shown} of {total}",
+        "showing": "Showing {shown}"
       },
       "timelineCreated": "Created",
       "timelineScheduled": "Scheduled",
@@ -3418,7 +4591,141 @@
         "stopped": "Stopped. Posts already scheduled stay scheduled.",
         "saveFailed": "Couldn't save it.",
         "loadFailed": "Couldn't load the repeat.",
-        "upgrade": "Recurring posts are on every paid plan. See plans"
+        "upgrade": "Recurring posts are on every paid plan. See plans",
+        "intro": "Repeat it on a schedule, or let it refill this account's empty slots.",
+        "loading": "Loading…"
+      },
+      "page": {
+        "missingTitle": "This post isn't here",
+        "missingBody": "It was deleted, or it belongs to another workspace.",
+        "backToPosts": "Back to Posts",
+        "breadcrumb": "Breadcrumb",
+        "breadcrumbPosts": "Posts",
+        "more": "More actions",
+        "edit": "Edit",
+        "schedule": "Schedule",
+        "publishNow": "Publish now",
+        "publishingNow": "Publishing…",
+        "moveToDraft": "Move to draft",
+        "movingToDraft": "Moving to draft…",
+        "duplicateAsDraft": "Duplicate as a draft",
+        "copyLink": "Copy link to the post",
+        "showInCalendar": "Show in Calendar",
+        "deleteEllipsis": "Delete…",
+        "linkCopied": "Link copied",
+        "idCopied": "Post ID copied",
+        "copyId": "Copy the post ID",
+        "copyFailed": "Your browser didn't allow copying.",
+        "whenPublished": "Published {when}",
+        "whenScheduled": "Goes out {when}",
+        "whenFailed": "Failed {when}",
+        "whenDraft": "Draft, created {when}",
+        "draftedWithAi": "Drafted with your AI",
+        "madeWithApi": "Made through the API",
+        "day": {
+          "today": "today",
+          "tomorrow": "tomorrow",
+          "yesterday": "yesterday"
+        },
+        "dayTitle": {
+          "today": "Today",
+          "tomorrow": "Tomorrow",
+          "yesterday": "Yesterday"
+        },
+        "kind": {
+          "carousel": "{platform} carousel",
+          "video": "{platform} video",
+          "image": "{platform} image",
+          "document": "{platform} document",
+          "text": "{platform} post"
+        },
+        "kindShort": {
+          "carousel": "carousel",
+          "video": "video",
+          "image": "image",
+          "document": "document",
+          "text": "text only"
+        },
+        "createdVia": {
+          "web": "on the web",
+          "mcp": "your AI via MCP",
+          "api": "the API"
+        },
+        "detail": {
+          "account": "Account",
+          "network": "Network",
+          "published": "Published",
+          "scheduled": "Scheduled",
+          "wasDue": "Was due",
+          "proposed": "Proposed",
+          "created": "Created",
+          "postId": "Post ID"
+        },
+        "synced": "Synced {time}",
+        "goesOut": "Goes out",
+        "onceApproved": "Goes out once approved",
+        "inHours": "in {hours}h {minutes}m",
+        "inDays": "in {days}d {hours}h",
+        "othersGoOut": "{count, plural, one {The {platforms} version goes out at {times}.} other {The {platforms} versions go out at {times}.}}",
+        "draftTitle": "This is a draft",
+        "draftBody": "Nothing goes out until it is scheduled.",
+        "draftProposed": "A time is proposed, {when}, but nothing goes out until it is scheduled.",
+        "performanceAndComments": "Performance and comments",
+        "nothingYetTitle": "Nothing to measure yet",
+        "nothingYetBody": "Views, likes, comments, shares and saves fill in here after {time}, as {platform} reports them, usually within a few hours. Comments can be read and answered from this page once it is live.",
+        "nothingYetBodyNoTime": "Views, likes, comments, shares and saves fill in here once it is live, as {platform} reports them. Comments can be read and answered from this page then.",
+        "timelineGoesOut": "Goes out on {platform}",
+        "timelineFirstCommentPosted": "First comment posted",
+        "timelineFirstCommentMissed": "First comment not posted",
+        "firstCommentPostedShort": "Posted",
+        "sendAgain": "Send it again",
+        "sendAgainSummary": "Repeat or make evergreen",
+        "details": "Details",
+        "createdSummary": "Created by {via}",
+        "versionFailed": "Failed",
+        "versionDraft": "Draft",
+        "onlyOn": "Only on {platform}",
+        "versionPerNetwork": "One post, a version per network",
+        "versionPerNetworkSentence": "One post, a version per network",
+        "versionsLabel": "Versions of this post",
+        "versionsCount": "{count, plural, one {# version} other {# versions}}",
+        "mediaKinds": {
+          "images": "{count, plural, one {# image} other {# images}}",
+          "videos": "{count, plural, one {# video} other {# videos}}",
+          "files": "{count, plural, one {# file} other {# files}}"
+        },
+        "asReported": "Numbers as {platform} reports them.",
+        "notReported": "{fields} {count, plural, one {is} other {are}} not reported for {platform} posts, so {count, plural, one {it is} other {they are}} left out, never shown as zero.",
+        "noDailyYet": "The day-by-day view fills in as {platform} reports it.",
+        "firstWeek": "{basis} · first 7 days",
+        "firstDayShare": "{pct}% came on the first day",
+        "stillCounting": "D{today} is today and still counting",
+        "stillCountingRest": "D{today} is today and still counting · D{from} to D{to} fill in as {platform} reports",
+        "readiness": {
+          "ready": "Ready to go out",
+          "notReady": "Needs a fix before it goes out",
+          "checkedAgain": "Checked again at send time",
+          "checking": "Checking…",
+          "label": {
+            "account": "Account connected",
+            "media": "Media attached",
+            "caption": "Caption fits",
+            "firstComment": "First comment set",
+            "other": "Platform rules"
+          },
+          "accountOk": "{handle}, permission to publish is valid",
+          "accountBad": "Reconnect {handle} in Connections before it goes out",
+          "mediaMissing": "{platform} needs an image or video. Add one in Edit.",
+          "mediaRefused": "{platform} refuses this file. Open the post in Edit to see why.",
+          "mediaNone": "No media, the post is text only",
+          "mediaOk": "{count, plural, one {# {kind, select, images {image} videos {video} other {file}}} other {# {kind, select, images {images} videos {videos} other {files}}}}, inside {platform}'s limits",
+          "mediaCount": "{count, plural, one {# {kind, select, images {image} videos {video} other {file}}} other {# {kind, select, images {images} videos {videos} other {files}}}}",
+          "captionOk": "{count} of {limit} characters",
+          "captionOver": "{count} of {limit} characters, over the limit",
+          "captionCount": "{count} characters",
+          "firstCommentOk": "Posted right after the post goes live",
+          "otherBad": "Something else stops it going out. Open it in Edit to see what."
+        }
       }
     },
     "metrics": {
@@ -3440,21 +4747,6 @@
     "searchPlaceholder": "Search posts",
     "allAccounts": "All accounts",
     "noMatches": "No posts match these filters.",
-    "groups": {
-      "attention": "Needs attention",
-      "nextUp": "Next up",
-      "later": "Later",
-      "drafts": "Drafts",
-      "published": "Published",
-      "noDateSet": "No date set",
-      "approval": "To approve"
-    },
-    "relative": {
-      "today": "today",
-      "tomorrow": "tomorrow",
-      "inDays": "in {count} days",
-      "overdue": "{count, plural, one {# day late} other {# days late}}"
-    },
     "attention": {
       "title": "{count, plural, one {# post didn't publish} other {# posts didn't publish}}",
       "subtitle": "Retry them, or open one to fix it first.",
@@ -3477,14 +4769,6 @@
     "eyebrowCount": "Posts · {count}",
     "lede": "Everything you and your agent have drafted, scheduled and published.",
     "statusTabs": "Filter by status",
-    "madeBy": {
-      "agent": "Agent",
-      "web": "Web app",
-      "api": "API",
-      "any": "any",
-      "filterLabel": "Filter by who made the post",
-      "filterPrefix": "Made by:"
-    },
     "failedBanner": {
       "title": "{count, plural, one {# post failed to publish.} other {# posts failed to publish.}}",
       "body": "Each one says why and what to do.",
@@ -3669,33 +4953,11 @@
       "actionFailed": "Couldn't update it."
     },
     "backlog": {
-      "newIdea": "New idea",
-      "filter": {
-        "label": "Show",
-        "all": "All {count}",
-        "ideas": "Ideas · no account {count}",
-        "drafts": "Drafts {count}"
-      },
-      "sort": {
-        "oldest": "Oldest first",
-        "newest": "Newest first"
-      },
-      "oldest": "oldest from {age}",
-      "today": "today",
-      "days": "{count, plural, one {# day} other {# days}}",
-      "selected": "{count} selected",
-      "clear": "Clear",
       "scheduleFree": "{count, plural, one {Schedule into a free slot} other {Schedule # into free slots}}",
       "scheduling": "Scheduling…",
-      "schedule": "Schedule",
-      "scheduleHint": "Goes to this account's next free posting slot",
       "scheduled": "{count, plural, one {# draft scheduled} other {# drafts scheduled}} into free slots",
       "notScheduled": "{count, plural, one {# draft needs you first} other {# drafts need you first}}",
       "scheduleFailed": "Could not schedule the drafts.",
-      "delete": "Delete",
-      "deleting": "Deleting…",
-      "deleted": "{count, plural, one {Deleted} other {# deleted}}",
-      "deleteFailed": "{count, plural, one {Could not delete it.} other {Could not delete # of them.}}",
       "moveToIdeas": "{count, plural, one {Move to Ideas} other {Move # to Ideas}}",
       "moving": "Moving…",
       "moved": "{count, plural, one {# draft moved to Ideas} other {# drafts moved to Ideas}}",
@@ -3705,59 +4967,274 @@
         "title": "{count, plural, one {Move this draft to Ideas?} other {Move # drafts to Ideas?}}",
         "body": "Each becomes an idea with its text, media and links. The account is dropped and the draft is removed. Pick the accounts again when you turn an idea into a post.",
         "action": "{count, plural, one {Move to Ideas} other {Move # to Ideas}}"
+      }
+    },
+    "list": {
+      "subtitlePosts": "{count, plural, one {# post} other {# posts}}",
+      "subtitleWeek": "{count} going out this week",
+      "view": {
+        "label": "View",
+        "list": "List",
+        "calendar": "Calendar"
       },
-      "cancel": "Cancel",
-      "confirmDelete": {
-        "title": "{count, plural, one {Delete this item?} other {Delete # items?}}",
-        "body": "Ideas and drafts are deleted for good. Nothing live on a platform is touched."
+      "tabs": {
+        "ideas": "Ideas",
+        "all": "All",
+        "needs_you": "Needs you",
+        "draft": "Drafts",
+        "scheduled": "Scheduled",
+        "published": "Published"
       },
-      "empty": {
-        "title": "No ideas or drafts waiting",
-        "body": "Keep post ideas here before you know which account they are for, or ask your AI to “save this as an idea”. Unscheduled drafts show up here too, oldest first."
+      "searchPlaceholder": "Search by text, hashtag or link",
+      "allNetworks": "All networks",
+      "refresh": "Refresh",
+      "count": "{count, plural, one {# post} other {# posts}}",
+      "countHint": "one row per account, next to go out first",
+      "columns": {
+        "post": "Post",
+        "account": "Account",
+        "status": "Status",
+        "when": "When",
+        "media": "Media",
+        "views": "Views",
+        "likes": "Likes",
+        "comments": "Comments",
+        "shares": "Shares"
       },
-      "emptyIdeas": {
-        "title": "No ideas yet",
-        "body": "Keep post ideas here before you know which account they are for, or ask your AI to “save this as an idea”. Turn one into a post when you are ready."
+      "sections": {
+        "today": "Today · {date}",
+        "thisWeek": "This week",
+        "later": "Later",
+        "noDate": "No date",
+        "published": "Published · last 7 days",
+        "earlier": "Earlier"
       },
-      "emptyDrafts": {
-        "title": "No drafts waiting",
-        "body": "Drafts you or your AI save without a time show up here, oldest first, so you can schedule them into free slots."
+      "sectionCount": "{count, plural, one {# post} other {# posts}}",
+      "sectionViews": "{count} views",
+      "state": {
+        "scheduled": "Scheduled",
+        "failed": "Failed",
+        "pendingApproval": "Pending approval",
+        "needsVideo": "Needs video",
+        "needsMedia": "Needs media",
+        "draft": "Draft",
+        "published": "Published",
+        "unknown": "Unknown",
+        "disconnected": "account disconnected"
       },
-      "idea": "Idea",
-      "untitled": "Untitled draft",
-      "from": "From {source}",
-      "addedHere": "Added here",
-      "draftOn": "Draft · {platform}",
-      "select": "Select {title}",
+      "today": "Today",
+      "noTime": "No time yet",
+      "noContent": "No text yet",
+      "version": "Another version of the post above",
+      "addVideo": "Add a video",
+      "addMedia": "Add media",
+      "moreMedia": "{count, plural, one {# more attachment} other {# more attachments}}",
+      "inlineViews": "{count} views",
+      "selectAll": "Select all posts shown",
+      "selectRow": "Select this post",
+      "actions": "Post actions",
+      "showing": "Showing {shown} of {total}",
+      "loadMore": "Load more",
+      "bulk": {
+        "selected": "{count} selected",
+        "clear": "Clear",
+        "delete": "Delete",
+        "deleting": "Deleting…",
+        "confirmTitle": "{count, plural, one {Delete this post?} other {Delete # posts?}}",
+        "confirmBody": "They are removed from Antwork for good. Anything already live on a network stays there.",
+        "cancel": "Cancel",
+        "deleted": "{count, plural, one {Post deleted} other {# posts deleted}}",
+        "deleteFailed": "{count, plural, one {Could not delete it.} other {Could not delete # of them.}}"
+      }
+    },
+    "ideas": {
+      "subtitle": "{count, plural, one {# idea waiting} other {# ideas waiting}}",
+      "subtitleDrafted": "{count} turned into posts this month",
+      "subtitleEmpty": "No ideas yet",
+      "subtitleDrafts": "{count, plural, one {# draft} other {# drafts}}",
+      "newIdea": "New idea",
+      "newIdeaShort": "Idea",
+      "banner": {
+        "saved": "{source} saved “{title}” {ago}.",
+        "hint": "Say “save this as an idea” in any chat and it lands here, with no account yet.",
+        "open": "Open idea",
+        "dismiss": "Dismiss"
+      },
+      "search": "Search ideas, notes and links",
+      "savedByFilter": {
+        "anyone": "Saved by: anyone",
+        "option": "Saved by: {name}"
+      },
+      "sort": {
+        "oldest": "Oldest first",
+        "newest": "Newest first"
+      },
+      "summary": {
+        "open": "{count} open",
+        "oldest": "oldest waiting {age}",
+        "hint": "an idea has no account until you pick one"
+      },
+      "hideDrafted": "Hide drafted",
+      "showDrafted": "Show drafted",
+      "columns": {
+        "idea": "Idea",
+        "savedBy": "Saved by",
+        "attached": "Attached",
+        "added": "Added"
+      },
+      "groups": {
+        "openOldest": "Open · oldest first",
+        "openNewest": "Open · newest first",
+        "openCount": "{count, plural, one {# idea} other {# ideas}}",
+        "drafted": "Drafted this month",
+        "draftedCount": "{shown} of {total}",
+        "draftedAll": "{count, plural, one {# idea} other {# ideas}}",
+        "mobileOpen": "{count} open · oldest first",
+        "mobileOpenNewest": "{count} open · newest first",
+        "mobileDrafted": "{count} drafted"
+      },
+      "fromDraft": "From a draft",
+      "savedBy": {
+        "you": "You",
+        "teammate": "A teammate",
+        "ai": "Your AI"
+      },
+      "added": {
+        "minutes": "{count} min ago",
+        "today": "Today",
+        "yesterday": "Yesterday"
+      },
+      "days": "{count, plural, one {# day} other {# days}}",
+      "today": "today",
+      "turnInto": "Turn into post",
+      "draftedRow": {
+        "published": "{count, plural, one {# draft} other {# drafts}} · published",
+        "out": "{count, plural, one {# draft} other {# drafts}} · {out} out",
+        "waiting": "{count, plural, one {# draft} other {# drafts}} · waiting",
+        "gone": "Drafts deleted"
+      },
+      "footer": "An idea moves to Drafted once it has drafts. It stays here so you can see what it became.",
+      "addIdea": "Add an idea",
       "more": "More actions",
       "edit": "Edit",
-      "turnInto": "Turn into post",
-      "whichAccounts": "Which accounts should this go to? Each gets its own draft to edit.",
-      "noAccounts": "Connect an account first, on Connections.",
-      "createDrafts": "{count, plural, =0 {Create drafts} one {Create 1 draft} other {Create # drafts}}",
-      "creating": "Creating…",
-      "orAskAi": "or ask your AI: “turn my idea “{title}” into posts”",
-      "converted": "{count, plural, one {Draft created} other {# drafts created}}",
-      "convertedHint": "They are in Posts, under Drafts. Open one to finish the copy.",
-      "convertFailed": "Could not create the drafts.",
-      "showMore": "Show {count} more",
-      "aiNote": "Your AI can add ideas and turn them into posts too: “save this as an idea”, “what's in my ideas?”, “schedule my oldest drafts this week”.",
-      "dialog": {
-        "newTitle": "New idea",
-        "editTitle": "Edit idea",
-        "lede": "Notes for a post you have not written yet. Pick the accounts when you turn it into a post.",
-        "title": "Title",
-        "titlePlaceholder": "Behind the oven: how we stretch the dough",
+      "delete": "Delete",
+      "select": "Select {title}",
+      "selectAll": "Select all ideas shown",
+      "selected": "{count} selected",
+      "clear": "Clear",
+      "confirmDelete": {
+        "title": "{count, plural, one {Delete this idea?} other {Delete # ideas?}}",
+        "body": "Ideas are deleted for good. Drafts already made from them stay.",
+        "cancel": "Cancel"
+      },
+      "deleting": "Deleting…",
+      "deleted": "{count, plural, one {Idea deleted} other {# ideas deleted}}",
+      "deleteFailed": "{count, plural, one {Could not delete it.} other {Could not delete # of them.}}",
+      "noMatches": "No ideas match.",
+      "untitled": "Untitled idea",
+      "copyPrompt": "Copy prompt",
+      "copied": "Prompt copied",
+      "copyFailed": "Could not copy. Select the text instead.",
+      "empty": {
+        "title": "No ideas yet",
+        "body": "Keep post ideas here before you know which account they are for. Turn one into a post when you are ready, and each account gets its own draft.",
+        "aiTitle": "Ask your AI",
+        "aiBody": "In Claude, ChatGPT or any chat with Antwork connected, say “save this as an idea”. It lands here with where it came from.",
+        "aiPrompt": "Save “a behind-the-scenes look at our week” as an idea in Antwork. No account yet.",
+        "moveTitle": "Move drafts back",
+        "moveBody": "A draft that is not ready? Select it on the Drafts tab and choose Move to Ideas. It drops its account and waits here.",
+        "moveSelected": "2 selected",
+        "moveAction": "Move 2 to Ideas",
+        "openDrafts": "Open Drafts · {count}",
+        "writeTitle": "Write one here",
+        "writeBody": "A title, a few notes and links. Nothing goes out until you pick accounts and schedule it."
+      },
+      "detail": {
+        "posts": "Posts",
+        "ideas": "Ideas",
+        "chipOpen": "Idea · open",
+        "chipDrafted": "Idea · drafted",
+        "noAccount": "No account yet",
+        "accounts": "{count, plural, one {# account} other {# accounts}}",
+        "savedWeb": "Saved by {name} on the web",
+        "savedMcp": "Saved by {name} from a chat",
+        "savedFromDraft": "Saved by {name} from a draft",
+        "you": "you",
+        "edited": "Edited {date}",
+        "waiting": "Waiting {age}",
+        "waitingToday": "Saved today",
+        "turnedInto": "Turned into a post {date}",
+        "edit": "Edit",
+        "delete": "Delete idea",
         "notes": "Notes",
+        "notesHint": "Becomes the draft text",
+        "notesCopied": "Copied into each draft on {date}",
+        "noNotes": "No notes.",
+        "links": "Links",
+        "noLinks": "No links.",
+        "media": "Media",
+        "mediaHint": "{count} · go on every draft",
+        "noMedia": "No media. Add photos or a video to each draft once it is created.",
+        "drafts": "Drafts made from it",
+        "draftsNone": "None yet. Each account you pick gets its own draft, listed here with its status.",
+        "draftsGone": "The drafts made from it were deleted.",
+        "draftsFooter": "Drafts are edited on their own now. Changing the idea does not change them.",
+        "state": {
+          "scheduled": "Scheduled",
+          "published": "Published",
+          "draft": "Draft",
+          "failed": "Failed",
+          "pending": "Pending approval",
+          "needsYou": "Needs you"
+        },
+        "openDraft": "Open",
+        "reviewDraft": "Review",
+        "turnTitle": "Turn into post",
+        "turnBody": "Pick the accounts. Each gets its own draft from these notes, links and media, ready for you to edit.",
+        "mediaReady": "{count} media",
+        "needsMedia": "needs media",
+        "create": "{count, plural, =0 {Create drafts} one {Create 1 draft} other {Create # drafts}}",
+        "creating": "Creating…",
+        "createNote": "The idea moves to Drafted. The drafts wait in Drafts.",
+        "noAccounts": "Connect an account first, then pick it here.",
+        "connect": "Open Connections",
+        "converted": "{count, plural, one {Draft created} other {# drafts created}}",
+        "convertedHint": "They wait in Drafts. Open one to finish the copy.",
+        "convertFailed": "Could not create the drafts.",
+        "aiDivider": "Or hand it to your AI",
+        "aiBody": "Your AI writes each account's version in that account's voice, then marks the idea drafted.",
+        "aiPrompt": "Using Antwork, draft my idea “{title}” for {targets}, in each account's voice. Keep them as drafts.",
+        "aiAnyAccounts": "my accounts",
+        "wentTitle": "Where it went",
+        "wentDrafts": "{count, plural, one {draft} other {drafts}} from this idea",
+        "wentScheduled": "Scheduled",
+        "wentWaiting": "Waiting for you",
+        "wentPublished": "Published",
+        "seeAll": "{count, plural, one {See it in Posts} =2 {See both in Posts} other {See all # in Posts}}",
+        "wentNote": "An idea turns into a post once. To use it on more accounts later, save it again as a new idea.",
+        "newTitle": "New idea",
+        "title": "Title",
+        "titlePlaceholder": "Behind the scenes: how we pack an order",
         "notesPlaceholder": "The angle, a hook, what to show…",
-        "links": "Links, one per line",
+        "linksLabel": "Links, one per line",
         "save": "Save idea",
         "update": "Save changes",
         "saving": "Saving…",
         "cancel": "Cancel",
         "saved": "Idea saved",
         "updated": "Idea updated",
-        "failed": "Could not save the idea."
+        "failed": "Could not save the idea.",
+        "removeMedia": "Remove {name}",
+        "confirmTitle": "Delete this idea?",
+        "confirmBody": "It is deleted for good. Drafts already made from it stay.",
+        "deleting": "Deleting…",
+        "deleted": "Idea deleted",
+        "deleteFailed": "Could not delete the idea.",
+        "notFoundTitle": "This idea is not here",
+        "notFoundBody": "It may have been deleted, or it belongs to another workspace.",
+        "backToIdeas": "Back to Ideas",
+        "loadFailed": "Could not load the idea.",
+        "and": "and"
       }
     }
   },
@@ -3862,7 +5339,6 @@
       "noDate": "No date"
     },
     "actions": {
-      "publishingOptions": "Platform options",
       "reviewDecision": "Review Decision",
       "markedForApproval": "Marked for Approval",
       "saveAsDraft": "Draft",
@@ -4118,7 +5594,8 @@
       "railCollapse": "Hide preview panel",
       "railExpand": "Show preview panel",
       "railPublish": "Publish or schedule",
-      "railResize": "Drag to resize, double-click to reset"
+      "railResize": "Drag to resize, double-click to reset",
+      "optionNeeded": "1 needed"
     },
     "aiChat": {
       "welcome": "Welcome to AI Chat",
@@ -4165,8 +5642,6 @@
       "blocksPublishing": "Blocks publishing",
       "worthKnowing": "Worth knowing",
       "tailorFor": "Tailor for {platform}",
-      "editTailored": "Written separately. Click to edit its copy.",
-      "mediaCount": "{count} media",
       "tiktokVideoTooLong": "This video is {actual} long. TikTok lets this account post videos up to {max}. Trim it or choose a shorter one.",
       "tiktokVideoFrameRate": "This video runs at {fps} frames per second. TikTok accepts 23 to 60: export it again at 30 fps and attach the new file.",
       "tiktokVideoResolution": "This video is {width} x {height} pixels. TikTok accepts 360 to 4096 pixels on each side: export it again at 1080 x 1920 and attach the new file.",
@@ -4187,7 +5662,13 @@
       "xCeilingReached": "Your {ceiling} X posts this billing cycle are used (resets {date}).",
       "xCeilingThenWait": "After that, X posts wait for the reset or a larger plan. Your other networks are not affected.",
       "xCeilingThenCredits": "After that, each X post uses one X link credit ({count} left).",
-      "xCeilingThenBuy": "After that, each X post uses one X link credit, which you can buy on the plan page."
+      "xCeilingThenBuy": "After that, each X post uses one X link credit, which you can buy on the plan page.",
+      "ownCopyCounter": "Has its own copy",
+      "overBy": "{count} over",
+      "beforeItGoesOut": "Before it goes out",
+      "readySummary": "{ready} ready · {blocked} blocked",
+      "ready": "Ready",
+      "namesList": "{first} and {last}"
     },
     "postIdea": {
       "title": "Post Idea",
@@ -4240,7 +5721,6 @@
     },
     "editor": {
       "placeholder": "Write your post here.",
-      "composeTitle": "Compose",
       "publish": "Publish now",
       "saveDraft": "Save draft",
       "saving": "Saving…",
@@ -4269,7 +5749,14 @@
         "fitCropped": "Image cropped to fit. The original is still in your library.",
         "fitPadded": "Image fitted on a background. The original is still in your library.",
         "fitNothing": "This image couldn't be fitted. Try another image or crop it yourself.",
-        "fitFailed": "Couldn't fit the image. Try again."
+        "fitFailed": "Couldn't fit the image. Try again.",
+        "add": "Add",
+        "fromComputer": "Upload from computer",
+        "fromLibrary": "Choose from library",
+        "fromLink": "Add from a link",
+        "linkPlaceholder": "https://",
+        "linkAdd": "Add",
+        "linkInvalid": "Paste a link that starts with http:// or https://"
       },
       "aiHint": {
         "notConnected": {
@@ -4285,7 +5772,7 @@
       "allAccountsTab": "All {count} accounts",
       "scopeShared": "This text goes to all {count} accounts. Open an account above to write a separate version for it.",
       "scopeFollowing": "{account} is using the shared text. Type here to write a separate version just for it.",
-      "scopeTailored": "{account} has its own copy.",
+      "scopeTailored": "{account} has its own copy. Edits to the shared text no longer reach it.",
       "useSharedText": "Use the shared text instead",
       "close": "Close",
       "statusFailed": "Failed",
@@ -4306,7 +5793,12 @@
         "plainOn": "Plain text on {platforms}.",
         "linkedinTab": "To tag a company on LinkedIn, open the LinkedIn copy."
       },
-      "statusPendingApproval": "To approve"
+      "statusPendingApproval": "To approve",
+      "breadcrumbLabel": "Breadcrumb",
+      "breadcrumbPosts": "Posts",
+      "newPostTitle": "New post",
+      "editPostTitle": "Edit post",
+      "subtitle": "One post, with a version for each account. Nothing goes out until you schedule or publish it."
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",
@@ -4331,7 +5823,9 @@
       "clear": "Clear",
       "copyFor": "Copy for",
       "sharedCopy": "Shared copy, for every account",
-      "ownCopy": "Own copy"
+      "ownCopy": "Own copy",
+      "to": "To",
+      "ownCopyBadge": "own copy"
     },
     "toRow": {
       "chooseHint": "Pick where this post goes.",
@@ -4614,11 +6108,8 @@
       "attachAlreadyThere": "Already attached to that post"
     },
     "uploadingShort": "Uploading…",
-    "countChip": "{count, plural, =1 {1 file} other {# files}}",
-    "countChipWithSize": "{count, plural, =1 {1 file} other {# files}} · {size}",
     "groupCount": "{count, plural, =1 {1 file} other {# files}}",
     "unused": "Unused",
-    "usedInPosts": "posts using this file",
     "showMore": "Show {count} more",
     "typeTabs": {
       "all": "All",
@@ -4627,24 +6118,21 @@
       "document": "PDF",
       "unused": "Unused"
     },
-    "density": {
-      "label": "Layout density",
-      "comfortable": "Large grid",
-      "compact": "Small grid",
-      "list": "List"
-    },
     "groups": {
       "today": "Today",
       "thisWeek": "Earlier this week",
-      "earlier": "Earlier"
+      "earlier": "Earlier",
+      "todayDated": "Today · {date}"
     },
     "selection": {
-      "count": "{count, plural, =1 {1 file selected} other {# files selected}}",
       "download": "Download",
       "delete": "Delete",
       "clear": "Clear",
       "attach": "Attach to post",
-      "attaching": "Attaching…"
+      "attaching": "Attaching…",
+      "selected": "{count} selected",
+      "ofTotal": "of {count, plural, =1 {1 file} other {# files}}",
+      "blockedNote": "{count, plural, =1 {1 is used in a post and won't be deleted} other {# are used in posts and won't be deleted}}"
     },
     "groupUnused": "{count, plural, =1 {1 unused} other {# unused}}",
     "attach": {
@@ -4657,15 +6145,46 @@
       "fullBody": "Delete files you no longer need, or upgrade for more space.",
       "fullBodyTopPlan": "You are on the largest plan. Delete files you no longer need to make room, or write to iker.gonzalez@antwork.io for more.",
       "upgrade": "See plans",
-      "usage": "{used} of {limit} GB used across your workspaces",
-      "usageNoLimit": "{used} GB used across your workspaces"
+      "meter": "{used} GB of {limit} GB",
+      "meterNoLimit": "{used} GB used",
+      "meterTitle": "Media storage across every workspace you own"
     },
     "paste": {
-      "hint": "Paste or drop images here",
+      "hint": "paste or drop images anywhere on this page",
       "fetching": "Adding the pasted image…",
       "fetched": "Image added",
       "fetchFailed": "Couldn't add that image",
       "fetchFailedHint": "Save it to your computer and upload the file instead."
+    },
+    "usage": "{count, plural, =1 {1 post} other {# posts}}",
+    "typeTabsLabel": "File types",
+    "view": {
+      "label": "View",
+      "grid": "Grid",
+      "list": "List"
+    },
+    "sortHint": {
+      "newest": "newest first",
+      "oldest": "oldest first",
+      "largest": "largest first",
+      "name": "A to Z"
+    },
+    "table": {
+      "selectAll": "Select all shown",
+      "file": "File",
+      "type": "Type",
+      "size": "Size",
+      "dimensions": "Dimensions",
+      "usedIn": "Used in",
+      "added": "Added",
+      "addedToday": "Today {time}",
+      "actions": "Actions for {name}",
+      "preview": "Preview",
+      "download": "Download",
+      "delete": "Delete",
+      "deleteBlocked": "Used in a post, can't delete",
+      "showing": "Showing {shown} of {total}",
+      "showMore": "Show {count} more"
     }
   },
   "socials": {
@@ -4767,7 +6286,33 @@
       "next24h": "Next 24h",
       "postsLeft": "{left} of {limit} left",
       "postsLeftTitle": "{left} of {limit} posts left in the next 24 hours, counting published and scheduled posts",
-      "status": "Status"
+      "status": "Status",
+      "sectionTitle": "Social accounts",
+      "rowHint": "Click a row for the account's page: posting times, profile, history.",
+      "headCount": "{used} of {limit}",
+      "headAccounts": "{count, plural, one {# account} other {# accounts}}",
+      "needsYou": "Needs you · {count}",
+      "needsYouHint": "Posts to these accounts fail until each one is fixed.",
+      "posting": "Posting · {count}",
+      "openInstagram": "Open Instagram",
+      "openX": "Open X",
+      "fix": {
+        "reconnect": "{count, plural, =0 {Posts fail until you reconnect. Takes ten seconds.} one {# scheduled post fails until you reconnect. Takes ten seconds.} other {# scheduled posts fail until you reconnect. Takes ten seconds.}}",
+        "instagramCheckpoint": "Confirm the notice in Instagram. Reconnecting won't help.",
+        "instagramBlocked": "Instagram is limiting this account, so Antwork holds its posts for a day. Reconnecting won't help.",
+        "xRestricted": "Clear the notice in X as this account. Reconnecting won't help."
+      },
+      "state": {
+        "healthy": "Healthy",
+        "expiresIn": "{days, plural, one {Expires in # day} other {Expires in # days}}",
+        "expiresToday": "Expires today",
+        "expired": "Expired",
+        "needsReconnection": "Needs reconnecting",
+        "instagramCheckpoint": "Instagram checkpoint",
+        "instagramBlocked": "Blocked by Instagram",
+        "xRestricted": "Restricted by X",
+        "unknown": "Unknown"
+      }
     },
     "accountTypes": {
       "personal": "Personal",
@@ -4782,22 +6327,6 @@
       "expired": "Expired",
       "needsReconnection": "Needs Reconnection",
       "unknown": "Unknown"
-    },
-    "attention": {
-      "headlineExpiresIn": "{days, plural, one {expires in # day} other {expires in # days}}",
-      "headlineExpiresToday": "expires today",
-      "headlineExpired": "token has expired",
-      "headlineNeedsReconnection": "needs reconnecting",
-      "consequenceSoon": "Scheduled posts on this account will fail after that.",
-      "consequenceNow": "Scheduled posts on this account are already failing.",
-      "othersAlso": "{count, plural, one {# other account also needs attention.} other {# other accounts also need attention.}}",
-      "reconnect": "Reconnect",
-      "headlineInstagramCheckpoint": "is waiting on a notice in Instagram",
-      "consequenceInstagramCheckpoint": "Instagram wants you to confirm something before apps can post, so its posts fail until you do. Open instagram.com or the Instagram app and follow the notice; reconnecting won't help.",
-      "headlineXRestricted": "is restricted by X",
-      "consequenceXRestricted": "X has locked or limited this account, so its posts fail until you clear it. Open x.com or the X app as this account and follow the notice; reconnecting won't help.",
-      "headlineInstagramBlocked": "is blocked by Instagram for now",
-      "consequenceInstagramBlocked": "Instagram is limiting this account, so Antwork holds its posts for a day: posting while blocked can make it last longer. Check Instagram for a notice; reconnecting won't help."
     },
     "actions": {
       "refreshConnection": "Refresh Connection",
@@ -4944,8 +6473,6 @@
       }
     },
     "pendingPayment": {
-      "title": "{count, plural, =1 {1 account is waiting on payment} other {# accounts are waiting on payment}}",
-      "body": "Finish setup to start posting from {accounts}. $5/month per account beyond the 2 included.",
       "cta": "Finish setup",
       "resuming": "Opening checkout…",
       "resumeError": "Couldn't open checkout. Please try again.",
@@ -4953,7 +6480,10 @@
       "remove": "Remove",
       "removing": "Removing…",
       "removed": "Account removed.",
-      "removeError": "Couldn't remove the account. Please try again."
+      "removeError": "Couldn't remove the account. Please try again.",
+      "label": "Waiting on payment · {count}",
+      "price": "${price}/month per account beyond the {allowance} included.",
+      "rowBody": "Finish setup to start posting from {name}."
     },
     "paywall": {
       "title": "Your Free plan includes {allowance} accounts",
@@ -5171,7 +6701,12 @@
       "instagramViaFacebook": "Connect Instagram signs in with Facebook and a Meta Business portfolio.",
       "instagramOwnLoginLead": "No Business portfolio, or prefer not to use it?",
       "instagramOwnLoginCta": "Connect with Instagram's own login",
-      "instagramOwnLoginBody": "It only needs a Professional account."
+      "instagramOwnLoginBody": "It only needs a Professional account.",
+      "close": "Close",
+      "allNetworks": "All networks",
+      "networksCount": "{count} networks",
+      "chipConnected": "{name}: {count} connected. Connect another",
+      "googleBusinessShort": "Google Business"
     },
     "networkGuide": {
       "linkedin": {
@@ -5355,7 +6890,6 @@
       "list": "List",
       "label": "Calendar view"
     },
-    "weekOf": "Week of",
     "noPlatform": "No Platform",
     "platforms": {
       "x": "X (Twitter)",
@@ -5390,7 +6924,6 @@
     "title": "Calendar",
     "today": "Today",
     "todayShort": "Today",
-    "schedulePost": "Schedule post",
     "noCaption": "No caption",
     "moreCount": "+{count} more",
     "postCount": "{count, plural, one {# post} other {# posts}}",
@@ -5401,7 +6934,7 @@
     },
     "timezone": {
       "title": "Times are shown in your own timezone",
-      "lede": "Times are in your timezone, {zone}."
+      "lede": "Times in your timezone, {zone}"
     },
     "empty": {
       "title": "Nothing scheduled",
@@ -5410,20 +6943,23 @@
     "preview": {
       "eyebrow": "Scheduled post"
     },
-    "eyebrow": "Calendar · {period}",
-    "summary": "{count, plural, one {# post} other {# posts}} in {period} across {accounts, plural, one {# account} other {# accounts}}.",
+    "summary": "{count, plural, one {# post} other {# posts}} in {period} across {accounts, plural, one {# account} other {# accounts}}",
     "summaryEmpty": "No posts in {period}.",
     "gaps": {
-      "summary": "{count, plural, one {# empty day} other {# empty days}} left this week: {days}. Ask your agent to draft for {count, plural, one {it} other {them}}, or write one yourself.",
-      "cta": "write a post",
-      "fillShort": "+ post",
+      "fillShort": "post",
       "fillDay": "Write a post for {day}"
     },
     "legend": {
       "label": "Legend",
       "empty": "Empty day this week"
     },
-    "refresh": "Refresh calendar"
+    "refresh": "Refresh calendar",
+    "drop": {
+      "title": "Drop to move to {day}",
+      "keeps": "keeps {time}"
+    },
+    "refreshShort": "Refresh",
+    "mobileMonthHint": "Tap a dot to open that post. List shows each day in full."
   },
   "onboarding": {
     "workspaceSetup": {
@@ -8710,7 +10246,6 @@
     "backToLogin": "Back to Login"
   },
   "sidebar": {
-    "newPost": "New post",
     "docs": "Docs & prompts",
     "accounts": {
       "needReconnect": "{platform, select, none {{count, plural, one {# account needs} other {# accounts need}} reconnecting} other {{count, plural, one {# {platform} account needs} other {# {platform} accounts need}} reconnecting}}",
@@ -8721,41 +10256,41 @@
     "resize": "Drag to resize, double-click to reset",
     "new": "New",
     "featureRequest": {
-      "button": "Request feature",
-      "eyebrow": "Feature request",
-      "title": "What should Antwork do next?",
-      "intro": "Tell me what you wish Antwork did. I read every request and reply by email.",
-      "whatLabel": "What do you want to do?",
-      "whatPlaceholder": "e.g. Post a PDF to LinkedIn as a carousel, straight from Claude.",
-      "whyLabel": "Why does it matter to you?",
-      "whyPlaceholder": "It helps me decide what to build first.",
-      "optional": "Optional",
-      "replyTo": "Replies go to {email}",
-      "cancel": "Cancel",
-      "submit": "Send request",
-      "close": "Close",
-      "sentTitle": "Thanks, it's on my list",
-      "sentBody": "I'll reply by email once I've read it, within 1 working day.",
-      "done": "Done",
-      "failed": "Your request didn't send. Try again in a moment.",
-      "rateLimited": "That's a lot of requests in an hour. Try again a little later."
+      "button": "Request feature"
     },
     "issueReport": {
       "button": "Report issue",
-      "eyebrow": "Issue report",
+      "eyebrow": "Report issue",
       "title": "What went wrong?",
       "intro": "Tell me what broke or didn't work as you expected. I read every report and reply by email.",
+      "reconnectOne": "{platform} · {name} needs reconnecting",
+      "reconnectMany": "{count} accounts need reconnecting",
+      "reconnectDetail": "That stops posts on Publishing. If that's what you saw, reconnecting fixes it.",
+      "reconnect": "Reconnect",
       "whatLabel": "What happened?",
       "whatPlaceholder": "e.g. My LinkedIn post stayed on Publishing and never went out.",
       "whyLabel": "What did you expect?",
       "whyPlaceholder": "It helps me find and fix it faster.",
+      "whyInline": "What did you expect? (optional)",
       "optional": "Optional",
+      "attachedTitle": "Sent with your report",
+      "attachedPage": "Page",
+      "attachedWorkspace": "Workspace",
+      "pageLabel": "{page} page",
       "replyTo": "Replies go to {email}",
       "cancel": "Cancel",
       "submit": "Send report",
       "close": "Close",
+      "sentEyebrow": "Report sent",
       "sentTitle": "Thanks, I'll look into it",
-      "sentBody": "I'll reply by email once I've looked into it, within 1 working day.",
+      "sentBody": "I'll reply to {email} once I've looked into it, usually within a day or two. Nothing else to do here.",
+      "gotTitle": "What I got",
+      "waitTitle": "While you wait",
+      "waitReconnectOne": "Reconnect {platform} · {name} so the post can go out",
+      "waitReconnectMany": "Reconnect {count} accounts so their posts can go out",
+      "waitDocs": "A post didn't publish: what each error means",
+      "anotherLead": "Something else?",
+      "another": "Report another issue",
       "done": "Done",
       "failed": "Your report didn't send. Try again in a moment.",
       "rateLimited": "That's a lot of reports in an hour. Try again a little later."
@@ -9519,7 +11054,7 @@
     "title": "Connections",
     "subtitle": "Antwork needs two things before it can post for you: an AI to draft with, and at least one social account to publish to.",
     "docs": "MCP docs",
-    "connect": "Connect a network",
+    "connect": "Connect an account",
     "activation": {
       "label": "Get Antwork running",
       "progress": "{done} of {total}",
@@ -9554,41 +11089,38 @@
       "howTo": "How to install",
       "download": "Download skill"
     },
-    "header": {
-      "title": "Your AI and your networks",
-      "sub": "Your AI drafts and schedules; Antwork publishes to every network connected here."
-    },
-    "flow": {
-      "ai": "{count, plural, =0 {No AI connected yet} one {# AI connected} other {# AIs connected}}",
-      "lastUsed": "{client} used {ago}",
-      "networks": "{count, plural, =0 {No networks yet} one {# network} other {# networks}}",
-      "health": "{posting} posting · {stopped} stopped"
-    },
     "aiSection": {
       "title": "Your AI",
-      "sub": "These are the common ones. Any AI agent that supports MCP works with the same address.",
+      "sub": "Your AI drafts and schedules. Any AI agent that supports MCP works with the same address.",
       "connected": "Connected",
       "notConnected": "Not connected",
-      "lastUsed": "last used {ago}",
       "connect": "Connect",
       "hints": {
-        "claude-desktop": "add it as a connector in Claude",
-        "chatgpt": "add the Antwork app in ChatGPT",
-        "claude-code": "one command in your terminal",
-        "codex": "one command in your terminal",
-        "cursor": "add the MCP address in settings"
+        "claude-desktop": "Connector in claude.ai and the desktop app",
+        "chatgpt": "The Antwork app in ChatGPT",
+        "claude-code": "One command in your terminal",
+        "codex": "One command in your terminal",
+        "cursor": "Add the MCP address in settings"
       },
       "anyTitle": "Any other AI agent",
       "anyBody": "Antigravity CLI, Gemini CLI, OpenClaw, VS Code, Hermes… anything that speaks MCP",
       "copy": "Copy the MCP address",
       "copied": "Copied",
-      "guide": "Setup guide"
+      "guide": "Setup guide",
+      "connectedCount": "{count} connected",
+      "copyShort": "Copy",
+      "columns": {
+        "client": "Client",
+        "status": "Status",
+        "lastUsed": "Last used",
+        "how": "How it connects"
+      }
     },
-    "networks": {
-      "title": "Your networks",
-      "sub": "Every profile Antwork posts to. Connect a network, or add another profile on one you have."
-    },
-    "slackNotifications": "Slack notifications"
+    "slackNotifications": "Slack notifications",
+    "subtitleAccounts": "{count, plural, =0 {No accounts yet} one {# account} other {# accounts}}",
+    "subtitleNeedYou": "{count} need you",
+    "subtitleAiUsed": "{client} used {ago}",
+    "subtitleNoAi": "No AI connected yet"
   },
   "workspace": {
     "create": {
@@ -11095,64 +12627,43 @@
     }
   },
   "webhooks": {
-    "eyebrow": "Developer",
-    "title": "Webhooks",
-    "subtitle": "Antwork tells your tools the moment a post goes live, fails, or an account needs you.",
     "docs": "Webhook docs",
     "add": "Add webhook",
     "full": "This workspace has its {max} webhooks. Delete one to add another.",
-    "count": "{count} of {max} webhooks",
-    "createFailed": "Could not add the webhook.",
+    "section": "Webhooks",
+    "countOf": "{count} of {max}",
+    "intro": "Antwork POSTs a signed event to your URL the moment something happens. Click a row for deliveries.",
     "actionFailed": "That did not work. Try again.",
     "testQueued": "Test sent. It shows up under Recent deliveries in a few seconds.",
-    "testFailedAfterAdd": "Webhook added, but the test could not be sent. Try Send test on it.",
     "refusedTitle": "Webhooks are not available to you here",
-    "steps": {
-      "paste": {
-        "title": "Paste a URL",
-        "body": "From Zapier, n8n, Make, or your own server."
-      },
-      "pick": {
-        "title": "Pick what to hear about",
-        "body": "A post goes live or fails, an account needs you."
-      },
-      "test": {
-        "title": "We send a test",
-        "body": "You see it arrive before any real event."
-      }
+    "retryNote": "If your URL is down we retry for about an hour ({tries} tries). After {failures} failures in a row the webhook is paused.",
+    "slotsLeft": "{count} slots left",
+    "oneSlotLeft": "1 slot left",
+    "table": {
+      "endpoint": "Endpoint",
+      "events": "Events",
+      "status": "Status",
+      "lastDelivery": "Last delivery"
     },
-    "create": {
-      "firstTitle": "Add your first webhook",
-      "title": "Add a webhook",
-      "limit": "Up to {max} per workspace",
-      "url": "Your URL",
-      "urlHint": "Must start with https://",
-      "description": "Name (optional)",
-      "descriptionPlaceholder": "Zapier · tell Slack when a post fails",
-      "events": "Tell me when…",
-      "retryNote": "If your URL is down, we keep retrying for about an hour. After {failures} failures in a row it is paused.",
-      "button": "Add webhook and send a test",
-      "cancel": "Cancel"
+    "row": {
+      "allEvents": "All events",
+      "never": "Nothing sent yet",
+      "test": "Send test",
+      "turnOn": "Turn on",
+      "more": "More for {name}",
+      "deliveries": "Deliveries"
     },
-    "where": {
-      "title": "Where does it go?",
-      "hint": "Pick one to see where to find the URL.",
-      "zapier": {
-        "label": "Zapier",
-        "hint": "In Zapier, start a Zap with Webhooks by Zapier → Catch Hook, and copy the URL it gives you."
-      },
-      "n8n": {
-        "label": "n8n",
-        "hint": "In n8n, add a Webhook node set to POST, and copy its Production URL."
-      },
-      "make": {
-        "label": "Make",
-        "hint": "In Make, add a Webhooks → Custom webhook module, and copy its address."
-      },
-      "server": {
-        "label": "My own server",
-        "hint": "Any https URL that answers 2xx. Check the signature with your signing secret (see the docs)."
-      }
+    "status": {
+      "on": "On",
+      "failing": "On · failing",
+      "failingShort": "failing",
+      "paused": "Paused",
+      "pausedFailures": "Failed {failures} times in a row",
+      "pausedByYou": "Paused by you",
+      "failedInRow": "{count} failed in a row, retrying",
+      "lastFailed": "The last answer was not a 2xx",
+      "delivered": "Delivered",
+      "nothingYet": "Send a test to check it"
     },
     "groups": {
       "posts": "Posts",
@@ -11167,73 +12678,159 @@
       "account_disconnected": "An account is removed",
       "routine_due": "A routine is due"
     },
-    "status": {
-      "on": "On",
-      "paused": "Paused"
+    "steps": {
+      "paste": {
+        "title": "Paste a URL",
+        "body": "From Zapier, n8n, Make, or your own server."
+      },
+      "pick": {
+        "title": "Pick what to hear about",
+        "body": "A post goes live or fails, an account needs you."
+      },
+      "test": {
+        "title": "We send a test",
+        "body": "You see it arrive before any real event."
+      }
     },
-    "row": {
-      "allEvents": "All events",
+    "empty": {
+      "title": "No webhooks yet",
+      "body": "Antwork tells your tools the moment a post goes live, fails, or an account needs you. Up to {max} per workspace.",
+      "cta": "Add your first webhook",
+      "where": "Where does the URL come from?",
+      "aiNote": "Your AI needs no webhook: it asks Antwork directly over MCP."
+    },
+    "where": {
+      "title": "Where does it go?",
+      "zapier": {
+        "label": "Zapier",
+        "hint": "In Zapier, start a Zap with Webhooks by Zapier → Catch Hook, and copy the URL it gives you.",
+        "short": "Webhooks by Zapier → Catch Hook, copy its URL"
+      },
+      "n8n": {
+        "label": "n8n",
+        "hint": "In n8n, add a Webhook node set to POST, and copy its Production URL.",
+        "short": "A Webhook node set to POST, copy its Production URL"
+      },
+      "make": {
+        "label": "Make",
+        "hint": "In Make, add a Webhooks → Custom webhook module, and copy its address.",
+        "short": "Webhooks → Custom webhook, copy its address"
+      },
+      "server": {
+        "label": "My own server",
+        "hint": "Any https URL that answers 2xx. Check the signature with your signing secret (see the docs).",
+        "short": "Any https URL that answers 2xx; check the signature"
+      }
+    },
+    "create": {
+      "title": "Add a webhook",
+      "used": "{count} of {max} used",
+      "url": "Your URL",
+      "urlHint": "Must start with https://",
+      "name": "Name (optional)",
+      "namePlaceholder": "Zapier · tell Slack when a post fails",
+      "events": "Tell me when…",
+      "retryNote": "If your URL is down, we keep retrying for about an hour. After {failures} failures in a row it is paused.",
+      "cancel": "Cancel",
+      "button": "Add webhook and send a test",
+      "failed": "Could not add the webhook."
+    },
+    "added": {
+      "title": "Webhook added",
+      "testEvent": "Test event",
+      "sending": "Sending…",
       "delivered": "Delivered",
-      "failing": "Your URL answered {status}",
-      "nothingYet": "Nothing sent yet",
-      "nothingYetHint": "Send a test to check it",
-      "paused": "Paused",
-      "pausedFailures": "Your URL failed {failures} times in a row",
-      "pausedByYou": "Paused by you",
-      "test": "Send test",
-      "turnOn": "Turn back on",
-      "expand": "Show deliveries and settings",
-      "collapse": "Hide deliveries and settings"
-    },
-    "detail": {
-      "deliveries": "Recent deliveries",
-      "last30": "Last 30 days",
-      "refresh": "Refresh",
-      "noDeliveries": "Nothing sent yet. Send a test to see one here.",
-      "thisWebhook": "This webhook",
-      "changeEvents": "Change events",
-      "done": "Done",
-      "pause": "Pause",
-      "delete": "Delete",
-      "confirmDelete": "Yes, delete it"
-    },
-    "delivery": {
-      "test": "Test event",
-      "delivered": "Delivered",
-      "deliveredOnTry": "Delivered on try {n}",
-      "answered": "Your URL answered {status}",
-      "noAnswer": "No answer from your URL",
-      "willRetry": "retrying",
-      "gaveUp": "gave up"
+      "notDelivered": "Not delivered",
+      "slow": "Still on its way. Its page shows it once it lands.",
+      "testFailed": "The test could not be sent. Try Send test on its page.",
+      "zapierNote": "Zapier does not check signatures; skip this if that is your tool."
     },
     "secret": {
       "title": "Signing secret",
-      "hint": "Check it on your server to know a request really came from Antwork.",
-      "new": "New secret"
-    },
-    "reveal": {
       "eyebrow": "Copy it now",
-      "title": "Signing secret",
-      "body": "Use it to check the webhook-signature header on requests to {url}. It is shown this once; New secret gives you another.",
+      "body": "Use it to check the webhook-signature header on requests to {host}. It is shown this once; New secret gives you another.",
       "copy": "Copy",
       "copied": "Copied",
-      "dismiss": "I have copied it"
+      "dismiss": "I have copied it",
+      "hint": "Check it on your server to know a request really came from Antwork. It was shown once; New secret gives you another.",
+      "new": "New secret",
+      "newTitle": "New signing secret"
     },
-    "time": {
-      "justNow": "Just now",
-      "minutes": "{n} min ago",
-      "hours": "{n} h ago"
+    "deleteDialog": {
+      "title": "Delete {name}?",
+      "body": "Antwork stops sending to {url} at once, and its delivery history goes with it. Pause instead if you only need it quiet for a while.",
+      "pauseInstead": "Pause instead",
+      "confirm": "Yes, delete it"
+    },
+    "eventsRef": {
+      "title": "Events",
+      "meta": "{count} types · plus ping for tests"
+    },
+    "verify": {
+      "title": "Verify a request",
+      "meta": "Standard Webhooks",
+      "line1": "HMAC-SHA256 of id.timestamp.body",
+      "line2": "with your whsec_ signing secret",
+      "line3": "dedupe on webhook-id: retries reuse it"
+    },
+    "detail": {
+      "back": "Webhooks",
+      "notFound": "This webhook is not here",
+      "notFoundBody": "It may have been deleted, or it belongs to another workspace.",
+      "events": "Events",
+      "changeEvents": "Change events",
+      "done": "Done",
+      "details": "Details",
+      "name": "Name",
+      "workspace": "Workspace",
+      "added": "Added",
+      "lastDelivery": "Last delivery",
+      "pause": "Pause",
+      "delete": "Delete",
+      "more": "More",
+      "copyUrl": "Copy URL"
+    },
+    "alert": {
+      "paused": "Paused after {failures} failures in a row. Fix the URL, then turn it on.",
+      "answered": "Your URL answered {status}.",
+      "answeredTimes": "Your URL answered {status} {count} times in a row.",
+      "noAnswer": "No answer from your URL, {count} times in a row.",
+      "body": "Each event is retried for about an hour. At {failures} failures in a row this webhook pauses itself.",
+      "bodyShort": "At {failures} it pauses."
+    },
+    "deliveries": {
+      "title": "Recent deliveries",
+      "meta": "Last 50 attempts · kept {days} days",
+      "metaShort": "Last 50",
+      "refresh": "Refresh",
+      "time": "Time",
+      "event": "Event",
+      "eventId": "Event ID",
+      "try": "Try",
+      "status": "Status",
+      "latency": "Latency",
+      "result": "Result",
+      "none": "Nothing sent yet. Send a test to see one here.",
+      "test": "Test",
+      "testPrefix": "Test",
+      "tryN": "try {n}",
+      "today": "Today {time}",
+      "yesterday": "Yest. {time}",
+      "ms": "{ms} ms",
+      "delivered": "Delivered",
+      "deliveredOnTry": "Delivered on try {n}",
+      "answered": "Answered {status}",
+      "noAnswer": "No answer",
+      "retrying": "retrying",
+      "gaveUp": "gave up",
+      "showing": "Showing {shown} of {total}. Retries of one event share its id, so your server can dedupe on webhook-id.",
+      "loadMore": "Load more"
     }
   },
   "routines": {
     "title": "Autopilot",
-    "eyebrow": "[AUTOPILOT]",
     "subtitle": "A routine is a plan your own AI follows on its schedule: which accounts, how often, what to post and whether it may publish. Antwork keeps the plan, holds each run to it and tells you when a run doesn't happen.",
     "new": "New routine",
-    "empty": {
-      "title": "No autopilot routines yet",
-      "description": "Save a routine once (accounts, cadence, a brief) and your AI runs it on schedule: Antwork can start it in Claude or ChatGPT, or your AI runs it as a scheduled task in Grok or Codex."
-    },
     "loadFailed": "Couldn't load your routines.",
     "actionFailed": "Something went wrong. Try again.",
     "saved": "Routine saved.",
@@ -11260,20 +12857,14 @@
     "form": {
       "createTitle": "New routine",
       "editTitle": "Edit routine",
-      "name": "Name",
       "namePlaceholder": "Weekly product updates",
-      "accounts": "Accounts",
       "noAccounts": "Connect an account first, on Connections.",
-      "cadence": "How often",
       "weekly": "On these days",
       "interval": "Every few days",
       "everyDays": "Every {count} days",
-      "everyDaysLabel": "Days between runs",
       "time": "At",
       "timezone": "Time zone",
-      "brief": "Brief",
       "briefPlaceholder": "3 X posts a week about what we shipped, one LinkedIn post on Thursdays. Casual tone, no hashtags. Link the changelog.",
-      "briefHint": "What your AI should post each run: topics, how many, tone, links. It reads each account's past posts for the voice.",
       "mode": "Each run may",
       "maxPosts": "Most posts per run",
       "save": "Save routine",
@@ -11283,21 +12874,11 @@
       "resume": "Resume",
       "delete": "Delete",
       "confirmDelete": "Delete this routine? Your AI's scheduled task will stop working.",
-      "eyebrow": "Autopilot",
-      "description": "Name the routine, choose its accounts, when it runs and where it runs from.",
-      "accountsCount": "{selected} of {total} connected",
-      "accountsHint": "Every account connected to this workspace. Each keeps its own voice.",
-      "modeShort": {
-        "draft": "Draft",
-        "schedule": "Schedule",
-        "publish": "Publish"
-      }
+      "accountsCount": "{selected} of {total} connected"
     },
     "setup": {
-      "title": "Set it up in your AI",
       "body": "Antwork doesn't run your AI. Create a recurring task in your AI with the Antwork connector on, on this schedule, and paste the prompt.",
       "schedule": "Schedule",
-      "prompt": "Prompt",
       "copy": "Copy prompt",
       "copied": "Copied",
       "tabs": {
@@ -11316,7 +12897,6 @@
       },
       "promptText": "Run my Antwork routine \"{name}\". Call Antwork's get_post_context with routine_id=\"{id}\", then follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post. Don't ask me anything; if something blocks a post, skip it and say why at the end.",
       "docsLink": "Setup guide",
-      "lead": "Your AI runs the routine on its own schedule with the Antwork connector on. Four steps, about two minutes.",
       "where": {
         "claude": "In Claude, open claude.ai/code/routines and create a scheduled task. It runs in the cloud, so your computer can be off.",
         "claudecode": "In Claude Code, run /schedule (or open claude.ai/code/routines).",
@@ -11336,15 +12916,10 @@
       "yourAi": "your AI"
     },
     "runs": {
-      "title": "Recent runs",
       "empty": "No runs yet. The first one shows here once your AI runs the task.",
       "ran": "Ran",
       "missed": "Missed",
-      "offSchedule": "Off schedule",
-      "posts": "{count, plural, one {# draft} other {# drafts}}",
-      "scheduled": "{count} scheduled",
-      "published": "{count} published",
-      "via": "via {client}"
+      "offSchedule": "Off schedule"
     },
     "limitReached": "Upgrade to keep more routines.",
     "upgrade": "See plans",
@@ -11368,13 +12943,10 @@
       "claudeSteps": "In Claude, open claude.ai/code/routines and create a routine with the Antwork connector. Paste this as its prompt: \"Antwork starts this routine and its message says which Antwork routine is due. Follow the instructions in that message, using the Antwork connector.\" Claude only follows what Antwork sends when the routine's own prompt says to. Under Select a trigger, choose Add another trigger → API → Generate token. Paste the URL and the token here: Antwork stores the token encrypted and never shows it again."
     },
     "triggerSetup": {
-      "title": "How it runs",
       "claude_routine": "Antwork starts your Claude routine at each run time and tells it which Antwork routine to run. The Claude routine needs the Antwork connector and the prompt below: Claude only follows what Antwork sends when its own prompt says to. If Claude refuses the token, the run shows it here: generate a new token in Claude and save it with Change token.",
       "chatgpt_events": "In a ChatGPT Work chat with the Antwork plugin on, ask ChatGPT to subscribe to the event and run it, with the text below. Antwork sends the event at each run time; ChatGPT runs the task you described.",
       "webhook": "Add a webhook endpoint subscribed to routine.due (Developer → Webhooks). At each run time Antwork sends it, signed, with the routine and its brief; have your automation call Antwork with routine_id.",
       "chatgptPrompt": "Subscribe to Antwork's routine.due event for routine_id \"{id}\". Each time it arrives, call Antwork's get_post_context with routine_id=\"{id}\", follow routine.instructions exactly, and pass routine_id=\"{id}\" to every create_post, schedule_post and publish_post.",
-      "copy": "Copy",
-      "copied": "Copied",
       "claudePrompt": "Antwork starts this routine and its message says which Antwork routine is due. Follow the instructions in that message, using the Antwork connector.",
       "changeToken": "Change token",
       "tokenSaved": "Saved token ending in {last4}."
@@ -11400,22 +12972,10 @@
         "other": "Something went wrong starting it."
       }
     },
-    "heading": "Your AI on autopilot",
     "summary": {
       "count": "{count, plural, one {# routine} other {# routines}}",
       "on": "{count} on",
       "next": "next run {when}"
-    },
-    "columns": {
-      "routine": "Routine",
-      "lastRuns": "Last 8 runs",
-      "nextRun": "Next run",
-      "runsIn": "Runs in"
-    },
-    "chips": {
-      "draft": "Drafts only",
-      "schedule": "Schedules",
-      "publish": "Publishes"
     },
     "sentence": {
       "everyWeekly": "Every {days} at {time}",
@@ -11468,13 +13028,6 @@
       "forAi": "Set up for",
       "connectAi": "Connect your AI to run these",
       "use": "Use this",
-      "howItRuns": {
-        "claude_routine": "Antwork starts it in {ai} at each run time (Claude Pro or higher).",
-        "chatgpt_events": "Antwork starts it in {ai} at each run time (ChatGPT Plus or higher).",
-        "own_scheduler": "{ai} runs it as a scheduled task. Antwork checks each run.",
-        "webhook": "Antwork sends it to your automation at each run time.",
-        "none": "Connect Claude, ChatGPT or another AI on Connections, and it runs these for you."
-      },
       "presets": {
         "weeklyRecap": {
           "name": "Weekly recap",
@@ -11513,73 +13066,353 @@
       "claudeStep2": "Paste its URL and token here",
       "promptLink": "Prompt",
       "ownTitle": "{ai} runs it on its own schedule",
-      "ownSubForced": "{ai} can't be started from outside, so its own scheduled task runs the routine.",
-      "ownSub": "Its own scheduled task runs the routine.",
-      "ownNext1": "After you save, you get the prompt and the exact steps for {ai}.",
       "ownNext2": "Antwork checks every run and emails you when one is missed.",
-      "nothingElse": "Nothing else to fill in here.",
-      "useOwn": "Use {ai}'s own schedule instead",
-      "useAntwork": "Let Antwork start it instead",
-      "advancedWebhook": "Advanced: webhook",
       "webhookTitle": "Antwork sends a webhook",
       "backToAi": "Back to {ai}",
-      "yourAi": "Your AI",
-      "yourAiLower": "your AI"
+      "yourAi": "Your AI"
+    },
+    "list": {
+      "tabsLabel": "Filter routines",
+      "tabs": {
+        "all": "All",
+        "on": "On",
+        "paused": "Paused",
+        "needsYou": "Needs you"
+      },
+      "columns": {
+        "routine": "Routine",
+        "accounts": "Accounts",
+        "cadence": "Cadence",
+        "runsIn": "Runs in",
+        "lastRuns": "Last 8 runs",
+        "lastRun": "Last run",
+        "nextRun": "Next run"
+      },
+      "cadence": {
+        "days": "{days} at {time}",
+        "weekdays": "Weekdays at {time}",
+        "everyDay": "Every day at {time}",
+        "everyDays": "Every {count} days at {time}"
+      },
+      "modeLabel": {
+        "draft": "Drafts for my approval",
+        "schedule": "Schedules",
+        "publish": "Publishes without asking"
+      },
+      "modeShort": {
+        "draft": "Drafts",
+        "schedule": "Schedules",
+        "publish": "Publishes"
+      },
+      "postsCount": "{count, plural, one {# post} other {up to # posts}}",
+      "antworkStarts": "Antwork starts it",
+      "ownSchedule": "its own schedule",
+      "made": {
+        "drafts": "{count, plural, one {# draft} other {# drafts}}",
+        "scheduled": "{count} scheduled",
+        "published": "{count} published",
+        "none": "No posts"
+      },
+      "shortReasons": {
+        "token_invalid": "token refused",
+        "routine_paused_or_bad_request": "start refused",
+        "no_access": "no API access",
+        "routine_not_found": "routine gone",
+        "no_subscriptions": "no subscription",
+        "no_endpoints": "no endpoint",
+        "delivery_failed": "not delivered",
+        "expired": "too late",
+        "gave_up": "gave up",
+        "not_sent": "not sent",
+        "no_callback": "no answer",
+        "missed": "never started",
+        "other": "failed"
+      },
+      "alertTitle": "{name} didn't run on {date}.",
+      "noneInTab": "No routines here.",
+      "legend": {
+        "ran": "Ran",
+        "missed": "Didn't happen",
+        "pending": "Waiting for the AI"
+      },
+      "timesIn": "Times in {zone}",
+      "today": "Today · {time}",
+      "suggestionsFrom": "from your {count, plural, one {# connected account} other {# connected accounts}}"
+    },
+    "emptyState": {
+      "eyebrow": "Autopilot",
+      "title": "Your AI on autopilot.",
+      "body": "A routine is a plan your own AI follows on a schedule: which accounts, how often, what to post and whether it may publish. Antwork keeps the plan, holds every run to it and tells you when a run doesn't happen.",
+      "steps": {
+        "plan": {
+          "title": "You save the plan",
+          "body": "Accounts, days and time, a brief, and whether it drafts, schedules or publishes."
+        },
+        "runs": {
+          "title": "Your AI runs it",
+          "body": "At each run time Claude, ChatGPT or another AI drafts in each account's own voice."
+        },
+        "control": {
+          "title": "You stay in control",
+          "body": "Drafts wait for your approval. A run that doesn't happen shows here and in your inbox."
+        }
+      },
+      "ask": {
+        "title": "Ask your AI",
+        "body": "In any chat with Antwork connected, describe what you want. Your AI saves the routine here.",
+        "prompt": "Set up an Antwork routine: every Monday and Thursday at 10:00, draft 3 posts about what's new this week for my accounts, for my approval."
+      },
+      "build": {
+        "title": "Or build it here",
+        "body": "Pick the accounts, the days and a brief. Then choose how it runs: Antwork can start it in Claude or ChatGPT, or your AI runs it as its own scheduled task in Grok or Codex."
+      },
+      "suggestionsTitle": "Or start from one of these",
+      "suggestionsFor": "picked for your {count, plural, one {# account} other {# accounts}}"
+    },
+    "setupDialog": {
+      "eyebrowSaved": "Routine saved · {name}",
+      "title": "Set it up in {ai}",
+      "titleWebhook": "Set up the webhook",
+      "lead": "{ai} runs the routine on its own schedule with the Antwork connector on. Four steps, about two minutes.",
+      "close": "Close",
+      "done": "Done"
+    },
+    "editor": {
+      "lede": "Name it, choose its accounts, when it runs and where it runs from. Your AI writes every post; Antwork holds each run to this plan.",
+      "sections": {
+        "name": "Name",
+        "brief": "Brief",
+        "accounts": "Accounts",
+        "cadence": "How often",
+        "mode": "Each run may",
+        "howItRuns": "How it runs"
+      },
+      "hints": {
+        "brief": "What to post each run: topics, how many, tone, links. Each account's past posts set the voice.",
+        "accounts": "Up to {max}. Each keeps its own voice.",
+        "mode": "New routines leave drafts for your approval.",
+        "howItRuns": "Your AI writes the posts. This is what wakes it up."
+      },
+      "selectAll": "Select all",
+      "clearAll": "Clear",
+      "every": "Every",
+      "days": "days",
+      "ofMax": "of {max}",
+      "ownSub": "Its own scheduled task runs the routine. After you save, you get the prompt and the exact steps.",
+      "ownOnly": "{ai} can't be started from outside, so its own scheduled task runs the routine. After you save, you get the prompt and the exact steps.",
+      "webhookLink": "Advanced: webhook (n8n, Make, Zapier)",
+      "nothingRuns": "Nothing runs until {ai} is set up.",
+      "nothingRunsWebhook": "Nothing runs until a webhook endpoint listens for routine.due.",
+      "preview": "Preview",
+      "nextRuns": "Next runs",
+      "fromChat": "Or set it up from the chat",
+      "fromChatBody": "Ask your AI in any chat with Antwork connected. It saves the same routine.",
+      "copy": "Copy",
+      "chatPrompt": {
+        "draft": "Set up an Antwork routine called \"{name}\": {when}, draft {count, plural, one {# post} other {up to # posts}} for {platforms}, for my approval. Brief: {brief}",
+        "schedule": "Set up an Antwork routine called \"{name}\": {when}, schedule {count, plural, one {# post} other {up to # posts}} on {platforms}. Brief: {brief}",
+        "publish": "Set up an Antwork routine called \"{name}\": {when}, publish {count, plural, one {# post} other {up to # posts}} on {platforms} without asking me. Brief: {brief}"
+      },
+      "chatPromptUnnamed": "My routine",
+      "chatPromptAccounts": "my accounts",
+      "chatPromptNoBrief": "what's new this week."
+    },
+    "detail": {
+      "breadcrumb": "Breadcrumb",
+      "on": "On",
+      "off": "Off",
+      "setupIn": "Set up in {ai}",
+      "notFound": {
+        "title": "This routine isn't here",
+        "body": "It may have been deleted, or it belongs to another workspace.",
+        "back": "Back to Autopilot"
+      },
+      "stats": {
+        "ran": "Ran",
+        "ranSub": "of the last {count, plural, one {# run} other {# runs}}",
+        "posts": "Posts made",
+        "postsSub": "{count, plural, one {for # account} other {across # accounts}}",
+        "scheduled": "Scheduled",
+        "published": "Published",
+        "inTheseRuns": "in those runs"
+      },
+      "history": {
+        "title": "Run history",
+        "kept": "last {count} runs kept",
+        "due": "Due",
+        "outcome": "Outcome",
+        "started": "Started",
+        "posts": "Posts",
+        "sched": "Sched.",
+        "publ": "Publ.",
+        "noPosts": "No posts",
+        "waiting": "{count, plural, one {# draft} other {# drafts}} · waiting for you",
+        "postsCount": "{count, plural, one {# post} other {# posts}}",
+        "session": "Session",
+        "showing": "Showing {shown} of {total}",
+        "loadMore": "Load more",
+        "loadingPosts": "Loading posts…",
+        "postGone": "Deleted post",
+        "open": "Open",
+        "madeBy": "{count, plural, one {# post} other {# posts}} made by {ai} in this run.",
+        "review": "Review {count, plural, one {# draft} other {# drafts}}"
+      },
+      "postStatus": {
+        "draft": "Draft",
+        "pending_approval": "Pending approval",
+        "scheduled": "Scheduled",
+        "published": "Published",
+        "failed": "Failed"
+      },
+      "side": {
+        "instructions": "Instructions",
+        "edit": "Edit",
+        "change": "Change",
+        "schedule": "Schedule",
+        "nextRun": "next run {when}",
+        "accounts": "Accounts",
+        "accountsCount": "{selected} of {total}",
+        "missingAccount": "An account no longer connected",
+        "perRun": "{count, plural, one {# post per run.} other {Up to # posts per run.}}",
+        "trigger": "Trigger",
+        "token": "Token",
+        "tokenEnding": "ending in {last4}",
+        "copyPrompt": "Copy {ai} prompt",
+        "created": "Created {date} · id {id}",
+        "id": "id {id}"
+      }
+    }
+  },
+  "developer": {
+    "title": "Developer",
+    "subtitle": "Keys and webhooks for your own servers and automations. Your AI needs neither: it connects over MCP.",
+    "thisWorkspace": "this workspace",
+    "tabs": {
+      "label": "Developer sections",
+      "keys": "API keys",
+      "keysScope": "your account",
+      "webhooks": "Webhooks"
+    },
+    "time": {
+      "justNow": "Just now",
+      "minutes": "{n} min ago",
+      "hours": "{n} h ago"
     }
   },
   "apiKeys": {
-    "title": "API keys",
-    "eyebrow": "API keys · REST API",
-    "subtitle": "Keys for calling the Antwork REST API from your own server, or for connecting an MCP client that cannot open a browser. They belong to your account, not to one workspace, and reach everything your account reaches.",
     "docs": "API reference",
-    "countChip": "{active} active",
-    "countChipWithRevoked": "{active} active · {revoked} revoked",
+    "section": "API keys",
+    "countActive": "{count} active",
+    "countRevoked": "{count} revoked",
+    "surfaces": "REST API + headless MCP",
+    "belongs": "A key belongs to you, not to {workspace}: it reaches every workspace you own.",
+    "thisWorkspace": "this workspace",
     "loadFailed": "Could not load your API keys.",
-    "createFailed": "Could not create the key.",
-    "revokeFailed": "Could not revoke the key.",
-    "revoked": "Revoked {name}.",
-    "reveal": {
-      "eyebrow": "Copy it now",
-      "title": "{name} is ready",
-      "body": "Only a hash of this key is stored, so this is the one time it can be shown. A lost key is replaced, not retrieved.",
-      "copy": "Copy",
-      "copied": "Copied",
-      "dismiss": "I have copied it"
+    "table": {
+      "name": "Name",
+      "key": "Key",
+      "scopes": "Scopes",
+      "created": "Created",
+      "lastUsed": "Last used"
+    },
+    "list": {
+      "new": "New",
+      "neverUsed": "Never used",
+      "revoke": "Revoke",
+      "revokeNamed": "Revoke {name}",
+      "revokedHeading": "Revoked · {count}",
+      "revokedNote": "Kept for your records. A revoked key stops working at once.",
+      "revokedOn": "Revoked {date}",
+      "hashNote": "Only a hash of each key is stored, so a key is shown once, when it is created. A lost key is replaced, not retrieved.",
+      "hashNoteShort": "A key is shown once, when it is created. Only its hash is stored."
+    },
+    "quickStart": {
+      "title": "Quick start",
+      "emptyTitle": "What a call looks like",
+      "baseUrl": "Base URL"
+    },
+    "next": {
+      "title": "Next",
+      "webhooks": {
+        "title": "Get told instead of polling",
+        "body": "Webhooks push post and account events to your URL.",
+        "cta": "Webhooks"
+      },
+      "docs": {
+        "title": "API reference",
+        "body": "Every endpoint, its errors, the OpenAPI file.",
+        "cta": "Open"
+      },
+      "mcp": {
+        "title": "Using Claude or ChatGPT?",
+        "body": "Connect over MCP instead. No key, sign-in in the browser.",
+        "cta": "Connect"
+      }
+    },
+    "empty": {
+      "title": "No API keys yet",
+      "body": "A key lets your own server call the Antwork REST API, or connects an MCP client that cannot open a browser. Name it after what will use it.",
+      "note": "Shown once when created. Reaches every workspace you own.",
+      "which": "Which one do you need?",
+      "ai": {
+        "title": "Your AI drafts and schedules for you",
+        "meta": "MCP connector · no key",
+        "cta": "Connect your AI"
+      },
+      "api": {
+        "title": "Your own server or script calls Antwork",
+        "meta": "REST API · this key",
+        "cta": "Read the API reference"
+      },
+      "hook": {
+        "title": "Zapier, n8n or Make hear about posts",
+        "meta": "Webhooks · no key",
+        "cta": "Add a webhook"
+      },
+      "footnote": "With Claude or ChatGPT you only need the first: it signs in through the browser."
     },
     "create": {
       "title": "Create a key",
       "body": "Name it after the thing that will use it, so revoking the right one later is obvious.",
-      "label": "Name",
-      "placeholder": "Production server",
-      "button": "Create key"
-    },
-    "list": {
-      "active": "Active keys",
-      "revoked": "Revoked",
-      "revoke": "Revoke key",
-      "emptyTitle": "No keys yet",
-      "emptyBody": "Create one above to call the Antwork API from your own server.",
-      "revokedAt": "Revoked {date}",
-      "lastUsed": "Last used {date}",
-      "neverUsed": "Never used",
-      "new": "New"
-    },
-    "table": {
       "name": "Name",
-      "key": "Key",
-      "created": "Created",
-      "lastUsed": "Last used"
+      "nameMax": "{max} characters max",
+      "placeholder": "Production server",
+      "scopes": "What it can do",
+      "scopesNote": "Same scopes as MCP",
+      "implies": "Write, publish and media include read.",
+      "cancel": "Cancel",
+      "button": "Create key",
+      "failed": "Could not create the key."
     },
-    "rail": {
-      "quickStart": "Quick start",
-      "baseUrl": "Base URL",
-      "next": "Next",
-      "webhooksTitle": "Get told instead of polling",
-      "webhooksBody": "Webhooks push post and account events to your URL. They are set up per workspace.",
-      "docsTitle": "API reference",
-      "docsBody": "Every endpoint, its errors, and the OpenAPI file.",
-      "mcpTitle": "Using Claude or ChatGPT?",
-      "mcpBody": "Connect Antwork as an MCP connector instead. No key needed, sign-in happens in the browser."
+    "scope": {
+      "read": "Read posts, accounts, metrics",
+      "write": "Create and edit drafts",
+      "publish": "Schedule and publish",
+      "media": "Upload and attach media"
+    },
+    "reveal": {
+      "title": "{name} is ready",
+      "eyebrow": "Copy it now",
+      "warning": "Only a hash of this key is stored, so this is the one time it can be shown. A lost key is replaced, not retrieved.",
+      "bearer": "Use it as a bearer token",
+      "scopes": "Scopes",
+      "reaches": "Reaches",
+      "reachesValue": "every workspace you own",
+      "footer": "The dialog stays until you confirm.",
+      "dismiss": "I have copied it",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "revoke": {
+      "title": "Revoke {name}?",
+      "body": "Anything calling the API with this key gets 401 from the next request. It cannot be undone; create a new key if you need one again.",
+      "cancel": "Cancel",
+      "confirm": "Revoke key",
+      "done": "Revoked {name}.",
+      "failed": "Could not revoke the key.",
+      "stillUsed": "Used {when}. Something is still calling with it.",
+      "stillUsedNow": "Used just now. Something is still calling with it.",
+      "unused": "Never used. Nothing is calling with it yet."
     }
   },
   "firstRun": {
@@ -11788,16 +13621,51 @@
       "tipBestDay": "Your best day",
       "tipWorks": "What works",
       "tipSlot": "{day} {from}:00–{to}:00: {rate} engagement",
-      "tipFormat": "{format} on {network}: {multiple}× the {metric}"
+      "tipFormat": "{format} on {network}: {multiple}× the engagement"
+    },
+    "v3": {
+      "dateLine": "{date} · {workspace}",
+      "glance": {
+        "title": "At a glance · last 30 days",
+        "analytics": "Analytics",
+        "views": "Views",
+        "engagements": "Engagements",
+        "published": "Posts published",
+        "daysPosted": "Days you posted"
+      },
+      "upNext": {
+        "title": "Up next{count, plural, =0 {} other { · # scheduled this week}}",
+        "calendar": "Calendar",
+        "today": "Today",
+        "untitled": "Untitled post",
+        "empty": "Nothing scheduled for the next 7 days."
+      },
+      "forYou": {
+        "title": "For you today",
+        "empty": "Nothing needs you today. Every account can publish."
+      },
+      "agent": {
+        "lastActive": "{name} last used Antwork {when}. Nothing goes out until it is scheduled or published.",
+        "connected": "{name} is connected. Nothing goes out until it is scheduled or published."
+      }
     }
   },
   "workspaceSupport": {
-    "title": "Support",
-    "eyebrow": "Support · a person replies",
-    "heading": "How can we help?",
-    "intro": "Most problems show up here first. If the checks below are green, write to us and we'll take it from there.",
+    "heading": "Support",
+    "lede": "A person replies · Start with the checks below. If they're green, write to me.",
+    "reportIssue": "Report issue",
+    "docs": "Docs & prompts",
     "checks": {
       "title": "Checked just now",
+      "summary": "{count, plural, one {# check} other {# checks}} · {need, plural, =0 {all clear} other {# need you}}",
+      "source": "From what Antwork already knows. No extra reads.",
+      "colCheck": "Check",
+      "colStatus": "Status",
+      "colDetail": "Detail",
+      "ai": "Your AI",
+      "accounts": "Social accounts",
+      "failedPosts": "Failed posts",
+      "ok": "OK",
       "checking": "Checking…",
       "yourAi": "Your AI",
       "aiConnected": "{client} is connected",
@@ -11806,20 +13674,23 @@
       "aiMissing": "No AI connected",
       "aiMissingDetail": "Connect Claude, ChatGPT or another assistant to draft and schedule from a chat.",
       "connect": "Connect",
-      "noAccounts": "No social accounts connected",
+      "noAccounts": "No accounts connected",
       "noAccountsDetail": "Posts need an account to go to.",
       "accountsBroken": "{count, plural, one {# account needs} other {# accounts need}} reconnecting",
+      "brokenDetail": "{count, plural, =0 {Posts to it fail until you reconnect.} one {# scheduled post fails until you reconnect.} other {# scheduled posts fail until you reconnect.}}",
       "reconnect": "Reconnect",
-      "accountsOk": "{count, plural, one {Your account can} other {All # accounts can}} publish",
+      "accountsOk": "{count, plural, one {Your account can publish} other {All # accounts can publish}}",
       "accountsOkDetail": "No expired or expiring connections.",
       "failed": "{count, plural, one {# post failed} other {# posts failed}}",
-      "failedDetail": "Each one shows why it failed and what fixes it.",
+      "failedDetailOne": "{platform} didn't take \"{text}\". Each failure shows its fix.",
+      "failedDetail": "Each failure shows why it failed and what fixes it.",
       "review": "Review",
       "noFailed": "No failed posts",
       "noFailedDetail": "Everything you sent went out."
     },
     "answers": {
       "title": "Common answers",
+      "eyebrow": "Docs",
       "connectAi": {
         "title": "Connect your AI",
         "detail": "Claude, ChatGPT, Cursor and more, without an API key."
@@ -11835,18 +13706,65 @@
       "billing": {
         "title": "Plans and billing",
         "detail": "What each plan includes, and what it costs."
+      },
+      "prompts": {
+        "title": "Prompts that work",
+        "detail": "Copy-paste prompts for a week of posts, a launch, a report."
       }
     },
     "message": {
-      "title": "Message us",
-      "lead": "A person reads every message and replies by email.",
+      "title": "Message me",
+      "eyebrow": "A person replies",
+      "lead": "I read every message and reply by email, usually the same day.",
+      "placeholder": "What's going on? What did you expect to happen?",
       "attached": "Sent with your message",
       "accounts": "{count, plural, one {# account} other {# accounts}}",
       "aiOn": "AI connected",
       "aiOff": "No AI connected",
+      "failed": "{count, plural, one {# failed post} other {# failed posts}}",
       "subject": "Support: {workspace}",
-      "placeholder": "What's going on? What did you expect to happen?"
+      "replyTo": "Replies go to {email}",
+      "send": "Send message",
+      "sending": "Sending…",
+      "error": "Your message didn't send. Try again in a moment.",
+      "sentEyebrow": "Message sent",
+      "sentTitle": "Sent. I'll reply by email.",
+      "sentBody": "To {email}, usually the same day.",
+      "sentHintOne": "Meanwhile, the {platform} reconnect above is the most likely fix.",
+      "sentHintMany": "Meanwhile, the reconnect above is the most likely fix.",
+      "anotherLead": "Anything to add? Reply to my email.",
+      "another": "Write another"
+    },
+    "other": {
+      "title": "Other ways in",
+      "email": "Email",
+      "emailNote": "Same inbox as this form",
+      "ai": "From your AI",
+      "aiNote": "Your AI can file a defect report mid-chat",
+      "ideas": "Ideas",
+      "ideasLink": "Request a feature",
+      "ideasNote": "A separate page, so ideas don't queue behind bugs"
     }
+  },
+  "requestFeaturePage": {
+    "title": "Request a feature",
+    "lede": "Tell me what you wish Antwork did. I read every request and reply by email, usually within a day or two.",
+    "shippedLately": "What shipped lately",
+    "formEyebrow": "New request",
+    "whatLabel": "What do you want to do?",
+    "whatPlaceholder": "e.g. Post a PDF to LinkedIn as a carousel, straight from Claude.",
+    "whyLabel": "Why does it matter to you?",
+    "whyPlaceholder": "It helps me decide what to build first.",
+    "optional": "Optional",
+    "replyTo": "Replies go to {email} · sent with this workspace",
+    "submit": "Send request",
+    "sentEyebrow": "Request sent",
+    "sentTitle": "Thanks, it's on my list",
+    "sentBody": "I'll reply to {email} once I've read it, usually within a day or two. If it ships, you'll hear from me first.",
+    "anotherLead": "Have another idea?",
+    "another": "Send another request",
+    "failed": "Your request didn't send. Try again in a moment.",
+    "rateLimited": "That's a lot of requests in an hour. Try again a little later."
   },
   "firstAccount": {
     "yourAi": "your AI",
@@ -12777,15 +14695,13 @@
       "failed": "Could not open checkout. Try again in a moment.",
       "trialOn": "You are trying {plan} until {date}. No card needed.",
       "trialFailed": "Could not start the trial. Please try again.",
-      "unlock": {
-        "unlocks": "What {plan} unlocks",
-        "keeps": "What you keep on {plan}"
-      }
+      "accountUsageTrialNear": "You're using {used} of {limit} accounts on your {plan} trial. Switch your trial to {next} for free: {nextLimit} accounts, same end date, still no card."
     },
     "paused": {
       "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Choose which ones stay active on Connections, or upgrade.",
       "badge": "Paused",
-      "upgrade": "Upgrade"
+      "upgrade": "Upgrade",
+      "label": "Paused · {count}"
     },
     "analyticsLocked": {
       "title": "Analytics are on every paid plan",
@@ -12793,8 +14709,6 @@
       "cta": "See plans"
     },
     "page": {
-      "back": "Back to your workspace",
-      "title": "Choose your plan",
       "tier": {
         "free": "Free",
         "trial": "{plan} trial",
@@ -12809,27 +14723,8 @@
       "updateCard": "Update card",
       "pastDue": "Your last payment did not go through. Stripe will retry; update your card to keep your plan.",
       "working": "One moment…",
-      "usage": {
-        "title": "Your usage",
-        "resets": "Resets {date}",
-        "accounts": "Accounts",
-        "posts": "Posts this month",
-        "workspaces": "Workspaces",
-        "teammates": "Teammates",
-        "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
-        "storage": "Media storage",
-        "of": "of {limit}",
-        "ofGb": "of {limit} GB",
-        "left": "{count} left",
-        "gbLeft": "{amount} GB left",
-        "noLimit": "No limit",
-        "paidOnly": "On every paid plan"
-      },
       "cards": {
         "current": "Your current plan",
-        "badge": "Your plan",
-        "yourTrial": "Your trial",
-        "upgrade": "Upgrade to {plan}",
         "switchTo": "Switch to {plan}",
         "switchToYearly": "Switch to yearly",
         "switchToMonthly": "Switch to monthly",
@@ -12839,14 +14734,12 @@
         "startTrialSub": "{trial} days free, no card. Then Free, unless you pay",
         "switchTrial": "Start for free",
         "switchTrialSub": "Same trial, still ends {date}. No card",
-        "checkoutSub": "Goes to Stripe checkout",
         "freeFrom": "Your plan from {date}",
         "nothingToDo": "Nothing to do",
         "moveToFree": "Move to Free",
         "movingToFree": "Your plan from {date}",
         "get": "Get {plan}",
-        "getOffer": "Get {plan}, {percent}% off",
-        "offerOnYearly": "{percent}% off on yearly"
+        "getOffer": "Get {plan}, {percent}% off"
       },
       "confirmFree": {
         "eyebrow": "Move to Free",
@@ -12863,42 +14756,11 @@
         "updated": "Your plan is updated.",
         "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
       },
-      "short": {
-        "paidMonthly": "${price} a month",
-        "paidYearly": "${price} a year"
-      },
-      "eyebrow": "Plan and billing",
-      "titleManage": "Plan and billing",
-      "changePlan": "Change plan",
-      "footnote": "Moving up is charged the difference that day. Moving down or cancelling takes effect when your paid period ends, with no refund or credit. Prices in US dollars, before tax.",
       "panel": {
-        "perYear": "a year",
-        "perMonth": "a month",
-        "renews": "Renews {date}",
         "movesToFree": "Moves to Free on {date}",
-        "movesTo": "Moves to {plan} {period, select, year {yearly} other {monthly}} on {date}",
-        "daysLeft": "{count, plural, one {day left} other {days left}}",
-        "trialEnds": "Ends {date} · no card",
-        "cancel": "Cancel plan",
-        "freeFacts": "{free} accounts, {posts} posts a month",
-        "freeGraceFacts": "{free} accounts, unlimited posts until {date}, then {posts} a month",
-        "onTheHouse": "On the house · nothing to pay, no card needed"
+        "movesTo": "Moves to {plan} {period, select, year {yearly} other {monthly}} on {date}"
       },
-      "offer": {
-        "label": "Founding offer",
-        "launchLabel": "Launch offer",
-        "text": "{percent}% off your first year on yearly plans, until {date}",
-        "applied": "Applied at checkout"
-      },
-      "compareAll": "Compare all plans",
       "xLinks": {
-        "title": "X this billing cycle",
-        "posts": "{used} of {ceiling} X posts (fair use)",
-        "postsNoCeiling": "{used} X posts",
-        "links": "{used} of {included} X posts with a link included",
-        "credits": "{count, plural, =0 {No X link credits} one {# X link credit} other {# X link credits}}",
-        "why": "X charges about 13 times more for a post with a link. Past the included ones, each X post with a link uses one credit. Credits never expire.",
-        "buy": "Buy {pack} link credits for {price}",
         "working": "Opening checkout...",
         "failed": "The checkout could not be opened. Try again in a moment.",
         "warningNear": "{used} of {ceiling} X posts used this cycle. Past {ceiling}, each X post uses one link credit.",
@@ -12907,13 +14769,9 @@
         "warningReachedWait": "All {ceiling} X posts this cycle are used. X posts wait for the cycle to reset or a larger plan."
       },
       "referral": {
-        "title": "Refer a friend",
-        "body": "Share your link. When someone signs up through it and pays, 30% of each of their payments comes off your next invoice.",
         "linkLabel": "Your referral link",
         "copy": "Copy link",
         "copied": "Copied",
-        "referred": "{count, plural, =0 {No one has signed up through your link yet.} one {# person signed up through your link.} other {# people signed up through your link.}}",
-        "earned": "Credit earned: {amount}.",
         "notEarning": "You earn credit while you're on a paid plan.",
         "terms": "Referral program terms"
       }
@@ -12946,6 +14804,120 @@
       "cta": "Keep {plan}",
       "dismiss": "Dismiss",
       "connectPause": "Heads up: on {when}, when your {plan} trial ends, {count, plural, one {# account pauses} other {# accounts pause}} on Free. Keep {plan} and nothing pauses."
+    },
+    "billing": {
+      "plan": {
+        "title": "Plan",
+        "descPaid": "What you pay, when it renews, and what it includes.",
+        "descFree": "What you have now, and what the next plan adds.",
+        "descTrial": "Your trial, when it ends, and what happens after.",
+        "descComped": "Your plan, on the house.",
+        "yourPlan": "Your plan",
+        "yourTrial": "Your trial",
+        "billed": "Billed {period, select, year {yearly} other {monthly}} · {count, plural, one {# social account} other {# social accounts}}",
+        "freeSub": "No card, no end date",
+        "freeFacts": "{free} accounts · {posts} posts a month",
+        "freeGraceFacts": "{free} accounts · unlimited posts until {date}",
+        "trialSub": "{count, plural, one {# social account} other {# social accounts}} · no card",
+        "trialEnds": "Ends {date} · then Free",
+        "compedSub": "On the house, no card",
+        "renews": "Renews {date}",
+        "perMonth": "a month",
+        "perYear": "a year",
+        "daysLeft": "{count, plural, one {day left} other {days left}}",
+        "changePlan": "Change plan",
+        "upgradeTo": "Upgrade to {plan} · ${price}/mo",
+        "keepTo": "Keep {plan} · ${price}/mo",
+        "includes": "What {plan} includes",
+        "unlocks": "What {plan} unlocks",
+        "keepOn": "What you keep on {plan}",
+        "nearLimit": "You're using {accounts} of {accountLimit} accounts and {posts} of {postLimit} posts this month on {plan}. Upgrade, or remove an account in Connections to make room.",
+        "nearLimitAccounts": "You're using {accounts} of {accountLimit} accounts on {plan}. Upgrade, or remove an account in Connections to make room.",
+        "nearLimitPosts": "You've used {posts} of {postLimit} posts this month on {plan}. Upgrade to post as much as you like."
+      },
+      "offer": {
+        "label": "Founding offer",
+        "launchLabel": "Launch offer",
+        "text": "{percent}% off your first year on yearly, until {date}.",
+        "plan": "{plan} yearly: ${first} the first year, then ${full}.",
+        "switchToYearly": "Switch to yearly",
+        "seeYearly": "See yearly prices"
+      },
+      "usage": {
+        "title": "Usage",
+        "description": "Across every workspace you own. Accounts above the limit pause, never delete.",
+        "postsReset": "Posts reset {date}",
+        "accounts": "Accounts",
+        "posts": "Posts this month",
+        "workspaces": "Workspaces",
+        "teammates": "Teammates",
+        "storage": "Media storage",
+        "of": "of {limit}",
+        "ofGb": "of {limit} GB",
+        "left": "{count} left",
+        "gbLeft": "{amount} GB left",
+        "noLimit": "No limit",
+        "included": "Included",
+        "paidOnly": "On every paid plan",
+        "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
+        "xCycle": "X · this billing cycle",
+        "xResets": "Resets {date}",
+        "xPosts": "X posts (fair use)",
+        "xLinkPosts": "X posts with a link",
+        "xCredits": "X link credits",
+        "creditsUnit": "{count, plural, one {credit} other {credits}}",
+        "includedLeft": "{count} included left",
+        "creditsHint": "Past the included ones, each X post with a link uses one credit. Credits never expire.",
+        "buy": "Buy {pack} for {price}"
+      },
+      "change": {
+        "title": "Change plan",
+        "descPaid": "Moving up is charged the difference today. Moving down waits for your renewal.",
+        "descFree": "Paid plans go through Stripe checkout. Switch, or move back to Free, at any time.",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "yearlySave": "-{percent}%",
+        "yearlyOffer": "-{percent}% 1st year",
+        "pricesMonthly": "Monthly prices",
+        "pricesYearly": "Yearly, per month",
+        "perMonthShort": "/mo",
+        "rows": {
+          "accounts": "Social accounts",
+          "posts": "Posts a month",
+          "analytics": "Analytics, comments",
+          "storage": "Media storage",
+          "x": "X posts a cycle",
+          "workspaces": "Workspaces, teammates",
+          "approvals": "Client approvals"
+        },
+        "unlimited": "Unlimited",
+        "gb": "{gb} GB",
+        "extraAccounts": "{count} + ${price} each",
+        "xNoLinks": "No links",
+        "xCycle": "{posts} · {links} links",
+        "solo": "{count}, solo",
+        "yourTrial": "Your trial",
+        "fromDate": "From {date}",
+        "differenceToday": "Difference today",
+        "stripeCheckout": "Stripe checkout",
+        "footnote": "Moving down or cancelling takes effect when your paid period ends, with no refund or credit. Prices in US dollars, before tax. Accounts above a smaller plan's limit pause, never delete.",
+        "compareAll": "Compare all plans",
+        "yourPlan": "Your plan"
+      },
+      "referral": {
+        "title": "Refer a friend",
+        "body": "When someone signs up through your link and pays, 30% of each of their payments comes off your next invoice.",
+        "signedUp": "{count, plural, =0 {No sign-ups yet} one {# signed up} other {# signed up}}",
+        "credit": "{amount} credit"
+      },
+      "cancel": {
+        "title": "Cancel plan",
+        "rowTitle": "Move to Free at the end of this period",
+        "body": "{plan} keeps working until {date}. Then Free: {free} accounts, {posts} posts a month, no analytics or comments.",
+        "paused": "Your {count, plural, one {newest account pauses} other {# newest accounts pause}}, never delete.",
+        "mind": "You can change your mind until then.",
+        "button": "Cancel plan"
+      }
     }
   },
   "agency": {

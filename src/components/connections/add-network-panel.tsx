@@ -3,16 +3,20 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Plus, Search } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
-import { PLATFORM_BRAND, PLATFORM_ORDER, type SocialPlatform } from '@/components/socials/platform-brand'
+import { PLATFORM_BRAND, PLATFORM_ORDER, byConnectOrder, type SocialPlatform } from '@/components/socials/platform-brand'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { displayHandle } from '@/lib/platforms/display-handle'
 import { NETWORK_GUIDE } from '@/components/connections/network-guide'
 import type { SocialAccount } from '@/types/database'
 
 /**
- * "Add a network", as antwork.pen "Connections v2 · C (two-pane)" draws it:
+ * "Add a network", the open state: antwork.pen "Connections v3 · other states"
+ * [A] (frame lidk8), opened in place of the chip row (`NetworkChips`) from a
+ * chip, "All networks" or the page's Connect an account. Drawn as
+ * "Connections v2 · C (two-pane)" drew it:
  * every network on the left with how many of its accounts are connected, the
  * selected one on the right with its connect button, what it needs and the
  * steps before connecting.
@@ -39,6 +43,7 @@ export function AddNetworkPanel({
   platforms = PLATFORM_ORDER,
   notice,
   belowConnect,
+  onClose,
 }: {
   /** This workspace's active accounts: the counts and handles per network. */
   accounts: SocialAccount[]
@@ -58,6 +63,8 @@ export function AddNetworkPanel({
   notice?: ReactNode
   /** Right under the Connect button's row (Instagram's second sign-in choice). */
   belowConnect?: ReactNode
+  /** Folds the panel back to the chip row. Absent while it is the only way in (no accounts yet). */
+  onClose?: () => void
 }) {
   const t = useTranslations('socials.addNetwork')
   const tGuide = useTranslations('socials.networkGuide')
@@ -90,14 +97,21 @@ export function AddNetworkPanel({
   const guideIsInternal = guide.guideHref?.startsWith('/')
 
   return (
-    <div className="border border-rule bg-white md:flex">
+    <div className="relative rounded-[6px] border border-rule bg-white overflow-hidden md:flex">
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('close')}
+          className="absolute top-3 right-3 z-10 flex items-center justify-center w-7 h-7 rounded-[6px] text-ink-soft hover:bg-band hover:text-ink"
+        >
+          <X className="w-4 h-4" aria-hidden />
+        </button>
+      )}
       {/* Network list */}
       <div className="bg-band border-b border-rule md:border-b-0 md:border-r md:w-[290px] md:shrink-0">
         <div className="flex flex-col gap-2.5 px-4 pt-4 pb-3">
-          <p className="font-mono text-[10.5px] tracking-[0.14em] uppercase text-ink-soft">
-            [{t('label')}]
-          </p>
-          <label className="flex items-center gap-2 border border-rule bg-white px-2.5 py-[7px] focus-within:border-ink">
+          <label className="flex items-center gap-2 rounded-[6px] border border-rule bg-white px-2.5 py-[7px] focus-within:border-ink">
             <Search className="w-3.5 h-3.5 shrink-0 text-ink-muted" aria-hidden />
             <input
               type="search"
@@ -120,8 +134,8 @@ export function AddNetworkPanel({
                   onClick={() => onSelect(platform)}
                   aria-pressed={active}
                   className={cn(
-                    'w-full h-[38px] flex items-center gap-2.5 px-2.5 text-left border-l-2 transition-colors',
-                    active ? 'bg-white border-flame' : 'border-transparent hover:bg-white/70'
+                    'w-full h-[36px] flex items-center gap-2.5 px-2.5 rounded-[6px] text-left transition-colors',
+                    active ? 'bg-white ring-1 ring-inset ring-rule' : 'hover:bg-white/70'
                   )}
                 >
                   <Image
@@ -140,13 +154,10 @@ export function AddNetworkPanel({
                       {tPlatforms('comingSoon')}
                     </span>
                   ) : count > 0 ? (
-                    <span className="flex items-center gap-1.5 shrink-0" aria-label={t('connectedCount', { count })}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#2E9E52]" />
-                      <span className="font-mono text-[10.5px] text-[#1F7A3D] tabular-nums">{count}</span>
+                    <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#1F7A3D] shrink-0 tabular-nums">
+                      {t('connectedCount', { count })}
                     </span>
-                  ) : (
-                    <span className="w-1.5 h-1.5 rounded-full bg-rule-strong shrink-0" aria-hidden />
-                  )}
+                  ) : null}
                 </button>
               </li>
             )
@@ -160,21 +171,18 @@ export function AddNetworkPanel({
       </div>
 
       {/* Selected network */}
-      <div className="flex-1 min-w-0 flex flex-col gap-[26px] px-5 py-6 sm:px-9 sm:pt-7 sm:pb-8">
+      <div className="flex-1 min-w-0 flex flex-col gap-6 px-5 py-6 sm:px-8 sm:pt-7 sm:pb-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="flex items-center gap-4 min-w-0 flex-1">
-            <span className="w-[52px] h-[52px] shrink-0 flex items-center justify-center border border-rule bg-white">
-              <Image src={brand.logo} alt="" width={26} height={26} className="object-contain w-[26px] h-[26px]" unoptimized />
-            </span>
+            <Image src={brand.logo} alt="" width={26} height={26} className="object-contain w-[26px] h-[26px] shrink-0" unoptimized />
             <div className="flex flex-col gap-1 min-w-0">
-              <h3 className="font-ibm-plex text-[26px] font-light leading-[1.1] text-ink">{brand.name}</h3>
+              <h3 className="font-ibm-plex text-[22px] font-light leading-[1.1] text-ink">{brand.name}</h3>
               {connected.length > 0 ? (
-                <p className="font-mono text-[11px] text-[#1F7A3D] truncate">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#2E9E52] mr-1.5 align-middle" />
+                <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#1F7A3D] truncate">
                   {[t('connectedCount', { count: connected.length }), handles.join(', ')].filter(Boolean).join(' · ')}
                 </p>
               ) : (
-                <p className="font-mono text-[11px] text-ink-muted">{t('notConnected')}</p>
+                <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">{t('notConnected')}</p>
               )}
             </div>
           </div>
@@ -183,7 +191,7 @@ export function AddNetworkPanel({
             onClick={() => onConnect(selected)}
             disabled={limitReached || comingSoon}
             title={comingSoon ? tPlatforms('comingSoonDescription') : limitReached ? tPlatforms('accountLimitReached') : undefined}
-            className="inline-flex items-center justify-center gap-2 shrink-0 bg-flame px-4 py-2.5 font-sans text-[13.5px] font-semibold text-white hover:bg-[#FF8A4C] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-flame"
+            className={flatButtonClass('primary', 'sm', cn('shrink-0', onClose && 'sm:mr-8'))}
           >
             <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
             {comingSoon ? tPlatforms('comingSoon') : t('connect', { name: brand.name })}
@@ -194,8 +202,8 @@ export function AddNetworkPanel({
 
         {notice}
 
-        <div className="flex flex-col gap-1.5 bg-flame-tint border-l-2 border-flame px-[18px] py-3.5">
-          <p className="font-mono text-[10.5px] tracking-[0.14em] uppercase text-[#C2410C]">[{t('whatItNeeds')}]</p>
+        <div className="flex flex-col gap-1.5 border-b border-rule pb-5">
+          <p className="font-mono text-[10px] tracking-[0.12em] uppercase text-ink-soft">{t('whatItNeeds')}</p>
           <p className="font-sans text-[15px] font-semibold leading-[1.4] text-ink">{tGuide(`${selected}.need`)}</p>
           <p className="font-sans text-[13px] leading-[1.55] text-ink-soft">
             {comingSoon ? tPlatforms('comingSoonDescription') : tGuide(`${selected}.needBody`)}
@@ -203,12 +211,12 @@ export function AddNetworkPanel({
         </div>
 
         <div className="flex flex-col gap-3.5">
-          <p className="font-mono text-[10.5px] tracking-[0.14em] uppercase text-ink-soft">[{t('beforeYouConnect')}]</p>
+          <p className="font-mono text-[10px] tracking-[0.12em] uppercase text-ink-soft">{t('beforeYouConnect')}</p>
           <ol className="flex flex-col gap-3.5">
             {Array.from({ length: guide.steps }, (_, i) => i + 1).map((n) => (
               <li key={n} className="flex gap-3.5">
-                <span className="w-6 h-6 shrink-0 flex items-center justify-center border border-rule font-mono text-[11px] text-ink">
-                  {n}
+                <span className="w-5 shrink-0 pt-0.5 font-mono text-[11px] text-[#C2410C] tabular-nums">
+                  {String(n).padStart(2, '0')}
                 </span>
                 <span className="flex flex-col gap-[3px] pt-0.5 min-w-0">
                   <span className="font-sans text-[13.5px] font-semibold text-ink">
@@ -251,5 +259,79 @@ export function AddNetworkPanel({
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * "Add a network", folded: one chip per network this user can connect, with
+ * its real logo and name (antwork.pen a9ILvN). Every network, connected or
+ * not: a connected one shows a check and how many accounts it has, and a
+ * click still connects another. Ordered by `CONNECT_CHIP_ORDER`. A chip
+ * opens `AddNetworkPanel` on that network, where its
+ * requirements sit next to the Connect button; "All networks" opens it on the
+ * first one this workspace lacks.
+ */
+export function NetworkChips({
+  accounts,
+  platforms,
+  onPick,
+  onAll,
+  isComingSoon,
+}: {
+  accounts: SocialAccount[]
+  /** The networks this user is offered (gated ones only where `canUsePlatform` allows). */
+  platforms: readonly SocialPlatform[]
+  onPick: (platform: SocialPlatform) => void
+  onAll: () => void
+  isComingSoon: (platform: SocialPlatform) => boolean
+}) {
+  const t = useTranslations('socials.addNetwork')
+  const tPlatforms = useTranslations('socials.platforms')
+  const counts = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const a of accounts) map.set(a.platform, (map.get(a.platform) ?? 0) + 1)
+    return map
+  }, [accounts])
+
+  return (
+    <ul className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2" aria-label={t('label')}>
+      {byConnectOrder(platforms).map((platform) => {
+        const count = counts.get(platform) ?? 0
+        const soon = isComingSoon(platform)
+        const brand = PLATFORM_BRAND[platform]
+        return (
+          <li key={platform} className="min-w-0">
+            <button
+              type="button"
+              onClick={() => onPick(platform)}
+              title={
+                soon
+                  ? tPlatforms('comingSoonDescription')
+                  : count > 0
+                    ? t('chipConnected', { name: brand.name, count })
+                    : t('connect', { name: brand.name })
+              }
+              className={flatButtonClass('neutral', 'sm', cn('w-full sm:w-auto justify-start sm:justify-center', soon && 'text-ink-muted'))}
+            >
+              <Image src={brand.logo} alt="" width={15} height={15} className="object-contain w-[15px] h-[15px] shrink-0" unoptimized />
+              <span className="truncate">{platform === 'google_business' ? t('googleBusinessShort') : brand.name}</span>
+              {count > 0 && (
+                <span className="ml-0.5 inline-flex items-center gap-0.5 font-mono text-[10.5px] text-[#1F7A3D] tabular-nums">
+                  <Check className="w-3 h-3" strokeWidth={2.5} aria-hidden />
+                  {count}
+                </span>
+              )}
+            </button>
+          </li>
+        )
+      })}
+      <li className="col-span-2 sm:col-span-1">
+        <button type="button" onClick={onAll} className={flatButtonClass('neutral', 'sm', 'w-full sm:w-auto')}>
+          <Search className="w-3.5 h-3.5 text-ink-soft" aria-hidden />
+          {t('allNetworks')}
+          <ChevronRight className="w-3.5 h-3.5 text-ink-soft" aria-hidden />
+        </button>
+      </li>
+    </ul>
   )
 }

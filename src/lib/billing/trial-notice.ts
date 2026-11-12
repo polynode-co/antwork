@@ -59,7 +59,9 @@ export async function trialNotice(
   userId: string,
   user: Record<string, unknown> | undefined,
   nowMs: number = Date.now(),
-  createdAtMs?: number | null
+  createdAtMs?: number | null,
+  /** The workspace whose Settings the link opens on Plan & billing; without one, `/billing`. */
+  workspaceId?: string | null
 ): Promise<TrialNotice | null> {
   const status = trialStatus(user, nowMs, createdAtMs);
   if (status !== 'active' && status !== 'used') return null;
@@ -72,7 +74,7 @@ export async function trialNotice(
 
   const plan = trialPlanOf(user);
   const name = PAID_PLAN_NAMES[plan];
-  const upgradeUrl = billingUrl('trial_notice');
+  const upgradeUrl = billingUrl('trial_notice', { plan, reason: 'trial', workspaceId });
   const free = {
     accounts: PLANS.free.accounts as number,
     postsPerMonth: PLANS.free.postsPerMonth as number | null,

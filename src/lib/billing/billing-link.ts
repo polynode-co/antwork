@@ -153,16 +153,26 @@ function parseReason(value: string | null): UpgradeReason | null {
 
 /**
  * The link every plan prompt in the app follows instead of opening a dialog:
- * `/billing`, with the card to highlight and the reason to say. The plan page
- * is where plans are picked and switched; nothing else sells one. Plans go in
- * the link by their public id (`pro`, not `builder`).
+ * the Plan & billing section of Settings, with the plan to highlight and the
+ * reason to say. The plan section is where plans are picked and switched;
+ * nothing else sells one. Plans go in the link by their public id (`pro`,
+ * not `builder`).
+ *
+ * With a `workspaceId` the link opens that workspace's Settings on the
+ * section (`/workspace/<id>/settings?section=billing`); without one it is
+ * `/billing`, the stable entry that redirects there for the person's current
+ * (or default) workspace, carrying the query along.
  */
-export function billingHref(opts: { plan?: PaidPlan | null; reason?: UpgradeReason | null } = {}): string {
+export function billingHref(
+  opts: { plan?: PaidPlan | null; reason?: UpgradeReason | null; workspaceId?: string | null } = {}
+): string {
   const params = new URLSearchParams();
+  if (opts.workspaceId) params.set('section', 'billing');
   if (opts.plan) params.set('plan', publicPlanId(opts.plan));
   if (opts.reason) params.set('reason', PUBLIC_REASON[opts.reason] ?? opts.reason);
   const query = params.toString();
-  return query ? `/billing?${query}` : '/billing';
+  const path = opts.workspaceId ? `/workspace/${encodeURIComponent(opts.workspaceId)}/settings` : '/billing';
+  return query ? `${path}?${query}` : path;
 }
 
 /** What `/billing` focuses on arrival, read from its query; unknown values are dropped. */

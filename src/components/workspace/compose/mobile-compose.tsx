@@ -2,9 +2,9 @@
 
 import React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { AlertTriangle, CalendarClock, Check, CheckCircle2, Eye, Images, ImagePlus, Send, Smartphone, Timer } from 'lucide-react'
+import { AlertTriangle, CalendarClock, Check, CheckCircle2, ChevronRight, Eye, Images, ImagePlus, Send, Smartphone, Timer } from 'lucide-react'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
-import { raisedClass } from '@/components/ui/raised-button'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { ComposePreviewCard } from '@/components/workspace/compose/compose-preview-card'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs'
@@ -22,7 +22,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database'
  * schedule sheet and the preview sheet. Desktop keeps its right-hand rail.
  */
 
-const SHEET = 'max-h-[90dvh] bg-paper border-t-[1.5px] border-ink rounded-t-[20px] [&>div:first-child]:bg-[#D8D3C9] [&>div:first-child]:w-10 [&>div:first-child]:h-[5px] [&>div:first-child]:mt-2.5'
+const SHEET = 'max-h-[90dvh] bg-paper border-t border-rule rounded-t-[16px] [&>div:first-child]:bg-[#D8D3C9] [&>div:first-child]:w-10 [&>div:first-child]:h-[5px] [&>div:first-child]:mt-2.5'
 
 const nameOf = (a: SocialAccount) => a.accountName || a.accountHandle || getPlatformDisplayName(a.platform)
 
@@ -54,7 +54,7 @@ export function MobileBlockedAlert({ blocked }: { blocked: BlockedTarget[] }) {
   const platform = getPlatformDisplayName(first.account.platform)
   const video = getRequiredMediaTypes(first.account.platform.toLowerCase()).join() === 'video'
   return (
-    <div role="alert" className="flex items-start gap-2.5 px-4 py-3 bg-[#FBEDEA] border-y border-danger/40">
+    <div role="alert" className="flex items-start gap-2.5 py-3 border-y border-rule">
       <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-danger" aria-hidden />
       <div className="flex flex-col gap-0.5 min-w-0">
         <p className="font-sans text-[13.5px] font-semibold text-ink">
@@ -120,18 +120,20 @@ export function MobileComposeBar({
         : t('post')
 
   return (
-    <div data-mobile-compose-bar className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-paper border-t-[1.5px] border-ink">
+    <div data-mobile-compose-bar className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-paper border-t border-rule">
       {sendBlockedReason ? (
         <span role="status" className="font-sans text-[12px] text-danger">{sendBlockedReason}</span>
       ) : blocked.length > 0 && sendable.length > 0 && (
-        <span className="font-sans text-[12px] text-ink-muted">{t('partialNote', { count: blocked.length })}</span>
+        <span className="font-mono text-[11px] text-ink-muted truncate">
+          {t('partialNote', { count: blocked.length })} · {blocked.map((b) => getPlatformDisplayName(b.account.platform)).join(', ')}
+        </span>
       )}
       <div className="flex gap-2.5">
         {mediaFix ? (
           <button
             type="button"
             onClick={onAddMedia}
-            className={raisedClass('neutral', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold')}
+            className={flatButtonClass('neutral', 'sm', 'flex-1 h-12 text-[15px]')}
           >
             <ImagePlus className="w-4 h-4" />
             {t('addMedia')}
@@ -142,7 +144,7 @@ export function MobileComposeBar({
               type="button"
               onClick={onSchedule}
               disabled={!hasTargets || Boolean(sendBlockedReason)}
-              className={raisedClass('neutral', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold disabled:opacity-45')}
+              className={flatButtonClass('neutral', 'sm', 'flex-1 h-12 text-[15px]')}
             >
               <CalendarClock className="w-4 h-4" />
               {t('schedule')}
@@ -154,7 +156,7 @@ export function MobileComposeBar({
             type="button"
             onClick={onPostNow}
             disabled={isPosting || !hasTargets || sendable.length === 0 || Boolean(sendBlockedReason)}
-            className={raisedClass('primary', 'flex-1 justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold disabled:opacity-45')}
+            className={flatButtonClass('primary', 'sm', 'flex-1 h-12 text-[15px]')}
           >
             <Send className="w-4 h-4" />
             {postLabel}
@@ -238,7 +240,7 @@ export function MobileScheduleSheet({
       <DrawerContent className={SHEET}>
         <div className="flex flex-col gap-3.5 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-y-auto">
           <div className="flex flex-col gap-1">
-            <DrawerTitle className="font-ibm-plex text-[19px] font-bold text-ink">{t('whenTitle')}</DrawerTitle>
+            <DrawerTitle className="font-ibm-plex text-[20px] font-light text-ink">{t('whenTitle')}</DrawerTitle>
             <DrawerDescription className="font-sans text-[12.5px] leading-[1.45] text-ink-soft">
               {t('whenSub', { tz })}
             </DrawerDescription>
@@ -255,8 +257,8 @@ export function MobileScheduleSheet({
                   type="button"
                   onClick={() => onDateChange(iso)}
                   className={cn(
-                    'flex flex-col items-center gap-0.5 py-2 rounded-[8px] border font-sans',
-                    on ? 'bg-ink border-ink text-white' : 'bg-paper border-[#D8D3C9] text-ink'
+                    'flex flex-col items-center gap-0.5 py-2 rounded-[6px] border font-sans',
+                    on ? 'bg-ink border-ink text-white' : 'bg-white border-rule text-ink'
                   )}
                 >
                   <span className={cn('text-[10.5px]', on ? 'text-white/80' : 'text-ink-muted')}>{dayLabel(d, i)}</span>
@@ -266,10 +268,10 @@ export function MobileScheduleSheet({
             })}
             <label
               className={cn(
-                'relative flex flex-col items-center justify-center gap-0.5 py-2 rounded-[8px] border font-sans text-[12px] font-semibold',
+                'relative flex flex-col items-center justify-center gap-0.5 py-2 rounded-[6px] border font-sans text-[12px]',
                 scheduledDate && !days.some((d) => toISODate(d) === scheduledDate)
                   ? 'bg-ink border-ink text-white'
-                  : 'bg-paper border-[#D8D3C9] text-ink'
+                  : 'bg-white border-rule text-ink-muted'
               )}
             >
               {t('pick')}
@@ -298,10 +300,10 @@ export function MobileScheduleSheet({
                   }}
                   className={cn(
                     'flex items-center gap-3 px-3.5 py-3 rounded-[6px] text-left',
-                    on ? 'bg-flame-tint border-[1.5px] border-ink' : 'bg-paper border border-[#D8D3C9]'
+                    on ? 'bg-flame-tint border border-ink' : 'bg-white border border-rule'
                   )}
                 >
-                  <span className="font-ibm-plex text-[18px] font-bold text-ink tabular-nums">{s.time}</span>
+                  <span className="font-mono text-[17px] text-ink tabular-nums">{s.time}</span>
                   <span className="flex-1 font-sans text-[12.5px] text-ink-soft">
                     {suggestionReason(s, t)}
                   </span>
@@ -315,7 +317,7 @@ export function MobileScheduleSheet({
                 autoFocus
                 value={scheduledTime}
                 onChange={(e) => e.target.value && onTimeChange(e.target.value)}
-                className="px-3.5 py-3 rounded-[6px] border-[1.5px] border-ink bg-paper font-ibm-plex text-[18px] font-bold text-ink"
+                className="px-3.5 py-3 rounded-[6px] border border-ink bg-white font-mono text-[17px] text-ink"
               />
             ) : (
               <button
@@ -334,7 +336,7 @@ export function MobileScheduleSheet({
             type="button"
             onClick={() => void submit()}
             disabled={!chosenLabel || past || submitting}
-            className={raisedClass('primary', 'w-full justify-center gap-2 py-3.5 font-sans text-[15px] font-semibold disabled:opacity-45')}
+            className={flatButtonClass('primary', 'sm', 'w-full h-12 text-[15px]')}
           >
             <CalendarClock className="w-4 h-4" />
             {chosenLabel ? t('scheduleFor', { when: chosenLabel }) : t('schedule')}
@@ -383,8 +385,8 @@ export function MobilePreviewSheet({
               type="button"
               onClick={() => setActive(a.id)}
               className={cn(
-                'shrink-0 px-3 py-1.5 rounded-full border font-sans text-[12.5px] font-semibold',
-                a.id === current.id ? 'bg-ink border-ink text-white' : 'bg-paper border-[#D8D3C9] text-ink'
+                'shrink-0 px-3 py-1.5 rounded-[6px] border font-sans text-[12.5px]',
+                a.id === current.id ? 'bg-ink border-ink text-white' : 'bg-white border-rule text-ink'
               )}
             >
               {getPlatformDisplayName(a.platform)} · {nameOf(a)}
@@ -395,8 +397,8 @@ export function MobilePreviewSheet({
           <ComposePreviewCard post={post} account={current} />
           <div
             className={cn(
-              'flex items-center gap-2 px-3.5 py-3 rounded-[4px] border-[1.5px] font-sans text-[13px]',
-              isBlocked ? 'border-danger bg-[#FBEDEA] text-ink' : 'border-ink bg-paper text-ink'
+              'flex items-center gap-2 px-3.5 py-3 rounded-[6px] border font-sans text-[13px]',
+              isBlocked ? 'border-danger/40 bg-[#FBEDEA] text-ink' : 'border-rule bg-white text-ink'
             )}
           >
             {isBlocked ? (
@@ -407,11 +409,11 @@ export function MobilePreviewSheet({
             {isBlocked ? t('previewBlocked') : t('previewOk')}
           </div>
         </div>
-        <div className="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t-[1.5px] border-ink bg-paper">
+        <div className="px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-rule bg-paper">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className={raisedClass('neutral', 'w-full justify-center py-3.5 font-sans text-[15px] font-semibold')}
+            className={flatButtonClass('neutral', 'sm', 'w-full h-12 text-[15px]')}
           >
             {t('backToEditing')}
           </button>
@@ -421,18 +423,21 @@ export function MobilePreviewSheet({
   )
 }
 
-/** Phone header button, beside Save draft ("Compose — mobile flow"). */
-export function MobilePreviewButton({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {
+/** Under the editor: open the preview sheet (qOP2H). */
+export function MobilePreviewRow({ onClick }: { onClick: () => void }) {
   const t = useTranslations('compose.mobile')
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
-      aria-label={t('preview')}
-      className="md:hidden flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[4px] border-[1.5px] border-ink bg-paper text-ink shadow-[0_2px_0_0_theme(colors.lift)] disabled:opacity-40"
+      className="flex w-full items-center gap-3 py-3 border-b border-rule text-left"
     >
-      <Eye className="w-[17px] h-[17px]" />
+      <Eye className="w-4 h-4 shrink-0 text-ink-soft" aria-hidden />
+      <span className="flex flex-1 min-w-0 flex-col">
+        <span className="font-sans text-[14px] text-ink">{t('preview')}</span>
+        <span className="font-sans text-[12.5px] text-ink-muted">{t('previewSub')}</span>
+      </span>
+      <ChevronRight className="w-4 h-4 shrink-0 text-ink-muted" aria-hidden />
     </button>
   )
 }
@@ -456,17 +461,17 @@ export function MobileAddMediaSheet({
 }) {
   const t = useTranslations('compose.mobile')
   const row =
-    'flex w-full items-center gap-3.5 px-3.5 py-3.5 rounded-[6px] border-[1.5px] border-ink bg-paper text-left shadow-[0_2px_0_0_theme(colors.lift)]'
+    'flex w-full items-center gap-3.5 px-3.5 py-3.5 rounded-[6px] border border-rule bg-white text-left'
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className={SHEET}>
         <div className="flex flex-col gap-3 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div className="flex flex-col gap-1">
-            <DrawerTitle className="font-ibm-plex text-[19px] font-bold text-ink">{t('addMediaTitle')}</DrawerTitle>
+            <DrawerTitle className="font-ibm-plex text-[20px] font-light text-ink">{t('addMediaTitle')}</DrawerTitle>
             <DrawerDescription className="font-sans text-[12.5px] text-ink-soft">{t('addMediaSub')}</DrawerDescription>
           </div>
           <label className={cn(row, 'cursor-pointer')}>
-            <span className="flex w-10 h-10 shrink-0 items-center justify-center rounded-[8px] bg-flame-tint">
+            <span className="flex w-10 h-10 shrink-0 items-center justify-center rounded-[6px] bg-flame-tint">
               <Smartphone className="w-5 h-5 text-flame" aria-hidden />
             </span>
             <span className="flex flex-col">
@@ -496,7 +501,7 @@ export function MobileAddMediaSheet({
               onLibrary()
             }}
           >
-            <span className="flex w-10 h-10 shrink-0 items-center justify-center rounded-[8px] bg-band">
+            <span className="flex w-10 h-10 shrink-0 items-center justify-center rounded-[6px] bg-band">
               <Images className="w-5 h-5 text-ink" aria-hidden />
             </span>
             <span className="flex flex-col">

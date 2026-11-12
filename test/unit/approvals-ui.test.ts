@@ -5,15 +5,8 @@
  */
 import type { ScheduledPost } from '@/types/database'
 import { getPostOverallStatus } from '@/components/posts/shared/table-utils'
-import {
-  GROUP_ORDER,
-  approvalQueue,
-  clusterRows,
-  groupKeyFor,
-  hasDate,
-  isAwaitingApproval,
-  showsRelativeTime,
-} from '@/components/posts/shared/post-groups'
+import { isAwaitingApproval } from '@/components/posts/shared/post-groups'
+import { buildSections, needsYou, sectionFor } from '@/components/posts/shared/post-sections'
 import {
   approvalDate,
   heldForApproval,
@@ -81,53 +74,26 @@ describe('status mapping', () => {
   })
 })
 
-describe('the approval group', () => {
-  it('sits right under NEEDS ATTENTION, above the posts that are queued', () => {
-    expect(GROUP_ORDER.slice(0, 3)).toEqual(['attention', 'approval', 'nextUp'])
+describe('a held post in the Posts list', () => {
+  it('lands in Needs you, and in its date section with its time', () => {
+    expect(needsYou(held('p', '2026-12-30T09:00:00Z'))).toBe(true)
+    expect(needsYou(post({ id: 's' }))).toBe(false)
+    expect(sectionFor(held('p', '2026-12-30T09:00:00Z'), NOW)).toBe('later')
   })
 
-  it('takes held posts, and lifts an unknown status to NEEDS ATTENTION', () => {
-    expect(groupKeyFor(held('p', '2026-12-30T09:00:00Z'), NOW)).toBe('approval')
-    expect(groupKeyFor(post({ id: 'x', status: 'publishing' as ScheduledPost['status'] }), NOW)).toBe('attention')
-  })
-
-  it('shows a held post its date and how close it is', () => {
-    expect(hasDate(held('p', '2026-10-30T09:00:00Z'))).toBe(true)
-    expect(showsRelativeTime('approval')).toBe(true)
-  })
-
-  it('orders held posts soonest first, ahead of scheduled ones', () => {
+  it('keeps a post together when one version waits for approval', () => {
     const rows = [
-      { post: post({ id: 'sched', scheduledFor: at('2026-10-29T09:00:00Z') }) },
-      { post: held('late', '2026-11-02T09:00:00Z') },
-      { post: held('soon', '2026-10-29T08:00:00Z') },
+      { post: post({ id: 'm1', campaignId: 'c1', scheduledFor: at('2026-11-20T09:00:00Z') }) },
+      { post: held('m2', '2026-11-20T09:00:00Z', { campaignId: 'c1' }) },
     ]
-    expect(clusterRows(rows, NOW).map((c) => c.lead.post.id)).toEqual(['soon', 'late', 'sched'])
+    const sections = buildSections(rows, NOW)
+    expect(sections).toHaveLength(1)
+    expect(sections[0].entries.map((e) => e.version)).toEqual([false, true])
   })
 
-  it('keeps a campaign together and files it under approval when one member waits', () => {
-    const member = (id: string, over: Partial<ScheduledPost>) =>
-      ({ post: post({ id, campaignId: 'c1', scheduledFor: at('2026-10-29T09:00:00Z'), ...over }) })
-    const rows = [
-      member('m1', {}),
-      { post: held('m2', '2026-10-29T09:00:00Z', { campaignId: 'c1' }) },
-    ]
-    const clusters = clusterRows(rows, NOW)
-    expect(clusters).toHaveLength(1)
-    expect(clusters[0].group).toBe('approval')
-    expect(clusters[0].rows).toHaveLength(2)
-  })
-
-  it('builds the To approve queue from held posts only, soonest first', () => {
-    const rows = [
-      { post: post({ id: 'sched' }) },
-      { post: held('b', '2026-11-02T09:00:00Z') },
-      { post: held('a', '2026-10-29T09:00:00Z') },
-      { post: post({ id: 'draft', status: 'draft' }) },
-    ]
-    expect(approvalQueue(rows).map((r) => r.post.id)).toEqual(['a', 'b'])
-    expect(isAwaitingApproval(rows[1].post)).toBe(true)
-    expect(isAwaitingApproval(rows[0].post)).toBe(false)
+  it('reads held posts as awaiting approval, nothing else', () => {
+    expect(isAwaitingApproval(held('a', '2026-10-29T09:00:00Z'))).toBe(true)
+    expect(isAwaitingApproval(post({ id: 'sched' }))).toBe(false)
   })
 })
 

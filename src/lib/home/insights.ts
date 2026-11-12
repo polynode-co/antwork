@@ -4,7 +4,7 @@ import { supportsRate } from '@/lib/metrics/metric-model'
 
 /**
  * Pulse for the workspace Home. ("What's working" was a second pattern
- * engine here; Home now uses the analytics findings, see `workspaceFindings`.)
+ * engine here; the findings now live on Analytics.)
  *
  * Deterministic and computed from the posts the app already holds: each
  * published post carries its own latest metrics. No model writes any of this,

@@ -43,7 +43,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       return NextResponse.json(
         {
           error: 'analytics_requires_upgrade',
-          ...analyticsRefusalFields(),
+          ...analyticsRefusalFields(params.workspaceId),
         },
         { status: 402 }
       );

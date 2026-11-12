@@ -191,7 +191,7 @@ async function loadTarget(
   // workspace owner's plan decides, as for analytics.
   const workspace = await db.collection('workspaces').doc(workspaceId).get();
   if (!(await ownerHasComments(workspace.data()?.ownerId))) {
-    const reply = limitReply('comments');
+    const reply = limitReply('comments', { workspaceId });
     return refuse(
       'comments_requires_upgrade',
       `${reply.instruction} Comments are part of every paid plan; this workspace's owner is on Free. Drafting, scheduling and publishing keep working.`,

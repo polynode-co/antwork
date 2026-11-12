@@ -1,6 +1,6 @@
 'use client'
 
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
@@ -8,13 +8,19 @@ import { toast } from 'sonner';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useTranslations } from 'next-intl';
 import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access';
-import { PlanBillingPage } from '@/components/billing/plan-billing-page';
-import type { PlansSummary } from '@/lib/billing/plans-summary';
+import { useWorkspace } from '@/contexts/workspace-context';
+import { billingSectionRedirect } from '@/lib/settings/sections';
 
 /**
- * On the Free / Pro / Business plans this is the plan page
- * (`PlanBillingPage`). For everyone else it is a hop: to the Stripe portal for
- * a payer, or to Connections.
+ * The stable entry to Plan & billing. On the plans (Free, Pro, Business,
+ * Scale, Agency, a trial or a comp) it forwards to the Plan & billing section
+ * of Settings in the person's current workspace (else their first), with
+ * every parameter and the fragment the link carried: `plan`, `reason`,
+ * `interval` (upgrade links, AI refusals), `success` (back from Stripe
+ * Checkout or the switch), `ref` and utm tags (emails), `#x-link-credits`.
+ * Stripe's return URLs, the portal and the emails keep pointing here, so they
+ * never need a workspace id. For everyone else it is a hop: to the Stripe
+ * portal for a payer, or to Connections.
  *
  * Where a signed-in user goes when the Stripe portal is not the answer.
  *
@@ -34,9 +40,9 @@ const BILLING_FALLBACK = '/home?to=connections';
 export default function BillingPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const { currentWorkspace, workspaces, loading: workspaceLoading } = useWorkspace();
   const t = useTranslations('billing');
   const hasRedirected = useRef(false);
-  const [plans, setPlans] = useState<PlansSummary | null>(null);
 
   useEffect(() => {
     // Prevent duplicate calls (React Strict Mode runs effects twice in development)
@@ -47,6 +53,10 @@ export default function BillingPage() {
     // then read every signed-in visit as signed out: a "sign in" toast and a
     // hop through /login that bounced straight back here.
     if (authLoading) {
+      return;
+    }
+    // The plans' destination is a workspace's Settings: wait to know which.
+    if (user && workspaceLoading) {
       return;
     }
 
@@ -74,7 +84,15 @@ export default function BillingPage() {
         const subscription = await response.json();
 
         if (hasPlanPage(subscription)) {
-          setPlans(subscription.plans as PlansSummary);
+          const workspaceId = currentWorkspace?.id ?? workspaces[0]?.id;
+          if (!workspaceId) {
+            // No workspace yet: /home makes or picks one first.
+            router.replace('/home');
+            return;
+          }
+          router.replace(
+            billingSectionRedirect(workspaceId, window.location.search, window.location.hash) as never
+          );
           return;
         }
         
@@ -108,15 +126,8 @@ export default function BillingPage() {
     };
 
     checkSubscriptionAndRedirect();
-  }, [user, authLoading, router, t]);
+  }, [user, authLoading, workspaceLoading, currentWorkspace?.id, workspaces, router, t]);
 
-  if (plans) {
-    return (
-      <Suspense fallback={<BrandedLoading />}>
-        <PlanBillingPage initial={plans} />
-      </Suspense>
-    );
-  }
   // Show loading while redirecting
   return <BrandedLoading message={t('redirecting')} />;
 }

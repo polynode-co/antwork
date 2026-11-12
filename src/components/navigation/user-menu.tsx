@@ -6,52 +6,41 @@
 // Rendered from the workspace rail on desktop and the mobile bar under 768px.
 
 import * as React from 'react'
-import { useRouter } from '@/i18n/routing'
+import { Link, useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { ChevronsUpDown, Cookie, CreditCard, LogOut, Settings } from 'lucide-react'
+import { Ellipsis, LogOut } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
-import { UserSettingsModal } from '@/components/settings/user-settings-modal'
-import { useSubscriptionContext } from '@/contexts/subscription-context'
-import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access'
-import { reopenCookieSettings } from '@/lib/cookie-consent'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { settingsHref } from '@/lib/settings/sections'
 
 /**
- * `avatar` is the bare circular button the mobile bar needs, where the only
- * space is a 36px square. `card` is the raised, bordered block the sidebar is
- * built from — same shape, border and drop shadow as the workspace switcher at
- * the top of the rail and the usage card above it, so the foot of the sidebar
- * stops reading as an unstyled leftover row.
+ * `avatar` is the bare circular button the mobile bar and the collapsed rail
+ * need. `row` is the sidebar's foot (antwork.pen WS/Sidebar v3): the avatar,
+ * the name and a quiet ellipsis, no box.
  */
-type UserMenuVariant = 'avatar' | 'card' | 'row'
+type UserMenuVariant = 'avatar' | 'row'
 
 export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } = {}) {
   const router = useRouter()
   const tNav = useTranslations('navigation')
-  const tCookies = useTranslations('cookieConsent')
   const { user, userProfile, logout } = useAuth()
-  const { subscription } = useSubscriptionContext()
+  const { currentWorkspace } = useWorkspace()
   const [logoutLoading, setLogoutLoading] = React.useState(false)
-  const [settingsOpen, setSettingsOpen] = React.useState(false)
 
   if (!user) return null
 
   const displayName = userProfile?.displayName || user.displayName || 'User'
   const userEmail = user.email || ''
   const avatarUrl = userProfile?.photoURL || user.photoURL || ''
-  const isCard = variant === 'card'
-  // `row`: the sidebar's foot, flat — the avatar and the name, no box, with
-  // support and docs as icons beside it.
   const isRow = variant === 'row'
 
   const handleLogout = async () => {
@@ -69,53 +58,42 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
     }
   }
 
-  // Everything else about a row is the DropdownMenuItem default now. The one
-  // override left is the hover: it lands on `shell` rather than the default
-  // `band`, so rows still read as distinct from the identity block above them,
-  // which is itself `band`.
-  const itemClasses = 'hover:bg-shell focus:bg-shell'
+  // Identity on top (opens Settings · Profile), then Sign out, the one red
+  // row. Settings, Plan & billing and cookies live in Settings.
+  const itemClasses = 'gap-2.5 h-8 px-2.5 mx-1.5 rounded-[6px] font-sans text-[13px] text-ink hover:bg-ink/[0.04] focus:bg-ink/[0.04] [&_svg]:text-ink-soft'
+  const settingsLink = currentWorkspace ? settingsHref(currentWorkspace.id, 'profile') : null
+  const identity = (
+    <div className="flex w-full items-center gap-2.5 px-3 py-3 border-b border-rule">
+      <Avatar className="h-8 w-8 rounded-full">
+        {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
+        <AvatarFallback className="rounded-full bg-flame-tint text-flame border border-flame/20 font-mono text-[10px] font-semibold">
+          {getInitials(displayName)}
+        </AvatarFallback>
+      </Avatar>
+      <div className="flex-1 min-w-0 leading-tight">
+        <div className="truncate font-sans text-[13.5px] font-semibold text-ink">{displayName}</div>
+        {userEmail && <div className="truncate font-mono text-[10.5px] text-ink-warm">{userEmail}</div>}
+      </div>
+    </div>
+  )
 
   return (
-    <>
-      <DropdownMenu>
+    <DropdownMenu>
         <DropdownMenuTrigger asChild>
           {isRow ? (
             <button
               type="button"
               aria-label={displayName}
-              className="flex items-center gap-2.5 flex-1 min-w-0 px-1.5 py-1.5 rounded-[3px] hover:bg-ink/[0.04] transition-colors text-left"
+              className="flex items-center gap-[9px] flex-1 min-w-0 h-9 px-1.5 rounded-[6px] hover:bg-ink/[0.03] transition-colors text-left"
             >
-              <Avatar className="w-[26px] h-[26px] rounded-full">
+              <Avatar className="w-6 h-6 rounded-full">
                 {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-                <AvatarFallback className="rounded-full bg-ink text-paper font-sans text-[11px] font-semibold">
+                <AvatarFallback className="rounded-full bg-flame-tint text-flame font-mono text-[9.5px] font-semibold">
                   {getInitials(displayName)}
                 </AvatarFallback>
               </Avatar>
-              <span className="min-w-0 truncate font-sans text-[13px] font-semibold text-ink">{displayName}</span>
-            </button>
-          ) : isCard ? (
-            <button
-              type="button"
-              aria-label={displayName}
-              className="flex items-center gap-2.5 w-full min-w-0 px-[11px] py-2.5 bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_2px_0_0_theme(colors.lift)] hover:bg-band transition-colors text-left"
-            >
-              <Avatar className="w-7 h-7 rounded-[4px]">
-                {avatarUrl ? (
-                  <AvatarImage src={avatarUrl} alt={displayName} className="rounded-[4px]" />
-                ) : null}
-                <AvatarFallback className="rounded-[4px] bg-ink text-paper font-sans text-[11px] font-semibold">
-                  {getInitials(displayName)}
-                </AvatarFallback>
-              </Avatar>
-              <span className="min-w-0 flex-1 flex flex-col gap-[1px]">
-                <span className="font-sans text-[14px] font-semibold text-ink truncate">
-                  {displayName}
-                </span>
-                {userEmail && (
-                  <span className="font-mono text-[10px] text-ink-muted truncate">{userEmail}</span>
-                )}
-              </span>
-              <ChevronsUpDown className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" strokeWidth={2} />
+              <span className="min-w-0 flex-1 truncate font-sans text-[13px] text-ink">{displayName}</span>
+              <Ellipsis aria-hidden className="w-4 h-4 shrink-0 text-ink-warm" strokeWidth={1.75} />
             </button>
           ) : (
             <button
@@ -132,70 +110,34 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
             </button>
           )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align={isCard || isRow ? 'start' : 'end'}
-          side={isCard || isRow ? 'top' : 'bottom'}
-          sideOffset={6}
-          className="w-64 p-0 overflow-hidden"
-        >
-          {/* Accent strip — same device the destructive dialogs use, in brand
-              orange. Gives the panel an edge instead of a plain rectangle. */}
-          <div aria-hidden className="h-[2px] w-full bg-flame" />
-          {/* The card trigger already prints the name and the email, so the
-              panel repeating them back would be the same two lines twice. */}
-          {!isCard && (
-            <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2.5 px-3 py-3 border-b border-rule bg-band">
-                <Avatar className="h-9 w-9 border border-rule">
-                  {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-                  <AvatarFallback className="bg-ink text-paper font-sans text-[10px] font-semibold">
-                    {getInitials(displayName)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0 leading-tight">
-                  <div className="truncate font-sans text-[13px] font-semibold text-ink">
-                    {displayName}
-                  </div>
-                  {userEmail && (
-                    <div className="truncate font-sans text-[11px] text-ink-muted">{userEmail}</div>
-                  )}
-                </div>
-              </div>
-            </DropdownMenuLabel>
-          )}
-          <DropdownMenuGroup className="py-1.5">
-            <DropdownMenuItem onClick={() => setSettingsOpen(true)} className={itemClasses}>
-              <Settings />
-              {tNav('settings')}
-            </DropdownMenuItem>
-            {/* Payers, and everyone on the plans: their /billing is the plan
-                page. A per-account free user has no subscription to manage,
-                and the price they would pay is already on Connections. */}
-            {(hasBillingToManage(subscription) || hasPlanPage(subscription)) && (
-              <DropdownMenuItem onClick={() => router.push('/billing')} className={itemClasses}>
-                <CreditCard />
-                {tNav('billing')}
-              </DropdownMenuItem>
-            )}
-            {/* The app has no footer, so the cookie answer is changed here. */}
-            <DropdownMenuItem onClick={() => reopenCookieSettings()} className={itemClasses}>
-              <Cookie />
-              {tCookies('settings')}
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator className="my-0" />
-          <DropdownMenuItem
-            onClick={handleLogout}
-            disabled={logoutLoading}
-            variant="destructive"
-            className={cn(itemClasses, 'my-1.5')}
-          >
-            <LogOut />
-            {logoutLoading ? tNav('loggingOut') : tNav('signOut')}
+      <DropdownMenuContent
+        align={isRow ? 'start' : 'end'}
+        side={isRow ? 'top' : 'bottom'}
+        sideOffset={6}
+        className="w-[264px] p-0 overflow-hidden bg-white border-rule rounded-[8px]"
+      >
+        {/* The person, as one row: opens Settings · Profile. Settings itself
+            sits in the sidebar foot, so this menu is just who you are and
+            Sign out. */}
+        {settingsLink ? (
+          <DropdownMenuItem asChild className="p-0 rounded-none focus:bg-ink/[0.03] hover:bg-ink/[0.03]">
+            <Link href={settingsLink as never} aria-label={tNav('openProfile')}>
+              {identity}
+            </Link>
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <UserSettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
-    </>
+        ) : (
+          <DropdownMenuLabel className="p-0 font-normal">{identity}</DropdownMenuLabel>
+        )}
+        <DropdownMenuItem
+          onClick={handleLogout}
+          disabled={logoutLoading}
+          variant="destructive"
+          className={cn(itemClasses, 'my-1.5 text-danger [&_svg]:!text-danger')}
+        >
+          <LogOut />
+          {logoutLoading ? tNav('loggingOut') : tNav('signOut')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

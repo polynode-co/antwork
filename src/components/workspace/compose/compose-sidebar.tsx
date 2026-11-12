@@ -12,14 +12,13 @@ import { useTranslations } from 'next-intl'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { ComposePreviewCard } from './compose-preview-card'
 import { cn } from '@/lib/utils'
-import { Eye, PanelRightClose, PanelRightOpen, Send, SlidersHorizontal } from 'lucide-react'
+import { CalendarClock, Eye, PanelRightClose, PanelRightOpen, SlidersHorizontal } from 'lucide-react'
 import { displayHandle } from '@/lib/platforms/display-handle'
 import type { SuggestedTime } from '@/lib/compose/suggested-times'
 import type { GoogleBusinessCtaConfig, InstagramReelConfig } from '@/hooks/use-post-editor'
 
-import { slackDefaultChannel } from '@/lib/platforms/slack/channels'
 import { FIRST_COMMENT_PLATFORMS } from '@/lib/platforms/common/first-comment'
-import { googleBusinessCallToAction } from '@/lib/platforms/google-business/call-to-action'
+import { optionNeedsAttention } from './platform-option'
 
 // Platforms whose accounts have a block in ComposeActions' options panel. Every
 // platform that takes a first comment has one, for that field; Google Business
@@ -62,11 +61,6 @@ interface ComposeSidebarProps {
   scheduledTime?: string
   editDate?: string
   editTime?: string
-  isSavingDraft?: boolean
-  isPosting?: boolean
-  onSaveDraft?: () => void
-  onPostNow?: () => void
-  onSchedule?: () => void
   onPublishModeChange?: (mode: 'now' | 'schedule') => void
   onScheduledDateChange?: (date: string) => void
   onScheduledTimeChange?: (time: string) => void
@@ -83,10 +77,7 @@ interface ComposeSidebarProps {
   showAvailablePlatforms?: boolean
   onToggleAvailablePlatforms?: () => void
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
-  isContentValid?: boolean
   platformValidations?: Record<string, boolean> // Per-platform validation status (accountId -> isValid)
-  /** Post and Schedule stay disabled while set (`ComposeActions`). */
-  sendBlockedReason?: string | null
   // Review mode props
   reviewDecision?: 'approve' | 'draft' | 'discard' | null
   onApprove?: () => void
@@ -167,11 +158,6 @@ export function ComposeSidebar({
   scheduledTime,
   editDate,
   editTime,
-  isSavingDraft = false,
-  isPosting = false,
-  onSaveDraft,
-  onPostNow,
-  onSchedule,
   onPublishModeChange,
   onScheduledDateChange,
   onScheduledTimeChange,
@@ -189,9 +175,7 @@ export function ComposeSidebar({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onToggleAvailablePlatforms: _onToggleAvailablePlatforms,
   canSelectPlatform,
-  isContentValid = true,
   platformValidations = {},
-  sendBlockedReason = null,
   // Review mode props
   reviewDecision,
   onApprove,
@@ -305,16 +289,9 @@ export function ComposeSidebar({
   const activeTab = hasOptions ? railTab : 'preview'
   // A setting the post cannot publish without, so the Options tab says so
   // from the Preview side.
-  const optionsNeedAttention = optionsAccounts.some(a => {
-    const platform = a.platform.toLowerCase()
-    if (platform === 'tiktok') return !tiktokConfigs?.[a.id]?.privacyLevel
-    if (platform === 'pinterest') return !pinterestBoardIds?.[a.id]
-    // No channel of its own and no default to fall back on: cannot publish.
-    if (platform === 'slack') return !slackChannels?.[a.id] && !slackDefaultChannel(a)
-    // A button with no working link is refused at schedule time.
-    if (platform === 'google_business') return Boolean(googleBusinessCallToAction(googleBusinessCtas?.[a.id]).problem)
-    return false
-  })
+  const optionsNeedAttention = optionsAccounts.some(a =>
+    optionNeedsAttention(a, { tiktokConfigs, pinterestBoardIds, slackChannels, googleBusinessCtas })
+  )
 
   // `?focus=settings`. Waits for the account to be among the selected ones:
   // a post opened from a link can arrive before the account list does.
@@ -343,34 +320,34 @@ export function ComposeSidebar({
     return () => cancelAnimationFrame(raf)
   }, [optionsFocus, collapsed, selectedAccounts]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // One preview at a time. Stacking one card per account turned nine selected
-  // accounts into nine near-identical cards in a column 448px wide.
-  // It follows the account open in the editor, so what you are typing and
-  // what you are looking at are the same copy; on the shared text, the first.
+  // One preview at a time, following the account open in the editor, so
+  // what you are typing and what you are looking at are the same copy; on the
+  // shared text, the first. The icons above the card switch it until the
+  // editor moves to another account.
+  const [previewPick, setPreviewPick] = useState<string | null>(null)
+  const [pickFor, setPickFor] = useState(activeAccountId)
+  if (pickFor !== activeAccountId) {
+    setPickFor(activeAccountId)
+    setPreviewPick(null)
+  }
   const previewAccount =
+    selectedAccounts.find(a => a.id === previewPick) ??
     selectedAccounts.find(a => a.id === activeAccountId) ?? selectedAccounts[0] ?? null
 
   // Build media types map
 
-  // Get platform icon for display
-  const getPlatformIconInfo = (platform: string) => {
-    const logoPath = getPlatformLogo(platform)
-    return { logoPath, displayName: getPlatformDisplayName(platform) }
-  }
-
-  // Render platform preview content with theme prop
-
-  // Collapsed: a slim rail, not nothing. Publishing lives in this panel, so
-  // the way back stays visible, and each icon reopens it where it points.
+  // Collapsed: a slim rail, not nothing. The timing control lives in this
+  // panel, so the way back stays visible, and each icon reopens it where it
+  // points.
   if (collapsed && !mobileDrawerMode) {
     if (!onToggleCollapse) return null
     const reopen = (tab?: 'preview' | 'options') => {
       if (tab) setRailTab(tab)
       onToggleCollapse()
     }
-    const railButton = 'flex h-9 w-9 items-center justify-center rounded-[3px] text-ink-muted hover:bg-ink/[0.04] hover:text-ink transition-colors'
+    const railButton = 'flex h-9 w-9 items-center justify-center rounded-[6px] text-ink-muted hover:bg-band hover:text-ink transition-colors'
     return (
-      <div className="hidden md:flex fixed top-0 right-0 z-30 h-svh w-12 flex-col items-center gap-1 border-l border-[#E5E2DC] bg-[#FAF7F1] py-3.5">
+      <div className="hidden md:flex fixed top-[52px] right-0 z-30 h-[calc(100svh-52px)] w-12 flex-col items-center gap-1 border-l border-rule bg-paper py-3.5">
         {resizeHandleProps && (
           <div
             role="separator"
@@ -387,7 +364,7 @@ export function ComposeSidebar({
         <button type="button" onClick={() => reopen()} aria-label={t('railExpand')} title={t('railExpand')} className={railButton}>
           <PanelRightOpen className="w-4 h-4" strokeWidth={1.75} />
         </button>
-        <span aria-hidden className="my-1.5 w-6 border-t border-[#E5E2DC]" />
+        <span aria-hidden className="my-1.5 w-6 border-t border-rule" />
         <button type="button" onClick={() => reopen('preview')} aria-label={t('railPreview')} title={t('railPreview')} className={railButton}>
           <Eye className="w-4 h-4" strokeWidth={1.75} />
         </button>
@@ -404,37 +381,23 @@ export function ComposeSidebar({
           onClick={() => reopen()}
           aria-label={t('railPublish')}
           title={t('railPublish')}
-          className="mt-auto flex h-9 w-9 items-center justify-center rounded-[3px] bg-flame text-ink hover:bg-[#FF8A4C] transition-colors"
+          className={cn(railButton, 'mt-auto')}
         >
-          <Send className="w-4 h-4" strokeWidth={2} />
+          <CalendarClock className="w-4 h-4" strokeWidth={1.75} />
         </button>
       </div>
     )
   }
 
-  // One column, not two tabs.
-  //
-  // Preview and schedule were tabs, so the answer to "what will this look like"
-  // and the answer to "when does it go out" were never on screen together — you
-  // pressed Post from a panel that had the preview hidden behind it. The canvas
-  // stacks them, and the rail is tall enough to hold both.
-  //
+  // Preview | Options as text tabs across the rail head (bWrAL), and the
+  // timing control pinned under both.
   const tabsContent = (
       <div ref={railRef} className="flex flex-col h-full w-full overflow-hidden">
-        <div className="flex-shrink-0 flex items-center gap-2 px-5 py-3.5 border-b border-[#E5E2DC] bg-[#FAF7F1]">
-          {/* Two plain buttons across the rail. The pill with uppercase mono
-              labels and the platform names beside it read as a caption, so
-              Options went unnoticed. What both panels show is the account open
-              in the editor's "Copy for" row, so the header names no platform. */}
-          <div
-            role="tablist"
-            aria-label={t('railTabsLabel')}
-            className="flex flex-1 min-w-0 overflow-hidden rounded-[4px] border-[1.5px] border-ink shadow-[0_2px_0_0_theme(colors.lift)]"
-          >
+        <div className="flex-shrink-0 flex items-end gap-5 px-5 pt-3 border-b border-rule bg-paper">
+          <div role="tablist" aria-label={t('railTabsLabel')} className="flex items-end gap-5 flex-1 min-w-0">
             {(['preview', 'options'] as const).map(tab => {
               const selected = activeTab === tab
               const unavailable = tab === 'options' && !hasOptions
-              const Icon = tab === 'preview' ? Eye : SlidersHorizontal
               return (
                 <button
                   key={tab}
@@ -445,17 +408,15 @@ export function ComposeSidebar({
                   title={unavailable ? t('railOptionsNone') : undefined}
                   onClick={() => setRailTab(tab)}
                   className={cn(
-                    'flex flex-1 items-center justify-center gap-2 px-3 py-[9px] font-sans text-[13px] font-semibold transition-colors',
-                    tab === 'preview' && 'border-r-[1.5px] border-ink',
-                    selected ? 'bg-flame-tint text-ink' : 'bg-paper text-ink-soft hover:bg-band hover:text-ink',
-                    unavailable && 'cursor-not-allowed text-ink-faint hover:bg-paper hover:text-ink-faint'
+                    'flex items-center gap-1.5 pb-2.5 pt-1 -mb-px border-b-2 font-sans text-[13.5px] transition-colors',
+                    selected ? 'border-ink text-ink font-semibold' : 'border-transparent text-ink-soft hover:text-ink',
+                    unavailable && 'cursor-not-allowed text-ink-faint hover:text-ink-faint'
                   )}
                 >
-                  <Icon className={cn('w-[14px] h-[14px]', selected ? 'text-flame' : 'text-current')} aria-hidden />
                   {tab === 'preview' ? t('railPreview') : t('railOptions')}
                   {tab === 'options' && optionsNeedAttention && (
                     <span
-                      className="w-[7px] h-[7px] rounded-full bg-flame"
+                      className="w-1.5 h-1.5 rounded-full bg-flame"
                       aria-label={t('railOptionsNeedAttention')}
                     />
                   )}
@@ -469,7 +430,7 @@ export function ComposeSidebar({
               onClick={onToggleCollapse}
               aria-label={t('railCollapse')}
               title={t('railCollapse')}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] text-ink-muted hover:bg-ink/[0.04] hover:text-ink transition-colors"
+              className="mb-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-ink-muted hover:bg-band hover:text-ink transition-colors"
             >
               <PanelRightClose className="w-4 h-4" strokeWidth={1.75} />
             </button>
@@ -478,124 +439,90 @@ export function ComposeSidebar({
 
         <div className={cn('flex-1 overflow-hidden m-0 mt-0 p-0', activeTab !== 'preview' && 'hidden')}>
           {displayPost && (
-            <div className="h-full overflow-y-auto overflow-x-hidden px-4 py-8 pb-16 compose-sidebar-scrollbar">
-              {selectedAccounts.length === 0 ? (
+            <div className="h-full overflow-y-auto overflow-x-hidden px-5 py-4 pb-10 compose-sidebar-scrollbar">
+              {selectedAccounts.length === 0 || !previewAccount ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center px-6">
-                    <p className="text-ink text-lg font-medium mb-2">{t('selectTargetPlatform')}</p>
-                    <p className="text-ink-muted text-sm">{t('choosePlatformToPreview')}</p>
+                    <p className="font-sans text-[14px] text-ink mb-1.5">{t('selectTargetPlatform')}</p>
+                    <p className="font-sans text-[12.5px] text-ink-muted">{t('choosePlatformToPreview')}</p>
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-4">
-                  {(() => {
-                    // One preview per ACCOUNT, with no de-duping.
-                    //
-                    // It was one per platform, on the reasoning that two
-                    // accounts on one network render an identical card. They
-                    // do not: the card shows the author, so a personal profile
-                    // and a company page differ even on identical copy — and
-                    // collapsing them meant an account you had selected had no
-                    // preview at all, under a header that named the platform
-                    // and so could not tell you which one you were looking at.
-                    const accountsToPreview = previewAccount ? [previewAccount] : []
-                    // The rail header names the platform when there is exactly
-                    // one, so labelling the card as well said "LinkedIn" twice
-                    // on the screen with nothing between the two. With several,
-                    // the header cannot name one and the cards have to.
-                    const labelCards = selectedAccounts.length > 1
-
-                    return accountsToPreview.map((account) => {
-                      const iconInfo = getPlatformIconInfo(account.platform)
-
+                <div className="flex flex-col gap-3">
+                  {/* Which account's version is on show. One preview at a
+                      time: it follows the account open in the editor, and
+                      these switch it without moving the editor. */}
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {selectedAccounts.length > 1 && selectedAccounts.map(account => {
+                      const logo = getPlatformLogo(account.platform)
+                      const on = account.id === previewAccount.id
+                      const name = `${getPlatformDisplayName(account.platform)} · ${displayHandle(account) || account.accountName || ''}`
                       return (
-                        <div key={account.id} className="flex flex-col gap-3">
-                          {labelCards && (
-                            <div className="flex items-center gap-2 px-1">
-                              {iconInfo.logoPath ? (
-                                <Image
-                                  src={iconInfo.logoPath}
-                                  alt=""
-                                  width={16}
-                                  height={16}
-                                  className="w-4 h-4 object-contain shrink-0"
-                                />
-                              ) : (
-                                <span className="w-4 h-4 flex items-center justify-center bg-band rounded text-[10px] font-semibold text-ink-soft shrink-0">
-                                  {account.platform.charAt(0).toUpperCase()}
-                                </span>
-                              )}
-                              <span className="font-sans text-[12.5px] font-semibold text-ink-soft">
-                                {iconInfo.displayName}
-                              </span>
-                              {/* Which account, when the platform alone does
-                                  not say. Two LinkedIn cards are otherwise
-                                  distinguishable only by the avatar inside
-                                  them. */}
-                              {(displayHandle(account) || account.accountName) && (
-                                <span className="font-mono text-[10px] text-[#8C857D] truncate">
-                                  {displayHandle(account) || account.accountName}
-                                </span>
-                              )}
-                              {forkedTexts[account.id] !== undefined && (
-                                <span className="font-sans text-[11.5px] font-semibold text-flame">
-                                  {t('tailored')}
-                                </span>
-                              )}
-                            </div>
+                        <button
+                          key={account.id}
+                          type="button"
+                          onClick={() => setPreviewPick(account.id)}
+                          aria-pressed={on}
+                          aria-label={name}
+                          title={name}
+                          className={cn(
+                            'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border transition-colors',
+                            on ? 'border-ink bg-white' : 'border-transparent hover:bg-band'
                           )}
-                          {/* No frame, no ring, no click-to-scroll. All of that
-                              managed scrolling inside a simulated phone feed;
-                              this is a static card, so the overlay offered to
-                              unlock a scroll that does not exist and the 56px
-                              corner radius belonged to a handset the card is
-                              no longer inside. */}
-                          <ComposePreviewCard
-                            post={
-                              forkedTexts[account.id] === undefined
-                                ? previewPost
-                                : {
-                                    ...previewPost,
-                                    content: { ...previewPost.content, text: forkedTexts[account.id] },
-                                  }
-                            }
-                            account={account}
-                            youtubeConfig={youtubeConfigs?.[account.id]}
-                            pinterestPinTitle={pinterestPinTitles?.[account.id]}
-                            pinterestBoardId={pinterestBoardIds?.[account.id]}
-                            slackChannelName={slackChannels?.[account.id]?.name}
-                          />
-                        </div>
+                        >
+                          {logo ? (
+                            <Image src={logo} alt="" width={14} height={14} className="w-3.5 h-3.5 object-contain" />
+                          ) : (
+                            <span className="font-sans text-[11px] font-semibold text-ink-soft">{account.platform.charAt(0).toUpperCase()}</span>
+                          )}
+                          {forkedTexts[account.id] !== undefined && (
+                            <span aria-hidden className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-flame" />
+                          )}
+                        </button>
                       )
-                    })
-                  })()}
+                    })}
+                    <span className="ml-auto font-mono text-[11px] text-ink-muted truncate">
+                      {[displayHandle(previewAccount) ? `@${(displayHandle(previewAccount) ?? '').replace(/^@/, '')}` : previewAccount.accountName, forkedTexts[previewAccount.id] !== undefined ? t('tailored') : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </div>
+                  <ComposePreviewCard
+                    post={
+                      forkedTexts[previewAccount.id] === undefined
+                        ? previewPost
+                        : {
+                            ...previewPost,
+                            content: { ...previewPost.content, text: forkedTexts[previewAccount.id] },
+                          }
+                    }
+                    account={previewAccount}
+                    youtubeConfig={youtubeConfigs?.[previewAccount.id]}
+                    pinterestPinTitle={pinterestPinTitles?.[previewAccount.id]}
+                    pinterestBoardId={pinterestBoardIds?.[previewAccount.id]}
+                    slackChannelName={slackChannels?.[previewAccount.id]?.name}
+                  />
                 </div>
               )}
             </div>
           )}
         </div>
 
-        {/* The rail foot: what happens to the post. Bordered off from the
-            preview above it so the actions read as a separate decision, and
-            capped in height so a long options panel cannot push Post now off
-            the bottom of the viewport. */}
-        {/* The foot no longer scrolls as a whole — ComposeActions scrolls its
-            options and keeps the timing control and the publish buttons
-            pinned, so a tall platform panel cannot push Post now out of
-            sight. This just bounds the height it gets to work within. */}
+        {/* The rail foot: the options on their tab, then "When to publish",
+            pinned so a tall options panel cannot push it out of sight. */}
         <div
           className={cn(
-            'flex flex-col overflow-hidden bg-band pl-4 pr-6 py-5',
+            'flex flex-col overflow-hidden bg-paper px-5 py-5',
             activeTab === 'options'
               ? 'flex-1 min-h-0'
-              : 'flex-shrink-0 border-t border-[#D8D3C9]'
+              : 'flex-shrink-0 border-t border-rule'
           )}
         >
           <div className="flex flex-col gap-6 w-full min-w-0 min-h-0 flex-1">
             <ComposeActions
               mode={mode}
-              // The pickers live beside the editor now; the rail keeps the
-              // per-platform options and the actions that follow them.
+              // The pickers live beside the editor; the rail keeps the
+              // per-platform options and the timing.
               hideDestinations
               optionsHidden={activeTab !== 'options'}
               optionsAccountIds={optionsAccountIds}
@@ -607,19 +534,14 @@ export function ComposeSidebar({
               scheduledTime={scheduledTime}
               editDate={editDate}
               editTime={editTime}
-              isSavingDraft={isSavingDraft}
-              isPosting={isPosting}
               previewTheme={previewTheme}
-              onSaveDraft={onSaveDraft}
-              onPostNow={onPostNow}
-              onSchedule={onSchedule}
               onPublishModeChange={onPublishModeChange}
               onPreviewThemeChange={onPreviewThemeChange}
               onScheduledDateChange={onScheduledDateChange}
               onScheduledTimeChange={onScheduledTimeChange}
               onEditDateChange={onEditDateChange}
               onEditTimeChange={onEditTimeChange}
-              onDateTimeUpdate={post && onDateTimeUpdateForPost 
+              onDateTimeUpdate={post && onDateTimeUpdateForPost
                 ? (date, time) => onDateTimeUpdateForPost(post.id, date, time)
                 : onDateTimeUpdate
               }
@@ -628,9 +550,7 @@ export function ComposeSidebar({
               onPlatformAdd={onPlatformAdd}
               onPlatformRemove={onPlatformRemove}
               canSelectPlatform={canSelectPlatform}
-              isContentValid={isContentValid}
               platformValidations={platformValidations}
-              sendBlockedReason={sendBlockedReason}
               reviewDecision={reviewDecision}
               onApprove={onApprove}
               onMarkAsDraft={onMarkAsDraft}
@@ -672,7 +592,7 @@ export function ComposeSidebar({
   // Mobile drawer mode: render sidebar content without fixed wrapper
   if (mobileDrawerMode) {
     return (
-      <div className="flex flex-col h-full w-full overflow-hidden bg-[#FDFCF9]">
+      <div className="flex flex-col h-full w-full overflow-hidden bg-paper">
         {tabsContent}
       </div>
     )
@@ -680,7 +600,7 @@ export function ComposeSidebar({
 
   return (
     <div
-      className="hidden md:flex border-l border-[#E5E2DC] bg-[#FDFCF9] flex-col h-svh overflow-hidden fixed top-0 right-0"
+      className="hidden md:flex border-l border-rule bg-paper flex-col h-[calc(100svh-52px)] overflow-hidden fixed top-[52px] right-0"
       style={{ width }}
     >
       {resizeHandleProps && (
@@ -700,4 +620,3 @@ export function ComposeSidebar({
     </div>
   )
 }
-

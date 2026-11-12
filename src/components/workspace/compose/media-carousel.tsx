@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { useTranslations } from 'next-intl'
-import { Upload } from 'lucide-react'
+import { ImagePlus } from 'lucide-react'
 import {
   DndContext,
   closestCenter,
@@ -36,6 +36,8 @@ interface MediaCarouselProps {
   isEditing?: boolean
   isReadOnly?: boolean
   alwaysShow?: boolean // If true, always show the carousel even when empty (for compose mode)
+  /** The ways to add media, listed beside the Add tile (desktop compose). */
+  sources?: React.ReactNode
 }
 
 export function MediaCarousel({
@@ -48,6 +50,7 @@ export function MediaCarousel({
   isEditing = true,
   isReadOnly = false,
   alwaysShow = false,
+  sources,
 }: MediaCarouselProps) {
   const t = useTranslations('compose.editor.media')
   const sensors = useSensors(
@@ -197,7 +200,7 @@ export function MediaCarousel({
     >
       <SortableContext items={getAllMediaIds} strategy={horizontalListSortingStrategy}>
         <div
-          className="flex gap-2 items-center overflow-x-auto overflow-y-visible pt-3 pb-3 px-4 media-carousel-scrollbar max-w-full"
+          className="flex gap-2 items-center overflow-x-auto overflow-y-visible pt-1 pb-3.5 px-4 media-carousel-scrollbar max-w-full"
           style={{ scrollPaddingLeft: '0.75rem', scrollPaddingRight: '0.75rem' }}
         >
           {unifiedMedia.map((item, unifiedIndex) => {
@@ -236,20 +239,26 @@ export function MediaCarousel({
           })}
           
           <button
+            type="button"
             onClick={onAddMedia}
             disabled={isReadOnly}
-            className="w-[80px] h-[80px] border border-dashed border-[#D8D3C9] bg-band hover:border-flame hover:bg-flame-tint flex flex-col items-center justify-center gap-1.5 transition-colors flex-shrink-0 group disabled:opacity-50 disabled:pointer-events-none"
+            className="w-[76px] h-[76px] rounded-[6px] border border-rule bg-white hover:border-rule-strong hover:bg-band flex flex-col items-center justify-center gap-1.5 transition-colors flex-shrink-0 disabled:opacity-50 disabled:pointer-events-none"
             >
-            <Upload className="w-5 h-5 text-ink-faint group-hover:text-flame transition-colors" />
-            <span className="font-sans text-[11px] text-ink-muted group-hover:text-flame transition-colors">{t('addMedia')}</span>
+            <ImagePlus className="w-4 h-4 text-ink-soft" />
+            <span className="font-sans text-[12px] text-ink-soft">{t('add')}</span>
           </button>
 
           {/* Pasting a screenshot has always worked and nothing said so, which
               is the same as it not working. Dropping works on the whole card. */}
-          {!isReadOnly && pasteShortcut && (
-            <span className="font-sans text-[11px] text-ink-faint flex-shrink-0 whitespace-nowrap">
-              {t('orPaste', { shortcut: pasteShortcut })}
-            </span>
+          {(sources || (!isReadOnly && pasteShortcut)) && (
+            <div className="flex flex-col gap-1.5 pl-2 flex-shrink-0">
+              {sources}
+              {!isReadOnly && pasteShortcut && (
+                <span className="font-sans text-[11.5px] text-ink-muted whitespace-nowrap">
+                  {t('orPaste', { shortcut: pasteShortcut })}
+                </span>
+              )}
+            </div>
           )}
         </div>
       </SortableContext>

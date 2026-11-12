@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { selectAttention, daysUntil, isUnhealthy, tokenCanPublish } from '@/lib/socials/account-attention'
+import { selectAttention, blockedKind, daysUntil, isUnhealthy, tokenCanPublish } from '@/lib/socials/account-attention'
 import type { SocialAccount } from '@/types/database'
 
 /**
@@ -217,5 +217,23 @@ describe('every publish gate asks the same question', () => {
     }
     expect(ts.slice(ts.indexOf('CANNOT_PUBLISH = new Set'), ts.indexOf('CANNOT_PUBLISH = new Set') + 90))
       .not.toContain('expiring_soon')
+  })
+})
+
+describe('blockedKind (Connections "Needs you")', () => {
+  it('puts dead tokens and platform holds in Needs you', () => {
+    expect(blockedKind(account({ tokenHealthStatus: 'expired' }), NOW)).toBe('expired')
+    expect(blockedKind(account({ tokenHealthStatus: 'needs_reconnection' }), NOW)).toBe('needsReconnection')
+    expect(
+      blockedKind(
+        account({ platform: 'instagram', tokenHealthStatus: 'healthy', instagramCheckpointAt: new Date(NOW - 3_600_000) } as Partial<SocialAccount>),
+        NOW
+      )
+    ).toBe('instagramCheckpoint')
+  })
+
+  it('leaves an expiring token in Posting: it still publishes', () => {
+    expect(blockedKind(account({ tokenHealthStatus: 'expiring_soon', expiresAt: inDays(6) }), NOW)).toBeNull()
+    expect(blockedKind(account({ tokenHealthStatus: 'healthy' }), NOW)).toBeNull()
   })
 })

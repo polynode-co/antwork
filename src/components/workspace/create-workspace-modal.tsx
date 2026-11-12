@@ -12,7 +12,7 @@ import { StorageService } from '@/services/storage-service'
 import { DatabaseService } from '@/services/database-service'
 import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
-import { billingHref } from '@/lib/billing/billing-link'
+import { useBillingHref } from '@/hooks/use-billing-href'
 import { timezoneOptions, resolveLocalZone } from '@/lib/timezones'
 import { WORKSPACE_NAME_MAX_LENGTH } from '@/lib/workspace-name-limit'
 
@@ -65,6 +65,7 @@ export function CreateWorkspaceModal({
   const t = useTranslations('workspace.create')
   const { user } = useAuth()
   const { refreshData } = useWorkspace()
+  const upgradeHref = useBillingHref()
 
   const [name, setName] = React.useState('')
   const [website, setWebsite] = React.useState('')
@@ -130,7 +131,7 @@ export function CreateWorkspaceModal({
       // The plan's workspace limit (Free: one): say so and point at the plans.
       if (response.status === 402 && data.code === 'WORKSPACE_LIMIT') {
         toast.error(t('limitReached'), {
-          action: { label: t('seePlans'), onClick: () => window.location.assign(billingHref({ plan: 'builder', reason: 'workspaces' })) },
+          action: { label: t('seePlans'), onClick: () => window.location.assign(upgradeHref({ plan: 'builder', reason: 'workspaces' })) },
         })
         setSubmitting(false)
         return
