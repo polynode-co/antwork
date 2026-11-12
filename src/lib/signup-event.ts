@@ -1,7 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb } from '@/lib/firebase-admin'
 import { captureServer, linkAnonymousVisitor } from '@/lib/server-analytics'
-import { normalizeAuthMethod } from '@/lib/auth-method'
+import { normalizeAuthMethod, signupAiClientFromUrl } from '@/lib/auth-method'
 import { EVENTS } from '@/lib/events'
 import { getLocale } from '@/i18n/config'
 import { plansLaunchedAt } from '@/lib/billing/billing-model'
@@ -104,9 +104,18 @@ export async function captureSignUpOnce(
     const providerId =
       typeof options.providerId === 'string' ? options.providerId : 'unknown'
 
+    // The URL the signup happened on names the AI when it is the consent screen
+    // (or the email link back to it). A visitor whose FIRST page was the
+    // consent screen but who signed up somewhere else (the home page, /login)
+    // still has it in the first-touch landing URL, which carries the consent
+    // query: before this, those signups said surface=web and no AI at all.
+    const rawAiClient =
+      typeof options.aiClient === 'string' && options.aiClient.trim()
+        ? options.aiClient
+        : signupAiClientFromUrl(options.source?.landingUrl)
     const aiClient =
-      typeof options.aiClient === 'string'
-        ? options.aiClient.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60) || undefined
+      typeof rawAiClient === 'string'
+        ? rawAiClient.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60) || undefined
         : undefined
 
     // Client-supplied, so bounded. PostHog refuses to merge a person that is

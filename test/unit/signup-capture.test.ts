@@ -204,6 +204,17 @@ describe('sign_up is emitted exactly once, from the server', () => {
     expect(ROUTE).toContain('aiClient,')
     expect(CLIENT_AUTH).toContain('aiClient: signupAiClientFromUrl(window.location.href)')
   })
+
+  it('names the AI from the first-touch landing when the signup page does not', () => {
+    // A visitor who first saw the consent screen, left it, and signed up on
+    // the home page used to land as surface=web with no AI (2026-11-11 prd).
+    // The first-touch landing URL still holds the consent query.
+    expect(HELPER).toContain('signupAiClientFromUrl(options.source?.landingUrl)')
+    const landing =
+      'https://antwork.io/oauth/consent?code=abc&client_id=x&client_name=ChatGPT&scope=mcp&state=s'
+    expect(signupAiClientFromUrl(landing)).toBe('ChatGPT')
+    expect(signupAiClientFromUrl('https://antwork.io/automate/chatgpt')).toBeNull()
+  })
 })
 
 /**
