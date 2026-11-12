@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parsePlatformError, wasRecognised } from '@/lib/platforms'
+import { failureKind } from '@/lib/posts/failure-kind'
 
 /**
  * TikTok answered `rate_limit_exceeded` (429) to several posts one user sent
@@ -22,7 +23,7 @@ describe('a 429 from a platform', () => {
   })
 
   it('is not permanent, so the task retries it', () => {
-    expect(route).toContain("const isRetryLater = parsed.statusCode === 429 && !isTikTokRateLimit;")
+    expect(route).toContain("const isRetryLater = parsed.statusCode === 429 && !isTikTokRateLimit && !isPinterestLink;")
     const permanent = route.slice(route.indexOf('const isPermanentStatus ='), route.indexOf('const isInvalidToken'))
     expect(permanent).toContain('!isRetryLater')
   })
@@ -32,5 +33,37 @@ describe('a 429 from a platform', () => {
     expect(route.indexOf('const isTikTokRateLimit =')).toBeLessThan(route.indexOf('const isRetryLater ='))
     const isPermanent = route.slice(route.indexOf('const isPermanent ='), route.indexOf('const attempt = taskRetryCount'))
     expect(isPermanent).toContain('isTikTokRateLimit')
+  })
+})
+
+/**
+ * Pinterest sends its spam verdict on a Pin's link as 429, which no retry can
+ * change. Bodies as thrown.
+ */
+const PINTEREST_LINK_BLOCKED = [
+  'Pinterest API error (429): {"code":9,"message":"Sorry! We blocked this link because it may lead to spam.","details":{"source_field":null}}',
+  'Pinterest API error (429): {"code":9,"message":"Sorry! We blocked this link because it may redirect to spam.","details":{"source_field":null}}',
+]
+
+describe("Pinterest blocking a Pin's link (a 429)", () => {
+  it.each(PINTEREST_LINK_BLOCKED)('is a fix in the post, not a rate limit: %s', (body) => {
+    const parsed = parsePlatformError(new Error(body), 'pinterest')
+    expect(parsed.statusCode).toBe(429)
+    expect(wasRecognised(parsed)).toBe(true)
+    expect(parsed.actionableAdvice).toContain('blocked this Pin')
+    expect(parsed.actionableAdvice.toLowerCase()).not.toContain('limiting requests')
+    expect(failureKind('pinterest', parsed)).toBe('fix')
+  })
+
+  it('is permanent, so the task does not retry it', () => {
+    expect(route.indexOf('const isPinterestLink =')).toBeLessThan(route.indexOf('const isRetryLater ='))
+    const isPermanent = route.slice(route.indexOf('const isPermanent ='), route.indexOf('const attempt = taskRetryCount'))
+    expect(isPermanent).toContain('isPinterestLink')
+  })
+
+  it('leaves an ordinary Pinterest 429 retryable', () => {
+    const parsed = parsePlatformError(new Error('Pinterest API error (429): {"code":8,"message":"Rate limit exceeded"}'), 'pinterest')
+    expect(parsed.actionableAdvice.toLowerCase()).toContain('limiting requests')
+    expect(failureKind('pinterest', parsed)).toBe('wait')
   })
 })

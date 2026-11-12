@@ -233,6 +233,17 @@ export function isInstagramAspectRatio(message: string): boolean {
  * must not read as an expired token that the user has to reconnect.
  */
 /**
+ * Pinterest refusing the Pin's destination link as spam: `code 9`, "Sorry! We
+ * blocked this link because it may lead to spam." (or "may redirect to
+ * spam"), sent as HTTP 429 (prd, 2026-11-12, two posts retried 5 times each).
+ * It is a verdict on the link, not a rate limit, so no retry can succeed and
+ * the user fixes it in the post. Read before the 429 branch.
+ */
+export function isPinterestLinkBlocked(message: string): boolean {
+  return message.toLowerCase().includes('blocked this link');
+}
+
+/**
  * X refusing the post's content with a 403, not the token: "Posts are limited
  * to a maximum of one cashtag" (prd, 2026-11-04), told to reconnect until then.
  * The publisher prefixes every 403 with "token may be expired", so this has to
@@ -339,6 +350,10 @@ export function parsePlatformError(
   // would be read as a bad media file on a post that may have none.
   else if (platform === 'threads' && isThreadsContainerNotReady(errorMessage)) {
     actionableAdvice = "Threads wasn't ready to publish this post yet. This is temporary, and the post will be retried automatically.";
+  }
+  // Before the 429 branch, for the reason on `isPinterestLinkBlocked`.
+  else if (platform === 'pinterest' && isPinterestLinkBlocked(errorMessage)) {
+    actionableAdvice = "Pinterest blocked this Pin's link as possible spam. This is about the link, not your account or a limit, so sending it again fails the same way. Change the link or remove it, then publish again.";
   }
   // Before the 403 auth branch, for the reason on `isXContentRefusal`.
   else if ((platform === 'x' || platform === 'twitter') && isXContentRefusal(errorMessage)) {
