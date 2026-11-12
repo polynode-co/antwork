@@ -1,9 +1,14 @@
 import { emailText } from '../../email-layout'
-import { INSTAGRAM_FIRST_ROWS, linkSection, linkSectionText, type Locale } from './blocks'
+import { INSTAGRAM_FIRST_ROWS, linkSection, linkSectionText, type LinkRow, type Locale } from './blocks'
 import { bilingualEmail, liquidGreeting, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'connected-ai-no-account'
+
+/** Every platform, Instagram first, with Facebook named for what it posts to: a Page. */
+const FACEBOOK_PAGE: Record<Locale, string> = { en: 'Facebook Page', es: 'Página de Facebook' }
+const rows = (locale: Locale): LinkRow[] =>
+  INSTAGRAM_FIRST_ROWS.map((row) => (row.label === 'Facebook' ? { ...row, label: FACEBOOK_PAGE[locale] } : row))
 
 /** The AI client they connected, by name, or a fallback in their language. */
 const client = (fallback: string) => `{{ person.properties.mcp_client_name | default: '${fallback}' }}`
@@ -36,7 +41,7 @@ const COPY = {
     label: 'Connect the account you post on most',
     after: `Once it is connected, ${client('your AI')} drafts posts in your own voice, learned from your recent posts there. Nothing is published until you say so.`,
     /** Profiles cannot be posted to through Meta's API; only Pages can. */
-    facebook: 'Facebook needs a Facebook Page you manage. Personal profiles cannot be posted to.',
+    facebook: 'Facebook needs a Page you manage: personal profiles cannot be posted to.',
     ask: `Or ask ${client('your AI')}: “Connect my Instagram to Antwork”. It replies with the link.`,
     reply: 'Stuck on something? Reply and tell me, I read every one.',
     reason: 'You get this because you connected an AI to Antwork but no social account.',
@@ -49,7 +54,7 @@ const COPY = {
     phone: `Desde el móvil: toca una red, entra en Antwork con el correo que usaste en ${client('tu IA')} y pasarás directamente al inicio de sesión de esa red.`,
     label: 'Conecta la cuenta en la que más publicas',
     after: `Una vez conectada, ${client('tu IA')} escribe borradores con tu propia voz, aprendida de tus posts recientes en esa cuenta. No se publica nada hasta que tú lo digas.`,
-    facebook: 'Facebook necesita una página de Facebook que gestiones. No se puede publicar en perfiles personales.',
+    facebook: 'Facebook necesita una página que gestiones: no se puede publicar en perfiles personales.',
     ask: `O pídeselo a ${client('tu IA')}: «Conecta mi Instagram a Antwork». Te responde con el enlace.`,
     reply: '¿Te has atascado en algo? Responde y cuéntamelo, leo todos.',
     reason: 'Recibes esto porque conectaste una IA a Antwork pero ninguna red social.',
@@ -66,9 +71,9 @@ function render(locale: Locale): LocalizedEmail {
       emailText(c.greeting),
       emailText(c.lead),
       phoneOnly(emailText(c.phone)),
-      linkSection(c.label, INSTAGRAM_FIRST_ROWS, locale, CAMPAIGN, { size: 'large' }),
-      emailText(c.after),
+      linkSection(c.label, rows(locale), locale, CAMPAIGN, { size: 'large' }),
       emailText(c.facebook),
+      emailText(c.after),
       emailText(c.ask),
       emailText(c.reply, { last: true }),
     ].join('\n'),
@@ -77,11 +82,11 @@ function render(locale: Locale): LocalizedEmail {
       '',
       c.lead,
       '',
-      phoneOnly(`${c.phone}\n\n`) + linkSectionText(c.label, INSTAGRAM_FIRST_ROWS, locale, CAMPAIGN),
-      '',
-      c.after,
+      phoneOnly(`${c.phone}\n\n`) + linkSectionText(c.label, rows(locale), locale, CAMPAIGN),
       '',
       c.facebook,
+      '',
+      c.after,
       '',
       c.ask,
       '',
@@ -129,5 +134,6 @@ export const connectedAiNoAccount: LifecycleEmail = {
     id: '019feb7f-5751-0000-0407-e74ea5c187e0',
     actionId: 'email_no_account',
   },
+  sender: 'iker',
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

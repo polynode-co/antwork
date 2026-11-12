@@ -87,4 +87,19 @@ export interface LifecycleEmail {
   html: string
   /** The plain-text alternative. PostHog keeps one per email; the shell has none. */
   text: string
+  /**
+   * Who it reads as from (antwork.pen "Emails v2 · Map"): a note from Iker, a
+   * notice from Antwork, or billing. Only the display name changes; the address
+   * stays Iker's, so a reply always reaches him.
+   */
+  sender: EmailSender
+}
+
+export type EmailSender = 'iker' | 'antwork' | 'billing'
+
+/** The From name for each sender. The PostHog sync writes it on every step. */
+export const SENDER_NAMES: Record<EmailSender, string> = {
+  iker: 'Iker González',
+  antwork: 'Antwork',
+  billing: 'Antwork Billing',
 }

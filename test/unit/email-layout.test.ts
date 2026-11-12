@@ -63,12 +63,17 @@ describe('the shell ground', () => {
     expect(html).not.toContain('background-color:#FDFCF9')
   })
 
-  it('is plain white throughout, panels and footer included', () => {
-    // 2026-10-14, at Iker's request: no cream anywhere. Panels and the footer
-    // are set apart by their hairline rules, not by a tint.
+  it('is white, with data panels on the v2 cream', () => {
+    // 2026-10-14: white ground. 2026-11-12 (Emails v2): data panels sit on
+    // #FAF8F3 with a hairline, as the designs set them; nothing else is tinted.
     const html = emailShell({ preheader: 'p', body: emailPanel('x') })
     expect(html).not.toContain('#FAF7F1')
-    expect(html).not.toMatch(/background-color:#(?!FFFFFF)[0-9A-F]{6};border:1px/i)
+    expect(html).toContain('background-color:#FAF8F3;border:1px')
+  })
+
+  it('opens a notice with the black band and the white logo, and a note from Iker with neither', () => {
+    expect(emailShell({ preheader: 'p', body: 'b' })).toContain('https://antwork.io/email/logo-white.png')
+    expect(emailShell({ preheader: 'p', body: 'b', kind: 'personal' })).not.toContain('logo-white.png')
   })
 
   it('is one continuous ground, not an outlined card', () => {
@@ -76,7 +81,7 @@ describe('the shell ground', () => {
     // the layout structure. An outline around the whole thing on the same
     // ground is just a stray rectangle.
     expect(html).not.toContain(`border:1px solid #E5E2DC;\">`)
-    expect(html).toContain('https://antwork.io/email/header.png')
+    expect(html).toContain('https://antwork.io/email/logo-white.png')
     expect(html).toContain('border-top:1px solid #E5E2DC')
   })
 
@@ -107,7 +112,7 @@ describe('every email is a complete document in the brand shell', () => {
   it.each(cases)('%s', (_name, html) => {
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true)
     expect(html).toContain(GROUND)
-    expect(html).toContain('https://antwork.io/email/header.png')
+    expect(html).toContain('https://antwork.io/email/logo-white.png')
   })
 })
 

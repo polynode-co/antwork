@@ -1,4 +1,5 @@
-import { emailButtonSecondary, emailText } from '../../email-layout'
+import { emailText, escapeHtml } from '../../email-layout'
+import { surfaceColors } from '../../colors'
 import { promptSection, promptSectionText, type Locale } from './blocks'
 import {
   bilingualEmail,
@@ -13,6 +14,14 @@ import {
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'connected-ai-no-draft'
+
+/**
+ * The design's secondary action (antwork.pen, "Email v2 · A"): a flame text
+ * link with an arrow, under the prompts, rather than an outlined button that
+ * competed with them.
+ */
+const textLink = (href: string, label: string) =>
+  emailText(`<a href="${escapeHtml(href)}" style="color:${surfaceColors.flame};font-weight:600;text-decoration:none;">${label} &rarr;</a>`)
 /**
  * The platform they last connected, or "social" for someone with no
  * `last_connected_platform` yet ("my next social post" still reads). It used to say LinkedIn
@@ -110,7 +119,7 @@ function render(locale: Locale): LocalizedEmail {
       branch(f(emailText(c.leadMedia)), emailText(c.lead)),
       branch(f(promptSection(c.promptLabel, c.promptsMedia)), f(promptSection(c.promptLabel, c.prompts))),
       emailText(c.note),
-      branch(f(emailButtonSecondary(postsUrl, c.ctaMedia)), emailButtonSecondary(composeUrl, c.cta)),
+      branch(f(textLink(postsUrl, c.ctaMedia)), textLink(composeUrl, c.cta)),
       emailText(c.reply, { last: true }),
     ].join('\n'),
     text: [
@@ -146,5 +155,6 @@ export const connectedAiNoDraft: LifecycleEmail = {
     actionId: 'alert_iker',
     libraryTemplateId: '019feb8a-2566-0000-23ae-4769a88b9a2e',
   },
+  sender: 'iker',
   ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
 }

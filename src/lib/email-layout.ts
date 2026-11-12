@@ -84,6 +84,9 @@ const CONTENT_WIDTH = 640;
  */
 const GROUND = '#FFFFFF';
 
+/** A panel's fill in the v2 emails: the cream the designs set data on (#FAF8F3). */
+const PANEL = '#FAF8F3';
+
 /**
  * Escape a value that came from a user before it goes into email HTML.
  *
@@ -117,6 +120,16 @@ export function emailImage(src: string, alt: string, opts: { width?: number; hre
   const img = `<img src="${src}" alt="${escapeHtml(alt)}" width="${width}" style="display:block;width:100%;max-width:${width}px;height:auto;border:0;" />`;
   const inner = opts.href ? `<a href="${opts.href}" style="text-decoration:none;">${img}</a>` : img;
   return `<div style="margin:0 0 24px;">${inner}</div>`;
+}
+
+/** The small flame caps line above a notice's title ("YOUR POST · LINKEDIN"). */
+export function emailEyebrow(text: string): string {
+  return `<p style="margin:0 0 10px;font-family:${SANS};font-size:11px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${flame};">${text}</p>`;
+}
+
+/** A hero for a `system` email, by file name in `public/email/heroes/`. */
+export function emailHero(name: string, alt: string): { src: string; alt: string } {
+  return { src: `https://antwork.io/email/heroes/${name}.png`, alt };
 }
 
 /** The one heading an email gets. Emails are short; a hierarchy is noise. */
@@ -170,7 +183,7 @@ export function emailPanel(innerHtml: string, opts: { label?: string } = {}): st
     : '';
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 24px;">
   <tr>
-    <td bgcolor="${GROUND}" style="background-color:${GROUND};border:1px solid ${rule};padding:20px;">${label}${innerHtml}</td>
+    <td bgcolor="${PANEL}" style="background-color:${PANEL};border:1px solid ${rule};border-radius:8px;padding:16px 18px;">${label}${innerHtml}</td>
   </tr>
 </table>`;
 }
@@ -297,6 +310,23 @@ export interface EmailShellOptions {
    * PostHog evaluates per send.
    */
   year?: string | number;
+  /**
+   * Which of the two voices this is (antwork.pen, "Emails v2 · Map", 2026-11-12).
+   *
+   * - `system` (default): a notice from Antwork. Black band with the white logo,
+   *   an optional `hero` drawn for this message, then the body.
+   * - `personal`: a note from Iker. No band and no picture, so it reads like an
+   *   email a person wrote; the body ends with the signature.
+   * - `client`: sent on behalf of a workspace to its client. The workspace's
+   *   mark and name lead; Antwork is a small credit in the footer.
+   */
+  kind?: 'system' | 'personal' | 'client';
+  /** The picture under the band (`system` only), 1280×480 at `antwork.io/email/heroes/`. */
+  hero?: { src: string; alt: string };
+  /** The workspace that sends a `client` email. */
+  brand?: { name: string; color?: string };
+  /** The human line at the top of a `system` footer ("Stuck? Reply…"). */
+  human?: string;
 }
 
 /**
@@ -306,7 +336,44 @@ export interface EmailShellOptions {
  * is styled like the old text wordmark, so a client that blocks images still
  * shows "Antwork" in the header's place.
  */
-const HEADER_SRC = 'https://antwork.io/email/header.png';
+const HEADER_SRC = 'https://antwork.io/email/logo-white.png';
+/** The band behind the white logo: the app's ink. */
+const BAND = '#1A1A1A';
+
+/** The band, picture or workspace mark that opens the message, by `kind`. */
+function shellHeader(kind: EmailShellOptions['kind'], hero: EmailShellOptions['hero'], brand: EmailShellOptions['brand']): string {
+  if (kind === 'personal') return '';
+  if (kind === 'client') {
+    const name = brand?.name ?? 'Antwork';
+    const color = brand?.color ?? BAND;
+    return `              <tr>
+                <td style="padding:24px 32px 0;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                    <td width="32" height="32" align="center" bgcolor="${color}" style="width:32px;height:32px;background-color:${color};border-radius:7px;font-family:${SANS};font-size:15px;font-weight:700;color:#FFFFFF;">${escapeHtml(name.charAt(0).toUpperCase())}</td>
+                    <td style="padding-left:10px;font-family:${SANS};font-size:15px;font-weight:700;color:${ink};">${escapeHtml(name)}</td>
+                  </tr></table>
+                </td>
+              </tr>
+`;
+  }
+  const band = `              <tr>
+                <td align="center" bgcolor="${BAND}" style="background-color:${BAND};padding:16px 0;line-height:0;font-size:0;">
+                  <a href="https://antwork.io" style="text-decoration:none;">
+                    <img src="${HEADER_SRC}" alt="Antwork" width="94" height="26" style="display:inline-block;width:94px;height:26px;border:0;font-family:${DISPLAY};font-size:18px;font-weight:700;line-height:26px;color:#FFFFFF;" />
+                  </a>
+                </td>
+              </tr>
+`;
+  const picture = hero
+    ? `              <tr>
+                <td style="padding:0;line-height:0;font-size:0;">
+                  <img src="${hero.src}" alt="${escapeHtml(hero.alt)}" width="${CONTENT_WIDTH}" style="display:block;width:100%;max-width:${CONTENT_WIDTH}px;height:auto;border:0;" />
+                </td>
+              </tr>
+`
+    : '';
+  return band + picture;
+}
 
 /**
  * The shell's markup, without the document around it.
@@ -330,6 +397,10 @@ export function emailBodyShell({
   unsubscribe,
   reason,
   year,
+  kind = 'system',
+  hero,
+  brand,
+  human,
 }: EmailShellOptions): string {
   const yearLabel = year ?? new Date().getFullYear();
   const dot = `<span style="font-family:${MONO};font-size:10px;color:${rule};">·</span>`;
@@ -338,8 +409,18 @@ export function emailBodyShell({
   const reasonHtml = reason
     ? `<p style="margin:0 0 6px;font-family:${SANS};font-size:12px;line-height:1.5;color:${inkMuted};">${reason}</p>`
     : '';
+  const humanHtml = human
+    ? `<p style="margin:0 0 8px;font-family:${SANS};font-size:12.5px;line-height:1.5;color:${inkSoft};">${human}</p>`
+    : '';
+  const credit =
+    kind === 'client'
+      ? `<p style="margin:0 0 6px;font-family:${SANS};font-size:11.5px;line-height:1.5;color:${inkMuted};">Sent with <a href="https://antwork.io" style="color:${inkMuted};">Antwork</a></p>`
+      : '';
+  const headerHtml = shellHeader(kind, hero, brand);
   const footerHtml =
+    humanHtml +
     reasonHtml +
+    credit +
     (footer ??
     [
       emailMonoLabel(`© ${yearLabel} Antwork`),
@@ -356,15 +437,9 @@ export function emailBodyShell({
         <tr>
           <td bgcolor="${GROUND}" style="background-color:${GROUND};">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+${headerHtml}
               <tr>
-                <td style="padding:0;line-height:0;font-size:0;">
-                  <a href="https://antwork.io" style="text-decoration:none;">
-                    <img src="${HEADER_SRC}" alt="Antwork" width="${CONTENT_WIDTH}" style="display:block;width:100%;max-width:${CONTENT_WIDTH}px;height:auto;border:0;font-family:${DISPLAY};font-size:20px;font-weight:700;line-height:1.4;color:${ink};" />
-                  </a>
-                </td>
-              </tr>
-              <tr>
-                <td style="padding:32px;">${body}</td>
+                <td style="padding:${kind === 'personal' ? '36px 32px 8px' : '32px'};">${body}</td>
               </tr>
               <tr>
                 <td bgcolor="${GROUND}" style="background-color:${GROUND};border-top:1px solid ${rule};padding:16px 32px;">${footerHtml}</td>

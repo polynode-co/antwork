@@ -41,6 +41,7 @@ const text = [
 ].join('\n')
 
 export const adminNotice: LifecycleEmail = {
+  sender: 'antwork',
   key: 'admin-notice',
   name: 'Admin notices',
   target: {

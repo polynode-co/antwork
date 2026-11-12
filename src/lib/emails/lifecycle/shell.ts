@@ -1,4 +1,4 @@
-import { emailBodyShell, emailSignature, emailSignatureText, escapeHtml } from '../../email-layout'
+import { emailBodyShell, emailSignature, emailSignatureText, escapeHtml, type EmailShellOptions } from '../../email-layout'
 import type { Locale } from './blocks'
 import type { LifecycleEmail } from './types'
 
@@ -17,13 +17,23 @@ const LIQUID_YEAR = '{{ "now" | date: "%Y" }}'
 export function lifecycleHtml(
   preheader: string,
   body: string,
-  opts: { unsubscribeLabel?: string; reason?: string; campaign?: string } = {}
+  opts: {
+    unsubscribeLabel?: string
+    reason?: string
+    campaign?: string
+    kind?: EmailShellOptions['kind']
+    hero?: EmailShellOptions['hero']
+    human?: string
+  } = {}
 ): string {
   const html = emailBodyShell({
     preheader,
     body,
     year: LIQUID_YEAR,
     reason: opts.reason,
+    kind: opts.kind,
+    hero: opts.hero,
+    human: opts.human,
     ...(opts.unsubscribeLabel ? { unsubscribe: { href: LIQUID_UNSUBSCRIBE_URL, label: opts.unsubscribeLabel } } : {}),
   })
   // The wordmark, the signature and the footer all link the bare homepage.
@@ -180,23 +190,41 @@ export interface LocalizedEmail {
  */
 export function bilingualEmail(
   copy: Record<Locale, LocalizedEmail>,
-  { campaign, unsubscribe = true }: { campaign: string; unsubscribe?: boolean }
+  {
+    campaign,
+    unsubscribe = true,
+    kind = 'personal',
+    hero,
+    human,
+  }: {
+    campaign: string
+    unsubscribe?: boolean
+    /** `personal` signs off as Iker; `system` opens with the band and `hero` and ends on the `human` footer line. */
+    kind?: 'personal' | 'system'
+    hero?: EmailShellOptions['hero']
+    human?: Record<Locale, string>
+  }
 ): Pick<LifecycleEmail, 'subject' | 'preheader' | 'html' | 'text'> {
   const { en, es } = copy
+  const signed = kind === 'personal'
   const html = lifecycleHtml(
     'PREHEADERSLOT',
-    liquidLocaleBranch(`${es.body}\n${emailSignature('es')}`, `${en.body}\n${emailSignature('en')}`),
+    signed
+      ? liquidLocaleBranch(`${es.body}\n${emailSignature('es')}`, `${en.body}\n${emailSignature('en')}`)
+      : liquidLocaleBranch(es.body, en.body),
     {
       reason: liquidLocaleBranch(es.reason, en.reason),
       campaign,
+      kind,
+      hero,
+      ...(human ? { human: liquidLocaleBranch(human.es, human.en) } : {}),
       ...(unsubscribe ? { unsubscribeLabel: 'UNSUBSCRIBELABELSLOT' } : {}),
     }
   )
   const text = (locale: Locale) =>
     [
       copy[locale].text,
-      '',
-      emailSignatureText(locale),
+      ...(signed ? ['', emailSignatureText(locale)] : human ? ['', human[locale]] : []),
       ...(unsubscribe ? ['', `${UNSUBSCRIBE_LABELS[locale]}: ${LIQUID_UNSUBSCRIBE_URL}`] : []),
     ].join('\n')
   return {

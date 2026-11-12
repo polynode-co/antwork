@@ -1,7 +1,8 @@
 import { surfaceColors } from '../colors'
-import { emailButton, emailSignature, emailSignatureText, emailText, escapeHtml } from '../email-layout'
+import { emailButton, emailMonoLabel, emailSignature, emailSignatureText, emailText, escapeHtml } from '../email-layout'
 import { parseInline, plainInline, type ChangelogEntry, type ChangelogItem } from '../changelog-shared'
 import { LIQUID_UNSUBSCRIBE_URL, lifecycleHtml, liquidGreeting, withUtm } from './lifecycle/shell'
+import { BOX, emailBox, emailColumns, emailSectionLabel } from './parts'
 
 /**
  * The monthly "what's new" email, rendered from the changelog files.
@@ -12,6 +13,15 @@ import { LIQUID_UNSUBSCRIBE_URL, lifecycleHtml, liquidGreeting, withUtm } from '
  * Getting someone set up is the lifecycle workflows' job, not this email's
  * (an earlier version split it into four activation segments; dropped
  * 2026-10-26).
+ *
+ * Design: antwork.pen "Email v2 · B · What's new monthly" (2026-11-12). A
+ * `system` email (band) that Iker still signs at the bottom: a masthead with
+ * the month and the featured names, then one card per change, the first full
+ * width and the rest two by two, each with its picture on top.
+ *
+ * The masthead is markup rather than `heroes/whats-new.png`: that picture has
+ * "November" and the English names drawn in, and this email is every month,
+ * in two languages.
  *
  * Sent as a PostHog broadcast, which is why it renders through `lifecycleHtml`
  * (the year in the footer is Liquid, evaluated per send) and greets with
@@ -31,12 +41,26 @@ export interface ChangelogEmail {
   text: string
 }
 
+/** Counts up to `MAX_FEATURED`, in words. */
+const NUMBERS: Record<'en' | 'es', Record<number, string>> = {
+  en: { 2: 'two', 3: 'three', 4: 'four', 5: 'five' },
+  es: { 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco' },
+}
+
 const COPY = {
   en: {
     subject: (names: string) => `New in Antwork: ${names}`,
     preheader: (month: string) => `What shipped in ${month}, with a look at each.`,
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    intro: (month: string) => `Here is what is new in Antwork this ${month}.`,
+    masthead: (month: string, year: string) => `The Antwork monthly · ${month} ${year}`,
+    title: (month: string) => `What's new in ${month}`,
+    intro: (month: string, n: number) =>
+      n === 1
+        ? `Here is what is new in Antwork this ${month}: the change worth your attention, with a look at it. Everything else is on the changelog.`
+        : `Here is what is new in Antwork this ${month}: the ${NUMBERS.en[n] ?? n} changes worth your attention, each with a look at it. Everything else is on the changelog.`,
+    also: 'Also this month',
+    human: 'This email is from Iker. Reply any time, or unsubscribe.',
+    reason: 'You get this once a month because you have an Antwork account.',
     and: 'and',
     more: 'more',
     button: 'See everything that changed',
@@ -48,7 +72,15 @@ const COPY = {
     subject: (names: string) => `Novedades de Antwork: ${names}`,
     preheader: (month: string) => `Lo que ha llegado en ${month}, con un vistazo a cada cosa.`,
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    intro: (month: string) => `Esto es lo nuevo en Antwork este ${month}.`,
+    masthead: (month: string, year: string) => `El mensual de Antwork · ${month} de ${year}`,
+    title: (month: string) => `Novedades de ${month}`,
+    intro: (month: string, n: number) =>
+      n === 1
+        ? `Esto es lo nuevo en Antwork este ${month}: el cambio que merece tu atención, con un vistazo. Todo lo demás está en el changelog.`
+        : `Esto es lo nuevo en Antwork este ${month}: los ${NUMBERS.es[n] ?? n} cambios que merecen tu atención, cada uno con un vistazo. Todo lo demás está en el changelog.`,
+    also: 'También este mes',
+    human: 'Este correo es de Iker. Responde cuando quieras, o date de baja.',
+    reason: 'Recibes esto una vez al mes porque tienes una cuenta de Antwork.',
     and: 'y',
     more: 'más',
     button: 'Ver todas las novedades',
@@ -86,17 +118,20 @@ function absolute(href: string, campaign: string): string {
   return url.startsWith(SITE) ? withUtm(url, { campaign, content: 'item' }) : url
 }
 
+const SANS = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+
 /**
- * An item's picture, full width under its line. Linked to the changelog page,
- * where a `video` plays; the inbox only ever gets the still or the GIF.
+ * An item's picture, across the top of its card. Linked to the changelog
+ * page, where a `video` plays; the inbox only ever gets the still or the GIF.
  */
-function mediaHtml(item: ChangelogItem, href: string): string {
+function mediaHtml(item: ChangelogItem, href: string, width: number): string {
   if (!item.media) return ''
   const { image, alt } = item.media
   return (
-    `<a href="${escapeHtml(href)}" style="display:block;margin:-6px 0 22px;text-decoration:none;">` +
-    `<img src="${escapeHtml(`${SITE}${image}`)}" alt="${escapeHtml(alt)}" width="576" ` +
-    `style="display:block;width:100%;max-width:576px;height:auto;border:1px solid ${surfaceColors.rule};" /></a>`
+    `<tr><td style="padding:0;line-height:0;font-size:0;border-bottom:1px solid ${surfaceColors.rule};">` +
+    `<a href="${escapeHtml(href)}" style="display:block;text-decoration:none;">` +
+    `<img src="${escapeHtml(`${SITE}${image}`)}" alt="${escapeHtml(alt)}" width="${width}" ` +
+    `style="display:block;width:100%;max-width:${width}px;height:auto;border:0;border-radius:8px 8px 0 0;" /></a></td></tr>`
   )
 }
 
@@ -114,18 +149,56 @@ function inlineHtml(text: string, campaign: string): string {
 }
 
 /**
- * A featured item's title: the one thing a skimming reader should catch, so a
- * real heading in ink rather than the grey mono caption. The name is written
- * for the middle of the subject line ("more AI agents"), so it is capitalised
- * here.
+ * One featured change as a card: picture, "01", its name as a real heading
+ * (the name is written for the middle of the subject line, "more AI agents",
+ * so it is capitalised here), then its sentence.
  */
-function featureHeading(name: string): string {
-  const title = name.charAt(0).toLocaleUpperCase() + name.slice(1)
+function featureCard(item: ChangelogItem & { featured: string }, index: number, mediaUrl: string, campaign: string, wide: boolean): string {
+  const title = item.featured.charAt(0).toLocaleUpperCase() + item.featured.slice(1)
+  const number = String(index + 1).padStart(2, '0')
   return (
-    `<h2 style="margin:32px 0 8px;font-family:Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;` +
-    `font-size:19px;line-height:1.3;font-weight:700;letter-spacing:-0.01em;color:${surfaceColors.ink};">` +
-    `<span style="color:${surfaceColors.flame};">&#9632;</span>&nbsp; ${escapeHtml(title)}</h2>`
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#FFFFFF" ` +
+    `style="background-color:#FFFFFF;border:1px solid ${surfaceColors.rule};border-radius:8px;border-collapse:separate;margin:0 0 12px;">` +
+    mediaHtml(item, mediaUrl, wide ? 576 : 282) +
+    `<tr><td style="padding:${wide ? '16px 18px 18px' : '14px 14px 16px'};">` +
+    `<p style="margin:0 0 6px;font-family:${SANS};font-size:${wide ? '18px' : '15px'};line-height:1.3;font-weight:700;letter-spacing:-0.01em;color:${surfaceColors.ink};">` +
+    `${emailMonoLabel(number, surfaceColors.flame)}&nbsp; ${escapeHtml(title)}</p>` +
+    `<p style="margin:0;font-family:${SANS};font-size:${wide ? '14px' : '13px'};line-height:1.6;color:${surfaceColors.inkSoft};">${inlineHtml(item.text, campaign)}</p>` +
+    `</td></tr></table>`
   )
+}
+
+/** The cards: the first full width, the rest two by two (a lone last one full width). */
+function featureCards(featured: Array<ChangelogItem & { featured: string }>, mediaUrl: string, campaign: string): string {
+  const [first, ...rest] = featured
+  let html = featureCard(first, 0, mediaUrl, campaign, true)
+  for (let i = 0; i < rest.length; i += 2) {
+    const left = featureCard(rest[i], i + 1, mediaUrl, campaign, !rest[i + 1])
+    html += rest[i + 1]
+      ? emailColumns(left, featureCard(rest[i + 1], i + 2, mediaUrl, campaign, false)).replace('margin:0 0 24px;', 'margin:0;')
+      : left
+  }
+  return html
+}
+
+/**
+ * The masthead the design draws on peach: the month as a mono line, the title
+ * big, and a chip per featured name.
+ */
+function masthead(kicker: string, title: string, names: string[]): string {
+  const chips = names
+    .map(
+      (n) =>
+        `<span style="display:inline-block;margin:0 6px 6px 0;padding:3px 8px;background-color:#FFFFFF;border:1px solid #F3D9CB;border-radius:5px;` +
+        `font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;font-size:11px;color:${surfaceColors.inkSoft};">${escapeHtml(n)}</span>`
+    )
+    .join('')
+  return emailBox(
+    `<div style="margin:0 0 8px;">${emailMonoLabel(escapeHtml(kicker), '#C2410C')}</div>` +
+      `<h1 style="margin:0 0 14px;font-family:${SANS};font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-0.02em;color:${surfaceColors.ink};">${escapeHtml(title)}</h1>` +
+      `<div>${chips}</div>`,
+    { ...BOX.peach, margin: '0 0 28px' }
+  ).replace('padding:14px 16px;', 'padding:24px 24px 18px;')
 }
 
 /**
@@ -158,37 +231,40 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
   const preheader = copy.preheader(name)
 
   const notices = entries.map((e) => e.notice).filter((n): n is string => Boolean(n))
-  const noticeHtml = notices.map((n) => emailText(inlineHtml(n, campaign))).join('')
-
-  const features = featured
-    .map(
-      (i) =>
-        featureHeading(i.featured) +
-        emailText(inlineHtml(i.text, campaign)) +
-        mediaHtml(i, mediaUrl)
-    )
-    .join('')
+  const noticeHtml = notices.length
+    ? emailBox(
+        emailSectionLabel(copy.also, '#8A6D0B') + notices.map((n) => `<p style="margin:0 0 4px;">${inlineHtml(n, campaign)}</p>`).join(''),
+        BOX.yellow
+      )
+    : ''
+  const names = featured.map((i) => i.featured.charAt(0).toLocaleUpperCase() + i.featured.slice(1))
+  const year = month.slice(0, 4)
+  const capMonth = name.charAt(0).toLocaleUpperCase() + name.slice(1)
 
   const html = lifecycleHtml(
     preheader,
     [
+      masthead(copy.masthead(lang === 'es' ? name : capMonth, year), copy.title(lang === 'es' ? name : capMonth), names),
       emailText(copy.greeting),
-      emailText(escapeHtml(copy.intro(name))),
-      features,
+      emailText(escapeHtml(copy.intro(name, featured.length))),
+      featureCards(featured, mediaUrl, campaign),
       noticeHtml,
-      emailButton(pageUrl, copy.button),
+      `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td align="center">${emailButton(pageUrl, copy.button)}</td></tr></table>`,
+      `<div style="height:1px;line-height:1px;font-size:0;background-color:${surfaceColors.rule};margin:0 0 20px;">&nbsp;</div>`,
       emailText(copy.outro, { last: true }),
       emailSignature(lang),
     ].join(''),
-    { unsubscribeLabel: copy.unsubscribe }
+    { unsubscribeLabel: copy.unsubscribe, kind: 'system', human: copy.human, reason: copy.reason, campaign }
   )
 
   const text = [
+    copy.title(lang === 'es' ? name : capMonth),
+    '',
     copy.greeting,
     '',
-    copy.intro(name),
-    ...featured.flatMap((i) => ['', i.featured.toUpperCase(), plainInline(i.text, (h) => absolute(h, campaign))]),
-    ...notices.flatMap((n) => ['', plainInline(n, (h) => absolute(h, campaign))]),
+    copy.intro(name, featured.length),
+    ...featured.flatMap((i, n) => ['', `${String(n + 1).padStart(2, '0')} ${i.featured.toUpperCase()}`, plainInline(i.text, (h) => absolute(h, campaign))]),
+    ...(notices.length ? ['', copy.also.toUpperCase(), ...notices.map((n) => plainInline(n, (h) => absolute(h, campaign)))] : []),
     '',
     `${copy.button}: ${pageUrl}`,
     '',
@@ -196,6 +272,7 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
     '',
     emailSignatureText(lang),
     '',
+    copy.human,
     `${copy.unsubscribe}: ${LIQUID_UNSUBSCRIBE_URL}`,
   ].join('\n')
 

@@ -37,7 +37,13 @@ describe('single-step lifecycle emails', () => {
       expect(part).toContain("{% if person.properties.locale == 'es' %}")
     }
     expect(email.html).not.toMatch(/PREHEADERSLOT|UNSUBSCRIBELABELSLOT/)
-    expect(email.text).toContain('Fundador @ antwork')
-    expect(email.text).toContain('Founder @ antwork')
+    // A note from Iker signs off as him; a notice from Antwork or billing does not
+    // (antwork.pen "Emails v2 · Map", 2026-11-12).
+    if (email.sender === 'iker') {
+      expect(email.text).toContain('Fundador @ antwork')
+      expect(email.text).toContain('Founder @ antwork')
+    } else {
+      expect(email.text).not.toContain('Founder @ antwork')
+    }
   })
 })

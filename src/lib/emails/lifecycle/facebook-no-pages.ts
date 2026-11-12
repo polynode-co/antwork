@@ -1,5 +1,6 @@
-import { emailButton, emailText } from '../../email-layout'
+import { emailEyebrow, emailHeading, emailHero, emailText } from '../../email-layout'
 import type { Locale } from './blocks'
+import { emailActions, emailActionsText, emailNumbered, noticePanel } from './notice-blocks'
 import { bilingualEmail, connectLink, liquidGreeting, type LocalizedEmail } from './shell'
 import type { LifecycleEmail } from './types'
 
@@ -18,68 +19,68 @@ const CREATE_PAGE_URL = 'https://www.facebook.com/pages/create'
  */
 const COPY = {
   en: {
+    eyebrow: 'Setup · Facebook',
     subject: 'Your Facebook connected, but with no Page',
     preheader: 'Facebook only lets tools post to a Page. Here is the 2-minute fix.',
     greeting: liquidGreeting((n) => `Hi ${n},`, 'Hi,'),
-    lead: 'You tried connecting Facebook to Antwork, and Facebook sent back no Page to post to.',
-    why: 'Facebook only lets tools like Antwork post to a <strong>Facebook Page</strong>, never to a personal profile. So the fix is to make sure Antwork can see a Page:',
-    step1: `<strong>1.</strong> No Page yet? <a href="${CREATE_PAGE_URL}">Create one here</a>. It is free and takes a couple of minutes.`,
-    step2: '<strong>2.</strong> Come back to Antwork and connect Facebook again.',
-    step3:
-      '<strong>3.</strong> When Facebook asks which Pages to share, <strong>tick your Page</strong>. If the Page belongs to a Business portfolio, say yes when Antwork asks for business access.',
+    lead: 'you tried connecting Facebook to Antwork, and Facebook sent back no Page to post to. Facebook only lets tools like Antwork post to a Facebook Page, never to a personal profile.',
+    fixHead: 'The 2-minute fix',
+    steps: [
+      'No Page yet? Create one. It is free and takes a couple of minutes.',
+      'Come back to Antwork and connect Facebook again.',
+      'When Facebook asks which Pages to share, <strong>tick your Page</strong>. If it belongs to a Business portfolio, say yes when Antwork asks for business access.',
+    ],
     cta: 'Connect Facebook',
-    reply: 'Still nothing? Reply and tell me what you see, I read every one.',
+    createPage: 'Create a Page',
+    human: 'Still nothing? Reply and tell me what you see. It goes to Iker, who reads every one.',
     reason: 'You get this because you connected Facebook to Antwork and no Page came through.',
   },
   es: {
+    eyebrow: 'Configuración · Facebook',
     subject: 'Tu Facebook se conectó, pero sin página',
     preheader: 'Facebook solo deja publicar en una página. Así se arregla en 2 minutos.',
     greeting: liquidGreeting((n) => `Hola ${n},`, 'Hola,'),
-    lead: 'Intentaste conectar Facebook a Antwork y Facebook no devolvió ninguna página en la que publicar.',
-    why: 'Facebook solo deja que herramientas como Antwork publiquen en una <strong>página de Facebook</strong>, nunca en un perfil personal. Así que hay que asegurarse de que Antwork vea una página:',
-    step1: `<strong>1.</strong> ¿Aún no tienes página? <a href="${CREATE_PAGE_URL}">Créala aquí</a>. Es gratis y lleva un par de minutos.`,
-    step2: '<strong>2.</strong> Vuelve a Antwork y conecta Facebook otra vez.',
-    step3:
-      '<strong>3.</strong> Cuando Facebook pregunte qué páginas compartir, <strong>marca tu página</strong>. Si la página pertenece a un portfolio empresarial, acepta cuando Antwork pida acceso empresarial.',
+    lead: 'intentaste conectar Facebook a Antwork y Facebook no devolvió ninguna página en la que publicar. Facebook solo deja que herramientas como Antwork publiquen en una página de Facebook, nunca en un perfil personal.',
+    fixHead: 'El arreglo de 2 minutos',
+    steps: [
+      '¿Aún no tienes página? Créala. Es gratis y lleva un par de minutos.',
+      'Vuelve a Antwork y conecta Facebook otra vez.',
+      'Cuando Facebook pregunte qué páginas compartir, <strong>marca tu página</strong>. Si pertenece a un portfolio empresarial, acepta cuando Antwork pida acceso empresarial.',
+    ],
     cta: 'Conectar Facebook',
-    reply: '¿Sigue sin salir? Responde y cuéntame qué ves, leo todos.',
+    createPage: 'Crear una página',
+    human: '¿Sigue sin salir? Responde y cuéntame qué ves. Le llega a Iker, que los lee todos.',
     reason: 'Recibes esto porque conectaste Facebook a Antwork y no llegó ninguna página.',
   },
 }
 
-const stripTags = (html: string) => html.replace(/<a href="([^"]+)">([^<]+)<\/a>/g, '$2 ($1)').replace(/<[^>]+>/g, '')
+const stripTags = (html: string) => html.replace(/<[^>]+>/g, '')
 
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   const url = connectLink(locale, 'facebook', { campaign: CAMPAIGN, content: 'reconnect-facebook' })
+  const button = { href: url, label: c.cta }
+  const create = { href: CREATE_PAGE_URL, label: c.createPage }
   return {
     subject: c.subject,
     preheader: c.preheader,
     reason: c.reason,
     body: [
-      emailText(c.greeting),
-      emailText(c.lead),
-      emailText(c.why),
-      emailText(c.step1),
-      emailText(c.step2),
-      emailText(c.step3),
-      emailButton(url, c.cta),
-      emailText(c.reply, { last: true }),
+      emailEyebrow(c.eyebrow),
+      emailHeading(c.subject),
+      emailText(`${c.greeting} ${c.lead}`),
+      noticePanel({ head: c.fixHead, body: emailNumbered(c.steps) }),
+      emailActions(button, create),
     ].join('\n'),
     text: [
-      c.greeting,
+      c.subject,
       '',
-      c.lead,
+      `${c.greeting} ${c.lead}`,
       '',
-      stripTags(c.why),
+      c.fixHead,
+      ...c.steps.map((step, i) => `${i + 1}. ${stripTags(step)}`),
       '',
-      stripTags(c.step1),
-      stripTags(c.step2),
-      stripTags(c.step3),
-      '',
-      `${c.cta}: ${url}`,
-      '',
-      c.reply,
+      emailActionsText(button, create),
     ].join('\n'),
   }
 }
@@ -107,5 +108,14 @@ export const facebookNoPages: LifecycleEmail = {
     id: '01a1b0a6-717d-0000-1ceb-2207791ddc27',
     actionId: 'email_facebook_no_pages',
   },
-  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
+  sender: 'antwork',
+  ...bilingualEmail(
+    { en: render('en'), es: render('es') },
+    {
+      campaign: CAMPAIGN,
+      kind: 'system',
+      hero: emailHero('facebook-no-pages', 'A Facebook profile next to a Facebook Page'),
+      human: { en: COPY.en.human, es: COPY.es.human },
+    }
+  ),
 }
