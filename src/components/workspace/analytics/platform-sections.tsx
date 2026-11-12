@@ -65,7 +65,7 @@ export function Tile({
   const unsupported = tile.muted && Icon === Sparkle
   const Glyph = unsupported ? CircleDashed : Icon
   return (
-    <div className={cn('flex min-w-0 flex-col gap-2 px-4 py-4 md:px-5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-2 overflow-hidden px-4 py-4 md:px-5', className)}>
       <span className="flex min-w-0 items-center justify-between gap-2">
         <span className={cn('flex min-w-0 items-center gap-1.5 truncate font-sans text-[12.5px]', keyBadge ? 'text-ink' : 'text-ink-soft')}>
           <Glyph className="h-[11px] w-[11px] shrink-0 text-ink-faint" aria-hidden />
@@ -78,7 +78,7 @@ export function Tile({
         )}
       </span>
       <span className="flex min-w-0 flex-col gap-2 xl:flex-row xl:items-end xl:justify-between">
-        <span className="flex items-end gap-2">
+        <span className="flex shrink-0 items-end gap-2">
           <span
             className={cn(
               'font-ibm-plex font-light leading-none tracking-[-0.5px] tabular-nums',
@@ -90,7 +90,14 @@ export function Tile({
           </span>
           <Change change={tile.change} className="pb-[2px]" />
         </span>
-        {spark && <Sparkline values={tile.spark} className="xl:max-w-[90px]" />}
+        {/* No line under a number the network does not report: a dash
+            beside a trend would read as data. The box shrinks, so the line
+            never runs into the next tile. */}
+        {spark && !tile.muted && (
+          <span className="block min-w-0 flex-1 xl:max-w-[90px]">
+            <Sparkline values={tile.spark} />
+          </span>
+        )}
       </span>
       {tile.caption && <span className="font-sans text-[12px] leading-[1.4] text-ink-muted">{tile.caption}</span>}
     </div>
