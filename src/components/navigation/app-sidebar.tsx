@@ -27,7 +27,7 @@ import { PLATFORM_BRAND, type SocialPlatform } from "@/components/socials/platfo
 import { WorkspaceIdentityModal } from "@/components/workspace/workspace-identity-modal"
 import { CreateWorkspaceModal } from "@/components/workspace/create-workspace-modal"
 import { UserMenu } from "@/components/navigation/user-menu"
-import { FeedbackModal, type FeedbackKind } from "@/components/navigation/feedback-modal"
+import { IssueReportModal } from "@/components/navigation/issue-report-modal"
 import { getImageUrl } from "@/lib/image-utils"
 import { cn } from "@/lib/utils"
 import type { SocialAccount } from "@/types/database"
@@ -524,7 +524,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     useWorkspaceAccountCounts()
   const [workspaceModalOpen, setWorkspaceModalOpen] = React.useState(false)
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = React.useState(false)
-  const [feedback, setFeedback] = React.useState<FeedbackKind | null>(null)
+  const [reportOpen, setReportOpen] = React.useState(false)
   const { folded, toggle: toggleGroup } = useFoldedGroups()
   const isMobile = useIsMobile()
   const { subscription } = useSubscription()
@@ -729,21 +729,23 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarFooter className={cn("gap-0 pt-2 pb-0 bg-band shrink-0", compact ? "px-1.5" : "px-2")}>
         <ReconnectAlert workspaceId={wsId} accounts={allAccounts} compact={compact} />
         <div className="flex flex-col gap-px pb-2">
-          {/* Invitations, not pages: they open a modal instead of navigating. */}
-          {([
-            { kind: "feature", key: "featureRequest", icon: Lightbulb },
-            { kind: "issue", key: "issueReport", icon: Bug },
-          ] as const).map(({ kind, key, icon }) => (
-            <NavRow
-              key={key}
-              item={{ key, labelKey: key, href: "", match: "", icon }}
-              isActive={false}
-              label={ts(`${key}.button`)}
-              onClick={() => setFeedback(kind)}
-              quiet
-              compact={compact}
-            />
-          ))}
+          {/* Request a feature is a page; Report issue opens over whatever
+              page broke, so the report keeps where it came from. */}
+          <NavRow
+            item={{ key: "featureRequest", labelKey: "featureRequest", href: `/workspace/${wsId}/request-feature`, match: "/request-feature", icon: Lightbulb }}
+            isActive={pathname?.includes("/request-feature") || false}
+            label={ts("featureRequest.button")}
+            quiet
+            compact={compact}
+          />
+          <NavRow
+            item={{ key: "issueReport", labelKey: "issueReport", href: "", match: "", icon: Bug }}
+            isActive={reportOpen}
+            label={ts("issueReport.button")}
+            onClick={() => setReportOpen(true)}
+            quiet
+            compact={compact}
+          />
           {footerItems.map((item) => (
             <NavRow
               key={item.key}
@@ -778,8 +780,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </div>
       <WorkspaceIdentityModal open={workspaceModalOpen} onOpenChange={setWorkspaceModalOpen} />
       <CreateWorkspaceModal open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen} />
-      <FeedbackModal kind="feature" open={feedback === "feature"} onOpenChange={(o) => setFeedback(o ? "feature" : null)} workspaceId={wsId} />
-      <FeedbackModal kind="issue" open={feedback === "issue"} onOpenChange={(o) => setFeedback(o ? "issue" : null)} workspaceId={wsId} />
+      <IssueReportModal open={reportOpen} onOpenChange={setReportOpen} workspaceId={wsId} />
     </Sidebar>
   )
 }

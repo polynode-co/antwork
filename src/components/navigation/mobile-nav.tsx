@@ -24,7 +24,7 @@ import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { useSidebar } from '@/components/ui/sidebar'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { UserMenu } from '@/components/navigation/user-menu'
-import { FeedbackModal, type FeedbackKind } from '@/components/navigation/feedback-modal'
+import { IssueReportModal } from '@/components/navigation/issue-report-modal'
 import { cn } from '@/lib/utils'
 
 /**
@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils'
  * settings, so that logic is not duplicated.
  */
 
-type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'support' | 'api-keys' | 'webhooks' | 'slack'
+type Section = 'home' | 'posts' | 'compose' | 'calendar' | 'analytics' | 'connections' | 'media' | 'request-feature' | 'support' | 'api-keys' | 'webhooks' | 'slack'
 
 const TITLE_KEYS: Record<Section, string> = {
   home: 'home',
@@ -48,6 +48,7 @@ const TITLE_KEYS: Record<Section, string> = {
   analytics: 'analytics',
   connections: 'connections',
   media: 'media',
+  'request-feature': 'requestFeature',
   support: 'support',
   'api-keys': 'apiKeys',
   webhooks: 'webhooks',
@@ -64,13 +65,13 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations('navigation')
   const section = sectionOf(useSafePathname())
   const [moreOpen, setMoreOpen] = useState(false)
-  const [feedback, setFeedback] = useState<FeedbackKind | null>(null)
+  const [reportOpen, setReportOpen] = useState(false)
   const base = `/workspace/${workspaceId}`
 
   // Compose brings its own bottom bar (Schedule / Post), so the tabs step aside.
   if (section === 'compose') return null
 
-  const moreSections: Section[] = ['analytics', 'connections', 'media', 'support', 'api-keys', 'webhooks', 'slack']
+  const moreSections: Section[] = ['analytics', 'connections', 'media', 'request-feature', 'support', 'api-keys', 'webhooks', 'slack']
   const moreActive = section !== null && moreSections.includes(section)
 
   return (
@@ -103,13 +104,12 @@ export function MobileTabBar({ workspaceId }: { workspaceId: string }) {
         onOpenChange={setMoreOpen}
         base={base}
         section={section}
-        onFeedback={(kind) => {
+        onReport={() => {
           setMoreOpen(false)
-          setFeedback(kind)
+          setReportOpen(true)
         }}
       />
-      <FeedbackModal kind="feature" open={feedback === 'feature'} onOpenChange={(o) => setFeedback(o ? 'feature' : null)} workspaceId={workspaceId} />
-      <FeedbackModal kind="issue" open={feedback === 'issue'} onOpenChange={(o) => setFeedback(o ? 'issue' : null)} workspaceId={workspaceId} />
+      <IssueReportModal open={reportOpen} onOpenChange={setReportOpen} workspaceId={workspaceId} />
     </>
   )
 }
@@ -132,13 +132,13 @@ function MoreSheet({
   onOpenChange,
   base,
   section,
-  onFeedback,
+  onReport,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   base: string
   section: Section | null
-  onFeedback: (kind: FeedbackKind) => void
+  onReport: () => void
 }) {
   const t = useTranslations('navigation')
   const ts = useTranslations('sidebar')
@@ -147,6 +147,7 @@ function MoreSheet({
     { key: 'analytics', icon: ChartColumn },
     { key: 'connections', icon: Share2 },
     { key: 'media', icon: ImageIcon },
+    { key: 'request-feature', icon: Lightbulb },
     { key: 'support', icon: LifeBuoy },
     { key: 'api-keys', icon: KeyRound },
     { key: 'webhooks', icon: Webhook },
@@ -187,24 +188,20 @@ function MoreSheet({
           <ul className="flex flex-col">
             {items.map(({ key, icon: Icon }) => (
               <Fragment key={key}>
-                {/* Just above Support, as in the desktop sidebar: they open
-                    the feedback modals rather than a page. */}
-                {key === 'support' &&
-                  ([
-                    { kind: 'feature', label: 'featureRequest', icon: Lightbulb },
-                    { kind: 'issue', label: 'issueReport', icon: Bug },
-                  ] as const).map(({ kind, label, icon: FeedbackIcon }) => (
-                    <li key={kind}>
-                      <button
-                        type="button"
-                        onClick={() => onFeedback(kind)}
-                        className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
-                      >
-                        <FeedbackIcon className="w-[19px] h-[19px] text-flame" />
-                        {ts(`${label}.button`)}
-                      </button>
-                    </li>
-                  ))}
+                {/* Just above Support, as in the desktop sidebar: it opens the
+                    report sheet over the page rather than leaving it. */}
+                {key === 'support' && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={onReport}
+                      className="flex w-full items-center gap-3 px-1.5 py-3 border-b border-rule font-sans text-[15px] font-semibold text-ink text-left"
+                    >
+                      <Bug className="w-[19px] h-[19px]" />
+                      {ts('issueReport.button')}
+                    </button>
+                  </li>
+                )}
               <li>
                 <Link
                   href={`${base}/${key}` as never}
