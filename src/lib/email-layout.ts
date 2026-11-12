@@ -156,7 +156,7 @@ export function emailButton(href: string, label: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
   <tr>
     <td bgcolor="${ink}" style="background-color:${ink};box-shadow:3px 3px 0 ${lift};">
-      <a href="${escapeHtml(href)}" style="display:block;padding:13px 24px;font-family:${SANS};font-size:13px;font-weight:600;letter-spacing:0.01em;color:${paper};text-decoration:none;">${label}</a>
+      <a href="${escapeHtml(href)}" style="display:block;padding:13px 24px;font-family:${SANS};font-size:13px;line-height:16px;font-weight:600;letter-spacing:0.01em;color:${paper};text-decoration:none;">${label}</a>
     </td>
   </tr>
 </table>`;
@@ -167,7 +167,7 @@ export function emailButtonSecondary(href: string, label: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
   <tr>
     <td bgcolor="${GROUND}" style="background-color:${GROUND};border:1px solid ${ruleStrong};">
-      <a href="${escapeHtml(href)}" style="display:block;padding:12px 23px;font-family:${SANS};font-size:13px;font-weight:600;letter-spacing:0.01em;color:${ink};text-decoration:none;">${label}</a>
+      <a href="${escapeHtml(href)}" style="display:block;padding:12px 23px;font-family:${SANS};font-size:13px;line-height:16px;font-weight:600;letter-spacing:0.01em;color:${ink};text-decoration:none;">${label}</a>
     </td>
   </tr>
 </table>`;

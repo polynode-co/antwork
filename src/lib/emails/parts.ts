@@ -113,11 +113,20 @@ export function emailArrowLink(href: string, label: string): string {
   return `<a href="${escapeHtml(href)}" style="font-family:${SANS};font-size:13px;font-weight:600;color:${flame};text-decoration:none;">${label} &rarr;</a>`
 }
 
-/** A button (from `emailButton`) with a line of text or a link beside it. */
+/**
+ * A button (from `emailButton`) with a line of text or a link beside it.
+ *
+ * Aligned by arithmetic, not `valign="middle"`, which some clients ignore (the
+ * link then rode at the button's top edge, Iker 2026-11-12). Both cells sit at
+ * the top; the button's label line starts 21px down (its table's 8px top
+ * margin plus 13px padding) and is 16px tall, so the text beside it gets the
+ * same 21px on its `<td>` (cell padding survives where `<p>` padding does not)
+ * and the same 16px line.
+ */
 export function emailButtonWith(button: string, beside: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>` +
-    `<td valign="middle" style="padding-right:16px;">${button}</td>` +
-    `<td valign="middle" style="padding-bottom:16px;font-family:${SANS};font-size:13px;line-height:1.5;color:${inkMuted};">${beside}</td>` +
+    `<td valign="top" style="padding-right:16px;">${button}</td>` +
+    `<td valign="top" style="padding:21px 0 0;font-family:${SANS};font-size:13px;line-height:16px;color:${inkMuted};">${beside}</td>` +
     `</tr></table>`
 }
 
