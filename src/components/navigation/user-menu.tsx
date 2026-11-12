@@ -6,7 +6,7 @@
 // Rendered from the workspace rail on desktop and the mobile bar under 768px.
 
 import * as React from 'react'
-import { useRouter } from '@/i18n/routing'
+import { Link, useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
 import { Cookie, CreditCard, Ellipsis, LogOut, Settings } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -21,8 +21,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
-import { UserSettingsModal } from '@/components/settings/user-settings-modal'
 import { useSubscriptionContext } from '@/contexts/subscription-context'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { usePlanName } from '@/hooks/use-plan-name'
+import { settingsHref } from '@/lib/settings/sections'
 import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access'
 import { reopenCookieSettings } from '@/lib/cookie-consent'
 
@@ -39,8 +41,9 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
   const tCookies = useTranslations('cookieConsent')
   const { user, userProfile, logout } = useAuth()
   const { subscription } = useSubscriptionContext()
+  const { currentWorkspace } = useWorkspace()
+  const planName = usePlanName()
   const [logoutLoading, setLogoutLoading] = React.useState(false)
-  const [settingsOpen, setSettingsOpen] = React.useState(false)
 
   if (!user) return null
 
@@ -64,15 +67,14 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
     }
   }
 
-  // Everything else about a row is the DropdownMenuItem default now. The one
-  // override left is the hover: it lands on `shell` rather than the default
-  // `band`, so rows still read as distinct from the identity block above them,
-  // which is itself `band`.
-  const itemClasses = 'hover:bg-shell focus:bg-shell'
+  // antwork.pen sPsCW: identity on top (the sidebar row prints only the
+  // name), then Settings, Plan & billing with the plan as a mono tag, Cookie
+  // settings, and Sign out, the one red row.
+  const itemClasses = 'gap-2.5 h-8 px-2.5 mx-1.5 rounded-[6px] font-sans text-[13px] text-ink hover:bg-ink/[0.04] focus:bg-ink/[0.04] [&_svg]:text-ink-soft'
+  const settingsLink = currentWorkspace ? settingsHref(currentWorkspace.id, 'profile') : null
 
   return (
-    <>
-      <DropdownMenu>
+    <DropdownMenu>
         <DropdownMenuTrigger asChild>
           {isRow ? (
             <button
@@ -104,63 +106,66 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
             </button>
           )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align={isRow ? 'start' : 'end'}
-          side={isRow ? 'top' : 'bottom'}
-          sideOffset={6}
-          className="w-64 p-0 overflow-hidden"
-        >
-          <DropdownMenuLabel className="p-0 font-normal">
-            <div className="flex items-center gap-2.5 px-3 py-3 border-b border-rule bg-band">
-              <Avatar className="h-9 w-9 border border-rule">
-                {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-                <AvatarFallback className="bg-ink text-paper font-sans text-[10px] font-semibold">
-                  {getInitials(displayName)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0 leading-tight">
-                <div className="truncate font-sans text-[13px] font-semibold text-ink">
-                  {displayName}
-                </div>
-                {userEmail && (
-                  <div className="truncate font-sans text-[11px] text-ink-muted">{userEmail}</div>
-                )}
-              </div>
+      <DropdownMenuContent
+        align={isRow ? 'start' : 'end'}
+        side={isRow ? 'top' : 'bottom'}
+        sideOffset={6}
+        className="w-[264px] p-0 overflow-hidden bg-white border-rule rounded-[8px]"
+      >
+        <DropdownMenuLabel className="p-0 font-normal">
+          <div className="flex items-center gap-2.5 px-3 py-3 border-b border-rule">
+            <Avatar className="h-8 w-8 rounded-full">
+              {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
+              <AvatarFallback className="rounded-full bg-flame-tint text-flame border border-flame/20 font-mono text-[10px] font-semibold">
+                {getInitials(displayName)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0 leading-tight">
+              <div className="truncate font-sans text-[13.5px] font-semibold text-ink">{displayName}</div>
+              {userEmail && <div className="truncate font-mono text-[10.5px] text-ink-warm">{userEmail}</div>}
             </div>
-          </DropdownMenuLabel>
-          <DropdownMenuGroup className="py-1.5">
-            <DropdownMenuItem onClick={() => setSettingsOpen(true)} className={itemClasses}>
-              <Settings />
-              {tNav('settings')}
+          </div>
+        </DropdownMenuLabel>
+        <DropdownMenuGroup className="py-1.5">
+          {settingsLink && (
+            <DropdownMenuItem asChild className={itemClasses}>
+              <Link href={settingsLink as never}>
+                <Settings />
+                {tNav('settings')}
+              </Link>
             </DropdownMenuItem>
-            {/* Payers, and everyone on the plans: their /billing is the plan
-                page. A per-account free user has no subscription to manage,
-                and the price they would pay is already on Connections. */}
-            {(hasBillingToManage(subscription) || hasPlanPage(subscription)) && (
-              <DropdownMenuItem onClick={() => router.push('/billing')} className={itemClasses}>
+          )}
+          {/* Payers, and everyone on the plans: their /billing is the plan
+              page. A per-account free user has no subscription to manage,
+              and the price they would pay is already on Connections. */}
+          {(hasBillingToManage(subscription) || hasPlanPage(subscription)) && (
+            <DropdownMenuItem asChild className={itemClasses}>
+              <Link href="/billing">
                 <CreditCard />
-                {tNav('billing')}
-              </DropdownMenuItem>
-            )}
-            {/* The app has no footer, so the cookie answer is changed here. */}
-            <DropdownMenuItem onClick={() => reopenCookieSettings()} className={itemClasses}>
-              <Cookie />
-              {tCookies('settings')}
+                <span className="flex-1">{tNav('planAndBilling')}</span>
+                {planName && (
+                  <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-warm">{planName}</span>
+                )}
+              </Link>
             </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator className="my-0" />
-          <DropdownMenuItem
-            onClick={handleLogout}
-            disabled={logoutLoading}
-            variant="destructive"
-            className={cn(itemClasses, 'my-1.5')}
-          >
-            <LogOut />
-            {logoutLoading ? tNav('loggingOut') : tNav('signOut')}
+          )}
+          {/* The app has no footer, so the cookie answer is changed here. */}
+          <DropdownMenuItem onClick={() => reopenCookieSettings()} className={itemClasses}>
+            <Cookie />
+            {tCookies('settings')}
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <UserSettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
-    </>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator className="my-0 bg-rule" />
+        <DropdownMenuItem
+          onClick={handleLogout}
+          disabled={logoutLoading}
+          variant="destructive"
+          className={cn(itemClasses, 'my-1.5 text-danger [&_svg]:!text-danger')}
+        >
+          <LogOut />
+          {logoutLoading ? tNav('loggingOut') : tNav('signOut')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

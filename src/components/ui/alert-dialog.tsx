@@ -10,8 +10,8 @@ import { raisedClass, raisedButtonClass } from "./raised-button";
  * The confirmation dialog, in the app's language.
  *
  * This was shadcn's default — white, `rounded-lg`, a blurred drop shadow, a
- * blue primary button — while `socials-tab.tsx`, `workspace-identity-modal.tsx`
- * and `user-settings-modal.tsx` each hand-wrote the real treatment on top of
+ * blue primary button — while `socials-tab.tsx` and the old workspace-settings
+ * and account-settings dialogs each hand-wrote the real treatment on top of
  * it, three times, with three slightly different button paddings. The dialogs
  * that did not (delete a post, discard unsaved compose work) got the default.
  *

@@ -115,8 +115,8 @@ import {
   removeMember,
   revokeInvite,
   setMemberRole,
-  MAX_WORKSPACE_SEATS,
 } from '@/lib/workspaces/invites'
+import { MAX_WORKSPACE_SEATS } from '@/lib/workspaces/seat-limit'
 
 beforeEach(() => {
   ownerTeammates = true
