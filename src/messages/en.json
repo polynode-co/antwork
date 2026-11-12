@@ -168,7 +168,8 @@
     "requestFeature": "Request feature",
     "planAndBilling": "Plan & billing",
     "workspacesHeading": "Workspaces",
-    "inviteMembers": "Invite members"
+    "inviteMembers": "Invite members",
+    "openProfile": "Open your profile settings"
   },
   "workspaceSettings": {
     "title": "Workspace Settings",

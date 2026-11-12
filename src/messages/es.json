@@ -168,7 +168,8 @@
     "requestFeature": "Pedir función",
     "planAndBilling": "Plan y facturación",
     "workspacesHeading": "Espacios",
-    "inviteMembers": "Invitar miembros"
+    "inviteMembers": "Invitar miembros",
+    "openProfile": "Abrir los ajustes de tu perfil"
   },
   "workspaceSettings": {
     "title": "Configuración del Workspace",
