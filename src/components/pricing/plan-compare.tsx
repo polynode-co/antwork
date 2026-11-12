@@ -116,11 +116,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                       dark ? 'bg-ink text-paper' : mine ? 'bg-flame-tint text-ink' : 'bg-white text-ink'
                     )}
                   >
-                    {mine && (
-                      <span className="mb-2 self-start rounded-[4px] border border-flame/30 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-flame">
-                        {billing?.yourPlanLabel}
-                      </span>
-                    )}
+
                     <span className="flex items-start justify-between gap-2">
                       <span className="flex items-center gap-1.5">
                         <PlanMark plan={plan} size={20} />
@@ -129,6 +125,12 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                       {!embedded && (
                         <span className={cn('pt-1 font-mono text-[10.5px] tracking-[0.08em]', dark ? 'text-[#6F6A62]' : 'text-[#B5AFA6]')} aria-hidden>
                           {planIndex(plan)}
+                        </span>
+                      )}
+                      {/* Where /pricing numbers the plans, billing marks the person's own. */}
+                      {mine && (
+                        <span className="mt-0.5 shrink-0 rounded-[4px] border border-flame/30 px-1 py-px font-mono text-[8.5px] uppercase tracking-[0.1em] text-flame">
+                          {billing?.yourPlanLabel}
                         </span>
                       )}
                     </span>
