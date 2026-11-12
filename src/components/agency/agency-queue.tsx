@@ -2,12 +2,10 @@
 
 import React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, ChevronDown, MessageSquareText } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
-import { homeCard } from '@/components/home/card'
-import { segmentInGroup } from '@/components/ui/app-page'
-import { raisedButtonClass } from '@/components/ui/raised-button'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +20,7 @@ import {
   type ReviewablePost,
 } from '@/components/posts/shared/approval-panel'
 import { relative } from '@/components/posts/tables/approval-bar'
+import { PlatformIcon } from '@/components/routines/routine-visuals'
 import { PLATFORM_BRAND, type SocialPlatform } from '@/components/socials/platform-brand'
 import { reportHandledError } from '@/lib/error-reporting'
 import { cn } from '@/lib/utils'
@@ -31,7 +30,9 @@ import type { PostApproval } from '@/types/database'
 const TABS: readonly AgencyTab[] = ['pending_approval', 'scheduled', 'failed', 'published']
 
 /** The columns, shared by the header and the rows so they line up. */
-const GRID = 'md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1.8fr)_minmax(0,0.9fr)_minmax(0,1fr)_auto] md:items-center md:gap-4'
+const GRID = 'md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,2fr)_128px_minmax(0,0.9fr)_auto] md:items-center md:gap-x-4'
+
+const HEAD = 'font-mono text-[10px] tracking-[0.12em] uppercase text-ink-muted'
 
 /**
  * The queue across every client: one tab of posts at a time, filtered to one
@@ -74,44 +75,65 @@ export function AgencyQueue({ overview, onChanged }: { overview: AgencyOverview;
     void load()
   }, [load])
 
-  // A decision moves the post out of this tab and changes the tile counts.
+  // A decision moves the post out of this tab and changes the clients' counts.
   const refresh = React.useCallback(async () => {
     await Promise.all([load(), onChanged()])
   }, [load, onChanged])
 
   const selected = clientId ? clients.get(clientId) : null
+  // How many the tab holds, when it is known: the overview counts every
+  // client's tab but Published, and per client only what waits for approval.
+  const total = clientId
+    ? tab === 'pending_approval'
+      ? selected?.toApprove ?? null
+      : null
+    : tab === 'published'
+      ? null
+      : overview.counts[tab]
+  const shown = posts?.length ?? 0
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className={homeCard}>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b-[1.5px] border-ink">
-          <div role="tablist" className="flex flex-wrap">
-            {TABS.map((key, i) => {
+    <section className="flex flex-col gap-3 pt-2">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-rule">
+        <div className="-mx-4 sm:mx-0 px-4 sm:px-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div role="tablist" className="flex w-max gap-6">
+            {TABS.map((key) => {
+              const on = tab === key
               const count = key === 'published' ? null : overview.counts[key]
               return (
                 <button
                   key={key}
                   type="button"
                   role="tab"
-                  aria-selected={tab === key}
+                  aria-selected={on}
                   onClick={() => setTab(key)}
-                  className={segmentInGroup(tab === key, i, 'text-[13px]')}
+                  className={cn(
+                    'shrink-0 whitespace-nowrap flex items-center gap-2 pb-2.5 pt-1 -mb-px border-b-2 font-sans text-[13.5px] transition-colors',
+                    on ? 'border-ink text-ink font-semibold' : 'border-transparent text-ink-soft hover:text-ink'
+                  )}
                 >
                   {t(`tabs.${key}`)}
-                  {count !== null && <span className="tabular-nums"> · {count}</span>}
+                  {count !== null && (
+                    <span
+                      className={cn(
+                        'font-mono text-[10.5px] tabular-nums',
+                        key === 'failed' && count > 0 ? 'text-danger' : 'text-ink-muted'
+                      )}
+                    >
+                      {count}
+                    </span>
+                  )}
                 </button>
               )
             })}
           </div>
+        </div>
+        <div className="pb-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label={t('filter.label')}
-                className="flex items-center gap-2 px-3 py-1.5 border border-rule bg-paper font-sans text-[13px] text-ink hover:border-ink"
-              >
-                <span className="truncate max-w-[180px]">{selected ? selected.name : t('filter.all')}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#8C857D]" />
+              <button type="button" aria-label={t('filter.label')} className={flatButtonClass('neutral', 'sm', 'max-w-[220px]')}>
+                <span className="truncate">{selected ? selected.name : t('filter.all')}</span>
+                <ChevronDown className="w-3.5 h-3.5 shrink-0 text-ink-muted" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 max-h-[320px] overflow-y-auto">
@@ -124,29 +146,28 @@ export function AgencyQueue({ overview, onChanged }: { overview: AgencyOverview;
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
 
-        <div
-          className={cn(
-            GRID,
-            'hidden px-4 py-2.5 bg-band border-b border-rule font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#8C857D]'
-          )}
-        >
-          <span>{t('columns.client')}</span>
-          <span>{t('columns.account')}</span>
-          <span>{t('columns.post')}</span>
-          <span>{t('columns.when')}</span>
-          <span>{tab === 'pending_approval' ? t('columns.sentTo') : tab === 'failed' ? t('columns.error') : ''}</span>
+      <div className="bg-white border border-rule rounded-[8px] overflow-hidden">
+        <div className={cn(GRID, 'hidden px-4 h-[34px] border-b border-rule')}>
+          <span className={HEAD}>{t('columns.client')}</span>
+          <span className={HEAD}>{t('columns.account')}</span>
+          <span className={HEAD}>{t('columns.post')}</span>
+          <span className={HEAD}>{t('columns.when')}</span>
+          <span className={HEAD}>
+            {tab === 'pending_approval' ? t('columns.sentTo') : tab === 'failed' ? t('columns.error') : ''}
+          </span>
           <span />
         </div>
 
         {posts === null ? (
           failed ? (
-            <p className="px-4 py-8 font-sans text-[13.5px] text-ink-soft">{t('loadFailed')}</p>
+            <p className="px-4 py-8 font-sans text-[13px] text-ink-soft">{t('loadFailed')}</p>
           ) : (
             <div className="px-4 py-8" aria-busy />
           )
         ) : posts.length === 0 ? (
-          <p className="px-4 py-8 font-sans text-[13.5px] text-ink-soft">{t(`empty.${tab}`)}</p>
+          <p className="px-4 py-8 font-sans text-[13px] text-ink-muted">{t(`empty.${tab}`)}</p>
         ) : (
           <ul className="divide-y divide-rule">
             {posts.map((post) => (
@@ -161,11 +182,27 @@ export function AgencyQueue({ overview, onChanged }: { overview: AgencyOverview;
             ))}
           </ul>
         )}
+
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 border-t border-rule bg-band/40">
+          <p className="font-sans text-[12px] text-ink-muted min-w-0">
+            {posts && total !== null && shown < total
+              ? `${t('showing', { shown, total })} · `
+              : posts && shown >= limit && !clientId
+                ? `${t('limited', { count: limit })} `
+                : ''}
+            {t('footnote')}
+          </p>
+          {selected && (
+            <Link
+              href={`/workspace/${selected.id}/posts?status=${tab}` as never}
+              className="flex items-center gap-1 font-sans text-[12.5px] text-flame hover:underline whitespace-nowrap"
+            >
+              {t('openInPosts')}
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden />
+            </Link>
+          )}
+        </div>
       </div>
-      {posts && posts.length >= limit && !clientId && (
-        <p className="font-sans text-[12.5px] text-ink-muted">{t('limited', { count: limit })}</p>
-      )}
-      <p className="font-sans text-[12.5px] text-ink-muted">{t('footnote')}</p>
     </section>
   )
 }
@@ -217,16 +254,20 @@ function QueueRow({
 
   return (
     <li>
-      <div className={cn(GRID, 'flex flex-col gap-1.5 px-4 py-3.5')}>
-        <span className="font-sans text-[14px] font-semibold text-ink truncate">{client?.name ?? ''}</span>
-        <span className="font-sans text-[13px] text-ink-soft truncate">
-          {[handle, platformName].filter(Boolean).join(' · ')}
+      <div className={cn(GRID, 'flex flex-col gap-1.5 px-4 py-3 min-h-[52px]')}>
+        <span className="font-sans text-[13.5px] font-semibold text-ink truncate">{client?.name ?? ''}</span>
+        <span className="flex items-center gap-2 min-w-0" title={platformName || undefined}>
+          {platform && <PlatformIcon platform={platform} size={14} />}
+          <span className="font-mono text-[11.5px] text-ink-soft truncate">{handle || platformName}</span>
         </span>
         <span className="font-sans text-[13.5px] text-ink truncate">{post.text || t('noText')}</span>
-        <span className="font-mono text-[12px] text-ink-soft whitespace-nowrap">
+        <span className="font-mono text-[11.5px] text-ink whitespace-nowrap">
           {when ? formatWhen(new Date(when), locale) : ''}
         </span>
-        <span className="font-sans text-[12.5px] text-ink-muted truncate">
+        <span
+          className={cn('font-mono text-[11.5px] truncate', tab === 'failed' ? 'text-danger' : 'text-ink-soft')}
+          title={tab === 'failed' ? post.errorMessage ?? undefined : undefined}
+        >
           {tab === 'pending_approval' && requested
             ? client?.clientName
               ? t('sentTo', { when: relative(requested, locale), name: client.clientName })
@@ -242,21 +283,17 @@ function QueueRow({
                 type="button"
                 onClick={() => void approve(target)}
                 disabled={busy === 'approve'}
-                className={raisedButtonClass('primary', 'sm')}
+                className={flatButtonClass('neutral', 'sm', 'bg-ink border-ink text-white hover:bg-ink/90 hover:border-ink')}
               >
                 <Check className="w-3.5 h-3.5" />
                 {busy === 'approve' ? tApproval('approving') : tApproval('approve')}
               </button>
-              <button type="button" onClick={() => setPanel('changes')} className={raisedButtonClass('neutral', 'sm')}>
-                <MessageSquareText className="w-3.5 h-3.5" />
+              <button type="button" onClick={() => setPanel('changes')} className={flatButtonClass()}>
                 {tApproval('requestChanges')}
               </button>
             </>
           ) : (
-            <Link
-              href={`/workspace/${post.workspaceId}/posts?status=${tab}` as never}
-              className={raisedButtonClass('neutral', 'sm')}
-            >
+            <Link href={`/workspace/${post.workspaceId}/posts?status=${tab}` as never} className={flatButtonClass()}>
               {t('open')}
             </Link>
           )}

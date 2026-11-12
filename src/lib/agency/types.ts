@@ -17,6 +17,8 @@ export interface AgencyClient {
   role: WorkspaceRole;
   /** Active accounts, reconnect cases included. */
   accounts: number;
+  /** The platforms of those accounts, each once, in the order first seen. */
+  platforms: string[];
   /** Accounts that cannot publish until reconnected. */
   toReconnect: number;
   toApprove: number;

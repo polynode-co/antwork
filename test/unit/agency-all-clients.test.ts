@@ -100,9 +100,9 @@ describe('buildOverview', () => {
     })
 
     expect(overview.clients).toEqual([
-      expect.objectContaining({ id: 'pizza', accounts: 2, toReconnect: 0, toApprove: 3, nextAt: '2026-10-29T12:00:00.000Z', clientName: 'Maria' }),
+      expect.objectContaining({ id: 'pizza', accounts: 2, platforms: ['instagram', 'x'], toReconnect: 0, toApprove: 3, nextAt: '2026-10-29T12:00:00.000Z', clientName: 'Maria' }),
       // Expiring soon still publishes; expired and needs_reconnection do not.
-      expect.objectContaining({ id: 'dental', accounts: 3, toReconnect: 2, toApprove: 1, nextAt: null, clientName: null }),
+      expect.objectContaining({ id: 'dental', accounts: 3, platforms: ['linkedin', 'instagram', 'x'], toReconnect: 2, toApprove: 1, nextAt: null, clientName: null }),
     ])
     expect(overview.totals).toEqual({ clients: 2, accounts: 5 })
     expect(overview.counts).toEqual({ pending_approval: 4, scheduled: 18, failed: 1 })

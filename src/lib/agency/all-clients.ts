@@ -147,6 +147,7 @@ export function buildOverview(input: {
       logoUrl: w.logoUrl,
       role: w.role,
       accounts: accounts.length,
+      platforms: [...new Set(accounts.map((a) => a.platform))],
       toReconnect: accounts.filter((a) => !tokenCanPublish(a.tokenHealthStatus)).length,
       toApprove: input.pendingWorkspaceIds.filter((id) => id === w.id).length,
       nextAt: input.nextAt[w.id] ?? null,
