@@ -117,6 +117,17 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                     )}
                   >
 
+                    {/* Billing marks the person's own plan on a row of its own. Every
+                        column keeps the row, so the names and prices still line up. */}
+                    {embedded && (
+                      <span className="mb-2 flex h-[18px] items-center">
+                        {mine && (
+                          <span className="rounded-[4px] border border-flame/30 px-1.5 py-px font-mono text-[9px] uppercase tracking-[0.12em] text-flame">
+                            {billing?.yourPlanLabel}
+                          </span>
+                        )}
+                      </span>
+                    )}
                     <span className="flex items-start justify-between gap-2">
                       <span className="flex items-center gap-1.5">
                         <PlanMark plan={plan} size={20} />
@@ -127,12 +138,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                           {planIndex(plan)}
                         </span>
                       )}
-                      {/* Where /pricing numbers the plans, billing marks the person's own. */}
-                      {mine && (
-                        <span className="mt-0.5 shrink-0 rounded-[4px] border border-flame/30 px-1 py-px font-mono text-[8.5px] uppercase tracking-[0.1em] text-flame">
-                          {billing?.yourPlanLabel}
-                        </span>
-                      )}
+
                     </span>
                     <span className={cn('min-h-[34px] pt-0.5 font-sans text-[12px] leading-[1.4]', muted)}>
                       {copy.tagline(plan)}
