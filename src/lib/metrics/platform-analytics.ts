@@ -1,7 +1,17 @@
 import type { AccountSeries, SeriesField, SeriesPair } from './account-series'
 import { sumSeries, percentChange } from './analytics-buckets'
 import { keyMetricSeries } from './analytics-overview'
-import { KEY_METRIC_RANKING, MIN_RANKED, rowMetricValue, type KeyMetric } from './key-metric'
+import {
+  isDerivedMetric,
+  KEY_METRIC_RANKING,
+  keyMetricFor,
+  keyMetricFromTotals,
+  keyMetricTotal,
+  MIN_RANKED,
+  metricScorer,
+  preferredKeyMetric,
+  type KeyMetric,
+} from './key-metric'
 import type { PlatformSummary, PerformanceRow } from './performance-core'
 import type { PostFormat } from './post-format'
 
@@ -82,7 +92,11 @@ export interface PlatformConfig {
   /** Namespace of this network's copy under `analytics.v3.platform`. */
   copy: string
   layout: PlatformLayout
-  /** What the network is judged by; null where nothing is measured. */
+  /**
+   * What the network is judged by before any data: the first of its
+   * `KEY_METRIC_RANKING`, never named here. Null on a delivery network. An
+   * account is judged by `accountKeyMetric`, the first its posts measured.
+   */
   keyMetric: KeyMetric | null
   /** Tiles after the key metric, in design order. */
   tiles: TileSpec[]
@@ -139,7 +153,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'instagram',
     copy: 'instagram',
     layout: 'hero',
-    keyMetric: 'saves',
+    keyMetric: preferredKeyMetric('instagram'),
     tiles: [
       { id: 'followers', source: { kind: 'followers' } },
       { id: 'reach', source: { kind: 'sum', metric: 'reach' } },
@@ -153,8 +167,8 @@ const CONFIGS: Record<string, PlatformConfig> = {
     chart: { kind: 'daily', field: 'reach' },
     grouping: 'format',
     formats: ['carousel', 'video', 'image'],
-    formatColumns: ['saves', 'reach', 'shares'],
-    topColumns: [{ metric: 'reach' }, { metric: 'saves', bar: true }, { metric: 'shares' }, { metric: 'follows' }],
+    formatColumns: ['sharesPerReach', 'reach', 'saves'],
+    topColumns: [{ metric: 'reach' }, { metric: 'sharesPerReach', bar: true }, { metric: 'shares' }, { metric: 'saves' }],
     topFormat: true,
     topPublished: false,
     heatmap: true,
@@ -166,7 +180,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'facebook',
     copy: 'facebook',
     layout: 'hero',
-    keyMetric: 'engagement',
+    keyMetric: preferredKeyMetric('facebook'),
     tiles: [
       { id: 'followers', source: { kind: 'followers' } },
       { id: 'reach', source: { kind: 'sum', metric: 'reach' } },
@@ -175,13 +189,14 @@ const CONFIGS: Record<string, PlatformConfig> = {
       { id: 'shares', source: { kind: 'sum', metric: 'shares' } },
       { id: 'clicks', source: { kind: 'sum', metric: 'clicks' } },
       { id: 'linkClicks', source: { kind: 'sum', metric: 'linkClicks' } },
-      { id: 'comments', source: { kind: 'absent' } },
+      // Read with views and shares where Meta lets the Page token; a dash otherwise.
+      { id: 'comments', source: { kind: 'sum', metric: 'comments' } },
     ],
     chart: { kind: 'daily', field: 'impressions' },
     grouping: 'format',
     formats: ['image', 'carousel', 'video', 'text'],
-    formatColumns: ['engagement', 'reach', 'linkClicks'],
-    topColumns: [{ metric: 'reach' }, { metric: 'engagement', bar: true }, { metric: 'clicks' }, { metric: 'linkClicks' }],
+    formatColumns: ['conversationPerReach', 'reach', 'linkClicks'],
+    topColumns: [{ metric: 'reach' }, { metric: 'conversationPerReach', bar: true }, { metric: 'engagement' }, { metric: 'linkClicks' }],
     topFormat: true,
     topPublished: false,
     heatmap: true,
@@ -194,7 +209,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'threads',
     copy: 'threads',
     layout: 'hero',
-    keyMetric: 'engagement',
+    keyMetric: preferredKeyMetric('threads'),
     tiles: [
       { id: 'followers', source: { kind: 'followers' } },
       { id: 'views', source: { kind: 'sum', metric: 'impressions' } },
@@ -208,8 +223,8 @@ const CONFIGS: Record<string, PlatformConfig> = {
     chart: { kind: 'perPost', segments: ['likes', 'comments', 'shares'], orientation: 'rows', extra: 'impressions' },
     grouping: 'format',
     formats: ['text', 'image', 'carousel', 'video'],
-    formatColumns: ['engagement', 'impressions', 'comments'],
-    topColumns: [{ metric: 'impressions' }, { metric: 'engagement', bar: true }, { metric: 'comments' }, { metric: 'shares' }],
+    formatColumns: ['conversationPerView', 'impressions', 'comments'],
+    topColumns: [{ metric: 'impressions' }, { metric: 'conversationPerView', bar: true }, { metric: 'comments' }, { metric: 'shares' }],
     topFormat: true,
     topPublished: false,
     heatmap: true,
@@ -222,7 +237,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'tiktok',
     copy: 'tiktok',
     layout: 'hero',
-    keyMetric: 'impressions',
+    keyMetric: preferredKeyMetric('tiktok'),
     tiles: [
       { id: 'followers', source: { kind: 'followers' } },
       { id: 'shares', source: { kind: 'sum', metric: 'shares' } },
@@ -246,7 +261,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'youtube',
     copy: 'youtube',
     layout: 'bar',
-    keyMetric: 'watchTimeSeconds',
+    keyMetric: preferredKeyMetric('youtube'),
     tiles: [
       { id: 'views', source: { kind: 'sum', metric: 'impressions' } },
       { id: 'avgView', source: { kind: 'avgWatch' } },
@@ -277,7 +292,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'x',
     copy: 'x',
     layout: 'bar',
-    keyMetric: 'engagement',
+    keyMetric: preferredKeyMetric('x'),
     tiles: [
       { id: 'impressions', source: { kind: 'sum', metric: 'impressions' } },
       { id: 'linkClicks', source: { kind: 'sum', metric: 'linkClicks' } },
@@ -288,11 +303,12 @@ const CONFIGS: Record<string, PlatformConfig> = {
     chart: { kind: 'perPost', segments: ENGAGEMENT_SEGMENTS, orientation: 'columns' },
     grouping: 'format',
     formats: ['image', 'text', 'video', 'carousel'],
-    formatColumns: ['engagement'],
-    formatCaption: ['linkClicks'],
+    formatColumns: ['conversationPerImpression'],
+    formatCaption: ['engagement', 'linkClicks'],
     topColumns: [
       { metric: 'impressions' },
-      { metric: 'engagement', strong: true },
+      { metric: 'conversationPerImpression', strong: true },
+      { metric: 'engagement' },
       { metric: 'linkClicks' },
       { metric: 'bookmarks' },
       { metric: 'rate' },
@@ -308,7 +324,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'linkedin',
     copy: 'linkedin',
     layout: 'bar',
-    keyMetric: 'engagement',
+    keyMetric: preferredKeyMetric('linkedin'),
     tiles: [
       { id: 'impressions', source: { kind: 'sum', metric: 'impressions' } },
       { id: 'unique', source: { kind: 'sum', metric: 'reach' } },
@@ -318,14 +334,14 @@ const CONFIGS: Record<string, PlatformConfig> = {
     chart: { kind: 'daily', field: 'engagement' },
     grouping: 'format',
     formats: ['text', 'carousel', 'image', 'video'],
-    formatColumns: ['engagement'],
+    formatColumns: ['engagementPerImpression'],
     formatCaption: ['impressions', 'clicks'],
     topColumns: [
       { metric: 'impressions' },
       { metric: 'reach' },
       { metric: 'clicks' },
-      { metric: 'engagement', strong: true },
-      { metric: 'rate' },
+      { metric: 'engagement' },
+      { metric: 'engagementPerImpression', strong: true },
     ],
     heatmap: true,
     notReported: ['saves', 'linkClicks', 'profileVisitsFollows', 'videoWatch'],
@@ -338,9 +354,9 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'pinterest',
     copy: 'pinterest',
     layout: 'bar',
-    keyMetric: 'linkClicks',
+    keyMetric: preferredKeyMetric('pinterest'),
     tiles: [
-      { id: 'saves', source: { kind: 'sum', metric: 'saves' } },
+      { id: 'linkClicks', source: { kind: 'sum', metric: 'linkClicks' } },
       { id: 'pinClicks', source: { kind: 'sum', metric: 'clicks' } },
       { id: 'impressions', source: { kind: 'series', field: 'impressions' } },
       { id: 'profileVisits', source: { kind: 'sum', metric: 'profileVisits' } },
@@ -349,13 +365,13 @@ const CONFIGS: Record<string, PlatformConfig> = {
     chart: { kind: 'daily', field: 'saves' },
     grouping: 'format',
     formats: ['image', 'video', 'carousel'],
-    formatColumns: ['linkClicks'],
-    formatCaption: ['saves', 'profileVisits'],
+    formatColumns: ['saves'],
+    formatCaption: ['linkClicks', 'profileVisits'],
     topColumns: [
       { metric: 'impressions' },
-      { metric: 'saves' },
+      { metric: 'saves', strong: true },
       { metric: 'clicks' },
-      { metric: 'linkClicks', strong: true },
+      { metric: 'linkClicks' },
       { metric: 'profileVisits' },
     ],
     heatmap: true,
@@ -369,7 +385,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'bluesky',
     copy: 'bluesky',
     layout: 'engagement',
-    keyMetric: 'engagement',
+    keyMetric: preferredKeyMetric('bluesky'),
     tiles: [
       { id: 'likes', source: { kind: 'sum', metric: 'likes' }, withBefore: true },
       { id: 'replies', source: { kind: 'sum', metric: 'comments' }, withBefore: true },
@@ -377,7 +393,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
       { id: 'followers', source: { kind: 'followers' } },
     ],
     chart: { kind: 'daily', field: 'engagement' },
-    topColumns: [{ metric: 'likes' }, { metric: 'comments' }, { metric: 'shares' }, { metric: 'engagement', bar: true }],
+    topColumns: [{ metric: 'likes' }, { metric: 'comments' }, { metric: 'shares' }, { metric: 'conversation', bar: true }],
     readBy: ['likes', 'replies', 'reposts', 'followers'],
     notRead: ['views', 'rate', 'clicksVisits'],
     words: ['comments', 'shares'],
@@ -389,7 +405,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'mastodon',
     copy: 'mastodon',
     layout: 'engagement',
-    keyMetric: 'engagement',
+    keyMetric: preferredKeyMetric('mastodon'),
     tiles: [
       { id: 'favourites', source: { kind: 'sum', metric: 'likes' }, withBefore: true },
       { id: 'boosts', source: { kind: 'sum', metric: 'shares' }, withBefore: true },
@@ -397,7 +413,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
       { id: 'followers', source: { kind: 'followers' } },
     ],
     chart: { kind: 'daily', field: 'engagement' },
-    topColumns: [{ metric: 'likes' }, { metric: 'shares' }, { metric: 'comments' }, { metric: 'engagement', bar: true }],
+    topColumns: [{ metric: 'likes' }, { metric: 'comments' }, { metric: 'engagement' }, { metric: 'shares', bar: true }],
     readBy: ['favourites', 'boosts', 'replies', 'followers'],
     notRead: ['views', 'rate', 'unseen'],
     words: ['likes', 'shares', 'comments'],
@@ -409,7 +425,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'telegram',
     copy: 'telegram',
     layout: 'delivery',
-    keyMetric: null,
+    keyMetric: preferredKeyMetric('telegram'),
     tiles: [
       { id: 'subscribers', source: { kind: 'followers' } },
       { id: 'sent', source: { kind: 'posts' }, withBefore: true },
@@ -427,7 +443,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'discord',
     copy: 'discord',
     layout: 'delivery',
-    keyMetric: null,
+    keyMetric: preferredKeyMetric('discord'),
     tiles: [
       { id: 'sent', source: { kind: 'posts' }, withBefore: true },
       { id: 'delivered', source: { kind: 'delivered' } },
@@ -443,7 +459,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'google_business',
     copy: 'googleBusiness',
     layout: 'delivery',
-    keyMetric: null,
+    keyMetric: preferredKeyMetric('google_business'),
     tiles: [
       { id: 'sent', source: { kind: 'posts' }, withBefore: true },
       { id: 'delivered', source: { kind: 'delivered' } },
@@ -460,7 +476,7 @@ const CONFIGS: Record<string, PlatformConfig> = {
     platform: 'slack',
     copy: 'slack',
     layout: 'delivery',
-    keyMetric: null,
+    keyMetric: preferredKeyMetric('slack'),
     tiles: [
       { id: 'sent', source: { kind: 'posts' }, withBefore: true },
       { id: 'delivered', source: { kind: 'delivered' } },
@@ -485,8 +501,8 @@ const LINKEDIN_PROFILE: Partial<PlatformConfig> = {
     { metric: 'impressions' },
     { metric: 'reach' },
     { metric: 'linkClicks' },
-    { metric: 'engagement', strong: true },
-    { metric: 'rate' },
+    { metric: 'engagement' },
+    { metric: 'engagementPerImpression', strong: true },
   ],
   notReported: ['clicks', 'videoWatch'],
 }
@@ -505,6 +521,16 @@ export function platformConfigFor(platform: string, accountType?: string): Platf
   return config
 }
 
+/**
+ * What this account is judged by: the first of its network's ranking that its
+ * posts measured, else the network's first (shown as not measured yet). Null
+ * on a delivery network.
+ */
+export function accountKeyMetric(config: PlatformConfig, rows: PerformanceRow[]): KeyMetric | null {
+  if (!config.keyMetric) return null
+  return keyMetricFor(config.platform, rows) ?? config.keyMetric
+}
+
 /** The chips under the key metric: how the network ranks a post, best signal first. */
 export function rankingChips(platform: string): readonly KeyMetric[] {
   return KEY_METRIC_RANKING[platform] ?? []
@@ -514,21 +540,23 @@ export function rankingChips(platform: string): readonly KeyMetric[] {
 /* Values                                                                      */
 /* -------------------------------------------------------------------------- */
 
-/** A total of one metric over the rows, null when no row measured it. */
+/**
+ * A total of one metric over the rows, null when no row measured it. A rate
+ * (shares per reach) is pooled over the posts it counts, never summed.
+ */
 export function rowsSum(rows: PerformanceRow[], metric: KeyMetric): number | null {
-  let total: number | null = null
-  for (const row of rows) {
-    const v = rowMetricValue(row, metric)
-    if (v !== null) total = (total ?? 0) + v
-  }
-  return total
+  return keyMetricTotal(rows, metric)
 }
 
 /** The same metric from the window before, where the summary has it. */
 export function previousSum(previous: PlatformSummary | null, metric: KeyMetric): number | null {
   if (!previous) return null
-  if (metric === 'engagement') return previous.engagement
-  return previous.totals[metric] ?? null
+  return keyMetricFromTotals(previous.platform, metric, previous.totals, previous.engagement)
+}
+
+/** A row's value for a metric, judged among `peers` (the account's rows: a rate's floor). */
+function valueOf(row: PerformanceRow, metric: KeyMetric, peers: readonly PerformanceRow[]): number | null {
+  return metricScorer(metric, peers)(row)
 }
 
 /**
@@ -539,7 +567,7 @@ export function engagementRate(rows: PerformanceRow[]): number | null {
   let engagement = 0
   let reach = 0
   for (const row of rows) {
-    const views = rowMetricValue(row, 'impressions')
+    const views = valueOf(row, 'impressions', rows)
     if (row.engagement === null || views === null || row.rate === null) continue
     engagement += row.engagement
     reach += views
@@ -552,8 +580,8 @@ export function averageWatch(rows: PerformanceRow[]): number | null {
   let watch = 0
   let views = 0
   for (const row of rows) {
-    const w = rowMetricValue(row, 'watchTimeSeconds')
-    const v = rowMetricValue(row, 'impressions')
+    const w = valueOf(row, 'watchTimeSeconds', rows)
+    const v = valueOf(row, 'impressions', rows)
     if (w === null || v === null) continue
     watch += w
     views += v
@@ -561,11 +589,11 @@ export function averageWatch(rows: PerformanceRow[]): number | null {
   return views > 0 ? Math.round(watch / views) : null
 }
 
-/** A row's value for a top-posts column. */
-export function columnValue(row: PerformanceRow, metric: ColumnSpec['metric']): number | null {
+/** A row's value for a top-posts column, among the account's rows (`peers`). */
+export function columnValue(row: PerformanceRow, metric: ColumnSpec['metric'], peers: readonly PerformanceRow[]): number | null {
   if (metric === 'rate') return row.rate
   if (metric === 'avgWatch') return row.avgWatchTimeSeconds ?? null
-  return rowMetricValue(row, metric)
+  return valueOf(row, metric, peers)
 }
 
 export interface TileValue {
@@ -584,10 +612,10 @@ function seriesTotal(pair: SeriesPair | undefined, side: 'current' | 'previous')
   return pair ? sumSeries(pair[side]) : null
 }
 
-/** What a series-backed spark draws for a metric: its per-day values. */
+/** What a series-backed spark draws for a metric: its per-day values. A per-post score has none. */
 function sparkFor(series: AccountSeries | undefined, metric: KeyMetric): (number | null)[] {
-  if (!series) return []
-  const pair = metric === 'engagement' ? keyMetricSeries(series, 'engagement') : series.metrics[metric]
+  if (!series || isDerivedMetric(metric)) return []
+  const pair = keyMetricSeries(series, metric)
   return pair ? [...pair.current] : []
 }
 
@@ -719,9 +747,18 @@ export function groupRows(config: PlatformConfig, rows: PerformanceRow[]): RowGr
   return []
 }
 
-/** Mean of a metric over the rows that measured it, and how many did. */
-export function groupAverage(rows: PerformanceRow[], metric: KeyMetric | 'rate'): { average: number | null; measured: number } {
-  const values = rows.map((r) => (metric === 'rate' ? r.rate : rowMetricValue(r, metric))).filter((v): v is number => v !== null)
+/**
+ * Mean of a metric over the rows that measured it, and how many did. `peers`
+ * are the account's rows, against whose median a rate's floor is set (a
+ * group is a subset of them).
+ */
+export function groupAverage(
+  rows: PerformanceRow[],
+  metric: KeyMetric | 'rate',
+  peers: readonly PerformanceRow[] = rows,
+): { average: number | null; measured: number } {
+  const score = metric === 'rate' ? (r: PerformanceRow) => r.rate : metricScorer(metric, peers)
+  const values = rows.map(score).filter((v): v is number => v !== null)
   return { average: values.length ? values.reduce((s, v) => s + v, 0) / values.length : null, measured: values.length }
 }
 
@@ -745,16 +782,18 @@ const MIN_MULTIPLE = 1.5
  */
 export function groupFinding(groups: RowGroup[], metric: KeyMetric): GroupFinding | null {
   let best: GroupFinding | null = null
+  const all = groups.flatMap((g) => g.rows)
+  const score = metricScorer(metric, all)
   for (const group of groups) {
-    const mine = groupAverage(group.rows, metric)
+    const mine = groupAverage(group.rows, metric, all)
     if (mine.average === null || mine.measured < MIN_RANKED || mine.average <= 0) continue
     const others = groups.filter((g) => g.key !== group.key).flatMap((g) => g.rows)
-    const theirs = groupAverage(others, metric)
+    const theirs = groupAverage(others, metric, all)
     if (theirs.average === null || theirs.measured < MIN_RANKED) continue
     const multiple = theirs.average > 0 ? mine.average / theirs.average : Infinity
     if (multiple < MIN_MULTIPLE) continue
     if (best && multiple <= best.multiple) continue
-    const top = [...group.rows].sort((a, b) => (rowMetricValue(b, metric) ?? -1) - (rowMetricValue(a, metric) ?? -1))[0]
+    const top = [...group.rows].sort((a, b) => (score(b) ?? -1) - (score(a) ?? -1))[0]
     best = {
       key: group.key,
       multiple: Number.isFinite(multiple) ? multiple : mine.average,
@@ -768,11 +807,12 @@ export function groupFinding(groups: RowGroup[], metric: KeyMetric): GroupFindin
   return best
 }
 
-/** Rows ranked by a metric, unmeasured last, newest first among ties. */
-export function rankRows(rows: PerformanceRow[], metric: KeyMetric): PerformanceRow[] {
+/** Rows ranked by a metric among `peers` (the account's rows), unmeasured last, newest first among ties. */
+export function rankRows(rows: PerformanceRow[], metric: KeyMetric, peers: readonly PerformanceRow[] = rows): PerformanceRow[] {
+  const score = metricScorer(metric, peers)
   return [...rows].sort(
     (a, b) =>
-      (rowMetricValue(b, metric) ?? -1) - (rowMetricValue(a, metric) ?? -1) ||
+      (score(b) ?? -1) - (score(a) ?? -1) ||
       (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''),
   )
 }

@@ -9,9 +9,10 @@ import { getPlatformDisplayName } from '@/lib/platform-utils'
 import type { AccountSeries, SeriesPair } from '@/lib/metrics/account-series'
 import { accountStatus, keyMetricSeries } from '@/lib/metrics/analytics-overview'
 import { buildSlotHeatmap, formatRate } from '@/lib/metrics/analytics-summary'
-import { rowMetricValue, type KeyMetric } from '@/lib/metrics/key-metric'
+import { isRateMetric, rowMetricValue, type KeyMetric } from '@/lib/metrics/key-metric'
 import type { PerformanceAccount, PerformanceRow, PlatformSummary } from '@/lib/metrics/performance-core'
 import {
+  accountKeyMetric,
   columnValue,
   externalLinkFor,
   groupAverage,
@@ -251,8 +252,9 @@ function useViewModel(input: ViewInput) {
 
   const tiles = config.tiles.map(tileModel)
 
-  // The key metric: value, change, the period before.
-  const key = config.keyMetric
+  // The key metric: the first of the network's ranking this account's posts
+  // measured (null on a delivery network), its value, change, the period before.
+  const key = accountKeyMetric(config, rows)
   const keyValue = key ? tileValue({ kind: 'sum', metric: key }, { rows, series, previous }) : null
   const keyModel = key && keyValue
     ? {
@@ -285,6 +287,7 @@ function useViewModel(input: ViewInput) {
     network,
     bag,
     tiles,
+    key,
     keyModel,
     groups,
     finding,
@@ -319,7 +322,7 @@ const OWN: Record<string, readonly string[]> = {
 /** Instagram, Facebook, Threads, TikTok: the key metric beside eight tiles. */
 function HeroView({ view }: { view: ViewModel }) {
   const { config, keyModel, tc, network, account } = view
-  const key = config.keyMetric as KeyMetric
+  const key = view.key
   return (
     <div className="flex w-full flex-col gap-8">
       <section className={cn(BOX, 'flex w-full flex-col overflow-hidden')}>
@@ -353,7 +356,7 @@ function HeroView({ view }: { view: ViewModel }) {
       </div>
 
       <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]">
-        <TopPosts view={view} metric={key} />
+        {key && <TopPosts view={view} metric={key} />}
         <Heatmap view={view} />
       </div>
 
@@ -366,7 +369,7 @@ function HeroView({ view }: { view: ViewModel }) {
 /** YouTube, X, LinkedIn, Pinterest: an identity bar, the key metric leading the tiles. */
 function BarView({ view }: { view: ViewModel }) {
   const { config, keyModel, tc } = view
-  const key = config.keyMetric as KeyMetric
+  const key = view.key
   return (
     <div className="flex w-full flex-col gap-8">
       <Identity view={view} />
@@ -416,7 +419,7 @@ function BarView({ view }: { view: ViewModel }) {
       </div>
 
       <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px]">
-        <TopPosts view={view} metric={key} />
+        {key && <TopPosts view={view} metric={key} />}
         <Heatmap view={view} />
       </div>
 
@@ -671,7 +674,7 @@ function Identity({ view }: { view: ViewModel }) {
   } else if (config.identityStat) {
     stats.push({ label: tp(`identity.${config.identityStat}.label`), value: tp(`identity.${config.identityStat}.value`) })
   }
-  if (config.keyMetric) stats.push({ label: tc('judgedBy'), value: view.label(config.keyMetric) })
+  if (view.key) stats.push({ label: tc('judgedBy'), value: view.label(view.key) })
   const meta = [kindText, account.connectedAt ? tc('connected', { date: shortDate(account.connectedAt) }) : null].filter(Boolean).join(' · ')
   return (
     <IdentityBar
@@ -739,7 +742,7 @@ function ChartPanel({ view }: { view: ViewModel }) {
     id: r.postId,
     title: postTitle(r, untitled),
     date: r.publishedAt ? shortDate(r.publishedAt) : DASH,
-    values: segments.map((m) => rowMetricValue(r, m)),
+    values: segments.map((m) => rowMetricValue(r, m, rows)),
   }))
   const totalOf = (m: KeyMetric) => rowsSum(rows, m)
   const legend =
@@ -755,7 +758,7 @@ function ChartPanel({ view }: { view: ViewModel }) {
         <p className="font-sans text-[13px] text-ink-soft">{tv('chartEmpty')}</p>
       ) : chart.orientation === 'rows' ? (
         <PostRows
-          bars={shown.map((r, i) => ({ ...bars[i], extra: chart.extra ? (rowMetricValue(r, chart.extra) === null ? null : fmt(rowMetricValue(r, chart.extra))) : null }))}
+          bars={shown.map((r, i) => ({ ...bars[i], extra: chart.extra ? (rowMetricValue(r, chart.extra, rows) === null ? null : fmt(rowMetricValue(r, chart.extra, rows))) : null }))}
           extra={chart.extra ? view.lower(chart.extra) : ''}
           format={(v) => fmt(v)}
           onOpen={(id) => view.preview.open(id, view.account.platform)}
@@ -775,10 +778,12 @@ function ChartPanel({ view }: { view: ViewModel }) {
 /** "By format" or "By caption length" as a table, ranked by the key metric (hero layout). */
 function GroupTable({ view }: { view: ViewModel }) {
   const { config, groups, tc, tp, lower, show, label, untitled } = view
-  const key = config.keyMetric as KeyMetric
-  const columns = config.formatColumns.length ? config.formatColumns : [key]
+  const key = view.key
+  if (!key) return null
+  // The account's own key metric leads (and ranks) the table.
+  const columns: Array<KeyMetric | 'rate'> = [key, ...config.formatColumns.filter((c) => c !== key)]
   const caption = config.grouping === 'caption'
-  const averages = groups.map((g) => ({ group: g, avg: columns.map((c) => groupAverage(g.rows, c).average) }))
+  const averages = groups.map((g) => ({ group: g, avg: columns.map((c) => groupAverage(g.rows, c, view.rows).average) }))
   // Ranked by the key metric; groups with no posts last, in config order.
   const ranked = [...averages].sort((a, b) => (b.avg[0] ?? -1) - (a.avg[0] ?? -1))
   const max = Math.max(0, ...averages.map((a) => a.avg[0] ?? 0))
@@ -822,7 +827,7 @@ function GroupTable({ view }: { view: ViewModel }) {
               {group.rows.length === 0
                 ? tc('noneThisPeriod')
                 : caption
-                  ? postTitle(rankRows(group.rows, key)[0], untitled)
+                  ? postTitle(rankRows(group.rows, key, view.rows)[0], untitled)
                   : tp(`formatNotes.${group.key}`)}
             </span>
           </div>
@@ -847,17 +852,19 @@ function GroupTable({ view }: { view: ViewModel }) {
 /** An average with one decimal under ten, as the tables print it. */
 function avgText(value: number | null, metric: KeyMetric | 'rate', show: ViewModel['show']): string {
   if (value === null) return DASH
-  if (metric === 'rate' || metric === 'watchTimeSeconds') return show(value, metric)
+  // A rate (shares per reach) reads as a percentage, as the key-metric block shows it.
+  if (metric === 'rate' || metric === 'watchTimeSeconds' || isRateMetric(metric)) return show(value, metric)
   return value >= 100 ? show(Math.round(value), metric) : value.toFixed(1)
 }
 
 /** "By format" as bars, one per format posted (bar layout). */
 function GroupBars({ view }: { view: ViewModel }) {
   const { config, groups, tc, tp, show, lower, own } = view
-  const key = config.keyMetric as KeyMetric
+  const key = view.key
+  if (!key) return null
   const posted = groups
     .filter((g) => g.rows.length > 0)
-    .map((g) => ({ group: g, avg: groupAverage(g.rows, key).average }))
+    .map((g) => ({ group: g, avg: groupAverage(g.rows, key, view.rows).average }))
     .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1))
   const max = Math.max(0, ...posted.map((p) => p.avg ?? 0))
   const captionFor = (g: RowGroup) =>
@@ -897,13 +904,13 @@ function GroupBars({ view }: { view: ViewModel }) {
 /** The best group against the rest, or why there is no finding yet. */
 function FindingOrEmpty({ view, kicker, wide }: { view: ViewModel; kicker?: boolean; wide?: boolean }) {
   const { finding, groups, config, tc, lower, show, groupLabel, network, workspaceId } = view
-  const key = config.keyMetric as KeyMetric
-  if (!finding) return <p className="font-sans text-[13px] leading-[1.55] text-ink-muted">{tc('noFinding')}</p>
+  const key = view.key
+  if (!finding || !key) return <p className="font-sans text-[13px] leading-[1.55] text-ink-muted">{tc('noFinding')}</p>
   const metric = lower(key)
   const bars = wide
     ? groups
         .filter((g) => g.rows.length > 0)
-        .map((g) => ({ key: g.key, label: `${groupLabel(g.key)} · ${g.rows.length}`, raw: groupAverage(g.rows, key).average ?? 0 }))
+        .map((g) => ({ key: g.key, label: `${groupLabel(g.key)} · ${g.rows.length}`, raw: groupAverage(g.rows, key, view.rows).average ?? 0 }))
         .sort((a, b) => b.raw - a.raw)
         .map((b) => ({ label: b.label, raw: b.raw, value: avgText(b.raw, key, show) }))
     : [
@@ -966,7 +973,7 @@ function TopPosts({ view, metric }: { view: ViewModel; metric: KeyMetric }) {
   const tf = useTranslations('analytics.v2.format')
   const columns: readonly ColumnSpec[] = config.topColumns
   const ranked = rankRows(rows, metric).slice(0, 5)
-  const maxOf = (m: ColumnSpec['metric']) => Math.max(0, ...rows.map((r) => columnValue(r, m) ?? 0))
+  const maxOf = (m: ColumnSpec['metric']) => Math.max(0, ...rows.map((r) => columnValue(r, m, rows) ?? 0))
   const width = (c: ColumnSpec) => (c.bar ? 'minmax(130px,1.2fr)' : '70px')
   const template = [
     '22px',
@@ -1006,7 +1013,7 @@ function TopPosts({ view, metric }: { view: ViewModel; metric: KeyMetric }) {
                 <span className="font-mono text-[11.5px] text-ink-soft">{row.publishedAt ? shortDate(row.publishedAt) : DASH}</span>
               )}
               {columns.map((c) => {
-                const v = columnValue(row, c.metric)
+                const v = columnValue(row, c.metric, rows)
                 const text = show(v, c.metric)
                 return c.bar ? (
                   <span key={c.metric} className="flex items-center gap-2.5">

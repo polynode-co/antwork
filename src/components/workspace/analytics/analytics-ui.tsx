@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { formatDuration } from '@/lib/metrics/format-duration'
-import type { KeyMetric } from '@/lib/metrics/key-metric'
+import { isRateMetric, type KeyMetric } from '@/lib/metrics/key-metric'
 import type { ReachBasis } from '@/lib/metrics/metric-model'
 import { reachBasisFor } from '@/lib/metrics/capabilities'
 
@@ -18,15 +18,17 @@ import { reachBasisFor } from '@/lib/metrics/capabilities'
 
 export const DASH = '—'
 
-/** Compact counts, "18.4K", in the reader's locale. */
+/** Compact counts, "18.4K", in the reader's locale; a per-reach rate as a percentage. */
 export function useCompact() {
   const locale = useLocale()
   return React.useMemo(() => {
     const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 })
     const plain = new Intl.NumberFormat(locale)
+    const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 })
     return (value: number | null | undefined, metric?: KeyMetric | 'followers'): string => {
       if (value === null || value === undefined) return DASH
       if (metric === 'watchTimeSeconds') return formatDuration(value)
+      if (metric && metric !== 'followers' && isRateMetric(metric)) return percent.format(value)
       return Math.abs(value) >= 10000 ? compact.format(value) : plain.format(Math.round(value * 10) / 10)
     }
   }, [locale])

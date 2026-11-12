@@ -109,7 +109,8 @@ function TopPosts({ rows, days, workspaceId }: { rows: PerformanceRow[]; days: n
   const preview = usePostPreview(workspaceId)
   const date = React.useMemo(() => new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }), [locale])
   const published = (row: PerformanceRow) => (row.publishedAt ? date.format(new Date(row.publishedAt)) : DASH)
-  const views = (row: PerformanceRow) => rowMetricValue(row, 'impressions') ?? rowMetricValue(row, 'reach')
+  // Raw counters need no peers: only a rate's floor reads the other rows.
+  const views = (row: PerformanceRow) => rowMetricValue(row, 'impressions', rows) ?? rowMetricValue(row, 'reach', rows)
 
   const top = rows
     .filter((r) => r.engagement !== null)

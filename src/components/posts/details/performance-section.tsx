@@ -21,6 +21,8 @@ const TILE_FIELDS: Array<{ field: CumulativeMetricField; labelKey: string }> = [
   { field: 'likes', labelKey: 'metricsLikes' },
   { field: 'comments', labelKey: 'metricsComments' },
   { field: 'shares', labelKey: 'metricsShares' },
+  // X only, and already inside shares (reposts + quotes).
+  { field: 'quotes', labelKey: 'metricsQuotes' },
   { field: 'saves', labelKey: 'metricsSaves' },
   { field: 'bookmarks', labelKey: 'metricsBookmarks' },
   { field: 'clicks', labelKey: 'metricsClicks' },

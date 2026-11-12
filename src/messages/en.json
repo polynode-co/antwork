@@ -2381,6 +2381,7 @@
         "likes": "Likes",
         "comments": "Comments",
         "shares": "Shares",
+        "quotes": "Quotes",
         "saves": "Saves",
         "clicks": "Clicks",
         "linkClicks": "Link clicks",
@@ -2388,7 +2389,14 @@
         "follows": "Follows from posts",
         "bookmarks": "Bookmarks",
         "watchTimeSeconds": "Watch time",
-        "engagement": "Engagement"
+        "engagement": "Engagement",
+        "sharesPerReach": "Shares per reach",
+        "likesPerReach": "Likes per reach",
+        "conversation": "Conversation",
+        "conversationPerReach": "Conversation per reach",
+        "conversationPerView": "Conversation per view",
+        "conversationPerImpression": "Conversation per impression",
+        "engagementPerImpression": "Engagement per impression"
       },
       "metricLower": {
         "followers": "followers",
@@ -2399,6 +2407,7 @@
         "likes": "likes",
         "comments": "comments",
         "shares": "shares",
+        "quotes": "quotes",
         "saves": "saves",
         "clicks": "clicks",
         "linkClicks": "link clicks",
@@ -2406,7 +2415,14 @@
         "follows": "follows",
         "bookmarks": "bookmarks",
         "watchTimeSeconds": "watch time",
-        "engagement": "engagement"
+        "engagement": "engagement",
+        "sharesPerReach": "shares per reach",
+        "likesPerReach": "likes per reach",
+        "conversation": "conversation",
+        "conversationPerReach": "conversation per reach",
+        "conversationPerView": "conversation per view",
+        "conversationPerImpression": "conversation per impression",
+        "engagementPerImpression": "engagement per impression"
       },
       "format": {
         "text": "Text",
@@ -2794,7 +2810,7 @@
         "instagram": {
           "name": "Instagram",
           "key": {
-            "explain": "Instagram treats a save as the strongest sign a post was worth keeping, so Antwork ranks Instagram posts by saves first. Your agent ranks its drafts the same way."
+            "explain": "Shares per reach: how many of the people who saw a post sent it on. Instagram says sends are its strongest signal, so Antwork ranks posts by shares per reach, then likes per reach, then saves, leaving out posts seen by under 30% of your usual reach. Your agent ranks its drafts the same way."
           },
           "tiles": {
             "followers": {
@@ -2879,7 +2895,7 @@
             "likes": "Reactions"
           },
           "key": {
-            "explain": "Reactions plus shares on your Page posts. Facebook is judged by engagement first, then link clicks, then reach. Your agent ranks its drafts the same way."
+            "explain": "Conversation per reach: reactions plus 3 times comments and shares, over the people reached. Facebook weighs comments and shares above reactions, so Antwork ranks by that first, then the same total where reach is missing, then reach. Your agent ranks its drafts the same way."
           },
           "tiles": {
             "followers": {
@@ -2912,7 +2928,7 @@
             },
             "comments": {
               "label": "Comments",
-              "caption": "Not in Facebook's Page post insights"
+              "caption": "Where Meta lets Antwork read the count"
             }
           },
           "chart": {
@@ -2933,8 +2949,8 @@
           },
           "notReported": {
             "comments": {
-              "title": "Comments on Page posts",
-              "body": "Page post insights carry no comment count"
+              "title": "Comments, at times",
+              "body": "Read with views and shares when Meta allows it for the Page; otherwise a dash, never a zero"
             },
             "saves": {
               "title": "Saves",
@@ -2965,7 +2981,7 @@
             "shares": "Reposts"
           },
           "key": {
-            "explain": "Likes, replies, reposts and quotes on your Threads posts. Threads is judged by engagement first, then views. Your agent ranks its drafts the same way."
+            "explain": "Conversation per view: likes, plus 3 times replies and 2 times reposts and quotes, over views. Threads ranks replies and reposts above likes, so Antwork ranks by that first, then views. Your agent ranks its drafts the same way."
           },
           "tiles": {
             "followers": {
@@ -3268,7 +3284,7 @@
             },
             "videoViews": {
               "title": "Video views",
-              "body": "Antwork does not read X video views today, so a video post is judged on engagement like any other."
+              "body": "Antwork does not read X video views today, so a video post is judged on conversation per impression like any other."
             },
             "after30": {
               "title": "Numbers after 30 days",
@@ -3351,7 +3367,7 @@
             },
             "videoWatch": {
               "title": "Video watch time",
-              "body": "LinkedIn's video analytics are a separate call Antwork does not make, so a video is judged on engagement."
+              "body": "LinkedIn's video analytics are a separate call Antwork does not make, so a video is judged on engagement per impression."
             },
             "clicks": {
               "title": "Clicks",
@@ -3378,7 +3394,7 @@
             }
           },
           "key": {
-            "caption": "Clicks from your pins to your site."
+            "caption": "Pinterest's share: a save puts your pin on a board."
           },
           "tiles": {
             "saves": {
@@ -3400,6 +3416,10 @@
             "followers": {
               "label": "Followers",
               "caption": "{follows} followed from a pin"
+            },
+            "linkClicks": {
+              "label": "Link clicks",
+              "caption": "Clicks from your pins to your site"
             }
           },
           "chart": {
@@ -3445,8 +3465,8 @@
             "shares": "Reposts"
           },
           "banner": {
-            "title": "Judged by engagement: likes, replies and reposts",
-            "body": "Bluesky counts no views or impressions, for anyone, so this page has no reach and no engagement rate. Your agent ranks your Bluesky posts by the same engagement before every draft."
+            "title": "Judged by conversation: likes, plus 2 times replies and reposts",
+            "body": "Bluesky counts no views or impressions, for anyone, so this page has no reach and no engagement rate. Your agent ranks your Bluesky posts by the same conversation score before every draft."
           },
           "tiles": {
             "likes": {
@@ -3514,7 +3534,7 @@
             "comments": "Replies"
           },
           "banner": {
-            "title": "Judged by engagement: favourites, boosts and replies",
+            "title": "Judged by boosts, then by favourites, boosts and replies",
             "body": "Mastodon counts no views, for anyone, so there is no reach or engagement rate. Counts are what your server has seen; a reply from a server it never heard from is not included."
           },
           "tiles": {
@@ -4322,6 +4342,7 @@
       "metricsLikes": "Likes",
       "metricsComments": "Comments",
       "metricsShares": "Shares",
+      "metricsQuotes": "Quotes",
       "metricsImpressions": "Impressions",
       "metricsSaves": "Saves",
       "metricsClicks": "Clicks",

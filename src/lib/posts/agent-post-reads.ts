@@ -40,6 +40,7 @@ const OPTIONAL_METRIC_FIELDS = [
   'profileVisits',
   'follows',
   'watchTimeSeconds',
+  'quotes',
 ] as const;
 const UNMEASURED_RETRY_PLATFORMS = ['instagram', 'threads'];
 const AWAITING_PLATFORM_PERMISSION = 'awaiting_platform_permission';

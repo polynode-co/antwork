@@ -2381,6 +2381,7 @@
         "likes": "Me gusta",
         "comments": "Comentarios",
         "shares": "Compartidos",
+        "quotes": "Citas",
         "saves": "Guardados",
         "clicks": "Clics",
         "linkClicks": "Clics en enlaces",
@@ -2388,7 +2389,14 @@
         "follows": "Seguidores desde publicaciones",
         "bookmarks": "Marcadores",
         "watchTimeSeconds": "Tiempo de reproducción",
-        "engagement": "Interacción"
+        "engagement": "Interacción",
+        "sharesPerReach": "Compartidos por alcance",
+        "likesPerReach": "Me gusta por alcance",
+        "conversation": "Conversación",
+        "conversationPerReach": "Conversación por alcance",
+        "conversationPerView": "Conversación por visualización",
+        "conversationPerImpression": "Conversación por impresión",
+        "engagementPerImpression": "Interacción por impresión"
       },
       "metricLower": {
         "followers": "seguidores",
@@ -2399,6 +2407,7 @@
         "likes": "me gusta",
         "comments": "comentarios",
         "shares": "compartidos",
+        "quotes": "citas",
         "saves": "guardados",
         "clicks": "clics",
         "linkClicks": "clics en enlaces",
@@ -2406,7 +2415,14 @@
         "follows": "seguidores",
         "bookmarks": "marcadores",
         "watchTimeSeconds": "tiempo de reproducción",
-        "engagement": "interacción"
+        "engagement": "interacción",
+        "sharesPerReach": "compartidos por alcance",
+        "likesPerReach": "me gusta por alcance",
+        "conversation": "conversación",
+        "conversationPerReach": "conversación por alcance",
+        "conversationPerView": "conversación por visualización",
+        "conversationPerImpression": "conversación por impresión",
+        "engagementPerImpression": "interacción por impresión"
       },
       "format": {
         "text": "Texto",
@@ -2794,7 +2810,7 @@
         "instagram": {
           "name": "Instagram",
           "key": {
-            "explain": "Instagram trata un guardado como la señal más fuerte de que una publicación merecía la pena, así que Antwork ordena las publicaciones de Instagram primero por guardados. Tu agente ordena sus borradores igual."
+            "explain": "Compartidos por alcance: cuántas de las personas que vieron una publicación la enviaron. Instagram dice que los envíos son su señal más fuerte, así que Antwork ordena las publicaciones por compartidos por alcance, luego por me gusta por alcance y luego por guardados, sin contar las que vio menos del 30% de tu alcance habitual. Tu agente ordena sus borradores igual."
           },
           "tiles": {
             "followers": {
@@ -2879,7 +2895,7 @@
             "likes": "Reacciones"
           },
           "key": {
-            "explain": "Reacciones más compartidos en las publicaciones de tu página. Facebook se juzga primero por interacción, luego por clics en enlaces y luego por alcance. Tu agente ordena sus borradores igual."
+            "explain": "Conversación por alcance: reacciones más 3 veces los comentarios y los compartidos, entre las personas alcanzadas. Facebook pesa más los comentarios y los compartidos que las reacciones, así que Antwork ordena primero por eso, luego por el mismo total donde falta el alcance y luego por alcance. Tu agente ordena sus borradores igual."
           },
           "tiles": {
             "followers": {
@@ -2912,7 +2928,7 @@
             },
             "comments": {
               "label": "Comentarios",
-              "caption": "No están en las estadísticas de publicaciones de página"
+              "caption": "Cuando Meta deja a Antwork leer la cifra"
             }
           },
           "chart": {
@@ -2933,8 +2949,8 @@
           },
           "notReported": {
             "comments": {
-              "title": "Comentarios en publicaciones de página",
-              "body": "Las estadísticas de la página no dan número de comentarios"
+              "title": "Comentarios, a veces",
+              "body": "Se leen con las visualizaciones y los compartidos cuando Meta lo permite para la página; si no, un guion, nunca un cero"
             },
             "saves": {
               "title": "Guardados",
@@ -2965,7 +2981,7 @@
             "shares": "Reposts"
           },
           "key": {
-            "explain": "Me gusta, respuestas, reposts y citas en tus publicaciones de Threads. Threads se juzga primero por interacción y luego por visualizaciones. Tu agente ordena sus borradores igual."
+            "explain": "Conversación por visualización: me gusta, más 3 veces las respuestas y 2 veces los reposts y las citas, entre las visualizaciones. Threads pesa más las respuestas y los reposts que los me gusta, así que Antwork ordena primero por eso y luego por visualizaciones. Tu agente ordena sus borradores igual."
           },
           "tiles": {
             "followers": {
@@ -3268,7 +3284,7 @@
             },
             "videoViews": {
               "title": "Visualizaciones de vídeo",
-              "body": "Antwork aún no lee las visualizaciones de vídeo de X, así que un vídeo se juzga por interacción como cualquier otra publicación."
+              "body": "Antwork aún no lee las visualizaciones de vídeo de X, así que un vídeo se juzga por conversación por impresión como cualquier otra publicación."
             },
             "after30": {
               "title": "Cifras después de 30 días",
@@ -3351,7 +3367,7 @@
             },
             "videoWatch": {
               "title": "Tiempo de visualización de vídeo",
-              "body": "Las estadísticas de vídeo de LinkedIn son otra llamada que Antwork no hace, así que un vídeo se juzga por interacción."
+              "body": "Las estadísticas de vídeo de LinkedIn son otra llamada que Antwork no hace, así que un vídeo se juzga por interacción por impresión."
             },
             "clicks": {
               "title": "Clics",
@@ -3378,7 +3394,7 @@
             }
           },
           "key": {
-            "caption": "Clics desde tus pines a tu web."
+            "caption": "El compartido de Pinterest: un guardado pone tu pin en un tablero."
           },
           "tiles": {
             "saves": {
@@ -3400,6 +3416,10 @@
             "followers": {
               "label": "Seguidores",
               "caption": "{follows} te siguieron desde un pin"
+            },
+            "linkClicks": {
+              "label": "Clics en enlaces",
+              "caption": "Clics desde tus pines a tu web"
             }
           },
           "chart": {
@@ -3445,8 +3465,8 @@
             "shares": "Reposts"
           },
           "banner": {
-            "title": "Se juzga por interacción: me gusta, respuestas y reposts",
-            "body": "Bluesky no cuenta visualizaciones ni impresiones para nadie, así que esta página no tiene alcance ni tasa de interacción. Tu agente ordena tus publicaciones de Bluesky por esa misma interacción antes de cada borrador."
+            "title": "Se juzga por conversación: me gusta, más 2 veces las respuestas y los reposts",
+            "body": "Bluesky no cuenta visualizaciones ni impresiones para nadie, así que esta página no tiene alcance ni tasa de interacción. Tu agente ordena tus publicaciones de Bluesky por esa misma conversación antes de cada borrador."
           },
           "tiles": {
             "likes": {
@@ -3514,7 +3534,7 @@
             "comments": "Respuestas"
           },
           "banner": {
-            "title": "Se juzga por interacción: favoritos, impulsos y respuestas",
+            "title": "Se juzga por impulsos, y luego por favoritos, impulsos y respuestas",
             "body": "Mastodon no cuenta visualizaciones para nadie, así que no hay alcance ni tasa de interacción. Las cifras son las que ha visto tu servidor; no incluyen la respuesta de un servidor del que nunca supo nada."
           },
           "tiles": {
@@ -4322,6 +4342,7 @@
       "metricsLikes": "Me gusta",
       "metricsComments": "Comentarios",
       "metricsShares": "Compartidos",
+      "metricsQuotes": "Citas",
       "metricsImpressions": "Impresiones",
       "metricsSaves": "Guardados",
       "metricsClicks": "Clics",

@@ -64,6 +64,8 @@ async def _run(monkeypatch, case, *, via_next: bool):
 async def test_the_tool_answers_the_recorded_result(env, monkeypatch, case):
     assert "route" in case, "run PERFORMANCE_CONTRACT_WRITE=1 jest test/unit/internal-performance-table.test.ts"
     on, calls = await _run(monkeypatch, case, via_next=True)
+    if RECORD:
+        case["expected"] = on
     assert on == case["expected"], "the tool no longer answers what the fixture recorded"
     req = case["request"]
     assert calls == [("table", FIXTURE["workspaceId"], FIXTURE["actorId"], req["days"], req["limit"], req.get("platform"))]

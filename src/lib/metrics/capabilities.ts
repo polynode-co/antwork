@@ -56,6 +56,7 @@ export type CapabilityVariant =
   | 'linkedin:organization'
   | 'facebook:page_post'
   | 'facebook:page_post_extended'
+  | 'facebook:page_post_comments'
   | 'facebook:media_object'
   | 'x:elevated'
   | 'x:basic'
@@ -98,6 +99,8 @@ const BASE: Record<string, PlatformCapabilities> = {
     // https://docs.x.com/x-api/fundamentals/metrics
     linkClicks: yes(),
     profileVisits: yes(),
+    // `public_metrics.quote_count`, also inside `shares` (reposts + quotes).
+    quotes: yes(),
   },
 
   instagram: {
@@ -236,6 +239,17 @@ const VARIANTS: Partial<Record<CapabilityVariant, PlatformCapabilities>> = {
     comments: no('not_exposed_by_api'),
     clicks: yes(),
   },
+  // The same call also answered `comments.summary(true)` (top-level comments,
+  // as on a photo). The Page token reads the count where Meta lets it; where
+  // it does not, the call is retried without comments and the post stays
+  // `facebook:page_post_extended`.
+  'facebook:page_post_comments': {
+    impressions: yes('views'),
+    reach: yes('reach'),
+    shares: yes(),
+    comments: yes(),
+    clicks: yes(),
+  },
   'facebook:media_object': {
     // Plain photo/video objects have likes and comments but no insights.
     comments: yes(),
@@ -312,7 +326,11 @@ export function capabilityVariantFor(
     impressions?: number;
     reach?: number;
     watchTimeSeconds?: number;
+    /** Facebook page posts: present only when a read established it. */
+    comments?: number;
     basis?: Partial<Record<string, ReachBasis>>;
+    /** Fields carried forward from an earlier read (`degradedFields`). */
+    degradedFields?: readonly string[] | null;
   },
 ): CapabilityVariant | undefined {
   if (platform === 'linkedin') {
@@ -346,7 +364,13 @@ export function capabilityVariantFor(
     // Only the page-post path reaches the insights endpoint and so has reach;
     // it declares a views basis only when its views-and-shares call answered.
     if (read.reach == null) return 'facebook:media_object';
-    return read.basis?.impressions === 'views' ? 'facebook:page_post_extended' : 'facebook:page_post';
+    if (read.basis?.impressions !== 'views') return 'facebook:page_post';
+    // Comments ride on the views call, so a comment count counts only beside
+    // a views basis and only when this read made it: a page post stored
+    // before comments were read can still carry an old placeholder 0, kept
+    // as degraded, which must not read as "no comments".
+    const commentsRead = typeof read.comments === 'number' && !read.degradedFields?.includes('comments');
+    return commentsRead ? 'facebook:page_post_comments' : 'facebook:page_post_extended';
   }
 
   return undefined;

@@ -3523,6 +3523,11 @@
                 "value": null,
                 "state": "unsupported",
                 "reason": "not_exposed_by_api"
+              },
+              "quotes": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
               }
             },
             "fetchedAt": "2026-10-22T18:00:00.000Z"
@@ -3628,6 +3633,11 @@
             "reason": "not_exposed_by_api"
           },
           "watchTimeSeconds": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "quotes": {
             "value": null,
             "state": "unsupported",
             "reason": "not_exposed_by_api"
@@ -3764,6 +3774,11 @@
               "watchTimeSeconds": {
                 "value": null,
                 "state": "never_fetched"
+              },
+              "quotes": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
               }
             },
             "fetchedAt": "2026-10-21T20:00:00.000Z"
@@ -3897,6 +3912,11 @@
           "watchTimeSeconds": {
             "value": null,
             "state": "never_fetched"
+          },
+          "quotes": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
           }
         },
         "metricsFetchedAt": "2026-10-21T20:00:00.000Z"
@@ -4336,6 +4356,11 @@
                 "value": null,
                 "state": "unsupported",
                 "reason": "not_exposed_by_api"
+              },
+              "quotes": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
               }
             },
             "fetchedAt": null
@@ -4430,6 +4455,11 @@
             "reason": "not_exposed_by_api"
           },
           "watchTimeSeconds": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "quotes": {
             "value": null,
             "state": "unsupported",
             "reason": "not_exposed_by_api"
@@ -4553,6 +4583,11 @@
                 "value": null,
                 "state": "unsupported",
                 "reason": "not_exposed_by_api"
+              },
+              "quotes": {
+                "value": null,
+                "state": "unsupported",
+                "reason": "not_exposed_by_api"
               }
             },
             "fetchedAt": null
@@ -4647,6 +4682,11 @@
             "reason": "not_exposed_by_api"
           },
           "watchTimeSeconds": {
+            "value": null,
+            "state": "unsupported",
+            "reason": "not_exposed_by_api"
+          },
+          "quotes": {
             "value": null,
             "state": "unsupported",
             "reason": "not_exposed_by_api"

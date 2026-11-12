@@ -100,10 +100,12 @@ describe('platformConfigFor', () => {
   })
 
   it('judges each network by the metric the agent ranks it by', () => {
-    expect(platformConfigFor('instagram').keyMetric).toBe('saves')
+    // The first of KEY_METRIC_RANKING, never named on its own.
+    expect(platformConfigFor('instagram').keyMetric).toBe('sharesPerReach')
     expect(platformConfigFor('tiktok').keyMetric).toBe('impressions')
     expect(platformConfigFor('youtube').keyMetric).toBe('watchTimeSeconds')
-    expect(platformConfigFor('pinterest').keyMetric).toBe('linkClicks')
+    expect(platformConfigFor('pinterest').keyMetric).toBe('saves')
+    expect(platformConfigFor('x').keyMetric).toBe('conversationPerImpression')
     expect(platformConfigFor('telegram').keyMetric).toBeNull()
   })
 })
@@ -247,12 +249,15 @@ describe('AccountAnalytics per network', () => {
     expect(html).not.toMatch(/NaN|undefined|Infinity/)
   })
 
-  it('Instagram leads with saves, charts accounts reached per day and lists what it does not report', () => {
+  it('Instagram leads with shares per reach, charts accounts reached per day and lists what it does not report', () => {
     const html = render('instagram')
     expect(html).toContain('Key metric')
     expect(html).toContain('Accounts reached per day')
     expect(html).toContain('By format')
-    expect(html).toContain('Top posts by saves')
+    expect(html).toContain('Top posts by shares per reach')
+    // The key-metric block names the rate honestly and prints it as a percentage.
+    expect(html).toContain('Shares per reach')
+    expect(html).toMatch(/Shares per reach[\s\S]{0,400}?\d+(\.\d+)?%/)
     expect(html).toContain('Not reported by Instagram')
     expect(html).toContain('Story replies')
   })
@@ -264,9 +269,9 @@ describe('AccountAnalytics per network', () => {
     expect(html).toContain('Video length')
   })
 
-  it('Facebook shows comments as not reported, never as zero', () => {
+  it('Facebook shows comments it could not read as a dash, never as zero', () => {
     const html = render('facebook')
-    expect(html).toContain('Not in Facebook&#x27;s Page post insights')
+    expect(html).toContain('Where Meta lets Antwork read the count')
   })
 
   it('Bluesky and Mastodon say why there is no reach, and link out', () => {
@@ -283,6 +288,11 @@ describe('AccountAnalytics per network', () => {
     expect(html).toContain('Delivered')
     expect(render('discord')).toContain('Not readable')
     expect(render('google_business')).toContain('Live on Google')
+  })
+
+  it('X is judged by conversation per impression, Bluesky by its conversation score', () => {
+    expect(render('x')).toContain('Conversation per impression')
+    expect(render('bluesky')).toContain('Judged by conversation')
   })
 
   it('a LinkedIn page that needs reconnecting shows dashes since the last read, and the reconnect', () => {

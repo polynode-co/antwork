@@ -24,6 +24,10 @@ export const CUMULATIVE_METRIC_FIELDS = [
   // Total time watched, in seconds, summed over every view. Average watch time
   // is derived from it (see `averageWatchSeconds`), never stored.
   'watchTimeSeconds',
+  // X quote posts, read on their own since 2026-11. X's `shares` stays
+  // reposts + quotes, as it was stored from the start, so history and the
+  // engagement sum keep their meaning; reposts alone are `shares - quotes`.
+  'quotes',
 ] as const;
 
 export type CumulativeMetricField = (typeof CUMULATIVE_METRIC_FIELDS)[number];
@@ -41,7 +45,9 @@ export type CumulativeMetricField = (typeof CUMULATIVE_METRIC_FIELDS)[number];
  * total was 0" and re-counts the post's entire history as one day of
  * engagement. See `metrics-refresh-service.applyMonotonicGuard`.
  */
-export interface MetricsFetchResult extends PostMetrics {
+export interface MetricsFetchResult extends Omit<PostMetrics, 'comments'> {
+  /** Absent when this read could not establish it (a Facebook page post without comment access). */
+  comments?: number;
   unavailable?: CumulativeMetricField[];
 
   /**
