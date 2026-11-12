@@ -8,6 +8,7 @@ import { addSeries, percentChange, sparkBuckets, sumSeries } from './analytics-b
 import { keyMetricFor, MIN_RANKED, rowMetricValue, type KeyMetric } from './key-metric'
 import type { ReachBasis } from './metric-model'
 import type { Insight } from './analytics-insights'
+import { rowsInSlot } from './analytics-summary'
 
 /**
  * The analytics page's view model, computed from the two reads it makes: the
@@ -673,7 +674,114 @@ export function doMoreFindings(format: FormatFinding | null, insights: Insight[]
     if (insight.kind === 'topPost') out.push({ kind: 'insight', insight, postId: topBy(rated) })
     else if (insight.kind === 'bestNetwork') {
       out.push({ kind: 'insight', insight, postId: topBy(rated.filter((r) => r.platform === insight.platform)) })
+    } else if (insight.kind === 'bestSlot') {
+      // The slot's best post, so "Draft one like it" starts from what worked there.
+      out.push({ kind: 'insight', insight, postId: topBy(rowsInSlot(rated, insight)) })
     } else out.push({ kind: 'insight', insight })
   }
   return out.slice(0, MAX_FINDINGS)
+}
+
+/* -------------------------------------------------------------------------- */
+/* By account                                                                  */
+/* -------------------------------------------------------------------------- */
+
+export interface AccountTableRow {
+  accountId: string
+  platform: string
+  status: AccountStatus
+  /** Latest follower count in the window. */
+  followers: number | null
+  /** Followers gained (net) over the window. */
+  net: number | null
+  /** The account's own reach-family total, and whether the reach tile added it in. */
+  reach: { value: number; basis: ReachBasis; counted: boolean } | null
+  /** Likes, comments and shares earned in the window, as the engagement tile counts them. */
+  engagement: number | null
+  posts: number
+  /** Its post with the most engagement, null when none was measured. */
+  bestPostId: string | null
+}
+
+export interface AccountTableTotal {
+  /** Accounts with anything measured, out of `accounts`. */
+  measured: number
+  accounts: number
+  followers: number | null
+  net: number | null
+  /** The reach tile's total: one basis only, never added across bases. */
+  reach: number | null
+  basis?: ReachBasis
+  engagement: number | null
+  posts: number
+  /** What the reach total leaves out, one entry per network and basis. */
+  excluded: Array<{ platform: string; basis: ReachBasis }>
+}
+
+/**
+ * The "By account" table and its total row. The total takes the tiles' own
+ * figures, so the row under the table and the numbers above it never
+ * disagree, and reach keeps to the tile's single basis: an account that
+ * counts something else shows its own number, marked, and is named in the
+ * total as left out.
+ */
+export function accountTable(
+  accounts: Array<Pick<PerformanceAccount, 'id' | 'platform' | 'isActive' | 'needsReconnect'>>,
+  rows: PerformanceRow[],
+  seriesById: Map<string, AccountSeries>,
+  tiles: OutcomeTile[],
+): { rows: AccountTableRow[]; total: AccountTableTotal } {
+  const grouped = rowsByAccount(rows)
+  const reachTile = tiles.find((t) => t.key === 'reach')
+  const engagementTile = tiles.find((t) => t.key === 'engagement')
+  const followersTile = tiles.find((t) => t.key === 'followers')
+
+  const out = accounts.map((account): AccountTableRow => {
+    const series = seriesById.get(account.id)
+    const accountRows = grouped.get(account.id) ?? []
+    const reachField = series ? reachFieldFor(series) : null
+    const reachValue = reachField && series ? sumSeries(series.metrics[reachField.field]?.current ?? []) : null
+    const engagementPart = engagementTile?.parts.find((p) => p.accountId === account.id)
+    const best = accountRows
+      .filter((r) => r.engagement !== null)
+      .reduce<PerformanceRow | null>((a, b) => (!a || (b.engagement as number) > (a.engagement as number) ? b : a), null)
+    return {
+      accountId: account.id,
+      platform: account.platform,
+      status: accountStatus(account, accountRows, series?.followers ?? null),
+      followers: series?.followers?.current ?? null,
+      net: series ? sumSeries(series.followerGains.current) : null,
+      reach:
+        reachField && reachValue !== null
+          ? {
+              value: reachValue,
+              basis: reachField.basis,
+              counted: !!reachTile?.parts.some((p) => p.accountId === account.id),
+            }
+          : null,
+      engagement: engagementPart ? sumSeries(engagementPart.pair.current) : null,
+      posts: accountRows.length,
+      bestPostId: best?.postId ?? null,
+    }
+  })
+
+  const followers = out.map((r) => r.followers).filter((v): v is number => v !== null)
+  const excluded = new Map<string, { platform: string; basis: ReachBasis }>()
+  for (const r of out) {
+    if (r.reach && !r.reach.counted) excluded.set(`${r.platform}:${r.reach.basis}`, { platform: r.platform, basis: r.reach.basis })
+  }
+  return {
+    rows: out,
+    total: {
+      measured: out.filter((r) => r.followers !== null || r.net !== null || r.reach !== null || r.engagement !== null).length,
+      accounts: out.length,
+      followers: followers.length ? followers.reduce((s, v) => s + v, 0) : null,
+      net: followersTile?.value ?? null,
+      reach: reachTile?.value ?? null,
+      basis: reachTile?.basis,
+      engagement: engagementTile?.value ?? null,
+      posts: out.reduce((s, r) => s + r.posts, 0),
+      excluded: [...excluded.values()],
+    },
+  }
 }
