@@ -8,25 +8,19 @@
 import * as React from 'react'
 import { Link, useRouter } from '@/i18n/routing'
 import { useTranslations } from 'next-intl'
-import { Cookie, CreditCard, Ellipsis, LogOut, Settings } from 'lucide-react'
+import { Ellipsis, LogOut } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn, getInitials } from '@/lib/utils'
 import { useAuth } from '@/components/auth/auth-context'
-import { useSubscriptionContext } from '@/contexts/subscription-context'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { usePlanName } from '@/hooks/use-plan-name'
 import { settingsHref } from '@/lib/settings/sections'
-import { hasBillingToManage, hasPlanPage } from '@/lib/billing/billing-portal-access'
-import { reopenCookieSettings } from '@/lib/cookie-consent'
 
 /**
  * `avatar` is the bare circular button the mobile bar and the collapsed rail
@@ -38,11 +32,8 @@ type UserMenuVariant = 'avatar' | 'row'
 export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } = {}) {
   const router = useRouter()
   const tNav = useTranslations('navigation')
-  const tCookies = useTranslations('cookieConsent')
   const { user, userProfile, logout } = useAuth()
-  const { subscription } = useSubscriptionContext()
   const { currentWorkspace } = useWorkspace()
-  const planName = usePlanName()
   const [logoutLoading, setLogoutLoading] = React.useState(false)
 
   if (!user) return null
@@ -67,14 +58,24 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
     }
   }
 
-  // antwork.pen sPsCW: identity on top (the sidebar row prints only the
-  // name), then Settings, Plan & billing with the plan as a mono tag, Cookie
-  // settings, and Sign out, the one red row.
+  // Identity on top (opens Settings · Profile), then Sign out, the one red
+  // row. Settings, Plan & billing and cookies live in Settings.
   const itemClasses = 'gap-2.5 h-8 px-2.5 mx-1.5 rounded-[6px] font-sans text-[13px] text-ink hover:bg-ink/[0.04] focus:bg-ink/[0.04] [&_svg]:text-ink-soft'
   const settingsLink = currentWorkspace ? settingsHref(currentWorkspace.id, 'profile') : null
-  // On the plans, the plan is a section of Settings; off them, /billing opens the Stripe portal.
-  const billingLink =
-    currentWorkspace && hasPlanPage(subscription) ? settingsHref(currentWorkspace.id, 'billing') : '/billing'
+  const identity = (
+    <div className="flex w-full items-center gap-2.5 px-3 py-3 border-b border-rule">
+      <Avatar className="h-8 w-8 rounded-full">
+        {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
+        <AvatarFallback className="rounded-full bg-flame-tint text-flame border border-flame/20 font-mono text-[10px] font-semibold">
+          {getInitials(displayName)}
+        </AvatarFallback>
+      </Avatar>
+      <div className="flex-1 min-w-0 leading-tight">
+        <div className="truncate font-sans text-[13.5px] font-semibold text-ink">{displayName}</div>
+        {userEmail && <div className="truncate font-mono text-[10.5px] text-ink-warm">{userEmail}</div>}
+      </div>
+    </div>
+  )
 
   return (
     <DropdownMenu>
@@ -115,50 +116,18 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
         sideOffset={6}
         className="w-[264px] p-0 overflow-hidden bg-white border-rule rounded-[8px]"
       >
-        <DropdownMenuLabel className="p-0 font-normal">
-          <div className="flex items-center gap-2.5 px-3 py-3 border-b border-rule">
-            <Avatar className="h-8 w-8 rounded-full">
-              {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-              <AvatarFallback className="rounded-full bg-flame-tint text-flame border border-flame/20 font-mono text-[10px] font-semibold">
-                {getInitials(displayName)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0 leading-tight">
-              <div className="truncate font-sans text-[13.5px] font-semibold text-ink">{displayName}</div>
-              {userEmail && <div className="truncate font-mono text-[10.5px] text-ink-warm">{userEmail}</div>}
-            </div>
-          </div>
-        </DropdownMenuLabel>
-        <DropdownMenuGroup className="py-1.5">
-          {settingsLink && (
-            <DropdownMenuItem asChild className={itemClasses}>
-              <Link href={settingsLink as never}>
-                <Settings />
-                {tNav('settings')}
-              </Link>
-            </DropdownMenuItem>
-          )}
-          {/* Payers, and everyone on the plans: their plan is Settings' Plan &
-              billing. A per-account free user has no subscription to manage,
-              and the price they would pay is already on Connections. */}
-          {(hasBillingToManage(subscription) || hasPlanPage(subscription)) && (
-            <DropdownMenuItem asChild className={itemClasses}>
-              <Link href={billingLink as never}>
-                <CreditCard />
-                <span className="flex-1">{tNav('planAndBilling')}</span>
-                {planName && (
-                  <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-warm">{planName}</span>
-                )}
-              </Link>
-            </DropdownMenuItem>
-          )}
-          {/* The app has no footer, so the cookie answer is changed here. */}
-          <DropdownMenuItem onClick={() => reopenCookieSettings()} className={itemClasses}>
-            <Cookie />
-            {tCookies('settings')}
+        {/* The person, as one row: opens Settings · Profile. Settings itself
+            sits in the sidebar foot, so this menu is just who you are and
+            Sign out. */}
+        {settingsLink ? (
+          <DropdownMenuItem asChild className="p-0 rounded-none focus:bg-ink/[0.03] hover:bg-ink/[0.03]">
+            <Link href={settingsLink as never} aria-label={tNav('openProfile')}>
+              {identity}
+            </Link>
           </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator className="my-0 bg-rule" />
+        ) : (
+          <DropdownMenuLabel className="p-0 font-normal">{identity}</DropdownMenuLabel>
+        )}
         <DropdownMenuItem
           onClick={handleLogout}
           disabled={logoutLoading}

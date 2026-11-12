@@ -108,10 +108,14 @@ describe('entry points', () => {
   it('links to the page instead of opening the dialogs it replaced', () => {
     const sidebar = read('src/components/navigation/app-sidebar.tsx')
     const userMenu = read('src/components/navigation/user-menu.tsx')
-    expect(sidebar).toContain(`settingsHref(currentWorkspace.id, "workspace")`)
+    // Settings is a sidebar-foot row; the switcher keeps only Invite members.
+    expect(sidebar).toContain('href: `/workspace/${wsId}/settings`')
+    expect(sidebar).not.toContain(`settingsHref(currentWorkspace.id, "workspace")`)
     expect(sidebar).toContain(`settingsHref(currentWorkspace.id, "members", { invite: true })`)
+    // The user menu is who you are (opens Profile) and Sign out, nothing else.
     expect(userMenu).toContain(`settingsHref(currentWorkspace.id, 'profile')`)
-    expect(userMenu).toContain(`settingsHref(currentWorkspace.id, 'billing')`)
+    expect(userMenu).not.toContain('reopenCookieSettings')
+    expect(userMenu).not.toContain('/billing')
     for (const gone of [
       'src/components/settings/user-settings-modal.tsx',
       'src/components/settings/notifications-panel.tsx',
