@@ -23,6 +23,8 @@ const GRID =
   'grid grid-cols-[132px_repeat(5,150px)] md:grid-cols-[minmax(200px,1.3fr)_repeat(5,minmax(132px,1fr))]';
 /** The pinned label cell: opaque so the scrolling plan cells pass under it. */
 const STICKY_LABEL = 'sticky left-0 z-10 md:static md:z-auto';
+/** Billing's grid: a narrower label column so five plans fit Settings' column. */
+const BILLING_GRID = 'grid grid-cols-[132px_repeat(5,150px)] md:grid-cols-[164px_repeat(5,minmax(116px,1fr))]';
 
 /**
  * "Every plan, side by side", from the Pencil frame "PRICING — Alt C ·
@@ -77,7 +79,8 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
         <div className="relative mt-6 w-full overflow-x-auto pr-[6px] pb-[8px] lg:overflow-visible">
           <div
             className={cn(
-              'min-w-max bg-white md:min-w-[860px]',
+              'min-w-max bg-white',
+              embedded ? 'md:min-w-0' : 'md:min-w-[860px]',
               embedded
                 ? 'overflow-hidden rounded-[6px] border border-rule'
                 : 'border-[1.5px] border-ink shadow-[5px_5px_0_0_theme(colors.ink.DEFAULT)]'
@@ -85,7 +88,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
           >
             <div
               className={cn(
-                GRID,
+                embedded ? BILLING_GRID : GRID,
                 'items-stretch bg-white',
                 embedded ? 'border-b border-rule' : 'border-b-[1.5px] border-ink',
                 !embedded && 'lg:sticky lg:top-16 lg:z-20'
@@ -123,15 +126,17 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                         <PlanMark plan={plan} size={20} />
                         <span className="font-sans text-[16px] font-semibold md:text-[17px]">{copy.name(plan)}</span>
                       </span>
-                      <span className={cn('pt-1 font-mono text-[10.5px] tracking-[0.08em]', dark ? 'text-[#6F6A62]' : 'text-[#B5AFA6]')} aria-hidden>
-                        {planIndex(plan)}
-                      </span>
+                      {!embedded && (
+                        <span className={cn('pt-1 font-mono text-[10.5px] tracking-[0.08em]', dark ? 'text-[#6F6A62]' : 'text-[#B5AFA6]')} aria-hidden>
+                          {planIndex(plan)}
+                        </span>
+                      )}
                     </span>
                     <span className={cn('min-h-[34px] pt-0.5 font-sans text-[12px] leading-[1.4]', muted)}>
                       {copy.tagline(plan)}
                     </span>
                     <span className="flex flex-wrap items-end gap-x-1 pt-4 pb-1">
-                      <span className="font-ibm-plex text-[32px] font-light leading-[1.08] tabular-nums lg:text-[40px] xl:text-[44px]">
+                      <span className={cn('font-ibm-plex font-light leading-[1.08] tabular-nums', embedded ? 'text-[30px]' : 'text-[32px] lg:text-[40px] xl:text-[44px]')}>
                         ${price.price}
                       </span>
                       <span className={cn('pb-[5px] font-sans text-[13px]', muted)}>
@@ -170,7 +175,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
               })}
             </div>
             {MAIN_ROWS.map((row) => (
-              <CompareLine key={row.key} row={row} featured={tinted} band={false} />
+              <CompareLine key={row.key} row={row} featured={tinted} band={false} grid={embedded ? BILLING_GRID : GRID} />
             ))}
             <div className="bg-band">
               <div className="px-4 pt-[18px] pb-2.5 md:px-6">
@@ -183,7 +188,7 @@ export function PlanCompare({ interval, billing }: { interval: Interval; billing
                 </span>
               </div>
               {AGENCY_ROWS.map((row) => (
-                <CompareLine key={row.key} row={row} featured={tinted} band />
+                <CompareLine key={row.key} row={row} featured={tinted} band grid={embedded ? BILLING_GRID : GRID} />
               ))}
             </div>
           </div>
@@ -210,14 +215,14 @@ function CellCorner() {
   );
 }
 
-function CompareLine({ row, featured, band }: { row: CompareRow; featured: CardPlan | null; band: boolean }) {
+function CompareLine({ row, featured, band, grid = GRID }: { row: CompareRow; featured: CardPlan | null; band: boolean; grid?: string }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const label = t(`rows.${row.key}.label`, { count: networkCount() });
   const hint = t(`rows.${row.key}.hint`);
   const accounts = row.key === 'accounts';
   const line = band ? 'border-[#EDE8DF]' : 'border-rule';
   return (
-    <div className={cn(GRID, band ? 'border-t' : 'border-b', line)}>
+    <div className={cn(grid, band ? 'border-t' : 'border-b', line)}>
       <div
         className={cn(
           'flex items-center px-4 md:px-6',
