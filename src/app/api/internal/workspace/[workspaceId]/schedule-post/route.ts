@@ -152,7 +152,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (await isBeyondOwnerHorizon(scheduleDate, postData.ownerId as string | undefined)) {
       // error-reporting: log-only — a request outside the plan's scheduling
       // window, refused as a product outcome, not a defect
-      const tooFar = scheduleTooFarDetails(now);
+      const tooFar = scheduleTooFarDetails(now, params.workspaceId);
       return NextResponse.json(
         {
           error: 'schedule_too_far',
@@ -181,7 +181,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       actorId: typeof actorId === 'string' && actorId ? actorId : undefined,
       movingPostIds: movingPostIdsFrom(movingPostIds),
     });
-    if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE);
+    if (!outcome.ok) return agentSendRefusal(outcome.refusal, postId, PUBLISHED_MESSAGE, params.workspaceId);
     const { platform } = outcome;
     if (outcome.pendingApproval) return NextResponse.json(agentPendingApprovalBody(postId, platform, scheduleDate));
 

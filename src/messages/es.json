@@ -14674,10 +14674,7 @@
       "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
       "trialOn": "Estás probando {plan} hasta el {date}. Sin tarjeta.",
       "trialFailed": "No se pudo empezar la prueba. Vuelve a intentarlo.",
-      "unlock": {
-        "unlocks": "Lo que desbloquea {plan}",
-        "keeps": "Lo que mantienes con {plan}"
-      }
+      "accountUsageTrialNear": "Estás usando {used} de {limit} cuentas en tu prueba de {plan}. Cambia tu prueba a {next} gratis: {nextLimit} cuentas, la misma fecha de fin y sin tarjeta."
     },
     "paused": {
       "body": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} porque tu plan incluye {limit}. Las cuentas en pausa siguen conectadas pero no publican. Elige en Conexiones cuáles siguen activas, o mejora el plan.",
@@ -14691,8 +14688,6 @@
       "cta": "Ver planes"
     },
     "page": {
-      "back": "Volver a tu espacio de trabajo",
-      "title": "Elige tu plan",
       "tier": {
         "free": "Free",
         "trial": "Prueba de {plan}",
@@ -14707,27 +14702,8 @@
       "updateCard": "Actualizar tarjeta",
       "pastDue": "Tu último pago no se completó. Stripe lo reintentará; actualiza tu tarjeta para mantener tu plan.",
       "working": "Un momento…",
-      "usage": {
-        "title": "Tu uso",
-        "resets": "Se reinicia el {date}",
-        "accounts": "Cuentas",
-        "posts": "Publicaciones este mes",
-        "workspaces": "Espacios de trabajo",
-        "teammates": "Compañeros",
-        "paused": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} por encima del límite de tu plan.",
-        "storage": "Almacenamiento de medios",
-        "of": "de {limit}",
-        "ofGb": "de {limit} GB",
-        "left": "{count, plural, one {queda #} other {quedan #}}",
-        "gbLeft": "quedan {amount} GB",
-        "noLimit": "Sin límite",
-        "paidOnly": "En todos los planes de pago"
-      },
       "cards": {
         "current": "Tu plan actual",
-        "badge": "Tu plan",
-        "yourTrial": "Tu prueba",
-        "upgrade": "Pasar a {plan}",
         "switchTo": "Cambiar a {plan}",
         "switchToYearly": "Pasar a anual",
         "switchToMonthly": "Pasar a mensual",
@@ -14737,14 +14713,12 @@
         "startTrialSub": "{trial} días gratis, sin tarjeta. Después, Free salvo que pagues",
         "switchTrial": "Empieza gratis",
         "switchTrialSub": "La misma prueba, termina el {date}. Sin tarjeta",
-        "checkoutSub": "Va al pago de Stripe",
         "freeFrom": "Tu plan desde el {date}",
         "nothingToDo": "No tienes que hacer nada",
         "moveToFree": "Pasar a Free",
         "movingToFree": "Tu plan desde el {date}",
         "get": "Contratar {plan}",
-        "getOffer": "Contratar {plan}, {percent}% dto.",
-        "offerOnYearly": "{percent}% dto. en anual"
+        "getOffer": "Contratar {plan}, {percent}% dto."
       },
       "confirmFree": {
         "eyebrow": "Pasar a Free",
@@ -14761,42 +14735,11 @@
         "updated": "Tu plan está actualizado.",
         "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
       },
-      "short": {
-        "paidMonthly": "${price} al mes",
-        "paidYearly": "${price} al año"
-      },
-      "eyebrow": "Plan y facturación",
-      "titleManage": "Plan y facturación",
-      "changePlan": "Cambiar de plan",
-      "footnote": "Subir de plan se cobra la diferencia ese día. Bajar de plan o cancelar se aplica al terminar el periodo pagado, sin reembolso ni crédito. Precios en dólares estadounidenses, sin impuestos.",
       "panel": {
-        "perYear": "al año",
-        "perMonth": "al mes",
-        "renews": "Se renueva el {date}",
         "movesToFree": "Pasa a Free el {date}",
-        "movesTo": "Pasa a {plan} {period, select, year {anual} other {mensual}} el {date}",
-        "daysLeft": "{count, plural, one {día restante} other {días restantes}}",
-        "trialEnds": "Termina el {date} · sin tarjeta",
-        "cancel": "Cancelar plan",
-        "freeFacts": "{free} cuentas, {posts} publicaciones al mes",
-        "freeGraceFacts": "{free} cuentas, publicaciones ilimitadas hasta el {date}, después {posts} al mes",
-        "onTheHouse": "Por cuenta de la casa · nada que pagar, sin tarjeta"
+        "movesTo": "Pasa a {plan} {period, select, year {anual} other {mensual}} el {date}"
       },
-      "offer": {
-        "label": "Oferta fundadora",
-        "launchLabel": "Oferta de lanzamiento",
-        "text": "{percent}% de descuento el primer año en los planes anuales, hasta el {date}",
-        "applied": "Se aplica al pagar"
-      },
-      "compareAll": "Comparar todos los planes",
       "xLinks": {
-        "title": "X en este ciclo de facturación",
-        "posts": "{used} de {ceiling} publicaciones en X (uso razonable)",
-        "postsNoCeiling": "{used} publicaciones en X",
-        "links": "{used} de {included} publicaciones de X con enlace incluidas",
-        "credits": "{count, plural, =0 {Sin créditos de enlaces de X} one {# crédito de enlace de X} other {# créditos de enlaces de X}}",
-        "why": "X cobra unas 13 veces más por una publicación con enlace. Pasadas las incluidas, cada publicación de X con enlace usa un crédito. Los créditos no caducan.",
-        "buy": "Comprar {pack} créditos de enlace por {price}",
         "working": "Abriendo el pago...",
         "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
         "warningNear": "Has usado {used} de {ceiling} posts de X este ciclo. A partir de {ceiling}, cada post de X usa un crédito de enlace.",
@@ -14805,13 +14748,9 @@
         "warningReachedWait": "Has usado los {ceiling} posts de X de este ciclo. Los posts de X esperan al reinicio del ciclo o a un plan mayor."
       },
       "referral": {
-        "title": "Recomienda Antwork",
-        "body": "Comparte tu enlace. Cuando alguien se registre con él y pague, el 30% de cada uno de sus pagos se descuenta de tu próxima factura.",
         "linkLabel": "Tu enlace de referido",
         "copy": "Copiar enlace",
         "copied": "Copiado",
-        "referred": "{count, plural, =0 {Nadie se ha registrado con tu enlace todavía.} one {# persona se registró con tu enlace.} other {# personas se registraron con tu enlace.}}",
-        "earned": "Crédito ganado: {amount}.",
         "notEarning": "Ganas crédito mientras estás en un plan de pago.",
         "terms": "Términos del programa de referidos"
       }
@@ -14844,6 +14783,119 @@
       "cta": "Mantener {plan}",
       "dismiss": "Cerrar",
       "connectPause": "Aviso: el {when}, cuando termine tu prueba de {plan}, {count, plural, one {# cuenta se pausa} other {# cuentas se pausan}} en el plan Free. Mantén {plan} y no se pausa nada."
+    },
+    "billing": {
+      "plan": {
+        "title": "Plan",
+        "descPaid": "Lo que pagas, cuándo se renueva y lo que incluye.",
+        "descFree": "Lo que tienes ahora y lo que añade el siguiente plan.",
+        "descTrial": "Tu prueba, cuándo termina y qué pasa después.",
+        "descComped": "Tu plan, por cuenta de la casa.",
+        "yourPlan": "Tu plan",
+        "yourTrial": "Tu prueba",
+        "billed": "Facturado {period, select, year {anualmente} other {mensualmente}} · {count, plural, one {# cuenta social} other {# cuentas sociales}}",
+        "freeSub": "Sin tarjeta, sin fecha de fin",
+        "freeFacts": "{free} cuentas · {posts} posts al mes",
+        "freeGraceFacts": "{free} cuentas · posts ilimitados hasta el {date}",
+        "trialSub": "{count, plural, one {# cuenta social} other {# cuentas sociales}} · sin tarjeta",
+        "trialEnds": "Termina el {date} · después Free",
+        "compedSub": "Por cuenta de la casa, sin tarjeta",
+        "renews": "Se renueva el {date}",
+        "perMonth": "al mes",
+        "perYear": "al año",
+        "daysLeft": "{count, plural, one {día restante} other {días restantes}}",
+        "changePlan": "Cambiar de plan",
+        "upgradeTo": "Pasar a {plan} · ${price}/mes",
+        "keepTo": "Mantener {plan} · ${price}/mes",
+        "includes": "Lo que incluye {plan}",
+        "unlocks": "Lo que desbloquea {plan}",
+        "keepOn": "Lo que mantienes en {plan}",
+        "nearLimit": "Estás usando {accounts} de {accountLimit} cuentas y {posts} de {postLimit} posts este mes en {plan}. Mejora tu plan o quita una cuenta en Conexiones para hacer sitio.",
+        "nearLimitAccounts": "Estás usando {accounts} de {accountLimit} cuentas en {plan}. Mejora tu plan o quita una cuenta en Conexiones para hacer sitio.",
+        "nearLimitPosts": "Has usado {posts} de {postLimit} posts este mes en {plan}. Mejora tu plan para publicar todo lo que quieras."
+      },
+      "offer": {
+        "label": "Oferta fundadora",
+        "launchLabel": "Oferta de lanzamiento",
+        "text": "{percent}% de descuento el primer año en anual, hasta el {date}.",
+        "plan": "{plan} anual: ${first} el primer año, después ${full}.",
+        "switchToYearly": "Pasar a anual",
+        "seeYearly": "Ver precios anuales"
+      },
+      "usage": {
+        "title": "Uso",
+        "description": "En todos los espacios de trabajo que son tuyos. Las cuentas por encima del límite se pausan, nunca se borran.",
+        "postsReset": "Los posts se reinician el {date}",
+        "accounts": "Cuentas",
+        "posts": "Posts este mes",
+        "workspaces": "Espacios de trabajo",
+        "teammates": "Compañeros",
+        "storage": "Almacenamiento de medios",
+        "of": "de {limit}",
+        "ofGb": "de {limit} GB",
+        "left": "{count, plural, one {queda #} other {quedan #}}",
+        "gbLeft": "quedan {amount} GB",
+        "noLimit": "Sin límite",
+        "included": "Incluido",
+        "paidOnly": "En todos los planes de pago",
+        "paused": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} por encima del límite de tu plan.",
+        "xCycle": "X · este ciclo de facturación",
+        "xResets": "Se reinicia el {date}",
+        "xPosts": "Posts en X (uso razonable)",
+        "xLinkPosts": "Posts en X con enlace",
+        "xCredits": "Créditos de enlaces de X",
+        "creditsUnit": "{count, plural, one {crédito} other {créditos}}",
+        "includedLeft": "{count, plural, one {queda # incluido} other {quedan # incluidos}}",
+        "creditsHint": "Pasados los incluidos, cada post de X con enlace usa un crédito. Los créditos no caducan.",
+        "buy": "Comprar {pack} por {price}"
+      },
+      "change": {
+        "title": "Cambiar de plan",
+        "descPaid": "Subir de plan cobra la diferencia hoy. Bajar espera a tu renovación.",
+        "descFree": "Los planes de pago pasan por el pago de Stripe. Cambia, o vuelve a Free, cuando quieras.",
+        "monthly": "Mensual",
+        "yearly": "Anual",
+        "yearlySave": "-{percent}%",
+        "yearlyOffer": "-{percent}% 1er año",
+        "pricesMonthly": "Precios mensuales",
+        "pricesYearly": "Anual, por mes",
+        "perMonthShort": "/mes",
+        "rows": {
+          "accounts": "Cuentas sociales",
+          "posts": "Posts al mes",
+          "analytics": "Analíticas, comentarios",
+          "storage": "Almacenamiento de medios",
+          "x": "Posts en X por ciclo",
+          "workspaces": "Espacios, compañeros",
+          "approvals": "Aprobaciones de clientes"
+        },
+        "unlimited": "Ilimitado",
+        "gb": "{gb} GB",
+        "extraAccounts": "{count} + ${price} cada una",
+        "xNoLinks": "Sin enlaces",
+        "xCycle": "{posts} · {links} enlaces",
+        "solo": "{count}, solo tú",
+        "yourTrial": "Tu prueba",
+        "fromDate": "Desde el {date}",
+        "differenceToday": "La diferencia hoy",
+        "stripeCheckout": "Pago de Stripe",
+        "footnote": "Bajar de plan o cancelar se aplica cuando termina tu periodo pagado, sin reembolso ni crédito. Precios en dólares estadounidenses, sin impuestos. Las cuentas por encima del límite de un plan menor se pausan, nunca se borran.",
+        "compareAll": "Comparar todos los planes"
+      },
+      "referral": {
+        "title": "Recomienda Antwork",
+        "body": "Cuando alguien se registre con tu enlace y pague, el 30% de cada uno de sus pagos se descuenta de tu próxima factura.",
+        "signedUp": "{count, plural, =0 {Sin registros todavía} one {# registrado} other {# registrados}}",
+        "credit": "{amount} de crédito"
+      },
+      "cancel": {
+        "title": "Cancelar plan",
+        "rowTitle": "Pasar a Free al final de este periodo",
+        "body": "{plan} sigue funcionando hasta el {date}. Después, Free: {free} cuentas, {posts} posts al mes, sin analíticas ni comentarios.",
+        "paused": "{count, plural, one {Tu cuenta más reciente se pausa} other {Tus # cuentas más recientes se pausan}}, nunca se borran.",
+        "mind": "Puedes cambiar de opinión hasta entonces.",
+        "button": "Cancelar plan"
+      }
     }
   },
   "agency": {

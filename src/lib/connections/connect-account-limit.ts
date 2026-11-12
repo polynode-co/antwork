@@ -55,7 +55,7 @@ export function connectAccountLimitFrom(
     plan,
     used: summary.accountsUsed,
     limit: summary.accountLimit,
-    upgradeUrl: billingUrl(undefined, { plan: next, reason }),
+    upgradeUrl: billingUrl(undefined, { plan: next, reason, workspaceId }),
     upgradePlan,
     chooseActiveUrl: `${base}/workspace/${workspaceId}/connections?choose=active`,
     canDecide: isOwner,

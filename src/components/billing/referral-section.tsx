@@ -5,7 +5,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Check, Copy } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { useAuth } from '@/components/auth/auth-context';
-import { planButtonClass } from '@/components/pricing/plan-card';
+import { SettingsCard, SettingsSection, fieldInputClass } from '@/components/settings/settings-ui';
+import { flatButtonClass } from '@/components/ui/flat-button';
+import { cn } from '@/lib/utils';
 
 interface ReferralState {
   link: string;
@@ -15,13 +17,15 @@ interface ReferralState {
 }
 
 /**
- * The referral program on the plan page (#2618): the user's link, how many
- * signed up through it, and the credit earned. 30% of each payment a referred
- * customer makes comes off the referrer's next invoice, while the referrer
- * pays (`lib/referrals/referral-credit.ts`). Hidden until the figures load.
+ * Refer a friend on Plan & billing (#2618, antwork.pen dGxDU): the user's
+ * link, how many signed up through it, and the credit earned. 30% of each
+ * payment a referred customer makes comes off the referrer's next invoice,
+ * while the referrer pays (`lib/referrals/referral-credit.ts`). Hidden until
+ * the figures load.
  */
 export function ReferralSection() {
-  const t = useTranslations('plans.page.referral');
+  const t = useTranslations('plans.billing.referral');
+  const tOld = useTranslations('plans.page.referral');
   const locale = useLocale();
   const { user } = useAuth();
   const [state, setState] = React.useState<ReferralState | null>(null);
@@ -64,34 +68,36 @@ export function ReferralSection() {
     : null;
 
   return (
-    <section id="referrals" className="flex flex-col pt-14">
-      <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#8C857D]">[{t('title')}]</span>
-      <div className="mt-[18px] flex flex-col gap-4 rounded-[4px] border border-rule bg-white px-4 py-5 sm:px-[22px]">
-        <p className="font-sans text-[14px] text-ink">{t('body')}</p>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+    <SettingsSection id="referrals" title={t('title')} description={t('body')}>
+      <SettingsCard>
+        <div className="flex flex-col gap-3 px-4 py-3.5 md:flex-row md:items-center md:gap-3">
           <input
             readOnly
             value={state.link}
-            aria-label={t('linkLabel')}
+            aria-label={tOld('linkLabel')}
             onFocus={(e) => e.currentTarget.select()}
-            className="min-w-0 flex-1 rounded-[4px] border border-rule bg-[#FAF8F5] px-3 py-2 font-mono text-[13px] text-ink"
+            className={cn(fieldInputClass, 'bg-band font-mono text-[12.5px] md:max-w-[320px]')}
           />
-          <button type="button" onClick={copy} className={planButtonClass('dark', 'sm:w-auto sm:min-w-[140px]')}>
-            {copied ? <Check className="mr-1.5 inline h-4 w-4" aria-hidden /> : <Copy className="mr-1.5 inline h-4 w-4" aria-hidden />}
-            {copied ? t('copied') : t('copy')}
+          <button type="button" onClick={copy} className={flatButtonClass('neutral', 'sm', 'self-start md:self-auto')}>
+            {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+            {copied ? tOld('copied') : tOld('copy')}
           </button>
+          <div className="flex flex-col gap-0.5 md:ml-auto md:items-end md:text-right">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
+              {[t('signedUp', { count: state.referred }), earned ? t('credit', { amount: earned }) : null]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            {state.earning ? (
+              <Link href="/referral-terms" className="font-sans text-[12px] text-ink-muted underline-offset-2 hover:underline">
+                {tOld('terms')}
+              </Link>
+            ) : (
+              <span className="font-sans text-[12px] text-ink-muted">{tOld('notEarning')}</span>
+            )}
+          </div>
         </div>
-        <p className="font-sans text-[14px] text-ink">
-          {t('referred', { count: state.referred })}
-          {earned ? ` ${t('earned', { amount: earned })}` : ''}
-        </p>
-        {!state.earning && <p className="font-sans text-[12.5px] text-ink-soft">{t('notEarning')}</p>}
-        <p className="font-sans text-[12.5px] text-ink-soft">
-          <Link href="/referral-terms" className="underline underline-offset-2">
-            {t('terms')}
-          </Link>
-        </p>
-      </div>
-    </section>
+      </SettingsCard>
+    </SettingsSection>
   );
 }

@@ -24,7 +24,7 @@ it('names the limit, the next plan and the swap at the limit', () => {
   expect(limit).toEqual(
     expect.objectContaining({ reached: true, plan: 'Free', used: 2, limit: 2, upgradePlan: 'Pro', canDecide: true })
   )
-  expect(limit?.upgradeUrl).toMatch(/\/billing\?plan=pro/)
+  expect(limit?.upgradeUrl).toMatch(/\/workspace\/ws1\/settings\?section=billing&plan=pro/)
   expect(limit?.chooseActiveUrl).toMatch(/\/workspace\/ws1\/connections\?choose=active$/)
   expect(limit?.nextStep).toMatch(/upgradeUrl/)
   expect(limit?.nextStep).toMatch(/chooseActiveUrl/)

@@ -1,5 +1,6 @@
 'use client'
 
+import { billingHref } from '@/lib/billing/billing-link'
 import { useMemo, useState } from 'react'
 import { useLocale } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -190,7 +191,7 @@ export function RoutinesPage({ workspaceId }: { workspaceId: string }) {
               <span className="font-sans text-[13px] text-ink-soft flex-1 min-w-0">
                 <span className="font-semibold text-ink">{planPaused.map((r) => r.name).join(', ')}</span> {t('pausedForPlan')}
               </span>
-              <Link href="/billing?ref=routines" className={flatButtonClass()}>
+              <Link href={billingHref({ plan: 'builder', reason: 'routines', workspaceId }) as never} className={flatButtonClass()}>
                 {t('upgrade')}
               </Link>
             </div>

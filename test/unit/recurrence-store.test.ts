@@ -70,7 +70,7 @@ describe('setRecurrence', () => {
     paid = false
     expect(await setRecurrence({ postId: 'free', actorId: 'u1', evergreen: true, surface: 'web', now: NOW })).toEqual({
       ok: false,
-      refusal: { kind: 'requires_upgrade' },
+      refusal: { kind: 'requires_upgrade', workspaceId: 'ws1' },
     })
     paid = true
     seedPost('loose', { accountId: null })
@@ -130,7 +130,7 @@ describe('pause and resume', () => {
     paid = false
     expect(await setRecurrenceStatus({ id: 'p1', actorId: 'u1', status: 'active', now: NOW })).toEqual({
       ok: false,
-      refusal: { kind: 'requires_upgrade' },
+      refusal: { kind: 'requires_upgrade', workspaceId: 'ws1' },
     })
   })
 

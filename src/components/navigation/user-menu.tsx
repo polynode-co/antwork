@@ -72,6 +72,9 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
   // settings, and Sign out, the one red row.
   const itemClasses = 'gap-2.5 h-8 px-2.5 mx-1.5 rounded-[6px] font-sans text-[13px] text-ink hover:bg-ink/[0.04] focus:bg-ink/[0.04] [&_svg]:text-ink-soft'
   const settingsLink = currentWorkspace ? settingsHref(currentWorkspace.id, 'profile') : null
+  // On the plans, the plan is a section of Settings; off them, /billing opens the Stripe portal.
+  const billingLink =
+    currentWorkspace && hasPlanPage(subscription) ? settingsHref(currentWorkspace.id, 'billing') : '/billing'
 
   return (
     <DropdownMenu>
@@ -135,12 +138,12 @@ export function UserMenu({ variant = 'avatar' }: { variant?: UserMenuVariant } =
               </Link>
             </DropdownMenuItem>
           )}
-          {/* Payers, and everyone on the plans: their /billing is the plan
-              page. A per-account free user has no subscription to manage,
+          {/* Payers, and everyone on the plans: their plan is Settings' Plan &
+              billing. A per-account free user has no subscription to manage,
               and the price they would pay is already on Connections. */}
           {(hasBillingToManage(subscription) || hasPlanPage(subscription)) && (
             <DropdownMenuItem asChild className={itemClasses}>
-              <Link href="/billing">
+              <Link href={billingLink as never}>
                 <CreditCard />
                 <span className="flex-1">{tNav('planAndBilling')}</span>
                 {planName && (

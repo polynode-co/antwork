@@ -1,5 +1,6 @@
 'use client'
 
+import { useBillingHref } from '@/hooks/use-billing-href'
 import { useCallback, useEffect, useState } from 'react'
 import { Leaf, Repeat } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -49,6 +50,7 @@ export function RecurrencePanel({
   platform: string
   user: User | null
 }) {
+  const billingLink = useBillingHref()
   const t = useTranslations('posts.details.recurrence')
   const locale = useLocale()
   const [loaded, setLoaded] = useState(false)
@@ -104,7 +106,7 @@ export function RecurrencePanel({
     } catch (error) {
       reportClientFailure(error, 'post_details.recurrence_save', { platform })
       if (error instanceof ApiResponseError && error.code === 'recurring_requires_upgrade') {
-        setUpgradeHref(typeof error.body?.upgradeUrl === 'string' ? error.body.upgradeUrl : '/billing?ref=recurring')
+        setUpgradeHref(typeof error.body?.upgradeUrl === 'string' ? error.body.upgradeUrl : billingLink({ plan: 'builder', reason: 'recurring' }))
       }
       toast.error(error instanceof Error && error.message ? error.message : t('saveFailed'))
     } finally {

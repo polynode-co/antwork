@@ -20,6 +20,8 @@ export function SettingsSection({
   title,
   tag,
   description,
+  aside,
+  action,
   children,
 }: {
   id: string
@@ -27,18 +29,28 @@ export function SettingsSection({
   /** The mono note beside the heading: "4 ON", "3 OF 10 SEATS", "AGENCY". */
   tag?: string
   description?: string
+  /** A mono note at the right of the heading row: "POSTS RESET 1 DEC". */
+  aside?: string
+  /** A control at the right of the heading row: "Card and invoices", the interval toggle. */
+  action?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6 flex flex-col gap-3">
-      <div className="flex flex-col gap-0.5">
-        <h2 id={`${id}-title`} className="flex items-baseline gap-2.5 font-sans text-[14.5px] font-semibold text-ink">
-          {title}
-          {tag && (
-            <span className="font-mono text-[10px] font-normal uppercase tracking-[0.12em] text-ink-warm">{tag}</span>
-          )}
-        </h2>
-        {description && <p className="font-sans text-[13px] text-ink-soft">{description}</p>}
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 id={`${id}-title`} className="flex items-baseline gap-2.5 font-sans text-[14.5px] font-semibold text-ink">
+            {title}
+            {tag && (
+              <span className="font-mono text-[10px] font-normal uppercase tracking-[0.12em] text-ink-warm">{tag}</span>
+            )}
+          </h2>
+          {description && <p className="font-sans text-[13px] text-ink-soft">{description}</p>}
+        </div>
+        {aside && (
+          <span className="pb-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-warm">{aside}</span>
+        )}
+        {action}
       </div>
       {children}
     </section>

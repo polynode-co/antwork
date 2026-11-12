@@ -14674,10 +14674,7 @@
       "failed": "Could not open checkout. Try again in a moment.",
       "trialOn": "You are trying {plan} until {date}. No card needed.",
       "trialFailed": "Could not start the trial. Please try again.",
-      "unlock": {
-        "unlocks": "What {plan} unlocks",
-        "keeps": "What you keep on {plan}"
-      }
+      "accountUsageTrialNear": "You're using {used} of {limit} accounts on your {plan} trial. Switch your trial to {next} for free: {nextLimit} accounts, same end date, still no card."
     },
     "paused": {
       "body": "{count, plural, one {# account is paused} other {# accounts are paused}} because your plan includes {limit}. Paused accounts stay connected but do not publish. Choose which ones stay active on Connections, or upgrade.",
@@ -14691,8 +14688,6 @@
       "cta": "See plans"
     },
     "page": {
-      "back": "Back to your workspace",
-      "title": "Choose your plan",
       "tier": {
         "free": "Free",
         "trial": "{plan} trial",
@@ -14707,27 +14702,8 @@
       "updateCard": "Update card",
       "pastDue": "Your last payment did not go through. Stripe will retry; update your card to keep your plan.",
       "working": "One moment…",
-      "usage": {
-        "title": "Your usage",
-        "resets": "Resets {date}",
-        "accounts": "Accounts",
-        "posts": "Posts this month",
-        "workspaces": "Workspaces",
-        "teammates": "Teammates",
-        "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
-        "storage": "Media storage",
-        "of": "of {limit}",
-        "ofGb": "of {limit} GB",
-        "left": "{count} left",
-        "gbLeft": "{amount} GB left",
-        "noLimit": "No limit",
-        "paidOnly": "On every paid plan"
-      },
       "cards": {
         "current": "Your current plan",
-        "badge": "Your plan",
-        "yourTrial": "Your trial",
-        "upgrade": "Upgrade to {plan}",
         "switchTo": "Switch to {plan}",
         "switchToYearly": "Switch to yearly",
         "switchToMonthly": "Switch to monthly",
@@ -14737,14 +14713,12 @@
         "startTrialSub": "{trial} days free, no card. Then Free, unless you pay",
         "switchTrial": "Start for free",
         "switchTrialSub": "Same trial, still ends {date}. No card",
-        "checkoutSub": "Goes to Stripe checkout",
         "freeFrom": "Your plan from {date}",
         "nothingToDo": "Nothing to do",
         "moveToFree": "Move to Free",
         "movingToFree": "Your plan from {date}",
         "get": "Get {plan}",
-        "getOffer": "Get {plan}, {percent}% off",
-        "offerOnYearly": "{percent}% off on yearly"
+        "getOffer": "Get {plan}, {percent}% off"
       },
       "confirmFree": {
         "eyebrow": "Move to Free",
@@ -14761,42 +14735,11 @@
         "updated": "Your plan is updated.",
         "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
       },
-      "short": {
-        "paidMonthly": "${price} a month",
-        "paidYearly": "${price} a year"
-      },
-      "eyebrow": "Plan and billing",
-      "titleManage": "Plan and billing",
-      "changePlan": "Change plan",
-      "footnote": "Moving up is charged the difference that day. Moving down or cancelling takes effect when your paid period ends, with no refund or credit. Prices in US dollars, before tax.",
       "panel": {
-        "perYear": "a year",
-        "perMonth": "a month",
-        "renews": "Renews {date}",
         "movesToFree": "Moves to Free on {date}",
-        "movesTo": "Moves to {plan} {period, select, year {yearly} other {monthly}} on {date}",
-        "daysLeft": "{count, plural, one {day left} other {days left}}",
-        "trialEnds": "Ends {date} · no card",
-        "cancel": "Cancel plan",
-        "freeFacts": "{free} accounts, {posts} posts a month",
-        "freeGraceFacts": "{free} accounts, unlimited posts until {date}, then {posts} a month",
-        "onTheHouse": "On the house · nothing to pay, no card needed"
+        "movesTo": "Moves to {plan} {period, select, year {yearly} other {monthly}} on {date}"
       },
-      "offer": {
-        "label": "Founding offer",
-        "launchLabel": "Launch offer",
-        "text": "{percent}% off your first year on yearly plans, until {date}",
-        "applied": "Applied at checkout"
-      },
-      "compareAll": "Compare all plans",
       "xLinks": {
-        "title": "X this billing cycle",
-        "posts": "{used} of {ceiling} X posts (fair use)",
-        "postsNoCeiling": "{used} X posts",
-        "links": "{used} of {included} X posts with a link included",
-        "credits": "{count, plural, =0 {No X link credits} one {# X link credit} other {# X link credits}}",
-        "why": "X charges about 13 times more for a post with a link. Past the included ones, each X post with a link uses one credit. Credits never expire.",
-        "buy": "Buy {pack} link credits for {price}",
         "working": "Opening checkout...",
         "failed": "The checkout could not be opened. Try again in a moment.",
         "warningNear": "{used} of {ceiling} X posts used this cycle. Past {ceiling}, each X post uses one link credit.",
@@ -14805,13 +14748,9 @@
         "warningReachedWait": "All {ceiling} X posts this cycle are used. X posts wait for the cycle to reset or a larger plan."
       },
       "referral": {
-        "title": "Refer a friend",
-        "body": "Share your link. When someone signs up through it and pays, 30% of each of their payments comes off your next invoice.",
         "linkLabel": "Your referral link",
         "copy": "Copy link",
         "copied": "Copied",
-        "referred": "{count, plural, =0 {No one has signed up through your link yet.} one {# person signed up through your link.} other {# people signed up through your link.}}",
-        "earned": "Credit earned: {amount}.",
         "notEarning": "You earn credit while you're on a paid plan.",
         "terms": "Referral program terms"
       }
@@ -14844,6 +14783,119 @@
       "cta": "Keep {plan}",
       "dismiss": "Dismiss",
       "connectPause": "Heads up: on {when}, when your {plan} trial ends, {count, plural, one {# account pauses} other {# accounts pause}} on Free. Keep {plan} and nothing pauses."
+    },
+    "billing": {
+      "plan": {
+        "title": "Plan",
+        "descPaid": "What you pay, when it renews, and what it includes.",
+        "descFree": "What you have now, and what the next plan adds.",
+        "descTrial": "Your trial, when it ends, and what happens after.",
+        "descComped": "Your plan, on the house.",
+        "yourPlan": "Your plan",
+        "yourTrial": "Your trial",
+        "billed": "Billed {period, select, year {yearly} other {monthly}} · {count, plural, one {# social account} other {# social accounts}}",
+        "freeSub": "No card, no end date",
+        "freeFacts": "{free} accounts · {posts} posts a month",
+        "freeGraceFacts": "{free} accounts · unlimited posts until {date}",
+        "trialSub": "{count, plural, one {# social account} other {# social accounts}} · no card",
+        "trialEnds": "Ends {date} · then Free",
+        "compedSub": "On the house, no card",
+        "renews": "Renews {date}",
+        "perMonth": "a month",
+        "perYear": "a year",
+        "daysLeft": "{count, plural, one {day left} other {days left}}",
+        "changePlan": "Change plan",
+        "upgradeTo": "Upgrade to {plan} · ${price}/mo",
+        "keepTo": "Keep {plan} · ${price}/mo",
+        "includes": "What {plan} includes",
+        "unlocks": "What {plan} unlocks",
+        "keepOn": "What you keep on {plan}",
+        "nearLimit": "You're using {accounts} of {accountLimit} accounts and {posts} of {postLimit} posts this month on {plan}. Upgrade, or remove an account in Connections to make room.",
+        "nearLimitAccounts": "You're using {accounts} of {accountLimit} accounts on {plan}. Upgrade, or remove an account in Connections to make room.",
+        "nearLimitPosts": "You've used {posts} of {postLimit} posts this month on {plan}. Upgrade to post as much as you like."
+      },
+      "offer": {
+        "label": "Founding offer",
+        "launchLabel": "Launch offer",
+        "text": "{percent}% off your first year on yearly, until {date}.",
+        "plan": "{plan} yearly: ${first} the first year, then ${full}.",
+        "switchToYearly": "Switch to yearly",
+        "seeYearly": "See yearly prices"
+      },
+      "usage": {
+        "title": "Usage",
+        "description": "Across every workspace you own. Accounts above the limit pause, never delete.",
+        "postsReset": "Posts reset {date}",
+        "accounts": "Accounts",
+        "posts": "Posts this month",
+        "workspaces": "Workspaces",
+        "teammates": "Teammates",
+        "storage": "Media storage",
+        "of": "of {limit}",
+        "ofGb": "of {limit} GB",
+        "left": "{count} left",
+        "gbLeft": "{amount} GB left",
+        "noLimit": "No limit",
+        "included": "Included",
+        "paidOnly": "On every paid plan",
+        "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
+        "xCycle": "X · this billing cycle",
+        "xResets": "Resets {date}",
+        "xPosts": "X posts (fair use)",
+        "xLinkPosts": "X posts with a link",
+        "xCredits": "X link credits",
+        "creditsUnit": "{count, plural, one {credit} other {credits}}",
+        "includedLeft": "{count} included left",
+        "creditsHint": "Past the included ones, each X post with a link uses one credit. Credits never expire.",
+        "buy": "Buy {pack} for {price}"
+      },
+      "change": {
+        "title": "Change plan",
+        "descPaid": "Moving up is charged the difference today. Moving down waits for your renewal.",
+        "descFree": "Paid plans go through Stripe checkout. Switch, or move back to Free, at any time.",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "yearlySave": "-{percent}%",
+        "yearlyOffer": "-{percent}% 1st year",
+        "pricesMonthly": "Monthly prices",
+        "pricesYearly": "Yearly, per month",
+        "perMonthShort": "/mo",
+        "rows": {
+          "accounts": "Social accounts",
+          "posts": "Posts a month",
+          "analytics": "Analytics, comments",
+          "storage": "Media storage",
+          "x": "X posts a cycle",
+          "workspaces": "Workspaces, teammates",
+          "approvals": "Client approvals"
+        },
+        "unlimited": "Unlimited",
+        "gb": "{gb} GB",
+        "extraAccounts": "{count} + ${price} each",
+        "xNoLinks": "No links",
+        "xCycle": "{posts} · {links} links",
+        "solo": "{count}, solo",
+        "yourTrial": "Your trial",
+        "fromDate": "From {date}",
+        "differenceToday": "Difference today",
+        "stripeCheckout": "Stripe checkout",
+        "footnote": "Moving down or cancelling takes effect when your paid period ends, with no refund or credit. Prices in US dollars, before tax. Accounts above a smaller plan's limit pause, never delete.",
+        "compareAll": "Compare all plans"
+      },
+      "referral": {
+        "title": "Refer a friend",
+        "body": "When someone signs up through your link and pays, 30% of each of their payments comes off your next invoice.",
+        "signedUp": "{count, plural, =0 {No sign-ups yet} one {# signed up} other {# signed up}}",
+        "credit": "{amount} credit"
+      },
+      "cancel": {
+        "title": "Cancel plan",
+        "rowTitle": "Move to Free at the end of this period",
+        "body": "{plan} keeps working until {date}. Then Free: {free} accounts, {posts} posts a month, no analytics or comments.",
+        "paused": "Your {count, plural, one {newest account pauses} other {# newest accounts pause}}, never delete.",
+        "mind": "You can change your mind until then.",
+        "button": "Cancel plan"
+      }
     }
   },
   "agency": {

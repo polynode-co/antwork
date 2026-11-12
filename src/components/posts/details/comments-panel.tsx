@@ -1,5 +1,6 @@
 'use client'
 
+import { useBillingHref } from '@/hooks/use-billing-href'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ArrowUpRight, Globe, Heart, MessageSquareReply, RefreshCw } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -11,7 +12,6 @@ import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text
 import { weightedLength } from '@/lib/platforms/common/weighted-count'
 import type { Comment } from '@/lib/comments/types'
 import { Link } from '@/i18n/routing'
-import { billingHref } from '@/lib/billing/billing-link'
 import { flatButtonClass } from '@/components/ui/flat-button'
 
 /**
@@ -72,6 +72,7 @@ export function CommentsPanel({
   /** The post on the platform, for "Open on Instagram". */
   openUrl: string | null
 }) {
+  const upgradeHref = useBillingHref()
   const t = useTranslations('posts.details.comments')
   const locale = useLocale()
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -345,7 +346,7 @@ export function CommentsPanel({
           <>
             <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-muted">{t('upgradeEyebrow')}</span>
             <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t('upgradeBody', { platform: platformName })}</p>
-            <Link href={billingHref({ plan: 'builder', reason: 'comments' })} className={flatButtonClass('neutral', 'xs', 'self-start')}>
+            <Link href={upgradeHref({ plan: 'builder', reason: 'comments' })} className={flatButtonClass('neutral', 'xs', 'self-start')}>
               {t('upgradeAction')}
             </Link>
           </>,

@@ -317,6 +317,7 @@ export default function AnalyticsPage() {
                   subscription?.plans?.tier
                 ),
                 reason: 'analytics',
+                workspaceId,
               })}
               className={flatButtonClass('primary')}
             >

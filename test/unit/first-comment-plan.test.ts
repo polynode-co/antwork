@@ -40,7 +40,7 @@ describe('firstCommentPlanCheck', () => {
   it('notes a first comment set on Free, with the plan page', async () => {
     const notice = await firstCommentPlanCheck('free')(withComment, 'acc1')
     expect(notice?.firstCommentNote).toBe(FIRST_COMMENT_PAID_PLAN_NOTE)
-    expect(notice?.upgradeUrl).toContain('/billing?plan=pro&reason=comments')
+    expect(notice?.upgradeUrl).toContain('/workspace/free/settings?section=billing&plan=pro&reason=comments')
     expect(notice?.upgradeUrl).toContain('ref=first_comment')
   })
 
