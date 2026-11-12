@@ -12467,64 +12467,43 @@
     }
   },
   "webhooks": {
-    "eyebrow": "Developer",
-    "title": "Webhooks",
-    "subtitle": "Antwork tells your tools the moment a post goes live, fails, or an account needs you.",
     "docs": "Webhook docs",
     "add": "Add webhook",
     "full": "This workspace has its {max} webhooks. Delete one to add another.",
-    "count": "{count} of {max} webhooks",
-    "createFailed": "Could not add the webhook.",
+    "section": "Webhooks",
+    "countOf": "{count} of {max}",
+    "intro": "Antwork POSTs a signed event to your URL the moment something happens. Click a row for deliveries.",
     "actionFailed": "That did not work. Try again.",
     "testQueued": "Test sent. It shows up under Recent deliveries in a few seconds.",
-    "testFailedAfterAdd": "Webhook added, but the test could not be sent. Try Send test on it.",
     "refusedTitle": "Webhooks are not available to you here",
-    "steps": {
-      "paste": {
-        "title": "Paste a URL",
-        "body": "From Zapier, n8n, Make, or your own server."
-      },
-      "pick": {
-        "title": "Pick what to hear about",
-        "body": "A post goes live or fails, an account needs you."
-      },
-      "test": {
-        "title": "We send a test",
-        "body": "You see it arrive before any real event."
-      }
+    "retryNote": "If your URL is down we retry for about an hour ({tries} tries). After {failures} failures in a row the webhook is paused.",
+    "slotsLeft": "{count} slots left",
+    "oneSlotLeft": "1 slot left",
+    "table": {
+      "endpoint": "Endpoint",
+      "events": "Events",
+      "status": "Status",
+      "lastDelivery": "Last delivery"
     },
-    "create": {
-      "firstTitle": "Add your first webhook",
-      "title": "Add a webhook",
-      "limit": "Up to {max} per workspace",
-      "url": "Your URL",
-      "urlHint": "Must start with https://",
-      "description": "Name (optional)",
-      "descriptionPlaceholder": "Zapier · tell Slack when a post fails",
-      "events": "Tell me when…",
-      "retryNote": "If your URL is down, we keep retrying for about an hour. After {failures} failures in a row it is paused.",
-      "button": "Add webhook and send a test",
-      "cancel": "Cancel"
+    "row": {
+      "allEvents": "All events",
+      "never": "Nothing sent yet",
+      "test": "Send test",
+      "turnOn": "Turn on",
+      "more": "More for {name}",
+      "deliveries": "Deliveries"
     },
-    "where": {
-      "title": "Where does it go?",
-      "hint": "Pick one to see where to find the URL.",
-      "zapier": {
-        "label": "Zapier",
-        "hint": "In Zapier, start a Zap with Webhooks by Zapier → Catch Hook, and copy the URL it gives you."
-      },
-      "n8n": {
-        "label": "n8n",
-        "hint": "In n8n, add a Webhook node set to POST, and copy its Production URL."
-      },
-      "make": {
-        "label": "Make",
-        "hint": "In Make, add a Webhooks → Custom webhook module, and copy its address."
-      },
-      "server": {
-        "label": "My own server",
-        "hint": "Any https URL that answers 2xx. Check the signature with your signing secret (see the docs)."
-      }
+    "status": {
+      "on": "On",
+      "failing": "On · failing",
+      "failingShort": "failing",
+      "paused": "Paused",
+      "pausedFailures": "Failed {failures} times in a row",
+      "pausedByYou": "Paused by you",
+      "failedInRow": "{count} failed in a row, retrying",
+      "lastFailed": "The last answer was not a 2xx",
+      "delivered": "Delivered",
+      "nothingYet": "Send a test to check it"
     },
     "groups": {
       "posts": "Posts",
@@ -12539,62 +12518,153 @@
       "account_disconnected": "An account is removed",
       "routine_due": "A routine is due"
     },
-    "status": {
-      "on": "On",
-      "paused": "Paused"
+    "steps": {
+      "paste": {
+        "title": "Paste a URL",
+        "body": "From Zapier, n8n, Make, or your own server."
+      },
+      "pick": {
+        "title": "Pick what to hear about",
+        "body": "A post goes live or fails, an account needs you."
+      },
+      "test": {
+        "title": "We send a test",
+        "body": "You see it arrive before any real event."
+      }
     },
-    "row": {
-      "allEvents": "All events",
+    "empty": {
+      "title": "No webhooks yet",
+      "body": "Antwork tells your tools the moment a post goes live, fails, or an account needs you. Up to {max} per workspace.",
+      "cta": "Add your first webhook",
+      "where": "Where does the URL come from?",
+      "aiNote": "Your AI needs no webhook: it asks Antwork directly over MCP."
+    },
+    "where": {
+      "title": "Where does it go?",
+      "zapier": {
+        "label": "Zapier",
+        "hint": "In Zapier, start a Zap with Webhooks by Zapier → Catch Hook, and copy the URL it gives you.",
+        "short": "Webhooks by Zapier → Catch Hook, copy its URL"
+      },
+      "n8n": {
+        "label": "n8n",
+        "hint": "In n8n, add a Webhook node set to POST, and copy its Production URL.",
+        "short": "A Webhook node set to POST, copy its Production URL"
+      },
+      "make": {
+        "label": "Make",
+        "hint": "In Make, add a Webhooks → Custom webhook module, and copy its address.",
+        "short": "Webhooks → Custom webhook, copy its address"
+      },
+      "server": {
+        "label": "My own server",
+        "hint": "Any https URL that answers 2xx. Check the signature with your signing secret (see the docs).",
+        "short": "Any https URL that answers 2xx; check the signature"
+      }
+    },
+    "create": {
+      "title": "Add a webhook",
+      "used": "{count} of {max} used",
+      "url": "Your URL",
+      "urlHint": "Must start with https://",
+      "name": "Name (optional)",
+      "namePlaceholder": "Zapier · tell Slack when a post fails",
+      "events": "Tell me when…",
+      "retryNote": "If your URL is down, we keep retrying for about an hour. After {failures} failures in a row it is paused.",
+      "cancel": "Cancel",
+      "button": "Add webhook and send a test",
+      "failed": "Could not add the webhook."
+    },
+    "added": {
+      "title": "Webhook added",
+      "testEvent": "Test event",
+      "sending": "Sending…",
       "delivered": "Delivered",
-      "failing": "Your URL answered {status}",
-      "nothingYet": "Nothing sent yet",
-      "nothingYetHint": "Send a test to check it",
-      "paused": "Paused",
-      "pausedFailures": "Your URL failed {failures} times in a row",
-      "pausedByYou": "Paused by you",
-      "test": "Send test",
-      "turnOn": "Turn back on",
-      "expand": "Show deliveries and settings",
-      "collapse": "Hide deliveries and settings"
-    },
-    "detail": {
-      "deliveries": "Recent deliveries",
-      "last30": "Last 30 days",
-      "refresh": "Refresh",
-      "noDeliveries": "Nothing sent yet. Send a test to see one here.",
-      "thisWebhook": "This webhook",
-      "changeEvents": "Change events",
-      "done": "Done",
-      "pause": "Pause",
-      "delete": "Delete",
-      "confirmDelete": "Yes, delete it"
-    },
-    "delivery": {
-      "test": "Test event",
-      "delivered": "Delivered",
-      "deliveredOnTry": "Delivered on try {n}",
-      "answered": "Your URL answered {status}",
-      "noAnswer": "No answer from your URL",
-      "willRetry": "retrying",
-      "gaveUp": "gave up"
+      "notDelivered": "Not delivered",
+      "slow": "Still on its way. Its page shows it once it lands.",
+      "testFailed": "The test could not be sent. Try Send test on its page.",
+      "zapierNote": "Zapier does not check signatures; skip this if that is your tool."
     },
     "secret": {
       "title": "Signing secret",
-      "hint": "Check it on your server to know a request really came from Antwork.",
-      "new": "New secret"
-    },
-    "reveal": {
       "eyebrow": "Copy it now",
-      "title": "Signing secret",
-      "body": "Use it to check the webhook-signature header on requests to {url}. It is shown this once; New secret gives you another.",
+      "body": "Use it to check the webhook-signature header on requests to {host}. It is shown this once; New secret gives you another.",
       "copy": "Copy",
       "copied": "Copied",
-      "dismiss": "I have copied it"
+      "dismiss": "I have copied it",
+      "hint": "Check it on your server to know a request really came from Antwork. It was shown once; New secret gives you another.",
+      "new": "New secret",
+      "newTitle": "New signing secret"
     },
-    "time": {
-      "justNow": "Just now",
-      "minutes": "{n} min ago",
-      "hours": "{n} h ago"
+    "deleteDialog": {
+      "title": "Delete {name}?",
+      "body": "Antwork stops sending to {url} at once, and its delivery history goes with it. Pause instead if you only need it quiet for a while.",
+      "pauseInstead": "Pause instead",
+      "confirm": "Yes, delete it"
+    },
+    "eventsRef": {
+      "title": "Events",
+      "meta": "{count} types · plus ping for tests"
+    },
+    "verify": {
+      "title": "Verify a request",
+      "meta": "Standard Webhooks",
+      "line1": "HMAC-SHA256 of id.timestamp.body",
+      "line2": "with your whsec_ signing secret",
+      "line3": "dedupe on webhook-id: retries reuse it"
+    },
+    "detail": {
+      "back": "Webhooks",
+      "notFound": "This webhook is not here",
+      "notFoundBody": "It may have been deleted, or it belongs to another workspace.",
+      "events": "Events",
+      "changeEvents": "Change events",
+      "done": "Done",
+      "details": "Details",
+      "name": "Name",
+      "workspace": "Workspace",
+      "added": "Added",
+      "lastDelivery": "Last delivery",
+      "pause": "Pause",
+      "delete": "Delete",
+      "more": "More",
+      "copyUrl": "Copy URL"
+    },
+    "alert": {
+      "paused": "Paused after {failures} failures in a row. Fix the URL, then turn it on.",
+      "answered": "Your URL answered {status}.",
+      "answeredTimes": "Your URL answered {status} {count} times in a row.",
+      "noAnswer": "No answer from your URL, {count} times in a row.",
+      "body": "Each event is retried for about an hour. At {failures} failures in a row this webhook pauses itself.",
+      "bodyShort": "At {failures} it pauses."
+    },
+    "deliveries": {
+      "title": "Recent deliveries",
+      "meta": "Last 50 attempts · kept {days} days",
+      "metaShort": "Last 50",
+      "refresh": "Refresh",
+      "time": "Time",
+      "event": "Event",
+      "eventId": "Event ID",
+      "try": "Try",
+      "status": "Status",
+      "latency": "Latency",
+      "result": "Result",
+      "none": "Nothing sent yet. Send a test to see one here.",
+      "test": "Test",
+      "testPrefix": "Test",
+      "tryN": "try {n}",
+      "today": "Today {time}",
+      "yesterday": "Yest. {time}",
+      "ms": "{ms} ms",
+      "delivered": "Delivered",
+      "deliveredOnTry": "Delivered on try {n}",
+      "answered": "Answered {status}",
+      "noAnswer": "No answer",
+      "retrying": "retrying",
+      "gaveUp": "gave up",
+      "showing": "Showing {shown} of {total}. Retries of one event share its id, so your server can dedupe on webhook-id.",
+      "loadMore": "Load more"
     }
   },
   "routines": {
@@ -12899,59 +12969,136 @@
       "yourAiLower": "your AI"
     }
   },
+  "developer": {
+    "title": "Developer",
+    "subtitle": "Keys and webhooks for your own servers and automations. Your AI needs neither: it connects over MCP.",
+    "thisWorkspace": "this workspace",
+    "tabs": {
+      "label": "Developer sections",
+      "keys": "API keys",
+      "keysScope": "your account",
+      "webhooks": "Webhooks"
+    },
+    "time": {
+      "justNow": "Just now",
+      "minutes": "{n} min ago",
+      "hours": "{n} h ago"
+    }
+  },
   "apiKeys": {
-    "title": "API keys",
-    "eyebrow": "API keys · REST API",
-    "subtitle": "Keys for calling the Antwork REST API from your own server, or for connecting an MCP client that cannot open a browser. They belong to your account, not to one workspace, and reach everything your account reaches.",
     "docs": "API reference",
-    "countChip": "{active} active",
-    "countChipWithRevoked": "{active} active · {revoked} revoked",
+    "section": "API keys",
+    "countActive": "{count} active",
+    "countRevoked": "{count} revoked",
+    "surfaces": "REST API + headless MCP",
+    "belongs": "A key belongs to you, not to {workspace}: it reaches every workspace you own.",
+    "thisWorkspace": "this workspace",
     "loadFailed": "Could not load your API keys.",
-    "createFailed": "Could not create the key.",
-    "revokeFailed": "Could not revoke the key.",
-    "revoked": "Revoked {name}.",
-    "reveal": {
-      "eyebrow": "Copy it now",
-      "title": "{name} is ready",
-      "body": "Only a hash of this key is stored, so this is the one time it can be shown. A lost key is replaced, not retrieved.",
-      "copy": "Copy",
-      "copied": "Copied",
-      "dismiss": "I have copied it"
+    "table": {
+      "name": "Name",
+      "key": "Key",
+      "scopes": "Scopes",
+      "created": "Created",
+      "lastUsed": "Last used"
+    },
+    "list": {
+      "new": "New",
+      "neverUsed": "Never used",
+      "revoke": "Revoke",
+      "revokeNamed": "Revoke {name}",
+      "revokedHeading": "Revoked · {count}",
+      "revokedNote": "Kept for your records. A revoked key stops working at once.",
+      "revokedOn": "Revoked {date}",
+      "hashNote": "Only a hash of each key is stored, so a key is shown once, when it is created. A lost key is replaced, not retrieved.",
+      "hashNoteShort": "A key is shown once, when it is created. Only its hash is stored."
+    },
+    "quickStart": {
+      "title": "Quick start",
+      "emptyTitle": "What a call looks like",
+      "baseUrl": "Base URL"
+    },
+    "next": {
+      "title": "Next",
+      "webhooks": {
+        "title": "Get told instead of polling",
+        "body": "Webhooks push post and account events to your URL.",
+        "cta": "Webhooks"
+      },
+      "docs": {
+        "title": "API reference",
+        "body": "Every endpoint, its errors, the OpenAPI file.",
+        "cta": "Open"
+      },
+      "mcp": {
+        "title": "Using Claude or ChatGPT?",
+        "body": "Connect over MCP instead. No key, sign-in in the browser.",
+        "cta": "Connect"
+      }
+    },
+    "empty": {
+      "title": "No API keys yet",
+      "body": "A key lets your own server call the Antwork REST API, or connects an MCP client that cannot open a browser. Name it after what will use it.",
+      "note": "Shown once when created. Reaches every workspace you own.",
+      "which": "Which one do you need?",
+      "ai": {
+        "title": "Your AI drafts and schedules for you",
+        "meta": "MCP connector · no key",
+        "cta": "Connect your AI"
+      },
+      "api": {
+        "title": "Your own server or script calls Antwork",
+        "meta": "REST API · this key",
+        "cta": "Read the API reference"
+      },
+      "hook": {
+        "title": "Zapier, n8n or Make hear about posts",
+        "meta": "Webhooks · no key",
+        "cta": "Add a webhook"
+      },
+      "footnote": "With Claude or ChatGPT you only need the first: it signs in through the browser."
     },
     "create": {
       "title": "Create a key",
       "body": "Name it after the thing that will use it, so revoking the right one later is obvious.",
-      "label": "Name",
-      "placeholder": "Production server",
-      "button": "Create key"
-    },
-    "list": {
-      "active": "Active keys",
-      "revoked": "Revoked",
-      "revoke": "Revoke key",
-      "emptyTitle": "No keys yet",
-      "emptyBody": "Create one above to call the Antwork API from your own server.",
-      "revokedAt": "Revoked {date}",
-      "lastUsed": "Last used {date}",
-      "neverUsed": "Never used",
-      "new": "New"
-    },
-    "table": {
       "name": "Name",
-      "key": "Key",
-      "created": "Created",
-      "lastUsed": "Last used"
+      "nameMax": "{max} characters max",
+      "placeholder": "Production server",
+      "scopes": "What it can do",
+      "scopesNote": "Same scopes as MCP",
+      "implies": "Write, publish and media include read.",
+      "cancel": "Cancel",
+      "button": "Create key",
+      "failed": "Could not create the key."
     },
-    "rail": {
-      "quickStart": "Quick start",
-      "baseUrl": "Base URL",
-      "next": "Next",
-      "webhooksTitle": "Get told instead of polling",
-      "webhooksBody": "Webhooks push post and account events to your URL. They are set up per workspace.",
-      "docsTitle": "API reference",
-      "docsBody": "Every endpoint, its errors, and the OpenAPI file.",
-      "mcpTitle": "Using Claude or ChatGPT?",
-      "mcpBody": "Connect Antwork as an MCP connector instead. No key needed, sign-in happens in the browser."
+    "scope": {
+      "read": "Read posts, accounts, metrics",
+      "write": "Create and edit drafts",
+      "publish": "Schedule and publish",
+      "media": "Upload and attach media"
+    },
+    "reveal": {
+      "title": "{name} is ready",
+      "eyebrow": "Copy it now",
+      "warning": "Only a hash of this key is stored, so this is the one time it can be shown. A lost key is replaced, not retrieved.",
+      "bearer": "Use it as a bearer token",
+      "scopes": "Scopes",
+      "reaches": "Reaches",
+      "reachesValue": "every workspace you own",
+      "footer": "The dialog stays until you confirm.",
+      "dismiss": "I have copied it",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "revoke": {
+      "title": "Revoke {name}?",
+      "body": "Anything calling the API with this key gets 401 from the next request. It cannot be undone; create a new key if you need one again.",
+      "cancel": "Cancel",
+      "confirm": "Revoke key",
+      "done": "Revoked {name}.",
+      "failed": "Could not revoke the key.",
+      "stillUsed": "Used {when}. Something is still calling with it.",
+      "stillUsedNow": "Used just now. Something is still calling with it.",
+      "unused": "Never used. Nothing is calling with it yet."
     }
   },
   "firstRun": {
