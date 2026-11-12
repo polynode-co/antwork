@@ -421,7 +421,7 @@ _CORE_METRIC_FIELDS = ("likes", "comments", "shares", "impressions")
 # src/lib/platforms/common/metrics-fetch.ts.
 _OPTIONAL_METRIC_FIELDS = (
     "saves", "clicks", "reach", "bookmarks",
-    "linkClicks", "profileVisits", "follows", "watchTimeSeconds",
+    "linkClicks", "profileVisits", "follows", "watchTimeSeconds", "quotes",
 )
 
 

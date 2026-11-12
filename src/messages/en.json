@@ -2383,6 +2383,7 @@
         "likes": "Likes",
         "comments": "Comments",
         "shares": "Shares",
+        "quotes": "Quotes",
         "saves": "Saves",
         "clicks": "Clicks",
         "linkClicks": "Link clicks",
@@ -2390,7 +2391,14 @@
         "follows": "Follows from posts",
         "bookmarks": "Bookmarks",
         "watchTimeSeconds": "Watch time",
-        "engagement": "Engagement"
+        "engagement": "Engagement",
+        "sharesPerReach": "Shares per reach",
+        "likesPerReach": "Likes per reach",
+        "conversation": "Conversation",
+        "conversationPerReach": "Conversation per reach",
+        "conversationPerView": "Conversation per view",
+        "conversationPerImpression": "Conversation per impression",
+        "engagementPerImpression": "Engagement per impression"
       },
       "metricLower": {
         "followers": "followers",
@@ -2401,6 +2409,7 @@
         "likes": "likes",
         "comments": "comments",
         "shares": "shares",
+        "quotes": "quotes",
         "saves": "saves",
         "clicks": "clicks",
         "linkClicks": "link clicks",
@@ -2408,7 +2417,14 @@
         "follows": "follows",
         "bookmarks": "bookmarks",
         "watchTimeSeconds": "watch time",
-        "engagement": "engagement"
+        "engagement": "engagement",
+        "sharesPerReach": "shares per reach",
+        "likesPerReach": "likes per reach",
+        "conversation": "conversation",
+        "conversationPerReach": "conversation per reach",
+        "conversationPerView": "conversation per view",
+        "conversationPerImpression": "conversation per impression",
+        "engagementPerImpression": "engagement per impression"
       },
       "format": {
         "text": "Text",
@@ -3157,6 +3173,7 @@
       "metricsLikes": "Likes",
       "metricsComments": "Comments",
       "metricsShares": "Shares",
+      "metricsQuotes": "Quotes",
       "metricsImpressions": "Impressions",
       "metricsSaves": "Saves",
       "metricsClicks": "Clicks",
@@ -11771,7 +11788,7 @@
       "tipBestDay": "Your best day",
       "tipWorks": "What works",
       "tipSlot": "{day} {from}:00–{to}:00: {rate} engagement",
-      "tipFormat": "{format} on {network}: {multiple}× the engagement"
+      "tipFormat": "{format} on {network}: {multiple}× the {metric}"
     }
   },
   "workspaceSupport": {

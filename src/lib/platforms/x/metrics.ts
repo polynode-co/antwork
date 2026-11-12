@@ -86,10 +86,14 @@ function mapXMetrics(data: {
   const base: MetricsFetchResult = {
     likes: pub?.like_count ?? 0,
     comments: pub?.reply_count ?? 0,
+    // Reposts + quotes, as stored since the first X read: changing it would
+    // change every stored `shares` and the engagement built on it. Quotes are
+    // also kept on their own, so reposts alone are `shares - quotes`.
     shares: (pub?.retweet_count ?? 0) + (pub?.quote_count ?? 0),
     impressions: 0,
     bookmarks: pub?.bookmark_count ?? 0,
   };
+  if (typeof pub?.quote_count === 'number') base.quotes = pub.quote_count;
 
   /**
    * Impressions need `non_public_metrics`, which X only returns for the

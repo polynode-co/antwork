@@ -2383,6 +2383,7 @@
         "likes": "Me gusta",
         "comments": "Comentarios",
         "shares": "Compartidos",
+        "quotes": "Citas",
         "saves": "Guardados",
         "clicks": "Clics",
         "linkClicks": "Clics en enlaces",
@@ -2390,7 +2391,14 @@
         "follows": "Seguidores desde publicaciones",
         "bookmarks": "Marcadores",
         "watchTimeSeconds": "Tiempo de reproducción",
-        "engagement": "Interacción"
+        "engagement": "Interacción",
+        "sharesPerReach": "Compartidos por alcance",
+        "likesPerReach": "Me gusta por alcance",
+        "conversation": "Conversación",
+        "conversationPerReach": "Conversación por alcance",
+        "conversationPerView": "Conversación por visualización",
+        "conversationPerImpression": "Conversación por impresión",
+        "engagementPerImpression": "Interacción por impresión"
       },
       "metricLower": {
         "followers": "seguidores",
@@ -2401,6 +2409,7 @@
         "likes": "me gusta",
         "comments": "comentarios",
         "shares": "compartidos",
+        "quotes": "citas",
         "saves": "guardados",
         "clicks": "clics",
         "linkClicks": "clics en enlaces",
@@ -2408,7 +2417,14 @@
         "follows": "seguidores",
         "bookmarks": "marcadores",
         "watchTimeSeconds": "tiempo de reproducción",
-        "engagement": "interacción"
+        "engagement": "interacción",
+        "sharesPerReach": "compartidos por alcance",
+        "likesPerReach": "me gusta por alcance",
+        "conversation": "conversación",
+        "conversationPerReach": "conversación por alcance",
+        "conversationPerView": "conversación por visualización",
+        "conversationPerImpression": "conversación por impresión",
+        "engagementPerImpression": "interacción por impresión"
       },
       "format": {
         "text": "Texto",
@@ -3157,6 +3173,7 @@
       "metricsLikes": "Me gusta",
       "metricsComments": "Comentarios",
       "metricsShares": "Compartidos",
+      "metricsQuotes": "Citas",
       "metricsImpressions": "Impresiones",
       "metricsSaves": "Guardados",
       "metricsClicks": "Clics",
@@ -11771,7 +11788,7 @@
       "tipBestDay": "Tu mejor día",
       "tipWorks": "Lo que funciona",
       "tipSlot": "{day} {from}:00–{to}:00: {rate} de interacción",
-      "tipFormat": "{format} en {network}: {multiple}× la interacción"
+      "tipFormat": "{format} en {network}: {multiple}× en {metric}"
     }
   },
   "workspaceSupport": {

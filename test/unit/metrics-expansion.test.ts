@@ -59,6 +59,29 @@ describe('X', () => {
     expect(r.profileVisits).toBeUndefined()
   })
 
+  it('stores quotes on their own and keeps shares as reposts + quotes', async () => {
+    respond(ok({ data: { public_metrics: { like_count: 4, reply_count: 1, retweet_count: 3, quote_count: 2, bookmark_count: 0 } } }))
+    const r = await fetchXMetrics(account, 't1')
+    // `shares` keeps the meaning every stored X post has had.
+    expect(r.shares).toBe(5)
+    expect(r.quotes).toBe(2)
+    expect(capabilityFor('x', 'quotes', 'x:basic')?.supported).toBe(true)
+    expect(capabilityFor('linkedin', 'quotes')).toBeUndefined()
+  })
+
+  it('leaves quotes absent when X did not send a count', async () => {
+    respond(ok({ data: { public_metrics: { like_count: 1, reply_count: 0, retweet_count: 0 } } }))
+    expect((await fetchXMetrics(account, 't1')).quotes).toBeUndefined()
+  })
+
+  it('takes a first quote count on a tracked post as a rebase, not a day of quotes', () => {
+    const previous = { likes: 4, comments: 1, shares: 5, impressions: 0 } as PostMetrics
+    const fetched = { likes: 4, comments: 1, shares: 5, impressions: 0, quotes: 2 }
+    const guarded = applyMonotonicGuard(fetched, previous, { platform: 'x', variant: 'x:basic' })
+    expect(guarded.metrics.quotes).toBe(2)
+    expect(guarded.rebasedFields).toContain('quotes')
+  })
+
   it('calls them elevated-scope on a basic read, like impressions', () => {
     const cap = capabilityFor('x', 'linkClicks', 'x:basic')
     expect(cap?.supported === false && cap.reason).toBe('requires_elevated_scope')
@@ -141,7 +164,7 @@ describe('Facebook', () => {
       { name: 'post_clicks', values: [{ value: 10 }] },
       { name: 'post_clicks_by_type', values: [{ value: { 'link clicks': 6, 'other clicks': 4 } }] },
       { name: 'post_reactions_by_type_total', values: [{ value: { like: 1 } }] },
-    ] }))
+    ] }), ok({}))
     const r = await fetchFacebookMetrics(account, 'page_post')
     // The insights call, then the separate views-and-shares call.
     expect(fn).toHaveBeenCalledTimes(2)
@@ -168,6 +191,57 @@ describe('Facebook', () => {
     expect(r.unavailable).toBeUndefined()
   })
 
+  it('reads the comment count on the views call and supports comments for that read', async () => {
+    const fn = respond(insights(), ok({ shares: { count: 4 }, comments: { data: [], summary: { total_count: 7 } }, insights: { data: [
+      { name: 'post_media_view', period: 'lifetime', values: [{ value: 310 }] },
+    ] } }))
+    const r = await fetchFacebookMetrics(account, 'page_post')
+    // Added to the existing request, not a request of its own.
+    expect(fn).toHaveBeenCalledTimes(2)
+    expect(decodeURIComponent(urls(fn)[1])).toContain('comments.limit(0).summary(true)')
+    expect(r.comments).toBe(7)
+    const variant = capabilityVariantFor('facebook', undefined, r)
+    expect(variant).toBe('facebook:page_post_comments')
+    expect(capabilityFor('facebook', 'comments', variant)?.supported).toBe(true)
+    expect(capabilityFor('facebook', 'shares', variant)?.supported).toBe(true)
+  })
+
+  it('asks again without comments when the token may not read them, keeping views and shares', async () => {
+    const fn = respond(insights(), fail(400), ok({ shares: { count: 4 }, insights: { data: [
+      { name: 'post_media_view', period: 'lifetime', values: [{ value: 310 }] },
+    ] } }))
+    const r = await fetchFacebookMetrics(account, 'page_post')
+    expect(fn).toHaveBeenCalledTimes(3)
+    expect(decodeURIComponent(urls(fn)[2])).not.toContain('comments')
+    expect(r).toMatchObject({ impressions: 310, shares: 4 })
+    // Not read is absent, never a 0.
+    expect('comments' in r).toBe(false)
+    expect(capabilityVariantFor('facebook', undefined, r)).toBe('facebook:page_post_extended')
+  })
+
+  it('does not take an old placeholder 0 carried forward as a comment count', () => {
+    const read = { reach: 120, comments: 0, basis: { reach: 'reach', impressions: 'views' } as const }
+    expect(capabilityVariantFor('facebook', undefined, { ...read, degradedFields: ['comments'] })).toBe('facebook:page_post_extended')
+    expect(capabilityVariantFor('facebook', undefined, read)).toBe('facebook:page_post_comments')
+  })
+
+  it('stores a first comment count as a rebase, and an unread one as nothing', () => {
+    const previous = { likes: 2, comments: 0, shares: 4, impressions: 300, reach: 120 } as PostMetrics
+    const variant = 'facebook:page_post_comments' as const
+    const read = applyMonotonicGuard({ likes: 2, comments: 7, shares: 4, impressions: 310, reach: 120 }, { ...previous }, {
+      platform: 'facebook',
+      variant,
+      previousDegraded: ['comments'],
+    })
+    expect(read.metrics.comments).toBe(7)
+    expect(read.rebasedFields).toContain('comments')
+    const unread = applyMonotonicGuard({ likes: 2, shares: 4, impressions: 310, reach: 120 }, undefined, {
+      platform: 'facebook',
+      variant: 'facebook:page_post_extended',
+    })
+    expect('comments' in unread.metrics).toBe(false)
+  })
+
   it('reads a missing shares field on an answered call as 0, never as unknown', async () => {
     respond(insights(), ok({ insights: { data: [{ name: 'post_media_view', period: 'lifetime', values: [{ value: 9 }] }] } }))
     const r = await fetchFacebookMetrics(account, 'page_post')
@@ -176,7 +250,7 @@ describe('Facebook', () => {
   })
 
   it('keeps the insights numbers and leaves views and shares unsupported when the second call fails', async () => {
-    respond(insights(), { ok: false, status: 400, json: async () => ({}), text: async () => '' })
+    respond(insights(), fail(400), fail(400))
     const r = await fetchFacebookMetrics(account, 'page_post')
     expect(r).toMatchObject({ reach: 120, likes: 2 })
     expect(r.basis).toEqual({ reach: 'reach' })

@@ -16,6 +16,7 @@ export interface PostMetrics {
   profileVisits?: number; // profile visits driven by the post
   follows?: number;      // followers gained from the post
   watchTimeSeconds?: number; // total watch time across all views, seconds
+  quotes?: number;       // X quote posts; also counted in `shares`
 }
 
 export interface PlatformMetrics {

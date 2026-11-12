@@ -40,7 +40,9 @@ export async function postMetricCells(
     impressions: stored?.metrics?.impressions,
     reach: stored?.metrics?.reach,
     watchTimeSeconds: stored?.metrics?.watchTimeSeconds,
+    comments: stored?.metrics?.comments,
     basis: stored?.basis,
+    degradedFields: stored?.degradedFields,
   });
 
   return {

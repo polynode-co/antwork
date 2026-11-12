@@ -1,4 +1,4 @@
-import { KEY_METRIC_RANKING } from '@/lib/metrics/key-metric'
+import { KEY_METRIC_RANKING, type KeyMetric } from '@/lib/metrics/key-metric'
 import { lengthBucket } from '@/lib/metrics/analytics-summary'
 import type { DiscoveredPost, DiscoveredTraits, RawDiscoveredPost, ScoreBasis } from './types'
 
@@ -13,13 +13,30 @@ import type { DiscoveredPost, DiscoveredTraits, RawDiscoveredPost, ScoreBasis } 
  * and follows are private to the channel.
  */
 
-const PUBLIC_SIGNALS = new Set(['engagement', 'impressions'])
+/**
+ * What each key metric comes down to on a stranger's post. A rate's
+ * denominator (reach, impressions) is private to the author, and the
+ * conversation weights need replies told apart from reposts on every network,
+ * so the likes / replies / reshares a post shows publicly stand in for all of
+ * them; views stand in for views.
+ */
+const PUBLIC_SIGNAL: Partial<Record<KeyMetric, 'engagement' | 'impressions'>> = {
+  engagement: 'engagement',
+  conversation: 'engagement',
+  conversationPerReach: 'engagement',
+  conversationPerView: 'engagement',
+  conversationPerImpression: 'engagement',
+  engagementPerImpression: 'engagement',
+  sharesPerReach: 'engagement',
+  likesPerReach: 'engagement',
+  impressions: 'impressions',
+}
 
 /** The public signal a network is ranked by. */
 export function signalMetric(platform: string): 'engagement' | 'impressions' {
-  const ranking = KEY_METRIC_RANKING[platform] ?? ['engagement']
-  const metric = ranking.find((m) => PUBLIC_SIGNALS.has(m))
-  return metric === 'impressions' ? 'impressions' : 'engagement'
+  const ranking = KEY_METRIC_RANKING[platform] ?? []
+  const metric = ranking.find((m) => PUBLIC_SIGNAL[m])
+  return metric ? (PUBLIC_SIGNAL[metric] as 'engagement' | 'impressions') : 'engagement'
 }
 
 export function signalOf(platform: string, post: RawDiscoveredPost): number {

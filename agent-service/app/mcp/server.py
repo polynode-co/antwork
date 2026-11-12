@@ -1811,11 +1811,14 @@ async def get_post_context(
       metrics. They are the account's voice. Empty means no history.
     - `performance`: what performed, from Antwork's measured metrics over 90
       days: `topPosts` (posts published through Antwork, best first by
-      `rankedBy`, the metric that matters on that platform: saves on
-      Instagram, link clicks on Pinterest, watch time on YouTube...) and
-      `followers` (count, change). Lean on what the top posts share (topic,
-      hook, format) when choosing what to write. Absent when nothing is
-      measured yet.
+      `rankedBy`, the signal that platform's ranking rewards, each with its
+      `score`; `rankedByMeans` is the formula, e.g. shares per person
+      reached on Instagram, weighted replies and reposts per impression on
+      X, watch time on YouTube; a rate leaves out posts seen by under 30% of
+      the account's median) and `followers` (count, change). Lean on what
+      the top posts share (topic, hook, format) when choosing what to write.
+      Absent when nothing is measured yet, and never ranked on Telegram,
+      Discord, Slack or Google Business Profile.
 
     Args:
         platform: "linkedin", "x", "facebook", "instagram", "threads",
@@ -1867,8 +1870,9 @@ async def get_performance(
     `rows`: one per post Antwork published in the last `days` (posts made on
     the platform directly: fetch_platform_posts), with likes, comments,
     shares, impressions, reach, saves, clicks, bookmarks, linkClicks,
-    profileVisits, follows, watchTimeSeconds, avgWatchTimeSeconds and
-    `totalEngagement` (likes+comments+shares), plus `platformTotals`.
+    profileVisits, follows, watchTimeSeconds, quotes (X quote posts, also in
+    shares), avgWatchTimeSeconds and `totalEngagement`
+    (likes+comments+shares), plus `platformTotals`.
     `impressions` counts a different thing per platform, named by
     `reachBasis`, so different bases never add or compare; `reach` never adds.
     A null is a metric not measured or not reported, never a zero.
@@ -1967,7 +1971,7 @@ async def get_post(
     from its network once, before answering.
     `metricCells` holds each metric (likes, comments, shares, impressions,
     reach, saves, clicks, bookmarks, linkClicks, profileVisits, follows,
-    watchTimeSeconds) with whether it was measured (a 0 the platform
+    watchTimeSeconds, quotes) with whether it was measured (a 0 the platform
     reported vs a field it does not report). The text is current
     even if the user edited it in the web composer (`editUrl`; `mediaUrl`
     and `settingsUrl` open its media picker and platform settings).

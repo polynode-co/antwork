@@ -23,6 +23,8 @@ const EXTRA_METRIC_COLUMNS = [
   'profileVisits',
   'follows',
   'watchTimeSeconds',
+  // X quote posts, also inside `shares`.
+  'quotes',
 ] as const;
 
 export const PERFORMANCE_FIELDS: ReadonlyArray<[string, ColumnType]> = [

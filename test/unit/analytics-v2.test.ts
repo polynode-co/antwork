@@ -1,10 +1,7 @@
-import fs from 'fs'
-import path from 'path'
 import { measured, awaitingPermission, unsupported, type MetricCell } from '@/lib/metrics/metric-model'
 import type { PerformanceAccount, PerformanceRow } from '@/lib/metrics/performance'
 import type { AccountSeries } from '@/lib/metrics/account-series'
 import type { FollowerAccountSeries } from '@/lib/metrics/follower-series'
-import { KEY_METRIC_RANKING, keyMetricFor, rowMetricValue } from '@/lib/metrics/key-metric'
 import { derivePostFormat, firstImageUrl, firstVideoUrl } from '@/lib/metrics/post-format'
 import {
   bucketPair,
@@ -61,38 +58,6 @@ const series = (over: Partial<AccountSeries>): AccountSeries => ({
 })
 
 /* ------------------------------------------------------------------------ */
-
-describe('per-platform key metric', () => {
-  it('mirrors RANKING in the MCP drafting context, platform by platform', () => {
-    // The page and the drafting context must agree about which post "worked".
-    const ts = fs.readFileSync(path.join(process.cwd(), 'src/lib/posts/post-context.ts'), 'utf8')
-    const block = ts.slice(ts.indexOf('const RANKING'), ts.indexOf('};', ts.indexOf('const RANKING')))
-    const parsed: Record<string, string[]> = {}
-    for (const match of block.matchAll(/(\w+): \[([^\]]*)\]/g)) {
-      parsed[match[1]] = [...match[2].matchAll(/'(\w+)'/g)].map((m) => m[1])
-    }
-    expect(Object.keys(parsed).length).toBeGreaterThanOrEqual(8)
-    expect(Object.fromEntries(Object.entries(KEY_METRIC_RANKING).map(([k, v]) => [k, [...v]]))).toEqual(parsed)
-  })
-
-  it('takes the first metric measured on at least two posts', () => {
-    const rows = [
-      row({ metrics: cells({ saves: awaitingPermission(), shares: measured(4) }) }),
-      row({ metrics: cells({ saves: measured(9), shares: measured(2) }) }),
-    ]
-    // Saves is first for Instagram, but only one post measured it.
-    expect(keyMetricFor('instagram', rows)).toBe('shares')
-  })
-
-  it('returns null rather than a metric the network does not care about', () => {
-    expect(keyMetricFor('pinterest', [row({ platform: 'pinterest' })])).toBeNull()
-  })
-
-  it('reads engagement from the row, not from a cell', () => {
-    expect(rowMetricValue(row({ engagement: 12 }), 'engagement')).toBe(12)
-    expect(rowMetricValue(row({ metrics: cells({ likes: unsupported('not_exposed_by_api') }) }), 'likes')).toBeNull()
-  })
-})
 
 describe('format derivation', () => {
   it('reads the format off the media list', () => {

@@ -476,7 +476,9 @@ export function PostPreviewModal({
       impressions: metricsEntry?.metrics?.impressions,
       reach: metricsEntry?.metrics?.reach,
       watchTimeSeconds: metricsEntry?.metrics?.watchTimeSeconds,
+      comments: metricsEntry?.metrics?.comments,
       basis: metricsEntry?.basis,
+      degradedFields: metricsEntry?.degradedFields,
     })
   )
   const basisLabel = tDetails(`basis.${cells.impressions.basis ?? 'impressions'}`)

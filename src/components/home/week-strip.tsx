@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import type { WeekDay, WeekTip } from '@/lib/home/week'
 import { formatRate, TIME_BANDS } from '@/lib/metrics/analytics-summary'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
+import { keyMetricBasis, useMetricLabel } from '@/components/workspace/analytics/analytics-ui'
 import type { SocialAccount } from '@/types/database'
 
 /**
@@ -110,6 +111,7 @@ export function WeekStrip({
 function TipSlot({ tip, base, locale }: { tip: WeekTip; base: string; locale: string }) {
   const t = useTranslations('home.week')
   const tFormat = useTranslations('analytics.v2.formatPlural')
+  const label = useMetricLabel()
   const day = (d: number) => new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(new Date(2026, 0, 4 + d))
   // The same claim the "Do more of this" panel makes, in a line that fits a day.
   let line: string
@@ -124,7 +126,13 @@ function TipSlot({ tip, base, locale }: { tip: WeekTip; base: string; locale: st
     })
   } else {
     const f = tip.finding
-    line = t('tipFormat', { format: tFormat(f.format), network: getPlatformDisplayName(f.platform), multiple: f.multiple.toFixed(1) })
+    line = t('tipFormat', {
+      format: tFormat(f.format),
+      network: getPlatformDisplayName(f.platform),
+      multiple: f.multiple.toFixed(1),
+      // What the account is judged by (shares per reach, conversation...), not always engagement.
+      metric: label(f.metric, keyMetricBasis(f.platform, f.metric), true),
+    })
     href = `${base}/compose?postId=${encodeURIComponent(f.bestPostId)}&reuse=true`
   }
   return (

@@ -74,29 +74,32 @@ export function AccountAnalytics({
   const colorOf = (f: PostFormat | undefined) => (formats.length <= 1 ? FLAME : f ? FORMAT_COLOR[f] : '#C9A88E')
   const maxEngagement = Math.max(0, ...rows.map((r) => r.engagement ?? 0))
 
-  // Saves where the network counts them, else the account's own key metric.
-  const formatMetric: KeyMetric =
-    rows.some((r) => rowMetricValue(r, 'saves') !== null) ? 'saves' : (keyMetricFor(platform, rows) ?? 'engagement')
-  const averages = formatAverages(rows, formatMetric)
+  // Saves where the network counts them, else the account's own key metric;
+  // none on a delivery network (Telegram, Discord, Slack, Google Business),
+  // which gets no per-format chart rather than an engagement it cannot read.
+  const value = (row: PerformanceRow, metric: KeyMetric) => rowMetricValue(row, metric, rows)
+  const formatMetric: KeyMetric | null =
+    rows.some((r) => value(r, 'saves') !== null) ? 'saves' : keyMetricFor(platform, rows)
+  const averages = formatMetric ? formatAverages(rows, formatMetric) : []
   const avgMax = averages[0]?.average ?? 0
   const heatmap = React.useMemo(() => buildSlotHeatmap(rows), [rows])
 
   // The posts table: views or impressions, engagement, saves, where measured.
-  const reachField = (['impressions', 'reach'] as const).find((f) => rows.some((r) => rowMetricValue(r, f) !== null))
+  const reachField = (['impressions', 'reach'] as const).find((f) => rows.some((r) => value(r, f) !== null))
   const columns: Array<{ key: KeyMetric; label: string }> = [
     ...(reachField ? [{ key: reachField as KeyMetric, label: label(reachField, keyMetricBasis(platform, reachField)) }] : []),
     { key: 'engagement', label: label('engagement') },
-    ...(rows.some((r) => rowMetricValue(r, 'saves') !== null) ? [{ key: 'saves' as KeyMetric, label: label('saves') }] : []),
+    ...(rows.some((r) => value(r, 'saves') !== null) ? [{ key: 'saves' as KeyMetric, label: label('saves') }] : []),
   ]
   const [sortKey, setSortKey] = React.useState<KeyMetric | 'date'>('engagement')
   const [showAll, setShowAll] = React.useState(false)
   const sorted = [...rows].sort((a, b) =>
     sortKey === 'date'
       ? (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '')
-      : (rowMetricValue(b, sortKey) ?? -1) - (rowMetricValue(a, sortKey) ?? -1),
+      : (value(b, sortKey) ?? -1) - (value(a, sortKey) ?? -1),
   )
   const shown = showAll ? sorted : sorted.slice(0, 5)
-  const maxOf = (key: KeyMetric) => Math.max(0, ...rows.map((r) => rowMetricValue(r, key) ?? 0))
+  const maxOf = (key: KeyMetric) => Math.max(0, ...rows.map((r) => value(r, key) ?? 0))
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -104,7 +107,7 @@ export function AccountAnalytics({
 
       <MetricChartCard tiles={tiles} selected={tileKey} onSelect={setTileKey} followersNow={followersNow} days={days} own />
 
-      <div className="grid w-full gap-4 xl:grid-cols-[minmax(0,1fr)_340px_340px]">
+      <div className={cn('grid w-full gap-4', formatMetric ? 'xl:grid-cols-[minmax(0,1fr)_340px_340px]' : 'xl:grid-cols-[minmax(0,1fr)_340px]')}>
         <ChartCard
           title={t('engagementPerPost')}
           actions={formats.length > 1 ? <Legend items={formats.map((f) => ({ label: tf(f), color: FORMAT_COLOR[f] }))} /> : undefined}
@@ -148,33 +151,35 @@ export function AccountAnalytics({
           )}
         </ChartCard>
 
-        <ChartCard title={t('perFormat', { metric: label(formatMetric, keyMetricBasis(platform, formatMetric)) })}>
-          {averages.length ? (
-            <ul className="flex flex-col gap-4">
-              {averages.map((a) => (
-                <li
-                  key={a.format}
-                  onMouseEnter={() => setFormatHover(a.format)}
-                  onMouseLeave={() => setFormatHover(null)}
-                  className={cn('flex cursor-pointer flex-col gap-1.5 transition-opacity', formatHover && formatHover !== a.format && 'opacity-40')}
-                >
-                  <span className="flex justify-between font-sans text-[13px]">
-                    <span className="text-ink">
-                      {tf(a.format)}
-                      {formatHover === a.format && <span className="text-ink-soft"> · {t('postsCount', { count: a.posts })}</span>}
+        {formatMetric && (
+          <ChartCard title={t('perFormat', { metric: label(formatMetric, keyMetricBasis(platform, formatMetric)) })}>
+            {averages.length ? (
+              <ul className="flex flex-col gap-4">
+                {averages.map((a) => (
+                  <li
+                    key={a.format}
+                    onMouseEnter={() => setFormatHover(a.format)}
+                    onMouseLeave={() => setFormatHover(null)}
+                    className={cn('flex cursor-pointer flex-col gap-1.5 transition-opacity', formatHover && formatHover !== a.format && 'opacity-40')}
+                  >
+                    <span className="flex justify-between font-sans text-[13px]">
+                      <span className="text-ink">
+                        {tf(a.format)}
+                        {formatHover === a.format && <span className="text-ink-soft"> · {t('postsCount', { count: a.posts })}</span>}
+                      </span>
+                      <span className="font-semibold tabular-nums text-ink">{fmt(a.average >= 10 ? Math.round(a.average) : a.average, formatMetric)}</span>
                     </span>
-                    <span className="font-semibold tabular-nums text-ink">{fmt(a.average >= 10 ? Math.round(a.average) : a.average)}</span>
-                  </span>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F1EDE5]">
-                    <div className="h-full rounded-full" style={{ width: `${avgMax > 0 ? (a.average / avgMax) * 100 : 0}%`, background: colorOf(a.format) }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="font-sans text-[13px] text-ink-soft">{t('noPosts')}</p>
-          )}
-        </ChartCard>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F1EDE5]">
+                      <div className="h-full rounded-full" style={{ width: `${avgMax > 0 ? (a.average / avgMax) * 100 : 0}%`, background: colorOf(a.format) }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="font-sans text-[13px] text-ink-soft">{t('noPosts')}</p>
+            )}
+          </ChartCard>
+        )}
 
         <HeatmapCard heatmap={heatmap} />
       </div>
@@ -243,7 +248,7 @@ export function AccountAnalytics({
                   </span>
                 </span>
                 {columns.map((c) => {
-                  const v = rowMetricValue(r, c.key)
+                  const v = value(r, c.key)
                   return (
                     <span key={c.key} className="flex items-center gap-2.5">
                       <RankBar value={v} max={maxOf(c.key)} highlight className="h-2" />

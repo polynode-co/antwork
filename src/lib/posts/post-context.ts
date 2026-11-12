@@ -1,7 +1,8 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { bestTimesFor } from '@/lib/best-times/server';
-import { buildWorkspacePerformance } from '@/lib/metrics/performance';
+import { buildWorkspacePerformance, type PerformanceRow } from '@/lib/metrics/performance';
+import { isRateMetric, keyMetricFormula, metricScorer, type KeyMetric } from '@/lib/metrics/key-metric';
 import { fetchPlatformPosts, fetchUnsupportedReason } from '@/lib/platforms/common/fetch-platform-posts';
 import { listPinterestBoards, PinterestBoardsLookupError } from '@/lib/platforms/pinterest/boards';
 import { recentInstagramTags } from '@/lib/platforms/instagram/tag-lookup';
@@ -268,22 +269,39 @@ async function contextPosts(workspaceId: string, accounts: Doc[], limit: number)
 // Performance: what performed, measured
 // ---------------------------------------------------------------------------
 
-const RANKING: Record<string, string[]> = {
-  instagram: ['saves', 'shares', 'follows', 'engagement'],
-  pinterest: ['linkClicks', 'saves', 'impressions'],
-  youtube: ['watchTimeSeconds', 'follows', 'impressions'],
+/**
+ * What an account's top posts are ranked by, best signal first. The same
+ * table as `KEY_METRIC_RANKING` (`src/lib/metrics/key-metric.ts`, where every
+ * formula and its source lives), so the analytics page and the AI agree
+ * about which post worked; `key-metric.test.ts` pins the two. An empty list
+ * (a delivery network) ranks nothing.
+ */
+const RANKING: Record<string, readonly KeyMetric[]> = {
+  instagram: ['sharesPerReach', 'likesPerReach', 'saves'],
+  facebook: ['conversationPerReach', 'conversation', 'reach'],
+  threads: ['conversationPerView', 'impressions'],
   tiktok: ['impressions', 'shares', 'engagement'],
-  linkedin: ['engagement', 'linkClicks', 'impressions'],
-  x: ['engagement', 'linkClicks', 'impressions'],
-  facebook: ['engagement', 'linkClicks', 'reach'],
-  threads: ['engagement', 'impressions'],
-  bluesky: ['engagement'],
-  mastodon: ['engagement'],
+  youtube: ['watchTimeSeconds', 'impressions', 'engagement'],
+  x: ['conversationPerImpression', 'conversation'],
+  linkedin: ['engagementPerImpression', 'impressions', 'engagement'],
+  pinterest: ['saves', 'linkClicks', 'impressions'],
+  bluesky: ['conversation'],
+  mastodon: ['shares', 'engagement'],
+  telegram: [],
+  discord: [],
+  slack: [],
+  google_business: [],
 };
 const METRIC_FIELDS = [
-  'likes', 'comments', 'shares', 'impressions', 'reach', 'saves', 'clicks', 'bookmarks',
+  'likes', 'comments', 'shares', 'quotes', 'impressions', 'reach', 'saves', 'clicks', 'bookmarks',
   'linkClicks', 'profileVisits', 'follows', 'watchTimeSeconds',
 ];
+
+/** A rate to four places, a count to one: what the AI reads as `score`. */
+function roundScore(metric: KeyMetric, value: number): number {
+  const places = isRateMetric(metric) ? 10_000 : 10;
+  return Math.round(value * places) / places;
+}
 
 function measuredMetrics(row: Doc): Doc {
   const cells = truthyDict(row.metrics);
@@ -299,32 +317,40 @@ function measuredMetrics(row: Doc): Doc {
   return out;
 }
 
-/** `drafting_performance.account_performance`. */
-function accountPerformance(report: Doc | null, accountId: string, platform: string, followers: Doc | undefined, top: number): Doc | null {
+/** `drafting_performance.account_performance`. Exported for its ranking test. */
+export function accountPerformance(report: Doc | null, accountId: string, platform: string, followers: Doc | undefined, top: number): Doc | null {
   const rows = Array.isArray(report?.rows) ? (report!.rows as Doc[]) : [];
-  const posts = rows
+  const accountRows = rows
     .filter((row) => row.accountId === accountId)
-    .map((row) => ({
-      postId: row.postId ?? null,
-      text: head(typeof row.text === 'string' ? row.text : '', TOP_POST_CHARS),
-      publishedAt: row.publishedAt ?? null,
-      metrics: measuredMetrics(row),
-    }))
+    .map((row) => ({ row, metrics: measuredMetrics(row) }))
     .filter((p) => Object.keys(p.metrics).length);
+  // The report's rows are `PerformanceRow`s through JSON: cells keep their shape.
+  const typed = accountRows.map((p) => p.row as unknown as PerformanceRow);
 
   const block: Doc = {};
   if (followers && Object.keys(followers).length) block.followers = followers;
 
-  const metric = (RANKING[platform] ?? ['engagement']).find(
-    (m) => posts.filter((p) => p.metrics[m] !== null && p.metrics[m] !== undefined).length >= MIN_RANKED,
-  );
-  if (metric) {
-    const ranked = posts
-      .map((p, i) => ({ p, i }))
-      .filter(({ p }) => p.metrics[metric] !== null && p.metrics[metric] !== undefined)
-      .sort((a, b) => (b.p.metrics[metric] as number) - (a.p.metrics[metric] as number) || a.i - b.i)
-      .map(({ p }) => p);
+  const scored = (RANKING[platform] ?? [])
+    .map((metric) => {
+      const score = metricScorer(metric, typed);
+      return { metric, scores: typed.map(score) };
+    })
+    .find(({ scores }) => scores.filter((v) => v !== null).length >= MIN_RANKED);
+  if (scored) {
+    const { metric, scores } = scored;
+    const ranked = accountRows
+      .map((p, i) => ({ p, i, score: scores[i] }))
+      .filter((x): x is { p: (typeof accountRows)[number]; i: number; score: number } => x.score !== null)
+      .sort((a, b) => b.score - a.score || a.i - b.i)
+      .map(({ p, score }) => ({
+        postId: p.row.postId ?? null,
+        text: head(typeof p.row.text === 'string' ? p.row.text : '', TOP_POST_CHARS),
+        publishedAt: p.row.publishedAt ?? null,
+        metrics: p.metrics,
+        score: roundScore(metric, score),
+      }));
     block.rankedBy = metric;
+    block.rankedByMeans = keyMetricFormula(platform, metric);
     block.topPosts = ranked.slice(0, top);
     block.postsCompared = ranked.length;
     block.windowDays = PERFORMANCE_DAYS;

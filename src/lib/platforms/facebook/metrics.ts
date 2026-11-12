@@ -8,7 +8,8 @@ const FB_API_VERSION = 'v21.0';
  *
  * Two post types are handled:
  * 1. Page posts (pageId_postId format) — use insights endpoint
- *    Working metrics: post_total_media_view_unique, post_clicks, post_reactions_by_type_total
+ *    Working metrics: post_total_media_view_unique, post_clicks, post_reactions_by_type_total;
+ *    shares, views and the comment count from a second fields call
  * 2. Photo/video objects (plain ID) — use likes.summary + comments.summary fields
  */
 export async function fetchFacebookMetrics(
@@ -120,7 +121,10 @@ async function fetchPagePostMetrics(
 
   return {
     likes: likes ?? 0,
-    comments: 0,
+    // The top-level comment count rides on the second call, as on a photo.
+    // Absent when that call could not read it, which keeps the post on
+    // `facebook:page_post_extended` (comments unsupported) instead of a 0.
+    ...(typeof extended?.comments === 'number' ? { comments: extended.comments } : {}),
     // Shares and views come from the second call. When it did not answer they
     // stay unsupported (`facebook:page_post`), dropped by the guard, a dash.
     shares: extended?.shares ?? 0,
@@ -137,7 +141,8 @@ async function fetchPagePostMetrics(
 }
 
 /**
- * A page post's share count and lifetime views, from one call of its own.
+ * A page post's share count, comment count and lifetime views, from one call
+ * of its own.
  *
  * Kept out of the insights call on purpose: one metric name Meta does not
  * know fails that WHOLE call (as `post_impressions_unique` does), and
@@ -146,16 +151,27 @@ async function fetchPagePostMetrics(
  * the call did not answer, which leaves both unsupported for this read
  * (`capabilityVariantFor`). Meta omits `shares` on a post nobody shared, so
  * an answered call without it is a measured 0.
+ *
+ * `comments.limit(0).summary(true)` is the photo path's comment count on the
+ * same request (no comment bodies, only `summary.total_count`). One field the
+ * token may not read fails the whole call, as `post_impressions_unique` did,
+ * so a refused call is asked once more without it: views and shares never
+ * ride on the comment count. `comments` is null whenever it was not read.
  */
+const VIEWS_FIELDS = 'shares,insights.metric(post_media_view){name,period,values}';
+const COMMENTS_FIELD = 'comments.limit(0).summary(true)';
+
 async function fetchPagePostViewsAndShares(
   account: SocialAccount,
   platformPostId: string,
-): Promise<{ shares: number; views: number | null } | null> {
-  try {
-    const fields = 'shares,insights.metric(post_media_view){name,period,values}';
-    const response = await fetch(
+): Promise<{ shares: number; views: number | null; comments: number | null } | null> {
+  const read = (fields: string) =>
+    fetch(
       `https://graph.facebook.com/${FB_API_VERSION}/${platformPostId}?fields=${encodeURIComponent(fields)}&access_token=${account.accessToken}`,
     );
+  try {
+    let response = await read(`${VIEWS_FIELDS},${COMMENTS_FIELD}`);
+    if (!response?.ok) response = await read(VIEWS_FIELDS);
     if (!response?.ok) {
       // error-reporting: log-only — best-effort: the post keeps its insights numbers.
       console.warn(`[FB Metrics] Views/shares failed for ${platformPostId} (${response?.status})`);
@@ -163,14 +179,17 @@ async function fetchPagePostViewsAndShares(
     }
     const data = (await response.json()) as {
       shares?: { count?: number };
+      comments?: { summary?: { total_count?: number } };
       insights?: { data?: Array<{ name: string; period?: string; values?: Array<{ value: unknown }> }> };
     };
     const rows = data.insights?.data ?? [];
     const lifetime = rows.find((m) => m.name === 'post_media_view' && m.period === 'lifetime') ?? rows.find((m) => m.name === 'post_media_view');
     const value = lifetime?.values?.[0]?.value;
+    const comments = data.comments?.summary?.total_count;
     return {
       shares: typeof data.shares?.count === 'number' ? data.shares.count : 0,
       views: typeof value === 'number' ? value : null,
+      comments: typeof comments === 'number' ? comments : null,
     };
   } catch {
     // error-reporting: log-only — best-effort, as above.

@@ -5,7 +5,7 @@ import type { PerformanceAccount, PerformanceRow } from './performance'
 import type { PostFormat } from './post-format'
 import { capabilityFor, reachBasisFor } from './capabilities'
 import { addSeries, percentChange, sparkBuckets, sumSeries } from './analytics-buckets'
-import { keyMetricFor, MIN_RANKED, rowMetricValue, type KeyMetric } from './key-metric'
+import { isDerivedMetric, isRateMetric, keyMetricFor, metricScorer, MIN_RANKED, type KeyMetric } from './key-metric'
 import type { ReachBasis } from './metric-model'
 import type { Insight } from './analytics-insights'
 
@@ -226,9 +226,10 @@ export interface FormatAverage {
 /** Mean of a metric per format, over the posts where it was measured. Best first. */
 export function formatAverages(rows: PerformanceRow[], metric: KeyMetric): FormatAverage[] {
   const groups = new Map<PostFormat, number[]>()
+  const score = metricScorer(metric, rows)
   for (const row of rows) {
     if (!row.format) continue
-    const value = rowMetricValue(row, metric)
+    const value = score(row)
     if (value === null) continue
     const list = groups.get(row.format) ?? []
     list.push(value)
@@ -269,14 +270,15 @@ export function formatFinding(rows: PerformanceRow[], platform: string, metric: 
   const averages = formatAverages(rows, metric)
   const top = averages[0]
   if (!top || top.posts < MIN_RANKED || top.average <= 0) return null
-  const others = rows.filter((r) => r.format && r.format !== top.format && rowMetricValue(r, metric) !== null)
+  const score = metricScorer(metric, rows)
+  const others = rows.filter((r) => r.format && r.format !== top.format && score(r) !== null)
   if (others.length < MIN_RANKED) return null
-  const otherAverage = others.reduce((s, r) => s + (rowMetricValue(r, metric) as number), 0) / others.length
+  const otherAverage = others.reduce((s, r) => s + (score(r) as number), 0) / others.length
   const multiple = otherAverage > 0 ? top.average / otherAverage : Infinity
   if (multiple < MIN_FORMAT_MULTIPLE) return null
   const best = rows
-    .filter((r) => r.format === top.format && rowMetricValue(r, metric) !== null)
-    .sort((a, b) => (rowMetricValue(b, metric) as number) - (rowMetricValue(a, metric) as number))[0]
+    .filter((r) => r.format === top.format && score(r) !== null)
+    .sort((a, b) => (score(b) as number) - (score(a) as number))[0]
   return {
     accountId: best.accountId,
     platform,
@@ -398,9 +400,10 @@ const MIN_WHY_MULTIPLE = 1.5
  * TikTok one: their numbers do not share a unit.
  */
 export function whyVsOwnAverage(row: PerformanceRow, accountRows: PerformanceRow[], metric: KeyMetric): WhyTag | null {
-  const value = rowMetricValue(row, metric)
+  const score = metricScorer(metric, accountRows)
+  const value = score(row)
   if (value === null) return null
-  const measured = accountRows.map((r) => rowMetricValue(r, metric)).filter((v): v is number => v !== null)
+  const measured = accountRows.map(score).filter((v): v is number => v !== null)
   if (measured.length >= MIN_RANKED) {
     const average = measured.reduce((s, v) => s + v, 0) / measured.length
     if (average > 0 && value / average >= MIN_WHY_MULTIPLE) {
@@ -425,11 +428,12 @@ export function bestPosts(
     const accountRows = grouped.get(account.id) ?? []
     const metric = keyMetricFor(account.platform, accountRows)
     if (!metric) continue
-    const measured = accountRows.filter((r) => rowMetricValue(r, metric) !== null)
-    const average = measured.reduce((s, r) => s + (rowMetricValue(r, metric) as number), 0) / (measured.length || 1)
+    const score = metricScorer(metric, accountRows)
+    const measured = accountRows.filter((r) => score(r) !== null)
+    const average = measured.reduce((s, r) => s + (score(r) as number), 0) / (measured.length || 1)
     const ranked = measured
       .map((row) => {
-        const value = rowMetricValue(row, metric) as number
+        const value = score(row) as number
         return {
           row,
           metric,
@@ -588,17 +592,23 @@ export function notMeasured(
 /* Per-account totals                                                          */
 /* -------------------------------------------------------------------------- */
 
-/** A key metric as a daily series: engagement is likes + comments + shares. */
+/**
+ * A key metric as a daily series: engagement is likes + comments + shares. A
+ * per-post score (a rate, a weighted conversation) has no daily series:
+ * undefined, not a sum of rates.
+ */
 export function keyMetricSeries(account: AccountSeries, metric: KeyMetric): SeriesPair | undefined {
+  if (isDerivedMetric(metric)) return undefined
   if (metric !== 'engagement') return account.metrics[metric]
   const parts = (['likes', 'comments', 'shares'] as const).map((f) => account.metrics[f]).filter(Boolean) as SeriesPair[]
   if (parts.length === 0) return undefined
   return parts.reduce((a, b) => combine(a, b) as SeriesPair)
 }
 
-/** Sum of a metric over an account's rows, and how many posts measured it. */
+/** Sum of a counted metric over an account's rows, and how many posts measured it. A rate has no total. */
 export function rowsTotal(rows: PerformanceRow[], metric: KeyMetric): { total: number | null; posts: number } {
-  const values = rows.map((r) => rowMetricValue(r, metric)).filter((v): v is number => v !== null)
+  if (isRateMetric(metric)) return { total: null, posts: 0 }
+  const values = rows.map(metricScorer(metric, rows)).filter((v): v is number => v !== null)
   return { total: values.length ? values.reduce((s, v) => s + v, 0) : null, posts: values.length }
 }
 
@@ -613,6 +623,7 @@ export const FIELD_ORDER: readonly CumulativeMetricField[] = [
   'likes',
   'comments',
   'shares',
+  'quotes',
   'saves',
   'linkClicks',
   'clicks',

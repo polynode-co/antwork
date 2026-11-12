@@ -197,7 +197,7 @@ function metricsFor(platform, at, daysAgo) {
     })
   }
   if (platform === 'facebook') Object.assign(m, { reach: impressions * 0.85, linkClicks: impressions * 0.012 })
-  if (platform === 'x') Object.assign(m, { bookmarks: engagement * 0.05, linkClicks: impressions * 0.01, profileVisits: impressions * 0.008 })
+  if (platform === 'x') Object.assign(m, { bookmarks: engagement * 0.05, linkClicks: impressions * 0.01, profileVisits: impressions * 0.008, quotes: engagement * 0.03 })
   if (platform === 'linkedin') Object.assign(m, { clicks: impressions * 0.02, linkClicks: impressions * 0.011 })
   if (platform === 'youtube') Object.assign(m, { watchTimeSeconds: impressions * between(40, 90), follows: impressions * 0.003 })
   return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Math.round(v)]))
