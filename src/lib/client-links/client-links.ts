@@ -1,4 +1,5 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
+import { openLabelled, sealLabelled } from '@/lib/crypto/sealed';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { hasFeature } from '@/lib/billing/agency-features';
@@ -17,7 +18,7 @@ import { normalizeEmail } from '@/lib/workspaces/invites';
  * is reused for 90 days and its admins copy it again from settings, and the
  * "waiting for your approval" email needs it too, so the token is also kept
  * encrypted (`tokenCipher`, AES-256-GCM under a key derived from
- * `MCP_CONNECT_SECRET`). Decrypting needs the server's secret, so a database
+ * `crypto/sealed.ts`). Decrypting needs the server's secret, so a database
  * read still does not hand out a working link.
  *
  * Owners and admins manage links (`manage_client_links`), and only while the
@@ -59,38 +60,14 @@ export function hashClientLinkToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-function cipherKey(): Buffer | null {
-  const secret = process.env.MCP_CONNECT_SECRET;
-  if (!secret) return null;
-  // Domain-separated from the OAuth state and connect tokens that share the secret.
-  return createHash('sha256').update(`client-link-token:${secret}`).digest();
-}
-
-/** Null when no secret is configured, so creation fails closed. */
+/** Null when no key is configured, so creation fails closed. */
 export function sealClientLinkToken(token: string): string | null {
-  const key = cipherKey();
-  if (!key) return null;
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const body = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
+  return sealLabelled('client-link-token', token);
 }
 
-/** The token a sealed value holds, or null for anything we did not seal with this secret. */
+/** The token a sealed value holds, or null for anything no configured key opens. */
 export function openClientLinkToken(sealed: unknown): string | null {
-  const key = cipherKey();
-  if (!key || typeof sealed !== 'string' || !sealed) return null;
-  try {
-    const raw = Buffer.from(sealed, 'base64url');
-    if (raw.length < 29) return null;
-    const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12));
-    decipher.setAuthTag(raw.subarray(12, 28));
-    return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8');
-  } catch {
-    // error-reporting: log-only — a value that will not open is a link that
-    // cannot be copied; the caller answers that, nothing here to fix.
-    return null;
-  }
+  return openLabelled('client-link-token', sealed);
 }
 
 /** The public URL of a link, in the language it was made in. */
