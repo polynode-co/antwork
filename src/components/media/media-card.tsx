@@ -200,7 +200,7 @@ export function MediaCard({
         className={cn(
           'flex flex-col overflow-hidden rounded-[6px] transition-colors sm:border sm:bg-white',
           selected
-            ? 'ring-2 ring-flame sm:ring-0 sm:border-flame sm:shadow-[0_0_0_1px_theme(colors.flame)]'
+            ? 'ring-2 ring-flame sm:ring-0 sm:border-flame sm:shadow-[0_0_0_1px_theme(colors.flame.DEFAULT)]'
             : 'sm:border-rule group-hover:sm:border-rule-strong group-focus-visible:ring-2 group-focus-visible:ring-flame/40'
         )}
       >
