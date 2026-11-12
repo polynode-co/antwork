@@ -19,7 +19,6 @@ import { PageHeader, PageShell, segmentInGroup } from '@/components/ui/app-page'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { toast } from 'sonner'
 import Image from 'next/image'
-import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { PostHoverPreviewWrapper } from '@/components/posts/previews/post-hover-preview'
 import { ScheduledPost } from '@/types/database'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -361,21 +360,31 @@ export default function WorkspaceCalendar() {
 
   const [isDragging, setIsDragging] = useState(false)
   const [dragOverDayIndex, setDragOverDayIndex] = useState<number | null>(null)
-  const [selectedPostForPreview, setSelectedPostForPreview] = useState<ScheduledPost | null>(null)
   const [postToDelete, setPostToDelete] = useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  // Helper function to handle post preview selection
-  const handlePostPreview = useCallback((post: ScheduledPost) => {
-    setSelectedPostForPreview(post)
-  }, [])
+  // A post opens its details page.
+  const handlePostPreview = useCallback(
+    (post: ScheduledPost) => router.push(`/workspace/${workspaceId}/posts/${post.id}`),
+    [router, workspaceId]
+  )
 
   // Reset local state when workspace changes
   React.useEffect(() => {
     setIsDragging(false)
-    setSelectedPostForPreview(null)
   }, [workspaceId])
+
+  // `?date=YYYY-MM-DD` (a post's "Show in Calendar") opens on that day's month
+  // and week. Read once from `window.location`, as the posts page reads its
+  // filters, so the page needs no Suspense boundary.
+  React.useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get('date')
+    const match = raw && /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+    if (!match) return
+    const day = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    if (!Number.isNaN(day.getTime())) setCurrentDate(day)
+  }, [])
 
   const monthNames = useMemo(() => ([
     t('months.january'),
@@ -1257,21 +1266,6 @@ export default function WorkspaceCalendar() {
         )}
       </div>
 
-      {/* Post Details Modal */}
-      {selectedPostForPreview && (
-        <PostPreviewModal
-          post={selectedPostForPreview}
-          socialAccounts={socialAccounts}
-          open={!!selectedPostForPreview}
-          onOpenChange={(open) => {
-            if (!open) {
-              setSelectedPostForPreview(null)
-            }
-          }}
-          onUpdate={async () => { await refreshPosts() }}
-        />
-      )}
-
       {/* Delete Confirmation Dialog */}
       <DeletePostConfirmationDialog
         open={showDeleteConfirmation}
@@ -1302,7 +1296,6 @@ export default function WorkspaceCalendar() {
 
             if (response.ok) {
               await refreshPosts()
-              setSelectedPostForPreview(null)
               setPostToDelete(null)
               toast.success(t('toasts.postDeleted'))
             } else {

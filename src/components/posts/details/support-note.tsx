@@ -5,7 +5,7 @@ import { Check, LifeBuoy, Send } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { reportClientFailure } from '@/lib/client-failure'
 import { CONTACT_LIMITS } from '@/lib/contact-limits'
-import { primaryButtonClass } from './failure-banner'
+import { flatButtonClass } from '@/components/ui/flat-button'
 
 /** `/api/contact` treats a faster submit as a bot (MIN_FILL_MS there), plus margin. */
 const MIN_FILL_MS = 3_200
@@ -26,6 +26,7 @@ export function SupportNote({
   subject,
   details,
   defaultOpen = false,
+  inline = false,
   placeholder,
 }: {
   name: string
@@ -35,18 +36,20 @@ export function SupportNote({
   details: string
   /** The workspace Support page shows the form straight away. */
   defaultOpen?: boolean
+  /** The post details page: the box is on screen from the start, the note optional. */
+  inline?: boolean
   placeholder?: string
 }) {
   const t = useTranslations('posts.details')
-  const [open, setOpen] = useState(defaultOpen)
+  const [open, setOpen] = useState(defaultOpen || inline)
   const [note, setNote] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   // The route drops anything submitted within 3s of the form appearing as a
   // bot; the clock starts when the box opens, as it does on the contact page.
   const openedAt = useRef(0)
   useEffect(() => {
-    if (defaultOpen) openedAt.current = Date.now()
-  }, [defaultOpen])
+    if (defaultOpen || inline) openedAt.current = Date.now()
+  }, [defaultOpen, inline])
 
   if (state === 'sent') {
     return (
@@ -97,7 +100,7 @@ export function SupportNote({
     } catch (error) {
       // Literal scopes, not a prop: a scope is a fingerprint and must stay bounded.
       if (defaultOpen) reportClientFailure(error, 'workspace_support.message')
-      else reportClientFailure(error, 'post_preview_modal.support_note')
+      else reportClientFailure(error, 'post_details.support_note')
       setState('error')
     }
   }
@@ -108,15 +111,20 @@ export function SupportNote({
         value={note}
         onChange={(e) => setNote(e.target.value)}
         rows={defaultOpen ? 5 : 3}
-        autoFocus={!defaultOpen}
+        autoFocus={!defaultOpen && !inline}
         maxLength={2000}
         placeholder={placeholder ?? t('supportPlaceholder')}
-        className="w-full resize-none px-3 py-2 bg-paper border border-[#D8D3C9] rounded-[4px] font-sans text-[12.5px] leading-[1.45] text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink"
+        className="w-full resize-none px-3 py-2.5 bg-white border border-rule rounded-[6px] font-sans text-[13px] leading-[1.45] text-ink placeholder:text-ink-muted focus:outline-none focus:border-ink"
       />
       <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 [&>button]:justify-center">
-        <span className="font-sans text-[11px] text-ink-muted truncate">{t('supportReplyTo', { email })}</span>
-        <button type="button" onClick={send} disabled={state === 'sending' || (defaultOpen && !note.trim())} className={primaryButtonClass}>
-          <Send className="w-[13px] h-[13px]" />
+        <span className="font-sans text-[12px] text-ink-muted truncate">{t('supportReplyTo', { email })}</span>
+        <button
+          type="button"
+          onClick={send}
+          disabled={state === 'sending' || (defaultOpen && !note.trim())}
+          className={flatButtonClass(inline ? 'neutral' : 'primary')}
+        >
+          {!inline && <Send className="w-[13px] h-[13px]" />}
           {state === 'sending' ? t('supportSending') : t('supportSend')}
         </button>
       </div>

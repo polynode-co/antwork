@@ -11,7 +11,6 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount, UserTag } from '@/types/database'
-import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { MediaFile } from '@/components/ui/media-upload'
 import { UploadMediaModal } from '@/components/posts/dialogs/upload-media-modal'
 import { useMediaPasteDrop } from '@/hooks/use-media-paste-drop'
@@ -451,7 +450,6 @@ export function ComposeCanvas({
       void onDraftUpdateRef.current?.({ content: { ...draftPost.content, userTags: tags } })
     }
   }, [setEditUserTags, userTagsControlled, draftPost])
-  const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   // Single-account: the picker holds a 0-or-1-element array. In review mode,
   // prefer the platforms prop from parent (review page is source of truth);
@@ -2087,17 +2085,6 @@ export function ComposeCanvas({
         open={mediaPreviewOpen}
         onOpenChange={setMediaPreviewOpen}
       />
-
-      {/* Post Details Modal */}
-      {selectedPostForPreview && (
-        <PostPreviewModal
-          post={selectedPostForPreview}
-          socialAccounts={socialAccounts}
-          open={!!selectedPostForPreview}
-          onOpenChange={(open) => !open && setSelectedPostForPreview(null)}
-          onUpdate={async () => { await refreshPosts() }}
-        />
-      )}
 
       {/* Draft Selection Dialog */}
       {mode === 'compose' && (

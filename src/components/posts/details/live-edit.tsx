@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
 import { weightedLength } from '@/lib/platforms/common/weighted-count'
-import { primaryButtonClass } from './failure-banner'
+import { flatButtonClass } from '@/components/ui/flat-button'
 
 const textareaClass =
   'w-full min-h-[120px] resize-y px-2.5 py-2 bg-paper border-[1.5px] border-rule rounded-[4px] font-sans text-[14px] leading-[1.5] text-ink focus:outline-none focus:border-ink'
@@ -48,7 +48,7 @@ export function LiveEditPanel({
           setText(published)
           setOpen(true)
         }}
-        className="self-start flex items-center gap-1.5 font-sans text-[12px] font-semibold text-flame hover:underline underline-offset-2"
+        className="self-start flex items-center gap-1.5 font-sans text-[12.5px] font-medium text-ink-soft hover:text-ink hover:underline underline-offset-2"
       >
         <Pencil className="w-[12px] h-[12px]" />
         {t('open', { platform: platformName })}
@@ -76,7 +76,7 @@ export function LiveEditPanel({
       setOpen(false)
       await onSaved()
     } catch (error) {
-      reportClientFailure(error, 'post_preview_modal.live_edit', { platform })
+      reportClientFailure(error, 'post_details.live_edit', { platform })
       toast.error(error instanceof Error && error.message ? error.message : t('failed', { platform: platformName }))
     } finally {
       setSaving(false)
@@ -106,7 +106,7 @@ export function LiveEditPanel({
           >
             {t('cancel')}
           </button>
-          <button type="button" onClick={() => void save()} disabled={empty || over || unchanged || saving} className={primaryButtonClass}>
+          <button type="button" onClick={() => void save()} disabled={empty || over || unchanged || saving} className={flatButtonClass('primary')}>
             {saving ? t('saving') : t('save', { platform: platformName })}
           </button>
         </span>

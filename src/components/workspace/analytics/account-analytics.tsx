@@ -229,7 +229,6 @@ export function AccountAnalytics({
                 key={r.postId}
                 type="button"
                 onClick={() => preview.open(r.postId, r.platform)}
-                disabled={preview.pendingId === r.postId}
                 className="cursor-pointer grid items-center gap-4 border-b border-rule py-2.5 text-left last:border-b-0 hover:bg-band"
                 style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${columns.length}, minmax(120px,200px))` }}
               >
@@ -268,7 +267,6 @@ export function AccountAnalytics({
           </div>
         )}
       </ChartCard>
-      {preview.modal}
     </div>
   )
 }

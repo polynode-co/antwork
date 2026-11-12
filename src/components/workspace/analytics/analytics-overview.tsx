@@ -193,7 +193,6 @@ export function AnalyticsOverview({
                 <button
                   type="button"
                   onClick={() => preview.open(row.postId, row.platform)}
-                  disabled={preview.pendingId === row.postId}
                   className="cursor-pointer grid w-full grid-cols-[40px_minmax(0,280px)_minmax(0,1fr)_56px] items-center gap-4 rounded-lg text-left hover:bg-band"
                 >
                   <PostThumb row={row} size={36} />
@@ -209,7 +208,6 @@ export function AnalyticsOverview({
           </ul>
         </ChartCard>
       )}
-      {preview.modal}
     </div>
   )
 }

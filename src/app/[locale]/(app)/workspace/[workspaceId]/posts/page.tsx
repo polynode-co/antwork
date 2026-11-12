@@ -30,7 +30,6 @@ import { PageShell } from '@/components/ui/app-page'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
-import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
 import { BulkBar } from '@/components/posts/tables/bulk-bar'
@@ -139,7 +138,6 @@ export default function PostsPage() {
     resetPage()
   }
 
-  const [previewPost, setPreviewPost] = React.useState<ScheduledPost | null>(null)
   const [previewRow, setPreviewRow] = React.useState<PostRow | null>(null)
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [isDeleting, setIsDeleting] = React.useState(false)
@@ -307,6 +305,7 @@ export default function PostsPage() {
   const hasAnyPosts = rows.length > 0 || ideas.length > 0
   const onIdeas = tab === 'ideas'
   const editPost = (post: ScheduledPost) => router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
+  const openPost = (post: ScheduledPost) => router.push(`/workspace/${workspaceId}/posts/${post.id}`)
   const pad = 'px-4 sm:px-6 md:px-7'
 
   return (
@@ -476,7 +475,7 @@ export default function PostsPage() {
               {!isLoading && tab === 'needs_you' && (
                 <AttentionPanel
                   rows={failedRows}
-                  onRowClick={setPreviewPost}
+                  onRowClick={openPost}
                   onEditPost={editPost}
                   onDeletePost={setPostToDelete}
                   onReconnect={() => router.push(`/workspace/${workspaceId}/connections`)}
@@ -532,7 +531,7 @@ export default function PostsPage() {
                         return next
                       })
                     }
-                    onRowClick={setPreviewPost}
+                    onRowClick={openPost}
                     onPreviewClick={(row) => setPreviewRow(row)}
                     onEditPost={editPost}
                     onAddMedia={(post) =>
@@ -586,17 +585,6 @@ export default function PostsPage() {
         />
       )}
 
-      {previewPost && (
-        <PostPreviewModal
-          post={previewPost}
-          socialAccounts={socialAccounts}
-          open
-          onOpenChange={(open) => !open && setPreviewPost(null)}
-          onUpdate={async () => {
-            await refreshPosts()
-          }}
-        />
-      )}
 
       <DeletePostConfirmationDialog
         open={!!postToDelete}
