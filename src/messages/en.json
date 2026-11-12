@@ -13300,7 +13300,7 @@
       "revoke": "Revoke",
       "revokeNamed": "Revoke {name}",
       "revokedHeading": "Revoked · {count}",
-      "revokedNote": "Kept for your records. A revoked key stops working at once.",
+      "revokedNote": "Listed for 30 days after revoking. A revoked key stops working at once.",
       "revokedOn": "Revoked {date}",
       "hashNote": "Only a hash of each key is stored, so a key is shown once, when it is created. A lost key is replaced, not retrieved.",
       "hashNoteShort": "A key is shown once, when it is created. Only its hash is stored."

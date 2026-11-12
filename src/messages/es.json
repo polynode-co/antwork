@@ -13300,7 +13300,7 @@
       "revoke": "Revocar",
       "revokeNamed": "Revocar {name}",
       "revokedHeading": "Revocadas · {count}",
-      "revokedNote": "Se guardan como registro. Una clave revocada deja de funcionar al instante.",
+      "revokedNote": "Se muestran durante 30 días tras revocarlas. Una clave revocada deja de funcionar al instante.",
       "revokedOn": "Revocada {date}",
       "hashNote": "Solo se guarda un hash de cada clave, así que una clave se muestra una vez, al crearla. Una clave perdida se sustituye, no se recupera.",
       "hashNoteShort": "Una clave se muestra una vez, al crearla. Solo se guarda su hash."

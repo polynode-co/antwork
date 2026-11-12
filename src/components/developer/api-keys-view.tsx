@@ -60,6 +60,8 @@ export function ApiKeysView({ workspaceId }: { workspaceId: string }) {
   const [revealed, setRevealed] = useState<{ token: string; name: string; scopes: string[] } | null>(null)
   const [freshId, setFreshId] = useState<string | null>(null)
   const [revoking, setRevoking] = useState<ApiKeyRow | null>(null)
+  // Read once per visit: what decides whether a revoked key is still listed.
+  const [now] = useState(() => Date.now())
 
   const load = useCallback(async () => {
     try {
@@ -100,7 +102,8 @@ export function ApiKeysView({ workspaceId }: { workspaceId: string }) {
   if (authLoading || keys === null) return <BrandedLoading />
 
   const active = keys.filter(k => !k.revokedAt)
-  const revoked = keys.filter(k => k.revokedAt)
+  // Revoked keys are listed for 30 days, folded away; older ones stay in Firestore, unlisted.
+  const revoked = keys.filter(k => k.revokedAt && now - Date.parse(k.revokedAt) < REVOKED_LISTED_MS)
   const empty = active.length === 0 && revoked.length === 0
   const workspaceName = currentWorkspace?.id === workspaceId ? currentWorkspace.name : null
 
@@ -197,6 +200,8 @@ export function ApiKeysView({ workspaceId }: { workspaceId: string }) {
   )
 }
 
+const REVOKED_LISTED_MS = 30 * 24 * 60 * 60 * 1000
+
 /** The keys table (desktop) and cards (phone), live keys first, then the revoked ones kept for the record. */
 export function ApiKeysTable({
   active,
@@ -286,13 +291,15 @@ export function ApiKeysTable({
               type="button"
               onClick={() => setShowRevoked(v => !v)}
               aria-expanded={showRevoked}
-              className="flex w-full items-center justify-between gap-3 px-4 py-2 bg-band border-b border-rule text-left md:pointer-events-none"
+              className="flex w-full items-center justify-between gap-3 px-4 py-2 bg-band border-b border-rule text-left hover:bg-rule/40"
             >
               <span className={monoMeta}>{t('list.revokedHeading', { count: revoked.length })}</span>
-              <span className="hidden md:inline font-sans text-[12px] text-ink-muted">{t('list.revokedNote')}</span>
-              <ChevronDown className={cn('md:hidden w-3.5 h-3.5 text-ink-warm transition-transform', showRevoked && 'rotate-180')} />
+              <span className="flex items-center gap-3">
+                <span className="hidden md:inline font-sans text-[12px] text-ink-muted">{t('list.revokedNote')}</span>
+                <ChevronDown className={cn('w-3.5 h-3.5 text-ink-warm transition-transform', showRevoked && 'rotate-180')} />
+              </span>
             </button>
-            <ul className={cn(!showRevoked && 'hidden md:block')}>
+            <ul className={cn(!showRevoked && 'hidden')}>
               {revoked.map(key => (
                 <li key={key.keyId} className={cn('px-4 py-3 border-b border-rule', cols)}>
                   <span className="font-sans text-[13.5px] text-ink-muted truncate">{key.name}</span>
