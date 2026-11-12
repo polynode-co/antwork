@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { ArrowUpRight, Check, CircleDashed, EyeOff, Minus, RefreshCw, Sparkle, Sparkles, Unplug, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Check, CircleDashed, EyeOff, Info, ListOrdered, Minus, RefreshCw, Sparkle, Sparkles, Unplug, type LucideIcon } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
@@ -77,7 +77,7 @@ export function Tile({
           </span>
         )}
       </span>
-      <span className="flex min-w-0 flex-col gap-2 xl:flex-row xl:items-end xl:justify-between">
+      <span className="flex min-w-0 flex-col gap-2">
         <span className="flex shrink-0 items-end gap-2">
           <span
             className={cn(
@@ -94,7 +94,7 @@ export function Tile({
             beside a trend would read as data. The box shrinks, so the line
             never runs into the next tile. */}
         {spark && !tile.muted && (
-          <span className="block min-w-0 flex-1 xl:max-w-[90px]">
+          <span className="block w-full max-w-[150px]">
             <Sparkline values={tile.spark} />
           </span>
         )}
@@ -130,7 +130,11 @@ export function TileGrid({
   )
 }
 
-/** The big block of the hero layout: the number this network is judged by. */
+/**
+ * The number this network is judged by, kept short: label with a "Key metric"
+ * tag (the why sits behind the info mark), the number and its change, the
+ * window before, and the network's ranking order as one quiet line.
+ */
 export function HeroBlock({
   platform,
   kicker,
@@ -155,42 +159,40 @@ export function HeroBlock({
   chips: string[]
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-4 border-b border-rule px-5 py-5 lg:border-b-0 lg:border-r">
-      <span className="flex items-center gap-2">
-        <PlatformLogo platform={platform} size={14} />
-        <Kicker>{kicker}</Kicker>
-      </span>
-      <div className="flex flex-col gap-2">
-        <span className="font-sans text-[14px] font-medium text-ink">{label}</span>
-        <span className="flex items-end gap-3">
-          <span className={cn('font-ibm-plex text-[48px] font-light leading-none tracking-[-1px] tabular-nums', muted ? 'text-ink-faint' : 'text-ink')}>
-            {value}
-          </span>
-          <span className="flex flex-col gap-1 pb-1">
-            <Change change={change} />
-            <span className="font-sans text-[12px] text-ink-muted">{before}</span>
+    <div className="flex min-w-0 flex-col gap-2.5 border-b border-rule px-5 py-4 lg:border-b-0 lg:border-r">
+      <span className="flex min-w-0 items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <PlatformLogo platform={platform} size={13} />
+          <span className="truncate font-sans text-[13.5px] font-medium text-ink">{label}</span>
+          <span title={explain} className="shrink-0 cursor-help text-ink-faint hover:text-ink">
+            <Info className="h-3.5 w-3.5" aria-hidden />
+            <span className="sr-only">{explain}</span>
           </span>
         </span>
-      </div>
-      <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{explain}</p>
+        <span className="shrink-0 rounded-[3px] border border-rule bg-band px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">
+          {kicker}
+        </span>
+      </span>
+      <span className="flex items-end gap-2.5">
+        <span className={cn('font-ibm-plex text-[40px] font-light leading-none tracking-[-1px] tabular-nums', muted ? 'text-ink-faint' : 'text-ink')}>
+          {value}
+        </span>
+        <Change change={change} className="pb-1" />
+      </span>
+      <span className="font-sans text-[12px] text-ink-muted">{before}</span>
       {chips.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <Kicker>{ranksTitle}</Kicker>
-          <ol className="flex flex-wrap gap-1.5">
+        <p title={ranksTitle} className="mt-auto flex min-w-0 items-center gap-1.5 pt-1 font-mono text-[10.5px] text-ink-muted">
+          <ListOrdered className="h-3 w-3 shrink-0 text-ink-faint" aria-hidden />
+          <span className="sr-only">{ranksTitle}: </span>
+          <span className="truncate">
             {chips.map((chip, i) => (
-              <li
-                key={chip}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 font-sans text-[12px]',
-                  i === 0 ? 'border-ink text-ink' : 'border-rule text-ink-soft',
-                )}
-              >
-                <span className="font-mono text-[10px] text-ink-faint">{i + 1}</span>
-                {chip}
-              </li>
+              <React.Fragment key={chip}>
+                {i > 0 && <span className="text-ink-faint"> › </span>}
+                <span className={i === 0 ? 'text-ink' : undefined}>{chip}</span>
+              </React.Fragment>
             ))}
-          </ol>
-        </div>
+          </span>
+        </p>
       )}
     </div>
   )

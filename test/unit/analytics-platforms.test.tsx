@@ -249,7 +249,7 @@ describe('AccountAnalytics per network', () => {
 
   it('Instagram leads with saves, charts accounts reached per day and lists what it does not report', () => {
     const html = render('instagram')
-    expect(html).toContain('Key metric on Instagram')
+    expect(html).toContain('Key metric')
     expect(html).toContain('Accounts reached per day')
     expect(html).toContain('By format')
     expect(html).toContain('Top posts by saves')

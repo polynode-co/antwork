@@ -323,11 +323,11 @@ function HeroView({ view }: { view: ViewModel }) {
   return (
     <div className="flex w-full flex-col gap-8">
       <section className={cn(BOX, 'flex w-full flex-col overflow-hidden')}>
-        <div className="grid w-full lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
+        <div className="grid w-full lg:grid-cols-[minmax(0,0.75fr)_minmax(0,2fr)]">
           {keyModel && (
             <HeroBlock
               platform={account.platform}
-              kicker={tc('keyMetricOn', { network })}
+              kicker={tc('keyMetric')}
               label={keyModel.label}
               value={keyModel.value}
               muted={keyModel.muted}
