@@ -9,6 +9,7 @@
  */
 import { emailButton, emailMonoLabel, emailPanel, escapeHtml } from '../../email-layout'
 import { surfaceColors } from '../../colors'
+import { emailButtonWith } from '../parts'
 
 const { ink, inkSoft, rule, danger } = surfaceColors
 
@@ -79,24 +80,11 @@ export function panelText(html: string, opts: { last?: boolean } = {}): string {
   return `<p style="margin:0 0 ${opts.last ? '0' : '10px'};font-family:${SANS};font-size:14px;line-height:1.6;color:${inkSoft};">${html}</p>`
 }
 
-/**
- * The primary button, with an optional text link beside it ("Open your posts →").
- *
- * Both cells are `valign="middle"`, and the link cell is padded on the `<td>`
- * by the button table's own margins (8px above, 24px below), so the link's
- * box is the button's box and its line sits on the button's label. The offset
- * used to be `padding-top` on a `<p>`, which some clients drop, and the link
- * rose to the button's top edge.
- */
+/** The primary button, with an optional text link beside it ("Open your posts →"), aligned by {@link emailButtonWith}. */
 export function emailActions(button: { href: string; label: string }, link?: { href: string; label: string }): string {
   const primary = emailButton(button.href, button.label)
   if (!link) return primary
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0">
-  <tr>
-    <td valign="middle" style="padding-right:12px;">${primary}</td>
-    <td valign="middle" style="padding:8px 0 24px 8px;font-family:${SANS};font-size:13px;line-height:1.4;">${textLink(link.href, `${link.label} &rarr;`)}</td>
-  </tr>
-</table>`
+  return emailButtonWith(primary, textLink(link.href, `${link.label} &rarr;`))
 }
 
 /** The plain-text twin of {@link emailActions}. */
