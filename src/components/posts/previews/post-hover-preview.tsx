@@ -4,14 +4,14 @@ import React, { useState, useRef, useEffect } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { cn, renderBoldText } from '@/lib/utils'
 import Image from 'next/image'
-import { FileText, Play } from 'lucide-react'
+import { CalendarClock, CircleCheck, CircleDashed, FileText, Hourglass, Play, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { getImageUrl } from '@/lib/image-utils'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
-import { StatusChip, type PostStatus } from '@/components/ui/app-surface'
+import { type PostStatus } from '@/components/ui/app-surface'
+import { accountLabel } from '@/lib/platforms/display-handle'
 import { useTranslations, useLocale } from 'next-intl'
-import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
 
 /** Card geometry, shared by the placement maths and the rendered element. */
 const PREVIEW_WIDTH = 320
@@ -28,13 +28,21 @@ const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] =
   return []
 }
 
+/** Status as the Posts v3 table writes it: an icon and words, no chip. */
+const STATUS_LOOK: Record<PostStatus, { icon: LucideIcon; className: string }> = {
+  published: { icon: CircleCheck, className: 'text-ok' },
+  scheduled: { icon: CalendarClock, className: 'text-ink' },
+  pending_approval: { icon: Hourglass, className: 'text-ink' },
+  draft: { icon: CircleDashed, className: 'text-ink-muted' },
+  failed: { icon: TriangleAlert, className: 'text-danger' },
+  unknown: { icon: TriangleAlert, className: 'text-ink-muted' },
+}
+
 /**
- * The hover card behind a calendar event.
- *
- * Same vocabulary as the post details modal it previews: paper on an ink
- * border with the hard offset shadow, a band header strip carrying the mono
- * eyebrow and the status chip, and the caption on a flame rail. It floats and
- * there is only ever one on screen, so unlike a month cell it earns the lift.
+ * The hover card behind a calendar event, in the v3 language of the post
+ * details page it leads to: white on a thin rule with 6px corners, the account
+ * and its network on top with the status in words, the time in mono, then the
+ * caption and its media. It floats over the grid, so it keeps one soft shadow.
  */
 interface PostHoverPreviewWrapperProps {
   post: ScheduledPost
@@ -132,6 +140,8 @@ export function PostHoverPreviewWrapper({
   const platform = getPostPlatforms(post, socialAccounts)[0]
   const logoPath = platform ? getPlatformLogo(platform) : null
   const caption = post.content?.text?.trim() || ''
+  const account = post.accountId ? socialAccounts.find((a) => a.id === post.accountId) ?? null : null
+  const StatusIcon = STATUS_LOOK[status].icon
   const hashtags = post.content?.hashtags ?? []
 
   const dayLabel = post.scheduledFor.toLocaleDateString(locale, {
@@ -166,61 +176,46 @@ export function PostHoverPreviewWrapper({
           onMouseLeave={handlePreviewMouseLeave}
         >
           <div
-            className="w-[320px] flex flex-col overflow-hidden bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)]"
+            className="w-[320px] flex flex-col overflow-hidden bg-white border border-rule rounded-[8px] shadow-[0_16px_40px_-16px_rgba(20,20,20,0.28)]"
             style={{ maxHeight: `${position.maxHeight}px` }}
           >
-            {/* Header: what it is, where it goes, when */}
-            <div className="shrink-0 flex flex-col gap-[9px] px-3.5 py-3 bg-band border-b-[1.5px] border-ink">
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.13em] text-[#8C857D]">
-                  {t('preview.eyebrow')}
-                </span>
-                <StatusChip status={status} label={t(`status.${status}`)} />
-              </div>
-
-              <div className="flex items-center gap-[9px] min-w-0">
+            {/* Header: where it goes, what state it is in, when */}
+            <div className="shrink-0 flex flex-col gap-1.5 px-3.5 pt-3 pb-2.5 border-b border-rule">
+              <div className="flex items-center gap-2 min-w-0">
                 {logoPath && platform && (
-                  <span className="w-[22px] h-[22px] shrink-0 flex items-center justify-center bg-paper border border-[#D8D3C9] rounded-[3px]">
-                    <Image
-                      src={logoPath}
-                      alt={platform}
-                      width={12}
-                      height={12}
-                      className="object-contain"
-                      unoptimized
-                    />
-                  </span>
+                  <Image src={logoPath} alt="" width={14} height={14} className="shrink-0 object-contain" unoptimized />
                 )}
-                {platform && (
-                  <span className="font-sans text-[12.5px] font-semibold text-ink truncate">
-                    {getPlatformDisplayName(platform)}
-                  </span>
-                )}
-                <span className="ml-auto shrink-0 font-mono text-[10.5px] text-ink-muted tabular-nums whitespace-nowrap">
-                  {dayLabel} · {timeLabel}
+                <span className="min-w-0 truncate font-sans text-[13px] font-medium text-ink">
+                  {account ? accountLabel(account) : platform ? getPlatformDisplayName(platform) : ''}
+                </span>
+                <span className={cn('ml-auto flex shrink-0 items-center gap-1.5 font-sans text-[12px]', status === 'failed' ? 'text-danger' : 'text-ink-soft')}>
+                  <StatusIcon className={cn('w-3.5 h-3.5', STATUS_LOOK[status].className)} aria-hidden />
+                  {t(`status.${status}`)}
                 </span>
               </div>
+              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                {platform ? `${getPlatformDisplayName(platform)} · ` : ''}
+                {dayLabel} · {timeLabel}
+              </span>
             </div>
 
             {/* Caption, tags, attachments */}
             <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 px-3.5 py-3">
-              <div className="pl-3 border-l-2 border-flame">
-                <p
-                  className={cn(
-                    'font-sans text-[13px] leading-[21px] whitespace-pre-wrap break-words',
-                    caption ? 'text-ink' : 'text-ink-faint'
-                  )}
-                >
-                  {caption ? renderBoldText(caption) : t('noCaption')}
-                </p>
-              </div>
+              <p
+                className={cn(
+                  'font-sans text-[13px] leading-[20px] whitespace-pre-wrap break-words line-clamp-6',
+                  caption ? 'text-ink' : 'text-ink-faint'
+                )}
+              >
+                {caption ? renderBoldText(caption) : t('noCaption')}
+              </p>
 
               {hashtags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pl-3">
+                <div className="flex flex-wrap gap-1.5">
                   {hashtags.map((tag, idx) => (
                     <span
                       key={idx}
-                      className="px-2 py-0.5 bg-band border border-rule rounded-[3px] font-mono text-[10.5px] text-ink-soft"
+                      className="font-mono text-[11px] text-ink-muted"
                     >
                       {tag.startsWith('#') ? tag : `#${tag}`}
                     </span>
@@ -230,14 +225,9 @@ export function PostHoverPreviewWrapper({
 
               {hasMedia && (
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className={FIELD_LABEL}>
-                      {tDetails('mediaLabel')}
-                    </span>
-                    <span className={META_TEXT}>
-                      {tDetails('mediaCount', { count: mediaUrls.length })}
-                    </span>
-                  </div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-warm">
+                    {tDetails('mediaCount', { count: mediaUrls.length })}
+                  </span>
                   <div className="grid grid-cols-4 gap-1.5">
                     {mediaUrls.slice(0, 4).map((url, index) => {
                       let path = url
@@ -259,7 +249,7 @@ export function PostHoverPreviewWrapper({
                       return (
                         <div
                           key={index}
-                          className="relative aspect-square overflow-hidden bg-band border border-[#D8D3C9] rounded-[3px]"
+                          className="relative aspect-square overflow-hidden bg-band border border-rule rounded-[4px]"
                         >
                           {isVideo ? (
                             <>

@@ -170,7 +170,6 @@ export function EntryCard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onOpen}
-      title={caption || undefined}
       aria-expanded={count != null ? !!expanded : undefined}
       className={cn(
         'w-full flex flex-col text-left transition-colors',
@@ -220,7 +219,6 @@ export function VersionLine({ post, status, platform, draggable, dimmed, onOpen,
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onOpen}
-      title={caption || undefined}
       className={cn(
         'w-full flex items-center gap-1.5 px-1.5 py-1 rounded-[4px] border text-left transition-colors min-w-0',
         look.tint ? cn(look.tint, 'border-transparent') : 'bg-white border-rule hover:border-rule-strong',
