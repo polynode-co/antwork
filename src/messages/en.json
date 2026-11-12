@@ -5394,9 +5394,6 @@
     "summary": "{count, plural, one {# post} other {# posts}} in {period} across {accounts, plural, one {# account} other {# accounts}}",
     "summaryEmpty": "No posts in {period}.",
     "gaps": {
-      "title": "{count, plural, one {# empty day} other {# empty days}} left this week",
-      "hint": "Ask your agent to draft for {count, plural, one {it} other {them}}, or write one yourself.",
-      "cta": "Write a post",
       "fillShort": "post",
       "fillDay": "Write a post for {day}"
     },

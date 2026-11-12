@@ -5394,9 +5394,6 @@
     "summary": "{count, plural, one {# publicación} other {# publicaciones}} en {period}, en {accounts, plural, one {# cuenta} other {# cuentas}}",
     "summaryEmpty": "No hay publicaciones en {period}.",
     "gaps": {
-      "title": "{count, plural, one {Queda # día vacío} other {Quedan # días vacíos}} esta semana",
-      "hint": "Pide a tu agente que redacte para {count, plural, one {ese día} other {esos días}}, o escribe uno tú.",
-      "cta": "Escribir un post",
       "fillShort": "post",
       "fillDay": "Escribir un post para el {day}"
     },

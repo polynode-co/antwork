@@ -24,7 +24,6 @@ import type { ScheduledPost } from '@/types/database'
 import {
   DotLegend,
   EntryCard,
-  GapsBanner,
   Legend,
   ListRow,
   PeriodNav,
@@ -87,7 +86,6 @@ describe('calendar v3 entries', () => {
 describe('calendar v3 chrome', () => {
   it.each(['en', 'es'] as const)('renders every string in %s, never "campaign"', (locale) => {
     const out = [
-      html(<GapsBanner count={2} days="Thu 12, Sun 15" onWrite={() => {}} />, locale),
       html(<Legend showApproval showEmpty />, locale),
       html(<DotLegend showApproval />, locale),
       html(<ViewSwitch value="month" onChange={() => {}} />, locale),
@@ -97,10 +95,4 @@ describe('calendar v3 chrome', () => {
     expect(out.toLowerCase()).not.toMatch(/campaign|campaña/)
   })
 
-  it('draws the gaps as a white strip with a flat Write a post button', () => {
-    const out = html(<GapsBanner count={2} days="Thu 12, Sun 15" onWrite={() => {}} />)
-    expect(out).toContain('bg-white')
-    expect(out).toContain('Write a post')
-    expect(out).toContain('Thu 12, Sun 15')
-  })
 })
