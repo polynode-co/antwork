@@ -23,13 +23,13 @@ import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { RangeSegments, rangeForDays, type DateRange } from '@/components/workspace/analytics/range-picker'
 import { accountTabLabel } from '@/components/workspace/analytics/account-tabs'
-import { StatusChip, useAccountKind } from '@/components/workspace/analytics/analytics-cards'
+import { useAccountKind } from '@/components/workspace/analytics/analytics-cards'
 import { PlatformLogo, useShortDate } from '@/components/workspace/analytics/analytics-ui'
 import { AnalyticsOverview } from '@/components/workspace/analytics/analytics-overview'
 import { AccountAnalytics } from '@/components/workspace/analytics/account-analytics'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
 import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
-import { accountStatus, outcomeTiles, rowsByAccount } from '@/lib/metrics/analytics-overview'
+import { outcomeTiles, rowsByAccount } from '@/lib/metrics/analytics-overview'
 import { workspaceFindings } from '@/lib/metrics/do-more'
 import type { PerformanceAccount, WorkspacePerformance } from '@/lib/metrics/performance'
 import type { AccountSeries, WorkspaceSeries } from '@/lib/metrics/account-series'
@@ -209,6 +209,14 @@ export default function AnalyticsPage() {
   const findings = React.useMemo(() => (perf ? workspaceFindings(perf) : []), [perf])
   const accountRows = React.useMemo(() => (account ? (grouped.get(account.id) ?? []) : []), [account, grouped])
   const accountSeries = account ? seriesById.get(account.id) : undefined
+  // The window before, per network: this account's own only when it is the
+  // workspace's one account on that network, or another account's posts
+  // would be counted in its baseline.
+  const accountPrevious = React.useMemo(() => {
+    if (!account || !perf?.previous) return null
+    if (accounts.filter((a) => a.platform === account.platform).length !== 1) return null
+    return perf.previous.find((p) => p.platform === account.platform) ?? null
+  }, [account, accounts, perf])
 
   /* --------------------------------------------------------------- CSV -- */
 
@@ -253,7 +261,7 @@ export default function AnalyticsPage() {
 
   const rangeText = tv3('range', { from: shortDate(range.from), to: shortDate(range.to), days: span })
   const subtitle = account
-    ? [accountTabLabel(account), tv('c.accountMeta', { kind: kind(account), count: accountRows.length }), rangeText].join(' · ')
+    ? [tv3('platform.common.on', { account: accountTabLabel(account), network: kind(account) }), rangeText].join(' · ')
     : [
         currentWorkspace.name,
         tv3('accounts', { count: tabAccounts.length }),
@@ -275,15 +283,6 @@ export default function AnalyticsPage() {
             <h1 className="font-ibm-plex text-[26px] font-light leading-[1.15] tracking-[-0.01em] text-ink md:text-[28px]">{t('title')}</h1>
             <p className="font-sans text-[13px] text-ink-soft md:text-[13.5px]">
               {subtitle}
-              {account && (
-                <span className="ml-2 inline-flex align-middle">
-                  <StatusChip
-                    status={accountStatus(account, accountRows, accountSeries?.followers ?? null)}
-                    platform={account.platform}
-                    since={account.connectedAt}
-                  />
-                </span>
-              )}
             </p>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
@@ -347,13 +346,13 @@ export default function AnalyticsPage() {
           {account ? (
             <AccountAnalytics
               key={`${account.id}:${range.from}:${range.to}:${days.length}`}
-              platform={account.platform}
+              account={account}
               rows={accountRows}
               series={seriesFailed ? undefined : accountSeries}
+              previous={accountPrevious}
               days={days}
-              previousLength={series.data?.previousDays.length ?? days.length}
+              span={span}
               workspaceId={workspaceId ?? ''}
-              onExport={() => exportCsv('account')}
             />
           ) : null}
           {!account && (
@@ -381,7 +380,9 @@ export default function AnalyticsPage() {
             </>
           )}
 
-          <p className="border-t border-rule pt-4 font-sans text-[12px] text-ink-muted">{tv('c.footnote', { days: span })}</p>
+          {!account && (
+            <p className="border-t border-rule pt-4 font-sans text-[12px] text-ink-muted">{tv('c.footnote', { days: span })}</p>
+          )}
           {exportButton('self-start md:hidden')}
         </>
       )}

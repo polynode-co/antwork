@@ -2643,19 +2643,8 @@
         "chartEmpty": "Nothing measured in this window yet.",
         "reconnect": "Reconnect",
         "untitled": "(no text)",
-        "engagementPerPost": "Engagement per post",
-        "noPosts": "Nothing published from this account in this window.",
-        "perFormat": "{metric} per post, by format",
-        "postsTitle": "Posts in this period",
-        "sortBy": "Sort:",
-        "sortDate": "Newest",
         "export": "Export CSV",
-        "post": "Post",
-        "showFewer": "Show fewer",
-        "showAll": "Show all {count} posts",
-        "accountMeta": "{kind} · {count, plural, =0 {no posts} one {# post} other {# posts}} in this period",
-        "footnote": "Counts posts published through Antwork, compared with the {days} days before. A dash means not measured yet, never zero.",
-        "postsCount": "{count, plural, one {# post} other {# posts}}"
+        "footnote": "Counts posts published through Antwork, compared with the {days} days before. A dash means not measured yet, never zero."
       }
     },
     "v3": {
@@ -2718,6 +2707,1093 @@
         "title": "When posts did best",
         "sub": "Engagement rate by slot",
         "higher": "Higher"
+      },
+      "platform": {
+        "common": {
+          "on": "{account} on {network}",
+          "keyMetricOn": "Key metric on {network}",
+          "keyMetric": "Key metric",
+          "howRanks": "How {network} ranks a post",
+          "before": "{value} in the {days} days before",
+          "beforeSentence": "{value} the {days} days before.",
+          "beforeShort": "{value} before",
+          "noBefore": "No earlier period to compare yet",
+          "onDate": "{value} on {date}",
+          "notMeasured": "Not measured yet",
+          "points": "{value} pt",
+          "connected": "connected {date}",
+          "byFormat": "By format",
+          "byFormatSub": "Average per post, ranked by {metric}",
+          "byFormatBarsSub": "Average {metric} per post",
+          "format": "Format",
+          "posts": "Posts",
+          "avg": "Avg {metric}",
+          "whatReports": "What {network} reports",
+          "noneThisPeriod": "None this period",
+          "postsCount": "{count, plural, one {# post} other {# posts}}",
+          "doMore": "Do more of this",
+          "doMoreLabel": "Do more of this",
+          "doMoreSub": "From your {count, plural, one {# post} other {# posts}} these {days} days",
+          "agentReads": "Your agent reads this before drafting",
+          "agentReadsEvery": "Your agent reads this before every {network} draft",
+          "findingTitle": "{group} get {multiple}× the {metric}",
+          "findingBody": "{count, plural, one {# post} other {# posts}} there averaged {average} {metric}; your other {others} averaged {other}. Antwork ranks {network} posts by {metric} first.",
+          "otherPosts": "Other posts",
+          "draftLikeIt": "Draft one like it",
+          "noFinding": "Nothing clears the rest yet. A finding appears once two kinds of post each have two posts with numbers.",
+          "topBy": "Top posts by {metric}",
+          "topSub": "Lifetime totals of {network} posts published in these {days} days",
+          "post": "Post",
+          "published": "Published",
+          "rate": "Rate",
+          "heatSub": "Engagement rate by slot, {network} only",
+          "notReportedBy": "Not reported by {network}",
+          "notReportedSub": "Shown as a dash, never as zero",
+          "readByAntwork": "Read by Antwork",
+          "notReported": "Not reported",
+          "nativeStats": "Native stats",
+          "footnote": "Counts posts published through Antwork to this {network} account, compared with the {days} days before. A dash means not measured yet, never zero.",
+          "judgedBy": "Judged by",
+          "status": "Status",
+          "sent": "Sent",
+          "delivered": "Delivered",
+          "open": "Open",
+          "noPosts": "Nothing published from this account in this window.",
+          "lifetimeTotal": "Lifetime {metric}",
+          "deliverySub": "Delivery of the {count, plural, one {# post} other {# posts}} sent in these {days} days, newest first",
+          "untitled": "(no text)",
+          "reconnect": {
+            "title": "{network} stopped accepting Antwork's access",
+            "titleSince": "{network} stopped accepting Antwork's access on {date}",
+            "body": "No numbers have been read for your {count, plural, one {# post} other {# posts}} since then. Reconnect and the next read fills in what is missing. {network} keeps its own numbers, so nothing is lost.",
+            "cta": "Reconnect {network}",
+            "notReadSince": "Not read since {date}",
+            "notRead": "Not read yet",
+            "chartTitle": "No days to chart until {network} is reconnected",
+            "chartBody": "Days stay empty, never zero.",
+            "postsTitle": "Posts these {days} days",
+            "postsSub": "Numbers return after reconnecting",
+            "neverRead": "Never read",
+            "lastRead": "Last read {date}",
+            "lastReadStat": "Last read"
+          },
+          "caption": {
+            "short": "Short",
+            "medium": "Medium",
+            "long": "Long",
+            "shortRange": "up to 100",
+            "mediumRange": "101 to 400",
+            "longRange": "over 400"
+          },
+          "allPosts": "All posts"
+        },
+        "instagram": {
+          "name": "Instagram",
+          "key": {
+            "explain": "Instagram treats a save as the strongest sign a post was worth keeping, so Antwork ranks Instagram posts by saves first. Your agent ranks its drafts the same way."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            },
+            "reach": {
+              "label": "Reach",
+              "caption": "Accounts these {count} posts reached"
+            },
+            "views": {
+              "label": "Views",
+              "caption": "Every play or open, as Instagram counts it"
+            },
+            "shares": {
+              "label": "Shares",
+              "caption": "Sent in a DM or to a story"
+            },
+            "follows": {
+              "label": "Follows",
+              "caption": "From photos and carousels only"
+            },
+            "profileVisits": {
+              "label": "Profile visits",
+              "caption": "From photos and carousels only"
+            },
+            "watch": {
+              "label": "Reel watch time",
+              "caption": "Reels only"
+            },
+            "likesComments": {
+              "label": "Likes · comments",
+              "caption": "With shares, {engagement} engagement"
+            }
+          },
+          "chart": {
+            "title": "Accounts reached per day",
+            "note": "From Instagram account insights, so it counts every post on the account"
+          },
+          "formats": {
+            "carousel": "Carousels",
+            "video": "Reels",
+            "image": "Photos",
+            "text": "Text posts"
+          },
+          "formatNotes": {
+            "carousel": "Saves, shares, follows, profile visits",
+            "video": "Watch time; no follows or visits",
+            "image": "Saves, shares, follows, profile visits",
+            "text": "Saves, shares, follows, profile visits"
+          },
+          "notReported": {
+            "linkClicks": {
+              "title": "Link clicks",
+              "body": "Instagram has no link-click metric for posts"
+            },
+            "reelFollows": {
+              "title": "Follows and visits on Reels",
+              "body": "Reported for photos, carousels and stories only"
+            },
+            "watchOutsideReels": {
+              "title": "Watch time outside Reels",
+              "body": "Instagram reports watch time for Reels only"
+            },
+            "stories": {
+              "title": "Saves and shares on Stories",
+              "body": "Stories report views, reach, follows and visits"
+            },
+            "storyReplies": {
+              "title": "Story replies",
+              "body": "Private messages, so never counted as comments"
+            },
+            "dailyViews": {
+              "title": "Daily views for the account",
+              "body": "One total only, so the chart shows reach"
+            }
+          }
+        },
+        "facebook": {
+          "name": "Facebook",
+          "words": {
+            "likes": "Reactions"
+          },
+          "key": {
+            "explain": "Reactions plus shares on your Page posts. Facebook is judged by engagement first, then link clicks, then reach. Your agent ranks its drafts the same way."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            },
+            "reach": {
+              "label": "Reach",
+              "caption": "People these {count} posts reached"
+            },
+            "views": {
+              "label": "Views",
+              "caption": "Every time a post was seen"
+            },
+            "reactions": {
+              "label": "Reactions",
+              "caption": "Likes and the other reactions"
+            },
+            "shares": {
+              "label": "Shares",
+              "caption": "Shares of these posts"
+            },
+            "clicks": {
+              "label": "Clicks",
+              "caption": "Any click on a post"
+            },
+            "linkClicks": {
+              "label": "Link clicks",
+              "caption": "The link share of those clicks"
+            },
+            "comments": {
+              "label": "Comments",
+              "caption": "Not in Facebook's Page post insights"
+            }
+          },
+          "chart": {
+            "title": "Page views per day",
+            "note": "From Page insights, so it counts every post on the Page"
+          },
+          "formats": {
+            "image": "Photos",
+            "carousel": "Multi-photo",
+            "video": "Videos",
+            "text": "Text"
+          },
+          "formatNotes": {
+            "image": "Reactions, shares, reach, clicks",
+            "carousel": "Reactions, shares, reach, clicks",
+            "video": "The same, but no watch time",
+            "text": "Reactions, shares, reach, clicks"
+          },
+          "notReported": {
+            "comments": {
+              "title": "Comments on Page posts",
+              "body": "Page post insights carry no comment count"
+            },
+            "saves": {
+              "title": "Saves",
+              "body": "Facebook has no save metric for Page posts"
+            },
+            "followsVisits": {
+              "title": "Follows and profile visits",
+              "body": "Not in Page post insights"
+            },
+            "watchTime": {
+              "title": "Watch time",
+              "body": "Not read for Page videos"
+            },
+            "reachPlain": {
+              "title": "Reach on plain photos or videos",
+              "body": "Only posts read through Page insights have it"
+            },
+            "sharesViews": {
+              "title": "Shares and views, at times",
+              "body": "A second call to Meta; if it fails, a dash"
+            }
+          }
+        },
+        "threads": {
+          "name": "Threads",
+          "words": {
+            "comments": "Replies",
+            "shares": "Reposts"
+          },
+          "key": {
+            "explain": "Likes, replies, reposts and quotes on your Threads posts. Threads is judged by engagement first, then views. Your agent ranks its drafts the same way."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            },
+            "views": {
+              "label": "Views",
+              "caption": "Every time a post was seen"
+            },
+            "likes": {
+              "label": "Likes",
+              "caption": "Likes on these {count} posts"
+            },
+            "replies": {
+              "label": "Replies",
+              "caption": "Public replies to your posts"
+            },
+            "reposts": {
+              "label": "Reposts and quotes",
+              "caption": "Added together as shares"
+            },
+            "rate": {
+              "label": "Engagement rate",
+              "caption": "Engagement on views"
+            },
+            "posts": {
+              "label": "Posts",
+              "caption": "Published through Antwork"
+            },
+            "reach": {
+              "label": "Reach",
+              "caption": "Threads counts views, not people"
+            }
+          },
+          "chart": {
+            "title": "Engagement by post",
+            "note": "Threads gives no daily account numbers, so each bar is one post"
+          },
+          "formats": {
+            "text": "Text",
+            "image": "Photos",
+            "carousel": "Carousels",
+            "video": "Videos"
+          },
+          "formatNotes": {
+            "text": "Views, likes, replies, reposts, quotes",
+            "image": "Views, likes, replies, reposts, quotes",
+            "carousel": "Views, likes, replies, reposts, quotes",
+            "video": "Views, likes, replies; no watch time on Threads"
+          },
+          "notReported": {
+            "reach": {
+              "title": "Reach",
+              "body": "Threads counts views, not distinct people"
+            },
+            "saves": {
+              "title": "Saves",
+              "body": "Threads has no save metric"
+            },
+            "linkClicks": {
+              "title": "Link clicks",
+              "body": "Not in Threads post insights"
+            },
+            "followsVisits": {
+              "title": "Follows and profile visits",
+              "body": "Not reported per post"
+            },
+            "watchTime": {
+              "title": "Watch time",
+              "body": "Not reported for Threads videos"
+            },
+            "dailyViews": {
+              "title": "Daily account views",
+              "body": "Not read, so the chart is per post"
+            }
+          }
+        },
+        "tiktok": {
+          "name": "TikTok",
+          "key": {
+            "explain": "Times your videos were played. TikTok is judged by views first, then shares, then engagement. Your agent ranks its drafts the same way."
+          },
+          "tiles": {
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            },
+            "shares": {
+              "label": "Shares",
+              "caption": "TikTok's second signal after views"
+            },
+            "likes": {
+              "label": "Likes",
+              "caption": "Likes on these {count} videos"
+            },
+            "comments": {
+              "label": "Comments",
+              "caption": "Comments on these {count} videos"
+            },
+            "engagement": {
+              "label": "Engagement",
+              "caption": "Likes, comments and shares"
+            },
+            "rate": {
+              "label": "Engagement rate",
+              "caption": "Engagement on views"
+            },
+            "posts": {
+              "label": "Videos",
+              "caption": "Published through Antwork"
+            },
+            "watch": {
+              "label": "Watch time",
+              "caption": "TikTok returns no watch time to Antwork"
+            }
+          },
+          "chart": {
+            "title": "Views by video",
+            "note": "TikTok gives no daily account views, so each bar is one video's lifetime views"
+          },
+          "byGroup": {
+            "title": "By caption length",
+            "sub": "Every TikTok post is a video, so this splits by caption, ranked by views",
+            "group": "Caption",
+            "posts": "Videos",
+            "note": "Top video"
+          },
+          "videoLength": {
+            "label": "Video length",
+            "note": "TikTok returns no duration or completion"
+          },
+          "groups": {
+            "short": "Short captions",
+            "medium": "Medium captions",
+            "long": "Long captions"
+          },
+          "topTitle": "Top videos by views",
+          "topPost": "Video",
+          "heatSub": "Engagement rate on views, TikTok only",
+          "notReported": {
+            "watchTime": {
+              "title": "Watch time",
+              "body": "Query Videos returns no watch time"
+            },
+            "completion": {
+              "title": "Completion rate",
+              "body": "Not returned, so no retention split"
+            },
+            "reach": {
+              "title": "Reach",
+              "body": "TikTok counts views, not distinct viewers"
+            },
+            "saves": {
+              "title": "Saves (favorites)",
+              "body": "Not in the fields Antwork reads"
+            },
+            "followsVisits": {
+              "title": "Profile visits and follows",
+              "body": "Not reported per video"
+            },
+            "dailyViews": {
+              "title": "Daily account views",
+              "body": "No account series, so the chart is per video"
+            }
+          }
+        },
+        "youtube": {
+          "name": "YouTube",
+          "words": {
+            "follows": "Subscribers gained"
+          },
+          "identity": {
+            "kind": "YouTube channel",
+            "followers": "Subscribers",
+            "posts": "Videos",
+            "analytics": {
+              "label": "Analytics access",
+              "granted": "Granted",
+              "missing": "Not granted"
+            }
+          },
+          "key": {
+            "caption": "{minutes} minutes watched across {count, plural, one {# video} other {# videos}}."
+          },
+          "tiles": {
+            "views": {
+              "label": "Views",
+              "caption": "YouTube views, not impressions"
+            },
+            "avgView": {
+              "label": "Avg view duration",
+              "caption": "Watch time over views"
+            },
+            "subsGained": {
+              "label": "Subscribers gained",
+              "caption": "From these {count} videos"
+            },
+            "engagement": {
+              "label": "Engagement",
+              "caption": "{likes} likes · {comments} comments · {shares} shares"
+            },
+            "subscribers": {
+              "label": "Subscribers",
+              "caption": "Rounded by YouTube"
+            }
+          },
+          "chart": {
+            "title": "Watch time per day",
+            "note": "Minutes, from each video's reads"
+          },
+          "formats": {
+            "video": "Videos",
+            "image": "Images",
+            "carousel": "Carousels",
+            "text": "Text"
+          },
+          "barsTitle": "By format",
+          "barsSub": "Watch time per video",
+          "topTitle": "Top videos by watch time",
+          "topPost": "Video",
+          "notReported": {
+            "thumbnails": {
+              "title": "Thumbnail impressions",
+              "body": "YouTube's API has no impressions or click-through rate for a video, so views are the only reach number here."
+            },
+            "linkClicksSaves": {
+              "title": "Link clicks and saves",
+              "body": "YouTube does not count clicks on links in a description, and has no saves for videos."
+            },
+            "dailyTotals": {
+              "title": "Daily channel totals",
+              "body": "No per-day channel series is read. The chart builds each day from every video's own reads."
+            },
+            "exactSubscribers": {
+              "title": "Exact subscriber count",
+              "body": "YouTube rounds it to 3 significant figures. A channel that hides it shows a dash, not 0."
+            }
+          },
+          "footnote": "Watch time, shares and subscribers gained come from YouTube Analytics, which the channel grants when it connects. A channel that did not shows them as a dash. Views are never added to other networks' impressions."
+        },
+        "x": {
+          "name": "X",
+          "words": {
+            "shares": "Reposts",
+            "comments": "Replies"
+          },
+          "identity": {
+            "kind": "X account",
+            "followers": "Followers",
+            "followersNote": "read weekly",
+            "posts": "Posts",
+            "read": {
+              "label": "Metrics read",
+              "value": "3 days after posting"
+            }
+          },
+          "key": {
+            "caption": "{likes} likes · {shares} reposts · {comments} replies."
+          },
+          "tiles": {
+            "impressions": {
+              "label": "Impressions",
+              "caption": "Times your posts were shown"
+            },
+            "linkClicks": {
+              "label": "Link clicks",
+              "caption": "Clicks on links in your posts"
+            },
+            "profileVisits": {
+              "label": "Profile visits",
+              "caption": "From these {count} posts"
+            },
+            "bookmarks": {
+              "label": "Bookmarks",
+              "caption": "X's saves"
+            },
+            "followers": {
+              "label": "Followers",
+              "caption": "read weekly"
+            }
+          },
+          "chart": {
+            "title": "Engagement per post",
+            "note": "Each post read once, 3 days after it went out"
+          },
+          "formats": {
+            "image": "Image",
+            "text": "Text",
+            "video": "Video",
+            "carousel": "Several images"
+          },
+          "barsTitle": "By format",
+          "barsSub": "Average engagement per post",
+          "topSub": "As read on day 3",
+          "notReported": {
+            "reach": {
+              "title": "Reach",
+              "body": "X counts impressions, not distinct people, so X never adds to the reach total on All accounts."
+            },
+            "videoViews": {
+              "title": "Video views",
+              "body": "Antwork does not read X video views today, so a video post is judged on engagement like any other."
+            },
+            "after30": {
+              "title": "Numbers after 30 days",
+              "body": "X serves impressions, link clicks and profile visits for 30 days only. Older posts keep their day-3 read."
+            },
+            "live": {
+              "title": "Live counts",
+              "body": "X bills every read, so numbers here are a day-3 snapshot, not live. A post under 3 days old shows a dash."
+            }
+          },
+          "footnote": "X bills Antwork for every post it reads, so each post is read once, 3 days after it goes out, when nearly all of its engagement has arrived. Followers are read once a week. Impressions, link clicks and profile visits need the account's non-public metrics; without them they show as a dash, never as 0."
+        },
+        "linkedin": {
+          "name": "LinkedIn",
+          "words": {
+            "likes": "Reactions",
+            "shares": "Reposts",
+            "reach": "Unique"
+          },
+          "identity": {
+            "kind": "LinkedIn company page",
+            "kindProfile": "LinkedIn profile",
+            "followers": "Followers",
+            "posts": "Posts",
+            "daily": {
+              "label": "Daily stats",
+              "value": "From LinkedIn"
+            }
+          },
+          "key": {
+            "caption": "{likes} reactions · {comments} comments · {shares} reposts."
+          },
+          "tiles": {
+            "impressions": {
+              "label": "Impressions",
+              "caption": "Times your posts were shown"
+            },
+            "unique": {
+              "label": "Unique impressions",
+              "caption": "Members reached. Never added to impressions"
+            },
+            "clicks": {
+              "label": "Clicks",
+              "caption": "Every click on your posts"
+            },
+            "linkClicks": {
+              "label": "Link clicks",
+              "caption": "Clicks on the link in your posts"
+            },
+            "followers": {
+              "label": "Followers",
+              "caption": "read daily"
+            }
+          },
+          "chart": {
+            "title": "Engagement per day",
+            "note": "Reactions, comments and reposts gained each day"
+          },
+          "formats": {
+            "text": "Text",
+            "carousel": "Carousel",
+            "image": "Image",
+            "video": "Video"
+          },
+          "barsTitle": "By format",
+          "barsSub": "Engagement per post",
+          "topSub": "Lifetime totals",
+          "notReported": {
+            "saves": {
+              "title": "Saves",
+              "body": "LinkedIn's page statistics have no saves. Personal profiles report them; company pages do not."
+            },
+            "linkClicks": {
+              "title": "Link clicks",
+              "body": "Pages report every click on a post together, not which ones were on your link."
+            },
+            "profileVisitsFollows": {
+              "title": "Profile visits and follows per post",
+              "body": "Pages report only the follower total, read once a day, not followers won by a post."
+            },
+            "videoWatch": {
+              "title": "Video watch time",
+              "body": "LinkedIn's video analytics are a separate call Antwork does not make, so a video is judged on engagement."
+            },
+            "clicks": {
+              "title": "Clicks",
+              "body": "A personal profile reports link clicks, not every click on a post."
+            }
+          },
+          "notReportedTitle": "Not reported for LinkedIn company pages",
+          "footnote": "Impressions count every time a post was shown and unique impressions count members, so the two are never added together. Page numbers need a LinkedIn admin's access; when it lapses everything shows a dash with a Reconnect button, never a 0."
+        },
+        "pinterest": {
+          "name": "Pinterest",
+          "words": {
+            "linkClicks": "Outbound clicks",
+            "clicks": "Pin clicks",
+            "impressions": "Impressions"
+          },
+          "identity": {
+            "kind": "Pinterest business account",
+            "followers": "Followers",
+            "posts": "Pins",
+            "daily": {
+              "label": "Daily stats",
+              "value": "Last 90 days"
+            }
+          },
+          "key": {
+            "caption": "Clicks from your pins to your site."
+          },
+          "tiles": {
+            "saves": {
+              "label": "Saves",
+              "caption": "Pinterest's share: a save puts your pin on a board"
+            },
+            "pinClicks": {
+              "label": "Pin clicks",
+              "caption": "Opens of a pin's close-up"
+            },
+            "impressions": {
+              "label": "Impressions",
+              "caption": "Daily account totals from Pinterest"
+            },
+            "profileVisits": {
+              "label": "Profile visits",
+              "caption": "Image pins only"
+            },
+            "followers": {
+              "label": "Followers",
+              "caption": "{follows} followed from a pin"
+            }
+          },
+          "chart": {
+            "title": "Saves per day",
+            "note": "Saves gained each day, from each pin's daily reads"
+          },
+          "formats": {
+            "image": "Image",
+            "video": "Video",
+            "carousel": "Carousel",
+            "text": "Text"
+          },
+          "barsTitle": "Image vs video pins",
+          "barsSub": "Outbound clicks per pin",
+          "topTitle": "Top pins by outbound clicks",
+          "topSub": "Read daily for each pin's first 30 days",
+          "topPost": "Pin",
+          "heatEmpty": "No slot to rank. Pinterest reports no likes, comments or shares, so a pin has no engagement rate to map.",
+          "notReported": {
+            "likesCommentsShares": {
+              "title": "Likes, comments and shares",
+              "body": "Pinterest's API has none of them, so there is no engagement total here. Saves are its share."
+            },
+            "lifetimeImpressions": {
+              "title": "Lifetime impressions",
+              "body": "Each pin's impressions cover a rolling 30 days, so they are never added to other networks' reach."
+            },
+            "videoWatch": {
+              "title": "Video watch time",
+              "body": "Pinterest's watch-time field has an undocumented unit, so Antwork does not show a total."
+            },
+            "videoProfile": {
+              "title": "Profile visits and follows on video pins",
+              "body": "Pinterest does not report them for video pins. They show as a dash, not 0."
+            }
+          },
+          "footnote": "Impressions per day come from Pinterest's account analytics. Outbound clicks, pin clicks, profile visits and follows are read per pin, every day for its first 30 days."
+        },
+        "bluesky": {
+          "name": "Bluesky",
+          "words": {
+            "comments": "Replies",
+            "shares": "Reposts"
+          },
+          "banner": {
+            "title": "Judged by engagement: likes, replies and reposts",
+            "body": "Bluesky counts no views or impressions, for anyone, so this page has no reach and no engagement rate. Your agent ranks your Bluesky posts by the same engagement before every draft."
+          },
+          "tiles": {
+            "likes": {
+              "label": "Likes",
+              "caption": ""
+            },
+            "replies": {
+              "label": "Replies",
+              "caption": ""
+            },
+            "reposts": {
+              "label": "Reposts",
+              "caption": "quote posts included"
+            },
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            }
+          },
+          "chart": {
+            "title": "Engagement per day",
+            "note": "Likes, replies and reposts gained each day"
+          },
+          "readBy": {
+            "likes": {
+              "title": "Likes",
+              "body": "Per post, from Bluesky's public AppView"
+            },
+            "replies": {
+              "title": "Replies",
+              "body": "Per post"
+            },
+            "reposts": {
+              "title": "Reposts",
+              "body": "Per post, quote posts counted in"
+            },
+            "followers": {
+              "title": "Followers",
+              "body": "Read once a day, so the trend starts the day you connected"
+            }
+          },
+          "notRead": {
+            "views": {
+              "title": "Views and impressions",
+              "body": "Bluesky counts none, for anyone"
+            },
+            "rate": {
+              "title": "Engagement rate",
+              "body": "There are no views to divide by"
+            },
+            "clicksVisits": {
+              "title": "Link clicks and profile visits",
+              "body": "Not in Bluesky's API"
+            }
+          },
+          "native": "Bluesky has no stats page of its own. Each post shows its likes, reposts and replies in the app.",
+          "link": "Open profile on Bluesky",
+          "footnote": "Lifetime totals of posts published through Antwork, compared with the {days} days before. Quote posts count as reposts. A dash means not measured yet, never zero."
+        },
+        "mastodon": {
+          "name": "Mastodon",
+          "words": {
+            "likes": "Favourites",
+            "shares": "Boosts",
+            "comments": "Replies"
+          },
+          "banner": {
+            "title": "Judged by engagement: favourites, boosts and replies",
+            "body": "Mastodon counts no views, for anyone, so there is no reach or engagement rate. Counts are what your server has seen; a reply from a server it never heard from is not included."
+          },
+          "tiles": {
+            "favourites": {
+              "label": "Favourites",
+              "caption": ""
+            },
+            "boosts": {
+              "label": "Boosts",
+              "caption": ""
+            },
+            "replies": {
+              "label": "Replies",
+              "caption": ""
+            },
+            "followers": {
+              "label": "Followers",
+              "caption": "read once a day"
+            }
+          },
+          "chart": {
+            "title": "Engagement per day",
+            "note": "Favourites, boosts and replies gained each day"
+          },
+          "readBy": {
+            "favourites": {
+              "title": "Favourites",
+              "body": "Per post, as your server counts them"
+            },
+            "boosts": {
+              "title": "Boosts",
+              "body": "Per post"
+            },
+            "replies": {
+              "title": "Replies",
+              "body": "Per post, those your server received"
+            },
+            "followers": {
+              "title": "Followers",
+              "body": "Read once a day from your server"
+            }
+          },
+          "notRead": {
+            "views": {
+              "title": "Views and impressions",
+              "body": "Mastodon counts none, for anyone"
+            },
+            "rate": {
+              "title": "Engagement rate",
+              "body": "There are no views to divide by"
+            },
+            "unseen": {
+              "title": "Interactions your server never saw",
+              "body": "Federation can leave out some remote replies and favourites"
+            }
+          },
+          "native": "Mastodon has no stats page. Each post shows its own favourites, boosts and replies.",
+          "link": "Open profile on Mastodon",
+          "footnote": "Lifetime totals of posts published through Antwork, as your server counts them, compared with the {days} days before. A dash means not measured yet, never zero."
+        },
+        "telegram": {
+          "name": "Telegram",
+          "banner": {
+            "title": "Telegram doesn't share post views with apps",
+            "body": "Antwork's bot can count your channel's subscribers and confirm that every post arrived. Views, reactions and forwards stay inside Telegram."
+          },
+          "link": "Open channel in Telegram",
+          "tiles": {
+            "subscribers": {
+              "label": "Subscribers",
+              "caption": "counted daily"
+            },
+            "sent": {
+              "label": "Posts sent",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Delivered",
+              "caption": "Published to the channel; failed ones are on Posts"
+            },
+            "views": {
+              "label": "Post views",
+              "phrase": "Not shared",
+              "caption": "Telegram keeps views inside the app"
+            }
+          },
+          "chart": {
+            "title": "New subscribers per day",
+            "note": "Net change in the subscriber count, read once a day"
+          },
+          "table": {
+            "title": "Channel posts",
+            "post": "Post"
+          },
+          "readBy": {
+            "subscribers": {
+              "title": "Subscribers",
+              "body": "The channel's count, read once a day by Antwork's bot"
+            },
+            "delivery": {
+              "title": "Delivery",
+              "body": "Whether each post reached the channel"
+            }
+          },
+          "notRead": {
+            "views": {
+              "title": "Views per post",
+              "body": "Telegram doesn't give them to bots"
+            },
+            "reactions": {
+              "title": "Reactions and forwards",
+              "body": "Shown only inside Telegram"
+            },
+            "comments": {
+              "title": "Comments",
+              "body": "Discussion groups aren't read"
+            }
+          },
+          "native": "Telegram shows a view count under every channel post, and larger channels get a Statistics screen in channel info.",
+          "footnote": "Counts posts sent through Antwork in these {days} days. Subscribers are the channel's own count; nothing here is estimated."
+        },
+        "discord": {
+          "name": "Discord",
+          "banner": {
+            "title": "Discord webhooks can only send",
+            "body": "Antwork posts into your channel through a webhook, which can't read anything back. Antwork knows each message arrived; reactions, replies and who saw it stay in Discord."
+          },
+          "tiles": {
+            "sent": {
+              "label": "Messages sent",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Delivered",
+              "caption": "Published to the channel; failed ones are on Posts"
+            },
+            "lastSent": {
+              "label": "Last sent",
+              "caption": "At {time}"
+            },
+            "reactions": {
+              "label": "Reactions",
+              "phrase": "Not readable",
+              "caption": "A webhook can only send"
+            }
+          },
+          "table": {
+            "title": "Messages",
+            "post": "Message"
+          },
+          "readBy": {
+            "delivery": {
+              "title": "Delivery",
+              "body": "Whether each message reached the channel"
+            }
+          },
+          "notRead": {
+            "reactions": {
+              "title": "Reactions",
+              "body": "A webhook can't read them"
+            },
+            "replies": {
+              "title": "Replies and threads",
+              "body": "Not readable through a webhook"
+            },
+            "views": {
+              "title": "Views",
+              "body": "Discord doesn't count them for channel messages"
+            },
+            "members": {
+              "title": "Members",
+              "body": "A webhook has no audience of its own to count"
+            }
+          },
+          "native": "Discord shows no per-message stats. Community servers have Server Insights in the server settings.",
+          "footnote": "Counts messages sent through Antwork in these {days} days. Discord reports nothing back to a webhook, so there are no engagement numbers here."
+        },
+        "googleBusiness": {
+          "name": "Google Business Profile",
+          "banner": {
+            "title": "Antwork doesn't read Business Profile stats",
+            "body": "Antwork confirms that each update went live on your profile. Searches, views, calls and direction requests are in Google's Performance report."
+          },
+          "link": "Open Performance on Google",
+          "tiles": {
+            "sent": {
+              "label": "Updates published",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Live on Google",
+              "caption": "Published to your profile; failed ones are on Posts"
+            },
+            "lastSent": {
+              "label": "Last update",
+              "caption": "At {time}"
+            },
+            "views": {
+              "label": "Post views",
+              "phrase": "Not read",
+              "caption": "See Google's Performance report"
+            }
+          },
+          "table": {
+            "title": "Updates",
+            "post": "Update",
+            "delivered": "Live on Google"
+          },
+          "readBy": {
+            "delivery": {
+              "title": "Delivery",
+              "body": "Whether each update went live on your profile"
+            }
+          },
+          "notRead": {
+            "viewsClicks": {
+              "title": "Update views and button clicks",
+              "body": "Antwork doesn't read Business Profile insights"
+            },
+            "followers": {
+              "title": "Followers",
+              "body": "A profile has none: people find it in Search and Maps"
+            },
+            "calls": {
+              "title": "Calls, directions and website visits",
+              "body": "Kept in Google's Performance report"
+            }
+          },
+          "native": "Business Profile Performance on Google shows how people found you, and how many called, asked for directions or visited your website.",
+          "footnote": "Counts updates published through Antwork in these {days} days. A Business Profile has no followers, so there is no audience count here."
+        },
+        "slack": {
+          "name": "{network}",
+          "banner": {
+            "title": "Antwork sends here, and reads nothing back",
+            "body": "Antwork knows each message arrived. Reactions, replies and who saw it stay in {network}."
+          },
+          "tiles": {
+            "sent": {
+              "label": "Messages sent",
+              "caption": ""
+            },
+            "delivered": {
+              "label": "Delivered",
+              "caption": "Published to the channel; failed ones are on Posts"
+            },
+            "lastSent": {
+              "label": "Last sent",
+              "caption": "At {time}"
+            },
+            "reactions": {
+              "label": "Reactions",
+              "phrase": "Not read",
+              "caption": "Antwork only sends here"
+            }
+          },
+          "table": {
+            "title": "Messages",
+            "post": "Message"
+          },
+          "readBy": {
+            "delivery": {
+              "title": "Delivery",
+              "body": "Whether each message reached the channel"
+            }
+          },
+          "notRead": {
+            "reactions": {
+              "title": "Reactions",
+              "body": "Not read by Antwork"
+            },
+            "replies": {
+              "title": "Replies and threads",
+              "body": "Not read by Antwork"
+            },
+            "views": {
+              "title": "Views",
+              "body": "Not counted for channel messages"
+            }
+          },
+          "native": "{network} shows reactions and replies on each message.",
+          "footnote": "Counts messages sent through Antwork in these {days} days. Nothing is read back, so there are no engagement numbers here."
+        }
       }
     }
   },

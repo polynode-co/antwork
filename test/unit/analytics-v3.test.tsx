@@ -200,20 +200,21 @@ describe('AnalyticsOverview', () => {
 })
 
 describe('AccountAnalytics', () => {
-  it('keeps the one-account view in the same panel style', () => {
+  it('draws a LinkedIn page in its own layout: key metric, tiles, per-day chart', () => {
     const html = renderToStaticMarkup(
       <AccountAnalytics
-        platform="linkedin"
+        account={account({ id: 'li', platform: 'linkedin', accountType: 'organization' })}
         rows={rows.filter((r) => r.accountId === 'li')}
         series={seriesList[0]}
+        previous={null}
         days={days}
-        previousLength={2}
+        span={2}
         workspaceId="ws"
-        onExport={() => {}}
       />,
     )
     expect(html).toContain('Engagement per day')
     expect(html).toContain('Impressions')
     expect(html).toContain('When posts did best')
+    expect(html).toContain('Not reported for LinkedIn company pages')
   })
 })

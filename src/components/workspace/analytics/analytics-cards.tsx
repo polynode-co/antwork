@@ -89,7 +89,7 @@ function cellStyle(level: number | null): React.CSSProperties {
  * engagement rate, the best slot outlined and named. Then the one sentence
  * that says what the grid shows.
  */
-export function HeatmapGrid({ heatmap }: { heatmap: SlotHeatmap }) {
+export function HeatmapGrid({ heatmap, emptyNote }: { heatmap: SlotHeatmap; /** Replaces the closing sentence when no slot has a rate at all. */ emptyNote?: string }) {
   const t = useTranslations('analytics.v2.timing')
   const tDay = useTranslations('analytics.heatmap.dayLong')
   const t3 = useTranslations('analytics.v3.heatmap')
@@ -173,7 +173,9 @@ export function HeatmapGrid({ heatmap }: { heatmap: SlotHeatmap }) {
         </span>
       </div>
       <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">
-        {best && bestBand
+        {emptyNote && heatmap.peak === null
+          ? emptyNote
+          : best && bestBand
           ? t('note', {
               day: tDay(DAY_KEYS[best.weekday]),
               from: pad(bestBand.startHour).slice(0, 2),
