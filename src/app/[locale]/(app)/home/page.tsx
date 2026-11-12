@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useTranslations } from 'next-intl';
 import { CONNECT_PARAM, parseConnectIntent } from '@/lib/connections/connect-intent';
+import { SUGGESTION_KEYS } from '@/components/routines/routine-suggestions';
 import { NETWORKS_PARAM, SETUP_PARAM, firstAccountPath, parseNetworks, parseSetupClient } from '@/lib/connections/first-account-setup';
 
 /**
@@ -18,7 +19,7 @@ import { NETWORKS_PARAM, SETUP_PARAM, firstAccountPath, parseNetworks, parseSetu
  * This ensures users always have a specific context and improves deep linking, bookmarking, and performance.
  */
 /** Workspace pages `/home?to=` may forward to. */
-const HOME_TARGETS = ['agency', 'api-keys', 'compose', 'connections', 'posts'] as const;
+const HOME_TARGETS = ['agency', 'api-keys', 'compose', 'connections', 'posts', 'routines'] as const;
 
 function HomeRedirectContent() {
   const [mounted, setMounted] = useState(false);
@@ -247,6 +248,12 @@ function HomeRedirectContent() {
           // (the review link a manager run ends with).
           const status = to === 'posts' ? searchParams.get('status') : null;
           const tail = status && /^(draft|scheduled|published|failed)$/.test(status) ? `?status=${status}` : '';
+          // `suggestion` opens the New routine form filled in with that ready-made routine (the day-3 Autopilot email).
+          const suggestion = to === 'routines' ? searchParams.get('suggestion') : null;
+          if (suggestion && (SUGGESTION_KEYS as readonly string[]).includes(suggestion)) {
+            router.replace(`/workspace/${targetWorkspace.id}/routines/new?suggestion=${suggestion}`);
+            return;
+          }
           router.replace(`/workspace/${targetWorkspace.id}/${to}${tail}`);
           return;
         }

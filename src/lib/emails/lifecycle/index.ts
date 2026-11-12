@@ -12,6 +12,7 @@ import { foundingOfferEnding } from './founding-offer-ending'
 import { mediaUploadMissed } from './media-upload-missed'
 import { pricingChangeNotice } from './pricing-change-notice'
 import { routineMissed } from './routine-missed'
+import { routineStarter } from './routine-starter'
 import { proTrialEnded } from './pro-trial-ended'
 import { proTrialEnding } from './pro-trial-ending'
 import { proTrialEndingUpdate } from './pro-trial-ending-update'
@@ -45,6 +46,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   firstPostPublished,
   firstPublishFailed,
   socialConnectionExpiring,
+  routineStarter,
   routineMissed,
   foundingOfferEnding,
   subscribedThankYou,

@@ -18,7 +18,9 @@ import type { Draft } from './routine-panels'
  * only. Every one starts as drafts the user approves.
  */
 
-export type SuggestionKey = 'weeklyRecap' | 'linkedinRhythm' | 'xWeekdays' | 'bestPostAgain' | 'monthlyNews'
+/** Every suggestion, also the values `?suggestion=` accepts on `/home?to=routines` (an email's link). */
+export const SUGGESTION_KEYS = ['weeklyRecap', 'linkedinRhythm', 'xWeekdays', 'bestPostAgain', 'monthlyNews'] as const
+export type SuggestionKey = (typeof SUGGESTION_KEYS)[number]
 
 export interface RoutineSuggestion {
   key: SuggestionKey
