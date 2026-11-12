@@ -2,7 +2,7 @@
  * Tagging rewrites text a person wrote, so every rule here exists to stop it
  * doing something the author would not expect.
  */
-import { tagOwnLinks, tagPostText } from '@/lib/social-utm'
+import { tagLinkSettings, tagOwnLinks, tagPostText } from '@/lib/social-utm'
 
 const site = { platform: 'linkedin' as const, website: 'antwork.io' }
 
@@ -134,5 +134,57 @@ describe('sourceOnly (first comments)', () => {
         sourceOnly: true,
       })
     ).toBe("It's live: https://antwork.io/live?utm_source=linkedin")
+  })
+})
+
+describe('plain-text platforms: the clickable link carries the tags, not the text (#2847)', () => {
+  const opts = (platform: 'google_business' | 'pinterest' | 'instagram' | 'tiktok' | 'linkedin' | 'discord' | 'slack' | 'telegram') => ({
+    platform,
+    website: 'antwork.io',
+  })
+
+  it.each(['google_business', 'pinterest', 'instagram', 'tiktok'] as const)(
+    'leaves %s post text exactly as written',
+    (platform) => {
+      // The first real GBP post showed readers `antwork.io?utm_source=google_business&utm_medium=social`.
+      const text = 'Más información en antwork.io.'
+      expect(tagPostText(text, opts(platform))).toBe(text)
+    }
+  )
+
+  it.each(['linkedin', 'discord', 'slack', 'telegram'] as const)('still tags %s text, where a bare domain is a link', (platform) => {
+    expect(tagPostText('antwork.io', opts(platform))).toBe(`antwork.io?utm_source=${platform}&utm_medium=social`)
+  })
+
+  it('tags the Google Business Profile button link', () => {
+    const settings = { callToAction: 'learn_more', callToActionUrl: 'https://antwork.io' }
+    expect(tagLinkSettings(settings, { ...opts('google_business'), campaignId: 'c1' })).toEqual({
+      callToAction: 'learn_more',
+      callToActionUrl: 'https://antwork.io?utm_source=google_business&utm_medium=social&utm_campaign=c1',
+    })
+  })
+
+  it("tags the pin's destination link", () => {
+    const settings = { pinTitle: 'Hi', link: 'https://www.antwork.io/pricing#plans' }
+    expect(tagLinkSettings(settings, opts('pinterest'))?.link).toBe(
+      'https://www.antwork.io/pricing?utm_source=pinterest&utm_medium=social#plans'
+    )
+  })
+
+  it('returns the same object when there is nothing to tag', () => {
+    const otherSite = { callToActionUrl: 'https://example.com' }
+    expect(tagLinkSettings(otherSite, opts('google_business'))).toBe(otherSite)
+    const callButton = { callToAction: 'call' }
+    expect(tagLinkSettings(callButton, opts('google_business'))).toBe(callButton)
+    const linkedin = { link: 'https://antwork.io' }
+    expect(tagLinkSettings(linkedin, opts('linkedin'))).toBe(linkedin)
+    expect(tagLinkSettings(undefined, opts('pinterest'))).toBeUndefined()
+  })
+
+  it('keeps a parameter the author set on the button link', () => {
+    const settings = { callToActionUrl: 'https://antwork.io/?utm_source=gbp' }
+    const out = tagLinkSettings(settings, opts('google_business'))?.callToActionUrl as string
+    expect(out).toContain('utm_source=gbp')
+    expect(out).not.toContain('utm_source=google_business')
   })
 })

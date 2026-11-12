@@ -44,6 +44,37 @@ export interface TagLinksOptions {
   sourceOnly?: boolean
 }
 
+/**
+ * Platforms whose post text is plain text: a link written in it cannot be
+ * clicked, so tagging it only shows the reader a `?utm_source=…` string. Found
+ * on the first real Google Business Profile post (#2847), where
+ * `antwork.io` went out as `antwork.io?utm_source=google_business&utm_medium=social`.
+ * Instagram and TikTok captions and Pinterest descriptions do not link either.
+ * Their clickable link, where they have one, is a post setting
+ * (`CLICKABLE_LINK_SETTING`), and that is what gets the tags instead.
+ * Discord, Slack and Telegram turn a bare domain into a link, so they stay tagged.
+ */
+const PLAIN_TEXT_PLATFORMS: ReadonlySet<Platform> = new Set<Platform>([
+  'google_business',
+  'pinterest',
+  'instagram',
+  'tiktok',
+])
+
+/** True where a link in the post text (or a first comment) is not clickable. */
+export function linksAreClickableInText(platform: Platform): boolean {
+  return !PLAIN_TEXT_PLATFORMS.has(platform)
+}
+
+/**
+ * The per-account post setting holding a plain-text platform's one clickable
+ * link: the Google Business Profile button and the pin's destination.
+ */
+const CLICKABLE_LINK_SETTING: Partial<Record<Platform, string>> = {
+  google_business: 'callToActionUrl',
+  pinterest: 'link',
+}
+
 /** Punctuation that ends a sentence, not a URL. */
 const TRAILING_PUNCT = /[.,;:!?)\]}]+$/
 
@@ -135,7 +166,28 @@ export function tagOwnLinks(text: string, opts: TagLinksOptions): string {
  * that here would have quietly disagreed with the compose bar.
  */
 export function tagPostText(text: string, opts: TagLinksOptions): string {
+  if (!linksAreClickableInText(opts.platform)) return text
   const tagged = tagOwnLinks(text, opts)
   if (tagged === text) return text
   return validateTextForPlatform(opts.platform, tagged).valid ? tagged : text
+}
+
+/**
+ * Tag the clickable link a plain-text platform keeps in the post's settings
+ * (`CLICKABLE_LINK_SETTING`), when it points at the workspace's own site.
+ * Returns the same object when nothing changes, so a caller can compare.
+ *
+ * Only a full `http(s)://` address is touched: every writer already requires
+ * one there, and anything else is left for the publisher's own check to refuse.
+ */
+export function tagLinkSettings<T extends Record<string, unknown>>(settings: T | undefined, opts: TagLinksOptions): T | undefined {
+  const key = CLICKABLE_LINK_SETTING[opts.platform]
+  const url = key && settings ? settings[key] : undefined
+  if (!key || !settings || typeof url !== 'string' || !/^https?:\/\//i.test(url.trim())) return settings
+  const trimmed = url.trim()
+  const tagged = tagOwnLinks(trimmed, opts)
+  // The whole value must still be one link: a match that stopped early would
+  // have tagged the middle of it.
+  if (tagged === trimmed || !tagged.startsWith(trimmed.split(/[?#]/)[0])) return settings
+  return { ...settings, [key]: tagged }
 }
