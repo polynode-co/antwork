@@ -1503,12 +1503,8 @@ export function ComposeCanvas({
     )
   }
 
-  // The rail is fixed to the viewport's right edge, so the top bar and the
-  // editor column both keep clear of its current width.
-  const railMargin = cn(
-    !composeRail.dragging && 'transition-[margin] duration-200',
-    composeSidebarCollapsed ? 'md:mr-12' : 'md:mr-[var(--compose-rail)]'
-  )
+  // The rail is a column of the editor row (not fixed to the viewport), so a
+  // banner above the page can never push the top bar under it.
   // The page's one orange action, in its top bar: desktop only, the phone
   // has its own bar at the bottom.
   const sendButton = mode === 'compose' && !isMobileDevice ? (
@@ -1537,7 +1533,7 @@ export function ComposeCanvas({
       {/* Full width: the rail starts under it (bWrAL), at the 52px its
           height is pinned to in compose-sidebar. */}
       {topbar && <div className="shrink-0">{topbar(sendButton)}</div>}
-    <div className={cn('flex-1 min-h-0 flex items-stretch overflow-hidden min-w-0', railMargin)}>
+    <div className="flex-1 min-h-0 flex items-stretch overflow-hidden min-w-0">
       {/* The editor column: centred, one cap. */}
       <div className={cn('flex-1 min-w-0 flex flex-col overflow-y-auto scrollbar-hide', mode === 'compose' && isMobileDevice && 'pb-32')}>
         <div className="mx-auto w-full max-w-[880px] flex flex-col gap-5 min-w-0 px-4 sm:px-6 md:px-8 pt-3 md:pt-7 pb-10">

@@ -347,7 +347,7 @@ export function ComposeSidebar({
     }
     const railButton = 'flex h-9 w-9 items-center justify-center rounded-[6px] text-ink-muted hover:bg-band hover:text-ink transition-colors'
     return (
-      <div className="hidden md:flex fixed top-[52px] right-0 z-30 h-[calc(100svh-52px)] w-12 flex-col items-center gap-1 border-l border-rule bg-paper py-3.5">
+      <div className="hidden md:flex relative shrink-0 h-full w-12 flex-col items-center gap-1 border-l border-rule bg-paper py-3.5">
         {resizeHandleProps && (
           <div
             role="separator"
@@ -600,7 +600,7 @@ export function ComposeSidebar({
 
   return (
     <div
-      className="hidden md:flex border-l border-rule bg-paper flex-col h-[calc(100svh-52px)] overflow-hidden fixed top-[52px] right-0"
+      className="hidden md:flex relative shrink-0 h-full border-l border-rule bg-paper flex-col overflow-hidden"
       style={{ width }}
     >
       {resizeHandleProps && (
