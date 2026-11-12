@@ -43,6 +43,7 @@ import {
   isInstagramActionBlocked,
   isXSpendCap,
   isXContentRefusal,
+  isPinterestLinkBlocked,
   isXAccountRestricted,
   isFacebookMissingPagePermission,
 } from '@/lib/platforms';
@@ -830,7 +831,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // blanket 4xx rule below marked every one failed for good. TikTok's
       // daily cap (`spam_risk_too_many_posts`) stays permanent via
       // `isTikTokRateLimit`, which no retry inside the backoff can outwait.
-      const isRetryLater = parsed.statusCode === 429 && !isTikTokRateLimit;
+      // Pinterest sends its spam verdict on a link as 429 (`isPinterestLinkBlocked`):
+      // permanent, the user changes the link.
+      const isPinterestLink = platform === 'pinterest' && isPinterestLinkBlocked(publishError.message);
+      const isRetryLater = parsed.statusCode === 429 && !isTikTokRateLimit && !isPinterestLink;
       const isPermanentStatus =
         parsed.statusCode !== undefined && parsed.statusCode >= 400 && parsed.statusCode < 500 &&
         // A 403 that is really a transient rate limit is not a permanent 4xx.
@@ -880,7 +884,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
 
       const isPermanent =
         isInvalidToken || isAuthError || isSandboxTokenMismatch || isFacebookPermission ||
-        isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isXContent || isXRestricted ||
+        isPermanentStatus || isValidation || isTikTokRateLimit || isPreflight || isXContent || isXRestricted || isPinterestLink ||
         isQuotaDaily;
 
       // Retrying is only worth anything while attempts remain. On the last one
