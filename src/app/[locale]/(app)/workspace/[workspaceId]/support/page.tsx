@@ -25,6 +25,7 @@ import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useConnectedClientsPolling } from '@/components/onboarding/install-panel'
 import { sendSupportMessage } from '@/components/posts/dialogs/post-details/support-note'
 import { IssueReportModal } from '@/components/navigation/issue-report-modal'
+import { RequestFeatureModal } from '@/components/navigation/request-feature-modal'
 import { PageShell } from '@/components/ui/app-page'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import {
@@ -63,6 +64,7 @@ export default function SupportPage() {
   const { allAccounts, loading: accountsLoading } = useSocialAccounts()
   const base = `/workspace/${workspaceId}`
   const [reportOpen, setReportOpen] = React.useState(false)
+  const [requestOpen, setRequestOpen] = React.useState(false)
 
   const clients = useConnectedClientsPolling('authenticated', true)
   const [now] = React.useState(() => Date.now())
@@ -271,9 +273,9 @@ export default function SupportPage() {
                     report_issue
                   </OtherWay>
                   <OtherWay icon={Lightbulb} label={t('other.ideas')} note={t('other.ideasNote')}>
-                    <Link href={`${base}/request-feature` as never} className="hover:text-flame">
+                    <button type="button" onClick={() => setRequestOpen(true)} className="hover:text-flame">
                       {t('other.ideasLink')}
-                    </Link>
+                    </button>
                   </OtherWay>
                 </ul>
               </section>
@@ -301,6 +303,7 @@ export default function SupportPage() {
         </div>
       </div>
       <IssueReportModal open={reportOpen} onOpenChange={setReportOpen} workspaceId={workspaceId} />
+      <RequestFeatureModal open={requestOpen} onOpenChange={setRequestOpen} workspaceId={workspaceId} />
     </PageShell>
   )
 }

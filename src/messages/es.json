@@ -11887,11 +11887,6 @@
     "sentBody": "Te responderé a {email} cuando la haya leído, normalmente en uno o dos días. Si sale, serás de los primeros en saberlo.",
     "anotherLead": "¿Tienes otra idea?",
     "another": "Enviar otra petición",
-    "recentTitle": "Salido hace poco",
-    "recentEyebrow": "Del changelog",
-    "fullChangelog": "Changelog completo",
-    "howTitle": "Cómo decido qué construir",
-    "howBody": "Cada petición llega a mi bandeja con tu espacio adjunto. Construyo lo que más piden quienes trabajan solos, y te escribiré cuando salga la tuya. No hay tablero público de votos.",
     "failed": "Tu petición no se ha enviado. Inténtalo de nuevo en un momento.",
     "rateLimited": "Son muchas peticiones en una hora. Inténtalo un poco más tarde."
   },

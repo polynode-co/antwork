@@ -11887,11 +11887,6 @@
     "sentBody": "I'll reply to {email} once I've read it, usually within a day or two. If it ships, you'll hear from me first.",
     "anotherLead": "Have another idea?",
     "another": "Send another request",
-    "recentTitle": "Recently shipped",
-    "recentEyebrow": "From the changelog",
-    "fullChangelog": "Full changelog",
-    "howTitle": "How I pick what to build",
-    "howBody": "Every request lands in my inbox with your workspace attached. I build what solo operators ask for most, and I'll email you when yours ships. There's no public voting board.",
     "failed": "Your request didn't send. Try again in a moment.",
     "rateLimited": "That's a lot of requests in an hour. Try again a little later."
   },
