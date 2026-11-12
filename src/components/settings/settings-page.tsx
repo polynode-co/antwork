@@ -244,7 +244,6 @@ function SubNav({
   const showsBilling = useShowsBilling()
   const { subscription } = useSubscriptionContext()
   const planPage = hasPlanPage(subscription)
-  const plan = usePlanName()
 
   const row = (section: SettingsSection, label: string, mark?: React.ReactNode, tag?: string | null) => {
     const isActive = section === active
@@ -288,7 +287,8 @@ function SubNav({
       {planPage ? (
         <>
           <GroupLabel className="px-2.5 pt-4 pb-1.5">{t('groupPlan')}</GroupLabel>
-          {row('billing', t('nav.billing'), undefined, plan)}
+          {/* No plan tag here: it cut "Plan & billing" short, and the section says the plan. */}
+          {row('billing', t('nav.billing'))}
         </>
       ) : showsBilling && (
         <>
