@@ -64,6 +64,11 @@ export interface PublicIdea {
   updatedAt: string | null;
   convertedAt: string | null;
   convertedPostIds: string[];
+  /** Who saved it and through what, for "Saved by" on the Ideas tab. */
+  createdBy: string | null;
+  surface: IdeaSurface;
+  /** Set when "Move to Ideas" made it from a draft. */
+  fromPostId: string | null;
 }
 
 export type IdeaRefusalCode =
@@ -104,6 +109,9 @@ export function serializeIdea(id: string, d: IdeaDoc): PublicIdea {
     updatedAt: iso(d.updatedAt),
     convertedAt: iso(d.convertedAt),
     convertedPostIds: d.convertedPostIds ?? [],
+    createdBy: d.createdBy ?? null,
+    surface: d.surface === 'mcp' ? 'mcp' : 'web',
+    fromPostId: d.fromPostId ?? null,
   };
 }
 
@@ -207,6 +215,15 @@ export async function listIdeas(userId: string, workspaceId: string, opts: { inc
     .filter((i) => opts.includeConverted || !i.convertedAt)
     .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
   return { ok: true as const, ideas };
+}
+
+/** One idea, open or already turned into posts: the idea page (`posts/ideas/[ideaId]`). */
+export async function getIdea(userId: string, workspaceId: string, ideaId: string) {
+  const g = await gate(userId, workspaceId, false);
+  if (g) return g;
+  const loaded = await load(workspaceId, ideaId);
+  if (!loaded) return notFound(ideaId);
+  return { ok: true as const, idea: serializeIdea(ideaId, loaded.doc) };
 }
 
 export async function createIdea(userId: string, workspaceId: string, input: Record<string, unknown>, surface: IdeaSurface) {

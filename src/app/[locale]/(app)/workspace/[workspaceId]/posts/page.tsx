@@ -9,8 +9,8 @@ import {
   ChevronDown,
   FileText,
   FileUp,
-  Lightbulb,
   List,
+  Plus,
   RefreshCw,
   Repeat,
   Search,
@@ -45,8 +45,9 @@ import {
   getPlatformDisplayName,
 } from '@/components/posts/shared/table-utils'
 import { Link } from '@/i18n/routing'
-import { BacklogView, useIdeas } from '@/components/posts/backlog/backlog-view'
-import type { PublicIdea } from '@/lib/ideas/ideas'
+import { IdeasBanner, IdeasView, ideaHref } from '@/components/posts/ideas/ideas-view'
+import { useIdeas } from '@/components/posts/ideas/use-ideas'
+import { splitIdeas } from '@/components/posts/ideas/idea-model'
 
 type Tab = 'ideas' | 'all' | 'needs_you' | 'draft' | 'scheduled' | 'published'
 
@@ -104,6 +105,7 @@ export default function PostsPage() {
   const workspaceId = params.workspaceId as string
   const t = useTranslations('posts')
   const tList = useTranslations('posts.list')
+  const tIdeas = useTranslations('posts.ideas')
 
   const { scheduledPosts, refreshPosts, currentWorkspace, loading, postsLoading } = useWorkspace()
   const { user } = useAuth()
@@ -113,8 +115,7 @@ export default function PostsPage() {
   const { access } = useWorkspaceAccess()
 
   const [tab, setTabState] = React.useState<Tab>('all')
-  const { ideas, loaded: ideasLoaded, reload: reloadIdeas } = useIdeas(workspaceId)
-  const [ideaDialog, setIdeaDialog] = React.useState<null | 'new' | PublicIdea>(null)
+  const { ideas, open: openIdeas, loaded: ideasLoaded, reload: reloadIdeas } = useIdeas(workspaceId)
   const [accountId, setAccountIdState] = React.useState<string>(ALL_ACCOUNTS)
   const [query, setQueryState] = React.useState('')
   const [limit, setLimit] = React.useState(PAGE)
@@ -194,10 +195,11 @@ export default function PostsPage() {
   )
 
   const counts = React.useMemo(() => {
-    const out = { ideas: ideas.length } as Record<Tab, number>
+    const out = { ideas: openIdeas.length } as Record<Tab, number>
     for (const tb of TABS) if (tb !== 'ideas') out[tb] = rows.filter((r) => inTab(r.post, tb)).length
     return out
-  }, [rows, ideas.length])
+  }, [rows, openIdeas.length])
+  const draftedThisMonth = React.useMemo(() => splitIdeas(ideas, now).draftedThisMonth.length, [ideas, now])
 
   // "9 going out this week": scheduled or held, today through Sunday.
   const goingOutThisWeek = React.useMemo(
@@ -319,7 +321,16 @@ export default function PostsPage() {
               {t('title')}
             </h1>
             <p className="font-sans text-[13px] text-ink-soft">
-              {hasAnyPosts
+              {onIdeas && ideasLoaded
+                ? (ideas.length === 0
+                    ? [tIdeas('subtitleEmpty'), tIdeas('subtitleDrafts', { count: counts.draft }), currentWorkspace.name]
+                    : [
+                        tIdeas('subtitle', { count: counts.ideas }),
+                        ...(draftedThisMonth > 0 ? [tIdeas('subtitleDrafted', { count: draftedThisMonth })] : []),
+                        currentWorkspace.name,
+                      ]
+                  ).join(' · ')
+                : hasAnyPosts
                 ? [
                     tList('subtitlePosts', { count: counts.all }),
                     tList('subtitleWeek', { count: goingOutThisWeek }),
@@ -328,6 +339,14 @@ export default function PostsPage() {
                 : t('lede')}
             </p>
           </div>
+          {onIdeas ? (
+            ideas.length > 0 && (
+              <Link href={ideaHref(workspaceId, 'new')} className={cn(flatButtonClass(), 'hidden md:inline-flex')}>
+                <Plus className="w-3.5 h-3.5" />
+                {tIdeas('newIdea')}
+              </Link>
+            )
+          ) : (
           <div className="flex flex-wrap items-center gap-2">
             <ViewSwitch workspaceId={workspaceId} />
             <button
@@ -346,22 +365,16 @@ export default function PostsPage() {
               <FileUp className="w-3.5 h-3.5" />
               {t('importCsv')}
             </button>
-            {onIdeas ? (
-              <button type="button" onClick={() => setIdeaDialog('new')} className={flatButtonClass('primary')}>
-                <Lightbulb className="w-3.5 h-3.5" />
-                {t('backlog.newIdea')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-                className={flatButtonClass('primary')}
-              >
-                <SquarePen className="w-3.5 h-3.5" />
-                {t('newPost')}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+              className={flatButtonClass('primary')}
+            >
+              <SquarePen className="w-3.5 h-3.5" />
+              {t('newPost')}
+            </button>
           </div>
+          )}
         </header>
 
         <div className={cn(pad, 'pt-5 pb-8')}>
@@ -393,6 +406,8 @@ export default function PostsPage() {
                   onDecided={refreshPosts}
                 />
               )}
+
+              {onIdeas && ideasLoaded && <IdeasBanner workspaceId={workspaceId} ideas={ideas} />}
 
               {/* Tabs: they scroll sideways on a phone rather than wrapping. */}
               <div className="-mx-4 sm:mx-0 px-4 sm:px-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-rule">
@@ -431,7 +446,9 @@ export default function PostsPage() {
                 </div>
               </div>
 
-              {/* Toolbar */}
+              {/* Toolbar (Ideas has its own, in IdeasView) */}
+              {!onIdeas && (
+              <>
               <div className="flex flex-wrap items-center gap-2.5 pt-4">
                 <div className="flex flex-1 min-w-[220px] items-center gap-2 px-3 h-9 bg-white border border-rule-strong rounded-[4px] focus-within:border-ink transition-colors">
                   <Search className="w-3.5 h-3.5 shrink-0 text-ink-warm" />
@@ -439,19 +456,17 @@ export default function PostsPage() {
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder={onIdeas ? tList('searchIdeas') : tList('searchPlaceholder')}
-                    aria-label={onIdeas ? tList('searchIdeas') : tList('searchPlaceholder')}
+                    placeholder={tList('searchPlaceholder')}
+                    aria-label={tList('searchPlaceholder')}
                     className="w-full bg-transparent font-sans text-[13px] text-ink placeholder:text-ink-muted focus:outline-none"
                   />
                 </div>
-                {!onIdeas && (
-                  <AccountFilter
-                    accounts={socialAccounts}
-                    value={accountId}
-                    onChange={setAccountId}
-                    allLabel={tList('allNetworks')}
-                  />
-                )}
+                <AccountFilter
+                  accounts={socialAccounts}
+                  value={accountId}
+                  onChange={setAccountId}
+                  allLabel={tList('allNetworks')}
+                />
               </div>
 
               {/* Count row */}
@@ -466,12 +481,12 @@ export default function PostsPage() {
                   {tList('refresh')}
                 </button>
                 <span className="font-sans text-[13px] text-ink">
-                  <span className="font-semibold">
-                    {onIdeas ? tList('ideasCount', { count: counts.ideas }) : tList('count', { count: filtered.length })}
-                  </span>
-                  <span className="hidden sm:inline text-ink-soft"> · {onIdeas ? tList('ideasHint') : tList('countHint')}</span>
+                  <span className="font-semibold">{tList('count', { count: filtered.length })}</span>
+                  <span className="hidden sm:inline text-ink-soft"> · {tList('countHint')}</span>
                 </span>
               </div>
+              </>
+              )}
 
               {!isLoading && tab === 'needs_you' && (
                 <AttentionPanel
@@ -498,21 +513,13 @@ export default function PostsPage() {
                 !ideasLoaded ? (
                   <BrandedLoading variant="inline" />
                 ) : (
-                  <BacklogView
-                    key="ideas"
-                    only="ideas"
+                  <IdeasView
                     workspaceId={workspaceId}
-                    drafts={[]}
                     ideas={ideas}
                     reloadIdeas={reloadIdeas}
-                    query={query}
-                    accountFiltered={false}
-                    socialAccounts={socialAccounts}
-                    onEditPost={editPost}
-                    onDeletePost={setPostToDelete}
-                    onRefreshPosts={refreshPosts}
-                    ideaDialog={ideaDialog}
-                    setIdeaDialog={setIdeaDialog}
+                    posts={scheduledPosts}
+                    draftCount={counts.draft}
+                    onOpenDrafts={() => setTab('draft')}
                   />
                 )
               ) : (
