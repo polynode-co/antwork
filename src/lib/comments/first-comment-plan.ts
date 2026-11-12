@@ -31,7 +31,7 @@ export function firstCommentPlanCheck(workspaceId: string) {
     if (!(await locked)) return null;
     return {
       firstCommentNote: FIRST_COMMENT_PAID_PLAN_NOTE,
-      upgradeUrl: billingUrl('first_comment', { plan: 'builder', reason: 'comments' }),
+      upgradeUrl: billingUrl('first_comment', { plan: 'builder', reason: 'comments', workspaceId }),
     };
   };
 }

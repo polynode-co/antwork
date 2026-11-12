@@ -1,26 +1,32 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
-import { Plug } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { ChevronRight } from 'lucide-react'
 import { Link } from '@/i18n/routing'
 import { cn } from '@/lib/utils'
 import type { AccountSeries } from '@/lib/metrics/account-series'
-import type { OutcomeTile, TileKey, TilePart } from '@/lib/metrics/analytics-overview'
-import type { SlotHeatmap } from '@/lib/metrics/analytics-summary'
+import { accountTable, type Finding, type OutcomeTile } from '@/lib/metrics/analytics-overview'
+import { formatRate, type SlotHeatmap } from '@/lib/metrics/analytics-summary'
+import { rowMetricValue } from '@/lib/metrics/key-metric'
 import type { PerformanceAccount, PerformanceRow } from '@/lib/metrics/performance'
-import { ChartCard, DeltaBadge, HeatmapCard, KpiCards, Legend, toneOf } from './analytics-cards'
-import { accountTabLabel } from './account-tabs'
-import { DASH, formatSigned, PlatformLogo, useCompact, useShortDate } from './analytics-ui'
-import { RankBar, SERIES_COLORS, Sparkline, StackedBars, type StackColumn } from './charts'
-import { MetricChartCard, useKpis } from './metric-chart'
+import { BOX, HeatmapGrid, SectionHead } from './analytics-cards'
+import { DASH, PlatformLogo, useCompact } from './analytics-ui'
+import { ByAccountTable, useExcludedText } from './by-account-table'
+import { RankBar } from './charts'
+import { DoMorePanel } from './do-more-panel'
+import { MetricsPanel } from './metric-chart'
 import { PostThumb, postTitle } from './post-thumb'
 import { usePostPreview } from './use-post-preview'
 
+const HEAD = 'font-mono text-[10px] font-normal uppercase tracking-[0.12em] text-ink-muted'
+const TOP_COLUMNS = 'grid-cols-[20px_minmax(0,1fr)_84px_64px_minmax(120px,170px)_48px]'
+
 /**
- * All accounts, design C (2026-11-07): four scorecards, the selected one as
- * a big chart, where followers and engagement came from, when posts did best,
- * every account as a card, and the top posts. Charts first, little text.
+ * All accounts, Analytics v3 (MgB71 in antwork.pen, 2026-11-11): the four
+ * outcomes with the selected one charted per day, "Do more of this", every
+ * account in one table with a total row, the top posts, and when posts did
+ * best.
  */
 export function AnalyticsOverview({
   tiles,
@@ -29,6 +35,7 @@ export function AnalyticsOverview({
   rows,
   days,
   heatmap,
+  findings,
   workspaceId,
   onSelect,
 }: {
@@ -38,178 +45,162 @@ export function AnalyticsOverview({
   rows: PerformanceRow[]
   days: string[]
   heatmap: SlotHeatmap
+  findings: Finding[]
   workspaceId: string
   onSelect: (accountId: string) => void
 }) {
-  const t = useTranslations('analytics.v2.c')
-  const fmt = useCompact()
-  const shortDate = useShortDate()
-  const preview = usePostPreview(workspaceId)
-  const [tileKey, setTileKey] = React.useState<TileKey>('followers')
-  const dayLabels = React.useMemo(() => days.map((d) => shortDate(d)), [days, shortDate])
+  const t = useTranslations('analytics.v3')
+  const excludedText = useExcludedText()
+  const span = days.length
 
+  const table = React.useMemo(() => accountTable(accounts, rows, seriesById, tiles), [accounts, rows, seriesById, tiles])
   // Followers across accounts, from each account's latest count.
-  const followersNow = React.useMemo(() => {
-    const counts = accounts.map((a) => seriesById.get(a.id)?.followers?.current ?? null).filter((v): v is number => v !== null)
-    return counts.length ? counts.reduce((s, v) => s + v, 0) : null
-  }, [accounts, seriesById])
-  const kpis = useKpis(tiles, followersNow, false)
+  const followersNow = table.total.followers
+  const counted = table.rows.filter((r) => r.followers !== null).length
 
-  // One colour per account, in the account order, whatever chart it is in.
-  const colorOf = React.useCallback(
-    (accountId: string) => SERIES_COLORS[Math.max(0, accounts.findIndex((a) => a.id === accountId)) % SERIES_COLORS.length],
-    [accounts],
-  )
-  const nameOf = (accountId: string) => {
-    const a = accounts.find((x) => x.id === accountId)
-    return a ? accountTabLabel(a) : ''
+  const notes = {
+    followers: counted ? t('tiles.counted', { counted, total: table.rows.length }) : null,
+    reach: table.total.excluded.length
+      ? t('tiles.notAdded', { what: excludedText(table.total.excluded) })
+      : null,
+    engagement: t('tiles.engagementWhat'),
+    savesShares: t('tiles.savesSharesWhat'),
   }
 
-  // Per week (per day in a window of a week or less), counted back from the
-  // last day so the newest bar is a full week; stacked by account.
-  const step = days.length <= 7 ? 1 : 7
-  const weekly = (parts: TilePart[]): StackColumn[] => {
-    const spans: Array<[number, number]> = []
-    for (let end = days.length; end > 0; end -= step) spans.unshift([Math.max(0, end - step), end])
-    return spans.map(([start, end]) => {
-      const label = shortDate(days[start])
-      return {
-        label,
-        partial: step > 1 && end - start < step,
-        title: end - start > 1 ? `${label} – ${shortDate(days[end - 1])}` : label,
-        parts: parts.map((p) => {
-          const slice = p.pair.current.slice(start, end).filter((v): v is number => v !== null)
-          return { id: p.accountId, value: slice.length ? slice.reduce((sum, v) => sum + v, 0) : null }
-        }),
-      }
-    })
-  }
-  const engagementParts = tiles.find((x) => x.key === 'engagement')?.parts ?? []
-  const followerParts = (tiles.find((x) => x.key === 'followers')?.parts ?? []).filter((p) =>
-    p.pair.current.some((v) => v !== null),
-  )
+  return (
+    <div className="flex w-full flex-col gap-8">
+      <MetricsPanel tiles={tiles} followersNow={followersNow} days={days} own={false} notes={notes} />
 
-  const weeklyCard = (title: string, parts: TilePart[]) => (
-    <ChartCard
-      title={title}
-      actions={
-        <Legend
-          items={parts.map((p) => ({
-            id: p.accountId,
-            label: nameOf(p.accountId),
-            color: colorOf(p.accountId),
-            platform: p.platform,
-          }))}
-        />
-      }
-    >
-      {parts.length ? (
-        <StackedBars
-          columns={weekly(parts)}
-          colorOf={colorOf}
-          format={(v) => fmt(v)}
-          totalLabel={t('total')}
-          nameOf={(id) => {
-            const a = accounts.find((x) => x.id === id)
-            return a ? (
-              <span className="flex min-w-0 items-center gap-1">
-                <PlatformLogo platform={a.platform} size={11} />
-                <span className="truncate">{accountTabLabel(a)}</span>
-              </span>
-            ) : (
-              id
-            )
-          }}
-        />
-      ) : (
-        <p className="font-sans text-[13px] text-ink-soft">{t('chartEmpty')}</p>
+      {rows.length > 0 && (
+        <DoMorePanel findings={findings} workspaceId={workspaceId} layout="row" note={t('doMore.sub', { days: span })} />
       )}
-    </ChartCard>
+
+      <ByAccountTable
+        accounts={accounts}
+        table={table}
+        seriesById={seriesById}
+        rows={rows}
+        days={days}
+        workspaceId={workspaceId}
+        onSelect={onSelect}
+      />
+
+      {rows.length > 0 && (
+        <div className="grid w-full gap-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-5">
+          <TopPosts rows={rows} days={span} workspaceId={workspaceId} />
+          <section className="flex min-w-0 flex-col gap-3">
+            <SectionHead title={t('heatmap.title')} note={t('heatmap.sub')} />
+            <div className={cn(BOX, 'p-4')}>
+              <HeatmapGrid heatmap={heatmap} />
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
   )
+}
+
+/** The window's five posts with the most engagement, as a table on desktop and a list on a phone. */
+function TopPosts({ rows, days, workspaceId }: { rows: PerformanceRow[]; days: number; workspaceId: string }) {
+  const t = useTranslations('analytics.v3.top')
+  const tc = useTranslations('analytics.v2.c')
+  const fmt = useCompact()
+  const locale = useLocale()
+  const preview = usePostPreview(workspaceId)
+  const date = React.useMemo(() => new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }), [locale])
+  const published = (row: PerformanceRow) => (row.publishedAt ? date.format(new Date(row.publishedAt)) : DASH)
+  const views = (row: PerformanceRow) => rowMetricValue(row, 'impressions') ?? rowMetricValue(row, 'reach')
 
   const top = rows
     .filter((r) => r.engagement !== null)
     .sort((a, b) => (b.engagement as number) - (a.engagement as number))
     .slice(0, 5)
-  const topMax = top[0]?.engagement ?? 0
+  const max = top[0]?.engagement ?? 0
+  if (top.length === 0) return null
 
   return (
-    <div className="flex w-full flex-col gap-6">
-      <KpiCards kpis={kpis} selected={tileKey} onSelect={(k) => setTileKey(k as TileKey)} days={days} />
+    <section className="flex min-w-0 flex-col gap-3">
+      <SectionHead
+        title={t('title')}
+        note={<span className="hidden md:inline">{t('sub', { days })}</span>}
+        actions={
+          <Link
+            href={`/workspace/${workspaceId}/posts` as never}
+            className="inline-flex items-center gap-1 font-sans text-[13px] text-ink-soft hover:text-ink"
+          >
+            {t('allPosts')}
+            <ChevronRight className="h-3 w-3" aria-hidden />
+          </Link>
+        }
+      />
 
-      <MetricChartCard tiles={tiles} selected={tileKey} onSelect={setTileKey} followersNow={followersNow} days={days} own={false} />
-
-      <div className="grid w-full gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        {weeklyCard(step === 1 ? t('engagementPerDay') : t('engagementPerWeek'), engagementParts)}
-        <HeatmapCard heatmap={heatmap} />
+      <div className={cn(BOX, 'hidden overflow-x-auto md:block')}>
+        <div className="min-w-[640px]" role="table">
+          <div role="row" className={cn('grid items-center gap-x-4 border-b border-rule px-4 py-3', TOP_COLUMNS)}>
+            <span role="columnheader" className={HEAD}>#</span>
+            <span role="columnheader" className={HEAD}>{t('post')}</span>
+            <span role="columnheader" className={HEAD}>{t('published')}</span>
+            <span role="columnheader" className={cn(HEAD, 'text-right')}>{t('views')}</span>
+            <span role="columnheader" className={HEAD}>{t('engagement')}</span>
+            <span role="columnheader" className={cn(HEAD, 'text-right')}>{t('rate')}</span>
+          </div>
+          {top.map((row, i) => (
+            <button
+              key={row.postId}
+              type="button"
+              role="row"
+              onClick={() => preview.open(row.postId, row.platform)}
+              className={cn(
+                'grid w-full cursor-pointer items-center gap-x-4 border-b border-rule px-4 py-2 text-left transition-colors last:border-b-0 hover:bg-band/60',
+                TOP_COLUMNS,
+              )}
+            >
+              <span role="cell" className="font-mono text-[11.5px] text-ink-muted">{i + 1}</span>
+              <span role="cell" className="flex min-w-0 items-center gap-3">
+                <PostThumb row={row} size={30} />
+                <PlatformLogo platform={row.platform} size={13} />
+                <span className="truncate font-sans text-[13.5px] text-ink">{postTitle(row, tc('untitled'))}</span>
+              </span>
+              <span role="cell" className="font-mono text-[11.5px] text-ink-soft">{published(row)}</span>
+              <span role="cell" className="text-right font-mono text-[12px] tabular-nums text-ink">{fmt(views(row))}</span>
+              <span role="cell" className="flex items-center gap-3">
+                <RankBar value={row.engagement} max={max} highlight={i === 0} />
+                <span className="w-9 shrink-0 text-right font-mono text-[12px] tabular-nums text-ink">{fmt(row.engagement)}</span>
+              </span>
+              <span role="cell" className="text-right font-mono text-[12px] tabular-nums text-ink-soft">
+                {row.rate === null ? DASH : formatRate(row.rate)}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {weeklyCard(step === 1 ? t('followersPerDay') : t('followersPerWeek'), followerParts)}
-
-      <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        {accounts.map((a) => {
-          const s = seriesById.get(a.id)
-          const count = s?.followers?.current ?? null
-          const gains = s?.followerGains.current ?? []
-          const net = gains.some((v) => v !== null) ? gains.reduce<number>((sum, v) => sum + (v ?? 0), 0) : null
-          const byDay = new Map((s?.followers?.points ?? []).map((p) => [p.date, p.followers]))
-          const spark = days.map((d) => byDay.get(d) ?? null)
+      <ul className="flex flex-col border-t border-rule md:hidden">
+        {top.map((row) => {
+          const v = views(row)
           return (
-            <div key={a.id} className="relative flex min-w-0 flex-col gap-2 rounded-xl border border-rule bg-white p-4 transition-colors hover:border-[#D8D3C9]">
-              <button type="button" onClick={() => onSelect(a.id)} className="cursor-pointer absolute inset-0 rounded-xl" aria-label={accountTabLabel(a)} />
-              <span className="flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <PlatformLogo platform={a.platform} size={14} />
-                  <span className="truncate font-sans text-[13px] font-semibold text-ink">{accountTabLabel(a)}</span>
+            <li key={row.postId}>
+              <button
+                type="button"
+                onClick={() => preview.open(row.postId, row.platform)}
+                className="flex w-full cursor-pointer items-center gap-3 border-b border-rule py-2.5 text-left"
+              >
+                <PostThumb row={row} size={36} />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <PlatformLogo platform={row.platform} size={12} />
+                    <span className="truncate font-sans text-[13.5px] text-ink">{postTitle(row, tc('untitled'))}</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-ink-muted">
+                    {[published(row), v !== null ? t('viewsCount', { views: fmt(v) }) : null].filter(Boolean).join(' · ')}
+                  </span>
                 </span>
-                {net !== null && <DeltaBadge text={formatSigned(net, (v) => fmt(v)) ?? DASH} tone={toneOf(net)} />}
-              </span>
-              <span className={cn('font-sans text-[22px] font-semibold tabular-nums', count === null ? 'text-ink-faint' : 'text-ink')}>
-                {fmt(count)}
-              </span>
-              {a.needsReconnect ? (
-                <Link
-                  href={`/workspace/${workspaceId}/connections` as never}
-                  className="relative z-10 flex h-11 items-center justify-center gap-1.5 rounded-lg bg-band font-sans text-[12px] font-semibold text-[#C2410C] hover:bg-[#F3EEE4]"
-                >
-                  <Plug size={13} aria-hidden />
-                  {t('reconnect')}
-                </Link>
-              ) : spark.some((v) => v !== null) ? (
-                <Sparkline values={spark} labels={dayLabels} format={(v) => fmt(v)} />
-              ) : (
-                <span className="flex h-11 items-end font-sans text-[12px] text-ink-faint">{t('notMeasured')}</span>
-              )}
-            </div>
+                <span className="font-mono text-[12.5px] tabular-nums text-ink">{fmt(row.engagement)}</span>
+              </button>
+            </li>
           )
         })}
-      </div>
-
-      {top.length > 0 && (
-        <ChartCard title={t('topPosts')}>
-          <ul className="flex w-full flex-col gap-3">
-            {top.map((row, i) => (
-              <li key={row.postId}>
-                <button
-                  type="button"
-                  onClick={() => preview.open(row.postId, row.platform)}
-                  disabled={preview.pendingId === row.postId}
-                  className="cursor-pointer grid w-full grid-cols-[40px_minmax(0,280px)_minmax(0,1fr)_56px] items-center gap-4 rounded-lg text-left hover:bg-band"
-                >
-                  <PostThumb row={row} size={36} />
-                  <span className="flex min-w-0 items-center gap-2">
-                    <PlatformLogo platform={row.platform} size={13} />
-                    <span className="truncate font-sans text-[13px] text-ink">{postTitle(row, t('untitled'))}</span>
-                  </span>
-                  <RankBar value={row.engagement} max={topMax} highlight={i === 0} className="h-[18px] rounded-[4px]" />
-                  <span className="text-right font-sans text-[13px] font-semibold tabular-nums text-ink">{fmt(row.engagement)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </ChartCard>
-      )}
-      {preview.modal}
-    </div>
+      </ul>
+    </section>
   )
 }

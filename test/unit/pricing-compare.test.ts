@@ -255,8 +255,8 @@ describe('no plan dialog is left', () => {
 
   // Picking a plan happens on the cards; the one dialog on /billing is the
   // confirm of a switch or a move to Free (Iker, 2026-10-28).
-  it('/billing has no plan-picking dialog, only the confirm', () => {
-    const source = readFileSync(join(process.cwd(), 'src/components/billing/plan-billing-page.tsx'), 'utf8')
+  it('Plan & billing has no plan-picking dialog, only the confirm', () => {
+    const source = readFileSync(join(process.cwd(), 'src/components/billing/plan-billing-section.tsx'), 'utf8')
     expect(source).not.toMatch(/PlanUpgradeDialog|PlanSwitchConfirm/)
     expect(source.match(/<Dialog\b/g) ?? []).toHaveLength(1)
   })

@@ -481,7 +481,7 @@ async function handlePatch(
             400,
             'invalid_request_error',
             'scheduled_for_too_far',
-            `${scheduleTooFarDetails().message} Upgrade to schedule any time: ${scheduleTooFarDetails().upgradeUrl}`,
+            `${scheduleTooFarDetails().message} Upgrade to schedule any time: ${scheduleTooFarDetails(new Date(), workspaceId).upgradeUrl}`,
             board,
             'scheduledFor',
           );

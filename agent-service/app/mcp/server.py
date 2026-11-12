@@ -669,21 +669,42 @@ def _validate_platforms(platforms: list[str] | None) -> str | None:
     return None
 
 
-def _build_upgrade_url(ref: str = "mcp_quota") -> str:
-    """Where to send a user whose plan has run out.
+def _billing_url(
+    ref: str = "mcp_quota",
+    wid: str | None = None,
+    plan: str | None = None,
+    reason: str | None = None,
+) -> str:
+    """Where to send a user whose plan has run out: the Plan & billing settings.
 
-    Built from NEXTJS_PUBLIC_URL rather than hardcoded, so dev refusals point at
-    dev. Mirrors _build_reauth_url below, minus the minted token: pricing is
-    public.
+    With the workspace the call acted on, its Settings open on the billing
+    section (`/workspace/<wid>/settings?section=billing`), with `plan` (a
+    public id: `pro`, `business`, ...) highlighted there and `reason` (an
+    `UpgradeReason` in billing-link.ts) saying why. Without one it is
+    `/billing`, which redirects to the user's current workspace. The same
+    link Next.js's `billingUrl` builds (lib/billing/limit-reply.ts). Built
+    from NEXTJS_PUBLIC_URL rather than hardcoded, so dev refusals point at dev.
     """
+    from urllib.parse import quote, urlencode
+
     from app.config import NEXTJS_PUBLIC_URL
 
     base = NEXTJS_PUBLIC_URL.rstrip("/")
-    # The plan page, as in Next.js's `billingUrl` (lib/billing/limit-reply.ts).
-    return f"{base}/billing?ref={ref}"
+    query: dict[str, str] = {}
+    if wid:
+        query["section"] = "billing"
+        path = f"/workspace/{quote(wid, safe='')}/settings"
+    else:
+        path = "/billing"
+    if plan:
+        query["plan"] = plan
+    if reason:
+        query["reason"] = reason
+    query["ref"] = ref
+    return f"{base}{path}?{urlencode(query)}"
 
 
-def _analytics_refusal_payload(payload: dict[str, Any]) -> dict[str, Any]:
+def _analytics_refusal_payload(payload: dict[str, Any], wid: str | None = None) -> dict[str, Any]:
     """A refusal from the analytics routes, with the upgrade link when it is the plan.
 
     Free on the plans has no analytics. Next.js owns the plans and answers
@@ -694,7 +715,7 @@ def _analytics_refusal_payload(payload: dict[str, Any]) -> dict[str, Any]:
     if payload.get("error") == "analytics_requires_upgrade":
         # Next.js sends `upgradeUrl` and `userMessage` itself; this covers an
         # older deploy that did not.
-        return {"upgradeUrl": _build_upgrade_url("mcp_analytics"), **payload}
+        return {"upgradeUrl": _billing_url("mcp_analytics", wid, "pro", "analytics"), **payload}
     return payload
 
 
@@ -1726,7 +1747,7 @@ async def _discover_platform_posts(wid: str, **selection: Any) -> dict[str, Any]
         # error-reporting: log-only — a plan, budget or network refusal; the model relays it.
         payload = {k: v for k, v in refusal.payload.items() if v is not None}
         if payload.get("error") == "discovery_requires_upgrade":
-            return {"upgradeUrl": _build_upgrade_url("mcp_discovery"), **payload}
+            return {"upgradeUrl": _billing_url("mcp_discovery", wid, "pro", "discovery"), **payload}
         return payload
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
@@ -1768,7 +1789,7 @@ async def _post_context_via_next(wid: str, *, single_platform: str | None, **sel
         return result
     # Free on the plans caps posts a month; Next.js sends `postQuota` only then.
     if isinstance(result.get("postQuota"), dict):
-        result["postQuota"]["upgradeUrl"] = _build_upgrade_url()
+        result["postQuota"]["upgradeUrl"] = _billing_url("mcp_quota", wid, "pro", "post_limit")
     if "accounts" not in result:
         platform = single_platform or (result.get("account") or {}).get("platform") or ""
         notice = platform_rules.media_first_notice(platform)
@@ -1946,7 +1967,7 @@ async def get_performance(
         # error-reporting: log-only — refusal tier. A machine-coded refusal from
         # the internal route is a product outcome, not a defect; the payload is
         # the answer. Re-emit it so the model reports the real reason.
-        return _analytics_refusal_payload(refusal.payload)
+        return _analytics_refusal_payload(refusal.payload, wid)
     if table.pop("empty", False):
         payload = await _stamp_connections(table, wid)
         return await _with_first_draft_hint(payload, wid)
@@ -2301,7 +2322,7 @@ async def _post_engagement_history(
         # error-reporting: log-only — refusal tier: the plan has no analytics,
         # or the post was deleted between the two reads.
         if refusal.payload.get("error") == "analytics_requires_upgrade":
-            return _analytics_refusal_payload(refusal.payload)
+            return _analytics_refusal_payload(refusal.payload, wid)
         return {"error": "Post not found."}
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
@@ -6200,7 +6221,7 @@ def _storage_refusal(wid: str, payload: dict[str, Any]) -> dict[str, Any]:
     are deleted to make room, so its link rides along.
     """
     return {
-        "upgradeUrl": _build_upgrade_url("mcp_storage"),
+        "upgradeUrl": _billing_url("mcp_storage", wid, reason="storage_limit"),
         **payload,
         "libraryUrl": _workspace_page_url(wid, "media"),
     }

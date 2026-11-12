@@ -92,7 +92,7 @@ it('refuses Free with the upgrade link and reads nothing', async () => {
   const outcome = await search('x', 'ai agents')
   expect(outcome).toMatchObject({ ok: false, code: 'discovery_requires_upgrade', status: 402 })
   if (outcome.ok) throw new Error('unreachable')
-  expect(outcome.upgradeUrl).toContain('/billing?plan=pro&reason=discovery&ref=mcp_discovery')
+  expect(outcome.upgradeUrl).toContain('/workspace/ws1/settings?section=billing&plan=pro&reason=discovery&ref=mcp_discovery')
   expect(outcome.userMessage).toContain('Free')
   expect(discoverX).not.toHaveBeenCalled()
 })

@@ -140,7 +140,7 @@ describe('account checkout wiring', () => {
         readFileSync(join(process.cwd(), `src/messages/${locale}.json`), 'utf8')
       )
       const copy = messages.socials.pendingPayment
-      for (const key of ['title', 'body', 'cta', 'resuming', 'resumeError']) {
+      for (const key of ['label', 'price', 'rowBody', 'cta', 'resuming', 'resumeError']) {
         expect(typeof copy[key]).toBe('string')
       }
     }

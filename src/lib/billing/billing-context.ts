@@ -58,10 +58,12 @@ const iso = (value: unknown): string | null => {
 export function billingContext(
   user: Record<string, unknown> | undefined,
   nowMs: number = Date.now(),
-  createdAtMs?: number | null
+  createdAtMs?: number | null,
+  /** The workspace whose Settings open on Plan & billing; without one, `/billing` (which redirects). */
+  workspaceId?: string | null
 ): BillingContext {
   const entitlements = resolvePlanEntitlements(user, nowMs, createdAtMs);
-  const context: BillingContext = { billingUrl: billingUrl('mcp_account') };
+  const context: BillingContext = { billingUrl: billingUrl('mcp_account', { workspaceId }) };
   const paid = paidPlanOf(user);
   const interval = user?.proInterval === 'month' || user?.proInterval === 'year' ? user.proInterval : null;
 

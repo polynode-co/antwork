@@ -296,12 +296,16 @@ async function loadRoutine(routineId: string) {
 }
 
 /** A webhook-started routine needs the webhooks entitlement (paid plans). */
-async function webhookTriggerGate(trigger: StoredRoutineTrigger, ownerId: string | undefined): Promise<RoutineRefusal | null> {
+async function webhookTriggerGate(
+  trigger: StoredRoutineTrigger,
+  ownerId: string | undefined,
+  workspaceId: string
+): Promise<RoutineRefusal | null> {
   if (trigger.kind !== 'webhook' || (await ownerHasWebhooks(ownerId))) return null;
   return refuse(
     'trigger_requires_upgrade',
-    `Starting a routine with a webhook needs webhooks, part of every paid plan: ${billingUrl('webhooks', { plan: 'builder', reason: 'webhooks' })}`,
-    { param: 'trigger.kind', upgradeUrl: billingUrl('webhooks', { plan: 'builder', reason: 'webhooks' }) },
+    `Starting a routine with a webhook needs webhooks, part of every paid plan: ${billingUrl('webhooks', { plan: 'builder', reason: 'webhooks', workspaceId })}`,
+    { param: 'trigger.kind', upgradeUrl: billingUrl('webhooks', { plan: 'builder', reason: 'webhooks', workspaceId }) },
   );
 }
 
@@ -368,7 +372,7 @@ export async function createRoutine(userId: string, workspaceId: string, input: 
 
   const db = getAdminDb();
   const ownerId = await workspaceBillingOwner(workspaceId, userId);
-  const triggerGate = await webhookTriggerGate(trigger.trigger, ownerId);
+  const triggerGate = await webhookTriggerGate(trigger.trigger, ownerId, workspaceId);
   if (triggerGate) return triggerGate;
   const limit = await ownerRoutineLimit(ownerId);
   if (limit !== null) {
@@ -376,8 +380,8 @@ export async function createRoutine(userId: string, workspaceId: string, input: 
     if (owned.size >= limit) {
       return refuse(
         'routine_limit_reached',
-        `The Free plan keeps ${limit} routine. Every paid plan keeps as many as you like: ${billingUrl('routines', { plan: 'builder', reason: 'routines' })}`,
-        { upgradeUrl: billingUrl('routines', { plan: 'builder', reason: 'routines' }) },
+        `The Free plan keeps ${limit} routine. Every paid plan keeps as many as you like: ${billingUrl('routines', { plan: 'builder', reason: 'routines', workspaceId })}`,
+        { upgradeUrl: billingUrl('routines', { plan: 'builder', reason: 'routines', workspaceId }) },
       );
     }
   }
@@ -439,8 +443,8 @@ export async function updateRoutine(userId: string, workspaceId: string, routine
         if (active.size >= limit) {
           return refuse(
             'routine_limit_reached',
-            `The Free plan keeps ${limit} active routine. Pause another one first, or upgrade to keep as many as you like: ${billingUrl('routines', { plan: 'builder', reason: 'routines' })}`,
-            { upgradeUrl: billingUrl('routines', { plan: 'builder', reason: 'routines' }) },
+            `The Free plan keeps ${limit} active routine. Pause another one first, or upgrade to keep as many as you like: ${billingUrl('routines', { plan: 'builder', reason: 'routines', workspaceId })}`,
+            { upgradeUrl: billingUrl('routines', { plan: 'builder', reason: 'routines', workspaceId }) },
           );
         }
       }
@@ -454,7 +458,7 @@ export async function updateRoutine(userId: string, workspaceId: string, routine
   if (input.trigger !== undefined) {
     const trigger = validateTrigger(input.trigger, loaded.doc.trigger);
     if (!trigger.ok) return refuse(trigger.code, trigger.message, { param: trigger.param });
-    const triggerGate = await webhookTriggerGate(trigger.trigger, loaded.doc.ownerId);
+    const triggerGate = await webhookTriggerGate(trigger.trigger, loaded.doc.ownerId, workspaceId);
     if (triggerGate) return triggerGate;
     patch.trigger = trigger.trigger;
   }
@@ -588,7 +592,7 @@ export async function openRoutineRun(input: {
       loaded.doc.statusReason === 'plan'
         ? `Routine "${loaded.doc.name}" was paused when the user's plan kept fewer routines. Every plan keeps any number now: the user can resume it on the Autopilot page.`
         : `Routine "${loaded.doc.name}" is paused in Antwork, so this run does nothing. The user can resume it on the Routines page.`;
-    return refuse('routine_paused', why, loaded.doc.statusReason === 'plan' ? { upgradeUrl: billingUrl('routines', { plan: 'builder', reason: 'routines' }) } : {});
+    return refuse('routine_paused', why, loaded.doc.statusReason === 'plan' ? { upgradeUrl: billingUrl('routines', { plan: 'builder', reason: 'routines', workspaceId: input.workspaceId }) } : {});
   }
 
   const db = getAdminDb();

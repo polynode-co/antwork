@@ -144,3 +144,16 @@ export function selectAttention(
     others: unhealthy.length - 1 + held.length,
   };
 }
+
+/**
+ * Why one account cannot publish right now, or null when it can: a dead token
+ * or a platform hold. Connections' "Needs you" rows are the accounts with a
+ * kind here. An `expiring_soon` token still publishes, so it stays a row in
+ * "Posting" with its date in the status column.
+ */
+export function blockedKind(account: SocialAccount, now = Date.now()): Exclude<AttentionKind, 'expiring'> | null {
+  if (account.tokenHealthStatus === 'expired') return 'expired';
+  if (account.tokenHealthStatus === 'needs_reconnection') return 'needsReconnection';
+  const hold = platformHold(account, now);
+  return hold ? HOLD_ATTENTION[hold.kind] : null;
+}

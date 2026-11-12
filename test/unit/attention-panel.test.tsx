@@ -1,8 +1,8 @@
 /**
- * The failed-posts panel on the Posts page. A failed post appears only here
- * (the table and the Failed tab lift it out), so each row must carry its own
- * Delete, and a handle-less account (a Business Profile location) is named,
- * never "@Name".
+ * The failed-posts panel on the Posts page's Needs you tab, which lifts
+ * failures out of the table into it, so each row must carry its own Delete,
+ * and a handle-less account (a Business Profile location) is named, never
+ * "@Name".
  */
 jest.mock('@/components/auth/auth-context', () => ({ useAuth: () => ({ user: null }) }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))

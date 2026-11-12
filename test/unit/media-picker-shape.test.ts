@@ -36,6 +36,30 @@ describe('the picker and the library page are one surface', () => {
   })
 })
 
+describe('the library page (Media v3)', () => {
+  it('has two views, Grid and List, not three densities', () => {
+    expect(PAGE).toContain("type MediaView = 'grid' | 'list'")
+    expect(PAGE).toContain('<MediaTable')
+    expect(PAGE).not.toContain('density')
+    expect(en.media).not.toHaveProperty('density')
+  })
+
+  it('never deletes a file a post uses, and says so before the click', () => {
+    expect(PAGE).toContain('files.filter((file) => file.usedInPosts === 0)')
+    expect(PAGE).toContain("tSelection('blockedNote'")
+  })
+
+  it('shows the owner storage against the plan allowance', () => {
+    expect(PAGE).toContain('?storage=1')
+    expect(PAGE).toContain('<StorageMeter')
+  })
+
+  it('uses the shared flat button', () => {
+    expect(PAGE).toContain("flatButtonClass('primary'")
+    expect(PAGE).not.toContain('RaisedButton')
+  })
+})
+
 describe('the two halves of the picker are one view', () => {
   it('has no tabs splitting upload from library', () => {
     // `handleConfirm` has always submitted both together; the tabs made them

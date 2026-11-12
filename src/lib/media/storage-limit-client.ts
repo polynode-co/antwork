@@ -5,7 +5,9 @@ import { billingHref } from '@/lib/billing/billing-link'
 /**
  * The browser's side of the media storage limit (`storage-limit.ts`): an
  * upload our routes refused with `storage_limit_reached`, and the toast that
- * says so with a link to `/billing?plan=<next>&reason=storage_limit`.
+ * says so with a link to the Plan & billing settings
+ * (`/workspace/<id>/settings?section=billing&plan=<next>&reason=storage_limit`,
+ * or `/billing?...` where no workspace was known).
  *
  * Recognised by `name` and `code`, not `instanceof`: the error can cross
  * Next.js chunks.
@@ -22,10 +24,13 @@ export function isStorageLimitError(error: unknown): error is ApiResponseError {
   )
 }
 
+/** An in-app plan link: `/billing…`, or a workspace's Settings on the billing section. */
+const BILLING_HREF = /^\/(billing(?:[?#]|$)|workspace\/[^/?#]+\/settings\?(?:[^#]*&)?section=billing(?:[&#]|$))/
+
 /** The plan page link the refusal named, or the generic one with the reason. */
 export function storageLimitHref(error: ApiResponseError): string {
   const href = error.body?.upgradeHref
-  return typeof href === 'string' && href.startsWith('/billing') ? href : billingHref({ reason: 'storage_limit' })
+  return typeof href === 'string' && BILLING_HREF.test(href) ? href : billingHref({ reason: 'storage_limit' })
 }
 
 /**

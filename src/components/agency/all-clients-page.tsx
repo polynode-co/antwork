@@ -12,7 +12,7 @@ import { Eyebrow, PageShell } from '@/components/ui/app-page'
 import { raisedButtonClass, raisedClass } from '@/components/ui/raised-button'
 import { CreateWorkspaceModal } from '@/components/workspace/create-workspace-modal'
 import { formatWhen } from '@/components/posts/shared/approval-panel'
-import { billingHref } from '@/lib/billing/billing-link'
+import { useBillingHref } from '@/hooks/use-billing-href'
 import { reportHandledError } from '@/lib/error-reporting'
 import { getImageUrl } from '@/lib/image-utils'
 import { cn } from '@/lib/utils'
@@ -33,6 +33,7 @@ export function AllClientsPage() {
   const t = useTranslations('agency')
   const { user } = useAuth()
   const router = useRouter()
+  const upgradeHref = useBillingHref()
   const [overview, setOverview] = React.useState<AgencyOverview | null>(null)
   const [state, setState] = React.useState<'loading' | 'ready' | 'failed' | 'not_found'>('loading')
   const [creating, setCreating] = React.useState(false)
@@ -44,7 +45,7 @@ export function AllClientsPage() {
         headers: { Authorization: `Bearer ${await user.getIdToken()}` },
       })
       if (response.status === 403) {
-        router.replace(billingHref({ plan: 'agency', reason: 'all_clients' }) as never)
+        router.replace(upgradeHref({ plan: 'agency', reason: 'all_clients' }) as never)
         return
       }
       if (response.status === 404) {

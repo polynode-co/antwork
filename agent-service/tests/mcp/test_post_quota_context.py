@@ -24,7 +24,9 @@ def test_capped_plan_gets_its_allowance_and_the_upgrade_link():
     quota = {"used": 7, "limit": 10, "remaining": 3, "cycleEnd": "2026-12-01T00:00:00Z"}
     ctx = _ctx({"account": {"platform": "x"}, "recentPosts": [], "postQuota": dict(quota)})
     assert ctx["postQuota"]["remaining"] == 3
-    assert "/billing?ref=" in ctx["postQuota"]["upgradeUrl"]
+    assert ctx["postQuota"]["upgradeUrl"].endswith(
+        "/workspace/ws1/settings?section=billing&plan=pro&reason=post_limit&ref=mcp_quota"
+    )
 
 
 def test_uncapped_plans_get_nothing():

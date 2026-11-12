@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Check, Hourglass, Link2 } from 'lucide-react'
 import type { ScheduledPost } from '@/types/database'
 import { reportHandledError } from '@/lib/error-reporting'
-import { raisedButtonClass } from '@/components/ui/raised-button'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { intentHasPassed, latestRequest } from '../shared/approval'
 import { useApprovalDecision } from '../shared/approval-panel'
 
@@ -110,7 +110,7 @@ export function ApprovalBar({
       {(clientLink || canDecide) && (
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {clientLink && (
-            <button type="button" onClick={copyLink} className={raisedButtonClass('neutral', 'sm')}>
+            <button type="button" onClick={copyLink} className={flatButtonClass()}>
               <Link2 className="w-3.5 h-3.5" />
               {t('copyLink')}
             </button>
@@ -120,7 +120,7 @@ export function ApprovalBar({
               type="button"
               onClick={approveAll}
               disabled={approvingAll}
-              className={raisedButtonClass('primary', 'sm')}
+              className={flatButtonClass('primary')}
             >
               <Check className="w-3.5 h-3.5" />
               {approvingAll ? t('approvingAll') : t('approveAll')}

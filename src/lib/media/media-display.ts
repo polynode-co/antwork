@@ -17,6 +17,8 @@ export interface MediaFileLike {
   size: number
   uploadedAt: Date
   usedInPosts: number
+  /** Video length recorded at upload, when it was. */
+  durationSeconds?: number
 }
 
 /**
@@ -76,6 +78,32 @@ export function formatBytes(bytes: number): string | null {
     unit += 1
   }
   return `${value >= 10 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`
+}
+
+/** A clip length as `0:24` or `1:02:05`. Null when there is nothing to show. */
+export function formatDuration(seconds: number | undefined): string | null {
+  if (seconds === undefined || !Number.isFinite(seconds) || seconds <= 0) return null
+  const total = Math.max(1, Math.round(seconds))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = String(total % 60).padStart(2, '0')
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+}
+
+/**
+ * The format as a short uppercase label (`JPG`, `MP4`, `PDF`), from the file
+ * name, then the URL, then the kind. `jpeg` reads as `JPG`, the way people say it.
+ */
+export function mediaFormatLabel(file: { name?: string; url?: string }, kind: MediaKind): string {
+  const extOf = (value: string | undefined) => {
+    const match = /\.([a-z0-9]{2,5})(?:\?|#|$)/i.exec(value || '')
+    return match ? match[1].toUpperCase() : null
+  }
+  const ext = extOf(file.name) ?? extOf(file.url)
+  if (ext) return ext === 'JPEG' ? 'JPG' : ext
+  if (kind === 'video') return 'MP4'
+  if (kind === 'document') return 'PDF'
+  return kind === 'image' ? 'IMG' : 'FILE'
 }
 
 export type MediaGroupKey = 'today' | 'thisWeek' | 'earlier'

@@ -4,18 +4,17 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * The analytics charts, drawn as plain SVG and HTML (design C, 2026-11-07).
+ * The analytics charts, drawn as plain SVG and HTML (Analytics v3, MgB71 in
+ * antwork.pen, 2026-11-11): ink on paper, grey for what came before, no fills.
  *
  * Every chart takes nullable values: a null is a day nothing was measured, so
- * a line breaks there and a bar is left out, never drawn as zero.
+ * it is left out, never drawn as zero.
  */
 
-/** Series colours, assigned per account in a fixed order and never by rank. */
-export const SERIES_COLORS = ['#FF6D1F', '#1A1A1A', '#C9A88E', '#7E9CC4', '#6FA287', '#B98BB0', '#D9B44A', '#8C857D'] as const
-
-export const FLAME = '#FF6D1F'
-export const PREVIOUS_LINE = '#C9C2B6'
-export const QUIET_FILL = '#F3C9AE'
+export const INK = '#1A1A1A'
+/** The window before, and every quiet bar. */
+export const PREVIOUS_FILL = '#E2DDD3'
+const QUIET_LINE = '#C9C3B8'
 
 type Values = readonly (number | null)[]
 
@@ -24,7 +23,7 @@ export function ChartTip({ left, top = 0, children }: { left: number; top?: numb
   return (
     <div
       className={cn(
-        'pointer-events-none absolute z-20 flex min-w-[120px] max-w-[260px] flex-col gap-1 rounded-lg border border-rule bg-white px-3 py-2 font-sans text-[12px] shadow-md',
+        'pointer-events-none absolute z-20 flex min-w-[120px] max-w-[260px] flex-col gap-1 rounded-[6px] border border-rule bg-white px-3 py-2 font-sans text-[12px]',
         left > 65 ? '-translate-x-[calc(100%+10px)]' : 'translate-x-[10px]',
       )}
       style={{ left: `${left}%`, top }}
@@ -39,357 +38,186 @@ export function TipRow({ label, value, color }: { label: React.ReactNode; value:
   return (
     <span className="flex items-center justify-between gap-3">
       <span className="flex min-w-0 items-center gap-1.5 text-ink-soft">
-        {color && <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: color }} />}
+        {color && <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ background: color }} />}
         <span className="truncate">{label}</span>
       </span>
-      <span className="shrink-0 font-semibold tabular-nums text-ink">{value}</span>
+      <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-ink">{value}</span>
     </span>
   )
 }
 
-/** The index under the pointer, for a chart of `n` evenly spaced points. */
-function indexAt(e: React.MouseEvent<HTMLElement>, n: number): number {
-  const box = e.currentTarget.getBoundingClientRect()
-  const f = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width))
-  return Math.round(f * (n - 1))
-}
-
-const VIEW_W = 1000
-
-function extent(lists: Values[]): [number, number] | null {
-  const all = lists.flatMap((l) => l.filter((v): v is number => v !== null))
-  if (!all.length) return null
-  let lo = Math.min(...all)
-  let hi = Math.max(...all)
-  if (lo === hi) {
-    lo -= 1
-    hi += 1
-  }
-  const pad = (hi - lo) * 0.08
-  return [lo - pad, hi + pad]
-}
-
-/** One SVG path per unbroken run of measured values. */
-function segments(values: Values, length: number, h: number, [lo, hi]: [number, number]): string[] {
-  const x = (i: number) => (length <= 1 ? VIEW_W / 2 : (i / (length - 1)) * VIEW_W)
-  const y = (v: number) => h - ((v - lo) / (hi - lo)) * h
-  const runs: string[] = []
-  let run: string[] = []
-  values.forEach((v, i) => {
-    if (v === null) {
-      if (run.length) runs.push(run.join(' '))
-      run = []
-      return
-    }
-    run.push(`${run.length ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)
-  })
-  if (run.length) runs.push(run.join(' '))
-  return runs
-}
-
-function areaOf(path: string, h: number): string {
-  const xs = [...path.matchAll(/[ML]([\d.]+) /g)].map((m) => m[1])
-  if (!xs.length) return ''
-  return `${path} L${xs[xs.length - 1]} ${h} L${xs[0]} ${h} Z`
-}
-
-/** A small trend line with a soft fill, no axes. */
-export function Sparkline({
-  values,
-  color = FLAME,
-  height = 44,
-  className,
-  labels,
-  format,
-}: {
-  values: Values
-  color?: string
-  height?: number
-  className?: string
-  /** One label per value (a date); with `format`, hovering shows the value. */
-  labels?: readonly string[]
-  format?: (v: number | null) => string
-}) {
-  const id = React.useId()
-  const [hover, setHover] = React.useState<number | null>(null)
-  const range = extent([values])
-  if (!range) return <div className={cn('w-full', className)} style={{ height }} aria-hidden />
-  const runs = segments(values, values.length, height, range)
-  const n = values.length
-  const interactive = Boolean(labels && format) && n > 1
-  const left = (i: number) => (i / (n - 1)) * 100
-  const v = hover !== null ? values[hover] : null
-  const svg = (
-    <svg
-      viewBox={`0 0 ${VIEW_W} ${height}`}
-      preserveAspectRatio="none"
-      className={cn('block w-full overflow-visible', className)}
-      style={{ height }}
-      aria-hidden
-    >
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.18} />
-          <stop offset="100%" stopColor={color} stopOpacity={0} />
-        </linearGradient>
-      </defs>
-      {runs.map((d, i) => (
-        <path key={`a${i}`} d={areaOf(d, height)} fill={`url(#${id})`} />
-      ))}
-      {runs.map((d, i) => (
-        <path
-          key={`l${i}`}
-          d={d}
-          fill="none"
-          stroke={color}
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
+/**
+ * The line under a glance number, as Home draws it: the earlier part grey,
+ * the most recent third ink, ending in a dot, so "lately" reads at a glance.
+ * Unmeasured days are skipped rather than drawn as zero.
+ */
+export function Sparkline({ values, className }: { values: Values; className?: string }) {
+  const W = 150
+  const H = 28
+  const series = values.filter((v): v is number => v !== null)
+  if (series.length < 2) return <div className={cn('h-7', className)} aria-hidden />
+  const max = Math.max(...series)
+  const min = Math.min(...series)
+  const span = max - min || 1
+  const pts = series.map((v, i) => [3 + (i * (W - 6)) / (series.length - 1), H - 3 - ((v - min) / span) * (H - 6)] as const)
+  const cut = Math.floor(pts.length * 0.65)
+  const d = (list: ReadonlyArray<readonly [number, number]>) =>
+    'M' + list.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L')
+  const [lx, ly] = pts[pts.length - 1]
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className={cn('h-7 w-full max-w-[150px] overflow-visible', className)} aria-hidden>
+      <path d={d(pts.slice(0, cut + 1))} fill="none" stroke={QUIET_LINE} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d(pts.slice(cut))} fill="none" stroke={INK} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={lx} cy={ly} r={3} fill={INK} />
     </svg>
   )
-  if (!interactive) return svg
-  return (
-    <div className="relative w-full cursor-pointer" onMouseMove={(e) => setHover(indexAt(e, n))} onMouseLeave={() => setHover(null)}>
-      {svg}
-      {hover !== null && (
-        <>
-          <div className="pointer-events-none absolute inset-y-0 w-px bg-ink/20" style={{ left: `${left(hover)}%` }} />
-          {v !== null && range && (
-            <span
-              className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white"
-              style={{ left: `${left(hover)}%`, top: height - ((v - range[0]) / (range[1] - range[0])) * height, background: color }}
-            />
-          )}
-          <ChartTip left={left(hover)} top={-36}>
-            <TipRow label={labels?.[hover] ?? ''} value={format?.(v ?? null)} />
-          </ChartTip>
-        </>
-      )}
-    </div>
-  )
+}
+
+/** A round step for an axis: 1, 2, 2.5 or 5 times a power of ten. */
+function niceStep(raw: number): number {
+  if (raw <= 0) return 1
+  const power = 10 ** Math.floor(Math.log10(raw))
+  const f = raw / power
+  const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10
+  return Math.max(1, nice * power)
+}
+
+/** How many days apart the date labels under a per-day chart sit. */
+function labelEvery(days: number): number {
+  if (days <= 10) return 1
+  if (days <= 45) return 7
+  if (days <= 120) return 14
+  return 30
 }
 
 /**
- * The page's main chart: this window as a filled line, the window before as a
- * thin grey line on the same days, a crosshair and tooltip on hover.
+ * One metric per day, this window against the one before: each day's earlier
+ * bar (grey) beside its current one (ink). Bars grow from zero both ways, so a
+ * day that lost followers reads as a loss.
  */
-export function LineChart({
+export function PairedBars({
   current,
   previous,
   days,
   format,
   dateLabel,
-  height = 240,
-  emptyText,
   labels,
+  emptyText,
+  height = 180,
 }: {
   current: Values
   previous?: Values
   days: readonly string[]
-  format: (v: number | null) => string
+  format: (v: number) => string
   dateLabel: (day: string) => string
-  height?: number
-  emptyText: string
   labels: { current: string; previous: string }
+  emptyText: string
+  height?: number
 }) {
-  const id = React.useId()
   const [hover, setHover] = React.useState<number | null>(null)
-  const range = extent(previous ? [current, previous] : [current])
-  const n = current.length
+  const n = days.length
+  const all = [...current, ...(previous ?? [])].filter((v): v is number => v !== null)
+  if (n === 0 || all.length === 0) {
+    return <p className="flex items-center font-sans text-[13px] text-ink-soft" style={{ height: height / 2 }}>{emptyText}</p>
+  }
+  const step = niceStep((Math.max(0, ...all) - Math.min(0, ...all)) / 3)
+  const lo = Math.floor(Math.min(0, ...all) / step) * step
+  const hi = Math.max(lo + step, Math.ceil(Math.max(0, ...all) / step) * step)
+  const pct = (v: number) => ((v - lo) / (hi - lo)) * 100
+  const ticks: number[] = []
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(v)
+  const every = labelEvery(n)
 
-  if (!range || n === 0) {
+  const bar = (v: number | null | undefined, left: string, color: string) => {
+    if (v === null || v === undefined) return null
+    const top = pct(Math.max(v, 0))
+    const bottom = pct(Math.min(v, 0))
     return (
-      <div className="flex items-center justify-center rounded-lg bg-band font-sans text-[13px] text-ink-soft" style={{ height }}>
-        {emptyText}
-      </div>
+      <span
+        className="absolute"
+        style={{ left, width: '38%', bottom: `${bottom}%`, height: `max(${top - bottom}%, ${v === 0 ? 0 : 1}px)`, background: color }}
+      />
     )
   }
 
-  const runs = segments(current, n, height, range)
-  const prevRuns = previous ? segments(previous.slice(-n), Math.min(n, previous.length), height, range) : []
-  const ticks = [range[1], range[0] + ((range[1] - range[0]) * 2) / 3, range[0] + (range[1] - range[0]) / 3, range[0]]
-  const xTicks = n <= 1 ? [0] : [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (n - 1)))
-  const onMove = (e: React.MouseEvent<HTMLDivElement>) => setHover(indexAt(e, n))
-  const left = (i: number) => (n <= 1 ? 50 : (i / (n - 1)) * 100)
-
   return (
-    <div className="flex w-full gap-3">
-      <div className="flex w-12 shrink-0 flex-col justify-between text-right font-sans text-[11px] tabular-nums text-ink-faint" style={{ height }}>
-        {ticks.map((v, i) => (
-          <span key={i} className="-translate-y-1/2 first:translate-y-0 last:translate-y-0">
-            {format(Math.round(v))}
-          </span>
-        ))}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="relative w-full cursor-pointer" style={{ height }} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
-          <svg viewBox={`0 0 ${VIEW_W} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-            <defs>
-              <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={FLAME} stopOpacity={0.2} />
-                <stop offset="100%" stopColor={FLAME} stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            {[1, 2].map((k) => (
-              <line key={k} x1={0} x2={VIEW_W} y1={(height * k) / 3} y2={(height * k) / 3} stroke="#EDE8DF" vectorEffect="non-scaling-stroke" />
-            ))}
-            {prevRuns.map((d, i) => (
-              <path key={`p${i}`} d={d} fill="none" stroke={PREVIOUS_LINE} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-            ))}
-            {runs.map((d, i) => (
-              <path key={`a${i}`} d={areaOf(d, height)} fill={`url(#${id})`} />
-            ))}
-            {runs.map((d, i) => (
-              <path
-                key={`l${i}`}
-                d={d}
-                fill="none"
-                stroke={FLAME}
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </svg>
-          {hover !== null && (
-            <>
-              <div className="pointer-events-none absolute inset-y-0 w-px bg-ink/20" style={{ left: `${left(hover)}%` }} />
-              <div
-                className={cn(
-                  'pointer-events-none absolute top-2 z-10 flex min-w-[140px] flex-col gap-1 rounded-lg border border-rule bg-white px-3 py-2 font-sans text-[12px] shadow-sm',
-                  left(hover) > 70 ? '-translate-x-[calc(100%+10px)]' : 'translate-x-[10px]',
-                )}
-                style={{ left: `${left(hover)}%` }}
-              >
-                <span className="text-ink-soft">{dateLabel(days[hover] ?? '')}</span>
-                <span className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-1.5 text-ink-soft">
-                    <span className="h-2 w-2 rounded-sm" style={{ background: FLAME }} />
-                    {labels.current}
-                  </span>
-                  <span className="font-semibold tabular-nums text-ink">{format(current[hover] ?? null)}</span>
-                </span>
-                {previous && (
-                  <span className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-1.5 text-ink-soft">
-                      <span className="h-2 w-2 rounded-sm" style={{ background: PREVIOUS_LINE }} />
-                      {labels.previous}
-                    </span>
-                    <span className="font-semibold tabular-nums text-ink">
-                      {format(previous.slice(-n)[hover] ?? null)}
-                    </span>
-                  </span>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-        <div className="relative h-4 w-full font-sans text-[12px] text-ink-faint">
-          {xTicks.map((i, k) => (
+    <div className="flex w-full flex-col gap-2">
+      <div className="flex w-full gap-3">
+        <div className="relative w-9 shrink-0" style={{ height }} aria-hidden>
+          {ticks.map((v) => (
             <span
-              key={k}
-              className={cn('absolute whitespace-nowrap', k === 0 ? '' : k === xTicks.length - 1 ? '-translate-x-full' : '-translate-x-1/2')}
-              style={{ left: `${left(i)}%` }}
+              key={v}
+              className="absolute right-0 translate-y-1/2 font-mono text-[10px] tabular-nums text-ink-faint"
+              style={{ bottom: `${pct(v)}%` }}
             >
-              {dateLabel(days[i] ?? '')}
+              {format(v)}
             </span>
           ))}
         </div>
-      </div>
-    </div>
-  )
-}
-
-export interface StackColumn {
-  label: string
-  /** Fewer days than the others (the window's first week): drawn lighter. */
-  partial?: boolean
-  parts: Array<{ id: string; value: number | null }>
-  /** The tooltip's heading, e.g. "Oct 11 – Oct 17". */
-  title: string
-}
-
-/** Vertical bars, each a stack of parts coloured per entity. */
-export function StackedBars({
-  columns,
-  colorOf,
-  nameOf,
-  format,
-  totalLabel,
-  height = 170,
-}: {
-  columns: StackColumn[]
-  colorOf: (id: string) => string
-  nameOf: (id: string) => React.ReactNode
-  format: (v: number | null) => string
-  totalLabel: string
-  height?: number
-}) {
-  const [hover, setHover] = React.useState<number | null>(null)
-  const totals = columns.map((c) => c.parts.reduce((s, p) => s + (p.value ?? 0), 0))
-  const max = Math.max(1, ...totals)
-  const left = (i: number) => ((i + 0.5) / columns.length) * 100
-  const col = hover !== null ? columns[hover] : null
-  return (
-    <div className="flex w-full flex-col gap-2">
-      <div className="relative flex w-full items-end gap-2" style={{ height }} onMouseLeave={() => setHover(null)}>
-        {col && hover !== null && (
-          <ChartTip left={left(hover)}>
-            <span className="text-ink-soft">{col.title}</span>
-            {col.parts
-              .filter((p) => p.value !== null)
-              .map((p) => (
-                <TipRow key={p.id} label={nameOf(p.id)} value={format(p.value)} color={colorOf(p.id)} />
-              ))}
-            <span className="mt-0.5 border-t border-rule pt-1">
-              <TipRow label={totalLabel} value={format(totals[hover])} />
-            </span>
-          </ChartTip>
-        )}
-        {columns.map((col, i) => (
-          <div
-            key={i}
-            onMouseEnter={() => setHover(i)}
-            className={cn(
-              'flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end gap-[2px] transition-opacity',
-              col.partial && 'opacity-45',
-              hover !== null && hover !== i && 'opacity-35',
-            )}
-          >
-            {[...col.parts]
-              .reverse()
-              .filter((p) => (p.value ?? 0) > 0)
-              .map((p, k, arr) => (
-                <div
-                  key={p.id}
-                  className={cn('w-full', k === 0 && 'rounded-t-[3px]', k === arr.length - 1 && 'rounded-b-none')}
-                  style={{ height: `${((p.value as number) / max) * 100}%`, background: colorOf(p.id) }}
-                />
-              ))}
+        <div
+          className="relative flex-1"
+          style={{ height }}
+          onMouseLeave={() => setHover(null)}
+          onMouseMove={(e) => {
+            const box = e.currentTarget.getBoundingClientRect()
+            const i = Math.floor(((e.clientX - box.left) / box.width) * n)
+            setHover(Math.min(n - 1, Math.max(0, i)))
+          }}
+        >
+          {ticks.map((v) => (
+            <span
+              key={v}
+              aria-hidden
+              className={cn('absolute inset-x-0 h-px', v === 0 ? 'bg-rule-strong' : 'bg-rule')}
+              style={{ bottom: `${pct(v)}%` }}
+            />
+          ))}
+          <div className="absolute inset-0 flex" aria-hidden>
+            {days.map((day, i) => (
+              <span key={day} className={cn('relative h-full flex-1 transition-opacity', hover !== null && hover !== i && 'opacity-40')}>
+                {previous && bar(previous[i], '10%', PREVIOUS_FILL)}
+                {bar(current[i], '52%', INK)}
+              </span>
+            ))}
           </div>
-        ))}
+          {hover !== null && (
+            <ChartTip left={((hover + 0.5) / n) * 100} top={8}>
+              <span className="font-medium text-ink">{dateLabel(days[hover])}</span>
+              <TipRow label={labels.current} value={current[hover] == null ? '—' : format(current[hover] as number)} color={INK} />
+              {previous && (
+                <TipRow
+                  label={labels.previous}
+                  value={previous[hover] == null ? '—' : format(previous[hover] as number)}
+                  color={PREVIOUS_FILL}
+                />
+              )}
+            </ChartTip>
+          )}
+        </div>
       </div>
-      <div className="flex w-full gap-2 font-sans text-[11px] text-ink-faint">
-        {columns.map((col, i) => (
-          <span key={i} className="min-w-0 flex-1 truncate text-center">
-            {col.label}
-          </span>
-        ))}
+      <div className="relative ml-12 h-4" aria-hidden>
+        {days.map((day, i) =>
+          i % every === 0 ? (
+            <span
+              key={day}
+              className={cn('absolute whitespace-nowrap font-mono text-[10px] text-ink-faint', i === 0 ? '' : '-translate-x-1/2')}
+              style={{ left: `${(i / n) * 100}%` }}
+            >
+              {dateLabel(day)}
+            </span>
+          ) : null,
+        )}
       </div>
     </div>
   )
 }
 
-/** A horizontal bar on a quiet track, for ranked lists. */
+/** A thin horizontal bar on a quiet track, for ranked lists: ink for the leader. */
 export function RankBar({ value, max, highlight, className }: { value: number | null; max: number; highlight?: boolean; className?: string }) {
   const pct = value === null || max <= 0 ? 0 : Math.max(2, (value / max) * 100)
   return (
-    <div className={cn('h-2.5 w-full overflow-hidden rounded-full bg-[#F1EDE5]', className)}>
-      <div className="h-full rounded-full" style={{ width: `${pct}%`, background: highlight ? FLAME : QUIET_FILL }} />
+    <div className={cn('h-1.5 w-full overflow-hidden rounded-full bg-[#F1EDE5]', className)}>
+      <div className="h-full rounded-full" style={{ width: `${pct}%`, background: highlight ? INK : QUIET_LINE }} />
     </div>
   )
 }

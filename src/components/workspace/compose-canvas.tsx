@@ -5,24 +5,26 @@ import type { SlackChannelChoice } from '@/components/workspace/compose/slack-ch
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { reportHandledError } from '@/lib/error-reporting';
 import { reportClientFailure } from '@/lib/client-failure'
-import { FileText, Clock, Pencil } from 'lucide-react'
+import { FileText, Clock, Paperclip, Pencil, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, SocialAccount, UserTag } from '@/types/database'
-import { PostPreviewModal } from '@/components/posts/dialogs/post-preview-modal'
 import { MediaFile } from '@/components/ui/media-upload'
 import { UploadMediaModal } from '@/components/posts/dialogs/upload-media-modal'
 import { useMediaPasteDrop } from '@/hooks/use-media-paste-drop'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
-import { ValidationBar } from './compose/validation-bar'
+import { ComposeCounters, ReadinessList, useComposeValidation } from './compose/validation-bar'
+import { ComposeSendButton } from './compose/compose-send-button'
+import { MediaSources } from './compose/media-sources'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { MediaCarousel } from './compose/media-carousel'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { useEdgeResize } from '@/hooks/use-edge-resize'
 import { ComposeActions } from './compose/compose-actions'
-import { MobileAddMediaSheet, MobileBlockedAlert, MobileComposeBar, MobilePreviewSheet, MobileScheduleSheet, blockedTargets } from '@/components/workspace/compose/mobile-compose'
+import { MobileAddMediaSheet, MobileBlockedAlert, MobileComposeBar, MobilePreviewRow, MobilePreviewSheet, MobileScheduleSheet, blockedTargets } from '@/components/workspace/compose/mobile-compose'
 import { readVideoDurationFromFile } from '@/lib/media/video-duration-probe'
 import { ComposeAccountPicker, ComposeCopyTabs } from './compose/compose-account-picker'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
@@ -47,7 +49,6 @@ import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail
 import { attachedMediaTypes } from '@/lib/media/attached-media'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
-import { raisedClass, raisedCardClass } from '@/components/ui/raised-button'
 import type { LiveReadiness } from './compose/server-readiness'
 import type { GoogleBusinessCtaConfig, InstagramReelConfig } from '@/hooks/use-post-editor'
 
@@ -109,7 +110,6 @@ interface ComposeCanvasProps {
   onLoadDraft?: (draft: ScheduledPost) => Promise<void>
   onHideDraftSelection?: () => void
   showDraftSelection?: boolean
-  onSaveDraft?: () => Promise<void>
   isSavingDraft?: boolean
   onPostNow?: () => Promise<void>
   isPosting?: boolean
@@ -198,6 +198,13 @@ interface ComposeCanvasProps {
   chatResetKey?: number
   /** `?focus=` from a deep link: the control to open once the post is loaded. */
   focusRequest?: ComposeFocusRequest | null
+  /**
+   * The page's top bar, given the send button to place in it (desktop). It
+   * is drawn here because the button reads this canvas's checks.
+   */
+  topbar?: (sendButton: React.ReactNode) => React.ReactNode  // 52px tall: the rail is pinned under it
+  /** The title block at the head of the editor column. */
+  heading?: React.ReactNode
   /** Called once per request, with whether anything was opened for it. */
   onFocusHandled?: (focus: ComposeFocus, opened: boolean) => void
 }
@@ -235,30 +242,29 @@ function EditorScopeNotice({
 
   if (activeAccount === null) {
     return (
-      <p className="px-4 pt-2 font-sans text-[11.5px] leading-[17px] text-ink-muted">
+      <p className="flex items-start gap-2 px-4 pt-3 font-sans text-[12.5px] leading-[18px] text-ink-muted">
+        <Users className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden />
         {t('scopeShared', { count: sharedCount })}
       </p>
     )
   }
 
-  // An account is open: say so in a band, as in the frame, so typing here
-  // is visibly not typing for everyone.
+  // An account is open: say what typing here does, and, once it has its own
+  // copy, the way back to the shared text.
   return (
-    <div className="flex items-center gap-2 px-4 py-[9px] bg-flame-tint border-b border-rule">
-      <Pencil className="w-[13px] h-[13px] text-flame shrink-0" aria-hidden />
-      <p className="flex-1 min-w-0 font-sans text-[12px] leading-[17px] text-ink">
-        {isForked ? t('scopeTailored', { account: accountLabel }) : t('scopeFollowing', { account: accountLabel })}
-      </p>
+    <p className="flex flex-wrap items-start gap-x-2 gap-y-1 px-4 pt-3 font-sans text-[12.5px] leading-[18px] text-ink-muted">
+      <Pencil className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden />
+      <span>{isForked ? t('scopeTailored', { account: accountLabel }) : t('scopeFollowing', { account: accountLabel })}</span>
       {isForked && (
         <button
           type="button"
           onClick={onRelink}
-          className="shrink-0 font-sans text-[12px] font-semibold text-flame hover:underline"
+          className="font-sans text-[12.5px] font-semibold text-flame hover:underline"
         >
           {t('useSharedText')}
         </button>
       )}
-    </div>
+    </p>
   )
 }
 
@@ -286,7 +292,6 @@ export function ComposeCanvas({
   onLoadDraft,
   onHideDraftSelection,
   showDraftSelection = false,
-  onSaveDraft,
   isSavingDraft = false,
   onPostNow: onPostNowProp,
   isPosting = false,
@@ -347,6 +352,8 @@ export function ComposeCanvas({
   isUnscheduling = false,
   focusRequest,
   onFocusHandled,
+  topbar,
+  heading,
 }: ComposeCanvasProps) {
   const tMedia = useTranslations('compose.editor.media')
   const tStorage = useTranslations('media.storage')
@@ -451,7 +458,6 @@ export function ComposeCanvas({
       void onDraftUpdateRef.current?.({ content: { ...draftPost.content, userTags: tags } })
     }
   }, [setEditUserTags, userTagsControlled, draftPost])
-  const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   // Single-account: the picker holds a 0-or-1-element array. In review mode,
   // prefer the platforms prop from parent (review page is source of truth);
@@ -545,7 +551,6 @@ export function ComposeCanvas({
    * fork happens on the first keystroke, so browsing the tabs is free.
    */
   const [activeAccount, setActiveAccount] = React.useState<string | null>(null)
-  const [isContentValid, setIsContentValid] = React.useState(true)
   const [platformValidations, setPlatformValidations] = React.useState<Record<string, boolean>>({})
   // The bar's message while a selected account breaks a TikTok rule only the
   // publisher refuses (`ValidationBar`'s `onSendBlockChange`). The buttons are
@@ -574,7 +579,6 @@ export function ComposeCanvas({
   const onValidationChangeRef = React.useRef(onValidationChange)
   onValidationChangeRef.current = onValidationChange
   const handleValidationChange = React.useCallback((hasErrors: boolean) => {
-    setIsContentValid(!hasErrors)
     onValidationChangeRef.current?.(!hasErrors)
   }, [])
 
@@ -1288,51 +1292,7 @@ export function ComposeCanvas({
     [uploadAndAttach]
   )
 
-  // Phone: grow the textarea so whatever sits under it (media, counters)
-  // ends exactly on top of the fixed bottom bar. A fixed CSS height could not
-  // be right both with and without the AI hint row above the editor. The value
-  // goes into a CSS variable because the textarea's own inline min-height is
-  // rewritten by its autosize on every render.
   const editorCardRef = React.useRef<HTMLDivElement>(null)
-  React.useLayoutEffect(() => {
-    const card = editorCardRef.current
-    if (!card || !isMobileDevice || mode !== 'compose') return
-    const fit = () => {
-      const ta = card.querySelector('textarea')
-      const bar = document.querySelector('[data-mobile-compose-bar]')
-      if (!ta || !bar) return
-      const scroller = card.closest('.overflow-y-auto') as HTMLElement | null
-      const scrollTop = scroller?.scrollTop ?? 0
-      const taTop = ta.getBoundingClientRect().top + scrollTop
-      const below = card.getBoundingClientRect().bottom - ta.getBoundingClientRect().bottom
-      const target = Math.floor(bar.getBoundingClientRect().top - taTop - below)
-      card.style.setProperty('--compose-editor-min', `${Math.max(140, target)}px`)
-    }
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(card)
-    // The column too: the AI hint row above the card comes and goes without
-    // resizing the card, only moving it, and a moved card needs a refit.
-    if (card.parentElement) ro.observe(card.parentElement)
-    // And the scroll area: the page header settling (web fonts) moves the
-    // card down without resizing it or its column.
-    const scrollArea = card.closest('.overflow-y-auto')
-    if (scrollArea) ro.observe(scrollArea)
-    const bar = document.querySelector('[data-mobile-compose-bar]')
-    if (bar) ro.observe(bar)
-    let raf = 0
-    const fitSoon = () => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(fit)
-    }
-    void document.fonts?.ready.then(fitSoon)
-    window.addEventListener('resize', fitSoon)
-    return () => {
-      ro.disconnect()
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', fitSoon)
-    }
-  }, [isMobileDevice, mode])
 
   const mobileBlocked = React.useMemo(
     // Nothing written yet is not "blocked": every platform rejects an empty
@@ -1513,6 +1473,23 @@ export function ComposeCanvas({
     }
   }, [mode, onDraftUpdate, onAccountsChange, draftPost, setEditPlatforms])
 
+  // Every check on the post, per account: the card's counters and "Before it
+  // goes out" render it, and it reports validity and the send block upward.
+  const composeValidation = useComposeValidation({
+    content: editContent,
+    mediaUrls: currentMediaUrls,
+    selectedPlatforms: editPlatforms,
+    socialAccounts,
+    onValidationChange: handleValidationChange,
+    onPlatformValidationsChange: setPlatformValidations,
+    tiktokConfigs,
+    tiktokMaxDurationSec: tiktokMaxDurations,
+    youtubeConfigs,
+    forkedTexts,
+    serverReadiness,
+    onSendBlockChange: setSendBlockedReason,
+  })
+
   // If no post in review mode, show empty state
   // In compose mode, we always show the canvas even if draftPost is empty
   if (!displayPost && mode === 'review') {
@@ -1526,45 +1503,49 @@ export function ComposeCanvas({
     )
   }
 
+  // The rail is fixed to the viewport's right edge, so the top bar and the
+  // editor column both keep clear of its current width.
+  const railMargin = cn(
+    !composeRail.dragging && 'transition-[margin] duration-200',
+    composeSidebarCollapsed ? 'md:mr-12' : 'md:mr-[var(--compose-rail)]'
+  )
+  // The page's one orange action, in its top bar: desktop only, the phone
+  // has its own bar at the bottom.
+  const sendButton = mode === 'compose' && !isMobileDevice ? (
+    <ComposeSendButton
+      publishMode={publishMode}
+      editPlatforms={editPlatforms}
+      platformValidations={platformValidations}
+      hasAccounts={socialAccounts.length > 0}
+      sendBlockedReason={sendBlockedReason}
+      isReadOnly={isReadOnly}
+      isPosting={isPosting}
+      isSavingDraft={isSavingDraft}
+      scheduledDate={scheduledDate}
+      scheduledTime={scheduledTime}
+      onSchedule={onSchedule}
+      onPostNow={onPostNow}
+    />
+  ) : null
+  const showChecks = editPlatforms.length > 0 && (editContent.trim().length > 0 || currentMediaUrls.length > 0)
+
   return (
     <div
-      className={cn(
-        'flex items-stretch h-full overflow-hidden min-w-0',
-        !composeRail.dragging && 'transition-[margin] duration-200',
-        composeSidebarCollapsed ? 'md:mr-[calc(3rem+1.5rem)]' : 'md:mr-[calc(var(--compose-rail)+1.5rem)]'
-      )}
+      className="flex flex-col h-full min-h-0 min-w-0"
       style={{ '--compose-rail': `${composeRail.width}px` } as React.CSSProperties}
     >
-      {/* Left Column: Post Card */}
-      {/* Centred, with one cap.
-          It used to be capped and left-aligned, so every pixel the editor did
-          not use piled up on its right — directly against the preview rail. On
-          a 2560px screen that was ~760px of dead space on one side and none on
-          the other, which reads as a layout mistake rather than a margin.
-          Centring makes the slack symmetric, and the wider cap means it does
-          not appear at all until well past 1920px.
-
-          `mx-auto` was already here but gated on both sidebars being collapsed,
-          and one of those flags can never be true: `showPostsSidebar` is only
-          ever set to `false`. So in the default layout it never applied.
-
-          The cap is px, not `max-w-7xl`: this app sets `html { font-size: 14px }`,
-          so every rem utility renders at 7/8 of its name and `max-w-7xl` was
-          really 1120px, not 1280. */}
-      <div className={cn("flex-1 min-w-0 mx-auto w-full max-w-[1280px] flex flex-col overflow-y-auto scrollbar-hide", mode === 'compose' && isMobileDevice && "pb-24")}>
-        <div className="flex flex-col px-0 gap-4 min-w-0">
-          {/* The title and Save draft moved to the page topbar, which spans both
-              columns. On a phone the rail is gone, so schedule, publish and
-              preview live in MobileComposeBar at the bottom of the screen. */}
-          {mode === 'compose' && isMobileDevice && (
-            // Phone: the account that cannot go out, said above the editor,
-            // with the way out in the bottom bar ("Compose — mobile flow").
-            <MobileBlockedAlert blocked={mobileBlocked} />
-          )}
+      {/* Full width: the rail starts under it (bWrAL), at the 52px its
+          height is pinned to in compose-sidebar. */}
+      {topbar && <div className="shrink-0">{topbar(sendButton)}</div>}
+    <div className={cn('flex-1 min-h-0 flex items-stretch overflow-hidden min-w-0', railMargin)}>
+      {/* The editor column: centred, one cap. */}
+      <div className={cn('flex-1 min-w-0 flex flex-col overflow-y-auto scrollbar-hide', mode === 'compose' && isMobileDevice && 'pb-32')}>
+        <div className="mx-auto w-full max-w-[880px] flex flex-col gap-5 min-w-0 px-4 sm:px-6 md:px-8 pt-3 md:pt-7 pb-10">
+          {heading}
 
           {/* No accounts connected: ComposeActions owns that empty state and
               its "go to socials" action. With accounts, the choice is the
-              first thing above the editor instead (ComposeAccountPicker below). */}
+              first thing above the editor instead (ComposeAccountPicker). */}
           {mode === 'compose' && socialAccounts.length === 0 && (
             <ComposeActions
               destinationOnly
@@ -1576,157 +1557,114 @@ export function ComposeCanvas({
               onPlatformAdd={handlePlatformAdd}
               onPlatformRemove={handlePlatformRemove}
               canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-              isContentValid={isContentValid}
               platformValidations={platformValidations}
             />
           )}
 
-          {/* Desktop: every account as a picture above the editor, then the
-              copy being edited ("App - Compose · Postiz-style concept"). The
-              phone keeps the "To" line and its sheet, inside the card. */}
-          {mode === 'compose' && socialAccounts.length > 0 && !isMobileDevice && (
+          {/* "Post to": every connected account as a chip (bWrAL). The phone
+              shows the same chips in one scrolling row ("TO", qOP2H). */}
+          {mode === 'compose' && socialAccounts.length > 0 && (
             <ComposeAccountPicker
               workspaceId={workspaceId}
               socialAccounts={socialAccounts}
               selectedIds={editPlatforms}
               // Before a word is written every account "fails" for want of
-              // text, which would turn each ring red the moment it is picked.
+              // text, which would mark each chip the moment it is picked.
               platformValidations={editContent.trim() ? platformValidations : EMPTY_VALIDATIONS}
+              mediaCount={currentMediaUrls.length}
+              compact={isMobileDevice}
               disabled={isReadOnly}
               onAdd={handlePlatformAdd}
               onRemove={handlePlatformRemove}
               onSetAll={handlePlatformsSet}
             />
           )}
-          {!isMobileDevice && (
-            <ComposeCopyTabs
-              accountIds={editPlatforms}
-              forkedTexts={forkedTexts}
-              activeAccount={activeAccount}
-              socialAccounts={socialAccounts}
-              onSelect={setActiveAccount}
-            />
-          )}
 
-          {/* Phone: the editor runs edge to edge and grows to the bottom bar,
-              as in "Compose — mobile flow"; a framed card inside the page's
-              gutter left a band of empty page under it. */}
           <Card
             ref={editorCardRef}
             {...mediaDropHandlers}
             className={cn(
-              raisedCardClass('bg-paper rounded-[4px] overflow-hidden'),
+              'bg-white rounded-[6px] border border-rule shadow-none overflow-hidden',
               mediaDragActive && 'ring-2 ring-flame ring-offset-2',
-              mode === 'compose' &&
-                // Hover/active variants too: a tap fires them on touch screens and
-                // they outrank the plain `shadow-none`, which left the desktop
-                // lift line under an edge-to-edge editor. The textarea's
-                // min-height is measured (useFillToBar below) so media and the
-                // counters always sit directly on the bottom bar.
-                'max-md:-mx-4 max-md:-mt-3 max-md:border-0 max-md:rounded-none max-md:shadow-none max-md:hover:shadow-none max-md:active:shadow-none max-md:hover:translate-y-0 max-md:active:translate-y-0 max-md:[&_textarea]:!min-h-[var(--compose-editor-min,140px)]'
+              mode === 'compose' && 'max-md:-mx-4 max-md:border-x-0 max-md:rounded-none'
             )}
           >
             <CardContent className="p-0 flex flex-col min-w-0">
-              <div className="flex flex-col min-w-0">
-                {/* Scheduled post banner */}
-                {forceReadOnly && onUnschedule && (
-                  <div className="flex items-center justify-between gap-3 px-4 py-3 bg-flame-tint border border-flame">
-                    <div className="flex items-center gap-2 text-sm text-amber-700">
-                      <Clock className="h-4 w-4 flex-shrink-0" />
-                      <span>{tMedia('scheduledReadOnly')}</span>
-                    </div>
-                    <button
-                      onClick={onUnschedule}
-                      disabled={isUnscheduling}
-                      className={raisedClass('primary', 'gap-1.5 px-3 py-1.5 font-sans text-[12px] font-semibold flex-shrink-0')}
-                    >
-                      <Pencil className="h-3 w-3" />
-                      {isUnscheduling ? tMedia('unscheduling') : tMedia('unscheduleToEdit')}
-                    </button>
+              {/* Scheduled post banner */}
+              {forceReadOnly && onUnschedule && (
+                <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-band border-b border-rule">
+                  <div className="flex items-center gap-2 font-sans text-[13px] text-ink-soft">
+                    <Clock className="h-3.5 w-3.5 flex-shrink-0" />
+                    <span>{tMedia('scheduledReadOnly')}</span>
                   </div>
-                )}
-                {/* Phone: the same picture-only picker as the desktop, inside
-                    the edge-to-edge card. The named "To" chips repeated every
-                    account the "Copy for" row below already shows. */}
-                {mode === 'compose' && socialAccounts.length > 0 && isMobileDevice && (
-                  <div className="px-4 pt-3 pb-[10px] border-b border-rule">
-                    <ComposeAccountPicker
-                      workspaceId={workspaceId}
-                      socialAccounts={socialAccounts}
-                      selectedIds={editPlatforms}
-                      platformValidations={editContent.trim() ? platformValidations : EMPTY_VALIDATIONS}
-                      disabled={isReadOnly}
-                      onAdd={handlePlatformAdd}
-                      onRemove={handlePlatformRemove}
-                      onSetAll={handlePlatformsSet}
-                    />
-                  </div>
-                )}
-                {mode === 'compose' && !isReadOnly && editorNotice}
-                {/* Post Content */}
-                <div className="flex flex-col">
-                  {/* Phone: the copy tabs follow the picker, inside the card. */}
-                  {isMobileDevice && (
-                    <div className="px-4 pt-[10px]">
-                      <ComposeCopyTabs
-                        accountIds={editPlatforms}
-                        forkedTexts={forkedTexts}
-                        activeAccount={activeAccount}
-                        socialAccounts={socialAccounts}
-                        onSelect={setActiveAccount}
-                      />
-                    </div>
-                  )}
-                  {editPlatforms.length > 1 && (
-                    <EditorScopeNotice
-                      activeAccount={activeAccount}
-                      isForked={!!activeAccount && forkedTexts[activeAccount] !== undefined}
-                      accountLabel={accountLabelFor(activeAccount, socialAccounts)}
-                      sharedCount={editPlatforms.filter(id => forkedTexts[id] === undefined).length}
-                      onRelink={() => activeAccount && handleRelink(activeAccount)}
-                    />
-                  )}
-                  <PostContentEditor
-                    content={activeAccount ? (forkedTexts[activeAccount] ?? editContent) : editContent}
-                    isReadOnly={isReadOnly}
-                    onChange={(newValue) => {
-                      // Typing on an account's tab is what forks it. Until the
-                      // first keystroke it was showing the shared text, so
-                      // browsing the tabs changes nothing — and the moment it
-                      // does diverge, only that account's copy moves.
-                      if (activeAccount) {
-                        onPlatformTextsChange?.({ ...forkedTexts, [activeAccount]: newValue })
-                        return
-                      }
-                      setEditContent(newValue)
-                      // Update draft if callback provided
-                      if (onDraftUpdate && draftPost) {
-                        // All media should be Firebase URLs (uploaded immediately when selected)
-                        const mediaUrlsToSave = keptMediaUrls.filter(url =>
-                          !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
-                        )
-
-                        onDraftUpdate({
-                          content: { ...draftPost.content, text: newValue, mediaUrls: mediaUrlsToSave, userTags: editUserTagsRef.current.length > 0 ? editUserTagsRef.current : undefined },
-                        })
-                      }
-                    }}
-                    // An account's tab answers to that account's character
-                    // limit; the shared text answers to the tightest limit
-                    // among the accounts still following it.
-                    selectedPlatforms={activeAccount ? [activeAccount] : editPlatforms.filter(id => forkedTexts[id] === undefined)}
-                    socialAccounts={socialAccounts}
-                    workspaceId={workspaceId}
-                    userTags={editUserTags}
-                    onUserTagsChange={setEditUserTags}
-                  />
+                  <button
+                    onClick={onUnschedule}
+                    disabled={isUnscheduling}
+                    className={flatButtonClass('neutral', 'xs', 'shrink-0')}
+                  >
+                    <Pencil className="h-3 w-3" />
+                    {isUnscheduling ? tMedia('unscheduling') : tMedia('unscheduleToEdit')}
+                  </button>
                 </div>
+              )}
+              {/* Which copy the box holds: the shared text or one account's
+                  own version, as tabs along the card's head. */}
+              <ComposeCopyTabs
+                accountIds={editPlatforms}
+                forkedTexts={forkedTexts}
+                activeAccount={activeAccount}
+                socialAccounts={socialAccounts}
+                onSelect={setActiveAccount}
+              />
+              {editPlatforms.length > 1 && (
+                <EditorScopeNotice
+                  activeAccount={activeAccount}
+                  isForked={!!activeAccount && forkedTexts[activeAccount] !== undefined}
+                  accountLabel={accountLabelFor(activeAccount, socialAccounts)}
+                  sharedCount={editPlatforms.filter(id => forkedTexts[id] === undefined).length}
+                  onRelink={() => activeAccount && handleRelink(activeAccount)}
+                />
+              )}
+              {mode === 'compose' && !isReadOnly && editorNotice}
+              <PostContentEditor
+                content={activeAccount ? (forkedTexts[activeAccount] ?? editContent) : editContent}
+                isReadOnly={isReadOnly}
+                onChange={(newValue) => {
+                  // Typing on an account's tab is what forks it. Until the
+                  // first keystroke it was showing the shared text, so
+                  // browsing the tabs changes nothing — and the moment it
+                  // does diverge, only that account's copy moves.
+                  if (activeAccount) {
+                    onPlatformTextsChange?.({ ...forkedTexts, [activeAccount]: newValue })
+                    return
+                  }
+                  setEditContent(newValue)
+                  // Update draft if callback provided
+                  if (onDraftUpdate && draftPost) {
+                    // All media should be Firebase URLs (uploaded immediately when selected)
+                    const mediaUrlsToSave = keptMediaUrls.filter(url =>
+                      !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
+                    )
 
-              {/* Media Carousel - Always show in compose and review modes */}
-              <div className="flex-shrink-0 min-w-0 overflow-hidden border-t border-rule">
-                <div>
-                  
-                  <MediaCarousel
+                    onDraftUpdate({
+                      content: { ...draftPost.content, text: newValue, mediaUrls: mediaUrlsToSave, userTags: editUserTagsRef.current.length > 0 ? editUserTagsRef.current : undefined },
+                    })
+                  }
+                }}
+                // An account's tab answers to that account's character
+                // limit; the shared text answers to the tightest limit
+                // among the accounts still following it.
+                selectedPlatforms={activeAccount ? [activeAccount] : editPlatforms.filter(id => forkedTexts[id] === undefined)}
+                socialAccounts={socialAccounts}
+                workspaceId={workspaceId}
+                userTags={editUserTags}
+                onUserTagsChange={setEditUserTags}
+              />
+
+              {/* Media Carousel: the thumbnails, then the ways to add more,
+                  inline beside them (bWrAL). */}
+              <div className="flex-shrink-0 min-w-0 overflow-hidden">
+                <MediaCarousel
                   mediaUrls={keptMediaUrls}
                   newMediaFiles={[]}
                   isReadOnly={isReadOnly}
@@ -1745,37 +1683,64 @@ export function ComposeCanvas({
                     setMediaPreviewOpen(true)
                   }}
                   onAddMedia={openAddMedia}
+                  sources={isMobileDevice ? undefined : (
+                    <MediaSources
+                      workspaceId={workspaceId}
+                      accept={COMPOSE_ACCEPT_TYPES}
+                      disabled={isReadOnly}
+                      onFiles={(files) => void uploadPhoneFiles(files)}
+                      onLibrary={() => setMediaSelectionDialogOpen(true)}
+                      onLinked={(url) => attachMediaUrls([url])}
+                    />
+                  )}
                   isEditing={true}
                   alwaysShow={true}
                 />
-                </div>
               </div>
 
-              {/* Validation Bar - Bottom of card */}
+              {/* The card's foot: add media, then each network's counter. */}
               {editPlatforms.length > 0 && (
-                <ValidationBar
-                  content={editContent}
-                  mediaUrls={currentMediaUrls}
-                  selectedPlatforms={editPlatforms}
-                  socialAccounts={socialAccounts}
-                  onValidationChange={handleValidationChange}
-                  onPlatformValidationsChange={setPlatformValidations}
-                  tiktokConfigs={tiktokConfigs}
-                  tiktokMaxDurationSec={tiktokMaxDurations}
-                  youtubeConfigs={youtubeConfigs}
-                  forkedTexts={forkedTexts}
-                  onTailor={isReadOnly ? undefined : handleTailor}
-                  serverReadiness={serverReadiness}
-                  onSendBlockChange={setSendBlockedReason}
-                  onFitMedia={isReadOnly ? undefined : handleFitMedia}
-                  fittingMedia={fittingMedia}
-                />
+                <div className="flex items-center justify-between gap-3 px-3 py-2 border-t border-rule bg-white">
+                  {!isMobileDevice ? (
+                    <button
+                      type="button"
+                      onClick={openAddMedia}
+                      disabled={isReadOnly}
+                      className={flatButtonClass('neutral', 'xs', 'shrink-0')}
+                    >
+                      <Paperclip className="w-3.5 h-3.5" aria-hidden />
+                      {tMedia('addMedia')}
+                    </button>
+                  ) : <span />}
+                  <ComposeCounters validations={composeValidation.validations} forkedTexts={forkedTexts} />
+                </div>
               )}
-              </div>
-
             </CardContent>
           </Card>
 
+          {mode === 'compose' && isMobileDevice && (
+            <div className="flex flex-col">
+              {/* Phone: the account that cannot go out, said under the
+                  editor, with the way out in the bottom bar (qOP2H). */}
+              <MobileBlockedAlert blocked={mobileBlocked} />
+              {editPlatforms.length > 0 && (
+                <MobilePreviewRow onClick={() => setPreviewSheetOpen(true)} />
+              )}
+            </div>
+          )}
+          {/* Every account's state, with the fixes that exist (tailor the
+              copy, fit an image). On the phone too, under the alert: the
+              fixes live here. */}
+          {showChecks && (
+            <ReadinessList
+              validation={composeValidation}
+              selectedCount={editPlatforms.length}
+              forkedTexts={forkedTexts}
+              onTailor={isReadOnly ? undefined : handleTailor}
+              onFitMedia={isReadOnly ? undefined : handleFitMedia}
+              fittingMedia={fittingMedia}
+            />
+          )}
         </div>
       </div>
 
@@ -1804,11 +1769,6 @@ export function ComposeCanvas({
           scheduledTime={scheduledTime}
           editDate={editDate}
           editTime={editTime}
-          isSavingDraft={isSavingDraft}
-          isPosting={isPosting}
-          onSaveDraft={onSaveDraft}
-          onPostNow={onPostNow}
-          onSchedule={onSchedule}
           onPublishModeChange={onPublishModeChange}
           onScheduledDateChange={onScheduledDateChange}
           onScheduledTimeChange={onScheduledTimeChange}
@@ -1869,9 +1829,7 @@ export function ComposeCanvas({
           showAvailablePlatforms={showAvailablePlatforms}
           onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
           canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-          isContentValid={mode === 'compose' ? isContentValid : true}
           platformValidations={platformValidations}
-          sendBlockedReason={mode === 'compose' ? sendBlockedReason : null}
           reviewDecision={reviewDecision}
           onApprove={onApprove}
           onMarkAsDraft={onMarkAsDraft}
@@ -1975,12 +1933,7 @@ export function ComposeCanvas({
                   scheduledTime={scheduledTime}
                   editDate={editDate}
                   editTime={editTime}
-                  isSavingDraft={isSavingDraft}
-                  isPosting={isPosting}
-                  onSaveDraft={onSaveDraft}
-                  onPostNow={onPostNow}
-                  onSchedule={() => { onSchedule?.(); setMobileDrawerOpen(false) }}
-                  onPublishModeChange={onPublishModeChange}
+                                                          onPublishModeChange={onPublishModeChange}
                   onScheduledDateChange={onScheduledDateChange}
                   onScheduledTimeChange={onScheduledTimeChange}
                   onEditDateChange={setEditDate}
@@ -2038,9 +1991,7 @@ export function ComposeCanvas({
                   showAvailablePlatforms={showAvailablePlatforms}
                   onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
                   canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-                  isContentValid={true}
                   platformValidations={platformValidations}
-                  sendBlockedReason={mode === 'compose' ? sendBlockedReason : null}
                   reviewDecision={reviewDecision}
                   onApprove={onApprove}
                   onMarkAsDraft={onMarkAsDraft}
@@ -2087,17 +2038,6 @@ export function ComposeCanvas({
         open={mediaPreviewOpen}
         onOpenChange={setMediaPreviewOpen}
       />
-
-      {/* Post Details Modal */}
-      {selectedPostForPreview && (
-        <PostPreviewModal
-          post={selectedPostForPreview}
-          socialAccounts={socialAccounts}
-          open={!!selectedPostForPreview}
-          onOpenChange={(open) => !open && setSelectedPostForPreview(null)}
-          onUpdate={async () => { await refreshPosts() }}
-        />
-      )}
 
       {/* Draft Selection Dialog */}
       {mode === 'compose' && (
@@ -2181,6 +2121,7 @@ export function ComposeCanvas({
           background-color: rgba(255, 255, 255, 0.25);
         }
       `}</style>
+    </div>
     </div>
   )
 }

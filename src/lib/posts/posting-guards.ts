@@ -143,16 +143,16 @@ export const POSTING_TOO_CLOSE_NEXT_STEP =
   'Do not create the post again: that leaves a duplicate draft.';
 
 /** Refusal body for the internal routes, which the agent service dispatches on by `error`. */
-export function postingGuardRefusalPayload(refusal: PostingGuardRefusal) {
+export function postingGuardRefusalPayload(refusal: PostingGuardRefusal, workspaceId?: string | null) {
   // The guards a plan lifts: worded and linked like every plan limit.
   const x = refusal.xAllowance;
   const plan =
     refusal.code === 'x_link_requires_paid'
-      ? limitReply('x_links')
+      ? limitReply('x_links', { workspaceId })
       : refusal.code === 'x_fair_use_reached'
-      ? limitReply('x_fair_use', { limit: x?.limit, resetsAt: x?.resetsAt, creditsOnSale: creditsPassCeiling() })
+      ? limitReply('x_fair_use', { limit: x?.limit, resetsAt: x?.resetsAt, creditsOnSale: creditsPassCeiling(), workspaceId })
       : refusal.code === 'x_link_credits_needed'
-      ? limitReply('x_link_credits', { limit: x?.limit })
+      ? limitReply('x_link_credits', { limit: x?.limit, workspaceId })
       : null;
   return {
     error: refusal.code,

@@ -9,6 +9,7 @@ import type { ScheduledPost } from '@/types/database'
 import { useAuth } from '@/components/auth/auth-context'
 import { reportClientFailure } from '@/lib/client-failure'
 import { cn } from '@/lib/utils'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { DateTimePicker } from '@/components/workspace/compose/date-time-picker'
 import {
@@ -243,7 +244,7 @@ export function ApprovalPanel({
   )
 }
 
-/** Approve and Request changes as buttons, for the post details footer. */
+/** Approve and Request changes as buttons, for the post details page header. */
 export function ApprovalButtons({
   onApprove,
   onRequestChanges,
@@ -258,11 +259,11 @@ export function ApprovalButtons({
   const t = useTranslations('posts.approval')
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <button type="button" onClick={onRequestChanges} className={raisedButtonClass('neutral', 'sm')}>
+      <button type="button" onClick={onRequestChanges} className={flatButtonClass()}>
         <MessageSquareText className="w-3.5 h-3.5" />
         {t('requestChanges')}
       </button>
-      <button type="button" onClick={onApprove} disabled={approving} className={raisedButtonClass('primary', 'sm')}>
+      <button type="button" onClick={onApprove} disabled={approving} className={flatButtonClass('primary')}>
         <Check className="w-3.5 h-3.5" />
         {approving ? t('approving') : t('approve')}
       </button>

@@ -1,22 +1,22 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import Image from 'next/image'
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Trash2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { canDeleteFromPlatform } from '@/lib/posts/platform-deletion'
+import { getPlatformDisplayName, getPlatformLogo, platformLogoNeedsInvert } from '@/lib/platform-utils'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { cn } from '@/lib/utils'
+import { formatList } from '@/components/posts/details/post-view'
 import type { PlatformError, PlatformSuccess, ScheduledPost } from '@/types/database'
-import { FIELD_LABEL } from '@/components/ui/text-styles'
 
 export interface DeletePostConfirmResult {
   deleteFromPlatforms: string[]
@@ -32,24 +32,11 @@ interface DeletePostConfirmationDialogProps {
    * the dialog offers per-platform "Also delete from X" checkboxes.
    */
   post?: Pick<ScheduledPost, 'status' | 'platformStatus'> | null
-}
-
-
-const PLATFORM_LABELS: Record<string, string> = {
-  linkedin: 'LinkedIn',
-  x: 'X',
-  facebook: 'Facebook',
-  instagram: 'Instagram',
-  threads: 'Threads',
-  youtube: 'YouTube',
-  tiktok: 'TikTok',
-  pinterest: 'Pinterest',
-  bluesky: 'Bluesky',
-  discord: 'Discord',
-  mastodon: 'Mastodon',
-  telegram: 'Telegram',
-  google_business: 'Google Business Profile',
-  slack: 'Slack',
+  /**
+   * The platforms of the post's other versions (its other accounts), which
+   * this delete leaves alone. Named so nobody expects them gone too.
+   */
+  otherVersions?: string[]
 }
 
 function getPublishedPlatforms(status: ScheduledPost['platformStatus']): string[] {
@@ -64,19 +51,27 @@ function getPublishedPlatforms(status: ScheduledPost['platformStatus']): string[
   return result
 }
 
+/**
+ * "Delete this post?", Pencil `PmfnY`. A published post stays live on the
+ * network unless the network lets apps delete it, in which case it offers
+ * "Also delete from X"; one that does not (Instagram, TikTok) says so instead.
+ */
 export function DeletePostConfirmationDialog({
   open,
   onOpenChange,
   onConfirm,
   isDeleting = false,
   post,
+  otherVersions = [],
 }: DeletePostConfirmationDialogProps) {
   const t = useTranslations('posts.delete')
   const tCommon = useTranslations('common')
+  const locale = useLocale()
   const isPublished = post?.status === 'published'
-  const publishedPlatforms = getPublishedPlatforms(post?.platformStatus)
-  const deletablePublishedPlatforms = publishedPlatforms.filter(canDeleteFromPlatform)
-  const nonDeletablePublishedPlatforms = publishedPlatforms.filter(p => !canDeleteFromPlatform(p))
+  const publishedPlatforms = isPublished ? getPublishedPlatforms(post?.platformStatus) : []
+  const deletable = publishedPlatforms.filter(canDeleteFromPlatform)
+  const notDeletable = publishedPlatforms.filter((p) => !canDeleteFromPlatform(p))
+  const list = (platforms: string[]) => formatList(locale, platforms.map(getPlatformDisplayName))
 
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set())
 
@@ -87,7 +82,7 @@ export function DeletePostConfirmationDialog({
   }, [open, post?.status, publishedPlatformsKey])
 
   const togglePlatform = (platform: string) => {
-    setSelectedPlatforms(prev => {
+    setSelectedPlatforms((prev) => {
       const next = new Set(prev)
       if (next.has(platform)) next.delete(platform)
       else next.add(platform)
@@ -103,68 +98,66 @@ export function DeletePostConfirmationDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2.5">
-            <Trash2 className="h-[18px] w-[18px] shrink-0 text-danger" />
-            {t('title')}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {isPublished && publishedPlatforms.length > 0
-              ? t('publishedMessage', {
-                  platforms: publishedPlatforms.map(p => PLATFORM_LABELS[p] || p).join(', '),
-                })
-              : t('message')}
+      <AlertDialogContent className="p-0 gap-0 bg-white border border-rule rounded-[8px] shadow-[0_12px_32px_-12px_rgba(20,18,15,0.25)] sm:max-w-[452px] overflow-hidden">
+        <div className="flex flex-col gap-4 px-6 pt-6 pb-5">
+          <AlertDialogTitle className="font-ibm-plex font-light text-[22px] leading-tight text-ink">{t('title')}</AlertDialogTitle>
+          <AlertDialogDescription className="font-sans text-[14px] leading-[1.55] text-ink-soft">
+            {publishedPlatforms.length > 0 ? t('publishedMessage', { platforms: list(publishedPlatforms) }) : t('message')}
           </AlertDialogDescription>
-        </AlertDialogHeader>
 
-        {isPublished && deletablePublishedPlatforms.length > 0 && (
-          <div className="flex flex-col gap-2.5 px-4 py-3 bg-band border border-rule rounded-[4px]">
-            <p className={FIELD_LABEL}>
-              {t('alsoDeleteFrom')}
+          {notDeletable.map((platform) => {
+            const logo = getPlatformLogo(platform)
+            return (
+              <p key={platform} className="flex items-center gap-2.5 px-3.5 py-2.5 bg-band border border-rule rounded-[6px] font-sans text-[13px] text-ink-soft">
+                {logo && (
+                  <Image
+                    src={logo}
+                    alt=""
+                    width={14}
+                    height={14}
+                    className={cn('w-3.5 h-3.5 object-contain', platformLogoNeedsInvert(platform) && 'brightness-0')}
+                  />
+                )}
+                {t('notDeletableNote', { platforms: getPlatformDisplayName(platform) })}
+              </p>
+            )
+          })}
+
+          {deletable.map((platform) => (
+            <label key={platform} className="flex items-center gap-2.5 font-sans text-[13.5px] text-ink cursor-pointer">
+              <Checkbox
+                checked={selectedPlatforms.has(platform)}
+                onCheckedChange={() => togglePlatform(platform)}
+                disabled={isDeleting}
+                className="rounded-[3px] border-rule-strong shadow-none data-[state=checked]:bg-ink data-[state=checked]:border-ink data-[state=checked]:text-white"
+              />
+              {t('alsoDeleteFromOne', { platform: getPlatformDisplayName(platform) })}
+            </label>
+          ))}
+
+          {otherVersions.length > 0 && (
+            <p className="font-sans text-[13px] leading-[1.55] text-ink-soft">
+              {t('otherVersionsStay', { platforms: list(otherVersions), count: otherVersions.length })}
             </p>
-            {deletablePublishedPlatforms.map(platform => (
-              <label
-                key={platform}
-                className="flex items-center gap-2.5 font-sans text-[13px] text-ink cursor-pointer"
-              >
-                <Checkbox
-                  checked={selectedPlatforms.has(platform)}
-                  onCheckedChange={() => togglePlatform(platform)}
-                  disabled={isDeleting}
-                  className="rounded-[2px] border-ink shadow-none data-[state=checked]:bg-flame data-[state=checked]:border-ink data-[state=checked]:text-white"
-                />
-                {PLATFORM_LABELS[platform] || platform}
-              </label>
-            ))}
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Outside the checkbox block: a post has one platform, so for a
-            TikTok or Instagram post that block never renders and the note
-            inside it never reached anyone. */}
-        {isPublished && nonDeletablePublishedPlatforms.length > 0 && (
-          <p className="font-sans text-[12px] text-ink-muted leading-[1.5]">
-            {t('notDeletableNote', {
-              platforms: nonDeletablePublishedPlatforms
-                .map(p => PLATFORM_LABELS[p] || p)
-                .join(', '),
-            })}
-          </p>
-        )}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>{tCommon('cancel')}</AlertDialogCancel>
-          {/* Not the default close-on-click: the delete is async and the dialog
+        <div className="flex items-center justify-end gap-2 px-6 py-3.5 bg-band border-t border-rule">
+          <button type="button" onClick={() => onOpenChange(false)} disabled={isDeleting} className={flatButtonClass()}>
+            {tCommon('cancel')}
+          </button>
+          {/* Not a close-on-click action: the delete is async and the dialog
               has to stay up, disabled, until it resolves. */}
-          <AlertDialogAction
-            variant="destructive"
+          <button
+            type="button"
             onClick={handleConfirm}
             disabled={isDeleting}
+            className={flatButtonClass('neutral', 'sm', 'bg-danger border-danger text-white hover:bg-danger/90 hover:border-danger')}
           >
-            {isDeleting ? t('deleting') : t('title')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
+            <Trash2 className="w-3.5 h-3.5" />
+            {isDeleting ? t('deleting') : t('confirm')}
+          </button>
+        </div>
       </AlertDialogContent>
     </AlertDialog>
   )

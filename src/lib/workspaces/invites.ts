@@ -11,6 +11,7 @@ import {
   type WorkspaceAction,
   type WorkspaceRole,
 } from '@/lib/workspace-roles';
+import { MAX_WORKSPACE_SEATS } from './seat-limit';
 
 /**
  * Inviting people into a workspace.
@@ -29,8 +30,6 @@ import {
  */
 
 export const INVITE_TTL_DAYS = 7;
-/** Members plus pending invites, per workspace. */
-export const MAX_WORKSPACE_SEATS = 10;
 /** Invites a workspace may send in 24 hours, so our mail domain is not a relay. */
 export const MAX_INVITES_PER_DAY = 20;
 /** One invite cannot be resent more often than this. */
@@ -355,6 +354,8 @@ export interface PendingInviteView {
   email: string;
   invitedBy: string;
   expiresAt: string;
+  /** When the email last went out: creation, or the latest resend. */
+  sentAt: string | null;
   role: MemberRole;
 }
 
@@ -411,6 +412,7 @@ export async function listMembers(workspaceId: string, actorId: string): Promise
       email: i.email,
       invitedBy: i.invitedBy,
       expiresAt: i.expiresAt.toDate().toISOString(),
+      sentAt: new Date((i.lastSentAt ?? i.createdAt).toMillis()).toISOString(),
       role: i.role === 'admin' ? ('admin' as const) : ('editor' as const),
     }));
 

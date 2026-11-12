@@ -479,10 +479,9 @@ export function UploadMediaModal({
             key={file.id}
             file={file}
             selected={selected.has(file.id)}
-            density="compact"
-            dimensions={dimensions[file.id]}
-            unusedLabel={tMedia('unused')}
-            usedLabel={tMedia('usedInPosts')}
+            selecting={selected.size > 0}
+            measured={dimensions[file.id]}
+            usageLabel={file.usedInPosts > 0 ? tMedia('usage', { count: file.usedInPosts }) : tMedia('unused')}
             onOpen={() => toggle(file.id)}
             onToggleSelect={() => toggle(file.id)}
             onMeasure={(size) =>
@@ -573,6 +572,7 @@ export function UploadMediaModal({
           labels={{
             tab: (tab) => tMedia(`typeTabs.${tab}`),
             sort: (key) => tMedia(`sort.${key}`),
+            tabsLabel: tMedia('typeTabsLabel'),
             sortLabel: tMedia('sort.label'),
             searchPlaceholder: t('searchPlaceholder'),
           }}

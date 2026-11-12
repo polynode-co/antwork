@@ -53,10 +53,11 @@ export class PostQuotaExceededError extends Error {
  * them and its tools dispatch on that field. The web route does the opposite: it
  * keeps `error` a human sentence, since compose renders it straight into a toast.
  */
-export function quotaRefusalPayload(error: PostQuotaExceededError) {
+export function quotaRefusalPayload(error: PostQuotaExceededError, workspaceId?: string | null) {
   const reply = limitReply('posts', {
     limit: error.quota.limit ?? undefined,
     plan: error.quota.plan === 'free' ? 'Free' : 'current',
+    workspaceId,
   });
   return {
     error: 'post_quota_exceeded',

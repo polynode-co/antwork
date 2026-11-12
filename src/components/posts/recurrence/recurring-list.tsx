@@ -10,7 +10,7 @@ import { PageHeader, PageShell } from '@/components/ui/app-page'
 import { META_TEXT, SECTION_NOTE } from '@/components/ui/text-styles'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
-import { secondaryButtonClass } from '@/components/posts/dialogs/post-details/failure-banner'
+import { flatButtonClass } from '@/components/ui/flat-button'
 import type { RecurrenceView } from '@/lib/posts/recurrence/store'
 
 /**
@@ -112,16 +112,16 @@ export function RecurringList({ workspaceId }: { workspaceId: string }) {
               </span>
               <span className="flex items-center gap-2">
                 {item.status === 'active' && (
-                  <button type="button" disabled={busy === item.id} onClick={() => void act(item, 'pause')} className={secondaryButtonClass}>
+                  <button type="button" disabled={busy === item.id} onClick={() => void act(item, 'pause')} className={flatButtonClass()}>
                     {t('pause')}
                   </button>
                 )}
                 {item.status === 'paused' && (
-                  <button type="button" disabled={busy === item.id} onClick={() => void act(item, 'resume')} className={secondaryButtonClass}>
+                  <button type="button" disabled={busy === item.id} onClick={() => void act(item, 'resume')} className={flatButtonClass()}>
                     {t('resume')}
                   </button>
                 )}
-                <button type="button" disabled={busy === item.id} onClick={() => void act(item, 'stop')} className={secondaryButtonClass}>
+                <button type="button" disabled={busy === item.id} onClick={() => void act(item, 'stop')} className={flatButtonClass()}>
                   {t('stop')}
                 </button>
               </span>

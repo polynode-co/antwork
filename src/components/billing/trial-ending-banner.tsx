@@ -7,9 +7,12 @@ import { toast } from 'sonner'
 import { Link } from '@/i18n/routing'
 import { useAuth } from '@/components/auth/auth-context'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
-import { PLANS } from '@/lib/billing/entitlements'
+import { useSearchParams } from 'next/navigation'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { PLANS, parsePaidPlan } from '@/lib/billing/entitlements'
+import { billingHref } from '@/lib/billing/billing-link'
 
-interface TrialBannerData {
+export interface TrialBannerData {
   endsAt: string
   planId: string
   planName: string
@@ -27,6 +30,8 @@ const cacheKey = (uid: string) => `antwork:trial-banner:${uid}`
 const dismissKey = (uid: string, endsAt: string) => `antwork:trial-banner-dismissed:${uid}:${endsAt}`
 const CONNECTED_KEY = 'antwork:account-connected-at'
 const CONNECTED_EVENT = 'antwork:account-connected'
+/** The announcing reader found a connect the end will pause: bring a dismissed banner back. */
+const UNDISMISS_EVENT = 'antwork:trial-banner-undismiss'
 
 /**
  * An account was just connected: the banner recounts instead of reading its
@@ -52,20 +57,8 @@ function connectedAt(): number {
   }
 }
 
-/**
- * The trial's last days, on every workspace page: when it ends, to the
- * minute on this browser's clock, and what the drop to Free will do to this
- * user's own queue ("150 scheduled posts go back to drafts"). Numbers from
- * `/api/billing/trial-status`, the plan the hourly sweep carries out and the
- * "trial ends soon" email prints, so all three agree.
- *
- * The request also sends this browser's timezone, which the server keeps so
- * the emails print the end on the same clock. Dismissed for the session,
- * until a connect adds an account the end will pause (`noteAccountConnected`).
- * Hidden on compose, where the user is mid-task.
- */
 /** The end to the minute, on this browser's clock. */
-function formatEnd(endsAt: string, locale: string): string {
+export function formatTrialEnd(endsAt: string, locale: string): string {
   return new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
     month: 'long',
     day: 'numeric',
@@ -75,13 +68,18 @@ function formatEnd(endsAt: string, locale: string): string {
   }).format(new Date(endsAt))
 }
 
-export function TrialEndingBanner() {
+/**
+ * The trial's end and what it does to this user's queue, from
+ * `/api/billing/trial-status` (cached ten minutes per tab). `announce` makes
+ * this the reader that says, in a toast, when a fresh connect adds an account
+ * the end will pause: the banner does; the plan box on Plan & billing, which
+ * shows the same facts, does not, so the toast is never said twice.
+ */
+export function useTrialEnding({ announce }: { announce: boolean }): TrialBannerData | null {
   const t = useTranslations('plans.trialBanner')
   const locale = useLocale()
   const { user } = useAuth()
-  const pathname = useSafePathname()
   const [data, setData] = useState<TrialBannerData | null>(null)
-  const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -117,15 +115,15 @@ export function TrialEndingBanner() {
         // moment it happened, and bring back a banner they had dismissed.
         const before = previous?.accountsToPause ?? 0
         const after = trial?.accountsToPause ?? 0
-        if (trial?.showBanner && connectedAt() > 0 && after > before) {
-          setDismissed(false)
+        if (announce && trial?.showBanner && connectedAt() > 0 && after > before) {
+          window.dispatchEvent(new Event(UNDISMISS_EVENT))
           toast.warning(
-            t('connectPause', { count: after, when: formatEnd(trial.endsAt, locale), plan: trial.planName })
+            t('connectPause', { count: after, when: formatTrialEnd(trial.endsAt, locale), plan: trial.planName })
           )
         }
         try {
           window.sessionStorage.setItem(cacheKey(user.uid), JSON.stringify({ at: Date.now(), trial }))
-          window.sessionStorage.removeItem(CONNECTED_KEY)
+          if (announce) window.sessionStorage.removeItem(CONNECTED_KEY)
         } catch {
           // error-reporting: log-only — storage blocked; the banner refetches next page.
         }
@@ -139,7 +137,54 @@ export function TrialEndingBanner() {
       cancelled = true
       window.removeEventListener(CONNECTED_EVENT, load)
     }
-  }, [user, t, locale])
+  }, [user, t, locale, announce])
+  return data
+}
+
+/** What the end does, in one sentence: posts back to drafts, accounts paused, or the move to Free. */
+export function useTrialConsequence(): (data: TrialBannerData) => string {
+  const t = useTranslations('plans.trialBanner')
+  return (data) => {
+    const posts = data.postsToDrafts ?? 0
+    const accounts = data.accountsToPause ?? 0
+    return posts > 0
+      ? t('posts', { count: posts, kept: data.postsKept ?? 0 })
+      : accounts > 0
+        ? t('accounts', { count: accounts })
+        : t('free', { accounts: PLANS.free.accounts, posts: PLANS.free.postsPerMonth ?? 0 })
+  }
+}
+
+/**
+ * The trial's last days, on every workspace page: when it ends, to the
+ * minute on this browser's clock, and what the drop to Free will do to this
+ * user's own queue ("150 scheduled posts go back to drafts"). Numbers from
+ * `/api/billing/trial-status`, the plan the hourly sweep carries out and the
+ * "trial ends soon" email prints, so all three agree.
+ *
+ * The request also sends this browser's timezone, which the server keeps so
+ * the emails print the end on the same clock. Dismissed for the session,
+ * until a connect adds an account the end will pause (`noteAccountConnected`).
+ * Hidden on compose, where the user is mid-task, and on Plan & billing,
+ * whose plan box says the same (antwork.pen w3qBo). Keep links straight to
+ * that section.
+ */
+export function TrialEndingBanner() {
+  const t = useTranslations('plans.trialBanner')
+  const locale = useLocale()
+  const { user } = useAuth()
+  const pathname = useSafePathname()
+  const params = useSearchParams()
+  const { currentWorkspace } = useWorkspace()
+  const data = useTrialEnding({ announce: true })
+  const consequenceOf = useTrialConsequence()
+  const [dismissed, setDismissed] = useState(false)
+
+  useEffect(() => {
+    const undismiss = () => setDismissed(false)
+    window.addEventListener(UNDISMISS_EVENT, undismiss)
+    return () => window.removeEventListener(UNDISMISS_EVENT, undismiss)
+  }, [])
 
   useEffect(() => {
     if (!user || !data) return
@@ -152,17 +197,13 @@ export function TrialEndingBanner() {
 
   if (!user || !data?.showBanner || dismissed) return null
   if (pathname?.includes('/compose')) return null
+  // Plan & billing folds the same facts into its plan box (antwork.pen w3qBo),
+  // so the page never shows the warning twice.
+  if (pathname?.includes('/settings') && params.get('section') === 'billing') return null
 
-  const when = formatEnd(data.endsAt, locale)
+  const when = formatTrialEnd(data.endsAt, locale)
 
-  const posts = data.postsToDrafts ?? 0
-  const accounts = data.accountsToPause ?? 0
-  const consequence =
-    posts > 0
-      ? t('posts', { count: posts, kept: data.postsKept ?? 0 })
-      : accounts > 0
-        ? t('accounts', { count: accounts })
-        : t('free', { accounts: PLANS.free.accounts, posts: PLANS.free.postsPerMonth ?? 0 })
+  const consequence = consequenceOf(data)
 
   const dismiss = () => {
     setDismissed(true)
@@ -181,7 +222,7 @@ export function TrialEndingBanner() {
         <span className="text-ink-soft">{consequence}</span>
       </p>
       <Link
-        href={`/pricing?start=${data.planId}` as never}
+        href={billingHref({ plan: parsePaidPlan(data.planId), reason: 'trial', workspaceId: currentWorkspace?.id }) as never}
         className="shrink-0 font-sans text-[13px] font-semibold text-[#C2410C] hover:underline"
       >
         {t('cta', { plan: data.planName })}

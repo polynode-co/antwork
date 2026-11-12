@@ -12,6 +12,7 @@ import { PlanHeaderAction, useFeaturedPlan } from './plan-cards';
 import { CARD_PLANS, usePlanCopy, planIndex } from './plan-copy';
 import { AGENCY_ROW_KEYS, compareRows, networkCount, type CompareCell, type CompareRow } from './compare-rows';
 import { planCardPrice, type CardPlan, type Interval } from './plan-prices';
+import { PlanActionButton, type PlanAction } from '@/components/billing/plan-action';
 
 const ROWS = compareRows();
 const MAIN_ROWS = ROWS.filter((row) => !AGENCY_ROW_KEYS.includes(row.key));
@@ -22,6 +23,8 @@ const GRID =
   'grid grid-cols-[132px_repeat(5,150px)] md:grid-cols-[minmax(200px,1.3fr)_repeat(5,minmax(132px,1fr))]';
 /** The pinned label cell: opaque so the scrolling plan cells pass under it. */
 const STICKY_LABEL = 'sticky left-0 z-10 md:static md:z-auto';
+/** Billing's grid: a narrower label column so five plans fit Settings' column. */
+const BILLING_GRID = 'grid grid-cols-[132px_repeat(5,150px)] md:grid-cols-[164px_repeat(5,minmax(116px,1fr))]';
 
 /**
  * "Every plan, side by side", from the Pencil frame "PRICING — Alt C ·
@@ -31,14 +34,30 @@ const STICKY_LABEL = 'sticky left-0 z-10 md:static md:z-auto';
  * value comes from `compareRows()`, which reads `PLANS`; nothing is typed in.
  * Wide on purpose; on a phone it scrolls sideways inside its own box.
  *
- * `embedded` is `/billing`'s copy, under its plan cards: no heading (the
- * disclosure that opens it is one), no buttons (the cards above are where a
- * plan changes, with their confirms), and a header that scrolls with the rows.
+ * `billing` is Settings · Plan & billing's copy: the same table and rows, in
+ * the app's quieter frame (thin rule, no offset shadow), no heading, the
+ * person's own plan tinted with a "Your plan" tag, the dark column on the plan
+ * a link or limit pointed at, and each column's action (switch, checkout,
+ * move to Free, with their confirms) in its header.
  */
-export function PlanCompare({ interval, embedded = false }: { interval: Interval; embedded?: boolean }) {
+export interface PlanCompareBilling {
+  current: CardPlan | null;
+  highlighted: CardPlan | null;
+  actionFor: (plan: CardPlan) => PlanAction | null;
+  /** The yearly offer's percent, applied to the yearly price as on the plan box. */
+  offerPercent: number | null;
+  yourPlanLabel: string;
+}
+
+export function PlanCompare({ interval, billing }: { interval: Interval; billing?: PlanCompareBilling }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const copy = usePlanCopy();
-  const featured = useFeaturedPlan();
+  const paidFeatured = useFeaturedPlan();
+  const embedded = Boolean(billing);
+  // On /pricing the dark column is the plan the visitor pays for; in billing it
+  // is the one they were sent to look at, and their own plan is tinted instead.
+  const featured = billing ? billing.highlighted : paidFeatured;
+  const tinted = billing ? billing.current : featured;
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -58,11 +77,20 @@ export function PlanCompare({ interval, embedded = false }: { interval: Interval
             positioned ancestor inside the scroller they escape it and widen the page.
             The right and bottom padding leave room for the table's offset shadow. */}
         <div className="relative mt-6 w-full overflow-x-auto pr-[6px] pb-[8px] lg:overflow-visible">
-          <div className="min-w-max border-[1.5px] border-ink bg-white shadow-[5px_5px_0_0_theme(colors.ink.DEFAULT)] md:min-w-[860px]">
+          <div
+            className={cn(
+              'min-w-max bg-white',
+              embedded ? 'md:min-w-0' : 'md:min-w-[860px]',
+              embedded
+                ? 'overflow-hidden rounded-[6px] border border-rule'
+                : 'border-[1.5px] border-ink shadow-[5px_5px_0_0_theme(colors.ink.DEFAULT)]'
+            )}
+          >
             <div
               className={cn(
-                GRID,
-                'items-stretch border-b-[1.5px] border-ink bg-white',
+                embedded ? BILLING_GRID : GRID,
+                'items-stretch bg-white',
+                embedded ? 'border-b border-rule' : 'border-b-[1.5px] border-ink',
                 !embedded && 'lg:sticky lg:top-16 lg:z-20'
               )}
             >
@@ -76,30 +104,47 @@ export function PlanCompare({ interval, embedded = false }: { interval: Interval
               </div>
               {CARD_PLANS.map((plan) => {
                 const dark = plan === featured;
-                const price = planCardPrice(plan, interval, null);
+                const mine = embedded && plan === billing?.current;
+                const price = planCardPrice(plan, interval, billing && plan !== 'free' && interval === 'year' ? billing.offerPercent : null);
+                const action = billing?.actionFor(plan) ?? null;
                 const muted = dark ? 'text-[#A8A39A]' : 'text-[#777]';
                 return (
                   <div
                     key={plan}
                     className={cn(
                       'flex flex-col border-l border-rule px-3 pt-5 pb-4 md:px-[18px] md:pt-6 md:pb-[22px]',
-                      dark ? 'bg-ink text-paper' : 'bg-white text-ink'
+                      dark ? 'bg-ink text-paper' : mine ? 'bg-flame-tint text-ink' : 'bg-white text-ink'
                     )}
                   >
+
+                    {/* Billing marks the person's own plan on a row of its own. Every
+                        column keeps the row, so the names and prices still line up. */}
+                    {embedded && (
+                      <span className="mb-2 flex h-[18px] items-center">
+                        {mine && (
+                          <span className="rounded-[4px] border border-flame/30 px-1.5 py-px font-mono text-[9px] uppercase tracking-[0.12em] text-flame">
+                            {billing?.yourPlanLabel}
+                          </span>
+                        )}
+                      </span>
+                    )}
                     <span className="flex items-start justify-between gap-2">
                       <span className="flex items-center gap-1.5">
                         <PlanMark plan={plan} size={20} />
                         <span className="font-sans text-[16px] font-semibold md:text-[17px]">{copy.name(plan)}</span>
                       </span>
-                      <span className={cn('pt-1 font-mono text-[10.5px] tracking-[0.08em]', dark ? 'text-[#6F6A62]' : 'text-[#B5AFA6]')} aria-hidden>
-                        {planIndex(plan)}
-                      </span>
+                      {!embedded && (
+                        <span className={cn('pt-1 font-mono text-[10.5px] tracking-[0.08em]', dark ? 'text-[#6F6A62]' : 'text-[#B5AFA6]')} aria-hidden>
+                          {planIndex(plan)}
+                        </span>
+                      )}
+
                     </span>
                     <span className={cn('min-h-[34px] pt-0.5 font-sans text-[12px] leading-[1.4]', muted)}>
                       {copy.tagline(plan)}
                     </span>
                     <span className="flex flex-wrap items-end gap-x-1 pt-4 pb-1">
-                      <span className="font-ibm-plex text-[32px] font-light leading-[1.08] tabular-nums lg:text-[40px] xl:text-[44px]">
+                      <span className={cn('font-ibm-plex font-light leading-[1.08] tabular-nums', embedded ? 'text-[30px]' : 'text-[32px] lg:text-[40px] xl:text-[44px]')}>
                         ${price.price}
                       </span>
                       <span className={cn('pb-[5px] font-sans text-[13px]', muted)}>
@@ -123,12 +168,22 @@ export function PlanCompare({ interval, embedded = false }: { interval: Interval
                         <PlanHeaderAction plan={plan} interval={interval} />
                       </div>
                     )}
+                    {embedded && action && (
+                      <div className="mt-auto flex flex-col gap-1.5 pt-4">
+                        <PlanActionButton action={action} className="w-full px-2" />
+                        {action.sub && (
+                          <span className={cn('font-mono text-[9px] uppercase leading-[1.4] tracking-[0.1em]', dark ? 'text-[#A8A39A]' : 'text-ink-warm')}>
+                            {action.sub}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
             {MAIN_ROWS.map((row) => (
-              <CompareLine key={row.key} row={row} featured={featured} band={false} />
+              <CompareLine key={row.key} row={row} featured={tinted} band={false} grid={embedded ? BILLING_GRID : GRID} />
             ))}
             <div className="bg-band">
               <div className="px-4 pt-[18px] pb-2.5 md:px-6">
@@ -141,7 +196,7 @@ export function PlanCompare({ interval, embedded = false }: { interval: Interval
                 </span>
               </div>
               {AGENCY_ROWS.map((row) => (
-                <CompareLine key={row.key} row={row} featured={featured} band />
+                <CompareLine key={row.key} row={row} featured={tinted} band grid={embedded ? BILLING_GRID : GRID} />
               ))}
             </div>
           </div>
@@ -168,14 +223,14 @@ function CellCorner() {
   );
 }
 
-function CompareLine({ row, featured, band }: { row: CompareRow; featured: CardPlan | null; band: boolean }) {
+function CompareLine({ row, featured, band, grid = GRID }: { row: CompareRow; featured: CardPlan | null; band: boolean; grid?: string }) {
   const t = useTranslations('aiNative.pricingPage.compare');
   const label = t(`rows.${row.key}.label`, { count: networkCount() });
   const hint = t(`rows.${row.key}.hint`);
   const accounts = row.key === 'accounts';
   const line = band ? 'border-[#EDE8DF]' : 'border-rule';
   return (
-    <div className={cn(GRID, band ? 'border-t' : 'border-b', line)}>
+    <div className={cn(grid, band ? 'border-t' : 'border-b', line)}>
       <div
         className={cn(
           'flex items-center px-4 md:px-6',

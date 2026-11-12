@@ -1,213 +1,117 @@
 'use client'
 
-import { AlarmClock, ArrowRight, Bot, Briefcase, CalendarCheck, FilePenLine, Lightbulb, Plug, Sparkles, TrendingUp, Zap, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Plug, Sparkles } from 'lucide-react'
 import { Link } from '@/i18n/routing'
-import { cn } from '@/lib/utils'
-import { cadencePhrase, platformName, routinePlatforms, weekdayName } from './routine-sentence'
-import { AiLogo, PlatformDot, WeekStrip } from './routine-visuals'
-import type { RoutineSuggestion, SuggestedAi, SuggestionKey } from './routine-suggestions'
-import type { Draft } from './routine-panels'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { routinePlatforms } from './routine-sentence'
+import { AiLogo, PlatformIcon } from './routine-visuals'
+import type { RoutineSuggestion, SuggestedAi } from './routine-suggestions'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
 /**
- * "Suggested for you" on the Autopilot page: ready-made routines for the AIs
- * the user connected (`routine-suggestions.ts`). Full cards on an empty page,
- * a compact row once the user has routines. A card only fills the New routine
- * form; the user saves it.
- *
- * Each card shows the job as a picture (Pencil "Autopilot · Suggested for you
- * (with logos)", x5Gk7S): the AI's logo, an arrow, the logo of every network it
- * posts to, and the week with its run days lit, so the cadence reads without
- * the sentence.
+ * Ready-made routines for the AIs the user connected (`routine-suggestions.ts`),
+ * as rows (Pencil bDy07 "Suggested for you", CcT87 "Or start from one of
+ * these"): the job in a line, the networks it posts to, how it runs, and
+ * "Use this", which opens the New routine page filled in. Nothing is saved
+ * until the user saves it there.
  */
 export function RoutineSuggestionsPanel(props: {
   suggestions: RoutineSuggestion[]
   ais: SuggestedAi[]
   ai: SuggestedAi | null
   onPickAi: (id: string) => void
-  onUse: (draft: Partial<Draft>) => void
+  /** The New routine page for this suggestion. */
+  hrefFor: (s: RoutineSuggestion) => string
   platformOf: (id: string) => string | undefined
+  accountCount: number
   workspaceId: string
-  timezone: string
-  locale: string
-  compact?: boolean
+  /** `empty`: the first-visit page, where the AI picker and how-it-runs label stay out. */
+  variant: 'list' | 'empty'
   t: Translate
 }) {
-  const { t, ai, suggestions, compact } = props
+  const { t, ai, suggestions, variant } = props
   if (suggestions.length === 0) return null
+  const list = variant === 'list'
 
-  const draftFor = (s: RoutineSuggestion): Partial<Draft> => ({
-    ...s.draft,
-    name: t(`suggestions.presets.${s.key}.name`),
-    brief: t(`suggestions.presets.${s.key}.brief`),
-    triggerKind: ai?.trigger ?? 'own_scheduler',
-  })
-
-  const howItRuns = ai
-    ? t(`suggestions.howItRuns.${ai.trigger}`, { ai: ai.name })
-    : t('suggestions.howItRuns.none')
+  const runsIn = ai
+    ? `${ai.name} · ${ai.trigger === 'own_scheduler' ? t('list.ownSchedule') : t('list.antworkStarts')}`
+    : null
 
   return (
-    <section className="flex flex-col gap-3" aria-label={t('suggestions.title')}>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <div className="flex items-center gap-2 min-w-0">
-          <Lightbulb className="w-3.5 h-3.5 shrink-0 text-[#8C857D]" />
-          <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8C857D]">{t('suggestions.title')}</h2>
-        </div>
-        {props.ais.length > 1 ? (
-          <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={t('suggestions.forAi')}>
-            <span className="font-sans text-[12px] text-ink-muted mr-1">{t('suggestions.forAi')}</span>
-            {props.ais.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                role="radio"
-                aria-checked={ai?.id === a.id}
-                onClick={() => props.onPickAi(a.id)}
-                className={cn(
-                  'flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-sans text-[12px] transition-colors',
-                  ai?.id === a.id ? 'border-ink bg-paper text-ink font-semibold' : 'border-[#D8D3C9] bg-band text-ink-soft hover:border-ink',
-                )}
-              >
-                <AiLogo ai={a} />
-                {a.name}
-              </button>
-            ))}
-          </div>
-        ) : ai ? (
-          <span className="flex items-center gap-1.5 font-sans text-[12px] text-ink-muted">
-            {t('suggestions.forAi')}
-            <AiLogo ai={ai} />
-            <span className="font-semibold text-ink">{ai.name}</span>
+    <section className="flex flex-col" aria-label={list ? t('suggestions.title') : t('emptyState.suggestionsTitle')}>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-rule">
+        <h2 className="font-sans text-[14px] text-ink">
+          <span className="font-medium">{list ? t('suggestions.title') : t('emptyState.suggestionsTitle')}</span>
+          <span className="text-ink-soft">
+            {' · '}
+            {list
+              ? t('list.suggestionsFrom', { count: props.accountCount })
+              : t('emptyState.suggestionsFor', { count: props.accountCount })}
           </span>
-        ) : (
-          <Link
-            href={`/workspace/${props.workspaceId}/connections`}
-            className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-flame hover:underline"
-          >
-            <Plug className="w-3.5 h-3.5" />
-            {t('suggestions.connectAi')}
-          </Link>
-        )}
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-2">
-        {suggestions.map((s) => (
-          <SuggestionCard
-            key={s.key}
-            suggestion={s}
-            compact={compact}
-            ai={ai}
-            howItRuns={howItRuns}
-            when={whenLabel(s, props.timezone, props.locale, t)}
-            platforms={routinePlatforms(s.accountIds, props.platformOf)}
-            onUse={() => props.onUse(draftFor(s))}
-            t={t}
-          />
-        ))}
-      </div>
-    </section>
-  )
-}
-
-const LOOK: Record<SuggestionKey, { icon: LucideIcon; tint: string }> = {
-  weeklyRecap: { icon: CalendarCheck, tint: 'bg-[#FFF1E8]' },
-  linkedinRhythm: { icon: Briefcase, tint: 'bg-[#EAF2FB]' },
-  xWeekdays: { icon: Zap, tint: 'bg-[#F1F1F1]' },
-  bestPostAgain: { icon: TrendingUp, tint: 'bg-[#EEF7EE]' },
-  monthlyNews: { icon: Sparkles, tint: 'bg-[#F5EEFB]' },
-}
-
-const MAX_PLATFORM_LOGOS = 8
-
-/** "Fri 16:00", "Mon, Wed 09:00", "Every weekday at 12:00", "Every 30 days at 11:00". */
-function whenLabel(s: RoutineSuggestion, timezone: string, locale: string, t: Translate): string {
-  const d = s.draft
-  if (d.cadenceKind !== 'weekly') {
-    return cadencePhrase({ kind: 'interval', everyDays: d.everyDays, time: d.time, timezone }, locale, t)
-  }
-  const days = [...d.days].sort((a, b) => a - b)
-  if (days.length >= 5) return cadencePhrase({ kind: 'weekly', days, time: d.time, timezone }, locale, t)
-  return `${days.map((n) => weekdayName(n, locale, 'short')).join(', ')} ${d.time}`
-}
-
-function SuggestionCard(props: {
-  suggestion: RoutineSuggestion
-  compact?: boolean
-  ai: SuggestedAi | null
-  howItRuns: string
-  when: string
-  platforms: string[]
-  onUse: () => void
-  t: Translate
-}) {
-  const { t, suggestion: s, ai } = props
-  const key: SuggestionKey = s.key
-  const look = LOOK[key]
-  const Icon = look.icon
-  const shown = props.platforms.slice(0, MAX_PLATFORM_LOGOS)
-  const more = props.platforms.length - shown.length
-  const weekly = s.draft.cadenceKind === 'weekly'
-  return (
-    <button
-      type="button"
-      onClick={props.onUse}
-      className="group flex flex-col h-full text-left bg-white border border-rule rounded-[8px] overflow-hidden hover:border-ink transition-colors"
-    >
-      <span className={cn('flex items-center justify-between gap-3 px-4 py-3', look.tint)}>
-        <span className="flex items-center gap-2 min-w-0">
-          <span className="flex items-center justify-center w-[34px] h-[34px] shrink-0 bg-white border border-rule rounded-[8px]">
-            {ai ? <AiLogo ai={ai} size={20} /> : <Bot className="w-5 h-5 text-[#8C857D]" />}
-          </span>
-          <ArrowRight className="w-4 h-4 shrink-0 text-[#8C857D]" aria-hidden />
-          <span className="flex items-center gap-[5px] min-w-0 overflow-hidden" aria-label={props.platforms.map(platformName).join(', ')}>
-            {shown.map((p) => (
-              <PlatformDot key={p} platform={p} />
-            ))}
-            {more > 0 && (
-              <span className="flex items-center h-7 px-2 rounded-full bg-white border border-rule font-sans text-[12px] font-semibold text-ink-muted">
-                +{more}
+        </h2>
+        {list &&
+          (props.ais.length > 1 ? (
+            <div className="flex items-center gap-2">
+              <span className="font-sans text-[13px] text-ink-soft">{t('suggestions.forAi')}</span>
+              <DropdownMenu>
+                <DropdownMenuTrigger className={flatButtonClass('neutral', 'sm', 'gap-2')}>
+                  {ai && <AiLogo ai={ai} size={14} />}
+                  {ai?.name}
+                  <ChevronDown className="w-3.5 h-3.5 text-ink-muted" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  {props.ais.map((a) => (
+                    <DropdownMenuItem key={a.id} onSelect={() => props.onPickAi(a.id)}>
+                      <AiLogo ai={a} size={14} />
+                      {a.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ) : ai ? (
+            <span className="flex items-center gap-2 font-sans text-[13px] text-ink-soft">
+              {t('suggestions.forAi')}
+              <span className={flatButtonClass('neutral', 'sm', 'pointer-events-none')}>
+                <AiLogo ai={ai} size={14} />
+                {ai.name}
               </span>
+            </span>
+          ) : (
+            <Link
+              href={`/workspace/${props.workspaceId}/connections`}
+              className="flex items-center gap-1.5 font-sans text-[12.5px] font-medium text-flame hover:underline"
+            >
+              <Plug className="w-3.5 h-3.5" />
+              {t('suggestions.connectAi')}
+            </Link>
+          ))}
+      </div>
+
+      <ul className="flex flex-col">
+        {suggestions.map((s) => (
+          <li key={s.key} className="flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 py-3 border-b border-rule">
+            <Sparkles className="w-4 h-4 shrink-0 text-ink-muted" aria-hidden />
+            <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+              <span className="font-sans text-[13.5px] font-medium text-ink">{t(`suggestions.presets.${s.key}.name`)}</span>
+              <span className="font-sans text-[13px] text-ink-soft">{t(`suggestions.presets.${s.key}.why`)}</span>
+            </div>
+            <span className="flex items-center gap-1.5 shrink-0 ml-8 sm:ml-0">
+              {routinePlatforms(s.accountIds, props.platformOf).map((p) => (
+                <PlatformIcon key={p} platform={p} size={14} />
+              ))}
+            </span>
+            {list && runsIn && (
+              <span className="hidden lg:block shrink-0 font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">{runsIn}</span>
             )}
-          </span>
-        </span>
-        {weekly && <WeekStrip days={s.draft.days} />}
-      </span>
-
-      <span className="flex flex-col flex-1 gap-1.5 px-4 pt-3.5 pb-1">
-        <span className="flex items-center gap-2">
-          <Icon className="w-4 h-4 shrink-0 text-flame" aria-hidden />
-          <span className="font-ibm-plex text-[15px] font-bold leading-[1.3] text-ink">{t(`suggestions.presets.${key}.name`)}</span>
-        </span>
-        <span className="font-sans text-[13px] leading-[1.45] text-ink-soft">{t(`suggestions.presets.${key}.why`)}</span>
-        {!props.compact && (
-          <span className="flex items-center gap-1.5 pt-0.5 font-sans text-[12px] text-ink-muted">
-            {ai && <AiLogo ai={ai} size={13} />}
-            {props.howItRuns}
-          </span>
-        )}
-      </span>
-
-      <span className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-3.5">
-        <span className="flex flex-wrap items-center gap-1.5 min-w-0">
-          <Chip icon={AlarmClock} label={props.when} />
-          <Chip icon={FilePenLine} label={t('chips.draft')} />
-        </span>
-        <span className="flex items-center gap-1.5 shrink-0 px-3.5 py-2 rounded-[6px] bg-flame font-sans text-[13px] font-semibold text-white group-hover:bg-[#FF8A4C] transition-colors">
-          {t('suggestions.use')}
-          <ArrowRight className="w-3.5 h-3.5" aria-hidden />
-        </span>
-      </span>
-    </button>
-  )
-}
-
-function Chip({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
-  return (
-    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F1EDE5] font-sans text-[12px] text-ink">
-      <Icon className="w-3 h-3 text-[#8C857D]" aria-hidden />
-      {label}
-    </span>
+            <Link href={props.hrefFor(s)} className={flatButtonClass('neutral', 'sm', 'shrink-0')}>
+              {t('suggestions.use')}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

@@ -32,7 +32,10 @@ export type LimitKind =
  * only `ref`, which the page never reads, left a user stopped by a limit on the
  * bare plan list.
  */
-export function billingUrl(ref?: string, focus: { plan?: PaidPlan | null; reason?: UpgradeReason | null } = {}): string {
+export function billingUrl(
+  ref?: string,
+  focus: { plan?: PaidPlan | null; reason?: UpgradeReason | null; workspaceId?: string | null } = {}
+): string {
   const base = (process.env.APP_URL ?? 'https://antwork.io').replace(/\/$/, '');
   const href = billingHref(focus);
   if (!ref) return `${base}${href}`;
@@ -77,6 +80,13 @@ export function limitReply(
     resetsAt?: Date;
     /** `x_fair_use`: link credits are on sale, the way past the ceiling (#2725). */
     creditsOnSale?: boolean;
+    /**
+     * The workspace the refused call acted on: the link opens its Settings on
+     * the Plan & billing section. Without one it is `/billing`, which redirects.
+     */
+    workspaceId?: string | null;
+    /** `storage` / `x_fair_use`: the plan that answers it, when the caller worked it out. */
+    nextPlan?: PaidPlan | null;
   } = {}
 ): { userMessage: string; upgradeUrl: string; instruction: string } {
   // Every limit here is answered by Pro, the cheapest paid plan, except a full
@@ -85,10 +95,11 @@ export function limitReply(
   // X link credits section.
   const upgradeUrl =
     kind === 'x_link_credits'
-      ? `${billingUrl(`mcp_${kind}`)}#x-link-credits`
+      ? `${billingUrl(`mcp_${kind}`, { workspaceId: vars.workspaceId })}#x-link-credits`
       : billingUrl(`mcp_${kind}`, {
-          plan: kind === 'storage' || kind === 'x_fair_use' ? null : 'builder',
+          plan: kind === 'storage' || kind === 'x_fair_use' ? (vars.nextPlan ?? null) : 'builder',
           reason: LIMIT_REASON[kind],
+          workspaceId: vars.workspaceId,
         });
   const plan = vars.plan ?? 'Free';
   let userMessage: string;
@@ -134,7 +145,7 @@ export function limitReply(
       `You've reached the fair-use limit of ${vars.limit} X posts this month on your plan, so I can't schedule this X post right now. ` +
       `Your other networks aren't affected, and X posting resets with your billing cycle${when}. ` +
       (vars.creditsOnSale
-        ? `To keep posting on X now, each post past the limit uses one X link credit (buy them here: ${billingUrl(`mcp_${kind}`)}#x-link-credits), or a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`
+        ? `To keep posting on X now, each post past the limit uses one X link credit (buy them here: ${billingUrl(`mcp_${kind}`, { workspaceId: vars.workspaceId })}#x-link-credits), or a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`
         : `For more X posts, a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`);
   } else if (kind === 'x_link_credits') {
     const included = vars.limit ? `${vars.limit} X link posts` : 'X link posts';
@@ -169,8 +180,8 @@ export function limitReply(
 }
 
 /** The fields of an `analytics_requires_upgrade` refusal (the internal analytics routes). */
-export function analyticsRefusalFields() {
-  const reply = limitReply('analytics');
+export function analyticsRefusalFields(workspaceId?: string | null) {
+  const reply = limitReply('analytics', { workspaceId });
   return {
     message: `${reply.instruction} Analytics are part of every paid plan (Pro, Business, Scale and Agency); this workspace's owner is on Free. Drafting, scheduling and publishing keep working.`,
     userMessage: reply.userMessage,

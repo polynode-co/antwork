@@ -46,12 +46,15 @@ export function latestFreeScheduleTime(now: Date = new Date()): Date {
   return max;
 }
 
-/** What every surface says when Free's window refuses a time. */
-export function scheduleTooFarDetails(now: Date = new Date()) {
+/**
+ * What every surface says when Free's window refuses a time. With the
+ * workspace, the upgrade link opens its Plan & billing settings.
+ */
+export function scheduleTooFarDetails(now: Date = new Date(), workspaceId?: string | null) {
   return {
     maxDays: MAX_SCHEDULE_DAYS,
     latestAt: latestFreeScheduleTime(now).toISOString(),
-    upgradeUrl: billingUrl('schedule_ahead', { plan: 'builder', reason: 'schedule_ahead' }),
+    upgradeUrl: billingUrl('schedule_ahead', { plan: 'builder', reason: 'schedule_ahead', workspaceId }),
     message:
       `On Free, posts can be scheduled up to ${MAX_SCHEDULE_DAYS} days ahead; every paid plan schedules any time. ` +
       `The latest time accepted now is ${latestFreeScheduleTime(now).toISOString()}.`,

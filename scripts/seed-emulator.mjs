@@ -466,7 +466,7 @@ async function main() {
         const share = 1 - Math.exp(-(age + 0.6) / 2.2)
         const date = day.toISOString().slice(0, 10)
         const reading = Object.fromEntries(
-          ['likes', 'comments', 'shares', 'impressions', 'reach'].filter((k) => p.metrics[k] !== undefined).map((k) => [k, I(p.metrics[k] * share)]),
+          ['likes', 'comments', 'shares', 'impressions', 'saves', 'clicks', 'reach', 'bookmarks', 'linkClicks', 'profileVisits', 'follows', 'watchTimeSeconds'].filter((k) => p.metrics[k] !== undefined).map((k) => [k, I(p.metrics[k] * share)]),
         )
         await put('post_metric_snapshots', `${id}_${p.platform}_${date}`, {
           postId: S(id),
