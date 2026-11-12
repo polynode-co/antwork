@@ -2380,6 +2380,24 @@ ACCOUNT_HEALTH_DRAFT_MESSAGE = (
 )
 
 
+def _board_id(value: Any) -> Any:
+    """A Pinterest board id as the string the routes store.
+
+    Board ids are 18-19 digit numbers, and models send them unquoted often
+    enough that the `str` argument refused the call before the tool ran
+    (create_post / update_post calls, a pydantic
+    `string_type` dump instead of a draft).
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return str(int(value))
+    return value
+
+
+_BoardIdArg = Annotated[str | None, BeforeValidator(_board_id)]
+
+
 _DRAFT_FAILED = "Failed to create post."
 
 
@@ -2403,7 +2421,7 @@ def _draft_spec(
     if user_tags is not None:
         spec["userTags"] = user_tags
     if pinterest_board_id is not None:
-        spec["pinterestBoardId"] = pinterest_board_id
+        spec["pinterestBoardId"] = _board_id(pinterest_board_id)
     if slack_channel is not None:
         spec["slackChannel"] = slack_channel
     if platform_options is not None:
@@ -2658,7 +2676,7 @@ async def create_post(
     scheduled_for: str | None = None,
     campaign_id: str | None = None,
     user_tags: list[dict] | None = None,
-    pinterest_board_id: str | None = None,
+    pinterest_board_id: _BoardIdArg = None,
     slack_channel: str | None = None,
     platform_options: dict[str, Any] | None = None,
     variants: list[str] | None = None,
@@ -3199,7 +3217,7 @@ async def update_post_tool(
     status: str | None = None,
     scheduled_for: str | None = None,
     campaign_id: str | None = None,
-    pinterest_board_id: str | None = None,
+    pinterest_board_id: _BoardIdArg = None,
     slack_channel: str | None = None,
     platform_options: dict[str, Any] | None = None,
     workspace_id: str | None = None,
@@ -3699,7 +3717,7 @@ async def _update_one(
         status=status,
         scheduled_for=scheduled_for,
         campaign_id=campaign_id,
-        pinterest_board_id=pinterest_board_id,
+        pinterest_board_id=_board_id(pinterest_board_id),
         platform_options=platform_options,
         slack_channel=slack_channel,
         moving_post_ids=moving_post_ids,
@@ -5306,7 +5324,7 @@ async def _create_posts(
             "hashtags": _normalize_hashtags(entry.get("hashtags")),
             "goal": entry.get("goal"),
             "user_tags": entry.get("user_tags") or entry.get("userTags"),
-            "pinterest_board_id": entry.get("pinterest_board_id") or entry.get("pinterestBoardId"),
+            "pinterest_board_id": _board_id(entry.get("pinterest_board_id") or entry.get("pinterestBoardId")),
             "slack_channel": entry.get("slack_channel") or entry.get("slackChannel"),
             "platform_options": entry.get("platform_options") or entry.get("platformOptions"),
         })
@@ -6692,12 +6710,41 @@ async def _add_upload_address(
                 )
             }
 
-    try:
-        ticket = await asyncio.to_thread(
-            lambda: nextjs_client.mint_upload_ticket(
-                wid, actor_id=get_user_id(), post_ids=post_ids, size=byte_size or None
+    actor_id = get_user_id()
+
+    def mint() -> str:
+        # One more try on a timeout: the route normally answers fast, and a
+        # stall of several seconds is followed by a fast answer to the very
+        # next call. A ticket minted by a
+        # stalled first attempt is never used and expires with its TTL.
+        try:
+            return nextjs_client.mint_upload_ticket(
+                wid, actor_id=actor_id, post_ids=post_ids, size=byte_size or None
             )
-        )
+        except nextjs_client.InternalServerError as exc:
+            if exc.status_code != 504:
+                raise
+            return nextjs_client.mint_upload_ticket(
+                wid, actor_id=actor_id, post_ids=post_ids, size=byte_size or None
+            )
+
+    try:
+        ticket = await asyncio.to_thread(mint)
+    except nextjs_client.InternalServerError as exc:
+        # error-reporting: log-only — the app timed out twice or answered 5xx;
+        # a 5xx route has filed its own $exception (see InternalServerError).
+        logger.warning("[MCP add_media upload] upload ticket unavailable: %s", exc)
+        return {
+            "error": "temporarily_unavailable",
+            "message": (
+                "Antwork did not answer in time while issuing the upload address. "
+                "Call add_media(upload=...) again. If it fails again, the user can "
+                "add the file at the post's `mediaUrl` or on the Media page at "
+                "`libraryUrl`; `add_media(url=...)` takes a public URL."
+            ),
+            "retryable": True,
+            "libraryUrl": _workspace_page_url(wid, "media"),
+        }
     except nextjs_client.InternalRefusal as refusal:
         if not _is_storage_refusal(refusal):
             logger.exception("[MCP add_media upload] upload ticket refused")
