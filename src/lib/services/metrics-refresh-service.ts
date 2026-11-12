@@ -831,7 +831,7 @@ export async function firstReadNow(
       return data;
     });
     if (!claimed) return false;
-    const post = { ...(claimed as unknown as ScheduledPost), id: ref.id, _ref: ref } as PostWithRef;
+    const post = hydratePostData(ref, claimed);
     const read = refreshOnePost(post, await loadWorkspaceAccounts(post.workspaceId)).then((o) => o.status === 'updated');
     const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FIRST_READ_WAIT_MS));
     return await Promise.race([read, timeout]);
@@ -897,10 +897,23 @@ function toDate(value: unknown): Date | undefined {
 }
 
 function hydratePost(doc: FirebaseFirestore.QueryDocumentSnapshot | FirebaseFirestore.DocumentSnapshot): PostWithRef {
-  const data = doc.data() ?? {};
+  return hydratePostData(doc.ref, doc.data() ?? {});
+}
+
+/**
+ * A raw post document as the refresh reads it: Firestore Timestamps turned into
+ * Dates. Every path into `refreshOnePost` goes through here; `firstReadNow`
+ * once spread the raw document instead, so `publishedAt.getTime()` threw in the
+ * snapshot write and its first read never stored anything.
+ */
+export function hydratePostData(
+  ref: FirebaseFirestore.DocumentReference,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: Record<string, any>,
+): PostWithRef {
   return {
-    id: doc.id,
-    _ref: doc.ref,
+    id: ref.id,
+    _ref: ref,
     ...data,
     scheduledFor: data.scheduledFor?.toDate?.() ?? new Date(data.scheduledFor),
     createdAt: data.createdAt?.toDate?.() ?? new Date(data.createdAt),

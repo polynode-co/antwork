@@ -9,7 +9,8 @@ jest.mock('@/lib/firebase-admin', () => ({
   getAdminStorage: () => ({ bucket: () => ({}) }),
 }))
 
-import { FIRST_READ_MIN_AGE_MS, wantsFirstRead } from '@/lib/services/metrics-refresh-service'
+import { FIRST_READ_MIN_AGE_MS, hydratePostData, wantsFirstRead } from '@/lib/services/metrics-refresh-service'
+import { Timestamp } from 'firebase-admin/firestore'
 
 const now = Date.parse('2026-11-09T18:00:00Z')
 const publishedAgo = (ms: number) => ({ status: 'published', publishedAt: new Date(now - ms).toISOString() })
@@ -41,5 +42,22 @@ describe('wantsFirstRead', () => {
   it('takes a Firestore timestamp as the publish time', () => {
     const publishedAt = { toMillis: () => now - 3_600_000 }
     expect(wantsFirstRead({ status: 'published', publishedAt }, now)).toBe(true)
+  })
+})
+
+describe('hydratePostData', () => {
+  it('gives the refresh Dates, not Firestore Timestamps ("o.getTime is not a function")', () => {
+    const ref = { id: 'p1' } as unknown as FirebaseFirestore.DocumentReference
+    const post = hydratePostData(ref, {
+      status: 'published',
+      publishedAt: Timestamp.fromMillis(now - 3_600_000),
+      scheduledFor: Timestamp.fromMillis(now - 3_600_000),
+      createdAt: Timestamp.fromMillis(now - 7_200_000),
+      updatedAt: Timestamp.fromMillis(now - 3_600_000),
+    })
+    expect(post.id).toBe('p1')
+    expect(post.publishedAt).toBeInstanceOf(Date)
+    expect(post.publishedAt?.getTime()).toBe(now - 3_600_000)
+    expect(post.metricsUpdatedAt).toBeUndefined()
   })
 })
