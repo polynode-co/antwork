@@ -67,7 +67,7 @@ export function VersionsStrip({
         <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
           {single ? t('onlyOn', { platform: getPlatformDisplayName(current.platform || '') }) : t('versionPerNetwork')}
         </span>
-        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-0.5">
+        <div className="flex gap-1.5 overflow-x-auto overflow-y-hidden scrollbar-hide -mx-4 px-4 pb-0.5">
           {versions.map((v) => {
             const m = meta(v)
             const active = v.id === current.id
@@ -96,7 +96,7 @@ export function VersionsStrip({
 
   return (
     <div className="flex items-end justify-between gap-4 border-b border-rule">
-      <nav className="flex items-end gap-5 min-w-0 overflow-x-auto" aria-label={t('versionsLabel')}>
+      <nav className="flex items-end gap-5 min-w-0 overflow-x-auto overflow-y-hidden scrollbar-hide" aria-label={t('versionsLabel')}>
         <span className="shrink-0 flex items-center gap-1.5 pb-2.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">
           <Layers className="w-3.5 h-3.5" />
           {t('versionsCount', { count: versions.length })}
