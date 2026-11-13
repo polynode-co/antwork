@@ -7,6 +7,7 @@ import { formatWhoami, whoamiPayload } from './format.js'
 import { ToolError, callTool, initialize, listTools } from './mcp.js'
 import * as oauth from './oauth.js'
 import * as store from './store.js'
+import { upload } from './upload.js'
 
 const USAGE = `antwork — drive Antwork from your terminal
 
@@ -16,6 +17,9 @@ Usage
   antwork whoami                    Show your plan, workspace and quota
   antwork tools                     List every available tool
   antwork tool <name> [key=value]   Call any tool directly
+  antwork upload <file> [post_id ...] [--workspace <id>]
+                                    Upload a local image, video or PDF to the
+                                    media library and attach it to the posts
 
 Options
   --json         Machine-readable output
@@ -74,7 +78,7 @@ async function main(): Promise<number> {
   try {
     ;({ values, positionals } = parseArgs({
       args: rest,
-      options: { json: { type: 'boolean', default: false } },
+      options: { json: { type: 'boolean', default: false }, workspace: { type: 'string' } },
       allowPositionals: true,
       strict: true,
     }))
@@ -139,6 +143,17 @@ async function main(): Promise<number> {
       }
       const result = await callTool(name, parseToolArgs(positionals.slice(1)))
       emit(result, true)
+      return 0
+    }
+
+    case 'upload': {
+      const [path, ...postIds] = positionals
+      if (!path) {
+        process.stderr.write('Usage: antwork upload <file> [post_id ...] [--workspace <id>]\n')
+        return 2
+      }
+      const workspace = typeof values.workspace === 'string' ? values.workspace : undefined
+      emit(await upload(path, postIds, workspace), true)
       return 0
     }
 

@@ -23,6 +23,8 @@ antwork logout                    Forget the stored credentials
 antwork whoami                    Your plan, workspaces and quota (from list_workspaces)
 antwork tools                     List every available tool
 antwork tool <name> [key=value]   Call any tool directly
+antwork upload <file> [post_id ...] [--workspace <id>]
+                                  Upload a local file and attach it to posts
 ```
 
 Global flags: `--json` for machine-readable output, `--version`, `--help`.
@@ -35,7 +37,7 @@ The CLI has no shorthand verbs yet, so `antwork tool` calls any tool the server 
 ```bash
 antwork tool list_posts status=draft limit=20
 antwork tool get_post_context platform=linkedin
-antwork tool attach_media post_id=abc123 media_urls=@media.json
+antwork tool add_media attach_to_post_ids='["abc123"]' media_urls=@media.json
 ```
 
 Values are typed by shape: `true`/`false`/`null` and plain integers are coerced, `[...]` and `{...}`
@@ -43,6 +45,12 @@ are parsed as JSON, `@file.json` is read and parsed, and anything else stays a s
 `\` to force a string — `text=\true`, `handle=\@antwork`.
 
 Numbers only coerce when the round trip is lossless, so an id like `0123` stays a string.
+
+### Media from your machine
+
+`antwork upload ./launch.png abc123 def456` stores the file in your media library and attaches it to
+both posts in one step (images, videos and PDFs, up to 1 GB). Leave the post ids off to only add it
+to the library.
 
 ## How auth works
 

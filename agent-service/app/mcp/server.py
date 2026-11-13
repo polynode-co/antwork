@@ -13,6 +13,7 @@ lists come from list_workspaces / list_social_accounts.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
@@ -6074,6 +6075,29 @@ def _no_file_received(wid: str, post_ids: list[str]) -> dict[str, Any]:
         else ("libraryUrl", _workspace_page_url(wid, "media"))
     )
     where = "the post's `mediaUrl`" if post_ids else "`libraryUrl`, the Media page"
+    if _calling_from_terminal():
+        # A terminal client has the file on disk and can PUT it, which a chat
+        # cannot: telling it to "attach it in the chat" sent an Antwork CLI user round in
+        # empty calls (2026-11-13).
+        cli = client_surface(get_client_name()) == "antwork_cli"
+        return {
+            "error": "no_file_received",
+            "message": (
+                "No file came through: this call has no `file`, `url`, `urls`, `upload` or "
+                "`media_ids`. A file on this machine goes in with `upload`."
+            ),
+            "recoverable": True,
+            "nextStep": (
+                "`antwork upload <path> [post_id ...]` uploads a local file and attaches it in one step."
+                if cli
+                else (
+                    "Call add_media(upload={}, attach_to_post_ids=[...]): it returns a one-time "
+                    "`uploadUrl`, and `curl -sS -X PUT --data-binary @<path> '<uploadUrl>'` "
+                    "stores the file and attaches it."
+                )
+            ),
+            link_key: link,
+        }
     return {
         "error": "no_file_received",
         "message": (
@@ -6662,6 +6686,17 @@ def _claude_ai_upload_note(host: str) -> str:
 
 def _calling_from_claude_ai() -> bool:
     return client_surface(get_client_name()) == "claude_web"
+
+
+#: Clients that run on the user's machine, with the file on disk and a shell
+#: that can PUT it to an upload address.
+TERMINAL_SURFACES = frozenset(
+    {"antwork_cli", "claude_code", "codex", "cursor", "vscode", "gemini_cli", "antigravity_cli", "openclaw"}
+)
+
+
+def _calling_from_terminal() -> bool:
+    return client_surface(get_client_name()) in TERMINAL_SURFACES
 
 
 def _with_claude_ai_media_note(result: dict[str, Any]) -> dict[str, Any]:
@@ -7424,6 +7459,74 @@ def _normalize_tool_arguments(arguments: Any, known: frozenset[str]) -> Any:
     return normalized
 
 
+def _string_list_params(schema: dict[str, Any] | None) -> dict[str, bool]:
+    """The tool's arguments that take only a list of strings, each mapped to
+    whether it is a list of ids (`*_ids`).
+
+    An argument that also accepts a plain string (`hashtags`) is left out: the
+    tool already handles that string itself.
+    """
+    out: dict[str, bool] = {}
+    for name, prop in ((schema or {}).get("properties") or {}).items():
+        options = prop.get("anyOf") or [prop]
+        types = {o.get("type") for o in options}
+        arrays = [o for o in options if o.get("type") == "array"]
+        if (
+            arrays
+            and types <= {"array", "null"}
+            and all((a.get("items") or {}).get("type") == "string" for a in arrays)
+        ):
+            out[name] = name.endswith("_ids")
+    return out
+
+
+_UNQUOTED_ID_LIST = re.compile(r"^\[?\s*([^\[\]\s,'\"]+(?:\s*,\s*[^\[\]\s,'\"]+)*)\s*\]?$")
+
+
+def _coerce_string_list(value: Any, ids: bool) -> Any:
+    """A list argument that arrived as one string, made into the list it meant.
+
+    A terminal client sends `attach_to_post_ids=[b0840...]` as the literal
+    string (unquoted ids are not JSON), and a model sometimes sends a single
+    id bare. The SDK then refused the call with a pydantic dump before the
+    tool could answer, and the model retried blind (2026-11-13, from the Antwork CLI). A JSON list is
+    parsed; for id lists an unquoted `[a,b]`, `a,b` or a bare id is split;
+    any other string becomes a one-item list. Text lists are never split on
+    commas, since a URL or a caption can hold one.
+    """
+    if not isinstance(value, str):
+        return value
+    text = value.strip()
+    if not text:
+        return None
+    if text.startswith("["):
+        try:
+            parsed = json.loads(text)
+        except ValueError:
+            # error-reporting: log-only — not JSON is the case handled below.
+            parsed = None
+        if isinstance(parsed, list):
+            return parsed
+    if ids:
+        match = _UNQUOTED_ID_LIST.match(text)
+        if match:
+            return [part.strip() for part in match.group(1).split(",")]
+        return value
+    if text.startswith("[") and text.endswith("]"):
+        return [part.strip().strip("'\"") for part in text[1:-1].split(",") if part.strip()]
+    return [text]
+
+
+def _coerce_list_arguments(arguments: Any, list_params: dict[str, bool]) -> Any:
+    """Apply `_coerce_string_list` to each list-of-strings argument sent as a string."""
+    if not isinstance(arguments, dict) or not list_params:
+        return arguments
+    return {
+        key: _coerce_string_list(value, list_params[key]) if key in list_params else value
+        for key, value in arguments.items()
+    }
+
+
 #: Cut tools a client with a stale tool list still calls, and what replaced
 #: each. The SDK's bare "Unknown tool" gave a model nothing to retry with, so an
 #: agent could call a cut tool again and again before finding its replacement.
@@ -7587,6 +7690,7 @@ def _normalize_registered_tool_arguments(server) -> int:
         tool.name: frozenset((tool.parameters or {}).get("properties", {}))
         for tool in manager.list_tools()
     }
+    list_params_by_tool = {tool.name: _string_list_params(tool.parameters) for tool in manager.list_tools()}
     original_call_tool = manager.call_tool
 
     @functools.wraps(original_call_tool)
@@ -7605,6 +7709,7 @@ def _normalize_registered_tool_arguments(server) -> int:
         known = known_by_tool.get(name)
         if known and isinstance(arguments, dict):
             arguments = _normalize_tool_arguments(_apply_argument_aliases(name, arguments), known)
+            arguments = _coerce_list_arguments(arguments, list_params_by_tool.get(name, {}))
         return await original_call_tool(name, arguments, *args, **kwargs)
 
     manager.call_tool = call_tool
