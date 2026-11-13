@@ -394,6 +394,15 @@ describeInfra('publish path observability', () => {
     expect(health).toContain('stuck_scheduled');
   });
 
+  it('names the stuck posts, capped, with ids and timing but never their text (#2918)', () => {
+    // A count alone leaves nobody able to find the post.
+    expect(health).toContain("event: 'stuck_scheduled_posts'")
+    expect(health).toContain('stuck_posts:')
+    expect(health).toContain('.limit(STUCK_NAMED_MAX)')
+    const select = health.slice(health.indexOf('stuck.select('), health.indexOf('.limit(STUCK_NAMED_MAX)'))
+    expect(select).not.toContain('content')
+  });
+
   it('omits the stuck count when the probe could not run', () => {
     // "Not measured" must never render as zero, which would read as healthy.
     expect(health).toContain('stuckScheduled !== null');

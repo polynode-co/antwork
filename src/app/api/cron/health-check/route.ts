@@ -84,6 +84,42 @@ async function clearUnrecoverableSweeps(accountId: string, previous: number | un
   }
 }
 
+/** Most stuck posts named in one run's log; the count stays exact. */
+const STUCK_NAMED_MAX = 20;
+
+/**
+ * Name the stuck posts, not only count them (#2918): a count alone
+ * (`stuck_scheduled: 1`) lets neither the alert email nor the signal-scout
+ * say which post or why. Ids and timing only, never the
+ * post's text. Same query and index as the count, capped.
+ */
+async function logStuckPosts(stuck: FirebaseFirestore.Query): Promise<void> {
+  const docs = (
+    await stuck.select('platform', 'workspaceId', 'accountId', 'scheduledFor', 'deadLetteredAt', 'createdVia').limit(STUCK_NAMED_MAX).get()
+  ).docs;
+  const now = Date.now();
+  log.warn('stuck scheduled posts', {
+    event: 'stuck_scheduled_posts',
+    job: 'health_check',
+    stuck_posts: docs.map((doc) => {
+      const d = doc.data();
+      const at: Date | null = d.scheduledFor?.toDate?.() ?? null;
+      return {
+        post_id: doc.id,
+        platform: d.platform ?? null,
+        workspace_id: d.workspaceId ?? null,
+        account_id: d.accountId ?? null,
+        scheduled_for: at ? at.toISOString() : null,
+        late_minutes: at ? Math.round((now - at.getTime()) / 60_000) : null,
+        // The publish route stamps this when Cloud Tasks ran out of attempts;
+        // without it, the dispatch never reached the route at all.
+        dead_lettered: !!d.deadLetteredAt,
+        created_via: d.createdVia ?? null,
+      };
+    }),
+  });
+}
+
 /**
  * How far past its slot a post must be before it counts as stuck.
  *
@@ -119,14 +155,15 @@ const STUCK_GRACE_MS = 60 * 60 * 1000;
 async function countStuckScheduledPosts(): Promise<number | null> {
   try {
     const cutoff = new Date(Date.now() - STUCK_GRACE_MS);
-    const snapshot = await adminDb
+    const stuck = adminDb
       .collection('posts')
       .where('status', '==', 'scheduled')
       .where('platform', '!=', null)
-      .where('scheduledFor', '<', cutoff)
-      .count()
-      .get();
-    return snapshot.data().count;
+      .where('scheduledFor', '<', cutoff);
+    const snapshot = await stuck.count().get();
+    const count = snapshot.data().count;
+    if (count > 0) await logStuckPosts(stuck);
+    return count;
   } catch (error) {
     // error-reporting: log-only — a health probe must not fail the health
     // check. Null is reported as "not measured" rather than as zero, which
