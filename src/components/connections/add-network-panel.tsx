@@ -198,6 +198,14 @@ export function AddNetworkPanel({
           </button>
         </div>
 
+        {/* A disabled Connect says why next to it: its tooltip never opens on
+            touch, and people rage-clicked it (#2903). */}
+        {(comingSoon || limitReached) && (
+          <p role="status" className="-mt-3 font-sans text-[12.5px] leading-[1.45] text-ink-soft sm:text-right">
+            {comingSoon ? tPlatforms('comingSoonDescription') : tPlatforms('accountLimitReached')}
+          </p>
+        )}
+
         {belowConnect}
 
         {notice}

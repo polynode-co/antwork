@@ -195,8 +195,14 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
         workspaceId,
       })
     );
+  // The legacy plan's limit, only for someone known to be on it. Without the
+  // subscription (a failed load, an answer with no billing model) it stays
+  // off: the server refuses a connect past the real limit anyway
+  // (`connect-limit-precheck.ts`), and guessing the legacy number disabled
+  // Connect for trial users with two accounts (#2903).
+  const isLegacyBilled = !!subscription && subscription.billingModel !== 'usage' && subscription.billingModel !== 'plans';
   const isLimitReached =
-    !isUsageBilled && !plans && !subscriptionLoading && maxSocialAccounts
+    isLegacyBilled && !subscriptionLoading && maxSocialAccounts
       ? connectedCount >= maxSocialAccounts
       : false;
   // This user's allowance, not the default: a comped or partner account is

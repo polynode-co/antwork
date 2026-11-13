@@ -71,7 +71,10 @@ describe('the price is stated before the card form', () => {
     // price boundary, and a disabled button would refuse a sale.
     // Nor for Free/Pro plans users: reaching the tier's limit opens the
     // upgrade dialog instead.
-    expect(TAB).toContain('!isUsageBilled && !plans && !subscriptionLoading')
+    // And not without the subscription at all: the legacy limit is only for
+    // someone known to be on it (#2903).
+    expect(TAB).toContain("subscription.billingModel !== 'usage' && subscription.billingModel !== 'plans'")
+    expect(TAB).toMatch(/isLegacyBilled && !subscriptionLoading/)
   })
 
   it('prices the selection where the quantity is chosen', () => {

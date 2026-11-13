@@ -58,6 +58,27 @@ export async function GET(request: NextRequest) {
       const recovered = await SubscriptionService.syncSubscriptionFromStripe(userId);
       if (recovered) {
         subscription = recovered;
+      } else if ((await getBillingModel(userId)) === 'plans') {
+        // A plans user whose document never got the old `plan` /
+        // `subscriptionStatus` stamp (an AI-first signup's skeleton doc, a
+        // trial): their plan is the plans summary, not those fields. Answering
+        // `null` here dropped `billingModel` and `plans` too, so Connections
+        // fell back to the legacy account limit and disabled Connect for
+        // trial users with two accounts (#2903).
+        return NextResponse.json({
+          userId,
+          stripeCustomerId: '',
+          subscriptionId: '',
+          subscriptionStatus: 'active',
+          plan: 'free',
+          cancelAtPeriodEnd: false,
+          billingModel: 'plans',
+          accountAllowance: await getAccountAllowance(userId),
+          hasAccountSubscription: await hasAccountSubscription(userId),
+          plans: await getPlansSummary(userId),
+          isStale: false,
+          lastSyncedAt: null,
+        }, { status: 200 });
       } else {
         return NextResponse.json(null, { status: 200 });
       }
