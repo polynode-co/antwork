@@ -14454,7 +14454,7 @@
           "steps": [
             "Action blocked. Instagram is limiting what the account can do, often after many posts in a short time. Your connection is fine. Wait a few hours before trying again: posting while blocked can extend the block.",
             "Aspect ratio not supported. Feed images must sit between 4:5 (portrait) and 1.91:1 (landscape). Crop the image to fit.",
-            "Video couldn't be processed. Re-export it as an MP4 (H.264 video, AAC audio) under 25 Mbps and 300 MB.",
+            "Video couldn't be processed. Instagram sometimes fails once and then accepts the same file, so publish it again first. If it fails again, re-export it as an MP4 (H.264 video, AAC audio, 30 fps) under 25 Mbps and 300 MB.",
             "No media. Instagram posts need an image or a video; text alone cannot be published there."
           ]
         },

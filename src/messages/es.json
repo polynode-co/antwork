@@ -14454,7 +14454,7 @@
           "steps": [
             "Acción bloqueada. Instagram está limitando lo que puede hacer la cuenta, a menudo tras muchos posts en poco tiempo. Tu conexión funciona. Espera unas horas antes de volver a intentarlo: publicar mientras está bloqueada puede alargar el bloqueo.",
             "Relación de aspecto no admitida. Las imágenes del feed deben estar entre 4:5 (vertical) y 1.91:1 (horizontal). Recorta la imagen para que encaje.",
-            "No se pudo procesar el vídeo. Vuelve a exportarlo como MP4 (vídeo H.264, audio AAC) por debajo de 25 Mbps y 300 MB.",
+            "No se pudo procesar el vídeo. A veces Instagram falla una vez y luego acepta el mismo archivo, así que primero vuelve a publicarlo. Si vuelve a fallar, expórtalo de nuevo como MP4 (vídeo H.264, audio AAC, 30 fps) por debajo de 25 Mbps y 300 MB.",
             "Sin imagen ni vídeo. Los posts de Instagram necesitan una imagen o un vídeo; solo texto no se puede publicar allí."
           ]
         },
