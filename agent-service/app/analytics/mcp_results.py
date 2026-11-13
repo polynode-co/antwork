@@ -156,6 +156,9 @@ _EXPECTED_CODES = frozenset(
         # `get_post_context` for a platform with no account connected: the
         # answer is the connect link (`connectUrl`), the product working.
         "no_connected_account",
+        # Drafting on an account paused above the owner's plan limit: the
+        # answer is the picker (`chooseActiveUrl`) or an upgrade (2026-11-13).
+        "account_paused",
         # `schedule_post` (one post or a campaign) past the 30-day Cloud Tasks
         # horizon, refused by the Next.js schedule route before anything is
         # written (#1436). The user picks an earlier date; nothing of ours to fix.
