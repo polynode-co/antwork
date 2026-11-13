@@ -751,6 +751,7 @@ def performance_table(
     account_id: str | None = None,
     report: bool = False,
     sheet: bool = False,
+    series: bool = False,
 ) -> dict[str, Any]:
     """MCP `get_performance`'s table, built by Next.js (`performanceTable`).
 
@@ -759,6 +760,8 @@ def performance_table(
     *report*, also `daily` and `followers` (the engagement-history tables) and
     `findings` (`src/lib/metrics/performance-findings.ts`). With *sheet*,
     `format: "table"`: the compact rows for a dashboard (`performanceSheet`).
+    With *report* and *series*, `format: "series"`: `daily` and `followers` as
+    columns (`src/lib/metrics/performance-series.ts`).
     """
     url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/performance-table"
     body: dict[str, Any] = {"actorId": actor_id, "days": days, "limit": limit}
@@ -770,6 +773,8 @@ def performance_table(
         body["format"] = "table"
     elif report:
         body["report"] = True
+        if series:
+            body["format"] = "series"
     return _call(url, body, timeout=45 if report else 30)
 
 

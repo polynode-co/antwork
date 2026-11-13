@@ -51,6 +51,7 @@ import { buildWorkspacePerformance } from '@/lib/metrics/performance'
 import { workspaceEngagementHistory, workspaceFollowerHistory } from '@/lib/metrics/engagement-history'
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings'
 import { accountDailyRows } from '@/lib/metrics/account-daily'
+import { TOOL_RESULT_CHAR_BUDGET } from '@/lib/metrics/performance-series'
 
 const build = buildWorkspacePerformance as jest.Mock
 const call = (body: unknown) =>
@@ -187,6 +188,98 @@ describe('performance-table with report (get_performance since 2026-10-30)', () 
       expect.objectContaining({ scope: 'published_through_antwork', note: expect.stringContaining('published through Antwork') }),
     )
     expect(Array.isArray(body.coverage.platforms)).toBe(true)
+  })
+})
+
+// get_performance's default since 2026-11-13 (#2871): the long tables ran to
+// 155k characters for 30 days (303k for 90), past one Claude Code tool result.
+describe('performance-table with format: series', () => {
+  const PLATFORMS = ['facebook', 'instagram', 'linkedin', 'threads', 'tiktok', 'x', 'youtube']
+  const METRICS = ['likes', 'comments', 'shares', 'impressions', 'reach', 'saves', 'clicks', 'linkClicks']
+  const days = (n: number) =>
+    Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 9, 23 - (n - 1) + i)).toISOString().slice(0, 10))
+
+  // A heavy workspace: 7 platforms each reporting 8 counters every day (daily
+  // growth: two-digit counts, four-digit impressions), 14 accounts with a
+  // five-digit follower count every day, 30 posts of 3,000 characters with
+  // every metric measured, and findings the size of a real 90-day answer's.
+  const heavy = (n: number) => {
+    const dates = days(n)
+    const rows = dates.flatMap((date, d) => [
+      ...PLATFORMS.map((platform, p) => ({
+        date, platform, reachBasis: 'impressions', degraded: null, awaitingPermission: null, bookmarks: null,
+        profileVisits: null, follows: null, watchTimeSeconds: null,
+        ...Object.fromEntries(METRICS.map((m, k) => [m, (d * 7 + p * 13 + k) % 97])),
+        impressions: 1000 + ((d * 37 + p * 11) % 8999),
+        reach: 500 + ((d * 29 + p * 7) % 4999),
+      })),
+      { date, platform: 'all', ...Object.fromEntries(METRICS.map((m, k) => [m, 70000 + d + k])) },
+    ])
+    const accounts = Array.from({ length: 14 }, (_, i) => ({ id: `acc_${i}`, platform: PLATFORMS[i % 7], isActive: true }))
+    const followerRows = dates.flatMap((date, d) =>
+      accounts.map((a, i) => ({ date, accountId: a.id, accountName: `Account number ${i}`, platform: a.platform, followers: 25000 + d * 3 + i, dailyChange: 3, approximate: null, unavailableReason: null })),
+    )
+    const measured = (value: number) => ({ state: 'measured', value })
+    const report = {
+      workspaceId: fixture.workspaceId,
+      window: { from: `${dates[0]}T00:00:00.000Z`, to: '2026-10-23T15:00:00.000Z' },
+      accounts,
+      platforms: PLATFORMS.map((platform) => ({ platform, postCount: 30, reachBasis: 'impressions', totals: Object.fromEntries(METRICS.map((m) => [m, 123456])) })),
+      rows: Array.from({ length: 30 }, (_, i) => ({
+        postId: `post_${String(i).padStart(16, '0')}`, platform: PLATFORMS[i % 7], accountId: accounts[i % 14].id,
+        text: 'A long LinkedIn post. '.repeat(140), publishedAt: '2026-10-01T09:00:00.000Z', goal: 'Educate',
+        metrics: { ...Object.fromEntries(METRICS.map((m, k) => [m, measured(1000 + i * 7 + k)])), impressions: { state: 'measured', value: 54321, basis: 'impressions' } },
+        engagement: 3456, rate: 0.064, degraded: [],
+      })),
+      rowCount: 30,
+      degradedRows: 0,
+    }
+    const history = {
+      schema: { fields: [] }, rows, rowCount: rows.length, workspaceId: fixture.workspaceId, days: n,
+      startDate: dates[0], endDate: dates[dates.length - 1], platforms: PLATFORMS,
+      platformTotals: Object.fromEntries(PLATFORMS.map((p) => [p, { likes: 1 }])), rangeTotals: { likes: 1 },
+      followers: { schema: { fields: [] }, rows: followerRows, rowCount: followerRows.length },
+    }
+    return { report, history }
+  }
+
+  const ask = async (n: number, format: string) => {
+    const { report, history } = heavy(n)
+    build.mockResolvedValueOnce(report)
+    ;(workspaceEngagementHistory as jest.Mock).mockResolvedValueOnce(history)
+    ;(buildPerformanceFindings as jest.Mock).mockResolvedValueOnce({ timezone: 'UTC', digest: { lines: ['x'.repeat(18000)] } })
+    const res = await call({ actorId: fixture.actorId, days: n, limit: 30, report: true, format })
+    expect(res.status).toBe(200)
+    return (await res.json()) as Doc & { daily: Doc & { series: Record<string, Record<string, unknown[]>>; dates: string[] }; followers: Doc & { dates: string[]; accounts: Doc[] }; rows: Doc[] }
+  }
+
+  it('answers daily and followers as columns aligned with dates', async () => {
+    const body = await ask(30, 'series')
+    expect(body.format).toBe('series')
+    expect(body.daily.interval).toBe('day')
+    expect(body.daily.rows).toBeUndefined()
+    expect(body.daily.dates).toHaveLength(30)
+    expect(body.daily.series.linkedin.likes).toHaveLength(30)
+    expect(body.daily.changeTotals).toBeDefined()
+    expect(body.followers.dates).toHaveLength(30)
+    expect(body.followers.accounts).toHaveLength(14)
+    expect(body.schema).toBeUndefined()
+    expect(body.rows[0].textTruncated).toBe(true)
+  })
+
+  it('keeps a heavy 90-day answer inside one Claude Code tool result', async () => {
+    const body = await ask(90, 'series')
+    expect(body.daily.interval).toBe('week')
+    expect(body.daily.dates.length).toBeLessThanOrEqual(14)
+    const series = JSON.stringify(body).length
+    const rows = JSON.stringify(await ask(90, 'rows')).length
+    expect(series).toBeLessThan(TOOL_RESULT_CHAR_BUDGET)
+    // The long tables, for comparison: what the default used to be.
+    expect(rows).toBeGreaterThan(TOOL_RESULT_CHAR_BUDGET * 4)
+  })
+
+  it('refuses an unknown format', async () => {
+    expect((await call({ actorId: fixture.actorId, days: 7, limit: 5, report: true, format: 'csv' })).status).toBe(400)
   })
 })
 

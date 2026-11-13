@@ -9,6 +9,7 @@ import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { performanceCoverage, performanceSheet, performanceTable } from '@/lib/metrics/performance-table';
 import { workspaceEngagementHistory, workspaceFollowerHistory } from '@/lib/metrics/engagement-history';
 import { accountDailyRows } from '@/lib/metrics/account-daily';
+import { dailySeries, followerSeries, intervalFor, slimRows } from '@/lib/metrics/performance-series';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 import { loadReadbackGaps } from '@/lib/metrics/readback-gap';
 import { tiktokScopeGaps, tiktokScopeNextStep } from '@/lib/metrics/tiktok-scope-hint';
@@ -29,6 +30,10 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  * Body: { actorId, days (1-365), limit (1-50), platform?, accountId?, report?, format? }
  * 200:  { schema, rows, rowCount, platformTotals, window }, or with no rows
  *       { schema, rows: [], rowCount: 0, platformTotals: [], message, empty: true }
+ *       With `report` and `format: 'series'` (the tool's default since 2026-11-13,
+ *       #2871): `daily` and `followers` as columns (`performance-series.ts`) and
+ *       the post rows without their unmeasured cells; `format: 'rows'` or none
+ *       keeps the long tables.
  *       With `format: 'table'`: `performanceSheet`, the compact per-post and
  *       per-account rows for a dashboard or sheet, and nothing else.
  */
@@ -59,7 +64,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (body.accountId != null && (typeof body.accountId !== 'string' || !body.accountId)) {
       return invalid('accountId must be a string.');
     }
-    if (body.format != null && body.format !== 'table') return invalid("format must be 'table' or omitted.");
+    if (body.format != null && !['table', 'rows', 'series'].includes(body.format as string)) {
+      return invalid("format must be 'series', 'rows', 'table' or omitted.");
+    }
     if (!(await isWorkspaceMember(body.actorId, workspaceId))) {
       return NextResponse.json({ error: 'Actor is not a member of this workspace' }, { status: 403 });
     }
@@ -174,10 +181,29 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     // Antwork already holds: no platform call (2026-11-06, TikTok 10 vs 5).
     const accountsInView = report.accounts.filter((a) => (accountId ? a.id === accountId : !platform || a.platform === platform));
     const notThroughAntwork = await loadReadbackGaps(accountsInView, report.rows, report.window);
+    const daily = { ...dailyHistory, changeTotals: accountChangeTotals ?? changeTotals, ...(dailyMessage ? { message: dailyMessage } : {}) };
+    if (body.format === 'series') {
+      // Columns for a chart, weekly past 31 days: 155k characters for 30 days
+      // and 303k for 90 became one tool result (#2871).
+      const dailyHead: Record<string, unknown> = { ...daily };
+      for (const key of ['schema', 'rows', 'rowCount']) delete dailyHead[key];
+      const tableRest: Record<string, unknown> = { ...table };
+      const postRows = (tableRest.rows ?? []) as Array<Record<string, unknown>>;
+      delete tableRest.schema;
+      return NextResponse.json({
+        ...tableRest,
+        format: 'series',
+        rows: slimRows(postRows),
+        coverage: performanceCoverage(report, notThroughAntwork),
+        daily: { ...dailyHead, ...dailySeries(dailyRows, intervalFor(body.days as number)) },
+        followers: followerSeries(followerRows, { from: history.startDate, to: history.endDate }, intervalFor(body.days as number)),
+        findings,
+      });
+    }
     return NextResponse.json({
       ...table,
       coverage: performanceCoverage(report, notThroughAntwork),
-      daily: { ...dailyHistory, changeTotals: accountChangeTotals ?? changeTotals, rows: dailyRows, rowCount: dailyRows.length, ...(dailyMessage ? { message: dailyMessage } : {}) },
+      daily: { ...daily, rows: dailyRows, rowCount: dailyRows.length },
       followers: { ...followers, rows: followerRows, rowCount: followerRows.length },
       findings,
     });

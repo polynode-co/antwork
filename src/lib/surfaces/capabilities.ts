@@ -711,7 +711,7 @@ export const CAPABILITIES: readonly Capability[] = [
     group: 'analytics',
     label: 'Engagement over time (per day)',
     web: ok('GET /api/workspace/[workspaceId]/analytics/series', ANALYTICS_PAGE),
-    mcp: okNote('`get_performance`\'s `daily` and `followers` tables, and `get_performance(post_id=…)` for one post: the same `engagement-history.ts` as the API. `get_engagement_history` folded into it 2026-10-30.', 'get_performance'),
+    mcp: okNote('`get_performance`\'s `daily` and `followers`, and `get_performance(post_id=…)` for one post: the same `engagement-history.ts` as the API. By default (2026-11-13, #2871) as columns for a chart (`performance-series.ts`: `dates` plus one array per platform and metric or per account, weekly past 31 days), so 90 days fit one tool result; `format="rows"` keeps the API\'s long `{schema, rows, rowCount}` tables. `get_engagement_history` folded into it 2026-10-30.', 'get_performance'),
     api: okNote('The `{schema, rows, rowCount}` tables of MCP get_performance\'s `daily` and `followers` (`src/lib/metrics/engagement-history.ts`); `postId` for one post.', 'GET /api/v1/analytics/daily'),
   },
   {

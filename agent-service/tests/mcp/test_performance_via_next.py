@@ -50,9 +50,10 @@ def env(monkeypatch):
 async def _run(monkeypatch, case, *, via_next: bool):
     calls = []
 
-    def table(wid, *, actor_id, days, limit, platform=None, account_id=None, report=False):
-        # The tool always asks for the report: the daily and follower tables and the findings.
-        assert report is True and account_id is None
+    def table(wid, *, actor_id, days, limit, platform=None, account_id=None, report=False, series=False):
+        # The tool always asks for the report: the daily and follower tables and
+        # the findings, as columns by default (#2871).
+        assert report is True and account_id is None and series is True
         calls.append(("table", wid, actor_id, days, limit, platform))
         return copy.deepcopy(case["route"]["body"])
 
@@ -106,3 +107,4 @@ async def test_the_report_passes_through_with_its_findings(env, monkeypatch):
     result = await server.get_performance(account_id="acc_1", days=14)
     assert result["findings"] == {"timezone": "UTC"} and result["daily"] == {"rows": []}
     assert seen["account_id"] == "acc_1" and seen["days"] == 14 and seen["report"] is True
+    assert seen["series"] is True
