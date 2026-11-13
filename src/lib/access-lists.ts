@@ -4,10 +4,11 @@
  *
  * The lists name real people, so they live outside the code, in
  * the infrastructure repo's `access_lists`.
- * Terraform hands them to the app build as `NEXT_PUBLIC_ACCESS_LISTS`:
- * base64-encoded JSON, so it survives the Cloud Build substitution and the
- * shell. `NEXT_PUBLIC_` because the browser needs them too (analytics opt-out,
- * the dev allowlist, gated platforms); they ship in the bundle either way.
+ * Terraform hands them to the app's Cloud Run service as `ACCESS_LISTS`:
+ * base64-encoded JSON. Server only: never `NEXT_PUBLIC_`, which Next inlines
+ * into the browser bundle, where anyone could read the names (#2891). The
+ * browser gets per-user decisions instead (`access/flags.ts`, GET
+ * /api/user/access), so no client module may import this one.
  *
  * Locally, `.env` holds the same variable (`npm run access-lists:encode`).
  * Missing or unreadable means every list is empty; `config.ts` turns an empty
@@ -72,5 +73,5 @@ export function parseAccessLists(encoded: string | undefined | null): AccessList
   return lists
 }
 
-// A literal `process.env.NEXT_PUBLIC_…` read, so Next inlines it into the browser bundle.
-export const ACCESS_LISTS: AccessLists = parseAccessLists(process.env.NEXT_PUBLIC_ACCESS_LISTS)
+// Read at runtime on the server. Not `NEXT_PUBLIC_`: see above.
+export const ACCESS_LISTS: AccessLists = parseAccessLists(process.env.ACCESS_LISTS)

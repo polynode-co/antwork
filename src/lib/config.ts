@@ -1,19 +1,15 @@
-import { ACCESS_LISTS } from '@/lib/access-lists'
-
-/**
- * Who may sign in to the real dev project, from env (access-lists.ts). An empty
- * list means everyone (that is what prd uses), so a missing variable on dev
- * must lock it instead: nobody gets in until the list is set.
- */
-function devAllowedUsers(): string[] {
-  return ACCESS_LISTS.devAllowedUsers.length > 0 ? [...ACCESS_LISTS.devAllowedUsers] : ['nobody@invalid']
-}
 // Environment configuration for the app
 export interface AppConfig {
   environment: 'dev' | 'prd';
   projectId: string;
   location: string;
-  allowedUsers: string[]; // Empty array means all users allowed (production)
+  /**
+   * Whether this deployment admits only an allowlist (the real dev project).
+   * The list is server only (#2891): `isEmailAllowedHere` in
+   * `access/user-access.ts`, asked through /api/auth/allowed-email and
+   * `AccessFlags.allowed`.
+   */
+  devAllowlist: boolean;
   stripe: {
     publishableKey: string;
   };
@@ -64,10 +60,7 @@ export function getConfig(): AppConfig {
       // The allowlist guards the real dev project. Against the local emulators
       // (`npm run dev:emu`) there is nothing to guard, and being a brand-new
       // signup with any throwaway address is the reason to run them.
-      allowedUsers:
-        process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1'
-          ? []
-          : devAllowedUsers(),
+      devAllowlist: process.env.NEXT_PUBLIC_FIREBASE_EMULATORS !== '1',
       stripe: {
         publishableKey: stripePublishableKey
       },
@@ -104,7 +97,7 @@ export function getConfig(): AppConfig {
     environment: 'prd',
     projectId: 'antwork-app-prd-01',
     location: 'europe-west1',
-    allowedUsers: [], // Empty = all users allowed in production
+    devAllowlist: false,
     stripe: {
       publishableKey: stripePublishableKey
     },

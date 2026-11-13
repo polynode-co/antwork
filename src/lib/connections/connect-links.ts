@@ -2,6 +2,7 @@ import { parseSetupClient } from '@/lib/connections/first-account-setup';
 import { matchMcpClient } from '@/lib/mcp-install';
 import { SOCIAL_CONNECT_TTL_SECONDS, mintConnectToken } from '@/lib/mcp-connect-token';
 import { COMING_SOON_PLATFORMS, isConnectComingSoon } from '@/lib/connections/connect-intent';
+import { isComingSoonExempt } from '@/lib/connections/connect-intent-server';
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads';
 import rules from '@/lib/platforms/common/platform-rules.json';
 import { canUsePlatformById } from '@/lib/platforms/gated-server';
@@ -82,7 +83,7 @@ export async function buildConnectLinks(
 
   const comingSoon: Record<string, string> = {};
   for (const p of COMING_SOON_PLATFORMS) {
-    if (isConnectComingSoon(p, userId)) comingSoon[p] = COMING_SOON_NOTE;
+    if (isConnectComingSoon(p, isComingSoonExempt(userId))) comingSoon[p] = COMING_SOON_NOTE;
   }
   // A gated platform (`platforms/gated.ts`) is not named at all to a user who
   // may not use it: no link, no requirement, not "coming soon".

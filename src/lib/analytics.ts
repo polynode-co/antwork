@@ -60,18 +60,15 @@ export const authAnalytics = {
 }
 
 /**
- * The internal-account rule now lives in `internal-accounts.ts` so the server
- * can apply it too — this module is `'use client'` and an API route cannot
- * import it. Re-exported here because every existing call site and test
- * imports it from `@/lib/analytics`.
+ * The internal-account rule (`internal-accounts.ts`) names people, so only its
+ * domain half runs in the browser (`internal-domain.ts`); the server sends the
+ * rest as `AccessFlags.internal`, passed to `identify` (#2891).
  *
  * The browser half OPTS OUT entirely (below); the server half TAGS
  * `is_internal: true` instead, because dropping server events is what made prd
  * unverifiable for the only person who can verify it.
  */
-import { isInternalEmail } from '@/lib/internal-accounts'
-
-export { isInternalEmail }
+import { hasInternalDomain } from '@/lib/internal-domain'
 
 // PostHog-specific utilities
 /**
@@ -88,13 +85,13 @@ export { isInternalEmail }
  * The signed-in user this page last identified, kept so a later cookie answer
  * can apply it again (`reapplyIdentity`). Memory only, like `app_user_id`.
  */
-let currentIdentity: { userId: string; properties?: Record<string, unknown> } | null = null
+let currentIdentity: { userId: string; properties?: Record<string, unknown>; opts?: { internal?: boolean } } | null = null
 
 export const posthogAnalytics = {
   // Identify a user in PostHog
-  identify: (userId: string, properties?: Record<string, unknown>) => {
+  identify: (userId: string, properties?: Record<string, unknown>, opts: { internal?: boolean } = {}) => {
     const config = getConfig()
-    currentIdentity = { userId, properties }
+    currentIdentity = { userId, properties, opts }
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
       whenPostHogReady(() => {
         // Only in prd. Applying this everywhere meant the one person who can
@@ -102,7 +99,7 @@ export const posthogAnalytics = {
         // environment, so nothing could be verified before it shipped — which
         // is how three events reached production and stayed at zero unnoticed.
         // In dev he IS the test user.
-        if (config.environment === 'prd' && isInternalEmail(properties?.email)) {
+        if (config.environment === 'prd' && (opts.internal || hasInternalDomain(properties?.email))) {
           // Opt out rather than merely skipping identify: skipping would still
           // leave the session captured anonymously, which is what pollutes the
           // raw event tables the scouts read. This also stops session replay.
@@ -155,7 +152,7 @@ export const posthogAnalytics = {
    * "No thanks" it puts the cookieless tag back.
    */
   reapplyIdentity: () => {
-    if (currentIdentity) posthogAnalytics.identify(currentIdentity.userId, currentIdentity.properties)
+    if (currentIdentity) posthogAnalytics.identify(currentIdentity.userId, currentIdentity.properties, currentIdentity.opts)
   },
 
   // Reset user identification (on logout)

@@ -23,30 +23,31 @@ describe('parseAccessLists', () => {
 })
 
 describe('the dev allowlist', () => {
-  const original = process.env.NEXT_PUBLIC_ACCESS_LISTS
+  const original = process.env.ACCESS_LISTS
 
   afterEach(() => {
-    process.env.NEXT_PUBLIC_ACCESS_LISTS = original
+    process.env.ACCESS_LISTS = original
     jest.resetModules()
   })
 
-  it('locks the real dev project when the lists are missing, instead of opening it', () => {
-    delete process.env.NEXT_PUBLIC_ACCESS_LISTS
+  const allowed = (email: string) => {
+    let result = false
     jest.isolateModules(() => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { getConfig } = require('@/lib/config')
-      const users: string[] = getConfig().allowedUsers
-      expect(users.length).toBeGreaterThan(0)
-      expect(users).toEqual(['nobody@invalid'])
+      result = require('@/lib/access/user-access').isEmailAllowedHere(email)
     })
+    return result
+  }
+
+  it('locks the real dev project when the lists are missing, instead of opening it', () => {
+    delete process.env.ACCESS_LISTS
+    expect(allowed('dev@example.com')).toBe(false)
   })
 
-  it('uses the configured list when there is one', () => {
-    process.env.NEXT_PUBLIC_ACCESS_LISTS = encode({ devAllowedUsers: ['Dev@Example.com'] })
-    jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { getConfig } = require('@/lib/config')
-      expect(getConfig().allowedUsers).toEqual(['dev@example.com'])
-    })
+  it('uses the configured list when there is one, plus-addresses included', () => {
+    process.env.ACCESS_LISTS = encode({ devAllowedUsers: ['Dev@Example.com'] })
+    expect(allowed('dev@example.com')).toBe(true)
+    expect(allowed('Dev+trial1@example.com')).toBe(true)
+    expect(allowed('someone@else.com')).toBe(false)
   })
 })

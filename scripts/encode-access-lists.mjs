@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Encode the access lists for NEXT_PUBLIC_ACCESS_LISTS (src/lib/access-lists.ts).
+ * Encode the access lists for ACCESS_LISTS (src/lib/access-lists.ts).
  *
  *   npm run access-lists:encode < lists.json
  *
@@ -12,4 +12,4 @@
 import { readFileSync } from 'node:fs'
 
 const lists = JSON.parse(readFileSync(0, 'utf8'))
-process.stdout.write(`NEXT_PUBLIC_ACCESS_LISTS=${Buffer.from(JSON.stringify(lists)).toString('base64')}\n`)
+process.stdout.write(`ACCESS_LISTS=${Buffer.from(JSON.stringify(lists)).toString('base64')}\n`)

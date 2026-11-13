@@ -11,7 +11,10 @@ jest.mock('@/lib/connections/connect-intent', () => ({
   get COMING_SOON_PLATFORMS() {
     return comingSoon
   },
-  isConnectComingSoon: (p: string, userId?: string | null) => userId !== 'exempt' && comingSoon.includes(p),
+  isConnectComingSoon: (p: string, exempt = false) => !exempt && comingSoon.includes(p),
+}))
+jest.mock('@/lib/connections/connect-intent-server', () => ({
+  isComingSoonExempt: (userId?: string | null) => userId === 'exempt',
 }))
 jest.mock('@/lib/workspaces/agent-workspace-reads', () => ({
   workspaceSocialAccountsForAgent: jest.fn(async () => accounts),

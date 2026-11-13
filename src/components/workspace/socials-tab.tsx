@@ -133,7 +133,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   const tSections = useTranslations('socials.sections');
 
   const { currentWorkspace } = useWorkspace();
-  const { user } = useAuth();
+  const { user, access } = useAuth();
   const { subscription, getSubscriptionLimits, loading: subscriptionLoading, refreshSubscription } = useSubscription();
   const tChoose = useTranslations('socials.chooseActive');
   const tLimitDialog = useTranslations('socials.connectLimit');
@@ -1261,12 +1261,12 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
   // The networks this user is offered, ordered by `CONNECT_CHIP_ORDER`,
   // the same order in the chips and the panel's list. A gated network
   // (`platforms/gated.ts`) only for the people allowed to use it.
-  const offeredPlatforms = byConnectOrder(PLATFORM_ORDER.filter((platform) => canUsePlatform(platform, user)));
+  const offeredPlatforms = byConnectOrder(PLATFORM_ORDER.filter((platform) => canUsePlatform(platform, access)));
   // The first network this workspace has not connected yet (and can), or the
   // first in the list once every one is.
   const firstMissing: SocialPlatform =
     offeredPlatforms.find(
-      (platform) => !accounts.some((a) => a.platform === platform) && !isConnectComingSoon(platform, user?.uid)
+      (platform) => !accounts.some((a) => a.platform === platform) && !isConnectComingSoon(platform, access.comingSoonExempt)
     ) ?? offeredPlatforms[0];
   const selectedPlatform: SocialPlatform =
     (pickedPlatform && offeredPlatforms.includes(pickedPlatform) ? pickedPlatform : null) ?? firstMissing;
@@ -1516,7 +1516,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
               selected={selectedPlatform}
               onSelect={setPickedPlatform}
               limitReached={isLimitReached}
-              isComingSoon={(platform) => isConnectComingSoon(platform, user?.uid)}
+              isComingSoon={(platform) => isConnectComingSoon(platform, access.comingSoonExempt)}
               platforms={offeredPlatforms}
               onConnect={(platform) => connectFromPanel(platform)}
               onClose={
@@ -1529,7 +1529,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
                     }
               }
               belowConnect={
-                selectedPlatform === 'instagram' && !isConnectComingSoon('instagram', user?.uid) ? (
+                selectedPlatform === 'instagram' && !isConnectComingSoon('instagram', access.comingSoonExempt) ? (
                   <InstagramLoginChoice
                     disabled={isLimitReached}
                     onChoose={() => connectFromPanel('instagram', { instagramLogin: true })}
@@ -1561,7 +1561,7 @@ export function SocialsTab({ workspaceId, onAccountsChange, openRequest = 0 }: S
             <NetworkChips
               accounts={accounts}
               platforms={offeredPlatforms}
-              isComingSoon={(platform) => isConnectComingSoon(platform, user?.uid)}
+              isComingSoon={(platform) => isConnectComingSoon(platform, access.comingSoonExempt)}
               onPick={(platform) => openPanel(platform)}
               onAll={() => openPanel(firstMissing)}
             />

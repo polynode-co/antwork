@@ -7,7 +7,7 @@ process.env.NEXT_PUBLIC_ENV = 'dev'
 
 // The access lists (internal and tester accounts) come from env in the app
 // (src/lib/access-lists.ts). Tests read fake ones, never the real lists.
-process.env.NEXT_PUBLIC_ACCESS_LISTS = Buffer.from(
+process.env.ACCESS_LISTS = Buffer.from(
   JSON.stringify(require('./test/fixtures/access-lists.json'))
 ).toString('base64')
 

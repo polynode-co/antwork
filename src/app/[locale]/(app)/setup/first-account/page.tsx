@@ -115,7 +115,7 @@ function FirstAccountStep() {
   const tPlatforms = useTranslations('firstAccount.platforms')
   const searchParams = useSearchParams()
   const router = useRouter()
-  const { user, userProfile } = useAuth()
+  const { user, userProfile, access } = useAuth()
   const { currentWorkspace, workspaces, setCurrentWorkspace, loading } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
   const { subscription } = useSubscription()
@@ -141,7 +141,7 @@ function FirstAccountStep() {
   // first of them as the lead; Instagram leads otherwise.
   const picked = parseNetworks(searchParams.get(NETWORKS_PARAM))
   // A gated platform (`platforms/gated.ts`) only for the people allowed to use it.
-  const offered = PLATFORMS.filter((p) => canUsePlatform(p.id, user))
+  const offered = PLATFORMS.filter((p) => canUsePlatform(p.id, access))
   const platforms = [
     ...picked.flatMap((id) => offered.filter((p) => p.id === id)),
     ...offered.filter((p) => !picked.includes(p.id)),
@@ -444,7 +444,7 @@ function FirstAccountStep() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 px-5 sm:px-9 pb-6">
                 {platforms.map(({ id, logo }) => {
                   const lead = id === leadId
-                  const comingSoon = isConnectComingSoon(id, user?.uid)
+                  const comingSoon = isConnectComingSoon(id, access.comingSoonExempt)
                   return (
                     <button
                       key={id}

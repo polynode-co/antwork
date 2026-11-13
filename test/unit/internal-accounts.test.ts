@@ -1,4 +1,4 @@
-import { isInternalEmail } from '@/lib/analytics'
+import { isInternalEmail } from '@/lib/internal-accounts'
 
 /**
  * Guards the internal-account list that keeps our own usage out of analytics.

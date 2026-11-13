@@ -26,6 +26,7 @@ import { reportHandledError } from '@/lib/error-reporting';
 import { isPermissionDenied } from '@/lib/firestore-errors';
 import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
 import { getConfig } from '@/lib/config';
+import { DEFAULT_ACCESS_FLAGS, type AccessFlags } from '@/lib/access/flags';
 import { getLocale } from '@/i18n/config';
 import { AllowlistRejectedError, EMAIL_REQUIRED_CODE } from '@/lib/auth-error';
 
@@ -37,6 +38,9 @@ export const EMAIL_FOR_SIGNIN_KEY = 'antwork_email_for_signin';
 interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
+  /** What the server decided about this user's special access (#2891):
+   *  gated platforms, coming-soon exemption, internal. Defaults until read. */
+  access: AccessFlags;
   loading: boolean;
   /** Send a passwordless magic sign-in link. `continueParams` are appended to
    *  the /auth/finish callback URL (e.g. returnUrl, website) and survive the
@@ -59,6 +63,41 @@ interface AuthContextType {
   profileUnavailable: boolean;
   /** Reconnect Firestore and try loading the profile again. */
   retryProfileLoad: () => Promise<void>;
+}
+
+/**
+ * Whether an email may sign in to this deployment. Only the real dev project
+ * has an allowlist, and it lives on the server (#2891), so this asks it. A
+ * failed check on dev refuses, as the empty list used to.
+ */
+async function isAllowedEmail(email: string | null | undefined): Promise<boolean> {
+  if (!getConfig().devAllowlist) return true;
+  if (!email) return false;
+  try {
+    const res = await fetch('/api/auth/allowed-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    if (!res.ok) return false;
+    return (await res.json()).allowed === true;
+  } catch {
+    // error-reporting: log-only — an unreachable server on dev refuses sign-in, the fail-closed default
+    return false;
+  }
+}
+
+/** The signed-in user's access flags (GET /api/user/access); the defaults when unreadable. */
+async function fetchAccessFlags(user: User): Promise<AccessFlags> {
+  const fallback: AccessFlags = { ...DEFAULT_ACCESS_FLAGS, allowed: !getConfig().devAllowlist };
+  try {
+    const res = await fetch('/api/user/access', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
+    if (!res.ok) return fallback;
+    return { ...DEFAULT_ACCESS_FLAGS, ...(await res.json()) };
+  } catch {
+    // error-reporting: log-only — no flags means nothing special; on dev it also means not allowed
+    return fallback;
+  }
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -156,6 +195,7 @@ async function requestSignupRecord(user: User): Promise<void> {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [access, setAccess] = useState<AccessFlags>(DEFAULT_ACCESS_FLAGS);
   const [loading, setLoading] = useState(true);
   const [profileUnavailable, setProfileUnavailable] = useState(false);
 
@@ -352,33 +392,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     });
   }, []);
 
-  // Helper function to check if user email is allowed
-  // Production: allows all users (empty allowedUsers array)
-  // Dev/Staging: only allows users in config.allowedUsers
-  const isAllowedUser = (email: string): boolean => {
-    if (!email) return false;
-
-    const config = getConfig();
-    const allowedUsers = config.allowedUsers;
-
-    // Empty array means all users allowed (production)
-    if (allowedUsers.length === 0) {
-      return true;
-    }
-
-    // Check against allowlist. A plus-address of an allowed email is allowed
-    // too (founder+trial@example.test), so a fresh test account on dev
-    // needs no list edit: Firebase treats it as a new user.
-    const normalizedEmail = email.toLowerCase().trim().replace(/\+[^@]*@/, '@');
-    return allowedUsers.map(e => e.toLowerCase()).includes(normalizedEmail);
-  };
-
   // Send a passwordless magic sign-in link.
   const sendSignInLink = async (
     email: string,
     continueParams?: Record<string, string | undefined>,
   ): Promise<void> => {
-    if (!isAllowedUser(email)) {
+    if (!(await isAllowedEmail(email))) {
       throw new AllowlistRejectedError();
     }
 
@@ -426,7 +445,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw Object.assign(new Error('EMAIL_REQUIRED'), { code: EMAIL_REQUIRED_CODE });
     }
 
-    if (!isAllowedUser(email)) {
+    if (!(await isAllowedEmail(email))) {
       throw new AllowlistRejectedError();
     }
 
@@ -445,7 +464,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Check if user is allowed (for both new and existing users)
     if (result.user?.email) {
-      if (!isAllowedUser(result.user.email)) {
+      if (!(await isAllowedEmail(result.user.email))) {
         // If user is not allowed, sign them out immediately
         await signOut(auth);
         throw new AllowlistRejectedError();
@@ -460,7 +479,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const credential = GoogleAuthProvider.credential(idToken);
     const result = await signInWithCredential(auth, credential);
 
-    if (result.user?.email && !isAllowedUser(result.user.email)) {
+    if (result.user?.email && !(await isAllowedEmail(result.user.email))) {
       await signOut(auth);
       throw new AllowlistRejectedError();
     }
@@ -473,6 +492,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       // Clear user profile first to prevent context issues
       setUserProfile(null);
+      setAccess(DEFAULT_ACCESS_FLAGS);
       setUser(null);
       // Reset PostHog identification before signing out. Clearing the latch
       // keeps the `onAuthStateChanged` null that follows from resetting a
@@ -563,9 +583,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       try {
-        // Enforce the allowlist (dev/staging). Prevents a race where
-        // onAuthStateChanged fires before a sign-in wrapper's own check.
-        if (firebaseUser?.email && !isAllowedUser(firebaseUser.email)) {
+        // The server's decisions for this user (#2891). On dev it is also
+        // the allowlist, enforced here too: onAuthStateChanged can fire
+        // before a sign-in wrapper's own check.
+        const accessFlags = firebaseUser ? fetchAccessFlags(firebaseUser) : null;
+        if (accessFlags && getConfig().devAllowlist && !(await accessFlags).allowed) {
           await signOut(auth);
           return;
         }
@@ -601,6 +623,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
                 : undefined),
           );
 
+          const flags = accessFlags ? await accessFlags : DEFAULT_ACCESS_FLAGS;
+          setAccess(flags);
+
           hasIdentifiedUser.current = true;
           posthogAnalytics.identify(firebaseUser.uid, {
             email: firebaseUser.email,
@@ -608,10 +633,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
             emailVerified: firebaseUser.emailVerified,
             locale: personLocale,
             ...(profile && { createdAt: getCreatedAtISO() }),
-          });
+          }, { internal: flags.internal });
         } else {
           // User is signed out
           setUserProfile(null);
+          setAccess(DEFAULT_ACCESS_FLAGS);
           // Only on a real signed-in -> signed-out transition. A logged-out
           // visitor reaches this branch on every page load; see the latch above.
           if (hasIdentifiedUser.current) {
@@ -674,6 +700,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const value: AuthContextType = {
     user,
     userProfile,
+    access,
     loading,
     sendSignInLink,
     isEmailSignInLink,

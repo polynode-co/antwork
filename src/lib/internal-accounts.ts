@@ -1,11 +1,12 @@
 import { ACCESS_LISTS } from '@/lib/access-lists'
+import { hasInternalDomain } from '@/lib/internal-domain'
 /**
  * Accounts whose activity is ours, not a customer's.
  *
  *
- * Lives in its own module, with no `'use client'`, so the server can apply the
- * same rule. `analytics.ts` is a client module and cannot be imported from an
- * API route.
+ * Server only: the addresses come from `ACCESS_LISTS`, which never reaches the
+ * browser (#2891). The browser applies the domain half (`internal-domain.ts`)
+ * and gets the rest as `AccessFlags.internal`.
  *
  * Keyed on EMAIL, deliberately, not on Firebase UID. The rule is one domain
  * plus a few addresses and stays true as accounts come and go; the equivalent
@@ -17,8 +18,6 @@ import { ACCESS_LISTS } from '@/lib/access-lists'
  * and with `agent-service/app/analytics/internal.py` — they are three parts of
  * one rule, and drift between them is silent.
  */
-const INTERNAL_EMAIL_DOMAINS = ['@polynode.co'] as const
-
 // Iker's personal addresses, from env (see access-lists.ts).
 const INTERNAL_EMAIL_ADDRESSES: ReadonlySet<string> = new Set(ACCESS_LISTS.internalEmails)
 
@@ -27,8 +26,5 @@ export function isInternalEmail(email: unknown): boolean {
     return false
   }
   const normalised = email.trim().toLowerCase()
-  return (
-    INTERNAL_EMAIL_DOMAINS.some((domain) => normalised.endsWith(domain)) ||
-    INTERNAL_EMAIL_ADDRESSES.has(normalised)
-  )
+  return hasInternalDomain(normalised) || INTERNAL_EMAIL_ADDRESSES.has(normalised)
 }

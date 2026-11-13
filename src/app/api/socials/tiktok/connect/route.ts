@@ -5,6 +5,7 @@ import { captureSocialConnectStarted } from '@/lib/social-connect-analytics';
 import { connectOriginFor, markConnectOrigin } from '@/lib/socials/connect-origin';
 import { refuseConnectAtAccountLimit } from '@/lib/socials/connect-limit-precheck';
 import { isConnectComingSoon } from '@/lib/connections/connect-intent';
+import { isComingSoonExempt } from '@/lib/connections/connect-intent-server';
 import { respondToConnectFailure } from '@/lib/socials/provider-error';
 import { tiktokConnectScope } from '@/lib/socials/tiktok-scopes';
 
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   // New connects are held while TikTok is in `COMING_SOON_PLATFORMS`. The UI
   // then offers no button; this catches a `?connect=tiktok` link or an MCP connect URL minted before the change.
   // A reconnect of an account that already exists still goes through.
-  if (isConnectComingSoon('tiktok', userId) && !reauthenticate) {
+  if (isConnectComingSoon('tiktok', isComingSoonExempt(userId)) && !reauthenticate) {
     return respondToConnectFailure({ platform: 'tiktok', workspaceId, userId, code: 'tiktok_coming_soon' });
   }
 
