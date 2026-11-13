@@ -239,7 +239,7 @@ export class SubscriptionService {
       }
 
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-        apiVersion: '2026-08-26.dahlia',
+        apiVersion: '2026-10-28.endive',
       });
 
       // Step 1: Find Stripe customer ID

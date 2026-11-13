@@ -7,7 +7,7 @@ import Stripe from 'stripe';
 // Mock Stripe instance for testing
 export function createMockStripe(): Stripe {
   return new Stripe('sk_test_mock_key', {
-    apiVersion: '2026-08-26.dahlia',
+    apiVersion: '2026-10-28.endive',
   });
 }
 
@@ -21,7 +21,7 @@ export function createMockWebhookEvent<T extends Stripe.Event.Data.Object>(
   return {
     id: `evt_test_${Date.now()}`,
     object: 'event',
-    api_version: '2026-08-26.dahlia',
+    api_version: '2026-10-28.endive',
     created: Math.floor(Date.now() / 1000),
     data: {
       object: data as unknown as Stripe.Event.Data.Object,

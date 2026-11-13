@@ -47,7 +47,7 @@ const LEGACY_LINK_PACK = 10;
 
 function stripeClient(): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) throw new XCreditsUnavailableError('not_configured');
-  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-08-26.dahlia' });
+  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-10-28.endive' });
 }
 
 const PRODUCT_NAME: Record<XCreditKind, string> = {
@@ -84,6 +84,9 @@ export async function createXCreditsCheckout(input: {
   const session = await retryStripeCall(() =>
     stripe.checkout.sessions.create({
       mode: 'payment',
+      // Cards only, like the other checkouts: the price is X's cost plus the
+      // card fee. Endive refuses `payment_method_types` with a 400.
+      allowed_payment_method_types: ['card'],
       customer,
       line_items: [
         {

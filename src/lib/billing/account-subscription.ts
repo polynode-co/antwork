@@ -57,7 +57,7 @@ function stripeClient(): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) {
     throw new Error('Stripe is not configured');
   }
-  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-08-26.dahlia' });
+  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2026-10-28.endive' });
 }
 
 /**
@@ -399,7 +399,7 @@ export async function createAccountCheckoutSession(input: {
   const session = await retryStripeCall(() =>
     stripe.checkout.sessions.create({
       mode: 'subscription',
-      payment_method_types: ['card'],
+      allowed_payment_method_types: ['card'],
       customer,
       line_items: [
         {

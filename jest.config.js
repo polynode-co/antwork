@@ -87,10 +87,19 @@ const customJestConfig = {
 // replaced.
 module.exports = async () => {
   const config = await createJestConfig(customJestConfig)()
+  // E2E reaches real Google APIs through firebase-admin 14, whose gaxios
+  // loads `node-fetch` with a dynamic `import()` that jest's CJS loader
+  // refuses ("Unexpected Gaxios Error" on every Firestore call). Transforming
+  // gaxios turns that into a require, and the shim answers it with Node's own
+  // fetch. Unit tests never call Google, so they are left as they were.
+  const e2e = process.env.RUN_E2E_TESTS === 'true'
   config.transformIgnorePatterns = config.transformIgnorePatterns.map((pattern) =>
     pattern.startsWith('/node_modules/(?!.pnpm)(?!(')
-      ? pattern.replace('(?!(', '(?!(jose|')
+      // gaxios also sits nested (google-auth-library/node_modules/gaxios), so
+      // e2e also skips any path with a gaxios directory further down.
+      ? pattern.replace('(?!(', e2e ? '(?!.*/node_modules/gaxios/)(?!(jose|gaxios|' : '(?!(jose|')
       : pattern
   )
+  if (e2e) config.moduleNameMapper = { '^node-fetch$': '<rootDir>/test/utils/node-fetch-shim.js', ...config.moduleNameMapper }
   return config
 }

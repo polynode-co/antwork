@@ -174,6 +174,16 @@ describe('createAccountCheckoutSession', () => {
     expect(params.payment_method_collection).toBe('always')
   })
 
+  it('restricts Checkout to cards the endive way', async () => {
+    userDocData = { email: 'u@test.com' }
+    await createAccountCheckoutSession(input)
+    const params = mockCheckoutCreate.mock.calls[0][0]
+    // API 2026-09-30.endive answers 400 to `payment_method_types` on a
+    // Checkout Session; `allowed_payment_method_types` is the replacement.
+    expect(params.payment_method_types).toBeUndefined()
+    expect(params.allowed_payment_method_types).toEqual(['card'])
+  })
+
   it('prices every parked account, not the one it was handed', async () => {
     // THE DEFECT, from a real dev session on 2026-08-28. Two accounts
     // connected, then: park a 3rd and abandon checkout, park two Facebook

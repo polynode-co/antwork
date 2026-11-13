@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: '2026-08-26.dahlia',
+      apiVersion: '2026-10-28.endive',
     });
     const { priceId, userEmail, userName, successUrl, cancelUrl, metadata, isBusiness } = await request.json();
 
@@ -272,7 +272,7 @@ export async function POST(request: NextRequest) {
     // Create checkout session
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: 'subscription',
-      payment_method_types: ['card'],
+      allowed_payment_method_types: ['card'],
       line_items: [
         {
           price: priceId,
