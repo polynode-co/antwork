@@ -176,7 +176,7 @@ describe('listPostComments', () => {
   })
 
   it('YouTube replies for an allow-listed account (YOUTUBE_REPLIES_LIVE off); a missing scope asks for a reconnect', async () => {
-    seed({ platform: 'youtube', platformStatus: { youtube: { status: 'success', postId: 'vid' } } }, { platform: 'youtube', ownerId: 'RedactedUid03000000000000000', accessToken: 'yt' })
+    seed({ platform: 'youtube', platformStatus: { youtube: { status: 'success', postId: 'vid' } } }, { platform: 'youtube', ownerId: 'TestUid010000000000000000000', accessToken: 'yt' })
     const fetchMock = jest.fn().mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }))
     global.fetch = fetchMock as unknown as typeof fetch
     expect(await listPostComments(POST_ID, actor)).toMatchObject({ ok: true, reply: { allowed: true, topLevel: true } })

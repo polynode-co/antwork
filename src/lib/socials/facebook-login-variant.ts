@@ -1,5 +1,6 @@
 import { getAdminDb } from '@/lib/firebase-admin';
 import { getPostHogServerClient } from '@/lib/posthog-server-client';
+import { ACCESS_LISTS } from '@/lib/access-lists';
 
 /**
  * Which flow a Connect Facebook takes: today's Facebook Login (page scopes,
@@ -56,16 +57,10 @@ export interface FacebookLoginDecision {
 }
 
 /**
- * Always Unified Login. Iker's accounts only: unlike the Instagram list, no
+ * Always Unified Login (from env, access-lists.ts). Iker's accounts only: unlike the Instagram list, no
  * customer is here, because a reconnect would move their Pages' flow.
  */
-export const FACEBOOK_UNIFIED_TESTER_IDS: ReadonlySet<string> = new Set([
-  'RedactedUid05000000000000000', // tester-1@example.com
-  'RedactedUid06000000000000000', // iker.gonzalez@antwork.io
-  'RedactedUid07000000000000000', // tester-1@example.com (dev)
-  'RedactedUid04000000000000000', // iker.gonzalez@antwork.io (dev)
-  'RedactedUid02000000000000000', // the founder's dev account
-]);
+export const FACEBOOK_UNIFIED_TESTER_IDS: ReadonlySet<string> = new Set(ACCESS_LISTS.facebookUnifiedTesterUids);
 
 export function isFacebookUnifiedTester(userId: string | null | undefined): boolean {
   return !!userId && FACEBOOK_UNIFIED_TESTER_IDS.has(userId);

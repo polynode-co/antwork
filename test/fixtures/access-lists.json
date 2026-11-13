@@ -1,0 +1,43 @@
+{
+  "internalEmails": [
+    "tester-1@example.com",
+    "tester-2@example.com",
+    "tester-3@example.com"
+  ],
+  "devAllowedUsers": [
+    "tester-1@example.com",
+    "tester-2@example.com",
+    "tester-1@example.com",
+    "tester-3@example.com",
+    "tester-2@example.com"
+  ],
+  "gatedTesterEmails": [
+    "tester-1@example.com",
+    "tester-1@example.com"
+  ],
+  "scopeReviewUids": [
+    "TestUid010000000000000000000",
+    "TestUid020000000000000000000",
+    "TestUid030000000000000000000"
+  ],
+  "facebookUnifiedTesterUids": [
+    "TestUid020000000000000000000",
+    "TestUid030000000000000000000",
+    "TestUid040000000000000000000",
+    "TestUid050000000000000000000",
+    "TestUid060000000000000000000"
+  ],
+  "instagramUnifiedTesterUids": [
+    "TestUid020000000000000000000",
+    "TestUid030000000000000000000",
+    "TestUid040000000000000000000",
+    "TestUid050000000000000000000",
+    "TestUid060000000000000000000",
+    "TestUid070000000000000000000"
+  ],
+  "connectIntentUids": [
+    "TestUid010000000000000000000",
+    "TestUid020000000000000000000",
+    "TestUid060000000000000000000"
+  ]
+}

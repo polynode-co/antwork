@@ -1,3 +1,4 @@
+import { ACCESS_LISTS } from '@/lib/access-lists'
 /**
  * `?connect=<platform>`: a link from outside the app (the welcome email) that
  * lands on Connections and goes straight into that platform's OAuth screen.
@@ -44,13 +45,9 @@ export const COMING_SOON_PLATFORMS: readonly ConnectPlatform[] = []
 /**
  * Who may still connect a held platform: the founder, to test the flow, and
  * review-account@example.test, a test account to sign in
- * with.
+ * with. From env (access-lists.ts).
  */
-const COMING_SOON_EXEMPT_USER_IDS: ReadonlySet<string> = new Set([
-  'RedactedUid03000000000000000', // review-account@example.test (prd)
-  'RedactedUid05000000000000000', // tester-1@example.com (prd)
-  'RedactedUid02000000000000000', // the founder's dev account
-])
+const COMING_SOON_EXEMPT_USER_IDS: ReadonlySet<string> = new Set(ACCESS_LISTS.connectIntentUids)
 
 export function isConnectComingSoon(platform: string, userId?: string | null): boolean {
   if (userId && COMING_SOON_EXEMPT_USER_IDS.has(userId)) return false

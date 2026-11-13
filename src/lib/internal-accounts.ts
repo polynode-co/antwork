@@ -1,3 +1,4 @@
+import { ACCESS_LISTS } from '@/lib/access-lists'
 /**
  * Accounts whose activity is ours, not a customer's.
  *
@@ -18,11 +19,8 @@
  */
 const INTERNAL_EMAIL_DOMAINS = ['@polynode.co'] as const
 
-const INTERNAL_EMAIL_ADDRESSES = [
-  'iker.gonzalez@antwork.io',
-  'internal-2@example.com',
-  'internal-3@example.com',
-] as const
+// Iker's personal addresses, from env (see access-lists.ts).
+const INTERNAL_EMAIL_ADDRESSES: ReadonlySet<string> = new Set(ACCESS_LISTS.internalEmails)
 
 export function isInternalEmail(email: unknown): boolean {
   if (typeof email !== 'string') {
@@ -31,6 +29,6 @@ export function isInternalEmail(email: unknown): boolean {
   const normalised = email.trim().toLowerCase()
   return (
     INTERNAL_EMAIL_DOMAINS.some((domain) => normalised.endsWith(domain)) ||
-    INTERNAL_EMAIL_ADDRESSES.includes(normalised as (typeof INTERNAL_EMAIL_ADDRESSES)[number])
+    INTERNAL_EMAIL_ADDRESSES.has(normalised)
   )
 }

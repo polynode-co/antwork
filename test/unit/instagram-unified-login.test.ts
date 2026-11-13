@@ -35,7 +35,7 @@ const unified = {
   accountName: 'brand',
   accessToken: 'sys-token',
   loginType: 'unified_login',
-  ownerId: 'RedactedUid05000000000000000',
+  ownerId: 'TestUid020000000000000000000',
   // Long past: a Unified Login token is judged by its probe, never its date.
   expiresAt: new Date(Date.now() - 24 * 3600 * 1000),
 } as unknown as SocialAccount
@@ -164,9 +164,9 @@ describe('Shared accounts and their docs', () => {
 
 describe('The tester list', () => {
   it('holds only the allowlisted ids', () => {
-    expect(isInstagramUnifiedTester('RedactedUid05000000000000000')).toBe(true)
-    expect(isInstagramUnifiedTester('RedactedUid06000000000000000')).toBe(true)
-    expect(isInstagramUnifiedTester('RedactedUid03000000000000000')).toBe(false)
+    expect(isInstagramUnifiedTester('TestUid020000000000000000000')).toBe(true)
+    expect(isInstagramUnifiedTester('TestUid030000000000000000000')).toBe(true)
+    expect(isInstagramUnifiedTester('TestUid010000000000000000000')).toBe(false)
     expect(isInstagramUnifiedTester(null)).toBe(false)
   })
 })

@@ -19,16 +19,17 @@ list was already long in prd and grows with every internal account.
 """
 
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 
 INTERNAL_EMAIL_DOMAINS = ("@polynode.co",)
 
-INTERNAL_EMAIL_ADDRESSES = frozenset({
-    "iker.gonzalez@antwork.io",
-    "internal-2@example.com",
-    "internal-3@example.com",
-})
+# Iker's personal addresses, from the INTERNAL_EMAILS env var (comma-separated),
+# set by the infrastructure repo from the same `access_lists` the app gets.
+INTERNAL_EMAIL_ADDRESSES = frozenset(
+    e.strip().lower() for e in os.environ.get("INTERNAL_EMAILS", "").split(",") if e.strip()
+)
 
 # uid -> bool, for this pod's lifetime. One Firestore read per distinct user.
 _INTERNAL_BY_UID: dict[str, bool] = {}

@@ -54,7 +54,7 @@ import {
 } from '@/lib/socials/meta-comments-scopes'
 import { facebookConnectScopes } from '@/lib/socials/facebook-scopes'
 
-const REVIEWER = 'RedactedUid03000000000000000'
+const REVIEWER = 'TestUid010000000000000000000'
 const OUTSIDER = 'someExternalUser'
 
 const fetchMock = jest.fn()

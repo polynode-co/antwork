@@ -4,7 +4,7 @@
  * lists every shared IG account and lands each on its existing doc when there
  * is one, so posts and schedules carry over.
  */
-const TESTER = 'RedactedUid05000000000000000'
+const TESTER = 'TestUid020000000000000000000'
 
 type Doc = Record<string, unknown> & { id: string }
 const docs: Doc[] = []

@@ -8,7 +8,7 @@
  * cannot rot while nothing real is behind it.
  */
 const authUsers: Record<string, { email?: string }> = {
-  tester: { email: 'iker.gonzalez@antwork.io' },
+  tester: { email: 'tester-1@example.com' },
   stranger: { email: 'someone@example.com' },
 }
 jest.mock('@/lib/firebase-admin', () => ({
@@ -99,9 +99,9 @@ describe('the mechanism, with Bluesky gated', () => {
 
   it('lets the allowlisted emails and the listed accounts through, case-insensitively', () => {
     expect(gated.canUsePlatform('bluesky', { uid: 'x', email: 'tester-1@example.com' })).toBe(true)
-    expect(gated.canUsePlatform('bluesky', { uid: 'x', email: 'iker.gonzalez@antwork.io' })).toBe(true)
+    expect(gated.canUsePlatform('bluesky', { uid: 'x', email: 'tester-1@example.com' })).toBe(true)
     // an allow-listed account, by id (scope-review.ts)
-    expect(gated.canUsePlatform('bluesky', { uid: 'RedactedUid03000000000000000' })).toBe(true)
+    expect(gated.canUsePlatform('bluesky', { uid: 'TestUid010000000000000000000' })).toBe(true)
     expect(gated.canUsePlatform('bluesky', { uid: 'x', email: 'someone@example.com' })).toBe(false)
     expect(gated.canUsePlatform('bluesky', null)).toBe(false)
     expect(gated.canUsePlatform('linkedin', null)).toBe(true)

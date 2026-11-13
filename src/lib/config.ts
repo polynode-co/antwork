@@ -1,3 +1,13 @@
+import { ACCESS_LISTS } from '@/lib/access-lists'
+
+/**
+ * Who may sign in to the real dev project, from env (access-lists.ts). An empty
+ * list means everyone (that is what prd uses), so a missing variable on dev
+ * must lock it instead: nobody gets in until the list is set.
+ */
+function devAllowedUsers(): string[] {
+  return ACCESS_LISTS.devAllowedUsers.length > 0 ? [...ACCESS_LISTS.devAllowedUsers] : ['nobody@invalid']
+}
 // Environment configuration for the app
 export interface AppConfig {
   environment: 'dev' | 'prd';
@@ -57,13 +67,7 @@ export function getConfig(): AppConfig {
       allowedUsers:
         process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1'
           ? []
-          : [
-              'tester-1@example.com',
-              'tester-2@example.com',
-              'iker.gonzalez@antwork.io',
-              'internal-3@example.com',
-              'internal-2@example.com',
-            ],
+          : devAllowedUsers(),
       stripe: {
         publishableKey: stripePublishableKey
       },

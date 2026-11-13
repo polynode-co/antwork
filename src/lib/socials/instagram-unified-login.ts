@@ -1,3 +1,4 @@
+import { ACCESS_LISTS } from '@/lib/access-lists';
 import {
   FACEBOOK_GRAPH_HOST,
   INSTAGRAM_UNIFIED_GRAPH_VERSION,
@@ -35,16 +36,9 @@ export const INSTAGRAM_UNIFIED_CALLBACK_PATH = '/api/socials/instagram/unified/c
  * Its own list, not `scope-review.ts`: the accounts there keep the Instagram
  * connect they have.
  */
-export const INSTAGRAM_UNIFIED_TESTER_IDS: ReadonlySet<string> = new Set([
-  'RedactedUid05000000000000000', // tester-1@example.com
-  'RedactedUid06000000000000000', // iker.gonzalez@antwork.io
-  // dev (antwork-app-dev-01): the same two people, to test before prd
-  'RedactedUid07000000000000000', // tester-1@example.com (dev)
-  'RedactedUid04000000000000000', // iker.gonzalez@antwork.io (dev)
-  'RedactedUid02000000000000000', // the founder's dev account
-  // prd: a customer account owner who can't log in to Instagram (2026-11-06)
-  'RedactedUid01000000000000000',
-]);
+// From env (access-lists.ts): Iker's accounts in dev and prd, plus any customer
+// who can only connect through Unified Login.
+export const INSTAGRAM_UNIFIED_TESTER_IDS: ReadonlySet<string> = new Set(ACCESS_LISTS.instagramUnifiedTesterUids);
 
 /** On the tester list. Client links are excluded by the caller (`instagramLoginVariant`). */
 export function isInstagramUnifiedTester(userId: string | null | undefined): boolean {

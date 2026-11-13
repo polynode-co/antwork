@@ -186,8 +186,8 @@ class TestInternalEmailRule:
         assert internal.is_internal_email("reviewer@polynode.co")
 
     def test_matches_the_listed_personal_addresses(self):
-        assert internal.is_internal_email("iker.gonzalez@antwork.io")
-        assert internal.is_internal_email("internal-3@example.com")
+        assert internal.is_internal_email("tester-1@example.com")
+        assert internal.is_internal_email("tester-3@example.com")
 
     def test_is_case_and_whitespace_insensitive(self):
         assert internal.is_internal_email("  tester-1@example.com ")

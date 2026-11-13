@@ -98,7 +98,7 @@ import { GET as callback } from '@/app/api/socials/facebook/callback/route'
 import { signConnectState, verifyConnectState } from '@/lib/socials/oauth-state'
 import { FACEBOOK_UNIFIED_CONFIG_ID, facebookLoginVariant } from '@/lib/socials/facebook-login-variant'
 
-const TESTER = 'RedactedUid05000000000000000'
+const TESTER = 'TestUid020000000000000000000'
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 let pages: unknown[] = []
 const fetched: string[] = []

@@ -4,7 +4,7 @@
  * that already holds Instagram kept on it, and only a new connect split by
  * the `instagram-unified-login` flag, failing closed to Instagram Login.
  */
-const TESTER = 'RedactedUid05000000000000000'
+const TESTER = 'TestUid020000000000000000000'
 
 type Doc = Record<string, unknown> & { id: string }
 const docs: Doc[] = []

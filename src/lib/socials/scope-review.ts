@@ -1,3 +1,4 @@
+import { ACCESS_LISTS } from '@/lib/access-lists';
 /**
  * The people who are asked for a permission the app does not ask everyone for.
  *
@@ -8,11 +9,8 @@
  *
  * Used by `tiktok-scopes.ts`, `meta-comments-scopes.ts` and `youtube-scopes.ts`.
  */
-export const SCOPE_REVIEW_USER_IDS: ReadonlySet<string> = new Set([
-  'RedactedUid03000000000000000', // review-account@example.test (platform reviewers)
-  'RedactedUid05000000000000000', // tester-1@example.com
-  'RedactedUid06000000000000000', // iker.gonzalez@antwork.io
-]);
+// From env (access-lists.ts).
+export const SCOPE_REVIEW_USER_IDS: ReadonlySet<string> = new Set(ACCESS_LISTS.scopeReviewUids);
 
 /** Whether a user is asked for a scope the app does not ask everyone for. */
 export function inScopeReview(userId: string | null | undefined): boolean {

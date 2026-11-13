@@ -32,7 +32,7 @@ jest.mock('@/lib/platforms/youtube/token', () => ({
 }))
 jest.mock('@/lib/platforms/common/token-utils', () => ({ isTokenExpired: () => false }))
 
-const REVIEWER = 'RedactedUid03000000000000000'
+const REVIEWER = 'TestUid010000000000000000000'
 const OUTSIDER = 'someExternalUser'
 
 const account = (over: Partial<SocialAccount> = {}) =>

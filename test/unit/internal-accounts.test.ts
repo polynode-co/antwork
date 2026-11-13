@@ -20,15 +20,15 @@ describe('isInternalEmail', () => {
   })
 
   it('matches the explicitly listed personal addresses', () => {
-    expect(isInternalEmail('iker.gonzalez@antwork.io')).toBe(true)
-    expect(isInternalEmail('internal-2@example.com')).toBe(true)
-    expect(isInternalEmail('internal-3@example.com')).toBe(true)
+    expect(isInternalEmail('tester-1@example.com')).toBe(true)
+    expect(isInternalEmail('tester-2@example.com')).toBe(true)
+    expect(isInternalEmail('tester-3@example.com')).toBe(true)
   })
 
   it('is case and whitespace insensitive', () => {
     // Firebase and Stripe do not agree on casing, and a trailing space from a
     // paste would otherwise let an internal session through.
-    expect(isInternalEmail('  iker.gonzalez@antwork.io ')).toBe(true)
+    expect(isInternalEmail('  tester-1@example.com ')).toBe(true)
     expect(isInternalEmail('tester-1@example.com')).toBe(true)
   })
 

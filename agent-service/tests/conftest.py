@@ -13,6 +13,8 @@ import os
 os.environ.setdefault("OAUTH_JWT_SECRET", "test-oauth-jwt-secret")
 os.environ.setdefault("MCP_CONNECT_SECRET", "test-mcp-connect-secret")
 os.environ.setdefault("OAUTH_ISSUER", "https://api.antwork.io")
+# Fake internal addresses (test/fixtures/access-lists.json), never the real list.
+os.environ.setdefault("INTERNAL_EMAILS", "tester-1@example.com,tester-2@example.com,tester-3@example.com")
 
 import pytest  # noqa: E402  (must import after the env is seeded)
 
