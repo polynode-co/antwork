@@ -149,8 +149,21 @@
     "startsAt": "2030-01-01T00:00:00Z",
     "endsAt": "2030-01-03T00:00:00Z"
   },
-  "xLinkCredits": {
-    "pack": 10,
-    "usd": 3
+  "xCredits": {
+    "minCheckoutUsd": 5,
+    "stripeFee": {
+      "rate": 0.052,
+      "fixedUsd": 0.29
+    },
+    "post": {
+      "costUsd": 0.02,
+      "pack": 250,
+      "usd": 5.59
+    },
+    "link": {
+      "costUsd": 0.205,
+      "pack": 22,
+      "usd": 5.07
+    }
   }
 }

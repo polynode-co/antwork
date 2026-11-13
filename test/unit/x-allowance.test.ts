@@ -1,7 +1,8 @@
 /**
  * The X allowance: paid plans post plain X posts up to a fair-use ceiling per
- * billing cycle, and link posts up to an included number, then a prepaid
- * credit each. X bills Antwork per post ($0.015, $0.20 with a link).
+ * billing cycle, then a prepaid X post credit each; link posts up to an
+ * included number, then a prepaid X link credit each (#2877, at cost). X bills
+ * Antwork per post ($0.015, $0.20 with a link).
  */
 
 let committed = 0
@@ -34,10 +35,10 @@ jest.mock('@/lib/firebase-admin', () => ({
   }),
 }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn() }))
-let creditsPriceId: string | null = 'price_credits'
-jest.mock('@/lib/billing/plans-price-ids', () => ({
-  ...jest.requireActual('@/lib/billing/plans-price-ids'),
-  getXLinkCreditsPriceId: () => creditsPriceId,
+let onSale = true
+jest.mock('@/lib/billing/x-credits-rules', () => ({
+  ...jest.requireActual('@/lib/billing/x-credits-rules'),
+  xCreditsOnSale: () => onSale,
 }))
 
 import { checkXAllowance, creditsPassCeiling, X_CREDITS_PAST_CEILING, xCeilingWarning } from '@/lib/posts/x-allowance'
@@ -50,7 +51,7 @@ const check = (over: Partial<Parameters<typeof checkXAllowance>[0]> = {}) =>
   checkXAllowance({ owner: pro, ownerCreatedAtMs: null, ownerId: 'u1', link: false, deliverAt: NOW, now: NOW, ...over })
 
 beforeEach(() => {
-  creditsPriceId = 'price_credits'
+  onSale = true
   committed = 0
   committedReplies = 0
   sumIndexMissing = false
@@ -73,11 +74,39 @@ describe('X fair-use ceiling', () => {
     expect(x?.posts).toBe(ceiling)
   })
 
-  it('past it, still refuses with credits while the credit spend is off (#2725, awaiting Iker)', async () => {
+  it('past it, spends one X post credit when there is one (#2877)', async () => {
+    committed = ceiling
+    const x = await check({ owner: { ...pro, xPostCredits: 3 } })
+    expect(x?.refusal).toBeNull()
+    expect(x?.spend).toEqual({ post: 1, link: 0 })
+    expect(x?.postCredits).toBe(3)
+  })
+
+  it('past it, link credits do not pay for a post without a link', async () => {
     committed = ceiling
     const x = await check({ owner: { ...pro, xLinkCredits: 3 } })
     expect(x?.refusal).toBe('x_fair_use_reached')
-    expect(x?.needsLinkCredit).toBe(false)
+    expect(x?.spend).toBeNull()
+  })
+
+  it('past it, a link post spends a link credit, not a post credit', async () => {
+    committed = ceiling
+    expect((await check({ link: true, owner: { ...pro, xLinkCredits: 1 } }))?.spend).toEqual({ post: 0, link: 1 })
+    expect((await check({ link: true, owner: { ...pro, xPostCredits: 5 } }))?.refusal).toBe('x_link_credits_needed')
+  })
+
+  it('past it, refuses while credits are not on sale', async () => {
+    committed = ceiling
+    onSale = false
+    expect((await check({ owner: { ...pro, xPostCredits: 3 } }))?.refusal).toBe('x_fair_use_reached')
+  })
+
+  it('never charges again for a post that already paid post credits', async () => {
+    committed = ceiling + 1
+    stored = { platform: 'x', status: 'scheduled', scheduledFor: new Date('2026-11-12T09:00:00Z'), xPostCredits: 1 }
+    const x = await check({ postId: 'p1' })
+    expect(x?.refusal).toBeNull()
+    expect(x?.spend).toBeNull()
   })
 
   it('does not count a post twice when it is rescheduled inside the cycle', async () => {
@@ -110,14 +139,14 @@ describe('X link posts', () => {
     committedLinks = included - 1
     const x = await check({ link: true })
     expect(x?.refusal).toBeNull()
-    expect(x?.needsLinkCredit).toBe(false)
+    expect(x?.spend).toBeNull()
   })
 
   it('past it, spend a credit when there is one', async () => {
     committedLinks = included
     const x = await check({ link: true, owner: { ...pro, xLinkCredits: 3 } })
     expect(x?.refusal).toBeNull()
-    expect(x?.needsLinkCredit).toBe(true)
+    expect(x?.spend).toEqual({ post: 0, link: 1 })
     expect(x?.linkCredits).toBe(3)
   })
 
@@ -126,12 +155,12 @@ describe('X link posts', () => {
     expect((await check({ link: true }))?.refusal).toBe('x_link_credits_needed')
   })
 
-  it('past it, still post while this environment sells no credits', async () => {
+  it('past it, still post while credits are not on sale', async () => {
     committedLinks = included
-    creditsPriceId = null
+    onSale = false
     const x = await check({ link: true })
     expect(x?.refusal).toBeNull()
-    expect(x?.needsLinkCredit).toBe(false)
+    expect(x?.spend).toBeNull()
   })
 
   it('never charge a second credit for a post that already paid one', async () => {
@@ -139,13 +168,13 @@ describe('X link posts', () => {
     stored = { platform: 'x', status: 'scheduled', scheduledFor: new Date('2026-11-12T09:00:00Z'), xLink: true, xLinkCredit: true }
     const x = await check({ link: true, postId: 'p1' })
     expect(x?.refusal).toBeNull()
-    expect(x?.needsLinkCredit).toBe(false)
+    expect(x?.spend).toBeNull()
   })
 })
 
 describe('X ceiling warning (#2725)', () => {
   const at = (posts: number, over: Partial<Parameters<typeof xCeilingWarning>[0]> = {}) =>
-    xCeilingWarning({ posts, ceiling: 150, linkCredits: 0, resetsAt: new Date('2026-12-01T00:00:00Z'), creditsOnSale: true, ...over })
+    xCeilingWarning({ posts, ceiling: 150, postCredits: 0, resetsAt: new Date('2026-12-01T00:00:00Z'), creditsOnSale: true, ...over })
 
   it('starts at 80% of the ceiling', () => {
     expect(at(119)).toBeUndefined()
@@ -154,8 +183,8 @@ describe('X ceiling warning (#2725)', () => {
   })
 
   it('names the credits path, or the wait when credits are not on sale', () => {
-    expect(at(120)?.message).toMatch(/one X link credit/)
-    expect(at(120, { linkCredits: 4 })?.message).toMatch(/4 left/)
+    expect(at(120)?.message).toMatch(/one X post credit/)
+    expect(at(120, { postCredits: 4 })?.message).toMatch(/4 left/)
     expect(at(120, { creditsOnSale: false })?.message).toMatch(/wait for the reset/)
   })
 
@@ -164,9 +193,9 @@ describe('X ceiling warning (#2725)', () => {
   })
 })
 
-it('keeps the past-ceiling credit spend off until Iker confirms it (#2725)', () => {
-  expect(X_CREDITS_PAST_CEILING).toBe(false)
-  expect(creditsPassCeiling()).toBe(false)
+it('lets credits pass the ceiling (#2877, Iker 2026-11-13)', () => {
+  expect(X_CREDITS_PAST_CEILING).toBe(true)
+  expect(creditsPassCeiling()).toBe(true)
 })
 
 describe('X thread chains (#2722)', () => {
@@ -176,6 +205,13 @@ describe('X thread chains (#2722)', () => {
     committed = ceiling - 3
     expect((await check({ units: 3 }))?.refusal).toBeNull()
     expect((await check({ units: 4 }))?.refusal).toBe('x_fair_use_reached')
+  })
+
+  it('a chain past the ceiling spends a post credit for each post beyond it', async () => {
+    committed = ceiling - 1
+    expect((await check({ units: 3, owner: { ...pro, xPostCredits: 5 } }))?.spend).toEqual({ post: 2, link: 0 })
+    expect((await check({ units: 3, owner: { ...pro, xPostCredits: 1 } }))?.refusal).toBe('x_fair_use_reached')
+    expect((await check({ units: 3, link: true, owner: { ...pro, xPostCredits: 1, xLinkCredits: 1 } }))?.spend).toEqual({ post: 1, link: 1 })
   })
 
   it("committed chains' replies count toward the cycle", async () => {

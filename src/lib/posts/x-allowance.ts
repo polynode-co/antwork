@@ -2,7 +2,7 @@ import { AggregateField } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { resolveBillingModel } from '@/lib/billing/billing-model';
 import { resolvePlanEntitlements, type XLimits } from '@/lib/billing/entitlements';
-import { getXLinkCreditsPriceId } from '@/lib/billing/plans-price-ids';
+import { xCreditsOf, xCreditsOnSale } from '@/lib/billing/x-credits-rules';
 import { COMMITTED_STATUSES, cycleFromUser, isMissingIndex } from '@/lib/quota-helpers';
 import type { BillingCycle } from '@/lib/billing-cycle';
 import { reportServerError } from '@/lib/server-error-reporting';
@@ -14,8 +14,10 @@ import { reportServerError } from '@/lib/server-error-reporting';
  * (docs.x.com pricing, 2026-11-05). Paid plans post plain X posts without a
  * visible limit, up to a fair-use ceiling per owner that keeps one account
  * from costing more than its plan (`x.fairUsePostsPerMonth` in plans.json).
- * Link posts are a small monthly allowance, then a prepaid credit each
- * (`xLinkCredits` on the user, bought from /billing).
+ * Link posts are a small monthly allowance, then a prepaid X link credit each
+ * (`xLinkCredits`); past the ceiling each X post spends a prepaid X post credit
+ * (`xPostCredits`), a link post a link credit. Both are sold at cost from
+ * /billing (`x-credits.ts`, #2877).
  *
  * Counted per billing owner across workspaces, on the cycle the post goes out
  * in (`scheduledFor`), like the Free plan's post quota. Two aggregate reads:
@@ -37,14 +39,23 @@ export interface XAllowanceCheck {
   linkPosts: number | null;
   /** Prepaid link credits on the owner. */
   linkCredits: number;
-  /** This link post is past the included links and must spend a credit when committed. */
-  needsLinkCredit: boolean;
+  /** Prepaid X post credits on the owner. */
+  postCredits: number;
+  /** Credits this post spends when committed; null = none (inside the plan, or already paid). */
+  spend: XCreditSpend | null;
   refusal: 'x_fair_use_reached' | 'x_link_credits_needed' | null;
+}
+
+/** Credits one commit takes: X post credits and X link credits. */
+export interface XCreditSpend {
+  post: number;
+  link: number;
 }
 
 /** The stored post, if it already holds an X slot in `cycle` (a reschedule must not count twice). */
 function heldSlot(stored: FirebaseFirestore.DocumentData | undefined, cycle: BillingCycle) {
   if (!stored || stored.platform !== 'x') return { post: false, units: 0, link: false, creditPaid: false };
+  const postCreditsPaid = Math.max(0, Number(stored.xPostCredits) || 0);
   const at: unknown = stored.scheduledFor?.toDate?.() ?? stored.scheduledFor;
   const inCycle =
     (COMMITTED_STATUSES as readonly string[]).includes(stored.status) &&
@@ -57,7 +68,8 @@ function heldSlot(stored: FirebaseFirestore.DocumentData | undefined, cycle: Bil
     /** X posts the stored post holds: 1, plus a chain's replies. */
     units: inCycle ? 1 + Math.max(0, Number(stored.xThreadReplies) || 0) : 0,
     link: inCycle && stored.xLink === true,
-    creditPaid: stored.xLinkCredit === true,
+    // Credits already spent on this post (a reschedule is never charged twice).
+    creditPaid: stored.xLinkCredit === true || postCreditsPaid > 0,
   };
 }
 
@@ -119,7 +131,7 @@ export async function checkXAllowance(input: {
   const cycle = cycleFromUser(owner, deliverAt);
   const stored = postId ? (await getAdminDb().collection('posts').doc(postId).get()).data() : undefined;
   const held = heldSlot(stored, cycle);
-  const linkCredits = Math.max(0, Number(owner?.xLinkCredits) || 0);
+  const { link: linkCredits, post: postCredits } = xCreditsOf(owner);
 
   let posts = 0;
   let linkPosts: number | null = null;
@@ -140,27 +152,24 @@ export async function checkXAllowance(input: {
   const units = Math.max(1, input.units ?? 1);
   if (linkPosts !== null && held.link) linkPosts -= 1;
 
-  const result: XAllowanceCheck = { limits, cycle, posts, linkPosts, linkCredits, needsLinkCredit: false, refusal: null };
-  if (limits.fairUsePostsPerMonth !== null && posts + units > limits.fairUsePostsPerMonth) {
-    // Past the ceiling, the link credits path (#2725, Iker 2026-11-11): each X
-    // post spends one credit, a link included. A post that already paid one
-    // (a reschedule) is not charged again. No credit, the ceiling refuses.
-    // A thread chain (#2722) would need a credit per post, and a commit
-    // spends one: past the ceiling only a single post takes the credit path.
-    if (creditsPassCeiling() && units === 1) {
-      if (held.creditPaid) return result;
-      if (linkCredits >= 1) return { ...result, needsLinkCredit: true };
-    }
-    return { ...result, refusal: 'x_fair_use_reached' };
+  const result: XAllowanceCheck = { limits, cycle, posts, linkPosts, linkCredits, postCredits, spend: null, refusal: null };
+  if (held.creditPaid) return result;
+  const ceiling = limits.fairUsePostsPerMonth;
+  if (ceiling !== null && posts + units > ceiling) {
+    // Past the ceiling, credits pay for the posts beyond it (#2725, #2877):
+    // an X post credit each, and an X link credit for the one post of a chain
+    // that carries the link. Short of either, the post is refused, naming the
+    // credit it needs.
+    const beyond = Math.min(units, posts + units - ceiling);
+    const spend: XCreditSpend = link ? { link: 1, post: beyond - 1 } : { link: 0, post: beyond };
+    if (!creditsPassCeiling()) return { ...result, refusal: 'x_fair_use_reached' };
+    if (spend.link > linkCredits) return { ...result, refusal: 'x_link_credits_needed' };
+    if (spend.post > postCredits) return { ...result, refusal: 'x_fair_use_reached' };
+    return { ...result, spend };
   }
-  if (checksLinks && linkPosts !== null && linkPosts + 1 > (limits.linkPostsPerMonth as number) && !held.creditPaid) {
-    if (linkCredits < 1) {
-      // Until the credits price exists in this environment (a Terraform apply),
-      // there is nothing to buy, so a link past the allowance posts as it did
-      // before the allowance: refusing it would leave the user no way forward.
-      return getXLinkCreditsPriceId() === null ? result : { ...result, refusal: 'x_link_credits_needed' };
-    }
-    return { ...result, needsLinkCredit: true };
+  if (checksLinks && linkPosts !== null && linkPosts + 1 > (limits.linkPostsPerMonth as number)) {
+    if (linkCredits < 1) return xCreditsOnSale() ? { ...result, refusal: 'x_link_credits_needed' } : result;
+    return { ...result, spend: { link: 1, post: 0 } };
   }
   return result;
 }
@@ -177,36 +186,36 @@ export interface XUsage {
   linkPostsIncluded: number | null;
   linkPosts: number;
   linkCredits: number;
+  /** Prepaid X post credits: one per X post past the ceiling. */
+  postCredits: number;
   cycleEnd: string;
   /** From 80% of the fair-use ceiling (#2725): where the owner stands and what comes next. */
   warning?: XUsageWarning;
 }
 
 /**
- * Whether an X post past the fair-use ceiling may spend a link credit instead
- * of being refused (#2725). OFF until Iker confirms it: it charges a credit
- * for a post with no link, which credits never paid for before. While off,
- * the ceiling refuses as it always did, and no message offers credits as the
- * way past it. Turning it on is this one line.
+ * Whether X posts past the ceiling may spend X post credits instead of being
+ * refused. On since #2877 (Iker, 2026-11-13: any plan can top up past its
+ * ceiling, at cost).
  */
-export const X_CREDITS_PAST_CEILING = false;
+export const X_CREDITS_PAST_CEILING = true;
 
-/** Credits are the way past the ceiling: the flag is on and the credits price exists here. */
+/** Credits are the way past the ceiling: the flag is on and credits are on sale. */
 export function creditsPassCeiling(): boolean {
-  return X_CREDITS_PAST_CEILING && getXLinkCreditsPriceId() !== null;
+  return X_CREDITS_PAST_CEILING && xCreditsOnSale();
 }
 
 /** The share of the ceiling at which paid users are warned (#2725, Iker 2026-11-11). */
 export const X_CEILING_WARN_AT = 0.8;
 
 export interface XUsageWarning {
-  /** `near`: 80% or more used; `reached`: at the ceiling, each further X post spends a link credit. */
+  /** `near`: 80% or more used; `reached`: at the ceiling, each further X post spends an X post credit. */
   level: 'near' | 'reached';
   used: number;
   ceiling: number;
-  /** Link credits are on sale here (the price exists): the way past the ceiling. */
+  /** X credits are on sale: the way past the ceiling. */
   creditsOnSale: boolean;
-  linkCredits: number;
+  postCredits: number;
   resetsAt: string;
   message: string;
 }
@@ -215,11 +224,11 @@ export interface XUsageWarning {
 export function xCeilingWarning(input: {
   posts: number;
   ceiling: number | null;
-  linkCredits: number;
+  postCredits: number;
   resetsAt: Date;
   creditsOnSale: boolean;
 }): XUsageWarning | undefined {
-  const { posts, ceiling, linkCredits, resetsAt, creditsOnSale } = input;
+  const { posts, ceiling, postCredits, resetsAt, creditsOnSale } = input;
   if (ceiling === null || ceiling <= 0 || posts < Math.ceil(ceiling * X_CEILING_WARN_AT)) return undefined;
   const level = posts >= ceiling ? 'reached' : 'near';
   const day = resetsAt.toISOString().slice(0, 10);
@@ -229,10 +238,10 @@ export function xCeilingWarning(input: {
       : `The ${ceiling} X posts in this plan's fair-use ceiling are used this billing cycle (it resets on ${day}).`;
   const then = !creditsOnSale
     ? ' Past it, X posts wait for the reset or a larger plan; other networks are not affected.'
-    : linkCredits > 0
-      ? ` Past it, each X post uses one X link credit (${linkCredits} left), then X posts wait for the reset, more credits or a larger plan.`
-      : ' Past it, each X post uses one X link credit (bought on the plan page, X link credits), or waits for the reset or a larger plan.';
-  return { level, used: posts, ceiling, creditsOnSale, linkCredits, resetsAt: resetsAt.toISOString(), message: head + then };
+    : postCredits > 0
+      ? ` Past it, each X post uses one X post credit (${postCredits} left), then X posts wait for the reset, more credits or a larger plan.`
+      : ' Past it, each X post uses one X post credit (sold at what X charges, on the plan page), or waits for the reset or a larger plan.';
+  return { level, used: posts, ceiling, creditsOnSale, postCredits, resetsAt: resetsAt.toISOString(), message: head + then };
 }
 
 /** Null when the owner is not on the plans, or the count cannot be read (an index still building). */
@@ -251,13 +260,14 @@ export async function xUsageForOwner(ownerId: string, now: Date = new Date()): P
       linksAllowed: limits.linkPostsPerMonth !== 0,
       linkPostsIncluded: limits.linkPostsPerMonth,
       linkPosts,
-      linkCredits: Math.max(0, Number(owner?.xLinkCredits) || 0),
+      linkCredits: xCreditsOf(owner).link,
+      postCredits: xCreditsOf(owner).post,
       cycleEnd: cycle.end.toISOString(),
     };
     const warning = xCeilingWarning({
       posts,
       ceiling: usage.fairUseCeiling,
-      linkCredits: usage.linkCredits,
+      postCredits: usage.postCredits,
       resetsAt: cycle.end,
       creditsOnSale: creditsPassCeiling(),
     });

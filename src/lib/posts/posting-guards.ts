@@ -4,7 +4,7 @@ import { capTierFromUser } from '@/lib/posts/daily-cap-limits';
 import { limitReply } from '@/lib/billing/limit-reply';
 import { CADENCE_HINT } from '@/lib/posts/posting-settings';
 import { isDocumentId } from '@/lib/firestore-ids';
-import { checkXAllowance, creditsPassCeiling } from '@/lib/posts/x-allowance';
+import { checkXAllowance, creditsPassCeiling, type XCreditSpend } from '@/lib/posts/x-allowance';
 
 /**
  * Guards that keep a connected account in good standing with its platform.
@@ -117,13 +117,13 @@ export function postingGuardMessage(refusal: PostingGuardRefusal): string {
   }
   if (refusal.code === 'x_fair_use_reached') {
     const x = refusal.xAllowance;
-    // Past the ceiling each X post spends a link credit (#2725), once they are on sale.
-    const credits = creditsPassCeiling() ? ', X link credits (one per post past the ceiling, on the plan page)' : '';
-    return `This account owner has posted ${x?.used ?? 'the'} X posts this billing cycle, the fair-use ceiling of their plan${x ? ` (${x.limit})` : ''}. X charges Antwork for every post, so more X posts wait for the cycle to reset${x ? ` on ${x.resetsAt.toISOString().slice(0, 10)}` : ''}${credits} or a larger plan. Other networks are not affected.`;
+    // Past the ceiling each X post spends an X post credit (#2877), sold at cost.
+    const credits = creditsPassCeiling() ? ', X post credits (one per post past it, sold at cost on the plan page)' : '';
+    return `This account owner has posted ${x?.used ?? 'the'} X posts this billing cycle, all their plan includes${x ? ` (${x.limit})` : ''}, and has no X post credits left. X charges Antwork for every post, so more X posts wait for the cycle to reset${x ? ` on ${x.resetsAt.toISOString().slice(0, 10)}` : ''}${credits} or a larger plan. Other networks are not affected.`;
   }
   if (refusal.code === 'x_link_credits_needed') {
     const x = refusal.xAllowance;
-    return `The X posts with a link included in this plan${x ? ` (${x.limit} per billing cycle)` : ''} are used, because X charges about 13 times more for a post with a link. Buy X link credits to post it with its link, or post it without the link (your profile bio is the usual place for it).`;
+    return `The X posts with a link included in this plan${x ? ` (${x.limit} per billing cycle)` : ''} are used, because X charges about 13 times more for a post with a link. Buy X link credits (sold at cost on the plan page) to post it with its link, or post it without the link (your profile bio is the usual place for it).`;
   }
   if (refusal.code === 'duplicate_post') {
     return `This repeats a post already on this ${name} account. ${name} treats repeated posts as spam, so change the wording before posting it again.`;
@@ -243,8 +243,8 @@ export interface PostingGuardOutcome {
   xLink?: boolean;
   /** For an X post: a thread chain's replies after the first post, stored as `xThreadReplies` (0 for a single post). */
   xThreadReplies?: number;
-  /** This X link post is past the plan's included links: spend one `xLinkCredits` with the commit. */
-  spendLinkCredit?: boolean;
+  /** X credits this post spends with the commit (past the plan's X posts or its included links). */
+  spendXCredits?: XCreditSpend;
 }
 
 /**
@@ -326,7 +326,7 @@ export async function assertPostingAllowed(input: {
           },
         });
       }
-      if (x?.needsLinkCredit) outcome.spendLinkCredit = true;
+      if (x?.spend) outcome.spendXCredits = x.spend;
     }
   }
 

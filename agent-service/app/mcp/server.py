@@ -1824,11 +1824,11 @@ async def get_post_context(
       `recentTags` (handles it tagged) and, when reading other creators
       needs a reconnect first, `creatorReads` (`note`, `reauthUrl`).
     - `xUsage` (X accounts only): this billing cycle's X posts against the
-      plan's fair-use ceiling, link posts against those included, and the
-      owner's prepaid X link credits. `warning` (with its `message`) is set
-      from 80% of the ceiling; past the ceiling each X post uses one link
-      credit. schedule_post and publish_post carry the same
-      `xUsage` when it has a warning.
+      X posts the plan includes, link posts against those included, and the
+      owner's prepaid `postCredits` and `linkCredits`. `warning` (with its
+      `message`) is set from 80% of the included X posts; past them each X
+      post uses one X post credit, a link post one X link credit. schedule_post
+      and publish_post carry the same `xUsage` when it has a warning.
     - `recentPosts`: up to 15 of the account's published posts with their
       metrics. They are the account's voice. Empty means no history.
     - `performance`: what performed, from Antwork's measured metrics over 90

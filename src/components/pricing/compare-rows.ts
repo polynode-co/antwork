@@ -108,7 +108,7 @@ export function compareRows(): CompareRow[] {
         const included = PLANS[plan].x.linkPostsPerMonth;
         return included === 0
           ? NO
-          : { kind: 'xLinks', included, pack: PLANS.xLinkCredits.pack, price: usd(PLANS.xLinkCredits.usd) };
+          : { kind: 'xLinks', included, pack: PLANS.xCredits.link.pack, price: usd(PLANS.xCredits.link.usd) };
       }),
     },
     { key: 'drafts', cells: each(() => ({ kind: 'word', word: 'unlimited' })) },

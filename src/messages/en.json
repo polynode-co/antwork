@@ -5647,7 +5647,7 @@
       "instagramAspectRatio": "This image is {width} x {height} pixels. Instagram feed posts take 4:5 to 1.91:1: crop it (for example to 1080 x 1350) or post it as a story.",
       "xLinksNeedPaid": "Links in X posts are included on paid plans, because X charges about 13 times more for a post with a link. Remove the link or upgrade in Billing.",
       "xThreadInvalid": "This thread can't go out as it is: keep every post within 280 characters, and a link in one post at most (X bills each post with a link).",
-      "xFairUseReached": "Your plan includes {limit} X posts per billing cycle under fair use, and they are used. X posting resets with your cycle; your other networks are not affected.",
+      "xFairUseReached": "Your plan includes {limit} X posts per billing cycle, and they are used. Buy X post credits in Billing (sold at what X charges us), or wait for your cycle to reset. Your other networks are not affected.",
       "xLinkCreditsNeeded": "The {limit} X posts with a link included in your plan this cycle are used. Buy X link credits in Billing, or remove the link.",
       "tooManyMentions": "Instagram allows {limit} @mentions per caption and this one has {count}. Remove {overBy}.",
       "tooManyCashtags": "X allows one cashtag ($SYMBOL) per post and this one has {count}. Remove {overBy}.",
@@ -5659,8 +5659,8 @@
       "xCeilingNear": "{used} of your {ceiling} X posts this billing cycle are used (resets {date}).",
       "xCeilingReached": "Your {ceiling} X posts this billing cycle are used (resets {date}).",
       "xCeilingThenWait": "After that, X posts wait for the reset or a larger plan. Your other networks are not affected.",
-      "xCeilingThenCredits": "After that, each X post uses one X link credit ({count} left).",
-      "xCeilingThenBuy": "After that, each X post uses one X link credit, which you can buy on the plan page.",
+      "xCeilingThenCredits": "After that, each X post uses one X post credit ({count} left).",
+      "xCeilingThenBuy": "After that, each X post uses one X post credit, sold at what X charges us on the plan page.",
       "ownCopyCounter": "Has its own copy",
       "overBy": "{count} over",
       "beforeItGoesOut": "Before it goes out",
@@ -10827,7 +10827,7 @@
           "days": "{value} days",
           "anytime": "Anytime",
           "withinPosts": "Within your posts",
-          "fairUse": "Unlimited (fair use: {value}/mo)",
+          "fairUse": "{value}/mo, then X post credits",
           "xLinks": "{included}/mo, then {pack} for ${price}"
         },
         "rows": {
@@ -10849,11 +10849,11 @@
           },
           "xPosts": {
             "label": "X posts",
-            "hint": "X charges for every post sent through its API. Paid plans post to X without a set limit, under a monthly fair-use ceiling; on Free, X posts count toward your monthly posts."
+            "hint": "X charges for every post sent through its API. Paid plans include X posts each billing cycle; after that, X post credits are sold at what X charges us on the Billing page. On Free, X posts count toward your monthly posts."
           },
           "xLinks": {
             "label": "X link posts",
-            "hint": "X charges about 13 times more for a post with a link. Paid plans include some each billing cycle; after that, X link credits are sold in packs on the Billing page. Posts without a link are not affected."
+            "hint": "X charges about 13 times more for a post with a link. Paid plans include some each billing cycle; after that, X link credits are sold at what X charges us on the Billing page. Posts without a link are not affected."
           },
           "drafts": {
             "label": "Drafts and campaigns",
@@ -11930,14 +11930,14 @@
     },
     "x": {
       "title": "X posts",
-      "meta": "Fair use and link posts",
-      "intro": "X charges Antwork for every post sent through its API, and about 13 times more for a post with a link. On Free, X posts count toward your monthly posts and links are not included. Paid plans post to X with no set limit under a monthly fair-use ceiling, and include some link posts each billing cycle.",
+      "meta": "Included posts, link posts and credits",
+      "intro": "X charges Antwork for every post sent through its API, and about 13 times more for a post with a link. On Free, X posts count toward your monthly posts and links are not included. Paid plans include a number of X posts and some link posts each billing cycle, and past them X credits are sold at what X charges Antwork.",
       "colPlan": "Plan",
       "colLimit": "Per billing cycle",
       "row": "Up to {ceiling} X posts, {links} of them with a link",
-      "credits": "Past the included link posts, each X post with a link uses one X link credit. Credits come in packs of {pack} for ${price} on the Billing page, never expire, and come back if the post is deleted before it goes out.",
+      "credits": "Past the included X posts, each X post uses one X post credit ({postPack} for {postPrice}); past the included link posts, each X post with a link uses one X link credit ({pack} for {price}). Both are sold on the Billing page at what X charges Antwork plus the card fee, never expire, and come back if the post is deleted before it goes out.",
       "refusedTitle": "When it is refused",
-      "refusedBody": "A post past the fair-use ceiling is refused with `x_fair_use_reached`, and a link post with no included post or credit left with `x_link_credits_needed`, when it is scheduled or published. Both reset with your billing cycle; your other networks are not affected."
+      "refusedBody": "A post past the included X posts with no X post credit left is refused with `x_fair_use_reached`, and a link post with no included link post or X link credit left with `x_link_credits_needed`, when it is scheduled or published. Both reset with your billing cycle; your other networks are not affected."
     }
   },
   "docsInstagramProfessional": {
@@ -12320,7 +12320,7 @@
         "duplicate_post": "The text repeats a recent post on this X or Threads account, which both treat as spam.",
         "posting_too_close": "Another post goes out on this X or Threads account within 10 minutes. Space them further apart.",
         "x_link_requires_paid": "An X post with a link, from an account on the Free plan. Links in X posts are included on paid plans; remove the link or upgrade.",
-        "x_fair_use_reached": "The owner has reached their plan's fair-use limit of X posts for this billing cycle. X posting resets with the cycle; other networks are not affected.",
+        "x_fair_use_reached": "The owner has used the X posts their plan includes this billing cycle and has no X post credits left. Buy X post credits on the billing page, or wait for the cycle to reset; other networks are not affected.",
         "x_link_credits_needed": "An X post with a link, past the link posts the plan includes this billing cycle, with no X link credits left. Buy credits on the billing page, or remove the link.",
         "schedule_failed": "The post was created but could not be queued (`failed`). It exists and will not go out.",
         "invalid_option": "A setting in `options` is unknown, has a value the platform does not take, or is for a platform not in the request. In the `accounts` form it refuses the whole request (`400`, with `param`); in `posts` it refuses that post.",
@@ -14762,8 +14762,8 @@
       "xLinks": {
         "working": "Opening checkout...",
         "failed": "The checkout could not be opened. Try again in a moment.",
-        "warningNear": "{used} of {ceiling} X posts used this cycle. Past {ceiling}, each X post uses one link credit.",
-        "warningReached": "All {ceiling} X posts this cycle are used. Each X post now uses one link credit until the cycle resets.",
+        "warningNear": "{used} of {ceiling} X posts used this cycle. Past {ceiling}, each X post uses one X post credit.",
+        "warningReached": "All {ceiling} X posts this cycle are used. Each X post now uses one X post credit until the cycle resets.",
         "warningNearWait": "{used} of {ceiling} X posts used this cycle. Past {ceiling}, X posts wait for the cycle to reset or a larger plan.",
         "warningReachedWait": "All {ceiling} X posts this cycle are used. X posts wait for the cycle to reset or a larger plan."
       },
@@ -14861,12 +14861,14 @@
         "paused": "{count, plural, one {# account is paused} other {# accounts are paused}} above your plan's limit.",
         "xCycle": "X · this billing cycle",
         "xResets": "Resets {date}",
-        "xPosts": "X posts (fair use)",
+        "xPosts": "X posts (included)",
         "xLinkPosts": "X posts with a link",
         "xCredits": "X link credits",
+        "xPostCredits": "X post credits",
         "creditsUnit": "{count, plural, one {credit} other {credits}}",
         "includedLeft": "{count} included left",
-        "creditsHint": "Past the included ones, each X post with a link uses one credit. Credits never expire.",
+        "creditsHint": "Past the included ones, each X post with a link uses one credit, at what X charges us. Credits never expire.",
+        "postCreditsHint": "Past the included X posts, each X post uses one credit, at what X charges us. Credits never expire.",
         "buy": "Buy {pack} for {price}"
       },
       "change": {

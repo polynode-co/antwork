@@ -5,7 +5,7 @@
  */
 
 import Stripe from 'stripe';
-import { creditXLinkCredits, X_LINK_CREDITS_FLOW } from '@/lib/billing/x-link-credits';
+import { creditXCredits, X_CREDITS_FLOW } from '@/lib/billing/x-credits';
 import { creditReferrerForInvoice } from '@/lib/referrals/referral-credit';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
 import { SUBSCRIPTION_LIMITS } from './stripe-config';
@@ -55,19 +55,19 @@ export async function processWebhookEvent(event: Stripe.Event, stripe: Stripe): 
       return;
     }
   }
-  // X link credits: a one-off payment, no subscription. Credited once the
+  // X credits (post or link): a one-off payment, no subscription. Credited once the
   // payment is confirmed, which an async method does later
   // (`async_payment_succeeded`); a failed one never credits.
   if (
     (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') &&
-    (event.data.object as Stripe.Checkout.Session).metadata?.flow === X_LINK_CREDITS_FLOW
+    (event.data.object as Stripe.Checkout.Session).metadata?.flow === X_CREDITS_FLOW
   ) {
-    await creditXLinkCredits(event.data.object as Stripe.Checkout.Session);
+    await creditXCredits(event.data.object as Stripe.Checkout.Session);
     return;
   }
   if (
     (event.type === 'checkout.session.async_payment_failed' || event.type === 'checkout.session.expired') &&
-    (event.data.object as Stripe.Checkout.Session).metadata?.flow === X_LINK_CREDITS_FLOW
+    (event.data.object as Stripe.Checkout.Session).metadata?.flow === X_CREDITS_FLOW
   ) {
     return;
   }

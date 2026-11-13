@@ -5663,7 +5663,7 @@
       "instagramAspectRatio": "Esta imagen mide {width} x {height} píxeles. Las publicaciones del feed de Instagram aceptan de 4:5 a 1,91:1: recórtala (por ejemplo a 1080 x 1350) o publícala como historia.",
       "xLinksNeedPaid": "Los enlaces en publicaciones de X están incluidos en los planes de pago, porque X cobra unas 13 veces más por una publicación con enlace. Quita el enlace o mejora tu plan en Facturación.",
       "xThreadInvalid": "Este hilo no puede publicarse así: mantén cada publicación en 280 caracteres como máximo, y un enlace en una sola publicación (X cobra cada publicación con enlace).",
-      "xFairUseReached": "Tu plan incluye {limit} publicaciones en X por ciclo de facturación en uso razonable, y ya están usadas. Se renuevan con tu ciclo; tus otras redes no se ven afectadas.",
+      "xFairUseReached": "Tu plan incluye {limit} publicaciones en X por ciclo de facturación, y ya están usadas. Compra créditos de publicaciones de X en Facturación (al precio que nos cobra X) o espera a que se renueve tu ciclo. Tus otras redes no se ven afectadas.",
       "xLinkCreditsNeeded": "Las {limit} publicaciones de X con enlace incluidas en tu plan este ciclo ya están usadas. Compra créditos de enlaces de X en Facturación o quita el enlace.",
       "tooManyMentions": "Instagram permite {limit} @menciones por texto y este tiene {count}. Quita {overBy}.",
       "tooManyCashtags": "X permite un cashtag ($SÍMBOLO) por publicación y esta tiene {count}. Quita {overBy}.",
@@ -5675,8 +5675,8 @@
       "xCeilingNear": "Has usado {used} de tus {ceiling} posts de X de este ciclo de facturación (se reinicia el {date}).",
       "xCeilingReached": "Has usado tus {ceiling} posts de X de este ciclo de facturación (se reinicia el {date}).",
       "xCeilingThenWait": "Después, los posts de X esperan al reinicio o a un plan mayor. Tus otras redes no se ven afectadas.",
-      "xCeilingThenCredits": "Después, cada post de X usa un crédito de enlace de X (te quedan {count}).",
-      "xCeilingThenBuy": "Después, cada post de X usa un crédito de enlace de X, que puedes comprar en la página del plan.",
+      "xCeilingThenCredits": "Después, cada post de X usa un crédito de publicación de X (te quedan {count}).",
+      "xCeilingThenBuy": "Después, cada post de X usa un crédito de publicación de X, que se vende al precio que nos cobra X en la página del plan.",
       "ownCopyCounter": "Tiene su propio texto",
       "overBy": "{count} de más",
       "beforeItGoesOut": "Antes de publicar",
@@ -10827,7 +10827,7 @@
           "days": "{value} días",
           "anytime": "Sin límite",
           "withinPosts": "Dentro de tus publicaciones",
-          "fairUse": "Ilimitado (uso razonable: {value}/mes)",
+          "fairUse": "{value}/mes, luego créditos de publicaciones de X",
           "xLinks": "{included}/mes, luego {pack} por {price} $"
         },
         "rows": {
@@ -10849,11 +10849,11 @@
           },
           "xPosts": {
             "label": "Publicaciones en X",
-            "hint": "X cobra por cada publicación enviada a través de su API. Los planes de pago publican en X sin un límite fijo, con un tope mensual de uso razonable; en Free, las publicaciones en X cuentan para tus publicaciones del mes."
+            "hint": "X cobra por cada publicación enviada a través de su API. Los planes de pago incluyen publicaciones en X cada ciclo de facturación; después, los créditos de publicaciones de X se venden al precio que nos cobra X en la página de Facturación. En Free, las publicaciones en X cuentan para tus publicaciones del mes."
           },
           "xLinks": {
             "label": "Enlaces en X",
-            "hint": "X cobra unas 13 veces más por una publicación con enlace. Los planes de pago incluyen algunas cada ciclo de facturación; después, los créditos de enlaces de X se venden en paquetes en la página de Facturación. Las publicaciones sin enlace no se ven afectadas."
+            "hint": "X cobra unas 13 veces más por una publicación con enlace. Los planes de pago incluyen algunas cada ciclo de facturación; después, los créditos de enlaces de X se venden al precio que nos cobra X en la página de Facturación. Las publicaciones sin enlace no se ven afectadas."
           },
           "drafts": {
             "label": "Borradores y campañas",
@@ -11930,14 +11930,14 @@
     },
     "x": {
       "title": "Publicaciones en X",
-      "meta": "Uso razonable y publicaciones con enlace",
-      "intro": "X cobra a Antwork por cada publicación enviada a través de su API, y unas 13 veces más por una publicación con enlace. En Free, las publicaciones en X cuentan para tus publicaciones del mes y los enlaces no están incluidos. Los planes de pago publican en X sin un límite fijo, con un tope mensual de uso razonable, e incluyen algunas publicaciones con enlace cada ciclo de facturación.",
+      "meta": "Publicaciones incluidas, con enlace y créditos",
+      "intro": "X cobra a Antwork por cada publicación enviada a través de su API, y unas 13 veces más por una publicación con enlace. En Free, las publicaciones en X cuentan para tus publicaciones del mes y los enlaces no están incluidos. Los planes de pago incluyen un número de publicaciones en X y algunas con enlace cada ciclo de facturación, y pasadas esas los créditos de X se venden al precio que X cobra a Antwork.",
       "colPlan": "Plan",
       "colLimit": "Por ciclo de facturación",
       "row": "Hasta {ceiling} publicaciones en X, {links} de ellas con enlace",
-      "credits": "Pasadas las publicaciones con enlace incluidas, cada publicación de X con enlace usa un crédito de enlace de X. Los créditos se venden en paquetes de {pack} por {price} $ en la página de Facturación, no caducan y se devuelven si la publicación se borra antes de salir.",
+      "credits": "Pasadas las publicaciones de X incluidas, cada publicación de X usa un crédito de publicación de X ({postPack} por {postPrice}); pasadas las publicaciones con enlace incluidas, cada publicación de X con enlace usa un crédito de enlace de X ({pack} por {price}). Ambos se venden en la página de Facturación al precio que X cobra a Antwork más la comisión de la tarjeta, no caducan y se devuelven si la publicación se borra antes de salir.",
       "refusedTitle": "Cuándo se rechaza",
-      "refusedBody": "Una publicación por encima del tope de uso razonable se rechaza con `x_fair_use_reached`, y una con enlace sin publicaciones incluidas ni créditos con `x_link_credits_needed`, al programarla o publicarla. Ambos se renuevan con tu ciclo de facturación; tus otras redes no se ven afectadas."
+      "refusedBody": "Una publicación por encima de las publicaciones de X incluidas, sin créditos de publicación, se rechaza con `x_fair_use_reached`, y una con enlace sin publicaciones con enlace incluidas ni créditos de enlace con `x_link_credits_needed`, al programarla o publicarla. Ambos se renuevan con tu ciclo de facturación; tus otras redes no se ven afectadas."
     }
   },
   "docsInstagramProfessional": {
@@ -12320,7 +12320,7 @@
         "duplicate_post": "El texto repite una publicación reciente de esta cuenta de X o Threads, y ambas lo tratan como spam.",
         "posting_too_close": "Otra publicación sale en esta cuenta de X o Threads con menos de 10 minutos de diferencia. Sepáralas más.",
         "x_link_requires_paid": "Una publicación de X con un enlace, desde una cuenta del plan Free. Los enlaces en X están incluidos en los planes de pago; quita el enlace o mejora tu plan.",
-        "x_fair_use_reached": "El propietario ha llegado al límite de uso razonable de publicaciones en X de su plan en este ciclo de facturación. Se renueva con el ciclo; las demás redes no se ven afectadas.",
+        "x_fair_use_reached": "El propietario ha usado las publicaciones en X que incluye su plan en este ciclo de facturación y no le quedan créditos de publicaciones de X. Compra créditos en la página de facturación o espera a que se renueve el ciclo; las demás redes no se ven afectadas.",
         "x_link_credits_needed": "Una publicación de X con un enlace, por encima de las publicaciones con enlace que incluye el plan en este ciclo, sin créditos de enlaces de X. Compra créditos en la página de facturación o quita el enlace.",
         "schedule_failed": "La publicación se creó pero no se pudo poner en cola (`failed`). Existe y no se enviará.",
         "invalid_option": "Un ajuste de `options` es desconocido, tiene un valor que la plataforma no admite o es de una plataforma que no está en la petición. En la forma `accounts` rechaza toda la petición (`400`, con `param`); en `posts` rechaza esa publicación.",
@@ -14762,8 +14762,8 @@
       "xLinks": {
         "working": "Abriendo el pago...",
         "failed": "No se pudo abrir el pago. Inténtalo de nuevo en un momento.",
-        "warningNear": "Has usado {used} de {ceiling} posts de X este ciclo. A partir de {ceiling}, cada post de X usa un crédito de enlace.",
-        "warningReached": "Has usado los {ceiling} posts de X de este ciclo. Cada post de X usa ahora un crédito de enlace hasta que se reinicie el ciclo.",
+        "warningNear": "Has usado {used} de {ceiling} posts de X este ciclo. A partir de {ceiling}, cada post de X usa un crédito de publicación de X.",
+        "warningReached": "Has usado los {ceiling} posts de X de este ciclo. Cada post de X usa ahora un crédito de publicación de X hasta que se reinicie el ciclo.",
         "warningNearWait": "Has usado {used} de {ceiling} posts de X este ciclo. A partir de {ceiling}, los posts de X esperan al reinicio del ciclo o a un plan mayor.",
         "warningReachedWait": "Has usado los {ceiling} posts de X de este ciclo. Los posts de X esperan al reinicio del ciclo o a un plan mayor."
       },
@@ -14861,12 +14861,14 @@
         "paused": "{count, plural, one {# cuenta está en pausa} other {# cuentas están en pausa}} por encima del límite de tu plan.",
         "xCycle": "X · este ciclo de facturación",
         "xResets": "Se reinicia el {date}",
-        "xPosts": "Posts en X (uso razonable)",
+        "xPosts": "Posts en X (incluidos)",
         "xLinkPosts": "Posts en X con enlace",
         "xCredits": "Créditos de enlaces de X",
+        "xPostCredits": "Créditos de publicaciones de X",
         "creditsUnit": "{count, plural, one {crédito} other {créditos}}",
         "includedLeft": "{count, plural, one {queda # incluido} other {quedan # incluidos}}",
-        "creditsHint": "Pasados los incluidos, cada post de X con enlace usa un crédito. Los créditos no caducan.",
+        "creditsHint": "Pasados los incluidos, cada post de X con enlace usa un crédito, al precio que nos cobra X. Los créditos no caducan.",
+        "postCreditsHint": "Pasados los posts de X incluidos, cada post de X usa un crédito, al precio que nos cobra X. Los créditos no caducan.",
         "buy": "Comprar {pack} por {price}"
       },
       "change": {

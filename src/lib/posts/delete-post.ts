@@ -189,13 +189,15 @@ export async function deletePostWithCascade(
       platformDeletionUnsupported: unsupportedPlatforms,
       updatedAt: Timestamp.now(),
     });
-  } else if (!isPublished && (post as { xLinkCredit?: unknown }).xLinkCredit === true && typeof post.ownerId === 'string') {
-    // An X link post that spent a prepaid link credit (`commitPost`) and never
-    // went out: X billed nothing, so the credit goes back, with the delete.
+  } else if (!isPublished && spentCredits(post) && typeof post.ownerId === 'string') {
+    // An X post that spent prepaid X credits (`commitPost`) and never went
+    // out: X billed nothing, so the credits go back, with the delete.
+    const { link, post: posts } = spentCredits(post)!;
     await adminDb.runTransaction(async (tx) => {
       tx.delete(postRef);
       tx.update(adminDb.collection('users').doc(post.ownerId as string), {
-        xLinkCredits: FieldValue.increment(1),
+        ...(link > 0 ? { xLinkCredits: FieldValue.increment(link) } : {}),
+        ...(posts > 0 ? { xPostCredits: FieldValue.increment(posts) } : {}),
       });
     });
   } else {
@@ -208,4 +210,12 @@ export async function deletePostWithCascade(
     platformDeletionQueuedFor: queuedPlatforms,
     platformDeletionUnsupported: unsupportedPlatforms,
   };
+}
+
+/** The X credits a post spent when committed (`commit-post.ts`), or null. */
+function spentCredits(post: unknown): { link: number; post: number } | null {
+  const p = post as { xLinkCredit?: unknown; xPostCredits?: unknown };
+  const link = p.xLinkCredit === true ? 1 : 0;
+  const posts = Math.max(0, Math.floor(Number(p.xPostCredits) || 0));
+  return link + posts > 0 ? { link, post: posts } : null;
 }

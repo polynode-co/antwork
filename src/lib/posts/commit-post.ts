@@ -8,6 +8,7 @@ import {
 } from '@/lib/quota-helpers';
 import { assertDailyCapRoom } from '@/lib/posts/daily-cap';
 import { assertPostingAllowed, PostingGuardRefusal } from '@/lib/posts/posting-guards';
+import type { XCreditSpend } from '@/lib/posts/x-allowance';
 import { FieldValue } from 'firebase-admin/firestore';
 import { limitReply } from '@/lib/billing/limit-reply';
 import { approvalHold, holdForApproval } from '@/lib/posts/approval-gate';
@@ -215,10 +216,11 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
   const plan = await getPostQuotaSnapshot(ownerId);
   if (plan.limit === null) {
     const ref = postId ? adminDb.collection('posts').doc(postId) : adminDb.collection('posts').doc();
-    if (guards.spendLinkCredit) {
+    const spend = guards.spendXCredits;
+    if (spend) {
       await adminDb.runTransaction(async (tx) => {
-        spendXLinkCredit(tx, await tx.get(adminDb.collection('users').doc(ownerId)));
-        tx.set(ref, { ...writeFields, xLinkCredit: true }, { merge: true });
+        spendXCredits(tx, await tx.get(adminDb.collection('users').doc(ownerId)), spend);
+        tx.set(ref, { ...writeFields, ...creditStamp(spend) }, { merge: true });
       });
     } else {
       await ref.set(writeFields, { merge: true });
@@ -232,7 +234,8 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     // commit into the same cycle forces a retry instead of an overshoot — which is
     // what makes batch scheduling from the calendar skill safe.
     const quota = await getPostQuotaSnapshot(ownerId, { readWithin: tx });
-    const ownerSnap = guards.spendLinkCredit ? await tx.get(adminDb.collection('users').doc(ownerId)) : null;
+    const spend = guards.spendXCredits;
+    const ownerSnap = spend ? await tx.get(adminDb.collection('users').doc(ownerId)) : null;
 
     const ref = postId ? adminDb.collection('posts').doc(postId) : adminDb.collection('posts').doc();
 
@@ -273,21 +276,34 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
       throw new PostQuotaExceededError(quota, postId);
     }
 
-    if (ownerSnap) spendXLinkCredit(tx, ownerSnap);
-    tx.set(ref, ownerSnap ? { ...writeFields, xLinkCredit: true } : writeFields, { merge: true });
+    if (ownerSnap && spend) spendXCredits(tx, ownerSnap, spend);
+    tx.set(ref, ownerSnap && spend ? { ...writeFields, ...creditStamp(spend) } : writeFields, { merge: true });
 
     return { postId: ref.id, status: toStatus, quota };
   });
 }
 
 /**
- * Take one prepaid X link credit inside the commit's transaction, so two link
+ * Take the post's prepaid X credits inside the commit's transaction, so two
  * posts committed at once cannot both spend the last one. The post is stamped
- * `xLinkCredit`, which a reschedule reads (no second charge) and deleting it
+ * (`creditStamp`), which a reschedule reads (no second charge) and deleting it
  * before it publishes refunds (`delete-post.ts`).
  */
-function spendXLinkCredit(tx: FirebaseFirestore.Transaction, owner: FirebaseFirestore.DocumentSnapshot) {
-  const credits = Number(owner.get('xLinkCredits')) || 0;
-  if (credits < 1) throw new PostingGuardRefusal({ code: 'x_link_credits_needed', platform: 'x' });
-  tx.update(owner.ref, { xLinkCredits: FieldValue.increment(-1) });
+function spendXCredits(tx: FirebaseFirestore.Transaction, owner: FirebaseFirestore.DocumentSnapshot, spend: XCreditSpend) {
+  const link = Number(owner.get('xLinkCredits')) || 0;
+  const post = Number(owner.get('xPostCredits')) || 0;
+  if (spend.link > link) throw new PostingGuardRefusal({ code: 'x_link_credits_needed', platform: 'x' });
+  if (spend.post > post) throw new PostingGuardRefusal({ code: 'x_fair_use_reached', platform: 'x' });
+  tx.update(owner.ref, {
+    ...(spend.link > 0 ? { xLinkCredits: FieldValue.increment(-spend.link) } : {}),
+    ...(spend.post > 0 ? { xPostCredits: FieldValue.increment(-spend.post) } : {}),
+  });
+}
+
+/** What the post records of the credits it spent: `xLinkCredit` (one link credit) and `xPostCredits` (a count). */
+function creditStamp(spend: XCreditSpend): { xLinkCredit?: true; xPostCredits?: number } {
+  return {
+    ...(spend.link > 0 ? { xLinkCredit: true as const } : {}),
+    ...(spend.post > 0 ? { xPostCredits: spend.post } : {}),
+  };
 }
