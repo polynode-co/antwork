@@ -8,6 +8,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { performanceCoverage, performanceSheet, performanceTable } from '@/lib/metrics/performance-table';
 import { workspaceEngagementHistory, workspaceFollowerHistory } from '@/lib/metrics/engagement-history';
+import { accountDailyRows } from '@/lib/metrics/account-daily';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 import { loadReadbackGaps } from '@/lib/metrics/readback-gap';
 import { tiktokScopeGaps, tiktokScopeNextStep } from '@/lib/metrics/tiktok-scope-hint';
@@ -131,7 +132,28 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const { followers, ...history } = await workspaceEngagementHistory(workspaceId, { days: body.days as number });
     // The daily table is per platform, so an account narrows it to its platform.
     const dailyPlatform = accountId ? report.accounts.find((a) => a.id === accountId)?.platform : platform;
-    const dailyRows = dailyPlatform ? history.rows.filter((r) => r.platform === dailyPlatform) : history.rows;
+    let dailyRows = dailyPlatform ? history.rows.filter((r) => r.platform === dailyPlatform) : history.rows;
+    // The rollup is per platform: with other accounts on that platform, the
+    // platform's rows are theirs too, so the account's own are built (#2892).
+    let accountChangeTotals: Record<string, Record<string, number>> | null = null;
+    let dailyMessage: string | undefined;
+    if (accountId && dailyPlatform) {
+      try {
+        const own = await accountDailyRows(workspaceId, { id: accountId, platform: dailyPlatform }, dailyRows);
+        if (own) {
+          dailyRows = own.rows;
+          accountChangeTotals = own.changeTotals;
+        }
+      } catch (error) {
+        // error-reporting: log-only — the per-day table is one part of the
+        // answer; the platform's rows would be other accounts' numbers under
+        // this one's name, so the table is left empty and says why.
+        console.warn('[performance-table] account daily rows unavailable:', error instanceof Error ? error.message : error);
+        dailyRows = [];
+        accountChangeTotals = {};
+        dailyMessage = "This account's own per-day numbers could not be read just now; the post rows and followers stand. Try again shortly.";
+      }
+    }
     const followerRows = followers.rows.filter(inView);
     const findings = await buildPerformanceFindings({
       workspaceId,
@@ -155,7 +177,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     return NextResponse.json({
       ...table,
       coverage: performanceCoverage(report, notThroughAntwork),
-      daily: { ...dailyHistory, changeTotals, rows: dailyRows, rowCount: dailyRows.length },
+      daily: { ...dailyHistory, changeTotals: accountChangeTotals ?? changeTotals, rows: dailyRows, rowCount: dailyRows.length, ...(dailyMessage ? { message: dailyMessage } : {}) },
       followers: { ...followers, rows: followerRows, rowCount: followerRows.length },
       findings,
     });

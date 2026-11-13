@@ -43,12 +43,14 @@ jest.mock('@/lib/metrics/engagement-history', () => ({
   workspaceEngagementHistory: jest.fn(),
   workspaceFollowerHistory: jest.fn(),
 }))
+jest.mock('@/lib/metrics/account-daily', () => ({ accountDailyRows: jest.fn(async () => null) }))
 jest.mock('@/lib/metrics/performance-findings', () => ({ buildPerformanceFindings: jest.fn(async () => ({ timezone: 'UTC' })) }))
 
 import { POST } from '@/app/api/internal/workspace/[workspaceId]/performance-table/route'
 import { buildWorkspacePerformance } from '@/lib/metrics/performance'
 import { workspaceEngagementHistory, workspaceFollowerHistory } from '@/lib/metrics/engagement-history'
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings'
+import { accountDailyRows } from '@/lib/metrics/account-daily'
 
 const build = buildWorkspacePerformance as jest.Mock
 const call = (body: unknown) =>
@@ -140,6 +142,34 @@ describe('performance-table with report (get_performance since 2026-10-30)', () 
     expect(body.findings).toEqual({ timezone: 'UTC' })
     expect((buildPerformanceFindings as jest.Mock).mock.calls.at(-1)![0]).toMatchObject({ accountId: 'acc_li', actorId: fixture.actorId })
     expect(body.rows).toBeDefined()
+  })
+
+  // #2892: the rollup is per platform; with another account on it, the
+  // account's own rows replace the platform's, and its own change totals.
+  it('answers an account sharing its platform with its own daily rows', async () => {
+    build.mockResolvedValueOnce(report())
+    ;(workspaceEngagementHistory as jest.Mock).mockResolvedValueOnce(structuredClone(history))
+    ;(accountDailyRows as jest.Mock).mockResolvedValueOnce({
+      rows: [{ date: '2026-10-22', platform: 'linkedin', likes: 1 }],
+      changeTotals: { linkedin: { likes: 1 } },
+    })
+    const body = (await (await call({ actorId: fixture.actorId, days: 30, limit: 30, report: true, accountId: 'acc_li' })).json()) as Doc & { daily: Doc }
+    expect((accountDailyRows as jest.Mock).mock.calls.at(-1)!.slice(0, 2)).toEqual([fixture.workspaceId, { id: 'acc_li', platform: 'linkedin' }])
+    expect(body.daily.rows).toEqual([{ date: '2026-10-22', platform: 'linkedin', likes: 1 }])
+    expect(body.daily.changeTotals).toEqual({ linkedin: { likes: 1 } })
+  })
+
+  it("never falls back to the platform's rows when the account's own cannot be read", async () => {
+    build.mockResolvedValueOnce(report())
+    ;(workspaceEngagementHistory as jest.Mock).mockResolvedValueOnce(structuredClone(history))
+    ;(accountDailyRows as jest.Mock).mockRejectedValueOnce(new Error('firestore down'))
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const res = await call({ actorId: fixture.actorId, days: 30, limit: 30, report: true, accountId: 'acc_li' })
+    const body = (await res.json()) as Doc & { daily: Doc }
+    expect(res.status).toBe(200)
+    expect(body.daily.rows).toEqual([])
+    expect(body.daily.message).toEqual(expect.stringContaining('could not be read'))
+    warn.mockRestore()
   })
 
   // 2026-11-06: an AI read the daily table's sum of daily growth, also called
