@@ -182,6 +182,23 @@ describe('the monthly changelog email', () => {
     expect(email.html).not.toContain('Not featured')
   })
 
+  it('opens on a month’s drawn cover when an entry has one, and on the markup masthead otherwise', () => {
+    const entry = {
+      slug: '2026-10-26',
+      date: '2026-10-26',
+      title: 't',
+      summary: 's',
+      items: [{ type: 'new' as const, text: 'Post to Discord.', featured: 'discord' }],
+    }
+    const plain = renderChangelogEmail([entry], '2026-10')
+    expect(plain.html).toContain('The Antwork monthly · October 2026')
+
+    const withCover = renderChangelogEmail([{ ...entry, cover: { image: '/changelog/2026-10/cover.png', alt: 'October <cover>' } }], '2026-10')
+    expect(withCover.html).toContain('<img src="https://antwork.io/changelog/2026-10/cover.png" alt="October &lt;cover&gt;"')
+    expect(withCover.html).toMatch(/<a href="https:\/\/antwork\.io\/changelog\?[^"]*utm_content=cover"/)
+    expect(withCover.html).not.toContain('The Antwork monthly')
+  })
+
   if (process.env.CHANGELOG_EMAIL_OUT) {
     it('writes the email to .tmp/changelog-email/', () => {
       const month = process.env.CHANGELOG_EMAIL_MONTH || months[0]

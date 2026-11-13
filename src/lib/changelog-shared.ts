@@ -57,6 +57,12 @@ export interface ChangelogEntry {
   through?: string
   /** One plain paragraph for the month's email, under the featured items (no picture, not in the subject). */
   notice?: string
+  /**
+   * A drawn cover for the month's email (1280x480 shown at 640 wide, under
+   * `public/changelog/YYYY-MM/`), in place of the markup masthead. It has the
+   * month and the names drawn in, so only the locale it was drawn for sets it.
+   */
+  cover?: { image: string; alt: string }
 }
 
 export type InlineSegment =
