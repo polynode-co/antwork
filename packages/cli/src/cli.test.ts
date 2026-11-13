@@ -8,6 +8,7 @@ import { formatWhoami, whoamiPayload } from './format.js'
 import { ToolError, callTool } from './mcp.js'
 import { LOGIN_TIMEOUT_MS, challengeFor, pkce } from './oauth.js'
 import * as store from './store.js'
+import { upload } from './upload.js'
 
 describe('PKCE', () => {
   it('derives the S256 challenge from RFC 7636 Appendix B', () => {
@@ -403,5 +404,82 @@ describePosix('credential store', () => {
     store.clear()
     expect(store.load()).toBeNull()
     expect(() => store.clear()).not.toThrow()
+  })
+})
+
+describe('upload', () => {
+  const original = process.env.ANTWORK_CREDENTIALS
+  const realFetch = global.fetch
+  let calls: Array<{ url: string; init?: RequestInit }>
+  let putResponse: { status: number; body: string }
+
+  beforeEach(() => {
+    const dir = mkdtempSync(join(tmpdir(), 'antwork-upload-'))
+    process.env.ANTWORK_CREDENTIALS = join(dir, 'credentials.json')
+    store.save({
+      clientId: 'mcp_abc',
+      refreshToken: 'rt_1',
+      scope: 'read write publish media',
+      mcpUrl: 'https://api.antwork.io/mcp',
+      updatedAt: '2026-08-24T00:00:00.000Z',
+    })
+    calls = []
+    putResponse = { status: 200, body: JSON.stringify({ mediaId: 'm1', attached: ['p1'] }) }
+    const json = (body: unknown) =>
+      Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) } as Response)
+    global.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      calls.push({ url, init })
+      if (url.includes('oauth-protected-resource')) return json({ authorization_servers: ['https://api.antwork.io'] })
+      if (url.includes('oauth-authorization-server')) {
+        return json({
+          authorization_endpoint: 'https://api.antwork.io/oauth/authorize',
+          token_endpoint: 'https://api.antwork.io/oauth/token',
+          registration_endpoint: 'https://api.antwork.io/oauth/register',
+        })
+      }
+      if (url.includes('/oauth/token')) return json({ access_token: 'at_1' })
+      if (url.includes('/uploads/')) {
+        return Promise.resolve({
+          ok: putResponse.status < 400,
+          status: putResponse.status,
+          text: () => Promise.resolve(putResponse.body),
+        } as Response)
+      }
+      return json({ jsonrpc: '2.0', id: 1, result: { structuredContent: { uploadUrl: 'https://api.antwork.io/uploads/t1', method: 'PUT' } } })
+    }) as unknown as typeof fetch
+  })
+
+  afterEach(() => {
+    global.fetch = realFetch
+    if (original === undefined) delete process.env.ANTWORK_CREDENTIALS
+    else process.env.ANTWORK_CREDENTIALS = original
+  })
+
+  it('asks for a ticket with the size and posts, then PUTs the file to it', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'antwork-file-'))
+    const file = join(dir, 'a.png')
+    writeFileSync(file, Buffer.from([1, 2, 3, 4]))
+
+    await expect(upload(file, ['p1'])).resolves.toEqual({ mediaId: 'm1', attached: ['p1'] })
+
+    const rpc = calls.find((c) => c.url.endsWith('/mcp') && typeof c.init?.body === 'string' && c.init.body.includes('tools/call'))
+    const sent = JSON.parse(String(rpc?.init?.body))
+    expect(sent.params).toEqual({ name: 'add_media', arguments: { upload: { byte_size: 4 }, attach_to_post_ids: ['p1'] } })
+    const put = calls.find((c) => c.url === 'https://api.antwork.io/uploads/t1')
+    expect(put?.init?.method).toBe('PUT')
+  })
+
+  it('reports the server refusal from the PUT', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'antwork-file-'))
+    const file = join(dir, 'a.txt')
+    writeFileSync(file, 'hello')
+    putResponse = { status: 415, body: JSON.stringify({ error: 'unsupported_type', message: 'Text files are not media.' }) }
+    await expect(upload(file, [])).rejects.toThrow(/Text files are not media/)
+  })
+
+  it('refuses a missing file before calling anything', async () => {
+    await expect(upload('/no/such/file.png', [])).rejects.toThrow(UsageError)
+    expect(calls).toHaveLength(0)
   })
 })

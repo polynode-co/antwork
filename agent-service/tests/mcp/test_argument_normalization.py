@@ -287,3 +287,67 @@ class TestPinterestBoardId:
             pinterest_board_id=self.BOARD,
         )
         assert spec["pinterestBoardId"] == str(self.BOARD)
+
+
+class TestStringListArguments:
+    """A list argument sent as one string becomes the list it meant (2026-11-13:
+    the Antwork CLI sent `attach_to_post_ids=[b0840...]` as a string, and the
+    SDK refused it before `add_media` could answer)."""
+
+    def test_finds_the_list_of_string_arguments_from_the_schema(self):
+        tool = next(t for t in mcp._tool_manager.list_tools() if t.name == "add_media")
+        params = server._string_list_params(tool.parameters)
+        assert params["attach_to_post_ids"] is True
+        assert params["media_ids"] is True
+        assert params["urls"] is False
+        assert "url" not in params
+        assert "file" not in params
+
+    def test_an_argument_that_also_takes_a_string_is_left_alone(self):
+        tool = next(t for t in mcp._tool_manager.list_tools() if t.name == "create_post")
+        assert "hashtags" not in server._string_list_params(tool.parameters)
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("[b084040053c9fa4e9fce]", ["b084040053c9fa4e9fce"]),
+            ("b084040053c9fa4e9fce", ["b084040053c9fa4e9fce"]),
+            ("[a1, b2]", ["a1", "b2"]),
+            ("a1,b2", ["a1", "b2"]),
+            ('["a1","b2"]', ["a1", "b2"]),
+            ("", None),
+            (["a1"], ["a1"]),
+        ],
+    )
+    def test_id_lists(self, value, expected):
+        assert server._coerce_string_list(value, True) == expected
+
+    def test_an_id_string_that_is_not_ids_is_left_for_the_sdk_to_refuse(self):
+        assert server._coerce_string_list("two words", True) == "two words"
+
+    def test_text_lists_are_never_split_on_commas(self):
+        assert server._coerce_string_list("https://x.test/a,b.png", False) == ["https://x.test/a,b.png"]
+        assert server._coerce_string_list('["https://x.test/1.png"]', False) == ["https://x.test/1.png"]
+
+    def test_the_cli_payload_is_coerced(self):
+        tool = next(t for t in mcp._tool_manager.list_tools() if t.name == "add_media")
+        params = server._string_list_params(tool.parameters)
+        out = server._coerce_list_arguments({"attach_to_post_ids": "[b0840]", "upload": {}}, params)
+        assert out == {"attach_to_post_ids": ["b0840"], "upload": {}}
+
+
+class TestTerminalNoFileReceived:
+    def test_a_terminal_client_is_pointed_at_upload(self, monkeypatch):
+        monkeypatch.setattr(server, "get_client_name", lambda: "claude-code")
+        out = server._no_file_received("w1", ["p1"])
+        assert out["error"] == "no_file_received"
+        assert "upload={}" in out["nextStep"] and "curl" in out["nextStep"]
+        assert "chat" not in out["nextStep"]
+
+    def test_the_antwork_cli_is_pointed_at_its_upload_command(self, monkeypatch):
+        monkeypatch.setattr(server, "get_client_name", lambda: "Antwork CLI")
+        assert "antwork upload" in server._no_file_received("w1", [])["nextStep"]
+
+    def test_a_chat_client_keeps_the_chat_advice(self, monkeypatch):
+        monkeypatch.setattr(server, "get_client_name", lambda: "ChatGPT")
+        assert "in the chat" in server._no_file_received("w1", [])["nextStep"]
