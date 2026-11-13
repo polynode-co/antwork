@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { metaErrorReason } from '@/lib/socials/seeded-accounts';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 import { isUnifiedLogin } from './graph-host';
@@ -97,7 +98,10 @@ export async function refreshInstagramToken(account: SocialAccount): Promise<str
           tokenHealthStatus: 'needs_reconnection',
         });
         
-        throw new Error('Instagram access token has expired and cannot be refreshed. Please reconnect your Instagram account in Settings > Social Connections.');
+        // Meta's reason rides along (a password change, the app removed, a
+        // deleted account), so the logs say why the token died.
+        const reason = metaErrorReason(errorText);
+        throw new Error(`Instagram access token has expired and cannot be refreshed. Please reconnect your Instagram account in Settings > Social Connections.${reason ? ` (Instagram said: ${reason})` : ''}`);
       }
     }
     
