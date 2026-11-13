@@ -197,6 +197,14 @@ describe('users', () => {
     ['proPlan', 'business'],
     ['proCancelAtPeriodEnd', false],
     ['proAmountCents', 0],
+    // Server-only plan fields that were missing until 2026-11-13: each is free product.
+    ['compPlan', 'agency'],
+    ['freeGraceEndsAt', new Date('2099-01-01')],
+    ['foundingOfferEndsAt', new Date('2099-01-01')],
+    ['xLinkCredits', 1000],
+    ['xPostCredits', 1000],
+    ['proScheduledPlan', 'agency'],
+    ['currentPeriodStart', new Date('2099-01-01')],
   ])('denies a client writing %s on update', async (field, value) => {
     await assertFails(
       updateDoc(doc(asUser(env, OWNER), `users/${OWNER}`), { [field]: value })
@@ -209,6 +217,10 @@ describe('users', () => {
     ['proTrialEndsAt', new Date('2099-01-01')],
     ['trialPlan', 'agency'],
     ['billingModel', 'plans'],
+    ['compPlan', 'agency'],
+    ['freeGraceEndsAt', new Date('2099-01-01')],
+    ['xLinkCredits', 1000],
+    ['xPostCredits', 1000],
   ])('denies creating a profile that already carries %s', async (field, value) => {
     await assertFails(
       setDoc(doc(asUser(env, OUTSIDER), `users/${OUTSIDER}`), {

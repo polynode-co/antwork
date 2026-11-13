@@ -32,6 +32,12 @@ service cloud.firestore {
           'stripeCustomerId', 'accountAllowance', 'accountSubscriptionId',
           'proTrialEndsAt', 'proTrialStartedAt', 'trialPlan', 'proSubscriptionId', 'proStatus', 'proInterval',
           'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents',
+          // Plan fields only the server writes: a comp at a plan, the
+          // migration's grace and founding offer, prepaid X credits, a
+          // scheduled plan change and the billing cycle anchor. Each one a
+          // client could set is free product.
+          'compPlan', 'freeGraceEndsAt', 'foundingOfferEndsAt', 'xLinkCredits', 'xPostCredits',
+          'proScheduledPlan', 'proScheduledInterval', 'currentPeriodStart',
           'referredBy', 'referredAt']) &&
         (!('billingModel' in request.resource.data) ||
          request.resource.data.billingModel == 'usage');
@@ -60,6 +66,8 @@ service cloud.firestore {
                    'accountAllowance', 'accountSubscriptionId', 'proTrialEndsAt',
                    'proTrialStartedAt', 'trialPlan', 'proSubscriptionId', 'proStatus', 'proInterval',
                    'proCurrentPeriodEnd', 'proPlan', 'proCancelAtPeriodEnd', 'proAmountCents',
+                   'compPlan', 'freeGraceEndsAt', 'foundingOfferEndsAt', 'xLinkCredits', 'xPostCredits',
+                   'proScheduledPlan', 'proScheduledInterval', 'currentPeriodStart',
                    'referredBy', 'referredAt']) &&
         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupTrackedAt'])
          || !('signupTrackedAt' in resource.data));
