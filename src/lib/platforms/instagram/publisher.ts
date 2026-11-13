@@ -389,13 +389,16 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 
     if (containerStatus === 'ERROR') {
       console.warn(`Container ${containerId} processing failed: ${statusDetail ?? 'no detail'}`);
-      // Permanent: the same file fails the same way on every retry. Instagram's
+      // Not retried automatically: a bad file fails the same way every time. But
+      // a file inside the spec can fail once and then publish (2026-11-12: an
+      // H.264/AAC 606x1080 30 fps 7.5 Mbps clip failed twice, then went out
+      // unchanged 4 minutes later), so the advice is one manual retry before a re-export. Instagram's
       // own `status` ("Error: ... 2207026") goes on the end: without it three
       // refusals on 2026-11-12 left nothing to tell the file's actual problem.
       const said = instagramStatusReason(statusDetail);
       throw new PreflightRejectionError(
         (isVideo
-          ? "Instagram couldn't process this video. Re-export it as an MP4 (H.264, AAC audio, 30 fps) under 25 Mbps and 300 MB, then publish again."
+          ? "Instagram couldn't process this video. Its processing sometimes fails and then works on a second try, so publish it again once; if Instagram refuses it again, re-export it as an MP4 (H.264, AAC audio, 30 fps) under 25 Mbps and 300 MB."
           : "Instagram couldn't process this image. Re-save it as a JPEG under 8 MB, then publish again.") +
           (said ? ` Instagram said: ${said}` : '')
       );
