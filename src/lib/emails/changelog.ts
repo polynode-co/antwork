@@ -19,9 +19,10 @@ import { BOX, emailBox, emailColumns, emailSectionLabel } from './parts'
  * the month and the featured names, then one card per change, the first full
  * width and the rest two by two, each with its picture on top.
  *
- * The masthead is markup rather than `heroes/whats-new.png`: that picture has
- * "November" and the English names drawn in, and this email is every month,
- * in two languages.
+ * The masthead is markup, because a drawn one has the month and the names in
+ * it and this email goes out every month in two languages. A month that has a
+ * drawn cover sets `cover` on one of its entries (only in the locale it was
+ * drawn for), and the email opens on that picture instead.
  *
  * Sent as a PostHog broadcast, which is why it renders through `lifecycleHtml`
  * (the year in the footer is Liquid, evaluated per send) and greets with
@@ -201,6 +202,15 @@ function masthead(kicker: string, title: string, names: string[]): string {
   ).replace('padding:14px 16px;', 'padding:24px 24px 18px;')
 }
 
+/** A month's drawn cover, full width at the top of the body, linked to the changelog. */
+function coverImage(cover: { image: string; alt: string }, href: string): string {
+  return (
+    `<a href="${escapeHtml(href)}" style="display:block;margin:0 0 28px;text-decoration:none;line-height:0;font-size:0;">` +
+    `<img src="${escapeHtml(cover.image.startsWith('/') ? `${SITE}${cover.image}` : cover.image)}" alt="${escapeHtml(cover.alt)}" width="576" style="display:block;width:100%;max-width:576px;height:auto;border:0;border-radius:8px;" />` +
+    `</a>`
+  )
+}
+
 /**
  * The month's featured items: those with a `featuredOrder` first, by it, then
  * the rest newest entry first, in file order within an entry.
@@ -241,10 +251,14 @@ export function renderChangelogEmail(entries: ChangelogEntry[], month: string, l
   const year = month.slice(0, 4)
   const capMonth = name.charAt(0).toLocaleUpperCase() + name.slice(1)
 
+  const cover = entries.find((e) => e.cover)?.cover
+
   const html = lifecycleHtml(
     preheader,
     [
-      masthead(copy.masthead(lang === 'es' ? name : capMonth, year), copy.title(lang === 'es' ? name : capMonth), names),
+      cover
+        ? coverImage(cover, withUtm(`${SITE}${copy.page}`, { campaign, content: 'cover' }))
+        : masthead(copy.masthead(lang === 'es' ? name : capMonth, year), copy.title(lang === 'es' ? name : capMonth), names),
       emailText(copy.greeting),
       emailText(escapeHtml(copy.intro(name, featured.length))),
       featureCards(featured, mediaUrl, campaign),

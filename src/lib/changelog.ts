@@ -98,6 +98,9 @@ function readEntry(locale: string, fileName: string): ChangelogEntry {
     items,
     ...(typeof data.through === 'string' ? { through: data.through } : {}),
     ...(typeof data.notice === 'string' && data.notice.trim() ? { notice: data.notice.trim() } : {}),
+    ...(typeof data.cover === 'string' && data.cover.trim() && typeof data.coverAlt === 'string' && data.coverAlt.trim()
+      ? { cover: { image: data.cover.trim(), alt: data.coverAlt.trim() } }
+      : {}),
   }
 }
 
