@@ -10,5 +10,9 @@
  *
  * `test/unit/cli-version.test.ts` reads the real package.json and fails if this
  * drifts, so the copy cannot go stale unnoticed.
+ *
+ * Bump all three together (this file, `packages/cli/package.json` and
+ * `CLIENT_VERSION` in `packages/cli/src/config.ts`) in the same change that
+ * publishes to npm, so the chip never names a version `npm install` cannot get.
  */
 export const CLI_VERSION = '0.2.0'
