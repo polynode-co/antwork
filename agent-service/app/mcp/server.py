@@ -940,8 +940,8 @@ mcp = MCPServer(
         "public at once, as that account: call it only after the user "
         "approved the exact text, written in the account's voice (its "
         "`recentPosts` in get_post_context).\n\n"
-        "Analytics: get_performance returns per-post, per-day and follower "
-        "tables to chart, and `findings` already computed from them. Metrics "
+        "Analytics: get_performance returns per-post rows, per-day and follower "
+        "series to chart, and `findings` already computed from them. Metrics "
         "refresh every 6 hours; nothing forces a refresh.\n\n"
         "Autopilot: posts on a recurring rhythm the user set up (\"2 posts "
         "every Monday\") are a routine: manage_routine. update_post's "
@@ -1902,9 +1902,19 @@ async def get_performance(
     Antwork, the window, posts not measured yet per platform, and per account
     `notThroughAntwork` when a stored read shows posts made elsewhere): quote
     it before comparing these totals with the platform or with `daily`.
-    `daily`: engagement per (date, platform) plus an "all" row per date,
-    and `changeTotals`, the window's daily growth summed (not lifetime);
-    `followers`: per (date, account).
+    `daily`: growth as columns for a chart: `dates` and
+    `series[platform][metric]`, an array aligned with `dates`; `interval` is
+    "day" up to 31 days and "week" past that (`dates` are then Mondays, the
+    first and last weeks partial). `reachBasis` per platform, `notes` for
+    days read degraded, and `changeTotals`, the window's growth summed (not
+    lifetime). A total across platforms adds them, except impressions of
+    different bases and reach. `followers`: the same `dates` and per account
+    a `followers` array (weekly: the week's last count). In both a null is a
+    period not measured (draw a gap), never a zero; a metric or platform with
+    no measurement is left out. In post rows a missing field was not
+    measured, and `text` is the first 100 characters (`textTruncated`;
+    get_post has it all). `format="rows"` gives the long daily tables
+    instead (one row per date and platform or account) and full rows.
 
     `findings`, computed from those numbers, in the workspace `timezone`:
     `comparison` (each platform against the previous window of equal length),
@@ -1934,14 +1944,16 @@ async def get_performance(
         post_id: One post's history instead of the workspace's.
         limit: Max post rows (default 30, max 50).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
-        format: "table" for the compact rows above, nothing else.
+        format: Omitted or "series": the answer above. "rows": the same with
+            `daily`, `followers` and post rows as long tables. "table": the
+            compact rows above, nothing else.
     """
-    if format is not None and format != "table":
-        return {"error": "invalid_arguments", "message": 'format must be "table" or omitted.'}
+    if format is not None and format not in ("series", "rows", "table"):
+        return {"error": "invalid_arguments", "message": 'format must be "series", "rows", "table" or omitted.'}
     if format and post_id:
         return {
             "error": "invalid_arguments",
-            "message": 'format="table" is the workspace report; drop post_id, or drop format for one post\'s history.',
+            "message": f'format="{format}" is the workspace report; drop post_id, or drop format for one post\'s history.',
         }
     # `get_engagement_history` folded in here on 2026-10-30: agents called both,
     # plus fetch_platform_posts, to answer one question, and built the
@@ -1965,7 +1977,9 @@ async def get_performance(
                 platform=platform,
                 account_id=account_id,
                 # Dashboards and sheets (2026-11): the compact rows, no report.
-                **({"sheet": True} if format == "table" else {"report": True}),
+                # Otherwise the report, as columns unless the long tables are
+                # asked for: they ran past one tool result (#2871, 2026-11-13).
+                **({"sheet": True} if format == "table" else {"report": True, "series": format != "rows"}),
             )
         )
     except nextjs_client.InternalRefusal as refusal:
