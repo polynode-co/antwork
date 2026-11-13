@@ -766,7 +766,7 @@ export default function MediaPage() {
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*,application/pdf"
+        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp,image/avif,image/apng,video/*,application/pdf"
         onChange={handleFileSelect}
         // sr-only, not hidden: display:none drops the input from the
         // accessibility tree, so browser agents had no file input to upload into.
