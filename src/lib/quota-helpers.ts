@@ -300,6 +300,12 @@ export async function recordQuotaOutcome(input: {
   surface?: QuotaSurface;
   cycle?: BillingCycle;
   postId?: string;
+  /**
+   * Accounts this connection would add. A Facebook connect brings every Page
+   * picked at once, so `used: 1, limit: 2` is a refusal of two Pages, not a
+   * miscount; without this the event reads as a bug.
+   */
+  requested?: number;
 }): Promise<void> {
   await captureServer(input.userId, EVENTS.QUOTA_LIMIT_REACHED, {
     quota: input.quota,
@@ -315,6 +321,7 @@ export async function recordQuotaOutcome(input: {
     cycle_start: input.cycle?.start.toISOString(),
     cycle_end: input.cycle?.end.toISOString(),
     post_id: input.postId,
+    requested: input.requested,
   });
 }
 
@@ -722,6 +729,7 @@ export async function checkSocialAccountLimit(
       plan: await getEffectivePlan(userId),
       used: currentCount,
       limit: SELF_SERVE_ACCOUNT_CEILING,
+      requested: adding,
     });
     throw new AccountCeilingReachedError(currentCount, SELF_SERVE_ACCOUNT_CEILING);
   }
@@ -745,6 +753,7 @@ export async function checkSocialAccountLimit(
       plan: tierPlan,
       used: currentCount,
       limit: planLimit,
+      requested: adding,
     });
     // A trial reads as the plan it gives ("Your Business trial includes 10").
     const limitedPlan = entitlements.tier === 'trial' ? entitlements.trialPlan : entitlements.tier;
@@ -827,6 +836,7 @@ export async function checkSocialAccountLimit(
     plan,
     used: currentCount,
     limit,
+    requested: adding,
   });
 
   const available = Math.max(0, limit - currentCount);

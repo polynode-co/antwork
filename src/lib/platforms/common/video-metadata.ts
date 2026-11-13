@@ -159,6 +159,13 @@ export interface VideoTrackInfo {
    * 1920×1080 pixels that play as 1080×1920.
    */
   quarterTurn?: boolean;
+  /**
+   * The sample entry's four-character code from `stsd`: `avc1`/`avc3` (H.264),
+   * `hvc1`/`hev1` (HEVC), `apcn` and friends (ProRes)... Null when unread.
+   */
+  videoCodec?: string | null;
+  /** The first audio track's code (`mp4a` is AAC, `lpcm`/`sowt` PCM); null with no audio track. */
+  audioCodec?: string | null;
 }
 
 /**
@@ -180,6 +187,7 @@ interface TrackScan {
   height: number | null;
   quarterTurn?: boolean;
   handler: string | null;
+  codec: string | null;
   timescale: number | null;
   samples: number;
   ticks: number;
@@ -251,7 +259,7 @@ export function readVideoTrackInfo(buffer: Buffer): VideoTrackInfo | null {
       const box = readBoxHeader(buffer, offset);
       if (!box || box.end <= offset) return false;
       if (box.type === 'trak') {
-        const scan: TrackScan = { width: null, height: null, handler: null, timescale: null, samples: 0, ticks: 0 };
+        const scan: TrackScan = { width: null, height: null, handler: null, codec: null, timescale: null, samples: 0, ticks: 0 };
         tracks.push(scan);
         if (!walk(box.contentStart, box.end, scan)) return false;
       } else if (TRACK_PATH_BOXES.has(box.type)) {
@@ -263,6 +271,10 @@ export function readVideoTrackInfo(buffer: Buffer): VideoTrackInfo | null {
         track.timescale = readMdhdTimescale(buffer, box.contentStart, box.end);
       } else if (track && box.type === 'hdlr' && box.contentStart + 12 <= box.end) {
         track.handler = buffer.toString('latin1', box.contentStart + 8, box.contentStart + 12);
+      } else if (track && box.type === 'stsd' && box.contentStart + 16 <= box.end) {
+        // version/flags(4) entry_count(4), then the first entry: size(4) format(4).
+        const code = buffer.toString('latin1', box.contentStart + 12, box.contentStart + 16);
+        track.codec = /^[\x20-\x7e]{4}$/.test(code) ? code : null;
       } else if (track && box.type === 'stts') {
         const stts = readStts(buffer, box.contentStart, box.end);
         if (stts) {
@@ -289,5 +301,7 @@ export function readVideoTrackInfo(buffer: Buffer): VideoTrackInfo | null {
     fps: positive(fps),
     durationSeconds: readVideoDurationSeconds(buffer) ?? positive(trackSeconds),
     quarterTurn: video.quarterTurn ?? false,
+    videoCodec: video.codec,
+    audioCodec: tracks.find((t) => t.handler === 'soun')?.codec ?? null,
   };
 }

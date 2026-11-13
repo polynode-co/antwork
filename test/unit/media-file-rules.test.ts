@@ -34,6 +34,30 @@ describe('Instagram videos it would accept and then fail to process', () => {
   const ig = (f: Partial<MediaFacts>, story = false) =>
     checkMediaFiles('instagram', [{ url: VID, type: 'video' }], one(VID, f), { instagramStory: story })
 
+  it('refuses ProRes video and PCM sound, which Instagram never processes', () => {
+    expect(ig({ videoCodec: 'apcn' })).toMatchObject({ error: 'video_unsupported', problem: 'codec' })
+    expect(ig({ videoCodec: 'apcn' })?.message).toMatch(/ProRes.*H\.264/)
+    expect(ig({ videoCodec: 'avc1', audioCodec: 'lpcm' })).toMatchObject({ problem: 'audio_codec' })
+    expect(ig({ videoCodec: 'hvc1', audioCodec: 'lpcm' }, true)?.problem).toBe('audio_codec')
+  })
+
+  it('refuses more than 60 fps, and lets 59.94 and 60 through', () => {
+    expect(ig({ fps: 120 })).toMatchObject({ problem: 'frame_rate', figures: { fps: 120, maxFps: 60 } })
+    expect(ig({ fps: 60.2 })).toBeNull()
+    expect(ig({ fps: 59.94 })).toBeNull()
+  })
+
+  it('lets H.264 or HEVC with AAC through, and an unfamiliar or unread code', () => {
+    expect(ig({ videoCodec: 'avc1', audioCodec: 'mp4a', fps: 30 })).toBeNull()
+    expect(ig({ videoCodec: 'hvc1', audioCodec: 'mp4a' })).toBeNull()
+    expect(ig({ videoCodec: 'dvh1' })).toBeNull()
+    expect(ig({ videoCodec: null, audioCodec: null })).toBeNull()
+  })
+
+  it('leaves other platforms alone', () => {
+    expect(checkMediaFiles('youtube', [{ url: VID, type: 'video' }], one(VID, { videoCodec: 'apcn' }))).toBeNull()
+  })
+
   it('refuses a ~119 Mbps export (60.5 MB over 4.07 s)', () => {
     const p = ig({ sizeBytes: 60_546_151, durationSeconds: 4.074667 })
     expect(p?.error).toBe('video_unsupported')
