@@ -99,7 +99,7 @@ export const EXACT_FIELD: Record<string, SeriesField> = {
 }
 
 /** Widest sampling interval the refresh tiers use, plus room for a late tick. */
-const BASELINE_LOOKBACK_DAYS = 8
+export const BASELINE_LOOKBACK_DAYS = 8
 
 /** Every UTC day from `fromKey` to `toKey`, inclusive. Bounded. */
 export function dayRange(fromKey: string, toKey: string): string[] {
