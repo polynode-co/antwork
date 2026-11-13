@@ -21,6 +21,9 @@ export interface MediaFacts {
   fps: number | null;
   /** A video's length, read from its `moov`; with `sizeBytes`, its average bitrate. */
   durationSeconds?: number | null;
+  /** A video's codec codes from `stsd` (see `VideoTrackInfo`). */
+  videoCodec?: string | null;
+  audioCodec?: string | null;
 }
 
 export const DISCORD_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
@@ -38,6 +41,23 @@ export const INSTAGRAM_VIDEO_MAX_BYTES = 300 * 1024 * 1024;
  */
 export const INSTAGRAM_VIDEO_MAX_BITRATE = 25_000_000;
 const INSTAGRAM_BITRATE_SLACK = 1.1;
+/**
+ * Instagram takes H.264 or HEVC video with AAC audio at up to 60 fps (Content
+ * Publishing API, video specifications). Anything else uploads, then fails in
+ * processing with the same unretryable "couldn't process this video" (three
+ * posts in two workspaces on 2026-11-12). Only codes known to be outside the
+ * spec are refused; an unfamiliar code is left to Instagram.
+ */
+const INSTAGRAM_REFUSED_VIDEO_CODECS: Record<string, string> = {
+  apch: 'ProRes', apcn: 'ProRes', apcs: 'ProRes', apco: 'ProRes', ap4h: 'ProRes', ap4x: 'ProRes',
+  mp4v: 'MPEG-4 Part 2', jpeg: 'Motion JPEG', mjpa: 'Motion JPEG', mjpb: 'Motion JPEG',
+  vp08: 'VP8', vp09: 'VP9', av01: 'AV1', 'dvc ': 'DV', dvcp: 'DV', dvpp: 'DV',
+};
+const INSTAGRAM_REFUSED_AUDIO_CODECS: Record<string, string> = {
+  lpcm: 'PCM', sowt: 'PCM', twos: 'PCM', ipcm: 'PCM', fpcm: 'PCM', in24: 'PCM', in32: 'PCM', fl32: 'PCM', fl64: 'PCM',
+  alac: 'Apple Lossless', Opus: 'Opus', opus: 'Opus', 'ac-3': 'Dolby Digital', 'ec-3': 'Dolby Digital Plus',
+};
+const INSTAGRAM_MAX_FPS = 60;
 /** Instagram feed images: 4:5 portrait to 1.91:1 landscape. */
 const INSTAGRAM_MIN_RATIO = 4 / 5;
 const INSTAGRAM_MAX_RATIO = 1.91;
@@ -85,7 +105,7 @@ export interface MediaFileProblem {
   message: string;
   mediaUrl: string;
   /** For `video_unsupported`: which check failed. */
-  problem?: 'frame_rate' | 'resolution' | 'bitrate';
+  problem?: 'frame_rate' | 'resolution' | 'bitrate' | 'codec' | 'audio_codec';
   figures: Record<string, number>;
 }
 
@@ -160,6 +180,11 @@ export function checkMediaFiles(
       }
     }
 
+    if (platform === 'instagram' && item.type === 'video') {
+      const problem = instagramVideoFormatProblem(item.url, f);
+      if (problem) return problem;
+    }
+
     const range = imageRatioRange(platform, context);
     if (range && item.type === 'image' && f.width && f.height) {
       const ratio = f.width / f.height;
@@ -174,6 +199,42 @@ export function checkMediaFiles(
         };
       }
     }
+  }
+  return null;
+}
+
+const REEXPORT = 'Re-export it as an MP4 (H.264 video, AAC audio, 30 fps) and attach it again.';
+
+function instagramVideoFormatProblem(mediaUrl: string, f: MediaFacts): MediaFileProblem | null {
+  const video = f.videoCodec ? INSTAGRAM_REFUSED_VIDEO_CODECS[f.videoCodec] : undefined;
+  if (video) {
+    return {
+      error: 'video_unsupported',
+      message: `This video is encoded as ${video}, and Instagram only processes H.264 or HEVC video. ${REEXPORT}`,
+      mediaUrl,
+      problem: 'codec',
+      figures: {},
+    };
+  }
+  const audio = f.audioCodec ? INSTAGRAM_REFUSED_AUDIO_CODECS[f.audioCodec] : undefined;
+  if (audio) {
+    return {
+      error: 'video_unsupported',
+      message: `This video's sound is ${audio}, and Instagram only processes AAC audio. ${REEXPORT}`,
+      mediaUrl,
+      problem: 'audio_codec',
+      figures: {},
+    };
+  }
+  // Half a frame of slack, as in video-picture-check: 60 fps averages a hair over 60.
+  if (f.fps !== null && f.fps > INSTAGRAM_MAX_FPS + 0.5) {
+    return {
+      error: 'video_unsupported',
+      message: `This video runs at ${Math.round(f.fps)} frames per second, and Instagram takes up to 60. ${REEXPORT}`,
+      mediaUrl,
+      problem: 'frame_rate',
+      figures: { fps: Math.round(f.fps * 100) / 100, maxFps: INSTAGRAM_MAX_FPS },
+    };
   }
   return null;
 }

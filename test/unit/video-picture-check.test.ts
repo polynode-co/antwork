@@ -59,16 +59,27 @@ function stts(count: number, delta: number): Buffer {
   return box('stts', p)
 }
 
-function track(o: { handler: string; width: number; height: number; timescale: number; count: number; delta: number; turn?: 0 | 90 }) {
+/** A sample description with one entry whose format is `code` (`avc1`, `mp4a`...). */
+function stsd(code: string): Buffer {
+  const entry = Buffer.alloc(16)
+  entry.writeUInt32BE(16, 0)
+  entry.write(code, 4, 'latin1')
+  const head = Buffer.alloc(8)
+  head.writeUInt32BE(1, 4)
+  return box('stsd', head, entry)
+}
+
+function track(o: { handler: string; width: number; height: number; timescale: number; count: number; delta: number; turn?: 0 | 90; codec?: string }) {
+  const stbl = o.codec ? box('stbl', stsd(o.codec), stts(o.count, o.delta)) : box('stbl', stts(o.count, o.delta))
   return box(
     'trak',
     tkhd(o.width, o.height, o.turn),
-    box('mdia', mdhd(o.timescale), hdlr(o.handler), box('minf', box('stbl', stts(o.count, o.delta))))
+    box('mdia', mdhd(o.timescale), hdlr(o.handler), box('minf', stbl))
   )
 }
 
 /** A file: an audio track first (as many encoders write it), then the video. */
-function mp4(video: { width: number; height: number; fps: number; seconds?: number; turn?: 0 | 90 }): Buffer {
+function mp4(video: { width: number; height: number; fps: number; seconds?: number; turn?: 0 | 90; videoCodec?: string; audioCodec?: string }): Buffer {
   const timescale = 90_000
   const seconds = video.seconds ?? 10
   const delta = Math.round(timescale / video.fps)
@@ -76,8 +87,8 @@ function mp4(video: { width: number; height: number; fps: number; seconds?: numb
     box('ftyp', Buffer.from('isom')),
     box(
       'moov',
-      track({ handler: 'soun', width: 0, height: 0, timescale: 48_000, count: 470, delta: 1024 }),
-      track({ handler: 'vide', width: video.width, height: video.height, timescale, count: Math.round(seconds * video.fps), delta, turn: video.turn })
+      track({ handler: 'soun', width: 0, height: 0, timescale: 48_000, count: 470, delta: 1024, codec: video.audioCodec }),
+      track({ handler: 'vide', width: video.width, height: video.height, timescale, count: Math.round(seconds * video.fps), delta, turn: video.turn, codec: video.videoCodec })
     ),
   ])
 }
@@ -94,6 +105,15 @@ describe('readVideoTrackInfo', () => {
     expect(readVideoTrackInfo(mp4({ width: 1080, height: 1350, fps: 25, seconds: 4 }))?.durationSeconds).toBeCloseTo(4, 1)
   })
 
+  it('reads each track\'s codec from its sample description', () => {
+    const info = readVideoTrackInfo(mp4({ width: 1080, height: 1920, fps: 30, videoCodec: 'apcn', audioCodec: 'lpcm' }))
+    expect(info?.videoCodec).toBe('apcn')
+    expect(info?.audioCodec).toBe('lpcm')
+    const plain = readVideoTrackInfo(mp4({ width: 1080, height: 1920, fps: 30 }))
+    expect(plain?.videoCodec).toBeNull()
+    expect(plain?.audioCodec).toBeNull()
+  })
+
   it('reads a 120 fps slow-motion export', () => {
     expect(readVideoTrackInfo(mp4({ width: 1080, height: 1920, fps: 120 }))?.fps).toBeCloseTo(120, 0)
   })
@@ -106,7 +126,7 @@ describe('readVideoTrackInfo', () => {
 
   it('leaves the frame rate unknown when the samples live outside moov (fragmented MP4)', () => {
     const fragmented = box('moov', track({ handler: 'vide', width: 1080, height: 1920, timescale: 90_000, count: 0, delta: 0 }))
-    expect(readVideoTrackInfo(fragmented)).toEqual({ width: 1080, height: 1920, fps: null, durationSeconds: null, quarterTurn: false })
+    expect(readVideoTrackInfo(fragmented)).toEqual({ width: 1080, height: 1920, fps: null, durationSeconds: null, quarterTurn: false, videoCodec: null, audioCodec: null })
   })
 })
 

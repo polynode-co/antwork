@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import { instagramStatusReason } from '@/lib/platforms/instagram/publisher'
 import { isPreflightRejection, parsePlatformError, PreflightRejectionError, wasRecognised } from '@/lib/platforms/common/error-parser'
 
 const publisher = readFileSync(join(process.cwd(), 'src/lib/platforms/instagram/publisher.ts'), 'utf8')
@@ -33,5 +34,20 @@ describe('an Instagram container in ERROR is a permanent refusal', () => {
     const error = new PreflightRejectionError("Instagram couldn't process this video.")
     expect(isPreflightRejection(error)).toBe(true)
     expect(wasRecognised(parsePlatformError(error, 'instagram'))).toBe(true)
+  })
+})
+
+describe("Instagram's own reason rides on the refusal", () => {
+  it('keeps a status that says something, trimmed', () => {
+    expect(instagramStatusReason('Error: Media upload has failed with error code 2207026')).toBe(
+      'Error: Media upload has failed with error code 2207026',
+    )
+    expect(instagramStatusReason('x'.repeat(300))).toHaveLength(200)
+  })
+
+  it('drops a bare status code', () => {
+    expect(instagramStatusReason('ERROR')).toBeNull()
+    expect(instagramStatusReason(undefined)).toBeNull()
+    expect(instagramStatusReason('  ')).toBeNull()
   })
 })
