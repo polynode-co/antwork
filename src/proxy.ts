@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { routing } from './i18n/routing'
 import { reportServerError } from '@/lib/server-error-reporting'
 import { CLIENT_CONNECT_COOKIE, clientConnectReturnPath } from '@/lib/client-links/connect-return'
+import { isSelfHosted, selfHostedRedirect } from '@/lib/self-hosted'
 
 // Create the next-intl middleware
 const intlMiddleware = createMiddleware(routing)
@@ -110,6 +111,18 @@ async function handleRequest(request: NextRequest) {
     }
   }
   
+  // A self-hosted copy has no marketing site: those routes, and `/`, go to
+  // sign-in (`src/lib/self-hosted.ts`).
+  if (isSelfHosted()) {
+    const target = selfHostedRedirect(pathname)
+    if (target) {
+      const url = request.nextUrl.clone()
+      url.pathname = target
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
+  }
+
   // Handle locale routing with next-intl
   const response = intlMiddleware(request)
   
