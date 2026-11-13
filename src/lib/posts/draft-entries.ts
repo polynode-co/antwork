@@ -15,6 +15,7 @@
  */
 
 import { randomBytes } from 'crypto';
+import { pausedAccountRefusal } from '@/lib/socials/paused-account-refusal';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { isDocumentId } from '@/lib/firestore-ids';
 import { SUPPORTED_PLATFORMS, type CreatePostEntry, type ResolvedTarget } from './create-posts';
@@ -122,6 +123,9 @@ export async function prepareDraft(
   caller: OptionsCaller
 ): Promise<PreparedDraft | DraftRefusal> {
   const { accountId } = spec;
+  // The API keeps its documented `account_unresolved`; the AI is told why.
+  const paused = caller === 'mcp' ? pausedAccountRefusal(account, ctx.workspaceId) : null;
+  if (paused) return { ...paused };
   if (!account || account.workspaceId !== ctx.workspaceId || !account.isActive) {
     return caller === 'api'
       ? { error: 'account_unresolved', message: 'This account is not connected to this workspace' }

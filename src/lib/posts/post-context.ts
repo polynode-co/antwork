@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { pausedAccountRefusal } from '@/lib/socials/paused-account-refusal';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { bestTimesFor } from '@/lib/best-times/server';
 import { buildWorkspacePerformance, type PerformanceRow } from '@/lib/metrics/performance';
@@ -118,6 +119,8 @@ async function resolveAccountForPlatform(
   if (accountId) {
     const acc = await getAccount(accountId);
     const label = platform ? `${platform} account` : 'account';
+    const paused = pausedAccountRefusal(acc, workspaceId);
+    if (paused) return { ...paused };
     if (!acc || acc.workspaceId !== workspaceId || (platform && acc.platform !== platform) || !acc.isActive) {
       // The id is usually stale (disconnected, or from another workspace);
       // naming the lookup is what gets the model to the right one.
