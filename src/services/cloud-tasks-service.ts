@@ -44,6 +44,23 @@ export class CloudTasksService {
     return process.env.M2M_TOKEN_AUDIENCE || url;
   }
 
+  /**
+   * Where publish and platform-delete tasks go: the worker service
+   * (`terraform/app/worker.tf`), so a top-of-hour burst of media uploads never
+   * shares an instance with page renders (#2870). The worker has no IAP, on
+   * dev too, so its token signs for the task URL itself, never
+   * `M2M_TOKEN_AUDIENCE`. Unset (local, tests), tasks go to the app as before.
+   */
+  private static getPublishTarget(path: string): { url: string; audience: string } {
+    const worker = process.env.CLOUD_TASKS_PUBLISH_TARGET_URL?.replace(/\/+$/, '');
+    if (worker) {
+      const url = `${worker}${path}`;
+      return { url, audience: url };
+    }
+    const url = `${this.getServiceUrl()}${path}`;
+    return { url, audience: this.getTokenAudience(url) };
+  }
+
   private static getServiceAccountEmail(): string {
     const serviceAccount = process.env.CLOUD_TASKS_SERVICE_ACCOUNT;
     if (!serviceAccount) {
@@ -78,7 +95,7 @@ export class CloudTasksService {
     }
 
     const parent = client.queuePath(this.projectId!, this.location!, this.queue!);
-    const url = `${this.getServiceUrl()}/api/posts/publish/${platform}`;
+    const { url, audience } = this.getPublishTarget(`/api/posts/publish/${platform}`);
     const scheduleTime = publishNow ? undefined : {
       seconds: Math.floor(scheduledFor.getTime() / 1000),
     };
@@ -91,7 +108,7 @@ export class CloudTasksService {
         body: Buffer.from(JSON.stringify({ postId })).toString('base64'),
         oidcToken: {
           serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: this.getTokenAudience(url),
+          audience,
         },
       },
       dispatchDeadline: { seconds: PUBLISH_DISPATCH_DEADLINE_SECONDS },
@@ -128,7 +145,7 @@ export class CloudTasksService {
     }
 
     const parent = client.queuePath(this.projectId!, this.location!, this.queue!);
-    const url = `${this.getServiceUrl()}/api/posts/delete/${platform}`;
+    const { url, audience } = this.getPublishTarget(`/api/posts/delete/${platform}`);
 
     const task = {
       httpRequest: {
@@ -138,7 +155,7 @@ export class CloudTasksService {
         body: Buffer.from(JSON.stringify({ postId, ...target })).toString('base64'),
         oidcToken: {
           serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: this.getTokenAudience(url),
+          audience,
         },
       },
     };
