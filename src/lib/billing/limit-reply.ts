@@ -11,7 +11,7 @@
  */
 
 import { billingHref, type UpgradeReason } from './billing-link';
-import type { PaidPlan } from './entitlements';
+import { PLANS, type PaidPlan } from './entitlements';
 
 export type LimitKind =
   | 'posts'
@@ -138,20 +138,21 @@ export function limitReply(
       `Your ${plan} plan posts up to ${vars.limit} times a day on this ${vars.platform ?? ''} account and that's reached, so I can't send this one right now. ` +
       `The draft is saved. ${when}or you can upgrade to post up to ${vars.paidLimit} a day: ${upgradeUrl}. ${CARRY_ON}`;
   } else if (kind === 'x_fair_use') {
-    // A fair-use ceiling, not a sold quota: X bills every post, and this keeps
-    // one account from costing more than its plan. Other networks still post.
+    // X bills every post, so a plan includes a number of them per cycle; past
+    // it, X post credits pay for each one at what X charges (#2877). Other
+    // networks still post.
     const when = vars.resetsAt ? ` on ${vars.resetsAt.toISOString().slice(0, 10)}` : '';
     userMessage =
-      `You've reached the fair-use limit of ${vars.limit} X posts this month on your plan, so I can't schedule this X post right now. ` +
+      `You've used the ${vars.limit} X posts your plan includes this month, so I can't schedule this X post right now. ` +
       `Your other networks aren't affected, and X posting resets with your billing cycle${when}. ` +
       (vars.creditsOnSale
-        ? `To keep posting on X now, each post past the limit uses one X link credit (buy them here: ${billingUrl(`mcp_${kind}`, { workspaceId: vars.workspaceId })}#x-link-credits), or a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`
+        ? `To keep posting on X now, buy X post credits (one per post, at what X charges us: ${xCreditsPackLine('post')}) here: ${billingUrl(`mcp_${kind}`, { workspaceId: vars.workspaceId })}#x-link-credits, or a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`
         : `For more X posts, a larger plan is here: ${upgradeUrl}. ${CARRY_ON}`);
   } else if (kind === 'x_link_credits') {
     const included = vars.limit ? `${vars.limit} X link posts` : 'X link posts';
     userMessage =
       `X charges about 13 times more for a post with a link, and the ${included} included in your plan this month are used, so I can't post this one with its link right now. ` +
-      `I can post it without the link (your profile bio is the usual place for it), or you can buy X link credits here: ${upgradeUrl}. ${CARRY_ON}`;
+      `I can post it without the link (your profile bio is the usual place for it), or you can buy X link credits (one per link post, at what X charges us: ${xCreditsPackLine('link')}) here: ${upgradeUrl}. ${CARRY_ON}`;
   } else if (kind === 'comments') {
     userMessage =
       `Reading and replying to comments isn't included in the ${plan} plan, so I can't open this post's comments right now. ` +
@@ -187,4 +188,10 @@ export function analyticsRefusalFields(workspaceId?: string | null) {
     userMessage: reply.userMessage,
     upgradeUrl: reply.upgradeUrl,
   };
+}
+
+/** One pack as a sentence fragment: `250 for $5.59`. */
+function xCreditsPackLine(kind: 'post' | 'link'): string {
+  const p = PLANS.xCredits[kind];
+  return `${p.pack} for $${p.usd.toFixed(2)}`;
 }

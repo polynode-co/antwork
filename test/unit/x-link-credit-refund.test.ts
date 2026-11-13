@@ -60,3 +60,15 @@ it('refunds nothing for a post that paid no credit', async () => {
   expect(txUpdates).toEqual([])
   expect(postRef.delete).toHaveBeenCalled()
 })
+
+it('refunds X post credits too, both kinds at once (#2877)', async () => {
+  stored = { status: 'scheduled', platform: 'x', ownerId: 'owner-1', workspaceId: 'w1', xLink: true, xLinkCredit: true, xPostCredits: 2 }
+  await deletePostWithCascade('p1')
+  expect(txUpdates).toEqual([{ ref: userRef, data: { xLinkCredits: { increment: 1 }, xPostCredits: { increment: 2 } } }])
+})
+
+it('refunds nothing once the post went out: X billed it', async () => {
+  stored = { status: 'published', platform: 'x', ownerId: 'owner-1', workspaceId: 'w1', xPostCredits: 1 }
+  await deletePostWithCascade('p1', { preserveAnalytics: false })
+  expect(txUpdates).toEqual([])
+})

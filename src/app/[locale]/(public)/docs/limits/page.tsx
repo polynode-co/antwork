@@ -217,7 +217,7 @@ export default async function LimitsDocsPage({
         <>
           <P>{t('x.intro')}</P>
           <ToolTable headers={{ name: t('x.colPlan'), desc: t('x.colLimit') }} rows={xRows} />
-          <P>{t('x.credits', { pack: num(PLANS.xLinkCredits.pack), price: usd(PLANS.xLinkCredits.usd) })}</P>
+          <P>{t('x.credits', { postPack: num(PLANS.xCredits.post.pack), postPrice: usd(PLANS.xCredits.post.usd), pack: num(PLANS.xCredits.link.pack), price: usd(PLANS.xCredits.link.usd) })}</P>
           <Sub>{t('x.refusedTitle')}</Sub>
           <P>{renderInlineCode(t('x.refusedBody'))}</P>
         </>

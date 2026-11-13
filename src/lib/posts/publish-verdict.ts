@@ -174,7 +174,7 @@ async function xPart(postId: string | null, ownerId: string, post: Json): Promis
     ? xCeilingWarning({
         posts: x.posts + 1,
         ceiling: x.limits.fairUsePostsPerMonth,
-        linkCredits: x.linkCredits,
+        postCredits: x.postCredits,
         resetsAt: x.cycle.end,
         creditsOnSale: creditsPassCeiling(),
       })

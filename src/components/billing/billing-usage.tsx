@@ -12,11 +12,11 @@ import type { PlansSummary } from '@/lib/billing/plans-summary';
 import type { XUsage } from '@/lib/posts/x-allowance';
 import { cn } from '@/lib/utils';
 
-interface XLinkCreditsState {
+type XCreditKind = 'post' | 'link';
+
+interface XCreditsState {
   usage: XUsage | null;
-  canBuy: boolean;
-  pack: number;
-  packUsd: number;
+  kinds: Record<XCreditKind, { canBuy: boolean; pack: number; packUsd: number }>;
 }
 
 /** From this share of a limit, the bar and the figure turn flame (antwork.pen E2xkIC). */
@@ -27,10 +27,11 @@ const WARN_AT = 0.8;
  * the plan counts, across every workspace the person owns. A bar only where
  * there is a limit, and what is left on the right. Under it, X's billing
  * cycle: X posts against the fair-use ceiling, link posts against those
- * included, and the link credits with a pack to buy
- * (`/api/billing/x-link-credits`). X charges Antwork per post and about 13
+ * included, and the two prepaid X credits, each with a pack to buy at cost
+ * (`/api/billing/x-link-credits`): X post credits past the ceiling, X link
+ * credits past the included links. X charges Antwork per post and about 13
  * times more with a link, which is why links are counted at all. The X rows
- * hide for anyone without links on X (Free) who holds no credits.
+ * hide for anyone who can buy neither kind and holds no credits (Free).
  */
 export function BillingUsage({ plans, postsResetOn, shortDate }: {
   plans: PlansSummary;
@@ -41,7 +42,7 @@ export function BillingUsage({ plans, postsResetOn, shortDate }: {
   const t = useTranslations('plans.billing.usage');
   const tX = useTranslations('plans.page.xLinks');
   const locale = useLocale();
-  const x = useXLinkCredits();
+  const x = useXCredits();
   const xRef = React.useRef<HTMLDivElement>(null);
 
   // `#x-link-credits` (an AI's credits link, the credits checkout's return)
@@ -59,10 +60,11 @@ export function BillingUsage({ plans, postsResetOn, shortDate }: {
     limit === null ? t('noLimit') : t('left', { count: Math.max(0, limit - used) });
 
   const usage = x.state?.usage;
-  const showsX = !!x.state && !!usage && (x.state.canBuy || usage.linkCredits > 0);
-  const price = x.state
-    ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(x.state.packUsd)
-    : '';
+  const kinds = x.state?.kinds;
+  const held = (kind: XCreditKind) => (kind === 'post' ? (usage?.postCredits ?? 0) : (usage?.linkCredits ?? 0));
+  const showsKind = (kind: XCreditKind) => !!kinds?.[kind] && (kinds[kind].canBuy || held(kind) > 0);
+  const showsX = !!usage && (showsKind('post') || showsKind('link'));
+  const price = (usd: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(usd);
 
   return (
     <SettingsSection
@@ -138,38 +140,42 @@ export function BillingUsage({ plans, postsResetOn, shortDate }: {
                 foot={t('includedLeft', { count: Math.max(0, usage.linkPostsIncluded - usage.linkPosts) })}
               />
             )}
-            <div className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:gap-6">
-              <RowLabel icon={<RowIcon icon={Ticket} />} label={t('xCredits')} />
-              <span className="flex items-baseline gap-1.5 md:w-[120px] md:shrink-0">
-                <span className="font-mono text-[13px] text-ink tabular-nums">{n(usage.linkCredits)}</span>
-                <span className="font-mono text-[11px] text-ink-warm">{t('creditsUnit', { count: usage.linkCredits })}</span>
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-sans text-[12px] leading-[17px] text-ink-muted">{t('creditsHint')}</span>
-                {/* From 80% of the fair-use ceiling (#2725). */}
-                {usage.warning && (
-                  <span className="font-sans text-[12px] font-medium leading-[17px] text-flame">
-                    {tX(
-                      usage.warning.creditsOnSale
-                        ? usage.warning.level === 'near' ? 'warningNear' : 'warningReached'
-                        : usage.warning.level === 'near' ? 'warningNearWait' : 'warningReachedWait',
-                      { used: n(usage.warning.used), ceiling: n(usage.warning.ceiling) }
-                    )}
+            {(['post', 'link'] as const).filter(showsKind).map((kind) => (
+              <div key={kind} className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:gap-6">
+                <RowLabel icon={<RowIcon icon={Ticket} />} label={t(kind === 'post' ? 'xPostCredits' : 'xCredits')} />
+                <span className="flex items-baseline gap-1.5 md:w-[120px] md:shrink-0">
+                  <span className="font-mono text-[13px] text-ink tabular-nums">{n(held(kind))}</span>
+                  <span className="font-mono text-[11px] text-ink-warm">{t('creditsUnit', { count: held(kind) })}</span>
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="font-sans text-[12px] leading-[17px] text-ink-muted">
+                    {t(kind === 'post' ? 'postCreditsHint' : 'creditsHint')}
                   </span>
+                  {/* From 80% of the fair-use ceiling (#2725), on the row that answers it. */}
+                  {kind === 'post' && usage.warning && (
+                    <span className="font-sans text-[12px] font-medium leading-[17px] text-flame">
+                      {tX(
+                        usage.warning.creditsOnSale
+                          ? usage.warning.level === 'near' ? 'warningNear' : 'warningReached'
+                          : usage.warning.level === 'near' ? 'warningNearWait' : 'warningReachedWait',
+                        { used: n(usage.warning.used), ceiling: n(usage.warning.ceiling) }
+                      )}
+                    </span>
+                  )}
+                  {x.failed === kind && <span className="font-sans text-[12px] text-danger">{tX('failed')}</span>}
+                </div>
+                {kinds?.[kind].canBuy && (
+                  <button
+                    type="button"
+                    onClick={() => void x.buy(kind)}
+                    disabled={x.busy !== null}
+                    className={flatButtonClass('neutral', 'sm', 'self-start md:self-auto')}
+                  >
+                    {x.busy === kind ? tX('working') : t('buy', { pack: n(kinds[kind].pack), price: price(kinds[kind].packUsd) })}
+                  </button>
                 )}
-                {x.failed && <span className="font-sans text-[12px] text-danger">{tX('failed')}</span>}
               </div>
-              {x.state.canBuy && (
-                <button
-                  type="button"
-                  onClick={() => void x.buy()}
-                  disabled={x.busy}
-                  className={flatButtonClass('neutral', 'sm', 'self-start md:self-auto')}
-                >
-                  {x.busy ? tX('working') : t('buy', { pack: x.state.pack, price })}
-                </button>
-              )}
-            </div>
+            ))}
           </div>
         )}
       </SettingsCard>
@@ -180,12 +186,12 @@ export function BillingUsage({ plans, postsResetOn, shortDate }: {
   );
 }
 
-/** The figures, and the one-pack checkout that opens Stripe. */
-function useXLinkCredits() {
+/** The figures, and the one-pack checkout of either kind that opens Stripe. */
+function useXCredits() {
   const { user } = useAuth();
-  const [state, setState] = React.useState<XLinkCreditsState | null>(null);
-  const [busy, setBusy] = React.useState(false);
-  const [failed, setFailed] = React.useState(false);
+  const [state, setState] = React.useState<XCreditsState | null>(null);
+  const [busy, setBusy] = React.useState<XCreditKind | null>(null);
+  const [failed, setFailed] = React.useState<XCreditKind | null>(null);
 
   React.useEffect(() => {
     if (!user) return;
@@ -195,7 +201,7 @@ function useXLinkCredits() {
         const response = await fetch('/api/billing/x-link-credits', {
           headers: { Authorization: `Bearer ${await user.getIdToken()}` },
         });
-        if (live && response.ok) setState((await response.json()) as XLinkCreditsState);
+        if (live && response.ok) setState((await response.json()) as XCreditsState);
       } catch {
         // error-reporting: log-only — the X rows stay hidden; the route reports its own failures.
       }
@@ -205,15 +211,15 @@ function useXLinkCredits() {
     };
   }, [user]);
 
-  const buy = async () => {
+  const buy = async (kind: XCreditKind) => {
     if (!user) return;
-    setBusy(true);
-    setFailed(false);
+    setBusy(kind);
+    setFailed(null);
     try {
       const response = await fetch('/api/billing/x-link-credits', {
         method: 'POST',
         headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ packs: 1 }),
+        body: JSON.stringify({ kind, packs: 1 }),
       });
       // error-reporting: log-only — an unreadable answer is shown as a failed checkout.
       const body = (await response.json().catch(() => null)) as { url?: string } | null;
@@ -221,12 +227,12 @@ function useXLinkCredits() {
         window.location.assign(body.url);
         return;
       }
-      setFailed(true);
+      setFailed(kind);
     } catch {
       // error-reporting: log-only — shown to the user; the route reports its own failures.
-      setFailed(true);
+      setFailed(kind);
     }
-    setBusy(false);
+    setBusy(null);
   };
 
   return { state, busy, failed, buy };

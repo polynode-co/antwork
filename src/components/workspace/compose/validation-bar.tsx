@@ -656,8 +656,8 @@ export function useComposeValidation({
             : t('xCeilingReached', { ceiling: xWarning.ceiling, date: resets })
           const then = !xWarning.creditsOnSale
             ? t('xCeilingThenWait')
-            : xWarning.linkCredits > 0
-              ? t('xCeilingThenCredits', { count: xWarning.linkCredits })
+            : xWarning.postCredits > 0
+              ? t('xCeilingThenCredits', { count: xWarning.postCredits })
               : t('xCeilingThenBuy')
           issues.push({ tone: 'notice', message: `${head} ${then}` })
         }
