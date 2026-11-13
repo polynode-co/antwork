@@ -6766,10 +6766,10 @@
         "needBody": "A Google account without a channel can't be connected, so create the channel in YouTube first.",
         "step1Title": "Check for a channel",
         "step1Body": "Open YouTube signed in with that Google account and make sure it has a channel.",
-        "step2Title": "Connect",
-        "step2Body": "Press Connect YouTube and choose that Google account.",
-        "step3Title": "Choose the channel",
-        "step3Body": "Back in Antwork, tick the channels this workspace posts to.",
+        "step2Title": "Pick the channel at Google",
+        "step2Body": "Press Connect YouTube. Google asks for the Google account, then, if it has more than one channel, which one to use. If your channel has its own name (a Brand Account), pick that entry, not your personal name.",
+        "step3Title": "One channel per sign-in",
+        "step3Body": "Each Google sign-in connects one channel. For another channel, press Connect again and pick it there.",
         "guide": "Create a channel or find the right account"
       },
       "pinterest": {

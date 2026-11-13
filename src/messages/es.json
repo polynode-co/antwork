@@ -6766,10 +6766,10 @@
         "needBody": "Una cuenta de Google sin canal no se puede conectar, así que crea primero el canal en YouTube.",
         "step1Title": "Comprueba que hay un canal",
         "step1Body": "Abre YouTube con esa cuenta de Google y asegúrate de que tiene un canal.",
-        "step2Title": "Conecta",
-        "step2Body": "Pulsa Conectar YouTube y elige esa cuenta de Google.",
-        "step3Title": "Elige el canal",
-        "step3Body": "De vuelta en Antwork, marca los canales en los que publica este espacio de trabajo.",
+        "step2Title": "Elige el canal en Google",
+        "step2Body": "Pulsa Conectar YouTube. Google te pide la cuenta de Google y después, si tiene más de un canal, cuál usar. Si tu canal tiene su propio nombre (una cuenta de marca), elige esa entrada, no tu nombre personal.",
+        "step3Title": "Un canal por inicio de sesión",
+        "step3Body": "Cada inicio de sesión en Google conecta un canal. Para otro canal, pulsa Conectar de nuevo y elígelo ahí.",
         "guide": "Crear un canal o encontrar la cuenta correcta"
       },
       "pinterest": {

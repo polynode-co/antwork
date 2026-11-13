@@ -21,8 +21,10 @@ import { BLUESKY_APP_PASSWORDS_URL, DISCORD_WEBHOOK_HELP_URL } from '@/lib/socia
  *   instagram — Instagram Business Login (`instagram_business_*`), which Meta
  *               only grants to a professional (Business or Creator) account.
  *   threads   — `threads_basic` needs a Threads profile, created from Instagram.
- *   youtube   — the callback errors `no_channel_found` when `channels.list`
- *               comes back empty; the picker then lists the channels.
+ *   youtube   — `channels.list?mine=true` returns the one channel picked on
+ *               Google's consent screen, so each sign-in connects one channel.
+ *               Empty means the identity picked has no channel, usually the
+ *               personal account instead of the Brand Account: the people
  *   linkedin  — `rw_organization_admin` lists the pages the user administers
  *               (`organizationAcls`), and the picker ticks profile and pages.
  *   tiktok    — the scopes are `video.publish` / `video.upload` only.
