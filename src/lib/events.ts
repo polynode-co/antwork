@@ -528,6 +528,14 @@ export const EVENTS = {
    */
   POST_TARGET_REJECTED: 'post_target_rejected',
   CLIENT_FLOW_FAILED: 'client_flow_failed',
+  /**
+   * The browser got a 4xx or 5xx from our own `/api/*` (#2910): `route` (ids
+   * collapsed to `:id`), `method`, `status`, the body's `code` when it sent
+   * one. Every fetch, not only the ones written to report: the Connect button
+   * disabled for trial users (#2903) was a silent `null` nobody reported.
+   * Throttled per route and status (`client-api-errors.ts`).
+   */
+  CLIENT_API_ERROR: 'client_api_error',
 
   // Queue import (`src/lib/posts/import/`, the Posts page's "Import CSV"):
   // a file from another scheduler confirmed in the preview, then its outcome.

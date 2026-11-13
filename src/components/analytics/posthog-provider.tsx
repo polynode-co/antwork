@@ -9,6 +9,8 @@ import { surfaceFor } from '@/lib/surface'
 import { createBeforeSend } from '@/lib/posthog-before-send'
 import { isPostHogReady, markPostHogReady, whenPostHogReady } from '@/lib/posthog-ready'
 import { captureFirstTouch } from '@/lib/signup-context'
+import { installClientApiErrorTracking } from '@/lib/client-api-errors'
+import { EVENTS } from '@/lib/events'
 
 // Initialize PostHog component
 export function PostHog() {
@@ -63,7 +65,13 @@ export function PostHog() {
         })
         // Release any pageview that was queued before init finished
         markPostHogReady()
+        // Every 4xx/5xx from our own /api/*, whoever made the request (#2910).
+        installClientApiErrorTracking((properties) => posthog.capture(EVENTS.CLIENT_API_ERROR, properties))
       },
+      // Clicks that change nothing: no navigation, no DOM change, no
+      // selection (#2910). The disabled Connect button (#2903) only showed up
+      // as rage clicks; a dead click is the same signal from one click.
+      capture_dead_clicks: true,
       // Enable session replay
       session_recording: {
         maskAllInputs: true, // Mask all input fields for privacy
@@ -89,11 +97,11 @@ export function PostHog() {
       // Record network timing so a hung request is visible without watching the replay
       capture_performance: {
         network_timing: true,
-        // Off. By volume this was the second-largest stream in
-        // the project, behind only $pageview, and it answers none of the
-        // questions the funnel exists to answer. Core Web Vitals are already
-        // available from Search Console and PageSpeed.
-        web_vitals: false,
+        // On (#2910): a slow page is a bug to catch per route, which Search
+        // Console and PageSpeed cannot say for the signed-in app. Limited to
+        // the three Core Web Vitals to keep the event volume down.
+        web_vitals: true,
+        web_vitals_allowed_metrics: ['LCP', 'CLS', 'INP'],
       },
       // Create a person profile for every visitor, so acquisition attribution
       // exists at all.
