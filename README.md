@@ -49,6 +49,8 @@ npm run dev:emu        # Next.js, the agent service and the Firebase emulators
 npm run dev:emu:seed -- --email=you@example.com   # optional demo data, after signing in once
 ```
 
+**Turn off the marketing site** with `ANTWORK_SELF_HOSTED=true` in `.env`. Antwork's landing page, pricing, blog, comparisons and the other marketing routes then redirect to sign-in, and so does `/`. The app, the docs and the API are unchanged. It is read at request time, so no rebuild is needed.
+
 `dev:emu` also starts an ngrok tunnel (platform OAuth callbacks need a public URL) and the Stripe CLI listener, so install both first. Then point your MCP client at the agent service's `/mcp` endpoint, or use the CLI in `packages/cli`.
 
 ## Development
@@ -65,5 +67,7 @@ npm run dev:emu:seed -- --email=you@example.com   # optional demo data, after si
 ## Licence
 
 Antwork is licensed under the [GNU Affero General Public License v3.0](LICENSE). If you run a modified version as a network service, you must offer its source to its users. `packages/cli` is MIT.
+
+The licence covers the code only. The Antwork name, logo and brand assets are not licensed for reuse: a fork or a hosted copy must use its own name and branding. See [TRADEMARKS.md](TRADEMARKS.md).
 
 Security issues: see [SECURITY.md](SECURITY.md).
