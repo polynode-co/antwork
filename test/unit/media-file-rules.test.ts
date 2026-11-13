@@ -91,6 +91,17 @@ describe('Instagram videos it would accept and then fail to process', () => {
   })
 })
 
+describe('a cut-off upload', () => {
+  it('is refused on any platform that reads the file, before its size or bitrate', () => {
+    for (const platform of ['instagram', 'tiktok', 'telegram']) {
+      const p = checkMediaFiles(platform, [{ url: VID, type: 'video' }], one(VID, { truncated: true, sizeBytes: 3 * MB, durationSeconds: 1 }))
+      expect(p).toMatchObject({ error: 'video_unsupported', problem: 'incomplete', mediaUrl: VID })
+      expect(p?.message).toMatch(/incomplete.*Upload the file again/)
+    }
+    expect(checkMediaFiles('instagram', [{ url: VID, type: 'video' }], one(VID, { truncated: false, sizeBytes: 3 * MB, durationSeconds: 30 }))).toBeNull()
+  })
+})
+
 describe('size caps nothing re-encodes', () => {
   it('Discord refuses any file over 10 MB', () => {
     const p = checkMediaFiles('discord', [{ url: IMG, type: 'image' }], one(IMG, { sizeBytes: 12 * MB }))

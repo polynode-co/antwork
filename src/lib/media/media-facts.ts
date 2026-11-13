@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import { getAdminStorage } from '@/lib/firebase-admin';
 import { extractFirebaseStorageUrl } from '@/lib/platforms/common/media-specs';
 import type { MediaFacts } from '@/lib/platforms/common/media-file-rules';
-import { readStoredVideoTrackInfo } from '@/lib/platforms/common/storage-stream';
+import { readStoredVideoFacts } from '@/lib/platforms/common/storage-stream';
 
 /**
  * What the platform rules need to know about a post's files, read from
@@ -50,8 +50,9 @@ async function readFacts(url: string, imageSize: boolean): Promise<MediaFacts | 
   const contentType = String(metadata.contentType ?? '');
   if (!sizeBytes) return facts;
   if (contentType.startsWith('video/')) {
-    const track = await readStoredVideoTrackInfo(file, sizeBytes);
+    const { track, truncated } = await readStoredVideoFacts(file, sizeBytes);
     if (track) Object.assign(facts, track);
+    if (truncated) facts.truncated = true;
   } else if (imageSize && contentType.startsWith('image/') && contentType !== 'image/gif') {
     try {
       Object.assign(facts, (await readImageSize(file, sizeBytes)) ?? {});
