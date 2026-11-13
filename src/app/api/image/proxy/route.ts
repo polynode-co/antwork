@@ -59,7 +59,7 @@ const SIGNED_REDIRECT_MAX_AGE_S = 50 * 60;
  * (one user's session sent hundreds of requests here in minutes,
  * many of them 206 ranges). A 302 to a V4 signed URL lets the browser
  * range-read the bucket directly. The bucket's CORS already allows the app's
- * origin (terraform/app/firebase.tf), so `crossOrigin="anonymous"` previews
+ * origin (the infrastructure repo), so `crossOrigin="anonymous"` previews
  * keep working. Null when this runtime cannot sign (a local user credential),
  * and the caller streams as before.
  */

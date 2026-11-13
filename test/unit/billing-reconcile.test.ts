@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import { itInfra, readInfra } from '../utils/infra'
 
 /**
  * The job that makes every swallowed `syncAccountQuantity` failure defensible.
@@ -28,8 +29,8 @@ const ROUTE_RAW = readFileSync(
   'utf8'
 )
 const ROUTE = ROUTE_RAW
-const SCHEDULER = readFileSync(join(process.cwd(), 'terraform/app/cloud_scheduler.tf'), 'utf8')
-const METRICS = readFileSync(join(process.cwd(), 'terraform/app/logging_metrics.tf'), 'utf8')
+const SCHEDULER = readInfra('app/cloud_scheduler.tf')
+const METRICS = readInfra('app/logging_metrics.tf')
 
 describe('billing reconciliation', () => {
   it('never back-charges for our own drift', () => {
@@ -40,7 +41,7 @@ describe('billing reconciliation', () => {
     expect(ROUTE).not.toContain("proration: 'create_prorations'")
   })
 
-  it('selects subscribers with the field-exists idiom, not a null comparison', () => {
+  itInfra('selects subscribers with the field-exists idiom, not a null comparison', () => {
     // `where('accountSubscriptionId', '!=', null)` returns ZERO documents
     // against real data, verified against dev Firestore. It would have made the
     // whole job a silent no-op reporting success forever — the exact failure
@@ -62,7 +63,7 @@ describe('billing reconciliation', () => {
     expect(loop.slice(0, 1200)).toContain('billing.reconcile_user')
   })
 
-  it('reports a repair as a defect, not as routine work', () => {
+  itInfra('reports a repair as a defect, not as routine work', () => {
     // A repair means a sync failed silently and a customer was billed the wrong
     // amount until tonight.
     expect(ROUTE).toContain("event: 'billing_drift_repaired'")
@@ -87,7 +88,7 @@ describe('billing reconciliation', () => {
     expect(code).not.toMatch(/\bupdated:/)
   })
 
-  it('is scheduled away from the midnight cluster', () => {
+  itInfra('is scheduled away from the midnight cluster', () => {
     const job = SCHEDULER.slice(SCHEDULER.indexOf('"billing_reconcile"'))
     expect(job).toContain('/api/cron/billing-reconcile')
     expect(job).toContain('oidc_token')

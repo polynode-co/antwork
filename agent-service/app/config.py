@@ -13,7 +13,7 @@ import os
 # Cloud Run ADC *is* the project the service runs in.
 #
 # Both Cloud Run services get it explicitly from terraform
-# (`terraform/app/agent_service.tf`, `value = var.project_id`); locally it comes
+# (the infrastructure repo, `value = var.project_id`); locally it comes
 # from `agent-service/.env`, which `scripts/start-agent.js` merges into the
 # child environment.
 GOOGLE_CLOUD_PROJECT = os.environ.get(

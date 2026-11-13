@@ -41,7 +41,7 @@ export const MAX_IMAGE_UPLOAD_BYTES: number = rules.uploadLimits.imageBytes
  *
  * 1 GB rather than YouTube's own 256 GB because the constraint is ours, not
  * theirs: the publish route runs inside a Cloud Run request with a 300-second
- * timeout (`terraform/app/run.tf`), and a file that cannot finish inside it
+ * timeout (the infrastructure repo), and a file that cannot finish inside it
  * would be killed and retried from the start of a fresh upload session. 1 GB
  * covers a half-hour 1080p video with room to spare and finishes comfortably
  * inside the budget. Going higher is a Terraform change first, not a change

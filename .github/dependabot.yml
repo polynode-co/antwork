@@ -92,16 +92,3 @@ updates:
       interval: monthly
     open-pull-requests-limit: 1
 
-  # ── Terraform providers ───────────────────────────────────────────────
-  - package-ecosystem: terraform
-    directories:
-      - /terraform/dev
-      - /terraform/prd
-      - /terraform/app
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 1
-    groups:
-      terraform:
-        patterns: ['*']
-        update-types: [minor, patch]

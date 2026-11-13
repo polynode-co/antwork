@@ -65,7 +65,7 @@ import { dropDraftPostsCache } from '@/lib/platforms/common/fetch-platform-posts
 const adminDb = getAdminDb();
 
 /**
- * Must match `retry_config.max_attempts` in terraform/app/cloud_tasks.tf.
+ * Must match `retry_config.max_attempts` in the infrastructure repo.
  *
  * Cloud Tasks reports the retry count on every dispatch, 0 on the first
  * attempt, so the last attempt is `MAX_TASK_ATTEMPTS - 1`. The route needs to

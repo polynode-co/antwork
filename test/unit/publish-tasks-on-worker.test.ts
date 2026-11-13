@@ -5,6 +5,7 @@
  */
 import fs from 'fs'
 import path from 'path'
+import { describeInfra, readInfra } from '../utils/infra'
 
 type Task = { httpRequest: { url: string; oidcToken: { audience: string } } }
 const createTask = jest.fn(async (_req: { task: Task }) => [{ name: 'projects/p/locations/l/queues/q/tasks/t1' }])
@@ -58,8 +59,8 @@ describe('publish and delete tasks', () => {
   })
 })
 
-describe('terraform keeps the worker able to take the queue', () => {
-  const tf = (f: string) => fs.readFileSync(path.join(process.cwd(), 'terraform/app', f), 'utf8')
+describeInfra('terraform keeps the worker able to take the queue', () => {
+  const tf = (f: string) => readInfra(`app/${f}`)
   const num = (src: string, key: string) => Number(new RegExp(`${key}\\s*=\\s*(\\d+)`).exec(src)![1])
 
   it('the app env names the worker URL, which the worker inherits', () => {

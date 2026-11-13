@@ -16,11 +16,12 @@
  *
  * The countable half now goes to Cloud Logging rather than PostHog — ops data
  * about machines, not product data about users — and is read by the log-based
- * metrics in terraform/app/logging_metrics.tf. The `event` discriminator and
+ * metrics in the infrastructure repo. The `event` discriminator and
  * the field names are therefore a contract with that Terraform, not free text.
  */
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { describeInfra, itInfra, readInfra } from '../utils/infra';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
@@ -84,7 +85,7 @@ describe('cron observability', () => {
     ['daily-rollup', DAILY_ROLLUP],
   ])('%s carries the fields the log-based metrics extract', (_label, path) => {
     const src = read(path);
-    // terraform/app/logging_metrics.tf reads these as jsonPayload.<name>.
+    // the infrastructure repo reads these as jsonPayload.<name>.
     for (const field of ['job:', 'attempted', 'updated', 'failed']) {
       expect(src).toContain(field);
     }
@@ -95,7 +96,7 @@ describe('cron observability', () => {
 });
 
 describe('known refusals stay out of the alert inputs', () => {
-  it('rates metrics refresh over every attempt with insights granted', () => {
+  itInfra('rates metrics refresh over every attempt, insights refusals included', () => {
     // Threads 403s / Instagram 400s count as faults here, not as permission
     // refusals to leave out.
     const src = read(REFRESH_METRICS);
@@ -103,9 +104,9 @@ describe('known refusals stay out of the alert inputs', () => {
     expect(src).toMatch(/failure_rate_pct: Math\.round\(\(result\.failed \/ attempted\)/);
   });
 
-  it('keeps the publish worker and cron routes out of the latency alert', () => {
-    const metrics = read('terraform/app/logging_metrics.tf');
-    const runtime = read('terraform/app/monitoring_runtime.tf');
+  itInfra('keeps the publish worker and cron routes out of the latency alert', () => {
+    const metrics = readInfra('app/logging_metrics.tf');
+    const runtime = readInfra('app/monitoring_runtime.tf');
     const metric = metrics.slice(metrics.indexOf('resource "google_logging_metric" "user_facing_latency"'));
     expect(metric).toContain('NOT httpRequest.requestUrl:\\"/api/posts/publish/\\"');
     expect(metric).toContain('NOT httpRequest.requestUrl:\\"/api/cron/\\"');
@@ -114,9 +115,9 @@ describe('known refusals stay out of the alert inputs', () => {
   });
 });
 
-describe('outcome alerting', () => {
-  const tf = read('terraform/app/monitoring.tf');
-  const metrics = read('terraform/app/logging_metrics.tf');
+describeInfra('outcome alerting', () => {
+  const tf = readInfra('app/monitoring.tf');
+  const metrics = readInfra('app/logging_metrics.tf');
 
   it('catches a job that stops running, which no threshold condition can', () => {
     // A job that is never invoked emits no failed attempts, so there is nothing
@@ -146,7 +147,7 @@ describe('outcome alerting', () => {
     expect(tf).toContain('metric.label.job');
   });
 
-  it('labels the cron metrics by job and nothing else', () => {
+  itInfra('labels the cron metrics by job and nothing else', () => {
     // An id or message as a metric label files a new time series per
     // occurrence — the metric equivalent of a per-request fingerprint. Scoped
     // to the cron block: the publish metrics below add platform/reason, which
@@ -176,8 +177,8 @@ describe('outcome alerting', () => {
  * The thresholds below are the load-bearing part. Changing one without
  * measuring is how a useful alert becomes noise and stops being read.
  */
-describe('cloud run platform alerting', () => {
-  const tf = read('terraform/app/monitoring_runtime.tf');
+describeInfra('cloud run platform alerting', () => {
+  const tf = readInfra('app/monitoring_runtime.tf');
 
   it('watches the response code the platform saw, not one the app reported', () => {
     expect(tf).toContain('run.googleapis.com/request_count');
@@ -207,7 +208,7 @@ describe('cloud run platform alerting', () => {
     expect(closes.length).toBe(policies.length);
   });
 
-  it('keeps latency well clear of cold starts and cron runs', () => {
+  itInfra('keeps latency well clear of cold starts and cron runs', () => {
     // Cold starts and the cron routes are slow by nature. A tight threshold
     // here would be pure noise, so this is deliberately a "something is
     // hanging" alert, sustained 15 minutes. In seconds: the alert reads
@@ -239,11 +240,11 @@ describe('cloud run platform alerting', () => {
  * left the doc at `scheduled`, making those posts invisible to a failed-posts
  * query and to the stuck detector alike.
  */
-describe('publish path observability', () => {
+describeInfra('publish path observability', () => {
   const route = read('src/app/api/posts/publish/[platform]/route.ts');
   const health = read('src/app/api/cron/health-check/route.ts');
-  const metrics = read('terraform/app/logging_metrics.tf');
-  const tf = read('terraform/app/monitoring_runtime.tf');
+  const metrics = readInfra('app/logging_metrics.tf');
+  const tf = readInfra('app/monitoring_runtime.tf');
 
   it('gives up only when the error is permanent or attempts are exhausted', () => {
     // The bug: an unconditional `status: 'failed'` in the catch made every
@@ -252,16 +253,16 @@ describe('publish path observability', () => {
     expect(route).toContain('x-cloudtasks-taskretrycount');
   });
 
-  it('keeps its attempt ceiling in step with the Cloud Tasks queue', () => {
+  itInfra('keeps its attempt ceiling in step with the Cloud Tasks queue', () => {
     // MAX_TASK_ATTEMPTS must match retry_config.max_attempts, or the route
     // gives up on the wrong attempt.
-    const queue = read('terraform/app/cloud_tasks.tf');
+    const queue = readInfra('app/cloud_tasks.tf');
     const configured = /max_attempts\s*=\s*(\d+)/.exec(queue)?.[1];
     const inCode = /MAX_TASK_ATTEMPTS = (\d+)/.exec(route)?.[1];
     expect(inCode).toBe(configured);
   });
 
-  it('marks every permanent failure on the document, not just the platform', () => {
+  itInfra('marks every permanent failure on the document, not just the platform', () => {
     // Three branches used to set platformStatus alone, leaving status at
     // 'scheduled' forever. The fourth, the unpaid-account branch, came in
     // 2026-10-08 and marks the document the same way, as does the fifth, the
@@ -311,7 +312,7 @@ describe('publish path observability', () => {
     expect(outer).toContain('captureUnattributableFailure');
   });
 
-  it('dead-letters only when the attempts are actually spent', () => {
+  itInfra('dead-letters only when the attempts are actually spent', () => {
     // Cloud Tasks has no dead-letter queue, so this stamp is the only record
     // that a post died in transport. Keying it off `giveUp` instead would mark
     // every permanently-rejected post as a transport failure on attempt one.
@@ -426,7 +427,7 @@ describe('publish path observability', () => {
     }
   });
 
-  it('labels the publish metric by platform and reason only', () => {
+  itInfra('labels the publish metric by platform and reason only', () => {
     const block = metrics.slice(metrics.indexOf('publish_failure_count'));
     const keys = [...block.matchAll(/key\s*=\s*"([^"]+)"/g)].map(m => m[1]);
     expect(new Set(keys.slice(0, 2))).toEqual(new Set(['platform', 'reason']));
@@ -456,8 +457,8 @@ describe('publish path observability', () => {
  * alert on a low-volume event fires constantly and trains you to ignore the
  * channel, so absence-of-good is deliberately excluded.
  */
-describe('posthog product alerting', () => {
-  const tf = read('terraform/app/posthog.tf');
+describeInfra('posthog product alerting', () => {
+  const tf = readInfra('app/posthog.tf');
 
   it('alerts on a bad thing appearing, never on a good thing stopping', () => {
     // Only upper thresholds. A lower threshold would be an absence alert, and
@@ -523,13 +524,13 @@ describe('posthog product alerting', () => {
  * warehouse view. Terraform can only keep one of the three honest, so these
  * tests pin the part that is checkable.
  */
-describe('posthog last_active_at transformation', () => {
-  const tf = read('terraform/app/posthog_pipeline.tf');
+describeInfra('posthog last_active_at transformation', () => {
+  const tf = readInfra('app/posthog_pipeline.tf');
 
-  it('is adopted by import, never recreated', () => {
+  itInfra('is adopted by import, never recreated', () => {
     // It runs live in the ingestion pipeline. A replace would stop stamping
     // last_active_at for the length of the gap, and nothing would report it.
-    const prd = read('terraform/prd/main.tf');
+    const prd = readInfra('prd/main.tf');
     expect(prd).toMatch(/import \{[\s\S]*?posthog_hog_function\.stamp_last_active_at/);
   });
 
@@ -581,10 +582,10 @@ describe('posthog last_active_at transformation', () => {
  * These probe from outside, which is the only way to tell an outage from a
  * quiet Tuesday.
  */
-describe('uptime checks', () => {
-  const tf = read('terraform/app/monitoring_uptime.tf');
+describeInfra('uptime checks', () => {
+  const tf = readInfra('app/monitoring_uptime.tf');
 
-  it('probes the public hostnames, not the Cloud Run URLs', () => {
+  itInfra('probes the public hostnames, not the Cloud Run URLs', () => {
     // The app's ingress is INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER, so
     // https://antwork.io is the only route in — one probe covers DNS, cert, LB,
     // NEG and the app. The *.run.app URL is unreachable externally by design.
@@ -616,11 +617,11 @@ describe('uptime checks', () => {
     expect(/threshold_value\s*=\s*1\b/.test(block)).toBe(true);
   });
 
-  it('keeps one definition of the agent public URL', () => {
+  itInfra('keeps one definition of the agent public URL', () => {
     // It used to be the same ternary inline in three places; a domain change
     // could half-land.
-    const agent = read('terraform/app/agent_service.tf');
-    const run = read('terraform/app/run.tf');
+    const agent = readInfra('app/agent_service.tf');
+    const run = readInfra('app/run.tf');
     expect((agent.match(/api\.antwork\.io"/g) ?? []).length).toBe(1);
     expect(run).not.toContain('https://api.antwork.io');
   });

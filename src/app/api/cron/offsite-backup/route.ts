@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
 /**
- * Weekly off-site backup, called by Cloud Scheduler (terraform/app/backup.tf):
+ * Weekly off-site backup, called by Cloud Scheduler (the infrastructure repo):
  * every Firebase Auth user and a Firestore export, into a bucket in another
  * project. A 500 here is what the `offsite-backup` alert watches.
  */

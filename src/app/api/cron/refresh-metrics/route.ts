@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
     // Scheduler sees success whatever happened inside.
     //
     // `event` is the discriminator the log-based metrics filter on — see
-    // terraform/app/logging_metrics.tf. Keep it in step with them.
+    // the infrastructure repo. Keep it in step with them.
     log.info('cron run completed', {
       event: 'cron_run_completed',
       job: 'metrics_refresh',

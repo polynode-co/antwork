@@ -4,7 +4,7 @@ import type { UserRecord } from 'firebase-admin/auth'
 import { getAdminAuth, getAdminStorage } from '@/lib/firebase-admin'
 
 /**
- * The weekly off-site copy (terraform/app/backup.tf): a Firestore export and
+ * The weekly off-site copy (the infrastructure repo): a Firestore export and
  * every Firebase Auth user, written to a bucket in another project.
  *
  * Firestore's own backups and point-in-time recovery live in this project and

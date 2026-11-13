@@ -17,6 +17,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { itInfra, readInfra } from '../utils/infra'
 
 const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
 const stripComments = (src: string) =>
@@ -27,7 +28,7 @@ const stripComments = (src: string) =>
     .join('\n');
 
 const SERVICE = stripComments(read('src/lib/services/token-refresh-service.ts'));
-const METRICS = stripComments(read('terraform/app/logging_metrics.tf'));
+const METRICS = stripComments(readInfra('app/logging_metrics.tf'));
 
 /** The closed set. Adding one means adding it here and to the metric's docs. */
 const OUTCOMES = ['refreshed', 'unsupported', 'no_refresh_token', 'rejected', 'error'];
@@ -67,12 +68,12 @@ describe('every outcome is counted', () => {
 });
 
 describe('the metric matches what the code emits', () => {
-  it('filters on the event name the service actually writes', () => {
+  itInfra('filters on the event name the service actually writes', () => {
     expect(METRICS).toContain('token_refresh_completed');
     expect(METRICS).toContain('token_refresh_count');
   });
 
-  it('extracts exactly the two bounded labels', () => {
+  itInfra('extracts exactly the two bounded labels', () => {
     const metric = METRICS.slice(METRICS.indexOf('"token_refresh_count"'));
     expect(metric).toContain('EXTRACT(jsonPayload.platform)');
     expect(metric).toContain('EXTRACT(jsonPayload.outcome)');
@@ -81,7 +82,7 @@ describe('the metric matches what the code emits', () => {
     expect(metric).not.toContain('EXTRACT(jsonPayload.owner_id)');
   });
 
-  it('documents the same outcome set the type declares', () => {
+  itInfra('documents the same outcome set the type declares', () => {
     // Drift here is silent: the metric keeps working and its description lies.
     const metric = METRICS.slice(METRICS.indexOf('"token_refresh_count"'));
     for (const outcome of OUTCOMES) {
