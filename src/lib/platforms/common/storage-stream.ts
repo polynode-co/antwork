@@ -73,44 +73,60 @@ export function streamedMultipart(
 /** A `moov` box bigger than this is not read; the duration is then unknown. */
 const MOOV_MAX_BYTES = 32 * 1024 * 1024;
 
+/** Top-level boxes read past `moov` while checking the file is whole (`free`, `mdat`, …). */
+const BOXES_AFTER_MOOV = 4;
+
 /**
  * An MP4/MOV video's `moov` box, read from storage without downloading the
  * media: the top-level box headers are walked with 16-byte range reads to find
  * `moov` (at the front of a streamable file, at the back otherwise), and only
- * that box is read. Null when there is none, it is too big, or a read fails.
+ * that box is read. `moov` is null when there is none, it is too big, or a
+ * read fails.
+ *
+ * `truncated`: a top-level box claims to end past the end of the file, so the
+ * upload stopped partway (prd 2026-11-01: a 30 s video stored as exactly
+ * 3 MiB, its `mdat` declaring 24.5 MB; Instagram answered "couldn't process
+ * this video"). The walk goes a few boxes past `moov` to see `mdat`.
  */
-async function readStoredMoov(file: StoredFile, size: number): Promise<Buffer | null> {
+async function walkStoredBoxes(file: StoredFile, size: number): Promise<{ moov: Buffer | null; truncated: boolean }> {
+  let moov: Buffer | null = null;
   try {
     let offset = 0;
+    let afterMoov = 0;
     for (let guard = 0; guard < 1000 && offset + 8 <= size; guard++) {
+      if (moov && afterMoov++ >= BOXES_AFTER_MOOV) break;
       const [head] = await file.download({ start: offset, end: Math.min(offset + 15, size - 1) });
-      if (head.length < 8) return null;
+      if (head.length < 8) return { moov, truncated: false };
       let boxSize = head.readUInt32BE(0);
       const type = head.toString('latin1', 4, 8);
       if (boxSize === 1) {
-        if (head.length < 16) return null;
+        if (head.length < 16) return { moov, truncated: false };
         const large = head.readBigUInt64BE(8);
-        if (large > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+        if (large > BigInt(Number.MAX_SAFE_INTEGER)) return { moov, truncated: false };
         boxSize = Number(large);
       } else if (boxSize === 0) {
         boxSize = size - offset;
       }
-      if (boxSize < 8) return null;
+      if (boxSize < 8) return { moov, truncated: false };
+      if (offset + boxSize > size) return { moov, truncated: true };
 
-      if (type === 'moov') {
-        if (boxSize > MOOV_MAX_BYTES) return null;
-        const [moov] = await file.download({ start: offset, end: Math.min(offset + boxSize, size) - 1 });
-        return moov;
+      if (type === 'moov' && !moov) {
+        if (boxSize > MOOV_MAX_BYTES) return { moov: null, truncated: false };
+        [moov] = await file.download({ start: offset, end: offset + boxSize - 1 });
       }
       offset += boxSize;
     }
-    return null;
+    return { moov, truncated: false };
   } catch (error) {
     // error-reporting: log-only — an unreadable header is "unknown", which
     // never blocks a publish; the platform still enforces its own rules.
     console.warn('[video header] could not read the moov box from storage:', error instanceof Error ? error.message : error);
-    return null;
+    return { moov, truncated: false };
   }
+}
+
+async function readStoredMoov(file: StoredFile, size: number): Promise<Buffer | null> {
+  return (await walkStoredBoxes(file, size)).moov;
 }
 
 /**
@@ -128,4 +144,13 @@ export async function readStoredVideoDurationSeconds(file: StoredFile, size: num
 export async function readStoredVideoTrackInfo(file: StoredFile, size: number): Promise<VideoTrackInfo | null> {
   const moov = await readStoredMoov(file, size);
   return moov ? readVideoTrackInfo(moov) : null;
+}
+
+/**
+ * The facts the dispatch rules read from a stored video: its track (null when
+ * unreadable) and whether the file stops before its boxes do (`truncated`).
+ */
+export async function readStoredVideoFacts(file: StoredFile, size: number): Promise<{ track: VideoTrackInfo | null; truncated: boolean }> {
+  const { moov, truncated } = await walkStoredBoxes(file, size);
+  return { track: moov ? readVideoTrackInfo(moov) : null, truncated };
 }

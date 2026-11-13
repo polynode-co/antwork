@@ -1,5 +1,6 @@
 import {
   readStoredVideoDurationSeconds,
+  readStoredVideoFacts,
   storageRangeBody,
   streamedMultipart,
   type StoredFile,
@@ -90,6 +91,34 @@ describe('readStoredVideoDurationSeconds', () => {
       },
     }
     await expect(readStoredVideoDurationSeconds(failing, 1000)).resolves.toBeNull()
+  })
+})
+
+describe('readStoredVideoFacts: a cut-off upload', () => {
+  it('is whole when every box fits, moov first or last, without reading the media', async () => {
+    for (const moovFirst of [true, false]) {
+      const { bytes, mdatStart } = mp4(12, moovFirst)
+      const { file, reads } = fakeFile(bytes)
+      const facts = await readStoredVideoFacts(file, bytes.length)
+      expect(facts.truncated).toBe(false)
+      // Box headers are 16-byte reads; nothing reads into mdat beyond its header.
+      expect(reads.filter(([s, e]) => e > mdatStart + 16 && s < mdatStart + 8 + MDAT)).toEqual([])
+    }
+  })
+
+  it('is truncated when mdat ends past the file (moov first, as prd 2026-11-01)', async () => {
+    const { bytes } = mp4(30, true)
+    const cut = bytes.subarray(0, 3 * 1024 * 1024)
+    const { file } = fakeFile(cut)
+    const facts = await readStoredVideoFacts(file, cut.length)
+    expect(facts.truncated).toBe(true)
+  })
+
+  it('is truncated when moov was last and never arrived', async () => {
+    const { bytes } = mp4(30, false)
+    const cut = bytes.subarray(0, 2 * 1024 * 1024)
+    const { file } = fakeFile(cut)
+    expect(await readStoredVideoFacts(file, cut.length)).toEqual({ track: null, truncated: true })
   })
 })
 

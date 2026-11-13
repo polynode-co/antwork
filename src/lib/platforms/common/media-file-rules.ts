@@ -24,6 +24,8 @@ export interface MediaFacts {
   /** A video's codec codes from `stsd` (see `VideoTrackInfo`). */
   videoCodec?: string | null;
   audioCodec?: string | null;
+  /** The file stops before its own boxes do: an upload cut off partway. */
+  truncated?: boolean;
 }
 
 export const DISCORD_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
@@ -105,7 +107,7 @@ export interface MediaFileProblem {
   message: string;
   mediaUrl: string;
   /** For `video_unsupported`: which check failed. */
-  problem?: 'frame_rate' | 'resolution' | 'bitrate' | 'codec' | 'audio_codec';
+  problem?: 'frame_rate' | 'resolution' | 'bitrate' | 'codec' | 'audio_codec' | 'incomplete';
   figures: Record<string, number>;
 }
 
@@ -136,6 +138,19 @@ export function checkMediaFiles(
   for (const item of items) {
     const f = facts.get(item.url);
     if (!f) continue;
+
+    // First: a cut-off file fails everywhere, and its size and bitrate say nothing true.
+    if (item.type === 'video' && f.truncated) {
+      return {
+        error: 'video_unsupported',
+        message:
+          'This video file is incomplete: it stops partway, so the upload was probably cut off. ' +
+          'Upload the file again, then attach the new copy.',
+        mediaUrl: item.url,
+        problem: 'incomplete',
+        figures: f.sizeBytes ? { sizeBytes: f.sizeBytes } : {},
+      };
+    }
 
     const cap = sizeCap(platform, item.type);
     if (cap && f.sizeBytes !== null && f.sizeBytes > cap.max) {
