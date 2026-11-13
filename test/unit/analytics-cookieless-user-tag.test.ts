@@ -63,6 +63,29 @@ it('drops the tag on reset', () => {
   expect(mockPosthog.reset).toHaveBeenCalled()
 })
 
+it('keeps the cookie answer across a sign-out', () => {
+  // posthog.reset() clears stored consent; without it (#2920) the recorder
+  // kept running with no session manager and threw.
+  mockPosthog.get_explicit_consent_status.mockReturnValue('granted')
+  posthogAnalytics.reset()
+  expect(mockPosthog.opt_in_capturing).toHaveBeenCalledWith({ captureEventName: false })
+  expect(mockPosthog.reset.mock.invocationCallOrder[0]).toBeLessThan(
+    mockPosthog.opt_in_capturing.mock.invocationCallOrder[0]
+  )
+
+  jest.clearAllMocks()
+  mockPosthog.get_explicit_consent_status.mockReturnValue('denied')
+  posthogAnalytics.reset()
+  expect(mockPosthog.opt_out_capturing).toHaveBeenCalled()
+  expect(mockPosthog.opt_in_capturing).not.toHaveBeenCalled()
+
+  jest.clearAllMocks()
+  mockPosthog.get_explicit_consent_status.mockReturnValue('pending')
+  posthogAnalytics.reset()
+  expect(mockPosthog.opt_in_capturing).not.toHaveBeenCalled()
+  expect(mockPosthog.opt_out_capturing).not.toHaveBeenCalled()
+})
+
 it('identifies a signed-in session once the visitor accepts, and re-tags it on "No thanks"', () => {
   // "Accept" mid-session used to leave a signed-in user on a fresh
   // anonymous id, with no tag and no identify.

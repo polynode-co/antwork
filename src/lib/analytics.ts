@@ -161,11 +161,18 @@ export const posthogAnalytics = {
     const config = getConfig()
     if (config.analytics.posthog.apiKey && typeof window !== 'undefined') {
       whenPostHogReady(() => {
-        // Leaves the cookie choice alone: re-opting in here would override a
-        // visitor's "No thanks". An opted-out browser keeps capturing, only
-        // cookieless (`cookieless_mode: 'on_reject'`), so nothing goes missing.
+        // `reset()` also clears the stored cookie answer (posthog-js 1.447),
+        // and with `opt_out_capturing_by_default` that drops an accepted
+        // visitor back to cookieless without stopping session replay: the
+        // recorder's next DOM mutation threw "must be started with a valid
+        // sessionManager" (prd 2026-11-13, #2920), and the banner asked again.
+        // Signing out is not a cookie answer, so the visitor's own answer goes
+        // straight back, in the same tick, which also rebuilds the recorder.
+        const consent = posthog.get_explicit_consent_status()
         posthog.unregister('app_user_id')
         posthog.reset()
+        if (consent === 'granted') posthog.opt_in_capturing({ captureEventName: false })
+        else if (consent === 'denied') posthog.opt_out_capturing()
       })
     }
   },
