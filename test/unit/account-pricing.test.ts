@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
+import { itInfra, readInfra } from '../utils/infra'
 
 /**
  * Per-account pricing: $5/mo for every connected account beyond the first two.
@@ -17,7 +18,7 @@ import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
  *    subscription onto a new price.
  */
 
-const TF = readFileSync(join(process.cwd(), 'terraform/app/stripe.tf'), 'utf8')
+const TF = readInfra('app/stripe.tf')
 const SYNC = readFileSync(
   join(process.cwd(), 'src/lib/billing/account-subscription.ts'),
   'utf8'
@@ -47,32 +48,32 @@ describe('per-account pricing', () => {
     expect(billedQuantity(-1)).toBe(0)
   })
 
-  it('prices the account at $5/mo', () => {
+  itInfra('prices the account at $5/mo', () => {
     expect(TF).toMatch(/unit_amount\s*=\s*500/)
     expect(TF).toContain('stripe_price" "account_monthly')
   })
 
-  it('is a licensed price, not a metered one', () => {
+  itInfra('is a licensed price, not a metered one', () => {
     const block = TF.slice(TF.indexOf('resource "stripe_price" "account_monthly"'))
     expect(block).toMatch(/usage_type\s*=\s*"licensed"/)
     expect(block).not.toContain('metered')
   })
 
-  it('does not encode the free allowance as a Stripe tier', () => {
+  itInfra('does not encode the free allowance as a Stripe tier', () => {
     // If tiers appear here, the allowance has moved out of code and can no
     // longer be changed without migrating every subscription.
     expect(TF).not.toContain('billing_scheme = "tiered"')
     expect(TF).not.toContain('tiers_mode')
   })
 
-  it('leaves the grandfathered pro product alone', () => {
+  itInfra('leaves the grandfathered pro product alone', () => {
     // Archiving it would make getPlanFromPriceId return null for every later
     // customer.subscription.updated on a legacy subscription.
     expect(TF).toContain('stripe_product" "pro"')
     expect(TF).toContain('stripe_price" "pro_monthly"')
   })
 
-  it('emits usage price ids to their own file', () => {
+  itInfra('emits usage price ids to their own file', () => {
     // A key in price-ids.<env>.json would be iterated through
     // normalizeLegacyPlan by getPlanFromPriceId and pollute plan resolution.
     expect(TF).toContain('usage-price-ids.${var.env}.json')
@@ -80,7 +81,7 @@ describe('per-account pricing', () => {
     expect(planFile).not.toContain('account')
   })
 
-  it('subscribes to checkout.session.expired for abandonment', () => {
+  itInfra('subscribes to checkout.session.expired for abandonment', () => {
     expect(TF).toContain('"checkout.session.expired"')
   })
 

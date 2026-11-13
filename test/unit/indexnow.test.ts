@@ -2,6 +2,7 @@ import { execFileSync } from 'child_process'
 import { readFileSync, readdirSync, writeFileSync, mkdtempSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { itInfra, readInfra } from '../utils/infra'
 
 /**
  * IndexNow: the key that was hosted for nothing, and the deploy wiring.
@@ -17,7 +18,7 @@ const ROOT = process.cwd()
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8')
 
 const SCRIPT = read('scripts/indexnow-submit.js')
-const BUILD_TF = read('terraform/app/build.tf')
+const BUILD_TF = readInfra('app/build.tf')
 
 describe('the key file', () => {
   it('is a valid IndexNow key: filename and contents match', () => {
@@ -117,7 +118,7 @@ describe('submission behaviour', () => {
     expect(tail).toContain('process.exit(0)')
   })
 
-  it('backfills the pages the diff can never reach', () => {
+  itInfra('backfills the pages the diff can never reach', () => {
     // The diff's blind spot is its own first run: every URL already live then
     // is in the baseline forever, so nothing submits it. A dry run must offer to
     // send the whole sitemap, not a diff of it.
@@ -127,7 +128,7 @@ describe('submission behaviour', () => {
     expect(count).toBeGreaterThan(100)
   })
 
-  it('keeps the backfill out of the deploy', () => {
+  itInfra('keeps the backfill out of the deploy', () => {
     // A full submission is correct exactly once. On a schedule it is the
     // crying-wolf behaviour the diff exists to avoid.
     expect(BUILD_TF).not.toContain('--backfill')
@@ -139,7 +140,7 @@ describe('submission behaviour', () => {
     expect(tail).toContain('process.exit(1)')
   })
 
-  it('follows a sitemap index if next-sitemap ever splits the file', () => {
+  itInfra('follows a sitemap index if next-sitemap ever splits the file', () => {
     // Flat today, an index past next-sitemap's per-file limit. Handling only
     // the flat case would turn this into a silent no-op the day it splits.
     const dir = mkdtempSync(join(tmpdir(), 'in-index-'))
@@ -156,7 +157,7 @@ describe('submission behaviour', () => {
     expect(out).toContain(`would backfill ${FIXTURE_URLS.length} URL(s)`)
   })
 
-  it('reads the live sitemap unless told otherwise', () => {
+  itInfra('reads the live sitemap unless told otherwise', () => {
     // The override exists for these tests. The deploy sets nothing, so it must
     // still read antwork.io.
     expect(SCRIPT).toContain('process.env.INDEXNOW_SITEMAP || `${ORIGIN}/sitemap.xml`')
@@ -165,7 +166,7 @@ describe('submission behaviour', () => {
 })
 
 describe('deploy wiring', () => {
-  it('snapshots before the deploy and submits after it', () => {
+  itInfra('snapshots before the deploy and submits after it', () => {
     expect(BUILD_TF).toContain('id         = "indexnow-snapshot"')
     expect(BUILD_TF).toContain('id         = "indexnow-submit"')
 
@@ -178,14 +179,14 @@ describe('deploy wiring', () => {
     expect(submit.slice(0, 300)).toContain('wait_for   = ["update-app"]')
   })
 
-  it('runs in prd only', () => {
+  itInfra('runs in prd only', () => {
     for (const id of ['"indexnow-snapshot"', '"indexnow-submit"']) {
       const before = BUILD_TF.slice(0, BUILD_TF.indexOf(id))
       expect(before.slice(-400)).toContain('var.env == "prd"')
     }
   })
 
-  it('defines every local it references', () => {
+  itInfra('defines every local it references', () => {
     // `terraform validate` does NOT catch an undefined local here — verified
     // against a build.tf that referenced `local.indexnow_snapshot_script`
     // before it existed, and validate returned "Success!". So the check lives

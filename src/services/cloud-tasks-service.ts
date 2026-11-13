@@ -10,7 +10,7 @@ type SupportedPlatform = typeof SUPPORTED_PLATFORMS[number];
  * How long Cloud Tasks waits for a publish request before giving up on it.
  *
  * Cloud Tasks defaults to 10 minutes for an HTTP target, and Cloud Run's own
- * request timeout is 900s (`terraform/app/run.tf`). Left at the default, Cloud
+ * request timeout is 900s (the infrastructure repo). Left at the default, Cloud
  * Tasks would abandon a request Cloud Run is still serving and retry it — and
  * a retried video upload is a second video on the channel, not a recovered
  * one. The publisher has no idempotency key to protect it, because YouTube's
@@ -46,7 +46,7 @@ export class CloudTasksService {
 
   /**
    * Where publish and platform-delete tasks go: the worker service
-   * (`terraform/app/worker.tf`), so a top-of-hour burst of media uploads never
+   * (the infrastructure repo), so a top-of-hour burst of media uploads never
    * shares an instance with page renders (#2870). The worker has no IAP, on
    * dev too, so its token signs for the task URL itself, never
    * `M2M_TOKEN_AUDIENCE`. Unset (local, tests), tasks go to the app as before.

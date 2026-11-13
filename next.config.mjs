@@ -76,14 +76,14 @@ const nextConfig = {
   // RSC response comes from another build becomes a full reload, and every
   // static asset URL carries `?dpl=<id>` so no cache can hand a tab a chunk
   // from the wrong build. `COMMIT_SHA` is already passed into the Docker build
-  // by Cloud Build (Dockerfile, terraform/app/build.tf) for source maps, so one
+  // by Cloud Build (Dockerfile, the infrastructure repo) for source maps, so one
   // value names both. Unset locally, where it is a no-op. A tab that already
   // holds a prefetched route from the old build can still fail on a chunk; the
   // error boundaries reload once for that (src/lib/stale-deploy.ts).
   deploymentId: process.env.COMMIT_SHA || undefined,
 
   // Type-checking runs as a dedicated parallel `verify` step in Cloud Build
-  // (terraform/app/build.tf), which gates the Cloud Run deploy. Running it again here
+  // (the infrastructure repo), which gates the Cloud Run deploy. Running it again here
   // would repeat ~69s of work serially inside the image build for no extra safety.
   // Locally, use `npm run type-check` / `npm run lint`.
   //
@@ -872,7 +872,7 @@ const nextConfig = {
 //
 // Gated on the API key rather than on env, so a build without the secret (local,
 // or any environment where the key is absent) is a normal build rather than a
-// failure. In practice that means prd only — see terraform/app/build.tf.
+// failure. In practice that means prd only — see the infrastructure repo.
 const withSourceMaps = (config) => {
   if (!process.env.POSTHOG_CLI_API_KEY) {
     return config

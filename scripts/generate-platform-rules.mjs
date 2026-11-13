@@ -5,7 +5,7 @@
  * `src/lib/platforms/common/platform-rules.json` is the single source of truth
  * for what each platform accepts. The Python MCP server needs the same data,
  * but it cannot import it: the agent image's Docker build context is
- * `agent-service/` alone (terraform/app/build.tf → `docker build -f
+ * `agent-service/` alone (the infrastructure repo → `docker build -f
  * agent-service/Dockerfile … agent-service`), so nothing outside that directory
  * is COPY-able.
  *

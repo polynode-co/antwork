@@ -4,7 +4,7 @@ name: verify
 #
 # Verification belongs to the deploy, and both deploys already own it:
 #
-#   dev  — manual Cloud Build triggers (terraform/app/build.tf). The app
+#   dev  — manual Cloud Build triggers, defined in the infrastructure repository. The app
 #          trigger's `verify` step runs generate-platform-rules --check,
 #          generate-openapi --check,
 #          type-check, lint, knip and the jest suite; the agent trigger's

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { itInfra, readInfra } from '../utils/infra'
 
 /**
  * Two deadlines govern a publish, and their ORDER is the safety property.
@@ -17,7 +18,7 @@ import { join } from 'node:path'
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8')
 
 const cloudRunSeconds = () => {
-  const run = read('terraform/app/run.tf')
+  const run = readInfra('app/run.tf')
   // The service block's own timeout, not the agent's.
   const match = run.match(/^\s*timeout\s*=\s*"(\d+)s"/m)
   expect(match).not.toBeNull()
@@ -32,7 +33,7 @@ const dispatchSeconds = () => {
 }
 
 describe('publish deadlines', () => {
-  it('lets Cloud Run give up before Cloud Tasks does', () => {
+  itInfra('lets Cloud Run give up before Cloud Tasks does', () => {
     expect(dispatchSeconds()).toBeGreaterThan(cloudRunSeconds())
   })
 
@@ -50,11 +51,11 @@ describe('publish deadlines', () => {
     expect(dispatchSeconds()).toBeLessThanOrEqual(1800)
   })
 
-  it('stays inside what Cloud Run accepts', () => {
+  itInfra('stays inside what Cloud Run accepts', () => {
     expect(cloudRunSeconds()).toBeLessThanOrEqual(3600)
   })
 
-  it('leaves enough room to finish the largest upload we accept', () => {
+  itInfra('leaves enough room to finish the largest upload we accept', () => {
     // 1 GB in 8 MiB chunks is ~128 sequential round trips. Even at a
     // pessimistic 2s each that is ~256s, and the old 300s ceiling left no
     // margin for the metadata reads either side of it.

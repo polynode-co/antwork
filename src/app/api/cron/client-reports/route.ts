@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 /**
  * The monthly client reports (Agency): on the 1st, last month's report to
  * every client link with the `report` scope and an email. Called by Cloud
- * Scheduler (`client_reports` in terraform/app/cloud_scheduler.tf) with an
+ * Scheduler (`client_reports` in the infrastructure repo) with an
  * OIDC token. See `lib/client-links/report-email.ts`; a retried run sends
  * nothing twice.
  *

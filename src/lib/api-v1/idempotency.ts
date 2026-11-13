@@ -21,7 +21,7 @@ import { apiError } from './errors';
  * `beginIdempotent` is a transaction, so two concurrent identical requests do
  * not both proceed: the second sees `in_progress` and is told to wait.
  *
- * This collection is also the ledger `terraform/app/stripe.tf` says the repo
+ * This collection is also the ledger the infrastructure repo says this repo
  * does not have — the reason it avoided Stripe meter events, which are
  * append-only and so double-count under duplicate webhook delivery. Nothing
  * here depends on that today; it is worth knowing when usage billing is

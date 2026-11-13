@@ -36,7 +36,7 @@ export function verifyOAuthAccessToken(
   options: { secret?: string; now?: number } = {},
 ): OAuthTokenVerification {
   const secret = options.secret ?? process.env.OAUTH_JWT_SECRET;
-  // Unset until the service is given the secret (terraform/app/run.tf); every
+  // Unset until the service is given the secret (the infrastructure repo); every
   // token is refused rather than accepted on a blank key.
   if (!secret) return { ok: false };
 

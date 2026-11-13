@@ -1,5 +1,5 @@
 /**
- * The weekly off-site copy (terraform/app/backup.tf): Auth users in the shape
+ * The weekly off-site copy (the infrastructure repo): Auth users in the shape
  * `firebase auth:import` reads, written before the Firestore export starts,
  * and an export failure that fails the run.
  */

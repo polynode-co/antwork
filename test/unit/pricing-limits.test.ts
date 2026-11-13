@@ -12,6 +12,7 @@ import { PLANS, resolvePlanEntitlements } from '@/lib/billing/entitlements'
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
+import { describeInfra, itInfra, readInfra } from '../utils/infra'
 
 /**
  * The pricing page must state what the product actually does.
@@ -26,7 +27,7 @@ import es from '@/messages/es.json'
  *   2. The dollar figures shown must be the ones Stripe actually charges.
  *
  * (2) is the one with teeth. The figures live in `plans.json` (`PLANS`); the
- * real prices are `unit_amount` in `terraform/app/stripe.tf`. Someone repricing
+ * real prices are `unit_amount` in the infrastructure repo. Someone repricing
  * in Terraform and not there would leave the site quoting a number no customer
  * is billed. The page reads `PLANS` through `PLAN_COPY_VARS`, and the copy
  * carries placeholders only, so `plans.json` is the one place to change.
@@ -59,7 +60,7 @@ const LANDING_COPY = readFileSync(
   join(process.cwd(), 'src/components/landing/v5/landing-v5-content.ts'),
   'utf8'
 )
-const TERRAFORM = readFileSync(join(process.cwd(), 'terraform/app/stripe.tf'), 'utf8')
+const TERRAFORM = readInfra('app/stripe.tf')
 
 /** Every dollar figure the plans quote. None may be typed into the copy. */
 const PLAN_FIGURES = [
@@ -79,7 +80,7 @@ const PLAN_FIGURES = [
   PLANS.agency.extraAccountYearlyUsd,
 ]
 
-describe('the Pro, Business, Scale and Agency prices are the ones Stripe charges', () => {
+describeInfra('the Pro, Business, Scale and Agency prices are the ones Stripe charges', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { PLANS } = require('@/lib/billing/entitlements') as typeof import('@/lib/billing/entitlements')
   const cents = (resource: string) => {
@@ -102,7 +103,7 @@ describe('the Pro, Business, Scale and Agency prices are the ones Stripe charges
     expect(cents(resource)).toBe(Math.round(usd * 100))
   })
 
-  it('makes every yearly price the stated discount, in whole dollars', () => {
+  itInfra('makes every yearly price the stated discount, in whole dollars', () => {
     // A plan's yearly price is twelve whole-dollar months at the discount,
     // rounded down (Iker, 2026-10-28: floor(monthly x 0.8) x 12), so the card
     // can lead with a round monthly figure; the extra account, which is
@@ -117,7 +118,7 @@ describe('the Pro, Business, Scale and Agency prices are the ones Stripe charges
     )
   })
 
-  it("writes Scale's prices to the price-ids file", () => {
+  itInfra("writes Scale's prices to the price-ids file", () => {
     const file = TERRAFORM.slice(TERRAFORM.indexOf('resource "local_file" "stripe_plans_price_ids_json"'))
     expect(file).toMatch(/scale = \{\s*productId = stripe_product\.plans_scale\.id/)
     expect(file).toContain('monthly   = stripe_price.plans_scale_monthly.id')
@@ -126,7 +127,7 @@ describe('the Pro, Business, Scale and Agency prices are the ones Stripe charges
     expect(file).toContain('stripe_price.plans_scale_yearly,')
   })
 
-  it('describes the Scale and Agency products with their own account counts', () => {
+  itInfra('describes the Scale and Agency products with their own account counts', () => {
     const product = (name: string) => {
       const block = TERRAFORM.slice(TERRAFORM.indexOf(`resource "stripe_product" "${name}"`))
       return block.match(/description\s*=\s*"([^"]+)"/)![1]
@@ -136,7 +137,7 @@ describe('the Pro, Business, Scale and Agency prices are the ones Stripe charges
     expect(product('plans_agency_extra_account')).toContain(`beyond the ${PLANS.agency.accounts} included`)
   })
 
-  it("writes Agency's prices, and its own extra-account prices, to the price-ids file", () => {
+  itInfra("writes Agency's prices, and its own extra-account prices, to the price-ids file", () => {
     // The app reads `agency` and `agencyExtraAccount` (`plans-price-ids.ts`).
     const file = TERRAFORM.slice(TERRAFORM.indexOf('resource "local_file" "stripe_plans_price_ids_json"'))
     expect(file).toMatch(/agency = \{\s*productId = stripe_product\.plans_agency\.id/)
@@ -151,7 +152,7 @@ describe('the Pro, Business, Scale and Agency prices are the ones Stripe charges
   // never sold them: above each plan's accounts the next plan up holds more,
   // so neither plans.json, Stripe nor the price-ids files carry an
   // extra-account price for either.
-  it('has no Business or Scale extra-account price anywhere', () => {
+  itInfra('has no Business or Scale extra-account price anywhere', () => {
     for (const plan of [PLANS.business, PLANS.scale]) {
       expect('extraAccountMonthlyUsd' in plan).toBe(false)
       expect('extraAccountYearlyUsd' in plan).toBe(false)
@@ -223,7 +224,7 @@ describe('the advertised price is the charged price', () => {
     expect(LANDING_COPY).not.toContain('{price}')
   })
 
-  it('is stated once, by the landing rendering the same cards', () => {
+  itInfra('is stated once, by the landing rendering the same cards', () => {
     // The landing previously restated the price in its own markup, and twice it
     // drifted: the Free/Pro tier cards outlived the tiers, and the card that
     // replaced them still offered an upgrade "when you outgrow the free tier"
@@ -250,7 +251,7 @@ describe('the advertised price is the charged price', () => {
     expect(CARDS).not.toContain('/contact?topic=sales')
   })
 
-  it('still matches Stripe for the per-account price existing users pay', () => {
+  itInfra('still matches Stripe for the per-account price existing users pay', () => {
     // In-app only now (the picker, the billing bar, the sidebar allowance):
     // users on per-account billing keep it until they move to the plans.
     const block = TERRAFORM.slice(TERRAFORM.indexOf('resource "stripe_price" "account_monthly"'))

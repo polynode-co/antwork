@@ -4,7 +4,7 @@ import type { RoutineDoc, RoutineRunOutcome } from './routines';
 
 /**
  * One structured line per routine run that did not happen, for Cloud
- * Monitoring (`routine_run_failed`, `terraform/app/monitoring.tf`). The PostHog
+ * Monitoring (`routine_run_failed`). The PostHog
  * events next to it (`routine_fire_failed`, `routine_run_missed`) answer "which
  * users"; this line answers "is Antwork's clock broken", so it carries the two
  * facts the alert filters on:

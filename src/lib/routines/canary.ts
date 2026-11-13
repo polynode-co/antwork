@@ -18,7 +18,6 @@ import { openRoutineRun, ROUTINES_COLLECTION, type RoutineDoc } from './routines
  * step breaks, the run ends `fire_failed` or `no_callback` (an alert on
  * `routine_run_failed` with `internal: true`), and the `routine_canary_ran`
  * line below stops arriving (an absence alert). Both live in the infrastructure repository.
- * `terraform/app/monitoring.tf`.
  *
  * Only an internal account's routine is accepted, and only with a valid
  * signature from one of that workspace's endpoints aimed at this path, so the

@@ -2,7 +2,7 @@
 
 This is the whole point of the shared-source change, so it is worth being
 explicit about what it protects against. The two services deploy from two Cloud
-Build triggers partitioned by path (`terraform/app/build.tf`): the agent fires
+Build triggers partitioned by path (the infrastructure repo): the agent fires
 on `agent-service/**`, the app explicitly ignores it. So a canonical file in
 `src/` cannot simply be read by the agent — it is neither in that image's Docker
 build context nor able to trigger its rebuild. The rules are therefore copied

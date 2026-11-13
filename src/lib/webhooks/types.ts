@@ -35,7 +35,7 @@ export function isWebhookEventType(value: unknown): value is WebhookEventType {
 /** Endpoints a workspace may register. */
 export const MAX_ENDPOINTS_PER_WORKSPACE = 5;
 
-/** Must match `max_attempts` of the webhooks queue in `terraform/app/cloud_tasks.tf`. */
+/** Must match `max_attempts` of the webhooks queue in the infrastructure repo. */
 export const MAX_DELIVERY_ATTEMPTS = 8;
 
 /** Events in a row that ended undelivered before the endpoint is switched off. */

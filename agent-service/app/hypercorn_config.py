@@ -1,7 +1,7 @@
 """Hypercorn settings for Cloud Run (`hypercorn --config python:app.hypercorn_config`).
 
 Hypercorn, not uvicorn, because it speaks HTTP/2 cleartext (h2c). With the
-Cloud Run port named `h2c` (terraform/app/agent_service.tf), requests reach the
+Cloud Run port named `h2c` (the infrastructure repo), requests reach the
 container over HTTP/2 and Cloud Run's 32 MiB HTTP/1 request cap no longer
 applies, so `PUT /uploads/{token}` can stream a 1 GB video in one request. It
 still serves HTTP/1.1, so the image runs the same before and after that switch.

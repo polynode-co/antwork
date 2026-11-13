@@ -90,7 +90,7 @@ class TestPayload:
         assert "Traceback" in out["message"]
 
     def test_exception_records_are_flagged_for_the_metric(self):
-        # `server_error_count` in terraform/app/logging_metrics.tf selects on
+        # The server-error metric in the infrastructure repo selects on
         # this field. Matching the word "Traceback" inside `message` would work
         # today but keys an alert to a formatting detail; this is the same
         # predicate the PostHog bridge uses to decide what becomes an
