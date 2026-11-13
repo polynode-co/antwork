@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { isSeededAccount } from '@/lib/socials/seeded-accounts';
 import { LINKEDIN_API_VERSION } from '@/lib/platforms/linkedin/api-version';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
@@ -560,7 +561,7 @@ export async function checkAllAccountsHealth(): Promise<{
     .where('isActive', '==', true)
     .get();
   
-  const accounts: SocialAccount[] = accountsSnapshot.docs.map(doc => {
+  const accounts: SocialAccount[] = accountsSnapshot.docs.filter(doc => !isSeededAccount(doc.data())).map(doc => {
     const data = doc.data();
     return {
       id: doc.id,

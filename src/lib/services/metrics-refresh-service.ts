@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { isSeededAccount } from '@/lib/socials/seeded-accounts';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { capabilityFor, capabilityVariantFor, type CapabilityVariant } from '@/lib/metrics/capabilities';
 import type { ReachBasis } from '@/lib/metrics/metric-model';
@@ -853,7 +854,7 @@ async function loadWorkspaceAccounts(workspaceId: string): Promise<SocialAccount
     .where('workspaceId', '==', workspaceId)
     .where('isActive', '==', true)
     .get();
-  return snapshot.docs.map(doc => {
+  return snapshot.docs.filter(doc => !isSeededAccount(doc.data())).map(doc => {
     const data = doc.data();
     return {
       id: doc.id,

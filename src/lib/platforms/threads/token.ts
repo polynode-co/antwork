@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { metaErrorReason } from '@/lib/socials/seeded-accounts';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 import { emitAccountEvent } from '@/lib/webhooks/emit';
@@ -92,7 +93,10 @@ export async function refreshThreadsToken(account: SocialAccount): Promise<strin
           await emitAccountEvent('account.needs_reconnect', account.id, account.workspaceId);
         }
         
-        throw new Error('Threads access token has expired and cannot be refreshed. Please reconnect your Threads account in Settings > Social Connections.');
+        // Meta's reason rides along (a password change, the app removed, a
+        // deleted account), so the logs say why the token died.
+        const reason = metaErrorReason(errorText);
+        throw new Error(`Threads access token has expired and cannot be refreshed. Please reconnect your Threads account in Settings > Social Connections.${reason ? ` (Threads said: ${reason})` : ''}`);
       }
     }
     

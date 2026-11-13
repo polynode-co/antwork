@@ -1,4 +1,5 @@
 import { getAdminDb } from '@/lib/firebase-admin';
+import { isSeededAccount } from '@/lib/socials/seeded-accounts';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { log } from '@/lib/log';
 import { isInstagramCheckpoint } from '@/lib/platforms/common/error-parser';
@@ -402,7 +403,7 @@ export async function refreshExpiringTokens(daysAhead: number = 7): Promise<{
     .where('isActive', '==', true)
     .get();
   
-  const accounts: SocialAccount[] = accountsSnapshot.docs.map(doc => {
+  const accounts: SocialAccount[] = accountsSnapshot.docs.filter(doc => !isSeededAccount(doc.data())).map(doc => {
     const data = doc.data();
     return {
       id: doc.id,
