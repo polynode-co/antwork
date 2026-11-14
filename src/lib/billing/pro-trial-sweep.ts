@@ -18,7 +18,12 @@ import {
   type PaidPlan,
 } from './entitlements';
 import { trialPlanFit } from './billing-link';
-import { accountIdsPausedOnFree, enforcePlanAccountLimit, scheduledPostsOnPausingAccounts } from './pro-subscription';
+import {
+  accountIdsPausedOnFree,
+  enforcePlanAccountLimit,
+  freeAccountSplitFacts,
+  scheduledPostsOnPausingAccounts,
+} from './pro-subscription';
 import { holdPostsOverFree, planFreePostHold } from './trial-end-posts';
 import { localMomentFacts, userTimeZone } from './trial-deadline';
 
@@ -172,12 +177,15 @@ async function noticeFacts(
   nowMs: number,
   createdAtMs: number | null
 ): Promise<{ props: Record<string, unknown>; stakes: EndingStakes }> {
-  const [accounts, posts, pausing, timeZone, scheduledAfterEnd] = await Promise.all([
+  const [accounts, posts, pausing, timeZone, scheduledAfterEnd, split] = await Promise.all([
     countBillableAccounts(userId),
     postFacts(userId, { startMs: trialStartMs(user, createdAtMs), endMs }),
     accountIdsPausedOnFree(userId),
     userTimeZone(user),
     countScheduledAfter(userId, endMs),
+    // Which accounts Free would keep and pause, by name, so the email says
+    // which rather than "your newest".
+    freeAccountSplitFacts(userId),
   ]);
   // Exactly what the drop will do to this user's queue, so the email
   // can name the number rather than describe the rule.
@@ -194,6 +202,7 @@ async function noticeFacts(
       ...localMomentFacts('trial_end', endMs, timeZone),
       accounts,
       accounts_over_free: overFree,
+      ...split,
       ...planFitFacts(accounts, trialPlanOf(user)),
       scheduled_on_paused: hold.onPausedAccounts,
       posts_to_drafts: hold.hold.length,
@@ -335,7 +344,12 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
         const held = await holdPostsOverFree({ userId: doc.id, user, fromMs: nowMs });
         // Read after the move, so the count is against Free's cap: the email
         // says when posting resumes for someone already past it this month.
-        const [posts, active] = await Promise.all([getPostQuotaSnapshot(doc.id), countBillableAccounts(doc.id)]);
+        const [posts, active, split] = await Promise.all([
+          getPostQuotaSnapshot(doc.id),
+          countBillableAccounts(doc.id),
+          // After the pause: the accounts it kept and paused, by name.
+          freeAccountSplitFacts(doc.id),
+        ]);
         await captureServer(
           doc.id,
           EVENTS.PRO_TRIAL_ENDED,
@@ -348,6 +362,7 @@ export async function sweepProTrials(nowMs: number = Date.now()): Promise<{
             // asks them to connect one rather than to pick a plan.
             accounts: active + moved.paused,
             accounts_paused: moved.paused,
+            ...(moved.paused > 0 ? split : {}),
             // The plan that brings every paused account back, not only the trial's.
             ...planFitFacts(active + moved.paused, trialPlanOf(user)),
             posts_moved_to_drafts: held.moved,

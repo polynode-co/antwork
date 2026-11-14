@@ -14743,7 +14743,7 @@
       "confirmFree": {
         "eyebrow": "Pasar a Free",
         "body": "{plan} sigue funcionando hasta el {date}. Después estarás en Free: {free} cuentas, {posts} publicaciones al mes y sin analíticas. Puedes cambiar de idea hasta entonces.",
-        "paused": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}}, sin borrarse, para que sigan activas {free}.",
+        "paused": "{count, plural, one {Tu cuenta menos usada quedará en pausa} other {Tus # cuentas menos usadas quedarán en pausa}}, sin borrarse, para que sigan activas las {free} que más usas.",
         "confirm": "Confirmar el paso a Free",
         "keep": "Mantener {plan}"
       },
@@ -14790,8 +14790,8 @@
       "confirm": "Confirmar el cambio",
       "confirmAtRenewal": "Cambiar al renovar",
       "cancel": "Cancelar",
-      "paused": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}}, sin borrarse, para que sigan activas {limit}.",
-      "pausedAtRenewal": "{count, plural, one {Tu cuenta más reciente quedará en pausa} other {Tus # cuentas más recientes quedarán en pausa}} ese día, sin borrarse, para que sigan activas {limit}.",
+      "paused": "{count, plural, one {Tu cuenta menos usada quedará en pausa} other {Tus # cuentas menos usadas quedarán en pausa}}, sin borrarse, para que sigan activas las {limit} que más usas.",
+      "pausedAtRenewal": "{count, plural, one {Tu cuenta menos usada quedará en pausa} other {Tus # cuentas menos usadas quedarán en pausa}} ese día, sin borrarse, para que sigan activas las {limit} que más usas.",
       "working": "Un momento…",
       "declined": "Tu tarjeta ha sido rechazada, así que tu plan no ha cambiado. Actualiza tu tarjeta en Tarjeta y facturas y vuelve a intentarlo."
     },
@@ -14916,7 +14916,7 @@
         "title": "Cancelar plan",
         "rowTitle": "Pasar a Free al final de este periodo",
         "body": "{plan} sigue funcionando hasta el {date}. Después, Free: {free} cuentas, {posts} posts al mes, sin analíticas ni comentarios.",
-        "paused": "{count, plural, one {Tu cuenta más reciente se pausa} other {Tus # cuentas más recientes se pausan}}, nunca se borran.",
+        "paused": "{count, plural, one {Tu cuenta menos usada se pausa} other {Tus # cuentas menos usadas se pausan}}, nunca se borran.",
         "mind": "Puedes cambiar de opinión hasta entonces.",
         "button": "Cancelar plan"
       }

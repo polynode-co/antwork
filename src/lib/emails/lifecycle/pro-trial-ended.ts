@@ -3,7 +3,7 @@ import { PLANS } from '../../billing/entitlements'
 import { emailArrowLink, emailButtonWith, emailItem, emailSectionLabel } from '../parts'
 import { plural, type Locale } from './blocks'
 import { bilingualEmail, homeLink, upgradeLink, type LocalizedEmail } from './shell'
-import { draftReasons, pitchedPlan, plainText, planFitLine } from './trial-copy'
+import { draftReasons, keptReason, pitchedPlan, plainText, planFitLine } from './trial-copy'
 import type { LifecycleEmail } from './types'
 
 const CAMPAIGN = 'pro-trial-ended'
@@ -36,7 +36,7 @@ const COPY = {
     moved: 'What moved',
     lead: `Your {{ ` + P + `.trial_plan_name }} trial has ended and your account is on <strong>Free: ${F.accounts} accounts and ${F.postsPerMonth} posts a month</strong>, at no cost. Analytics are on every paid plan.`,
     none: `You have not connected a social account yet. Free covers ${F.accounts}, so you can connect one and start posting without paying.`,
-    paused: `<strong>${plural(PAUSED, 'Your newest account is paused.', `{{ ${PAUSED} }} of your newest accounts are paused.`)}</strong> ${plural(PAUSED, 'It stays', 'They stay')} connected; choose which ${F.accounts} stay active on the Connections page.`,
+    paused: `{% if ${P}.paused_accounts_en != blank %}<strong>Paused: {{ ${P}.paused_accounts_en }}.</strong> Still active: {{ ${P}.kept_accounts_en }}${keptReason('en', P, 'past')}. Paused accounts stay connected; choose which ${F.accounts} stay active on the Connections page.{% else %}<strong>${plural(PAUSED, 'Your newest account is paused.', `{{ ${PAUSED} }} of your newest accounts are paused.`)}</strong> ${plural(PAUSED, 'It stays', 'They stay')} connected; choose which ${F.accounts} stay active on the Connections page.{% endif %}`,
     drafts: `<strong>{% if ${MOVED} == 1 %}1 scheduled post went{% else %}{{ ${MOVED} }} scheduled posts went{% endif %} back to drafts</strong>${draftReasons('en', MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')}. ${plural(MOVED, 'It keeps its', 'They keep their')} text, media and time.`,
     posts: `You have already scheduled or published {{ ${P}.posts_this_month }} posts this month, Free's ${F.postsPerMonth}, so <strong>new posts wait until {{ ${P}.posts_reset_on_en }}</strong>. Upgrade to keep posting now.`,
     offer: 'Your founding offer ended with the trial. The plans are there at their usual price whenever you need more.',
@@ -57,7 +57,7 @@ const COPY = {
     moved: 'Lo que ha cambiado',
     lead: `Tu prueba de {{ ` + P + `.trial_plan_name }} ha terminado y tu cuenta está en el <strong>plan Free: ${F.accounts} cuentas y ${F.postsPerMonth} posts al mes</strong>, sin coste. Las analíticas están en todos los planes de pago.`,
     none: `Todavía no has conectado ninguna red social. El plan Free incluye ${F.accounts}, así que puedes conectar una y empezar a publicar sin pagar.`,
-    paused: `<strong>${plural(PAUSED, 'Tu cuenta más reciente está en pausa.', `{{ ${PAUSED} }} de tus cuentas más recientes están en pausa.`)}</strong> ${plural(PAUSED, 'Sigue conectada', 'Siguen conectadas')}; elige qué ${F.accounts} siguen activas en la página de Conexiones.`,
+    paused: `{% if ${P}.paused_accounts_es != blank %}<strong>En pausa: {{ ${P}.paused_accounts_es }}.</strong> ${plural(`${P}.kept_accounts`, 'Sigue activa', 'Siguen activas')}: {{ ${P}.kept_accounts_es }}${keptReason('es', P, 'past')}. Las cuentas en pausa siguen conectadas; elige qué ${F.accounts} siguen activas en la página de Conexiones.{% else %}<strong>${plural(PAUSED, 'Tu cuenta más reciente está en pausa.', `{{ ${PAUSED} }} de tus cuentas más recientes están en pausa.`)}</strong> ${plural(PAUSED, 'Sigue conectada', 'Siguen conectadas')}; elige qué ${F.accounts} siguen activas en la página de Conexiones.{% endif %}`,
     drafts: `<strong>{% if ${MOVED} == 1 %}1 post programado volvió{% else %}{{ ${MOVED} }} posts programados volvieron{% endif %} a borradores</strong>${draftReasons('es', MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')}. ${plural(MOVED, 'Conserva', 'Conservan')} el texto, los archivos y la hora.`,
     posts: `Este mes ya has programado o publicado {{ ${P}.posts_this_month }} posts, los ${F.postsPerMonth} del plan Free, así que <strong>los nuevos esperan hasta el {{ ${P}.posts_reset_on_es }}</strong>. Mejora el plan para seguir publicando ya.`,
     offer: 'Tu oferta fundadora terminó con la prueba. Los planes siguen ahí a su precio normal cuando necesites más.',

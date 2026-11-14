@@ -96,7 +96,7 @@ export function smallestPlanHolding(accounts: number): PaidPlan {
  * The plan to pitch a trial user whose trial is ending: the trial's own plan
  * while it holds every connected account, else the smallest plan that does.
  * `fitsTrialPlan: false` means paying for the trial's plan would still pause
- * the newest accounts above its limit (`enforcePlanAccountLimit`).
+ * the least-used accounts above its limit (`enforcePlanAccountLimit`).
  */
 export function trialPlanFit(accounts: number, trialPlan: PaidPlan): { plan: PaidPlan; fitsTrialPlan: boolean } {
   const holding = smallestPlanHolding(accounts);

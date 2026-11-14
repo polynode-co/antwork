@@ -14743,7 +14743,7 @@
       "confirmFree": {
         "eyebrow": "Move to Free",
         "body": "{plan} keeps working until {date}. After that you are on Free: {free} accounts, {posts} posts a month and no analytics. You can change your mind until then.",
-        "paused": "Your {count, plural, one {newest account} other {# newest accounts}} will be paused, not deleted, so {free} stay active.",
+        "paused": "Your {count, plural, one {least-used account} other {# least-used accounts}} will be paused, not deleted, so the {free} you post to most stay active.",
         "confirm": "Confirm move to Free",
         "keep": "Keep {plan}"
       },
@@ -14790,8 +14790,8 @@
       "confirm": "Confirm switch",
       "confirmAtRenewal": "Switch at renewal",
       "cancel": "Cancel",
-      "paused": "{count, plural, one {Your newest account will be paused} other {Your # newest accounts will be paused}}, not deleted, so {limit} stay active.",
-      "pausedAtRenewal": "{count, plural, one {Your newest account will be paused} other {Your # newest accounts will be paused}} on that day, not deleted, so {limit} stay active.",
+      "paused": "{count, plural, one {Your least-used account will be paused} other {Your # least-used accounts will be paused}}, not deleted, so the {limit} you post to most stay active.",
+      "pausedAtRenewal": "{count, plural, one {Your least-used account will be paused} other {Your # least-used accounts will be paused}} on that day, not deleted, so the {limit} you post to most stay active.",
       "working": "One moment…",
       "declined": "Your card was declined, so your plan has not changed. Update your card in Card and invoices, then try again."
     },
@@ -14916,7 +14916,7 @@
         "title": "Cancel plan",
         "rowTitle": "Move to Free at the end of this period",
         "body": "{plan} keeps working until {date}. Then Free: {free} accounts, {posts} posts a month, no analytics or comments.",
-        "paused": "Your {count, plural, one {newest account pauses} other {# newest accounts pause}}, never delete.",
+        "paused": "Your {count, plural, one {least-used account pauses} other {# least-used accounts pause}}, never delete.",
         "mind": "You can change your mind until then.",
         "button": "Cancel plan"
       }

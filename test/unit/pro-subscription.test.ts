@@ -12,6 +12,8 @@ interface FakeAccount {
   isActive?: boolean
   workspaceId: string
   firstConnectedAt: { toMillis: () => number }
+  platform?: string
+  accountName?: string
 }
 
 let userDoc: Record<string, unknown>
@@ -21,6 +23,8 @@ let userUpdates: Array<Record<string, unknown>>
 let events: string[]
 /** Scheduled posts per account id, and the queries that counted them. */
 let scheduledPosts: Record<string, number> = {}
+/** Posts published in the use window per account id (`accountsInKeepOrder`). */
+let publishedPosts: Record<string, number> = {}
 const postQueries: Array<Array<[string, string, unknown]>> = []
 
 const at = (ms: number) => ({ toMillis: () => ms })
@@ -53,7 +57,8 @@ jest.mock('@/lib/firebase-admin', () => ({
             get: async () => {
               postQueries.push(filters)
               const account = filters.find(([f]) => f === 'accountId')?.[2] as string
-              return { data: () => ({ count: scheduledPosts[account] ?? 0 }) }
+              const published = filters.some(([f, , v]) => f === 'status' && v === 'published')
+              return { data: () => ({ count: (published ? publishedPosts : scheduledPosts)[account] ?? 0 }) }
             },
           }),
         })
@@ -230,6 +235,7 @@ import {
   setPaidPlanCancellation,
   enforcePlanAccountLimit,
   scheduledPostsOnPausingAccounts,
+  freeAccountSplitFacts,
   extraAccountQuantity,
   isProPlanSubscription,
   syncProSubscription,
@@ -265,6 +271,9 @@ beforeEach(() => {
   itemCalls.length = 0
   scheduleUpdates = []
   scheduleReleases = 0
+  scheduledPosts = {}
+  publishedPosts = {}
+  postQueries.length = 0
   seed(0)
 })
 
@@ -281,6 +290,29 @@ describe('enforcePlanAccountLimit', () => {
       'paused',
     ])
     expect(events).toContain('plan_accounts_paused')
+  })
+
+  // 2026-11-14: a trial that ended kept the two accounts connected first and
+  // paused the Google Business profile a daily routine posted to.
+  it('keeps the accounts posted to most, not the oldest', async () => {
+    seed(5)
+    publishedPosts = { a2: 15, a4: 14 }
+    scheduledPosts = { a0: 1 }
+    expect(await enforcePlanAccountLimit('u1')).toEqual({ paused: 3, restored: 0 })
+    expect(accounts.filter((a) => a.billingState === 'billable').map((a) => a.id)).toEqual(['a2', 'a4'])
+  })
+
+  it('counts posts still scheduled as use, and keeps the oldest among equals', async () => {
+    seed(4)
+    scheduledPosts = { a3: 2 }
+    await enforcePlanAccountLimit('u1')
+    expect(accounts.filter((a) => a.billingState === 'billable').map((a) => a.id)).toEqual(['a0', 'a3'])
+  })
+
+  it('reads no posts when nothing is above the limit', async () => {
+    seed(2)
+    await enforcePlanAccountLimit('u1')
+    expect(postQueries).toEqual([])
   })
 
   it("holds a new sign-up inside the derived trial to Pro's 5", async () => {
@@ -1096,19 +1128,58 @@ describe('createProCheckoutSession: comped', () => {
   })
 })
 
+describe('freeAccountSplitFacts', () => {
+  const named = () => {
+    seed(4)
+    const [a0, a1, a2, a3] = accounts
+    Object.assign(a0, { platform: 'instagram', accountName: 'brand.example' })
+    Object.assign(a1, { platform: 'youtube', accountName: 'Alex <Example>' })
+    Object.assign(a2, { platform: 'google_business', accountName: 'Brand.example' })
+    Object.assign(a3, { platform: 'linkedin', accountName: 'Brand.Example' })
+  }
+
+  it('names what Free keeps and pauses, and says it went by use', async () => {
+    named()
+    publishedPosts = { a0: 15, a2: 15 }
+    expect(await freeAccountSplitFacts('u1')).toEqual({
+      kept_accounts: 2,
+      kept_accounts_en: 'Instagram (brand.example) and Google Business Profile (Brand.example)',
+      kept_accounts_es: 'Instagram (brand.example) y Google Business Profile (Brand.example)',
+      paused_accounts_en: 'YouTube (Alex Example) and LinkedIn (Brand.Example)',
+      paused_accounts_es: 'YouTube (Alex Example) y LinkedIn (Brand.Example)',
+      kept_by_use: true,
+      account_use_days: 30,
+    })
+  })
+
+  it('falls back to the oldest when no account was used', async () => {
+    named()
+    const facts = await freeAccountSplitFacts('u1')
+    expect(facts.kept_by_use).toBe(false)
+    expect(facts.kept_accounts_en).toBe('Instagram (brand.example) and YouTube (Alex Example)')
+  })
+
+  it('is empty when nothing pauses', async () => {
+    seed(2)
+    expect(await freeAccountSplitFacts('u1')).toEqual({})
+  })
+})
+
 describe('scheduledPostsOnPausingAccounts', () => {
   beforeEach(() => {
     scheduledPosts = {}
     postQueries.length = 0
   })
 
-  it('counts posts after the date on the accounts above the oldest Free ones, and only those', async () => {
+  it('counts posts after the date on the accounts Free would pause, and only those', async () => {
     seed(4)
-    // a0 and a1 are the oldest and stay; a2 and a3 would pause.
+    // a0 and a1 are the most used and stay; a2 and a3 would pause.
     scheduledPosts = { a0: 9, a1: 9, a2: 2, a3: 1 }
     expect(await scheduledPostsOnPausingAccounts('u1', 5_000)).toBe(3)
-    expect(postQueries.map((q) => q.find(([f]) => f === 'accountId')?.[2])).toEqual(['a2', 'a3'])
-    expect(postQueries[0]).toEqual(
+    // After the use reads (two per account), the count on the pausing ones.
+    const counted = postQueries.filter((q) => q.some(([f, , v]) => f === 'scheduledFor' && (v as { toMillis(): number }).toMillis() === 5_000))
+    expect(counted.map((q) => q.find(([f]) => f === 'accountId')?.[2])).toEqual(['a2', 'a3'])
+    expect(counted[0]).toEqual(
       expect.arrayContaining([
         ['status', '==', 'scheduled'],
         ['workspaceId', '==', 'ws1'],

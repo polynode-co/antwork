@@ -11,7 +11,7 @@ import { restoreTrialHeldPosts } from './restore-held-posts';
 /**
  * Which accounts stay active when the plan holds fewer than are connected.
  *
- * `enforcePlanAccountLimit` pauses the newest accounts above the plan's limit
+ * `enforcePlanAccountLimit` pauses the least-used accounts above the plan's limit
  * (a trial ended, a plan was cancelled). Until 2026-11-10 the only way to
  * change which ones was to disconnect an active account, which throws its
  * tokens away. Here the owner picks: the chosen accounts are active, every

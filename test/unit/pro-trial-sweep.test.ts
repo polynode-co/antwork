@@ -66,7 +66,10 @@ jest.mock('@/lib/billing/pro-subscription', () => ({
     return scheduledOnPausing
   },
   accountIdsPausedOnFree: async () => ['acc-3'],
+  freeAccountSplitFacts: async () => split,
 }))
+/** What `freeAccountSplitFacts` names; empty unless a test sets it. */
+let split: Record<string, unknown> = {}
 let holdPlan = { overCap: 0, onPausedAccounts: 0, kept: 0, hold: [] as unknown[] }
 const holdCalls: Array<{ userId: string; fromMs: number; pausing: string[] }> = []
 const heldCalls: Array<{ userId: string; fromMs: number }> = []
@@ -90,6 +93,7 @@ import {
 import { PLANS } from '@/lib/billing/entitlements'
 
 beforeEach(() => {
+  split = {}
   events = []
   enforced.length = 0
   accounts = 5
@@ -172,6 +176,17 @@ it('moves an ended trial to Free once and reports what was paused', async () => 
     },
   })
   expect(await sweepProTrials(NOW)).toEqual({ ending: 0, ended: 0, updated: 0 })
+})
+
+it('names the accounts Free kept and paused, on the notice and on the drop', async () => {
+  split = { kept_accounts: 2, kept_accounts_en: 'Instagram (a) and Google Business Profile (b)', paused_accounts_en: 'YouTube (c)', kept_by_use: true }
+  users = [{ id: 'ended', data: { proTrialEndsAt: ts(NOW - DAY) } }]
+  await sweepProTrials(NOW)
+  expect(events[0].props).toMatchObject(split)
+  events.length = 0
+  users = [{ id: 'ending', data: { proTrialEndsAt: ts(NOW + DAY) } }]
+  await sweepProTrials(NOW)
+  expect(events[0].props).toMatchObject(split)
 })
 
 it('skips a user who paid for Pro', async () => {
