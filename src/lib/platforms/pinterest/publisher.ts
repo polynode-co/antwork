@@ -10,6 +10,7 @@ import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-
 import { isPinterestLink } from './link';
 import { resolvePinterestBoard, NO_PINTEREST_BOARD_MESSAGE } from './boards';
 import { truncateChars } from '../common/truncate';
+import { streamedInit, streamedMultipart, type StoredFile } from '../common/storage-stream';
 
 const adminDb = getAdminDb();
 
@@ -79,7 +80,7 @@ const PINTEREST_MEDIA_POLL_MS = 5000;
 export async function uploadPinterestVideo(
   apiBaseUrl: string,
   accessToken: string,
-  video: { bytes: Uint8Array; contentType: string; fileName: string },
+  video: { file: StoredFile; size: number; contentType: string; fileName: string },
   options: { waitMs?: number; pollMs?: number } = {}
 ): Promise<string> {
   const registerResponse = await fetch(`${apiBaseUrl}/v5/media`, {
@@ -100,15 +101,25 @@ export async function uploadPinterestVideo(
     throw new Error('Pinterest media registration returned no media_id or upload_url');
   }
 
-  const form = new FormData();
-  for (const [key, value] of Object.entries(registered.upload_parameters || {})) form.append(key, value);
-  form.append('file', new Blob([video.bytes as BlobPart], { type: video.contentType }), video.fileName);
-  const uploadResponse = await fetch(registered.upload_url, { method: 'POST', body: form });
+  // Streamed from storage into S3's POST form, fields first and the file last
+  // as S3 requires, with the exact Content-Length: the video is never held in
+  // memory (#2929: a large video held twice can exhaust the instance).
+  const multipart = streamedMultipart(registered.upload_parameters || {}, {
+    name: 'file',
+    filename: video.fileName,
+    contentType: video.contentType,
+    size: video.size,
+    file: video.file,
+  });
+  const uploadResponse = await fetch(
+    registered.upload_url,
+    streamedInit({ method: 'POST', headers: multipart.headers, body: multipart.body }),
+  );
   if (!uploadResponse.ok) {
     const errorText = await uploadResponse.text();
     throw new Error(`Pinterest video upload failed (${uploadResponse.status}): ${errorText.slice(0, 300)}`);
   }
-  console.log(`✓ Pinterest video uploaded (${video.bytes.byteLength} bytes), media_id: ${registered.media_id}`);
+  console.log(`✓ Pinterest video uploaded (${video.size} bytes), media_id: ${registered.media_id}`);
 
   const waitMs = options.waitMs ?? PINTEREST_MEDIA_WAIT_MS;
   const pollMs = options.pollMs ?? PINTEREST_MEDIA_POLL_MS;
@@ -327,10 +338,10 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   let mediaId: string | undefined;
   if (isVideo) {
     if (!videoFile) throw new Error('Pinterest video file handle missing after media lookup');
-    const [videoBytes] = await videoFile.download();
     const [videoMetadata] = await videoFile.getMetadata();
     mediaId = await uploadPinterestVideo(apiBaseUrl, account.accessToken, {
-      bytes: videoBytes,
+      file: videoFile,
+      size: Number(videoMetadata.size) || 0,
       contentType: videoMetadata.contentType || 'video/mp4',
       fileName: videoFile.name.split('/').pop() || 'video.mp4',
     });

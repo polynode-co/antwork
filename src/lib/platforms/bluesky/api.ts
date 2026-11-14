@@ -60,6 +60,8 @@ interface XrpcOptions {
   params?: Record<string, string | string[] | undefined>;
   json?: unknown;
   body?: Buffer | Uint8Array;
+  /** A body streamed with its exact size, e.g. a video read from storage (#2929). */
+  stream?: { body: ReadableStream<Uint8Array>; size: number };
   contentType?: string;
   timeoutMs?: number;
   /** Extra request headers, e.g. `atproto-proxy` to name the AppView a PDS forwards to. */
@@ -83,6 +85,10 @@ export async function xrpc<T>(service: string, nsid: string, opts: XrpcOptions =
   } else if (opts.body) {
     headers['Content-Type'] = opts.contentType ?? 'application/octet-stream';
     body = new Uint8Array(opts.body);
+  } else if (opts.stream) {
+    headers['Content-Type'] = opts.contentType ?? 'application/octet-stream';
+    headers['Content-Length'] = String(opts.stream.size);
+    body = opts.stream.body;
   }
 
   const res = await fetch(url, {
@@ -90,7 +96,9 @@ export async function xrpc<T>(service: string, nsid: string, opts: XrpcOptions =
     headers,
     body,
     signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-  });
+    // Node's fetch needs this for a streamed body.
+    ...(opts.stream ? { duplex: 'half' } : {}),
+  } as RequestInit);
 
   const text = await res.text();
   let parsed: unknown = undefined;

@@ -19,6 +19,16 @@ import {
   type StoryMedia,
 } from '@/lib/platforms/facebook/story';
 import { isPreflightRejection } from '@/lib/platforms/common/error-parser';
+import { Readable } from 'node:stream';
+
+/** A stored file over `buffer`, read by range like Firebase Storage (inclusive end). */
+function stored(buffer: Buffer) {
+  const slice = (o?: { start?: number; end?: number }) => buffer.subarray(o?.start ?? 0, (o?.end ?? buffer.length - 1) + 1);
+  return {
+    createReadStream: (o?: { start?: number; end?: number }) => Readable.from([slice(o)]),
+    download: async (o?: { start?: number; end?: number }) => [slice(o)] as [Buffer],
+  };
+}
 import type { SocialAccount } from '@/types/database';
 
 type FetchCall = { url: string; init?: RequestInit };
@@ -118,7 +128,7 @@ describe('publishFacebookStory', () => {
       { ok: true, body: { success: true, post_id: 'STORY2' } },
     ]);
     const buffer = mp4OfSeconds(15);
-    const media: StoryMedia = { kind: 'video', buffer, contentType: 'video/mp4', fileName: 'v.mp4' };
+    const media: StoryMedia = { kind: 'video', file: stored(buffer), size: buffer.length, contentType: 'video/mp4', fileName: 'v.mp4' };
 
     const result = await publishFacebookStory(account, media);
 
@@ -129,13 +139,17 @@ describe('publishFacebookStory', () => {
     expect(headers.Authorization).toBe('OAuth page-token');
     expect(headers.offset).toBe('0');
     expect(headers.file_size).toBe(String(buffer.byteLength));
+    // Streamed from storage, never held whole (#2929).
+    expect(calls[1].init?.body).toBeInstanceOf(ReadableStream);
+    expect(Buffer.from(await new Response(calls[1].init?.body as ReadableStream).arrayBuffer()).equals(buffer)).toBe(true);
     expect(JSON.parse(String(calls[2].init?.body))).toMatchObject({ video_id: 'VID7', upload_phase: 'finish' });
     expect(result.postId).toBe('STORY2');
   });
 
   it('refuses a video over 60 seconds before uploading anything', async () => {
     const calls = mockFetch([{ ok: true, body: {} }]);
-    const media: StoryMedia = { kind: 'video', buffer: mp4OfSeconds(90), contentType: 'video/mp4', fileName: 'v.mp4' };
+    const long = mp4OfSeconds(90);
+    const media: StoryMedia = { kind: 'video', file: stored(long), size: long.length, contentType: 'video/mp4', fileName: 'v.mp4' };
 
     const error = await publishFacebookStory(account, media).catch(e => e);
 

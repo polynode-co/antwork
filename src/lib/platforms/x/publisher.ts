@@ -5,7 +5,9 @@ import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshXToken, isXTokenExpired } from './token';
 import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
-import { checkVideoDuration } from '../common/video-duration-check';
+import { checkDurationSeconds } from '../common/video-duration-check';
+import { readStoredVideoDurationSeconds } from '../common/storage-stream';
+import { readVideoDurationSeconds } from '../common/video-metadata';
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 import { reportServerError } from '@/lib/server-error-reporting';
 import {
@@ -74,7 +76,7 @@ async function renderPdfPagesToPng(
  */
 async function uploadVideoChunked(
   accessToken: string,
-  arrayBuffer: ArrayBuffer,
+  readChunk: (start: number, end: number) => Promise<Buffer>,
   contentType: string,
   totalBytes: number,
   account: SocialAccount
@@ -158,7 +160,9 @@ async function uploadVideoChunked(
   for (let segmentIndex = 0; segmentIndex < totalChunks; segmentIndex++) {
     const start = segmentIndex * CHUNK_SIZE;
     const end = Math.min(start + CHUNK_SIZE, totalBytes);
-    const chunk = arrayBuffer.slice(start, end);
+    // One 4 MB range from storage at a time: the whole video never sits in
+    // memory (#2927: a large video held twice can exhaust the instance).
+    const chunk = new Uint8Array(await readChunk(start, end));
 
     console.log(`  Chunk ${segmentIndex + 1}/${totalChunks}: ${chunk.byteLength} bytes`);
 
@@ -420,13 +424,14 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           continue;
         }
         
-        // Download file as buffer
-        const [downloaded] = await file.download();
-        let fileBuffer: Buffer = downloaded;
-
         // Get file metadata to determine content type
         const [metadata] = await file.getMetadata();
         const isVideo = isPathMediaType(path, 'video');
+        // Videos are read from storage in 4 MB ranges during the upload, never
+        // whole (#2929); images and PDFs are small and get adapted or rendered.
+        const size = Number(metadata.size) || 0;
+        const streamVideo = isVideo && size > 0;
+        let fileBuffer: Buffer = streamVideo ? Buffer.alloc(0) : (await file.download())[0];
         const isPdf = isPathMediaType(path, 'document');
         const extension = path.split('.').pop();
         let contentType = isPdf
@@ -435,7 +440,7 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
 
         console.log('✓ Downloaded media:', {
           path,
-          size: fileBuffer.length,
+          size: streamVideo ? size : fileBuffer.length,
           contentType,
           isVideo,
           isPdf
@@ -445,7 +450,10 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
         // which is 4 MB per request and pointless to start on a video X will
         // refuse at the end of it.
         if (isVideo) {
-          const durationError = checkVideoDuration('x', fileBuffer, { displayName: 'X' });
+          const seconds = streamVideo
+            ? await readStoredVideoDurationSeconds(file, size)
+            : readVideoDurationSeconds(fileBuffer);
+          const durationError = seconds === null ? null : checkDurationSeconds('x', seconds, { displayName: 'X' });
           if (durationError) {
             throw new PreflightRejectionError(durationError);
           }
@@ -542,12 +550,6 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           }
         }
 
-        // Convert Buffer to ArrayBuffer for upload
-        const arrayBuffer = fileBuffer.buffer.slice(
-          fileBuffer.byteOffset,
-          fileBuffer.byteOffset + fileBuffer.byteLength
-        ) as ArrayBuffer;
-
         let mediaId: string | undefined;
 
         if (isVideo) {
@@ -555,15 +557,18 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           // Docs: https://docs.x.com/x-api/media/quickstart/media-upload-chunked
           console.log('📤 Uploading video to X via chunked upload...', {
             contentType,
-            size: fileBuffer.length
+            size: streamVideo ? size : fileBuffer.length
           });
 
           try {
+            const videoBytes = fileBuffer;
             mediaId = await uploadVideoChunked(
               account.accessToken,
-              arrayBuffer,
+              streamVideo
+                ? async (start, end) => (await file.download({ start, end: end - 1 }))[0]
+                : async (start, end) => videoBytes.subarray(start, end),
               contentType,
-              fileBuffer.length,
+              streamVideo ? size : fileBuffer.length,
               account
             );
           } catch (error) {
