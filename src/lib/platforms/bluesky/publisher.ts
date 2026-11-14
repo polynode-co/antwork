@@ -13,7 +13,8 @@ import {
   resolveMediaContentType,
 } from '../common/media-specs';
 import { assertTextValidForPlatform } from '../common/text-validations';
-import { checkVideoDuration } from '../common/video-duration-check';
+import { checkDurationSeconds } from '../common/video-duration-check';
+import { readStoredVideoDurationSeconds, storageRangeBody, type StoredFile } from '../common/storage-stream';
 import {
   BLUESKY_VIDEO_SERVICE,
   BlueskyApiError,
@@ -88,12 +89,14 @@ export function buildPostRecord(input: {
   };
 }
 
-interface LoadedMedia {
-  kind: 'image' | 'video';
-  buffer: Buffer;
-  contentType: string;
-  path: string;
-}
+/**
+ * An image is held in memory (it is re-encoded to fit); a video stays in
+ * storage and is streamed into the upload, never held whole (#2929; a
+ * 100 MiB video held twice OOM-killed the app, #2927).
+ */
+type LoadedMedia =
+  | { kind: 'image'; buffer: Buffer; contentType: string; path: string }
+  | { kind: 'video'; file: StoredFile; size: number; contentType: string; path: string };
 
 /** Read the post's media out of the workspace's storage. */
 async function loadMedia(mediaUrls: string[]): Promise<LoadedMedia[]> {
@@ -112,14 +115,14 @@ async function loadMedia(mediaUrls: string[]): Promise<LoadedMedia[]> {
     const file = bucket.file(path);
     const [exists] = await file.exists();
     if (!exists) throw new PreflightRejectionError(MEDIA_DELETED_MESSAGE);
-    const [buffer] = await file.download();
     const [metadata] = await file.getMetadata();
-    loaded.push({
-      kind: isVideo ? 'video' : 'image',
-      buffer,
-      contentType: resolveMediaContentType(metadata.contentType, path.split('.').pop(), isVideo),
-      path,
-    });
+    const contentType = resolveMediaContentType(metadata.contentType, path.split('.').pop(), isVideo);
+    if (isVideo) {
+      loaded.push({ kind: 'video', file, size: Number(metadata.size) || 0, contentType, path });
+    } else {
+      const [buffer] = await file.download();
+      loaded.push({ kind: 'image', buffer, contentType, path });
+    }
   }
   return loaded;
 }
@@ -134,7 +137,7 @@ async function uploadBlob(pdsUrl: string, token: string, buffer: Buffer, mimeTyp
   return res.blob;
 }
 
-async function uploadImages(pdsUrl: string, token: string, images: LoadedMedia[]): Promise<BlueskyEmbed> {
+async function uploadImages(pdsUrl: string, token: string, images: Array<Extract<LoadedMedia, { kind: 'image' }>>): Promise<BlueskyEmbed> {
   const out: Array<{ alt: string; image: BlobRef; aspectRatio?: AspectRatio }> = [];
   for (const image of images) {
     const prepared = await prepareImageForBluesky(image.buffer, image.contentType);
@@ -166,7 +169,7 @@ interface VideoJobStatus {
  * `uploadBlob` as the one method it allows. Then the bytes go up, and the job
  * is polled until it has a blob.
  */
-async function uploadVideo(account: SocialAccount, pdsUrl: string, token: string, video: LoadedMedia): Promise<BlueskyEmbed> {
+async function uploadVideo(account: SocialAccount, pdsUrl: string, token: string, video: Extract<LoadedMedia, { kind: 'video' }>): Promise<BlueskyEmbed> {
   const aud = `did:web:${new URL(pdsUrl).hostname}`;
   const { token: serviceToken } = await xrpc<{ token: string }>(pdsUrl, 'com.atproto.server.getServiceAuth', {
     token,
@@ -182,7 +185,7 @@ async function uploadVideo(account: SocialAccount, pdsUrl: string, token: string
     const res = await xrpc<{ jobStatus?: VideoJobStatus } & VideoJobStatus>(BLUESKY_VIDEO_SERVICE, 'app.bsky.video.uploadVideo', {
       token: serviceToken,
       params: { did: account.accountId, name: `${Date.now()}.mp4` },
-      body: video.buffer,
+      stream: { body: storageRangeBody(video.file, 0, video.size - 1), size: video.size },
       contentType: 'video/mp4',
       timeoutMs: 300_000,
     });
@@ -258,17 +261,22 @@ export async function publishToBluesky(
   if (mix) throw new PreflightRejectionError(mediaMixMessage('bluesky', mix));
 
   const media = await loadMedia(mediaUrls);
-  const images = media.filter((m) => m.kind === 'image');
-  const videos = media.filter((m) => m.kind === 'video');
+  const images = media.filter((m): m is Extract<LoadedMedia, { kind: 'image' }> => m.kind === 'image');
+  const videos = media.filter((m): m is Extract<LoadedMedia, { kind: 'video' }> => m.kind === 'video');
   if (images.length > BLUESKY_MAX_IMAGES) {
     throw new PreflightRejectionError(`Bluesky posts take up to ${BLUESKY_MAX_IMAGES} images, and this one has ${images.length}. Remove ${images.length - BLUESKY_MAX_IMAGES}.`);
   }
   const video = videos[0];
   if (video) {
-    if (video.buffer.length > BLUESKY_VIDEO_MAX_BYTES) {
+    if (video.size > BLUESKY_VIDEO_MAX_BYTES) {
       throw new PreflightRejectionError('Bluesky takes videos up to 100 MB. Use a shorter or smaller video.');
     }
-    const tooLong = checkVideoDuration('bluesky', video.buffer, { displayName: 'Bluesky' });
+    if (video.size <= 0) throw new PreflightRejectionError('This video is empty. Attach it again.');
+    const tooLong = checkDurationSeconds(
+      'bluesky',
+      await readStoredVideoDurationSeconds(video.file, video.size),
+      { displayName: 'Bluesky' },
+    );
     if (tooLong) throw new PreflightRejectionError(tooLong);
   }
 

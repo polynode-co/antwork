@@ -1,6 +1,7 @@
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { PreflightRejectionError } from '../common/error-parser';
-import { checkVideoDuration } from '../common/video-duration-check';
+import { checkDurationSeconds } from '../common/video-duration-check';
+import { readStoredVideoDurationSeconds, storageRangeBody, streamedInit, type StoredFile } from '../common/storage-stream';
 
 /**
  * Facebook Page Stories, through Meta's Page Stories API.
@@ -68,12 +69,14 @@ export function storyMediaCountError(mediaCount: number): string | null {
   return null;
 }
 
-export interface StoryMedia {
-  kind: 'image' | 'video';
-  buffer: Buffer;
-  contentType: string;
-  fileName: string;
-}
+/**
+ * A story's attachment. A photo is held in memory (it may be converted); a
+ * video stays in storage and is streamed into the upload, never held whole
+ * (#2929: a large video held in memory twice can exhaust the instance).
+ */
+export type StoryMedia =
+  | { kind: 'image'; buffer: Buffer; contentType: string; fileName: string }
+  | { kind: 'video'; file: StoredFile; size: number; contentType: string; fileName: string };
 
 async function graphError(step: string, response: Response): Promise<Error> {
   const text = await response.text();
@@ -85,7 +88,7 @@ function toArrayBuffer(buffer: Buffer): ArrayBuffer {
   return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
 }
 
-async function publishPhotoStory(account: SocialAccount, accessToken: string, media: StoryMedia): Promise<string> {
+async function publishPhotoStory(account: SocialAccount, accessToken: string, media: Extract<StoryMedia, { kind: 'image' }>): Promise<string> {
   let { buffer, contentType, fileName } = media;
   if (!STORY_IMAGE_TYPES.has(contentType)) {
     // WebP is accepted for feed photos but not listed for stories.
@@ -113,8 +116,9 @@ async function publishPhotoStory(account: SocialAccount, accessToken: string, me
   return storyPostId(await publish.json());
 }
 
-async function publishVideoStory(account: SocialAccount, accessToken: string, media: StoryMedia): Promise<string> {
-  const durationError = checkVideoDuration('facebook', media.buffer, {
+async function publishVideoStory(account: SocialAccount, accessToken: string, media: Extract<StoryMedia, { kind: 'video' }>): Promise<string> {
+  const seconds = await readStoredVideoDurationSeconds(media.file, media.size);
+  const durationError = checkDurationSeconds('facebook', seconds, {
     overrideMaxSeconds: FACEBOOK_STORY_MAX_VIDEO_SECONDS,
     displayName: 'a Facebook Story',
   });
@@ -132,16 +136,20 @@ async function publishVideoStory(account: SocialAccount, accessToken: string, me
   };
   if (!videoId || !uploadUrl) throw new Error('Facebook story upload start returned no video id or upload URL');
 
-  const upload = await fetch(uploadUrl, {
-    method: 'POST',
-    headers: {
-      Authorization: `OAuth ${accessToken}`,
-      offset: '0',
-      file_size: String(media.buffer.byteLength),
-      'Content-Type': 'application/octet-stream',
-    },
-    body: new Blob([toArrayBuffer(media.buffer)]),
-  });
+  const upload = await fetch(
+    uploadUrl,
+    streamedInit({
+      method: 'POST',
+      headers: {
+        Authorization: `OAuth ${accessToken}`,
+        offset: '0',
+        file_size: String(media.size),
+        'Content-Length': String(media.size),
+        'Content-Type': 'application/octet-stream',
+      },
+      body: storageRangeBody(media.file, 0, media.size - 1),
+    }),
+  );
   if (!upload.ok) throw await graphError('video upload', upload);
 
   const finish = await fetch(`${FB_GRAPH}/${account.accountId}/video_stories`, {

@@ -8,10 +8,17 @@ jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: () => ({}), getAdminStora
 jest.mock('@/lib/platforms/common/image-processor', () => ({ adaptAndUploadForPlatform: jest.fn() }))
 jest.mock('@/lib/platforms/pinterest/token', () => ({ refreshPinterestToken: jest.fn(), getPinterestApiBaseUrl: () => 'https://api.pinterest.com' }))
 
+import { Readable } from 'node:stream'
 import { uploadPinterestVideo } from '@/lib/platforms/pinterest/publisher'
 
 const API = 'https://api.pinterest.com'
-const video = { bytes: new Uint8Array([1, 2, 3]), contentType: 'video/mp4', fileName: 'clip.mp4' }
+const bytes = Buffer.from([1, 2, 3])
+const storedFile = {
+  createReadStream: () => Readable.from([bytes]),
+  download: async () => [bytes] as [Buffer],
+}
+// Streamed from storage, never held whole (#2929).
+const video = { file: storedFile, size: bytes.length, contentType: 'video/mp4', fileName: 'clip.mp4' }
 const fast = { waitMs: 50, pollMs: 1 }
 
 function json(body: unknown, status = 200) {
@@ -45,9 +52,18 @@ describe('uploadPinterestVideo', () => {
 
     const [uploadUrl, uploadInit] = fetchMock.mock.calls[1]
     expect(uploadUrl).toBe('https://pinterest-media-upload.s3.amazonaws.com/')
-    const form = uploadInit.body as FormData
-    expect([...form.keys()]).toEqual(['key', 'policy', 'file'])
-    expect(uploadInit.headers).toBeUndefined() // no Authorization header to S3
+    expect(uploadInit.body).toBeInstanceOf(ReadableStream)
+    expect(uploadInit.duplex).toBe('half')
+    expect(uploadInit.headers.Authorization).toBeUndefined() // no Authorization header to S3
+    const sent = Buffer.from(await new Response(uploadInit.body).arrayBuffer())
+    expect(Number(uploadInit.headers['Content-Length'])).toBe(sent.length)
+    const text = sent.toString('latin1')
+    // S3 wants the policy fields before the file, and the file last.
+    const at = (name: string) => text.indexOf(`name="${name}"`)
+    expect(at('key')).toBeGreaterThan(-1)
+    expect(at('key')).toBeLessThan(at('policy'))
+    expect(at('policy')).toBeLessThan(at('file'))
+    expect(sent.includes(bytes)).toBe(true)
   })
 
   it('reports an S3 rejection instead of polling for 20 minutes', async () => {

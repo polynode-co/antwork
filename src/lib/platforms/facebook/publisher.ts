@@ -313,15 +313,18 @@ async function downloadStoryMedia(mediaUrl: string): Promise<StoryMedia> {
   if (!exists) {
     throw new PreflightRejectionError('This Facebook Story\'s media is no longer in your library. Attach it again.');
   }
-  const [buffer] = await file.download();
   const [metadata] = await file.getMetadata();
   const originalFileName = path.split('/').pop() || (isVideo ? 'video-upload' : 'image-upload');
   const extension = originalFileName.includes('.') ? originalFileName.split('.').pop()?.toLowerCase() : undefined;
-  return {
-    kind: isVideo ? 'video' : 'image',
-    buffer,
-    contentType: resolveMediaContentType(metadata.contentType, extension, isVideo),
-    fileName: ensureMediaFileName(originalFileName, extension, isVideo),
-  };
+  const contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
+  const fileName = ensureMediaFileName(originalFileName, extension, isVideo);
+  // A video is streamed from storage at upload time, never downloaded whole (#2929).
+  if (isVideo) {
+    const size = Number(metadata.size) || 0;
+    if (size <= 0) throw new PreflightRejectionError('This Facebook Story\'s video is empty. Attach it again.');
+    return { kind: 'video', file, size, contentType, fileName };
+  }
+  const [buffer] = await file.download();
+  return { kind: 'image', buffer, contentType, fileName };
 }
 

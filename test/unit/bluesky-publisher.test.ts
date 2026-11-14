@@ -9,8 +9,16 @@ jest.mock('@/lib/firebase-admin', () => ({
     bucket: () => ({
       file: (path: string) => ({
         exists: async () => [path in files],
-        download: async () => [files[path].buffer],
-        getMetadata: async () => [{ contentType: files[path].contentType }],
+        // Ranged like Firebase Storage (inclusive end): videos are streamed, not downloaded (#2929).
+        download: async (o?: { start?: number; end?: number }) => [
+          files[path].buffer.subarray(o?.start ?? 0, (o?.end ?? files[path].buffer.length - 1) + 1),
+        ],
+        createReadStream: (o?: { start?: number; end?: number }) =>
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          require('node:stream').Readable.from([
+            files[path].buffer.subarray(o?.start ?? 0, (o?.end ?? files[path].buffer.length - 1) + 1),
+          ]),
+        getMetadata: async () => [{ contentType: files[path].contentType, size: String(files[path].buffer.length) }],
       }),
     }),
   }),
@@ -193,6 +201,11 @@ describe('publishToBluesky', () => {
     expect(new URL(String(upload[0])).origin).toBe('https://video.bsky.app')
     expect(upload[1].headers.Authorization).toBe('Bearer service-token')
     expect(upload[1].headers['Content-Type']).toBe('video/mp4')
+    // Streamed from storage with its exact size, never held whole (#2929).
+    expect(upload[1].body).toBeInstanceOf(ReadableStream)
+    expect(upload[1].duplex).toBe('half')
+    const sent = Buffer.from(await new Response(upload[1].body).arrayBuffer())
+    expect(upload[1].headers['Content-Length']).toBe(String(sent.length))
 
     expect(sentRecord().embed).toEqual({ $type: 'app.bsky.embed.video', video: blob(99, 'video/mp4') })
   }, 15_000)
