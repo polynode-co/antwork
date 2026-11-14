@@ -6,6 +6,7 @@ import { reportServerError } from '@/lib/server-error-reporting';
 import { captureServer } from '@/lib/server-analytics';
 import { EVENTS } from '@/lib/events';
 import { isBillableAccount, isPausedAccount } from '@/lib/socials/billable-account';
+import { getPlatformDisplayName } from '@/lib/platform-utils';
 import {
   pausedAccountBillingFields,
   unpausedAccountBillingFields,
@@ -100,22 +101,150 @@ export async function accountsByAge(userId: string) {
   };
 }
 
+/** How far back an account's published posts count as using it (`accountsInKeepOrder`). */
+export const ACCOUNT_USE_WINDOW_DAYS = 30;
+
+/**
+ * How much the owner uses an account: posts it published in the last
+ * `ACCOUNT_USE_WINDOW_DAYS`, plus posts still scheduled on it. Two `count()`s,
+ * on the daily cap's indexes (accountId, status, publishedAt) and (accountId,
+ * status, workspaceId, scheduledFor DESC).
+ */
+async function accountUse(doc: FirebaseFirestore.QueryDocumentSnapshot, nowMs: number): Promise<number> {
+  const posts = getAdminDb().collection('posts');
+  const workspaceId = doc.data().workspaceId as string | undefined;
+  const [published, queued] = await Promise.all([
+    posts
+      .where('accountId', '==', doc.id)
+      .where('status', '==', 'published')
+      .where('publishedAt', '>=', Timestamp.fromMillis(nowMs - ACCOUNT_USE_WINDOW_DAYS * 86_400_000))
+      .count()
+      .get(),
+    workspaceId
+      ? posts
+          .where('accountId', '==', doc.id)
+          .where('status', '==', 'scheduled')
+          .where('workspaceId', '==', workspaceId)
+          .where('scheduledFor', '>', Timestamp.fromMillis(nowMs))
+          .orderBy('scheduledFor', 'desc')
+          .count()
+          .get()
+      : null,
+  ]);
+  return published.data().count + (queued?.data().count ?? 0);
+}
+
+/**
+ * The accounts in the order a plan keeps them: the most used first
+ * (`accountUse`), oldest first among equals. A plan that holds `keep` keeps
+ * the first `keep` live ones and restores paused ones from the front.
+ *
+ * Until 2026-11-14 this was age alone, and a trial that ended kept the two
+ * accounts connected first at sign-up: one user kept a YouTube channel he
+ * had never posted to and lost the Google Business profile his daily routine
+ * posted to three times a day.
+ *
+ * Usage is read only when there is something to choose: more live accounts
+ * than `keep`, or paused ones that could come back. `byUse` says whether it
+ * decided anything (some account was used), which the emails name as the
+ * reason.
+ */
+export async function accountsInKeepOrder(
+  userId: string,
+  keep: number,
+  nowMs: number = Date.now()
+): Promise<{
+  live: FirebaseFirestore.QueryDocumentSnapshot[];
+  paused: FirebaseFirestore.QueryDocumentSnapshot[];
+  byUse: boolean;
+}> {
+  const { live, paused } = await accountsByAge(userId);
+  if (live.length <= keep && paused.length === 0) return { live, paused, byUse: false };
+  const uses = new Map<string, number>();
+  await Promise.all([...live, ...paused].map(async (doc) => uses.set(doc.id, await accountUse(doc, nowMs))));
+  // Stable, so equal use keeps the age order.
+  const byUseDesc = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) =>
+    [...docs].sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0));
+  return { live: byUseDesc(live), paused: byUseDesc(paused), byUse: [...uses.values()].some((n) => n > 0) };
+}
+
 /**
  * The accounts Free leaves paused: those already paused by the plan, and the
- * live ones past the oldest `keep`, in `enforcePlanAccountLimit`'s order.
- * Before a drop that is what it would pause; after it, what it paused.
+ * live ones past the first `keep`, in `enforcePlanAccountLimit`'s order
+ * (`accountsInKeepOrder`). Before a drop that is what it would pause; after
+ * it, what it paused.
  */
 export async function accountIdsPausedOnFree(
   userId: string,
   keep: number = PLANS.free.accounts
 ): Promise<string[]> {
-  const { live, paused } = await accountsByAge(userId);
+  const { live, paused } = await accountsInKeepOrder(userId, keep);
   return [...paused, ...live.slice(keep)].map((doc) => doc.id);
+}
+
+/** An account as the trial emails name it: "Instagram (brand.example)". */
+function accountLabel(doc: FirebaseFirestore.QueryDocumentSnapshot): string {
+  const data = doc.data();
+  const name = [data.accountName, data.accountHandle].find((v) => typeof v === 'string' && v.trim()) as
+    | string
+    | undefined;
+  // The account is a channel or a profile, not "YouTube Shorts" or "X (Twitter)".
+  const id = String(data.platform ?? '');
+  const platform = ({ youtube: 'YouTube', x: 'X' } as Record<string, string>)[id] ?? getPlatformDisplayName(id);
+  return name ? `${platform} (${name.trim()})` : platform;
+}
+
+/** At most this many names in a list; the rest are "and 3 more". */
+const LISTED_ACCOUNTS = 5;
+
+/**
+ * "A, B and C" in the email's language. Account names are the user's own
+ * text and land in both the HTML and the plain-text email, so markup
+ * characters are dropped rather than escaped (an entity would print as-is in
+ * the text part).
+ */
+function listAccounts(labels: string[], locale: 'en' | 'es'): string {
+  const shown = labels.slice(0, LISTED_ACCOUNTS);
+  const rest = labels.length - shown.length;
+  if (rest > 0) shown.push(locale === 'es' ? `${rest} más` : `${rest} more`);
+  const and = locale === 'es' ? ' y ' : ' and ';
+  const joined = shown.length > 1 ? `${shown.slice(0, -1).join(', ')}${and}${shown[shown.length - 1]}` : (shown[0] ?? '');
+  return joined.replace(/[<>]/g, '');
+}
+
+/**
+ * Which accounts Free keeps and which it pauses, by name, for the trial
+ * emails: before the end what the drop would do, after it what it did. Both
+ * are `accountsInKeepOrder`, so the notice names what the drop then pauses
+ * (unless the owner's use changes the order in the two days between).
+ *
+ * Empty strings when nothing pauses; `kept_by_use` false when no account was
+ * used, so the order fell back to the oldest.
+ */
+export async function freeAccountSplitFacts(
+  userId: string,
+  keep: number = PLANS.free.accounts
+): Promise<Record<string, string | number | boolean>> {
+  const { live, paused, byUse } = await accountsInKeepOrder(userId, keep);
+  const kept = live.slice(0, keep);
+  const pausing = [...paused, ...live.slice(keep)];
+  if (pausing.length === 0) return {};
+  const keptLabels = kept.map(accountLabel);
+  const pausedLabels = pausing.map(accountLabel);
+  return {
+    kept_accounts: kept.length,
+    kept_accounts_en: listAccounts(keptLabels, 'en'),
+    kept_accounts_es: listAccounts(keptLabels, 'es'),
+    paused_accounts_en: listAccounts(pausedLabels, 'en'),
+    paused_accounts_es: listAccounts(pausedLabels, 'es'),
+    kept_by_use: byUse,
+    account_use_days: ACCOUNT_USE_WINDOW_DAYS,
+  };
 }
 
 /**
  * Posts still scheduled after `afterMs` on the accounts a drop to Free would
- * pause: the live ones past the oldest `keep` (`PLANS.free.accounts`), in the
+ * pause: the live ones past the first `keep` (`PLANS.free.accounts`), in the
  * order `enforcePlanAccountLimit` pauses them. The trial emails warn with it.
  *
  * One `count()` per such account, on the daily cap's index (accountId, status,
@@ -128,7 +257,7 @@ export async function scheduledPostsOnPausingAccounts(
   afterMs: number,
   keep: number = PLANS.free.accounts
 ): Promise<number> {
-  const { live } = await accountsByAge(userId);
+  const { live } = await accountsInKeepOrder(userId, keep);
   const pausing = live.slice(keep);
   if (pausing.length === 0) return 0;
   const posts = getAdminDb().collection('posts');
@@ -882,8 +1011,9 @@ export async function pausingAccountLimit(userId: string): Promise<number | null
 /**
  * Pause or restore accounts so the user holds what their tier allows.
  *
- * Free, the trial, Pro, Business and Scale keep their oldest accounts up to the
- * plan's limit; the newest ones above that are paused
+ * Free, the trial, Pro, Business and Scale keep their most used accounts up
+ * to the plan's limit, oldest first among equals (`accountsInKeepOrder`); the
+ * rest are paused
  * (`pausedAccountBillingFields`), which stops them publishing but keeps their
  * tokens, so paying for a bigger plan brings them straight back. Agency
  * pauses nothing: accounts above its included ones are billed as extras.
@@ -900,7 +1030,7 @@ export async function enforcePlanAccountLimit(
   const { entitlements, limit: pausingLimit } = await pausingLimitOf(userId);
   const limit = pausingLimit ?? Infinity;
 
-  const { live, paused } = await accountsByAge(userId);
+  const { live, paused } = await accountsInKeepOrder(userId, limit);
   const workspaces = new Set<string>();
   let pausedCount = 0;
   let restoredCount = 0;

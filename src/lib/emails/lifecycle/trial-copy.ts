@@ -145,11 +145,37 @@ export function postsToDraftsLine(locale: Locale, P: string, wrap: (s: string) =
 export function pausedOnFreeLine(locale: Locale, P: string, wrap: (s: string) => string = (s) => s): string {
   const n = `${P}.accounts_over_free`
   const keep = PLANS.free.accounts
-  const body =
+  // Named (`freeAccountSplitFacts`, since 2026-11-14): which pause, which stay and why.
+  const named =
+    locale === 'es'
+      ? `En el plan Free, <strong>${plural(n, 'se pausa', 'se pausan')} {{ ${P}.paused_accounts_es }}</strong>: ${plural(n, 'sigue conectada pero deja', 'siguen conectadas pero dejan')} de publicar hasta que mejores el plan o elijas qué ${keep} siguen activas. ${plural(`${P}.kept_accounts`, 'Sigue activa', 'Siguen activas')} {{ ${P}.kept_accounts_es }}${keptReason('es', P, 'present')}.`
+      : `On Free, <strong>{{ ${P}.paused_accounts_en }} ${plural(n, 'pauses', 'pause')}</strong>: ${plural(n, 'it stays connected but stops', 'they stay connected but stop')} publishing until you upgrade or choose which ${keep} stay active. {{ ${P}.kept_accounts_en }} ${plural(`${P}.kept_accounts`, 'stays', 'stay')} active${keptReason('en', P, 'present')}.`
+  // An event from before the names: the old count-only line.
+  const counted =
     locale === 'es'
       ? `En el plan Free, <strong>${plural(n, 'tu cuenta más reciente se pausa', `tus {{ ${n} }} cuentas más recientes se pausan`)}</strong>: ${plural(n, 'sigue conectada pero deja', 'siguen conectadas pero dejan')} de publicar hasta que mejores el plan o elijas qué ${keep} siguen activas.`
       : `On Free, <strong>${plural(n, 'your newest account is paused', `your {{ ${n} }} newest accounts are paused`)}</strong>: ${plural(n, 'it stays connected but stops', 'they stay connected but stop')} publishing until you upgrade or choose which ${keep} stay active.`
-  return `{% if ${n} > 0 %}${wrap(body)}{% endif %}`
+  return `{% if ${n} > 0 %}{% if ${P}.paused_accounts_en != blank %}${wrap(named)}{% else %}${wrap(counted)}{% endif %}{% endif %}`
+}
+
+/**
+ * Why Free keeps the accounts it keeps (`accountsInKeepOrder`): the ones
+ * posted to most in the last `account_use_days`, or, when none was used, the
+ * first connected. Starts with ", " so it follows the list of kept accounts.
+ * `present` for the notice ("you post to"), `past` once it happened.
+ */
+export function keptReason(locale: Locale, P: string, tense: 'present' | 'past'): string {
+  const k = `${P}.kept_accounts`
+  const days = `{{ ${P}.account_use_days }}`
+  const byUse =
+    locale === 'es'
+      ? `, ${plural(k, 'la que más', `las {{ ${k} }} que más`)} ${tense === 'present' ? 'usas' : 'usaste'} en los últimos ${days} días`
+      : `, ${plural(k, 'the one you', `the {{ ${k} }} you`)} ${tense === 'present' ? 'post to most' : 'posted to most'} in the last ${days} days`
+  const byAge =
+    locale === 'es'
+      ? `, ${plural(k, 'la primera que conectaste', `las {{ ${k} }} primeras que conectaste`)}`
+      : `, ${plural(k, 'the first you connected', `the first {{ ${k} }} you connected`)}`
+  return `{% if ${P}.kept_accounts > 0 %}{% if ${P}.kept_by_use %}${byUse}{% else %}${byAge}{% endif %}{% endif %}`
 }
 
 /** A line's plain-text twin: `<strong>` and `<br />` go. */
