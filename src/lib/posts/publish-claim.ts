@@ -18,8 +18,9 @@ import { getAdminDb } from '@/lib/firebase-admin';
  * so a retry may run) and kept on success, where `platformStatus` answers
  * every later delivery anyway. A claim outlives Cloud Run's 900s request
  * timeout, so an attempt killed mid-upload still holds it through the
- * queue's retries: a post left `scheduled` (the stuck-post check finds it)
- * is the better failure than a second copy on the user's account.
+ * queue's retries: a post marked failed with "check, then publish again"
+ * (`heldClaimOutcome`) is the better failure than a second copy on the
+ * user's account.
  */
 export const PUBLISH_CLAIM_TTL_MS = 20 * 60 * 1000;
 
@@ -48,6 +49,25 @@ export async function claimPublish(
     tx.update(ref, { [`${PUBLISH_CLAIMS_FIELD}.${platform}`]: { at: Timestamp.fromMillis(now), attempt, token } });
     return { token };
   });
+}
+
+/**
+ * What a delivery does when another one holds the claim.
+ *
+ * It used to answer 200 "in progress", which Cloud Tasks takes as done and
+ * deletes the task. When the holder had been killed mid-call (an app instance
+ * out of memory, #2924) nothing ever ran again: the post sat
+ * at `scheduled` until the stuck-post check found it a day later.
+ *
+ * - `retry`: answer non-2xx, so the queue comes back later. By then the
+ *   holder has finished (`platformStatus` says success, or the post failed)
+ *   or died.
+ * - `give_up`: the last attempt still finds the claim, so the holder died
+ *   mid-call. Posting again could make a second copy, so the post is marked
+ *   failed and its owner checks the network before publishing again.
+ */
+export function heldClaimOutcome(attempt: number, maxAttempts: number): 'retry' | 'give_up' {
+  return attempt >= maxAttempts - 1 ? 'give_up' : 'retry';
 }
 
 /** Gives the claim back after a platform call that threw. Best-effort: the TTL frees it otherwise. */

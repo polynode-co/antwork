@@ -50,7 +50,8 @@ import {
   isFacebookMissingPagePermission,
 } from '@/lib/platforms';
 import { isTextRequired, publishTypeFor } from '@/lib/platforms/common/media-specs';
-import { claimPublish, releasePublishClaim } from '@/lib/posts/publish-claim';
+import { claimPublish, heldClaimOutcome, releasePublishClaim } from '@/lib/posts/publish-claim';
+import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
 import { failureKind } from '@/lib/posts/failure-kind';
 import { isRecoverableOnOurSide } from '@/lib/posts/our-side-failure';
@@ -185,6 +186,10 @@ type PublishFailureReason =
   // Reached its slot already marked failed — dead on arrival, usually because
   // the Cloud Task write failed back in posts/create.
   | 'already_failed'
+  // The last delivery attempt found another delivery's publish claim still
+  // held: that one died mid-call (an instance killed out of memory, #2924),
+  // and nothing says whether the post reached the platform.
+  | 'publish_interrupted'
   // Loaded but unpublishable: no workspace binding.
   | 'no_workspace'
   // The task dispatched for a post that is no longer there. Usually benign — a
@@ -790,8 +795,35 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
     // one is already posting this, so this one stops without calling it.
     const claim = await claimPublish(postId, platform, taskRetryCount(request));
     if (!claim) {
-      console.log(`[publish] ${postId}/${platform} is already being published by another delivery; skipping`);
-      return NextResponse.json({ message: `Platform ${platform} publish already in progress`, postId, platform, status: 'in_progress' });
+      if (heldClaimOutcome(taskRetryCount(request), MAX_TASK_ATTEMPTS) === 'retry') {
+        // Not 200: a 200 ends the task, and if the holder was killed mid-call
+        // nothing would ever run again (#2924). The retry finds the post done,
+        // failed, or still held.
+        console.log(`[publish] ${postId}/${platform} is already being published by another delivery; retrying later`);
+        return NextResponse.json(
+          { message: `Platform ${platform} publish already in progress`, postId, platform, status: 'in_progress' },
+          { status: 409 },
+        );
+      }
+      // Last attempt, claim still held: the delivery holding it died mid-call.
+      // It may or may not have reached the platform, so posting again could
+      // make a second copy. The owner checks, then publishes again.
+      const name = getPlatformSpecs(platform)?.displayName ?? platform;
+      const platformError: PlatformError = {
+        status: 'failed',
+        errorMessage: `Publishing to ${name} was interrupted, and Antwork can't tell whether the post went out.`,
+        actionableAdvice: `Check your ${name} account. If the post isn't there, publish it again.`,
+      };
+      await postRef.update({
+        [`platformStatus.${platform}`]: platformError,
+        status: 'failed',
+        errorMessage: platformError.errorMessage,
+        deadLetteredAt: Timestamp.now(),
+        deadLetteredTaskName: taskName(request),
+        updatedAt: Timestamp.now(),
+      });
+      await capturePublishFailure(post, platform, postId, 'publish_interrupted', { retryable: false });
+      return NextResponse.json({ message: platformError.errorMessage, postId, platform, status: 'failed', error: platformError });
     }
 
     // Publish.

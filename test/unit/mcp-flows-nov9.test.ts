@@ -57,7 +57,7 @@ import { deletedPostTombstone } from '@/lib/posts/agent-post-reads'
 import { resolveNextSlot } from '@/lib/posts/next-slot'
 import { isTextRequired } from '@/lib/platforms/common/media-specs'
 import { checkTextForPublish, X_PREMIUM_NOTE } from '@/lib/posts/post-readiness'
-import { PUBLISH_CLAIM_TTL_MS, claimPublish, releasePublishClaim } from '@/lib/posts/publish-claim'
+import { PUBLISH_CLAIM_TTL_MS, claimPublish, heldClaimOutcome, releasePublishClaim } from '@/lib/posts/publish-claim'
 
 beforeEach(() => {
   docs.clear()
@@ -184,6 +184,28 @@ describe('one publish at a time per post and platform', () => {
     expect(claim).toBeLessThan(call)
     expect(release).toBeGreaterThan(call)
     expect(route.slice(call, release)).toContain('catch (rawErr)')
+  })
+})
+
+describe('a delivery that finds the claim held (#2924)', () => {
+  // When attempt 0 takes the claim and its instance dies, attempt 1 used to
+  // get 200 "in progress", which ended the task for good.
+  it('retries while attempts remain, and gives up only on the last one', () => {
+    expect(heldClaimOutcome(0, 5)).toBe('retry')
+    expect(heldClaimOutcome(3, 5)).toBe('retry')
+    expect(heldClaimOutcome(4, 5)).toBe('give_up')
+  })
+
+  it('answers non-2xx on retry, and marks the post failed without posting on give-up', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const route = require('fs').readFileSync('src/app/api/posts/publish/[platform]/route.ts', 'utf8') as string
+    const held = route.slice(route.indexOf('if (!claim) {'), route.indexOf('result = await publishWithPlatform('))
+    expect(held).toContain('{ status: 409 }')
+    expect(held).toContain("status: 'failed'")
+    expect(held).toContain("'publish_interrupted'")
+    expect(held).toContain("can't tell whether the post went out")
+    // The queue's attempts all fall inside the claim's TTL: 60+120+240+480s.
+    expect(60 + 120 + 240 + 480).toBeLessThan(PUBLISH_CLAIM_TTL_MS / 1000)
   })
 })
 
