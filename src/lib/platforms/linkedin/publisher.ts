@@ -15,6 +15,7 @@ import {
 } from '../common/media-specs';
 import { adaptImageForPlatform } from '../common/image-processor';
 import { truncateChars } from '../common/truncate';
+import { storageRangeBody, streamedInit } from '../common/storage-stream';
 import { MEDIA_DELETED_MESSAGE, PreflightRejectionError } from '../common/error-parser';
 
 const adminDb = getAdminDb();
@@ -107,8 +108,6 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           continue;
         }
 
-        // Download file as buffer
-        let [fileBuffer] = await file.download();
         const [metadata] = await file.getMetadata();
         const extension = path.split('.').pop();
         let contentType: string;
@@ -118,21 +117,38 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
         }
 
-        // Adapt image for platform (resize/convert/compress) — skip PDFs and videos
-        if (!isPdf && !isVideo && isImage) {
+        // Videos and PDFs stream from Storage into LinkedIn's upload URL.
+        // Downloading one into a Buffer and copying it to an ArrayBuffer held
+        // it twice, which can exhaust the instance's memory mid-publish
+        // (#2927). Images are small and get adapted, so they stay in memory.
+        const size = Number(metadata.size) || 0;
+        let fileBuffer: Buffer | null = null;
+        if (isImage && !isVideo && !isPdf) {
+          [fileBuffer] = await file.download();
           const adapted = await adaptImageForPlatform(fileBuffer, 'linkedin', contentType);
           if (adapted.wasProcessed) {
             fileBuffer = adapted.buffer;
             contentType = adapted.contentType;
             console.log(`✓ Image adapted for LinkedIn: ${fileBuffer.length} bytes, ${contentType}`);
           }
+        } else if (size <= 0) {
+          // No size to stream with: fall back to the whole file.
+          [fileBuffer] = await file.download();
         }
-
-        // Buffer bytes — shared between both upload paths
-        const arrayBuffer = fileBuffer.buffer.slice(
-          fileBuffer.byteOffset,
-          fileBuffer.byteOffset + fileBuffer.byteLength
-        ) as ArrayBuffer;
+        const uploadInit = (headers: Record<string, string>): RequestInit => {
+          if (fileBuffer) {
+            return {
+              method: 'PUT',
+              headers,
+              body: fileBuffer.buffer.slice(fileBuffer.byteOffset, fileBuffer.byteOffset + fileBuffer.byteLength) as ArrayBuffer,
+            };
+          }
+          return streamedInit({
+            method: 'PUT',
+            headers: { ...headers, 'Content-Length': String(size) },
+            body: storageRangeBody(file, 0, size - 1),
+          });
+        };
 
         if (isPdf) {
           // PDFs are posted as LinkedIn "carousels" via the Documents API.
@@ -181,14 +197,10 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
             continue;
           }
 
-          const uploadResponse = await fetch(uploadUrl, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': contentType,
-              'Authorization': `Bearer ${account.accessToken}`
-            },
-            body: arrayBuffer
-          });
+          const uploadResponse = await fetch(uploadUrl, uploadInit({
+            'Content-Type': contentType,
+            'Authorization': `Bearer ${account.accessToken}`
+          }));
 
           if (!uploadResponse.ok) {
             const errorText = await uploadResponse.text();
@@ -264,13 +276,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           continue;
         }
 
-        const uploadResponse = await fetch(uploadUrl, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': contentType
-          },
-          body: arrayBuffer
-        });
+        const uploadResponse = await fetch(uploadUrl, uploadInit({ 'Content-Type': contentType }));
 
         if (!uploadResponse.ok) {
           const errorText = await uploadResponse.text();
