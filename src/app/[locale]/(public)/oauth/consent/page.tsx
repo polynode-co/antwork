@@ -949,8 +949,11 @@ export default function OAuthConsentPage() {
           </div>
         </div>
 
-        {/* Permissions, as tiles. Publish keeps its tint and tag: it is the one
-            that leaves the building. */}
+        {/* Permissions, as a plain list: what the connector can do, not a
+            choice. As bordered tiles with an icon box they read as checkboxes
+            and drew dead clicks (#2922); the scopes are fixed
+            by the connector, so nothing here is selectable. Publish keeps its
+            accent and tag: it is the one that leaves the building. */}
         <div className="px-5 sm:px-9 pb-5">
           <div className="flex items-center justify-between pb-2.5">
             <p className={EYEBROW}>{t('permissionsHead', { client: clientLabel })}</p>
@@ -958,7 +961,7 @@ export default function OAuthConsentPage() {
               {t('permissionsCount', { count: scopes.length })}
             </p>
           </div>
-          <ul className="grid grid-cols-2 gap-2.5">
+          <ul className="space-y-2.5">
             {scopes.map((s) => {
               const info = SCOPE_INFO[s]
               const Icon = info?.icon ?? Shield
@@ -967,21 +970,17 @@ export default function OAuthConsentPage() {
                 <li
                   key={s}
                   title={`scope:${s}`}
-                  className={`flex items-start gap-2.5 p-[11px] rounded-[3px] ${
-                    isOutward ? 'bg-flame-tint border-l-2 border-flame' : 'bg-paper border border-rule'
-                  }`}
+                  className={`flex items-start gap-2.5 cursor-default ${isOutward ? 'border-l-2 border-flame pl-2.5' : ''}`}
                 >
-                  <span
-                    className={`flex-shrink-0 w-[26px] h-[26px] flex items-center justify-center bg-paper border rounded-[3px] ${
-                      isOutward ? 'border-flame' : BORDER_STRONG
-                    }`}
-                  >
-                    <Icon className="w-[13px] h-[13px] text-flame" />
-                  </span>
-                  <div className="flex-1 min-w-0 space-y-0.5">
-                    <div className="flex items-center gap-x-[7px] flex-wrap">
-                      <p className="text-[13.5px] font-semibold text-ink">
+                  <Icon aria-hidden className="flex-shrink-0 mt-[3px] w-[13px] h-[13px] text-flame" />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-baseline gap-x-[7px] flex-wrap">
+                      <p className="text-[13.5px] font-medium text-ink">
                         {info ? t(`scopes.${info.key}.label`) : s}
+                        <span className="font-normal text-ink-soft">
+                          {' · '}
+                          {info ? t(`scopes.${info.key}.short`) : t('scopes.unknown.description')}
+                        </span>
                       </p>
                       {isOutward && (
                         <span className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.1em] text-flame">
@@ -989,9 +988,6 @@ export default function OAuthConsentPage() {
                         </span>
                       )}
                     </div>
-                    <p className="text-[12px] leading-[1.4] text-ink-soft">
-                      {info ? t(`scopes.${info.key}.short`) : t('scopes.unknown.description')}
-                    </p>
                   </div>
                 </li>
               )
