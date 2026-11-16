@@ -53,6 +53,41 @@ export const PLATFORM_TEXT_LIMITS: Record<Platform, number> = rules.textLimits;
  */
 export const CAPTION_LIMITS: Partial<Record<Platform, number>> = rules.captionLimits;
 
+/**
+ * The higher limit a platform gives an account with a paid subscription.
+ *
+ * X only: an account with an X subscription (Basic, Premium or Premium+) can
+ * post up to 25,000 weighted characters through POST /2/tweets (X API
+ * changelog, 2024-08-20); every other account stays at 280. The account's
+ * tier is X's `subscription_type`, read at connect and on the daily follower
+ * read and stored as `xSubscriptionType` (`x/subscription.ts`).
+ */
+export const SUBSCRIBER_TEXT_LIMITS: Partial<Record<Platform, number>> = rules.subscriberTextLimits;
+
+/** X's `subscription_type` values that may post long: any tier but `None`. */
+export function isXSubscriber(subscriptionType: unknown): boolean {
+  if (typeof subscriptionType !== 'string') return false;
+  const tier = subscriptionType.trim().toLowerCase();
+  return tier !== '' && tier !== 'none';
+}
+
+/**
+ * The account's own text limit, or undefined for the platform's static one:
+ * Mastodon's server limit (`maxCharacters`) and X's subscriber limit.
+ */
+export function accountTextLimit(
+  platform: string | null | undefined,
+  account: { maxCharacters?: unknown; xSubscriptionType?: unknown } | null | undefined
+): number | undefined {
+  if (!account) return undefined;
+  const p = (platform || '').toLowerCase();
+  if (p === 'mastodon' && typeof account.maxCharacters === 'number' && account.maxCharacters > 0) {
+    return account.maxCharacters;
+  }
+  if (p === 'x' && isXSubscriber(account.xSubscriptionType)) return SUBSCRIBER_TEXT_LIMITS.x;
+  return undefined;
+}
+
 /** The limit the post's text is held to: the caption limit when it has media. */
 export function textLimitFor(platform: Platform, hasMedia = false): number {
   return (hasMedia ? CAPTION_LIMITS[platform] : undefined) ?? PLATFORM_TEXT_LIMITS[platform];
@@ -119,9 +154,8 @@ export function validateTextForPlatform(
   platform: Platform,
   text: string | null | undefined,
   /**
-   * The account's own limit, where the platform lets each server set one
-   * (Mastodon's `max_characters`, stored on the account at connect). Only the
-   * publisher passes it; drafts are held to the static limit.
+   * The account's own limit (`accountTextLimit`): a Mastodon server's
+   * `max_characters`, or 25,000 for an X account with a subscription.
    */
   accountLimit?: number,
   options: { hasMedia?: boolean } = {}

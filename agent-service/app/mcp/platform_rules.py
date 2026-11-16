@@ -81,6 +81,11 @@ PLATFORM_CHAR_LIMITS: dict[str, int] = dict(_RULES["textLimits"])
 # caption against 4096 for text alone). Enforced by the Next.js engine.
 PLATFORM_CAPTION_LIMITS: dict[str, int] = dict(_RULES.get("captionLimits", {}))
 
+# The higher limit an account with a paid subscription gets (X: 25,000 with an
+# X subscription, read from the account's `subscription_type`). Enforced by
+# the Next.js engine per account.
+PLATFORM_SUBSCRIBER_LIMITS: dict[str, int] = dict(_RULES.get("subscriberTextLimits", {}))
+
 # The platform key set, which server.py also kept its own copy of.
 VALID_PLATFORMS: frozenset[str] = frozenset(PLATFORM_MEDIA_RULES)
 

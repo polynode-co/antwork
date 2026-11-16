@@ -70,6 +70,7 @@ import { googleBusinessCallToAction } from '@/lib/platforms/google-business/call
 import { TIKTOK_LAST_SETTINGS_FIELD } from '@/lib/platforms/tiktok/last-settings';
 import { tiktokLastUsed, tiktokLastUsedSummary } from '@/lib/platforms/tiktok/post-settings';
 import { classifyMedia, detectMediaTypeFromUrl, getMediaTypesByUrl } from '@/lib/media/media-types';
+import { readXTextLimit } from '@/lib/platforms/x/subscription';
 import { HASHTAG_FIELD_PLATFORMS, foldHashtags } from './fold-hashtags';
 import {
   MEDIA_FIX_HINT,
@@ -147,6 +148,12 @@ export interface MediaLookups {
    * defaults to a read of the account doc.
    */
   pinterestBlockedLinks?(accountId: string): Promise<ReadonlySet<string>>;
+  /**
+   * An X account's own text limit (25,000 with an X subscription,
+   * `x/subscription.ts`), read only for an X post over 280. Optional:
+   * defaults to a read of the account doc.
+   */
+  xTextLimit?(accountId: string): Promise<number | undefined>;
 }
 
 /** A Slack account's default channel, read from its doc. An unreadable doc is let through: the publisher decides again. */
@@ -434,18 +441,41 @@ export interface CharLimitInfo {
  * platform. `hasMedia` applies a caption limit where one exists (Telegram's
  * 1024 against its 4096 for text alone).
  */
-export function charLimitInfo(platform: string, text: string | null | undefined, hasMedia = false): CharLimitInfo {
-  const limit = textLimitFor(platform as Platform, hasMedia) as number | undefined;
+export function charLimitInfo(
+  platform: string,
+  text: string | null | undefined,
+  hasMedia = false,
+  accountLimit?: number
+): CharLimitInfo {
+  const limit = accountLimit && accountLimit > 0 ? accountLimit : (textLimitFor(platform as Platform, hasMedia) as number | undefined);
   // Weighted for X (links 23, emoji and CJK 2), graphemes for Bluesky, code points elsewhere.
   const count = weightedLength((platform || '').toLowerCase(), text);
   if (!limit) return { characterCount: count };
   const info: CharLimitInfo = { characterCount: count, characterLimit: limit, charactersRemaining: limit - count };
   if (count > limit) {
     info.overLimit = true;
-    const caption = hasMedia && limit !== textLimitFor(platform as Platform, false);
+    const caption = !accountLimit && hasMedia && limit !== textLimitFor(platform as Platform, false);
     info.characterLimitWarning = characterLimitWarning(platform, count, limit, caption);
   }
   return info;
+}
+
+/**
+ * `charLimitInfo` held to the account's own limit where it has one. Only an X
+ * post over 280 reads the account (its X subscription allows 25,000), so every
+ * other post costs no read.
+ */
+export async function accountCharLimitInfo(
+  post: Pick<ReadinessPost, 'platform' | 'accountId'>,
+  text: string | null | undefined,
+  hasMedia: boolean,
+  lookups: MediaLookups = FIRESTORE_LOOKUPS
+): Promise<CharLimitInfo> {
+  const platform = post.platform || '';
+  const chars = charLimitInfo(platform, text, hasMedia);
+  if (!chars.overLimit || platform.toLowerCase() !== 'x' || !post.accountId) return chars;
+  const limit = await (lookups.xTextLimit ?? readXTextLimit)(post.accountId);
+  return limit ? charLimitInfo(platform, text, hasMedia, limit) : chars;
 }
 
 /** More @mentions than the platform takes (Instagram: 20). Null when within it. */
@@ -976,12 +1006,13 @@ export async function publishBlockers(
 
 /**
  * An account with an X subscription posts up to 25,000
- * X's user object does say `subscription_type`, but Antwork holds
- * every X post to 280 for every account; the rest goes as a reply.
+ * (`x/subscription.ts`); this is what an account held to 280 hears.
  */
 export const X_PREMIUM_NOTE =
-  'Antwork publishes X posts up to 280 characters, with or without X Premium. To say more, trim this one and, ' +
-  'once it is published, post the rest as a reply under it with reply_to_comment (post_id, no comment_id).';
+  'Antwork publishes up to 25,000 characters from an X account with an X subscription (Premium, Premium+ or Basic), ' +
+  'and 280 from any other. This account is held to 280: if it has just subscribed, the longer limit applies after ' +
+  'its next daily read, or right away once it is reconnected. Otherwise trim this post, or split it into a thread ' +
+  '(platform_options threadParts, the replies after it).';
 
 export interface DraftAssessment {
   chars: CharLimitInfo;
@@ -1039,7 +1070,7 @@ export async function assessPost(
   if (options.phase === 'dispatch') {
     // Character limit first (cheapest, most likely), then the platform rules.
     // Account health stays with the caller: it is a read that mints links.
-    const chars = charLimitInfo(platform, dispatchText(post), postMediaUrls(post).length > 0);
+    const chars = await accountCharLimitInfo(post, dispatchText(post), postMediaUrls(post).length > 0, options.lookups);
     if (chars.overLimit) {
       const message = (platform || '').toLowerCase() === 'x' ? `${chars.characterLimitWarning} ${X_PREMIUM_NOTE}` : chars.characterLimitWarning;
       return { refusal: { error: 'over_character_limit', message, ...chars } };
@@ -1098,7 +1129,7 @@ export async function assessPost(
     ));
 
   return {
-    chars: charLimitInfo(platform, text, mediaUrls.length > 0),
+    chars: await accountCharLimitInfo(post, text, mediaUrls.length > 0, options.lookups),
     mediaRequired,
     settingsRequired,
     // Only where it decides something now: media is required, or attached.

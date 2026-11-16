@@ -4,6 +4,7 @@ import React from 'react'
 import { AlertTriangle, CheckCircle2, Info, Pencil } from 'lucide-react'
 import { SocialAccount } from '@/types/database'
 import {
+  accountTextLimit,
   validateTextForPlatform,
   getDerivedTitleWarning,
   type Platform
@@ -283,8 +284,9 @@ export function useComposeValidation({
       const send = publishVerdictView(server?.publish)
 
       // Validate text
-      // With media attached Telegram's limit is its 1024-character caption.
-      const textValidation = validateTextForPlatform(platformName, platformText, undefined, { hasMedia: mediaUrls.length > 0 })
+      // With media attached Telegram's limit is its 1024-character caption; an X
+      // account with an X subscription takes 25,000 (`accountTextLimit`).
+      const textValidation = validateTextForPlatform(platformName, platformText, accountTextLimit(platformName, account), { hasMedia: mediaUrls.length > 0 })
       if (textServer) {
         textValidation.characterCount = textServer.chars.characterCount
         if (textServer.chars.characterLimit) textValidation.maxLength = textServer.chars.characterLimit

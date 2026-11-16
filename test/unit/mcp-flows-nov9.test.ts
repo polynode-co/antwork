@@ -143,8 +143,8 @@ describe('a post with media and no caption', () => {
 
 describe("X's limit", () => {
   it('names the 280 limit regardless of Premium, and the reply route for the rest', () => {
-    expect(X_PREMIUM_NOTE).toContain('280 characters, with or without X Premium')
-    expect(X_PREMIUM_NOTE).toContain('reply_to_comment (post_id, no comment_id)')
+    expect(X_PREMIUM_NOTE).toContain('25,000 characters from an X account with an X subscription')
+    expect(X_PREMIUM_NOTE).toContain('threadParts')
   })
 })
 
