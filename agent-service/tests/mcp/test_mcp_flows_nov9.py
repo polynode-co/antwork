@@ -67,7 +67,7 @@ async def test_create_post_takes_media_without_a_caption(monkeypatch):
     assert out == {"error": "stop_here"}
     assert seen[0][0]["text"] == ""
     refused = await server.create_post(account_id="a1")
-    assert "unless media_urls are given" in refused["error"]
+    assert refused["error"] == "text_required" and "media_urls" in refused["message"]
 
 
 async def test_next_slot_fallback_reaches_each_batch_entry(monkeypatch):

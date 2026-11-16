@@ -504,7 +504,8 @@ class TestPostsGrouping:
     def test_no_text_and_no_posts_is_refused(self):
         with patch.object(server, "_resolve_wid", side_effect=lambda _w: WID):
             result = asyncio.run(server.create_post(account_id="acc-x"))
-        assert "text is required" in result["error"]
+        assert result["error"] == "text_required"
+        assert "text is required" in result["message"]
 
 
 class TestCreateCampaignAlias:
