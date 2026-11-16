@@ -152,8 +152,10 @@ export function PostsTable({
         (empty ?? null)
       ) : (
         <>
-          {/* Desktop: the ruled grid. */}
-          <div className="hidden md:block bg-white border border-rule rounded-[6px] overflow-x-auto">
+          {/* Desktop: the ruled grid. It scrolls sideways below 980px, never up and down:
+              overflow-x alone makes overflow-y auto too, and a stray pixel of height then
+              gave the table its own vertical scrollbar that caught the wheel before the page. */}
+          <div className="hidden md:block bg-white border border-rule rounded-[6px] overflow-x-auto overflow-y-hidden">
             <div role="table" className="min-w-[980px]">
               <HeadRow
                 selectable={selectable}
