@@ -26,6 +26,7 @@ import {
   isInstagramUnifiedTester,
   listAssignedInstagramAccounts,
   pickUnifiedTargetDoc,
+  selectUnifiedProfilesToConnect,
 } from '@/lib/socials/instagram-unified-login'
 
 const unified = {
@@ -159,6 +160,35 @@ describe('Shared accounts and their docs', () => {
     // A Unified Login doc is matched by id only.
     expect(pickUnifiedTargetDoc(docs, { id: '3', username: 'three' }, { reauthTargetId: 'r', taken })).toEqual({ docId: 'r', match: 'reauth' })
     expect(pickUnifiedTargetDoc(docs, { id: '1', username: 'one' }, { taken: new Set(['a']) })).toEqual({ docId: null, match: null })
+  })
+})
+
+describe('selectUnifiedProfilesToConnect (#2960)', () => {
+  const fresh = { id: 'new', username: 'example_hours' }
+  const leftover = { id: 'old', username: 'example_user' }
+  const elsewhere = [{ id: 'd1', accountId: 'old', isActive: true }]
+
+  it('keeps the new pick and drops an earlier share connected only elsewhere', () => {
+    expect(selectUnifiedProfilesToConnect([fresh, leftover], { here: [], elsewhere })).toEqual({ connect: [fresh], skipped: [leftover] })
+  })
+
+  it('matches the earlier share by username too', () => {
+    const byName = [{ id: 'd1', accountId: 'other-id', accountHandle: '@Example_User', isActive: true }]
+    expect(selectUnifiedProfilesToConnect([fresh, leftover], { here: [], elsewhere: byName }).skipped).toEqual([leftover])
+  })
+
+  it('keeps an account that is also connected here', () => {
+    const here = [{ id: 'h', accountId: 'old' }]
+    expect(selectUnifiedProfilesToConnect([fresh, leftover], { here, elsewhere }).connect).toEqual([fresh, leftover])
+  })
+
+  it('ignores inactive docs elsewhere', () => {
+    const inactive = [{ id: 'd1', accountId: 'old', isActive: false }]
+    expect(selectUnifiedProfilesToConnect([fresh, leftover], { here: [], elsewhere: inactive }).skipped).toEqual([])
+  })
+
+  it('keeps everything when every shared account is connected elsewhere', () => {
+    expect(selectUnifiedProfilesToConnect([leftover], { here: [], elsewhere })).toEqual({ connect: [leftover], skipped: [] })
   })
 })
 

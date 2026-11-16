@@ -287,3 +287,41 @@ export function pickUnifiedTargetDoc(
   }
   return { docId: null, match: null };
 }
+
+/** Whether a doc is this IG account: same IG user id, or the same username. */
+function isSameAccount(doc: ExistingInstagramDoc, profile: Pick<UnifiedInstagramProfile, 'id' | 'username'>): boolean {
+  if (doc.accountId === profile.id) return true;
+  const username = bare(profile.username);
+  return !!username && (bare(doc.accountHandle) === username || bare(doc.accountName) === username);
+}
+
+/**
+ * Which shared accounts a Unified Login connect writes (#2960).
+ *
+ * Meta's `assigned_instagram_accounts` is cumulative: an account shared with
+ * Antwork in an earlier session stays assigned ("Previously shared" in the
+ * picker) and comes back on every later connect, whatever the person ticked.
+ * Writing them all put accounts nobody chose into the workspace.
+ *
+ * - connected in this workspace: kept (a reconnect refreshes its token);
+ * - connected nowhere for this owner: kept (the new pick);
+ * - connected only in the owner's other workspaces: dropped, unless nothing
+ *   else is left. Then the person is adding an account they already use
+ *   elsewhere to this workspace, and the picker cannot tell us which one, so
+ *   all of them are kept as before.
+ *
+ * `elsewhere` holds the owner's active Instagram docs in other workspaces.
+ */
+export function selectUnifiedProfilesToConnect<P extends Pick<UnifiedInstagramProfile, 'id' | 'username'>>(
+  profiles: readonly P[],
+  docs: { here: readonly ExistingInstagramDoc[]; elsewhere: readonly ExistingInstagramDoc[] },
+): { connect: P[]; skipped: P[] } {
+  const isHere = (p: P) => docs.here.some((d) => isSameAccount(d, p));
+  const isElsewhere = (p: P) => docs.elsewhere.some((d) => d.isActive !== false && isSameAccount(d, p));
+  const leftovers = profiles.filter((p) => !isHere(p) && isElsewhere(p));
+  if (leftovers.length === profiles.length) return { connect: [...profiles], skipped: [] };
+  return {
+    connect: profiles.filter((p) => !leftovers.includes(p)),
+    skipped: leftovers,
+  };
+}
