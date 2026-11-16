@@ -2726,7 +2726,7 @@ async def create_post(
     is that post (`duplicateOf`, `created: false`), to use instead.
 
     Args:
-        text: Post copy; may be empty with media on X, Facebook, Instagram and Threads. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels and groups; on Facebook, Pinterest, Discord, Google Business Profile and Slack it stays plain text; on LinkedIn it links only with `user_tags`.
+        text: Post copy; may be empty with media on X, Facebook, Instagram and Threads, and always on an Instagram or Facebook story (platform_options publishType "story"), which shows no text: omit it there. @handle links by itself on X, Threads, Instagram (max 20 per caption), TikTok, YouTube, Bluesky (full handle, e.g. @name.bsky.social), Mastodon (@name on the same server, @name@server elsewhere) and Telegram channels and groups; on Facebook, Pinterest, Discord, Google Business Profile and Slack it stays plain text; on LinkedIn it links only with `user_tags`.
         account_id: Social-account id (from list_social_accounts), not a platform name.
         hashtags: Appended to the text as #tags, counted in its limit (YouTube: video tags, unless platform_options.tags). A list, or a string split on commas (on spaces if it has none).
         goal: e.g. "Educate", "Engage", "Promote", "Entertain".
@@ -2779,12 +2779,23 @@ async def create_post(
             result["note"] = leftover
         return _with_claude_ai_media_note(result)
 
-    if text is None and media_urls:
+    story = isinstance(platform_options, dict) and platform_options.get("publishType") == "story"
+    if text is None and (media_urls or story):
         # Media alone: X, Facebook, Instagram and Threads publish it as is;
-        # the other platforms refuse the draft with `text_empty`.
+        # the other platforms refuse the draft with `text_empty`. A story
+        # shows no text at all, and its file can come after the draft
+        # (add_media attach_to_post_ids): agents asking for an Instagram
+        # Story with no caption were refused here and retried (#2942).
         text = ""
-    if not isinstance(text, str) or (not text.strip() and not media_urls):
-        return {"error": "text is required (or `posts` for several drafts), unless media_urls are given."}
+    if not isinstance(text, str) or (not text.strip() and not media_urls and not story):
+        return {
+            "error": "text_required",
+            "message": (
+                "text is required (or `posts` for several drafts). A post with no caption: pass its file in "
+                "media_urls; an Instagram or Facebook story: platform_options={\"publishType\": \"story\"} "
+                "with no text, then attach the file with add_media(..., attach_to_post_ids=[post_id])."
+            ),
+        }
     if not account_id or not isinstance(account_id, str):
         return {"error": "account_id is required. Call list_social_accounts to find the right one."}
 

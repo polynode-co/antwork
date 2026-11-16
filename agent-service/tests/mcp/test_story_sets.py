@@ -101,3 +101,19 @@ async def test_posts_entry_story_fans_out_beside_a_plain_entry(monkeypatch):
     # Two accounts are one post's versions: the frames join its campaign.
     assert {c["campaign_id"] for c in sent} == {result["campaignId"]}
     assert result["createdCount"] == 4 and len(result["storySets"][0]["postIds"]) == 3
+
+
+async def test_a_story_without_text_or_file_yet_is_a_draft(monkeypatch):
+    # #2942: a story whose image was still to come sent no text and no
+    # media_urls (the file comes with add_media after) and was refused.
+    sent = _route(monkeypatch)
+    result = await server.create_post(account_id="ig1", platform_options={"publishType": "story"})
+    assert result["postId"] == "p1"
+    assert sent[0]["specs"][0]["text"] == ""
+
+
+async def test_a_post_with_neither_text_nor_media_says_how_to_make_a_story(monkeypatch):
+    _route(monkeypatch)
+    result = await server.create_post(account_id="ig1")
+    assert result["error"] == "text_required"
+    assert 'publishType": "story"' in result["message"] and "attach_to_post_ids" in result["message"]
