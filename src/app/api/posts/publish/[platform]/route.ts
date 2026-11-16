@@ -1,4 +1,5 @@
 import { recordUntaggableUsername, refusedUsername } from '@/lib/platforms/instagram/untaggable-users';
+import { pinLink, recordBlockedLink } from '@/lib/platforms/pinterest/blocked-links';
 import { NextRequest, NextResponse } from 'next/server';
 import { isComped } from '@/lib/billing/entitlements';
 import { ownerHasComments } from '@/lib/billing/analytics-access';
@@ -992,6 +993,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       if (platform === 'instagram' && isInstagramUntaggableUser(publishError.message)) {
         const username = refusedUsername(post.content?.userTags);
         if (username) await recordUntaggableUsername(account.id, username);
+      }
+
+      // A link Pinterest blocked as spam (`isPinterestLinkBlocked`): held on the
+      // account, so the next pin with it is refused at draft and schedule time
+      // instead of failing here again (prd 2026-11-16, five pins in a row).
+      if (isPinterestLink) {
+        const link = pinLink(post.platformMetadata, account.id);
+        if (link) await recordBlockedLink(account.id, link);
       }
 
       // Our X spend cap: every X post fails until it is raised in the X

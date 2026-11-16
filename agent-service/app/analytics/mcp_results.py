@@ -88,6 +88,9 @@ _EXPECTED_CODES = frozenset(
         # An Instagram post tagging a handle Instagram refused to tag on the
         # account's last post: the user removes or corrects the tag.
         "instagram_tag_unavailable",
+        # A pin link Pinterest already blocked as spam on the account: the
+        # user changes or removes the link.
+        "pinterest_link_blocked",
         # A TikTok post sent without the user's choices for it, or with
         # choices TikTok does not offer: the refusal carries the questions the
         # model asks the user (`tiktokChoices`), then it calls again. And

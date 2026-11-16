@@ -39,6 +39,7 @@ export const ENGINE_TO_PUBLIC = {
   pinterest_board_required: 'pinterest_board_required',
   slack_channel_required: 'slack_channel_required',
   instagram_tag_unavailable: 'instagram_tag_unavailable',
+  pinterest_link_blocked: 'pinterest_link_blocked',
   // Draft input: the account, the settings, the board, the tags.
   account_unresolved: 'account_unresolved',
   invalid_option: 'invalid_option',

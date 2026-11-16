@@ -34,6 +34,7 @@ export const DISPATCH_GUARD_CODES = [
   'tiktok_privacy_required',
   'slack_channel_required',
   'instagram_tag_unavailable',
+  'pinterest_link_blocked',
   'invalid_thread',
 ] as const;
 

@@ -138,6 +138,7 @@ export const DOCUMENTED_REJECTION_REASONS = [
   'pinterest_board_required',
   'slack_channel_required',
   'instagram_tag_unavailable',
+  'pinterest_link_blocked',
   'token_invalid',
   'token_refresh_failed',
   'account_pending_payment',

@@ -113,6 +113,8 @@ export type RejectionReason =
   | 'slack_channel_required'
   // A person Instagram already refused to tag on this account (untaggable-users.ts).
   | 'instagram_tag_unavailable'
+  // A pin link Pinterest already blocked as spam on this account (blocked-links.ts).
+  | 'pinterest_link_blocked'
   // TikTok's per-post audience, which only the account owner may choose.
   | 'tiktok_privacy_required'
   // Platform-standing guards, see posting-guards.ts.
@@ -138,6 +140,7 @@ const GUARD_REASONS: Record<string, RejectionReason> = {
   tiktok_privacy_required: 'tiktok_privacy_required',
   slack_channel_required: 'slack_channel_required',
   instagram_tag_unavailable: 'instagram_tag_unavailable',
+  pinterest_link_blocked: 'pinterest_link_blocked',
   invalid_thread: 'invalid_thread',
 };
 
