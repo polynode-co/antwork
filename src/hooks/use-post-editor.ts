@@ -22,6 +22,7 @@ import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube
 import { isPinterestLink } from '@/lib/platforms/pinterest/link'
 import { isCtaUrl } from '@/lib/platforms/google-business/call-to-action'
 import { supportsFirstComment } from '@/lib/platforms/common/first-comment'
+import { carriedMetadata } from '@/lib/posts/editor-carried-metadata'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 
 /** Every per-account option the composer holds, as persisted in localStorage. */
@@ -136,6 +137,8 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
   // Which accounts' remembered settings have been applied to this draft (see
   // "Per-account defaults" below).
   const seededAccounts = useRef<Set<string>>(new Set())
+  // Stored settings the editor shows no field for, put back on save (`editor-carried-metadata.ts`).
+  const carried = useRef<Record<string, Record<string, unknown>>>({})
   const [seedEpoch, setSeedEpoch] = useState(0)
   // Called wherever the configs are replaced wholesale, so the replacement's
   // gaps are filled again.
@@ -195,7 +198,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
       const account = socialAccounts.find(a => a.id === accountId)
       if (!account) return
       const platform = account.platform.toLowerCase()
-      const metadata: Record<string, unknown> = {}
+      const metadata: Record<string, unknown> = { ...(carried.current[accountId] ?? {}) }
 
       if (platform === 'pinterest') {
         if (pinterestBoardIds[accountId]) metadata.boardId = pinterestBoardIds[accountId]
@@ -281,6 +284,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
   // ── loadPlatformConfigsFromPost ──────────────────────────────────────
   const loadPlatformConfigsFromPost = useCallback((post: ScheduledPost) => {
+    carried.current = carriedMetadata(post.platformMetadata)
     if (post.platformMetadata) {
       const newPinterestBoardIds: Record<string, string> = {}
       const newPinterestPinTitles: Record<string, string> = {}
@@ -409,6 +413,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
 
   // ── resetAllState ────────────────────────────────────────────────────
   const resetAllState = useCallback(() => {
+    carried.current = {}
     setContent('')
     setPinterestBoardIds({})
     setPinterestPinTitles({})
