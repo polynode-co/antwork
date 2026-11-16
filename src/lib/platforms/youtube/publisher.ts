@@ -279,6 +279,9 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       description: truncateChars(videoDescription, 5000), // YouTube description limit is 5000 chars
       tags: normalizedTags,
       categoryId,
+      ...(typeof config.defaultAudioLanguage === 'string' && config.defaultAudioLanguage.trim()
+        ? { defaultAudioLanguage: config.defaultAudioLanguage.trim() }
+        : {}),
     },
     status: {
       privacyStatus: effectivePrivacy,

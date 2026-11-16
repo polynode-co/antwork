@@ -5,10 +5,12 @@ import { isYouTubeTokenExpired, refreshYouTubeToken } from './token';
 import type { YouTubeCaptionInput } from './captions';
 
 /**
- * Changes to a video already on the channel (#2766): its title and
- * description, its caption tracks, and the playlist it sits in.
+ * Changes to a video already on the channel (#2766): its title,
+ * description, tags and spoken language (#2947), its caption tracks, and the
+ * playlist it sits in.
  *
- *   title/description  videos.list?part=snippet, then videos.update?part=snippet
+ *   title/description, tags, defaultAudioLanguage
+ *                      videos.list?part=snippet, then videos.update?part=snippet
  *                      (the whole snippet goes back: categoryId is required,
  *                      tags and the language would otherwise be wiped)
  *   captions           POST upload/youtube/v3/captions?part=snippet&uploadType=multipart
@@ -123,16 +125,27 @@ interface VideoSnippet {
   defaultAudioLanguage?: string;
 }
 
+/** What `updateYouTubeVideoSnippet` can change; an absent key keeps YouTube's current value. */
+export interface YouTubeSnippetChange {
+  title?: string;
+  description?: string;
+  /** Replaces the video's tags; an empty list clears them. */
+  tags?: string[];
+  /** The spoken language, a BCP-47 code. */
+  defaultAudioLanguage?: string;
+}
+
 /**
- * Change a live video's title and/or description. The current snippet is read
- * first and sent back whole, since videos.update replaces every snippet field.
+ * Change a live video's title, description, tags or spoken language. The
+ * current snippet is read first and sent back whole, since videos.update
+ * replaces every snippet field.
  */
 export async function updateYouTubeVideoSnippet(
   account: SocialAccount,
   videoId: string,
-  change: { title?: string; description?: string },
+  change: YouTubeSnippetChange,
   fetchImpl: FetchImpl = fetch,
-): Promise<{ title: string; description: string }> {
+): Promise<{ title: string; description: string; tags: string[]; defaultAudioLanguage?: string }> {
   const listed = await ytCall<{ items?: Array<{ id: string; snippet?: VideoSnippet }> }>(
     account,
     `${API}/videos?part=snippet&id=${encodeURIComponent(videoId)}`,
@@ -145,13 +158,15 @@ export async function updateYouTubeVideoSnippet(
   const title = truncateChars((change.title ?? current.title ?? '').trim(), YOUTUBE_TITLE_MAX);
   const description = truncateChars(change.description ?? current.description ?? '', YOUTUBE_DESCRIPTION_MAX);
   if (!title) throw new YouTubeManageError('A YouTube video needs a title.', 400);
+  const tags = change.tags ?? current.tags ?? [];
+  const defaultAudioLanguage = change.defaultAudioLanguage ?? current.defaultAudioLanguage;
   const snippet: VideoSnippet = {
     title,
     description,
     categoryId: current.categoryId || '22',
-    ...(current.tags ? { tags: current.tags } : {}),
+    tags,
     ...(current.defaultLanguage ? { defaultLanguage: current.defaultLanguage } : {}),
-    ...(current.defaultAudioLanguage ? { defaultAudioLanguage: current.defaultAudioLanguage } : {}),
+    ...(defaultAudioLanguage ? { defaultAudioLanguage } : {}),
   };
   await ytCall(
     account,
@@ -159,7 +174,7 @@ export async function updateYouTubeVideoSnippet(
     { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: videoId, snippet }) },
     fetchImpl,
   );
-  return { title, description };
+  return { title, description, tags, ...(defaultAudioLanguage ? { defaultAudioLanguage } : {}) };
 }
 
 /** Upload one caption track to a video. Returns YouTube's caption id. */

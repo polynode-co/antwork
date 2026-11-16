@@ -262,7 +262,7 @@ async function handlePatch(
     if (notEditable?.kind === 'published') {
       // A live post: only its text changes, on the platform itself, where the
       // platform allows it (`editPublishedPost`). On YouTube also `options`
-      // title, description, captions and playlist (#2766).
+      // title, description, tags, spoken language, captions and playlist (#2766, #2947).
       const youtubeLive = youtubeLiveChangeFrom(post, body.options);
       const liveKeys = youtubeLive ? ['text', 'options'] : ['text'];
       const onlyText =
@@ -275,7 +275,7 @@ async function handlePatch(
           'post_already_published',
           `This post is already published. ${publishedEditGuidance(post).message} ` +
             `Only \`text\` can change through this API, sent alone, and only on ${liveEditPlatformNames()}; ` +
-            'on YouTube, also `options` title, description, captions and playlist where the channel allows it.',
+            'on YouTube, also `options` title, description, tags, defaultAudioLanguage, captions and playlist where the channel allows it.',
           undefined,
           headers,
         );

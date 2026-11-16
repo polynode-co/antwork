@@ -581,10 +581,10 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'youtube_live_video_changes',
     group: 'sending',
-    label: "Change a published YouTube video: title, description, caption tracks, playlist",
+    label: "Change a published YouTube video: title, description, tags, spoken language, caption tracks, playlist",
     web: okNote('"Edit video on YouTube" on the post details page, shown when `GET /api/posts/[postId]/live-edit` says the channel\'s owner has `youtube.force-ssl` (review accounts until `YOUTUBE_REPLIES_LIVE`; #2766).', 'POST /api/posts/[postId]/live-edit', 'src/components/posts/details/youtube-live-edit.tsx'),
-    mcp: okNote('`update_post(post_id, platform_options={title, description, captions, playlist})` on a published YouTube post, through `editPublishedPost` → `edit-published-youtube.ts`. Refused `youtube_manage_unavailable` (scope not asked yet) or `reconnect_required` (token without it). Taught through the published-post refusal, not the docstring, while the ChatGPT review is pending.', 'update_post'),
-    api: okNote('`options` `title`, `description`, `captions`, `playlist` on a published YouTube post; same refusals; the answer carries `youtubeChanges`.', 'PATCH /api/v1/posts/[postId]'),
+    mcp: okNote('`update_post(post_id, platform_options={title, description, tags, defaultAudioLanguage, captions, playlist})` on a published YouTube post, through `editPublishedPost` → `edit-published-youtube.ts`. Refused `youtube_manage_unavailable` (scope not asked yet) or `reconnect_required` (token without it). Taught through the published-post refusal, not the docstring, while the ChatGPT review is pending.', 'update_post'),
+    api: okNote('`options` `title`, `description`, `tags`, `defaultAudioLanguage`, `captions`, `playlist` on a published YouTube post; same refusals; the answer carries `youtubeChanges`.', 'PATCH /api/v1/posts/[postId]'),
   },
   {
     id: 'youtube_studio_only',
@@ -1230,7 +1230,7 @@ export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'youtube_settings',
     group: 'platforms',
-    label: 'YouTube settings (privacy, title, category, made for kids, custom thumbnail)',
+    label: 'YouTube settings (privacy, title, category, spoken language, made for kids, custom thumbnail)',
     web: ok(COMPOSE_SIDEBAR),
     mcp: ok('create_post', 'update_post'),
     api: okNote(API_OPTIONS_NOTE, 'POST /api/v1/posts'),

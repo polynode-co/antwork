@@ -121,3 +121,16 @@ async def test_a_youtube_refusal_names_the_live_platform_options(monkeypatch):
     assert out["error"] == "post_already_published"
     assert "captions" in out["nextStep"] and "youtube_manage_unavailable" in out["nextStep"]
     assert sent == []
+
+
+async def test_youtube_tags_and_spoken_language_change_live_too(monkeypatch):
+    # #2947: tags and defaultAudioLanguage join the live video's changes.
+    sent, _ = _wire(monkeypatch)
+    video = {**LIVE, "platform": "youtube", "platformStatus": {"youtube": {"status": "success", "postId": "vid123"}}}
+    monkeypatch.setattr(server, "get_post_by_id", lambda _pid: dict(video))
+    options = {"tags": ["solar", "home battery"], "defaultAudioLanguage": "es"}
+
+    out = await server.update_post_tool(post_id="p1", platform_options=options)
+
+    assert out["editedLive"] is True
+    assert sent[0]["platform_options"] == options

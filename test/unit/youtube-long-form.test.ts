@@ -164,6 +164,8 @@ describe('the publisher stops assuming every video is a Short', () => {
   it('sends the AI disclosure only when the user declared it', () => {
     expect(publisher).toContain("typeof config.containsSyntheticMedia === 'boolean'")
     expect(publisher).toContain('containsSyntheticMedia: config.containsSyntheticMedia')
+    // The spoken language, when set (#2947).
+    expect(publisher).toContain('defaultAudioLanguage: config.defaultAudioLanguage.trim()')
   })
 
   it('forces privacy to private when a release time is set', () => {

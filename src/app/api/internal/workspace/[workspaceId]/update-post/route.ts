@@ -219,7 +219,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     // Before anything below can change Pinterest.
     const notEditable = editRefusal(post);
     // A live post's text alone: changed on the platform itself, where it allows it.
-    // On YouTube the video's title, description, captions and playlist too,
+    // On YouTube the video's title, description, tags, spoken language, captions and playlist too,
     // as `platformOptions` (#2766).
     const youtubeLive = notEditable?.kind === 'published' ? youtubeLiveChangeFrom(post, body.platformOptions) : null;
     const EDIT_KEYS = ['hashtags', 'accountId', 'goal', 'campaignId', 'status', 'scheduledFor', 'pinterestBoardId', 'slackChannel', ...(youtubeLive ? [] : ['platformOptions'])];

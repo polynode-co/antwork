@@ -20,13 +20,18 @@ export interface YouTubeCaptionInput {
 
 const LANGUAGE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 
+/** A BCP-47 language code as YouTube takes it: `en`, `ar`, `pt-BR`, `es-419`. */
+export function isLanguageCode(value: string): boolean {
+  return LANGUAGE.test(value.trim());
+}
+
 /** What is wrong with one caption track, or null when it can go up. */
 export function captionProblem(caption: unknown): string | null {
   if (!caption || typeof caption !== 'object' || Array.isArray(caption)) {
     return 'each caption must be an object {language, name?, srt}.';
   }
   const c = caption as Record<string, unknown>;
-  if (typeof c.language !== 'string' || !LANGUAGE.test(c.language.trim())) {
+  if (typeof c.language !== 'string' || !isLanguageCode(c.language)) {
     return 'each caption needs `language`, a language code such as "en", "ar" or "pt-BR".';
   }
   if (c.name !== undefined && c.name !== null && (typeof c.name !== 'string' || c.name.length > 150)) {
