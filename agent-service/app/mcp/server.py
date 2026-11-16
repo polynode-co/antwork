@@ -110,8 +110,11 @@ def _char_limit_sentence() -> str:
         key=lambda kv: (kv[1], kv[0]),
     )
     captions = platform_rules.PLATFORM_CAPTION_LIMITS
+    subscribers = platform_rules.PLATFORM_SUBSCRIBER_LIMITS
     return ", ".join(
-        f"{names.get(p, p)} {limit}" + (f" ({captions[p]} with media)" if p in captions else "")
+        f"{names.get(p, p)} {limit}"
+        + (f" ({captions[p]} with media)" if p in captions else "")
+        + (f" ({subscribers[p]} with X Premium)" if p in subscribers else "")
         for p, limit in ordered
     )
 

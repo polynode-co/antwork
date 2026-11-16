@@ -790,6 +790,9 @@
   "captionLimits": {
     "telegram": 1024
   },
+  "subscriberTextLimits": {
+    "x": 25000
+  },
   "derivedTitleLimits": {
     "youtube": 100
   },

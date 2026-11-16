@@ -13,7 +13,7 @@ import { dailyCapRefusalPayload, proposedTimeConflict } from '@/lib/posts/daily-
 import { movingPostIdsFrom, postingGuardRefusalPayload } from '@/lib/posts/posting-guards';
 import { scheduleTooFarDetails } from '@/lib/posts/schedule-horizon';
 import {
-  charLimitInfo,
+  accountCharLimitInfo,
   derivedTitleNotice,
   draftMentionNotice,
   hasExplicitYoutubeTitle,
@@ -343,11 +343,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       hashtags: tags ?? null,
       pinterestBoardId: boardId ?? null,
       ...(slackChannel ? { slackChannel: { id: slackChannel.id, name: slackChannel.name ? `#${slackChannel.name}` : null } } : {}),
-      ...charLimitInfo(
-        platform,
+      ...(await accountCharLimitInfo(
+        readiness,
         freshText,
         Array.isArray(freshContent.mediaUrls) && freshContent.mediaUrls.length > 0,
-      ),
+      )),
     };
     const blocker = await publishBlockers(readiness);
     if (blocker) response.publishBlocker = blocker;

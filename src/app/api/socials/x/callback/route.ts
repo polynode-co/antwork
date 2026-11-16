@@ -16,6 +16,7 @@ import { accountLimitErrorCode } from '@/lib/quota-helpers';
 import { respondToTokenExchangeFailure } from '@/lib/socials/token-exchange-failure'
 import { respondToConnectFailure, respondToProviderError } from '@/lib/socials/provider-error'
 import { workspaceBillingOwner } from '@/lib/workspace-access';
+import { X_SUBSCRIPTION_FIELD, subscriptionTypeFrom } from '@/lib/platforms/x/subscription';
 
 const adminDb = getAdminDb()
 
@@ -98,7 +99,7 @@ export async function GET(request: NextRequest) {
 
     // Get user info (to identify the connected account)
     // Request profile_image_url field to get the user's profile picture
-    const meResp = await fetch('https://api.x.com/2/users/me?user.fields=id,name,username,profile_image_url', {
+    const meResp = await fetch('https://api.x.com/2/users/me?user.fields=id,name,username,profile_image_url,subscription_type', {
       headers: { Authorization: `Bearer ${tokenData.access_token}` },
     })
     if (!meResp.ok) {
@@ -106,7 +107,7 @@ export async function GET(request: NextRequest) {
       console.error('X users/me failed', t)
       return respondToConnectFailure({ platform: 'x', workspaceId, userId, code: 'profile_fetch_failed' })
     }
-    const me = await meResp.json() as { data: { id: string; name: string; username: string; profile_image_url?: string } }
+    const me = await meResp.json() as { data: { id: string; name: string; username: string; profile_image_url?: string; subscription_type?: string } }
 
     // Query existing account using Admin SDK
     const accountsRef = adminDb.collection('social_accounts')
@@ -139,6 +140,9 @@ export async function GET(request: NextRequest) {
       tokenHealthStatus: 'healthy',
     }
     if (tokenData.refresh_token) payload.refreshToken = tokenData.refresh_token
+    // The X subscription decides the post limit: 25,000 for a subscriber, else 280 (x/subscription.ts).
+    const subscription = subscriptionTypeFrom(me.data)
+    if (subscription) payload[X_SUBSCRIPTION_FIELD] = subscription
     // Add profile image URL if available - convert to higher quality version and store in Firebase Storage
     if (me.data.profile_image_url) {
       // X API returns URLs with size suffixes like _normal, _bigger, etc.

@@ -20,6 +20,7 @@ import {
 } from '@/lib/platforms/common/video-duration-check';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
+import { readXTextLimit } from '@/lib/platforms/x/subscription';
 import { mentionLimitMessage, mentionLimitProblem } from '@/lib/platforms/common/mention-rules';
 import { cashtagLimitMessage, cashtagLimitProblem } from '@/lib/platforms/common/cashtag-rules';
 import { pinterestBoardBlocker } from '@/lib/posts/pinterest-board-gate';
@@ -697,8 +698,14 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         continue;
       }
 
-      // With media, Telegram's limit is the 1024-character caption one.
-      const validation = validateTextForPlatform(platform, postText, undefined, { hasMedia: mediaFor(target).length > 0 });
+      // With media, Telegram's limit is the 1024-character caption one. An X
+      // post over 280 reads its account once: a subscriber may post 25,000.
+      const hasTargetMedia = mediaFor(target).length > 0;
+      let validation = validateTextForPlatform(platform, postText, undefined, { hasMedia: hasTargetMedia });
+      if (!validation.valid && platform === 'x' && target.accountId) {
+        const accountLimit = await readXTextLimit(target.accountId);
+        if (accountLimit) validation = validateTextForPlatform(platform, postText, accountLimit, { hasMedia: hasTargetMedia });
+      }
       if (!validation.valid) {
         const message = `${displayName}: ${validation.error || `Text exceeds ${platform} character limit`}`;
         diagnostics.textValidationErrors.push(message);

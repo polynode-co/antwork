@@ -586,6 +586,13 @@ export interface SocialAccount {
    */
   maxCharacters?: number;
   /**
+   * X only: the account's X subscription (`subscription_type` on users/me:
+   * `Basic`, `Premium`, `PremiumPlus` or `None`), read at connect and on the
+   * daily follower read. Any tier but `None` posts up to 25,000 characters
+   * (`accountTextLimit`); absent means not read yet, held to 280.
+   */
+  xSubscriptionType?: string;
+  /**
    * Google Business Profile only: the Business Profile account that holds the
    * location (`accounts/123`), which the v4 `localPosts` path needs alongside
    * it. `accountId` is the location's own id (the `456` of `locations/456`);

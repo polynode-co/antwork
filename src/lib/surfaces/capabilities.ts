@@ -284,6 +284,14 @@ export const CAPABILITIES: readonly Capability[] = [
     mcp: okNote('`platform_options.threadParts`, a `postSettings` field (type `thread`) on create_post and update_post. Each part is an X post for the fair-use ceiling and the daily cap (`xThreadReplies`); `invalid_thread` refuses a chain that cannot go out whole.', 'create_post', 'update_post'),
     api: okNote(`${API_OPTIONS_NOTE} \`options.x.threadParts\`; \`invalid_thread\` when it cannot go out whole.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
   },
+  {
+    id: 'x_long_post',
+    group: 'drafting',
+    label: 'X long post (up to 25,000 characters from an account with an X subscription)',
+    web: okNote('The validation bar counts an X account with an X subscription against 25,000 (`accountTextLimit`, from the account\'s `xSubscriptionType`, read at connect and on the daily follower read: src/lib/platforms/x/subscription.ts); any other X account stays at 280.', COMPOSE),
+    mcp: okNote('Same limit per account in create_post, update_post and the send guard; an account held to 280 hears `over_character_limit` with how to get the longer limit or make a thread.', 'create_post', 'update_post', 'schedule_post', 'publish_post'),
+    api: okNote('Same per-account limit: `text_too_long` on create, `over_character_limit` on send.', 'POST /api/v1/posts'),
+  },
 
   {
     id: 'issue_report',

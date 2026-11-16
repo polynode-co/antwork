@@ -99,8 +99,28 @@ describe('follower fetchers', () => {
       ok({ data: { id: '9', public_metrics: { followers_count: 301, following_count: 5 } } }),
     );
     expect(await fetchXFollowers(account({ platform: 'x' }))).toEqual({ state: 'measured', followers: 301 });
-    expect(String(fetchMock.mock.calls[0][0])).toBe('https://api.x.com/2/users/me?user.fields=public_metrics');
+    expect(String(fetchMock.mock.calls[0][0])).toBe('https://api.x.com/2/users/me?user.fields=public_metrics,subscription_type');
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('X stores the account\'s subscription from the same read, only when it changed (#2948)', async () => {
+    const update = jest.fn(async () => undefined);
+    const doc = jest.fn(() => ({ update }));
+    (jest.requireMock('@/lib/firebase-admin').getAdminDb as jest.Mock).mockReturnValue({ collection: () => ({ doc }) });
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      ok({ data: { id: '9', public_metrics: { followers_count: 301 }, subscription_type: 'Premium' } }),
+    );
+    const x = account({ platform: 'x' });
+    expect(await fetchXFollowers(x)).toEqual({ state: 'measured', followers: 301 });
+    expect(doc).toHaveBeenCalledWith(x.id);
+    expect(update).toHaveBeenCalledWith({ xSubscriptionType: 'Premium' });
+
+    update.mockClear();
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      ok({ data: { id: '9', public_metrics: { followers_count: 301 }, subscription_type: 'Premium' } }),
+    );
+    await fetchXFollowers({ ...x, xSubscriptionType: 'Premium' });
+    expect(update).not.toHaveBeenCalled();
   });
 
   it('X refreshes once on a 401 and retries with the new token', async () => {
