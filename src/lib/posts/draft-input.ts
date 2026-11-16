@@ -288,6 +288,24 @@ const TIKTOK_SETTINGS_MESSAGE: Record<OptionsCaller, string> = {
  * `allowActions` (update only) lets a Pinterest `newBoardName` through beside
  * the patch; a create touches no platform, so it is refused there.
  */
+const PLATFORM_NAMES = new Set(Object.keys(rules.platforms));
+
+/**
+ * Settings sent keyed by platform, `{"youtube": {...}, "instagram": {...}}`,
+ * read as this post's own: an agent filling `posts=[...]` for several
+ * networks wrote one map for all of them and got "Unknown youtube setting
+ * 'youtube'" (prd, 2026-11-13). Only when every key is a platform name and
+ * every value an object, so a real setting is never mistaken for one.
+ */
+export function unwrapPlatformKeyed(platform: string, options: Json): Json {
+  const entries = Object.entries(options);
+  if (!entries.length || !entries.every(([k, v]) => PLATFORM_NAMES.has(k.toLowerCase()) && isObject(v))) {
+    return options;
+  }
+  const own = entries.find(([k]) => k.toLowerCase() === platform);
+  return own ? (own[1] as Json) : {};
+}
+
 export function normalizePlatformOptions(
   platformName: string | null | undefined,
   options: unknown,
@@ -304,7 +322,8 @@ export function normalizePlatformOptions(
   if (!isObject(options)) {
     return refuse([{ field: null, message: 'must be an object' }], 'platform_options must be an object of setting → value.');
   }
-  if (Object.keys(options).length === 0) return { patch: {} };
+  const opts = unwrapPlatformKeyed(platform, options);
+  if (Object.keys(opts).length === 0) return { patch: {} };
 
   if (platform === 'tiktok') {
     const message = TIKTOK_SETTINGS_MESSAGE[caller];
@@ -326,7 +345,7 @@ export function normalizePlatformOptions(
       return { patch: {}, note: `platform_options was ignored: ${platform || 'this platform'} posts have no settings.` };
     }
     return refuse(
-      Object.keys(options).map((field) => ({ field, message: `${platform || 'this platform'} accepts no options` })),
+      Object.keys(opts).map((field) => ({ field, message: `${platform || 'this platform'} accepts no options` })),
       `platform_options does not apply to ${platform || 'this'} posts: it has no settings.`
     );
   }
@@ -335,7 +354,7 @@ export function normalizePlatformOptions(
   // that sets something else on them is ignored with a note, as it was when
   // they had none, rather than refused.
   const only = fields.size === 1 ? [...fields.keys()][0] : null;
-  if (!api && !allowActions && only && !(only in options)) {
+  if (!api && !allowActions && only && !(only in opts)) {
     return { patch: {}, note: `platform_options was ignored: ${platform} posts take only ${only}.` };
   }
   const actions = POST_SETTINGS.actionKeys[platform] ?? [];
@@ -345,7 +364,7 @@ export function normalizePlatformOptions(
   let newBoard: string | null = null;
   let boardId: string | null = null;
   let channel: string | null = null;
-  for (const [key, raw] of Object.entries(options)) {
+  for (const [key, raw] of Object.entries(opts)) {
     if (takesChannel && key === API_SLACK_CHANNEL_KEY) {
       if (typeof raw !== 'string' || !pyStrip(raw)) {
         problems.push({ field: key, message: 'must be a channel id or #name the account can post in' });

@@ -19,6 +19,7 @@ import { followerSummariesForAgent, workspaceSocialAccountsForAgent } from '@/li
 import type { SocialAccount } from '@/types/database';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { noConnectedAccount } from '@/lib/connections/no-connected-account';
+import { didYouMean } from '@/lib/connections/closest-account';
 import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
 import { ownerHasDiscovery } from '@/lib/billing/analytics-access';
 import { instagramCreatorReadsReconnectTarget } from '@/lib/platforms/discovery/instagram-reconnect';
@@ -124,7 +125,7 @@ async function resolveAccountForPlatform(
     if (!acc || acc.workspaceId !== workspaceId || (platform && acc.platform !== platform) || !acc.isActive) {
       // The id is usually stale (disconnected, or from another workspace);
       // naming the lookup is what gets the model to the right one.
-      return { error: `No active ${label} '${accountId}' in this workspace. Call list_social_accounts to find the right account ID.` };
+      return { error: `No active ${label} '${accountId}' in this workspace. Call list_social_accounts to find the right account ID.${await didYouMean(workspaceId, accountId)}` };
     }
     return acc;
   }
@@ -703,6 +704,9 @@ function mediaFirst(platform: string): Doc {
   return media ? { media } : {};
 }
 
+/** Up to this many accounts, a call naming none gets them all. */
+const WHOLE_WORKSPACE_CONTEXT_MAX = 4;
+
 export async function postContext(input: PostContextInput): Promise<Doc> {
   if (input.accountIds && input.accountIds.length) return multiAccountContext(input.workspaceId, input.actorId, input.accountIds);
 
@@ -711,6 +715,11 @@ export async function postContext(input: PostContextInput): Promise<Doc> {
   let accountId = input.accountId || null;
   if (platform === null && !accountId) {
     const accounts = await workspaceSocialAccountsForAgent(workspaceId);
+    // A small workspace answers for every account at once, as `account_ids`
+    // would: a refusal there only costs a retry.
+    if (accounts.length > 1 && accounts.length <= WHOLE_WORKSPACE_CONTEXT_MAX) {
+      return multiAccountContext(workspaceId, input.actorId, accounts.map((a) => a.id));
+    }
     if (accounts.length !== 1) return connectedPlatformsError(accounts);
     accountId = accounts[0].id as string;
   }

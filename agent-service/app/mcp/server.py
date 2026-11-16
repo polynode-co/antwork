@@ -1387,7 +1387,9 @@ async def list_social_accounts(workspace_id: str | None = None) -> dict[str, Any
     payment are listed apart in `pendingPaymentAccounts`; accounts paused
     above the plan's account limit in `pausedAccounts`, with the
     `chooseActiveUrl` where the owner picks which stay active. Connecting a
-    new account is get_connection_urls.
+    new account is get_connection_urls. No network lets an app change an
+    account's profile (bio, name, photo, headline): the user edits it in the
+    platform's own app.
 
     `followers` is the latest daily count (`count`, `asOf`) and its net
     `change` since `changeSince` over the last 30 days; a null `count` comes
