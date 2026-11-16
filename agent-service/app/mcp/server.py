@@ -4710,23 +4710,29 @@ async def schedule_post(
         post_id: One post; the same as `post_ids=[post_id]`.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         tiktok_settings: As publish_post's.
-        schedules: Instead of the above: [{post_id, scheduled_for, tiktok_settings?}], each scheduled as a one-post call, in order.
+        schedules: Instead of post_id / post_ids / campaign_id: [{post_id, scheduled_for, tiktok_settings?}], each scheduled as a one-post call, in order, e.g. [{"post_id": "a1", "scheduled_for": "2026-04-01T10:00:00Z", "tiktok_settings": {"useLast": true}}]. A top-level scheduled_for or tiktok_settings fills the entries that leave theirs out (tiktok_settings only on TikTok posts).
         routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
     """
     _enter_routine(routine_id)
     if schedules is not None:
-        given = {"scheduled_for": scheduled_for, "post_ids": post_ids, "campaign_id": campaign_id,
-                 "post_id": post_id, "tiktok_settings": tiktok_settings}
+        # The targets are the entries; a second list of them would be ambiguous.
+        given = {"post_ids": post_ids, "campaign_id": campaign_id, "post_id": post_id}
         mixed = [name for name, value in given.items() if value is not None]
         if mixed:
             return {
                 "error": "invalid_arguments",
                 "message": (
-                    f"{', '.join(mixed)} cannot go beside schedules: put each post_id, its "
-                    "scheduled_for and any tiktok_settings in its entry."
+                    f"{', '.join(mixed)} cannot go beside schedules: put each post_id in its own "
+                    "entry, with its scheduled_for and any tiktok_settings."
                 ),
             }
-        return await _schedule_each(schedules, workspace_id)
+        # A shared time or TikTok answer beside the entries is a default for
+        # the ones without their own: agents sent it that way ("schedule this
+        # week's 14 TikTok videos with the usual settings") and were refused
+        # as invalid_arguments (#2934, 2026-11-15).
+        if scheduled_for and isinstance(schedules, list):
+            schedules = [_with_default_time(entry, scheduled_for) for entry in schedules]
+        return await _schedule_each(schedules, workspace_id, default_tiktok=tiktok_settings)
     if not scheduled_for:
         return {"error": "invalid_arguments", "message": "scheduled_for is required (or schedules, one time per post)."}
     ids = _dispatch_ids(post_ids, post_id)
@@ -5004,7 +5010,28 @@ async def _run_batch(
 _SCHEDULE_ROW_KEYS = ("platform", "scheduledFor", "slot", "requestedFor", "editUrl")
 
 
-async def _schedule_each(schedules: Any, workspace_id: str | None) -> dict[str, Any]:
+def _with_default_time(entry: Any, scheduled_for: str) -> Any:
+    """A `schedules` entry with the call's `scheduled_for` when it gives none of its own."""
+    if not isinstance(entry, dict):
+        return entry
+    if any(_camel_to_snake(str(k)) == "scheduled_for" and v for k, v in entry.items()):
+        return entry
+    return {**entry, "scheduled_for": scheduled_for}
+
+
+def _default_tiktok_for(default: Any, post_id: str) -> Any:
+    """The call's top-level `tiktok_settings` for one TikTok entry: its own when keyed by post id."""
+    if not isinstance(default, dict) or not default:
+        return None
+    # Keyed by post id (every value an object): this post's, or none.
+    if all(isinstance(v, dict) for v in default.values()):
+        return default.get(post_id)
+    return default
+
+
+async def _schedule_each(
+    schedules: Any, workspace_id: str | None, *, default_tiktok: Any = None
+) -> dict[str, Any]:
     """`schedule_post(schedules=[...])`: each entry is a one-post schedule_post, answered alone.
 
     One after another, in the order `_batch_plan` picks, so the daily caps,
@@ -5018,7 +5045,8 @@ async def _schedule_each(schedules: Any, workspace_id: str | None) -> dict[str, 
         return {"error": "invalid_arguments", "message": "schedules is a list: one {post_id, scheduled_for} entry per post."}
     if len(schedules) > _MAX_SCHEDULES:
         return _too_many_posts(schedules, _MAX_SCHEDULES, "schedules")
-    rows = await _run_batch(schedules, workspace_id, _schedule_entry, ("scheduled", "pending_approval"))
+    run_entry = functools.partial(_schedule_entry, default_tiktok=default_tiktok)
+    rows = await _run_batch(schedules, workspace_id, run_entry, ("scheduled", "pending_approval"))
     scheduled = sum(1 for r in rows if r["status"] == "scheduled")
     held = sum(1 for r in rows if r["status"] == "pending_approval")
     payload: dict[str, Any] = {
@@ -5040,8 +5068,14 @@ async def _schedule_entry(
     *,
     moving: list[str] | None = None,
     preloaded: dict | None = None,
+    default_tiktok: Any = None,
 ) -> dict[str, Any]:
-    """One `schedules` row: the entry checked, then scheduled as its own schedule_post."""
+    """One `schedules` row: the entry checked, then scheduled as its own schedule_post.
+
+    `default_tiktok` is the call's top-level `tiktok_settings`, used on a
+    TikTok post whose entry has none (never on another network, which would
+    refuse it).
+    """
     if not isinstance(entry, dict):
         return {"postId": None, "status": "failed", "error": "invalid_arguments",
                 "message": "Each entry in schedules is an object with a post_id and scheduled_for."}
@@ -5068,7 +5102,10 @@ async def _schedule_entry(
     target = await _single_target(pid, workspace_id, preloaded)
     if isinstance(target, dict):
         return {**{k: v for k, v in target.items() if k not in _STAMP_KEYS}, "postId": pid, "status": "failed"}
-    tiktok = _tiktok_settings_by_post(fields.get("tiktok_settings"), [pid])
+    entry_tiktok = fields.get("tiktok_settings")
+    if entry_tiktok is None and str(target[0].get("platform") or "").lower() == "tiktok":
+        entry_tiktok = _default_tiktok_for(default_tiktok, pid)
+    tiktok = _tiktok_settings_by_post(entry_tiktok, [pid])
     if "error" in tiktok:
         return {**tiktok, "postId": pid, "status": "failed"}
     out = await _schedule_single(*target, when.strip(), tiktok.get("byPost", {}).get(pid), moving)

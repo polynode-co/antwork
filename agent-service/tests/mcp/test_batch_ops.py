@@ -112,7 +112,7 @@ async def test_a_bad_schedule_entry_fails_alone(scheduled):
 async def test_schedules_beside_other_arguments_and_the_bound(scheduled):
     out = await server.schedule_post(schedules=[{"post_id": "p1", "scheduled_for": "x"}], scheduled_for="2026-11-12T08:00:00Z", post_ids=["p2"])
     assert out["error"] == "invalid_arguments"
-    assert "scheduled_for, post_ids" in out["message"]
+    assert out["message"].startswith("post_ids cannot go beside schedules")
     assert (await server.schedule_post(schedules=[]))["error"] == "invalid_arguments"
     many = [{"post_id": f"p{i}", "scheduled_for": "2026-11-12T08:00:00Z"} for i in range(26)]
     assert (await server.schedule_post(schedules=many))["error"] == "too_many_posts"
@@ -266,3 +266,32 @@ async def test_list_posts_relays_an_invalid_cursor_and_refuses_one_on_a_single_p
     out = await server.list_posts(cursor="c1", group_by_day=True)
     assert out["error"] == "invalid_arguments"
     assert "group_by_day" in out["message"]
+
+
+async def test_a_shared_time_and_tiktok_answer_fill_the_entries_without_their_own(scheduled):
+    # #2934: a batch of TikTok videos sent one time and one tiktok_settings
+    # beside the entries, and was refused.
+    out = await server.schedule_post(
+        schedules=[
+            {"post_id": "p1"},
+            {"post_id": "p3"},
+            {"post_id": "held", "scheduled_for": "2026-11-14T08:00:00Z"},
+        ],
+        scheduled_for="next_slot",
+        tiktok_settings={"useLast": True},
+    )
+    assert out["scheduledCount"] == 2
+    assert scheduled == [
+        # Not on Threads or LinkedIn, which refuse TikTok settings.
+        ("p1", "next_slot", {}),
+        ("p3", "next_slot", {"tiktok_settings": {"useLast": True}}),
+        ("held", "2026-11-14T08:00:00Z", {}),
+    ]
+
+
+async def test_shared_tiktok_settings_keyed_by_post_go_to_their_post(scheduled):
+    await server.schedule_post(
+        schedules=[{"post_id": "p3", "scheduled_for": "2026-11-13T08:00:00Z"}],
+        tiktok_settings={"p3": {"privacyLevel": "SELF_ONLY"}, "other": {"privacyLevel": "PUBLIC"}},
+    )
+    assert scheduled == [("p3", "2026-11-13T08:00:00Z", {"tiktok_settings": {"privacyLevel": "SELF_ONLY"}})]

@@ -537,6 +537,12 @@ def _reported_error(result: dict) -> ToolOutcome | None:
     message = _clip(error)
     if _MACHINE_CODE.match(message):
         code = message
+        # {"error": "invalid_arguments", "message": "<which argument>"}: keep the
+        # sentence, or the event says only the code and nobody can tell which
+        # of a tool's refusals fired (#2934).
+        detail = structured.get("message")
+        if isinstance(detail, str) and detail.strip():
+            message = _clip(detail)
     else:
         # A prose `error` may carry its machine code beside it
         # (`_url_upload_failure_response`: {"error": "<sentence>", "code": "fetch_failed"}).

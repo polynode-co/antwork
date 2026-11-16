@@ -204,6 +204,17 @@ class TestToolReportedError:
         # A breakdown dimension, so it has to stay low-cardinality.
         assert outcome.code == "over_character_limit"
 
+    def test_a_code_keeps_its_sentence_as_the_message(self):
+        # #2934: schedule_post's two invalid_arguments refusals were
+        # indistinguishable in PostHog, which recorded only the code.
+        outcome = mcp_results.read_tool_outcome(
+            200,
+            "application/json",
+            _result({"error": "invalid_arguments", "message": "post_ids cannot go beside schedules."}),
+        )
+        assert outcome.code == "invalid_arguments"
+        assert outcome.message == "post_ids cannot go beside schedules."
+
     def test_prose_does_not_become_the_error_code(self):
         outcome = mcp_results.read_tool_outcome(
             200, "application/json", _result({"error": "Post not found."})
