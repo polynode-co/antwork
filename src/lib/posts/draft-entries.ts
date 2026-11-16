@@ -16,6 +16,7 @@
 
 import { randomBytes } from 'crypto';
 import { pausedAccountRefusal } from '@/lib/socials/paused-account-refusal';
+import { didYouMean } from '@/lib/connections/closest-account';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { isDocumentId } from '@/lib/firestore-ids';
 import { SUPPORTED_PLATFORMS, type CreatePostEntry, type ResolvedTarget } from './create-posts';
@@ -133,7 +134,8 @@ export async function prepareDraft(
           error:
             `Social account '${accountId}' not found in this workspace, ` +
             'or it has been disconnected. Call list_social_accounts to ' +
-            'find the right account ID.',
+            'find the right account ID.' +
+            (await didYouMean(ctx.workspaceId, accountId)),
         };
   }
   const platform = String(account.platform ?? '') as Platform;

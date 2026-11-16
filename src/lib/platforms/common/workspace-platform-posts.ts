@@ -4,6 +4,7 @@ import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspac
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { noConnectedAccount } from '@/lib/connections/no-connected-account';
+import { closestAccount, didYouMeanSentence } from '@/lib/connections/closest-account';
 
 /**
  * MCP `fetch_platform_posts`: a workspace's accounts read back from their
@@ -64,7 +65,7 @@ export async function fetchWorkspacePlatformPosts(
     if (accountId) {
       return {
         ok: false,
-        message: `No connected account found with id ${accountId}. Call list_social_accounts for this workspace's account ids.`,
+        message: `No connected account found with id ${accountId}. Call list_social_accounts for this workspace's account ids.${didYouMeanSentence(closestAccount(accountId, accounts as Array<{ id: string }>))}`,
       };
     }
     if (platform) {
