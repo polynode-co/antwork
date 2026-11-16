@@ -42,6 +42,14 @@ export interface YouTubePostConfig {
   categoryId?: string;
 
   /**
+   * The language spoken in the video (`snippet.defaultAudioLanguage`), a
+   * BCP-47 code such as `en`, `es` or `pt-BR`. YouTube uses it for search,
+   * auto-captions and dubbing; unset, YouTube guesses (an AI asked for it on
+   * 2026-11-12 and was refused, #2947).
+   */
+  defaultAudioLanguage?: string;
+
+  /**
    * COPPA. YouTube requires the designation on every upload, and we were never
    * sending it — so YouTube fell back to the channel-level default silently.
    */

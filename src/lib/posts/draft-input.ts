@@ -41,7 +41,7 @@ import { mediaOutsideWorkspace } from './attach-media';
 import { boardInstruction } from './mcp-hints';
 import { pyStrip } from './post-readiness';
 import { normalizeTagList, youtubeTagsProblem } from '@/lib/platforms/youtube/tags';
-import { normalizeCaptions } from '@/lib/platforms/youtube/captions';
+import { isLanguageCode, normalizeCaptions } from '@/lib/platforms/youtube/captions';
 
 type Json = Record<string, unknown>;
 
@@ -108,6 +108,8 @@ interface SettingField {
   options?: Array<{ value: string; label: string }>;
   default?: unknown;
   maxLength?: number;
+  /** For `text`: a shape the value must have (`language`: a BCP-47 code). */
+  format?: 'language';
   /** For `thread`: the most further parts. */
   maxItems?: number;
   placeholder?: string;
@@ -237,6 +239,9 @@ function checkSetting(field: SettingField, value: unknown, platform = ''): strin
       const length = codePoints(pyStrip(value));
       if (field.maxLength && length > field.maxLength) {
         return `${key} is ${length} characters; the limit is ${field.maxLength}.`;
+      }
+      if (field.format === 'language' && length && !isLanguageCode(value)) {
+        return `${key} must be a language code such as "en", "es" or "pt-BR".`;
       }
       return null;
     }

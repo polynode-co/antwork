@@ -226,6 +226,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
         if (config?.title?.trim()) metadata.title = config.title.trim()
         if (config?.description?.trim()) metadata.description = config.description.trim()
         if (config?.categoryId) metadata.categoryId = config.categoryId
+        if (config?.defaultAudioLanguage?.trim()) metadata.defaultAudioLanguage = config.defaultAudioLanguage.trim()
         // A tri-state: unset means "let YouTube use the channel default", which
         // is what happened for every video before this field existed.
         if (config?.madeForKids !== undefined) metadata.madeForKids = config.madeForKids
@@ -351,6 +352,7 @@ export function usePostEditor(options: UsePostEditorOptions): UsePostEditorRetur
           if (m.title !== undefined) youtube.title = m.title
           if (m.description !== undefined) youtube.description = m.description
           if (m.categoryId !== undefined) youtube.categoryId = m.categoryId
+          if (typeof m.defaultAudioLanguage === 'string') youtube.defaultAudioLanguage = m.defaultAudioLanguage
           if (m.madeForKids !== undefined) youtube.madeForKids = m.madeForKids
           if (m.containsSyntheticMedia !== undefined) youtube.containsSyntheticMedia = m.containsSyntheticMedia
           if (typeof m.thumbnailUrl === 'string') youtube.thumbnailUrl = m.thumbnailUrl

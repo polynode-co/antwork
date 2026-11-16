@@ -59,12 +59,32 @@ describe('updateYouTubeVideoSnippet', () => {
 
     const done = await updateYouTubeVideoSnippet(account, 'v1', { title: 'New title' }, fetchImpl)
 
-    expect(done).toEqual({ title: 'New title', description: 'd' })
+    expect(done).toEqual({ title: 'New title', description: 'd', tags: ['a'] })
     expect(calls[1].url).toContain('/videos?part=snippet')
     expect(calls[1].init?.method).toBe('PUT')
     expect(JSON.parse(String(calls[1].init?.body))).toEqual({
       id: 'v1',
       snippet: { title: 'New title', description: 'd', categoryId: '27', tags: ['a'], defaultLanguage: 'ar' },
+    })
+  })
+
+  it('replaces the tags and sets the spoken language, keeping the rest of the snippet (#2947)', async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = []
+    const fetchImpl = jest.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init })
+      if (!init?.method) return json({ items: [{ id: 'v1', snippet: { title: 'Old', description: 'd', categoryId: '27', tags: ['a'] } }] })
+      return json({ id: 'v1' })
+    }) as unknown as typeof fetch
+
+    const done = await updateYouTubeVideoSnippet(account, 'v1', { tags: ['solar', 'home battery'], defaultAudioLanguage: 'ar' }, fetchImpl)
+
+    expect(done).toEqual({ title: 'Old', description: 'd', tags: ['solar', 'home battery'], defaultAudioLanguage: 'ar' })
+    expect(JSON.parse(String(calls[1].init?.body)).snippet).toEqual({
+      title: 'Old',
+      description: 'd',
+      categoryId: '27',
+      tags: ['solar', 'home battery'],
+      defaultAudioLanguage: 'ar',
     })
   })
 
@@ -142,11 +162,20 @@ describe('caption checks', () => {
     const bad = normalizePlatformOptions('youtube', { captions: [{ language: 'ar' }] }, { caller: 'mcp' })
     expect('error' in bad && bad.error).toMatch(/srt/)
   })
+
+  it('takes the spoken language as an upload setting, and refuses what is not a language code (#2947)', () => {
+    expect(normalizePlatformOptions('youtube', { defaultAudioLanguage: ' pt-BR ' }, { caller: 'mcp' })).toEqual({
+      patch: { defaultAudioLanguage: 'pt-BR' },
+    })
+    const bad = normalizePlatformOptions('youtube', { defaultAudioLanguage: 'Portuguese' }, { caller: 'mcp' })
+    expect('error' in bad && bad.error).toMatch(/language code/)
+  })
 })
 
 describe('youtubeLiveChangeFrom', () => {
   it('takes only the live keys on a YouTube post', () => {
     expect(youtubeLiveChangeFrom({ platform: 'youtube' }, { title: 'T', playlist: 'P' })).toEqual({ title: 'T', playlist: 'P' })
+    expect(youtubeLiveChangeFrom({ platform: 'youtube' }, { tags: ['a'], defaultAudioLanguage: 'en' })).toEqual({ tags: ['a'], defaultAudioLanguage: 'en' })
     expect(youtubeLiveChangeFrom({ platform: 'youtube' }, { privacyStatus: 'public' })).toBeNull()
     expect(youtubeLiveChangeFrom({ platform: 'linkedin' }, { title: 'T' })).toBeNull()
   })
@@ -196,6 +225,8 @@ describe('editPublishedYouTube', () => {
     global.fetch = jest.fn() as unknown as typeof fetch
     expect((await editPublishedYouTube({ ...base, change: { title: 'x'.repeat(101) } })).ok).toBe(false)
     expect((await editPublishedYouTube({ ...base, change: {} })).ok).toBe(false)
+    expect((await editPublishedYouTube({ ...base, change: { defaultAudioLanguage: 'Arabic language' } })).ok).toBe(false)
+    expect((await editPublishedYouTube({ ...base, change: { tags: ['<b>'] } })).ok).toBe(false)
     expect(global.fetch).not.toHaveBeenCalled()
   })
 
@@ -214,5 +245,26 @@ describe('editPublishedYouTube', () => {
     expect(out.result.changed).toEqual(['title', 'playlist'])
     expect(out.result.notApplied).toEqual([{ change: 'captions:en', message: expect.stringContaining('Caption track already exists.') }])
     expect(postUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  it('changes the tags and the spoken language on YouTube and on the post (#2947)', async () => {
+    const sent: unknown[] = []
+    global.fetch = jest.fn(async (url: string, init?: RequestInit) => {
+      if (!init?.method) return json({ items: [{ id: 'v1', snippet: { title: 'Old', description: 'd', categoryId: '22' } }] })
+      sent.push(JSON.parse(String(init.body)))
+      return json({ id: 'v1' })
+    }) as unknown as typeof fetch
+
+    const out = await editPublishedYouTube({ ...base, change: { tags: 'solar, home battery', defaultAudioLanguage: 'es' } })
+
+    expect(out.ok).toBe(true)
+    if (!out.ok) return
+    expect(out.result.changed).toEqual(['tags', 'defaultAudioLanguage'])
+    expect(out.result.tags).toEqual(['solar', 'home battery'])
+    expect(sent).toEqual([{ id: 'v1', snippet: expect.objectContaining({ tags: ['solar', 'home battery'], defaultAudioLanguage: 'es', title: 'Old' }) }])
+    const fields = (postUpdate.mock.calls[0] as unknown[]).filter((_, i) => i % 2 === 0) as Array<{ segments?: string[] }>
+    expect(fields.map((f) => f.segments?.join('.'))).toEqual(
+      expect.arrayContaining(['platformMetadata.acc1.tags', 'platformMetadata.acc1.defaultAudioLanguage']),
+    )
   })
 })

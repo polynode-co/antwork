@@ -3026,7 +3026,7 @@ def _variant_entry(draft: dict[str, Any]) -> dict[str, Any]:
 
 #: What can change on a live YouTube video, as platform_options (`YOUTUBE_LIVE_KEYS`
 #: in src/lib/posts/edit-published-youtube.ts, #2766).
-_YOUTUBE_LIVE_KEYS = frozenset({"title", "description", "captions", "playlist"})
+_YOUTUBE_LIVE_KEYS = frozenset({"title", "description", "tags", "defaultAudioLanguage", "captions", "playlist"})
 
 #: Where a live post's text can change (`src/lib/posts/live-edit-platforms.ts`).
 _LIVE_EDIT_PLATFORMS = "LinkedIn, Facebook, Mastodon, Telegram, Discord, Google Business Profile, Pinterest and Slack"
@@ -3052,7 +3052,7 @@ def _published_post_refusal(post: dict[str, Any], post_id: str) -> dict[str, Any
         # TODO: document captions/playlist in update_post/create_post docstrings (#2766).
         next_step = (
             "Where the channel allows it, update_post with post_id and platform_options "
-            "{title, description, captions: [{language, name?, srt}], playlist} changes the live video "
+            "{title, description, tags, defaultAudioLanguage, captions: [{language, name?, srt}], playlist} changes the live video "
             "(text alone is its description); show the user the change first. If it answers "
             "youtube_manage_unavailable or reconnect_required, give the user its message. For anything else, "
             "tell the user where to change it (manualEdit). " + replace
@@ -3603,7 +3603,7 @@ async def _update_one(
         # A live post's text alone changes on the platform itself, where it
         # allows it; Next.js says which and refuses the rest. It changes what
         # people already see, so it needs `publish`, like sending it did.
-        # On YouTube the video's title, description, captions and playlist
+        # On YouTube the video's title, description, tags, spoken language, captions and playlist
         # change too, as platform_options (#2766); Next.js checks the keys and
         # whether the channel allows it.
         live_options = (

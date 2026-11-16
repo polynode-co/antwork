@@ -664,6 +664,14 @@
                     "default": "22"
                   },
                   {
+                    "key": "defaultAudioLanguage",
+                    "label": "Video language",
+                    "type": "text",
+                    "format": "language",
+                    "maxLength": 35,
+                    "placeholder": "A language code: en, es, pt-BR"
+                  },
+                  {
                     "key": "madeForKids",
                     "label": "Made for kids",
                     "type": "bool",
@@ -953,6 +961,14 @@
                       }
                     ],
                     "default": "22"
+                  },
+                  {
+                    "key": "defaultAudioLanguage",
+                    "label": "Video language",
+                    "type": "text",
+                    "format": "language",
+                    "maxLength": 35,
+                    "placeholder": "A language code: en, es, pt-BR"
                   },
                   {
                     "key": "madeForKids",
@@ -1246,6 +1262,14 @@
                     "default": "22"
                   },
                   {
+                    "key": "defaultAudioLanguage",
+                    "label": "Video language",
+                    "type": "text",
+                    "format": "language",
+                    "maxLength": 35,
+                    "placeholder": "A language code: en, es, pt-BR"
+                  },
+                  {
                     "key": "madeForKids",
                     "label": "Made for kids",
                     "type": "bool",
@@ -1524,6 +1548,14 @@
                     "default": "22"
                   },
                   {
+                    "key": "defaultAudioLanguage",
+                    "label": "Video language",
+                    "type": "text",
+                    "format": "language",
+                    "maxLength": 35,
+                    "placeholder": "A language code: en, es, pt-BR"
+                  },
+                  {
                     "key": "madeForKids",
                     "label": "Made for kids",
                     "type": "bool",
@@ -1690,7 +1722,7 @@
             {
               "status": "rejected",
               "accountId": "acc_yt",
-              "error": "Unknown youtube setting 'resolution'. Valid settings: captions, categoryId, containsSyntheticMedia, firstComment, madeForKids, playlist, privacyStatus, tags, thumbnailUrl, title."
+              "error": "Unknown youtube setting 'resolution'. Valid settings: captions, categoryId, containsSyntheticMedia, defaultAudioLanguage, firstComment, madeForKids, playlist, privacyStatus, tags, thumbnailUrl, title."
             }
           ]
         },
@@ -5747,6 +5779,14 @@
                     "default": "22"
                   },
                   {
+                    "key": "defaultAudioLanguage",
+                    "label": "Video language",
+                    "type": "text",
+                    "format": "language",
+                    "maxLength": 35,
+                    "placeholder": "A language code: en, es, pt-BR"
+                  },
+                  {
                     "key": "madeForKids",
                     "label": "Made for kids",
                     "type": "bool",
@@ -6367,6 +6407,14 @@
                       }
                     ],
                     "default": "22"
+                  },
+                  {
+                    "key": "defaultAudioLanguage",
+                    "label": "Video language",
+                    "type": "text",
+                    "format": "language",
+                    "maxLength": 35,
+                    "placeholder": "A language code: en, es, pt-BR"
                   },
                   {
                     "key": "madeForKids",

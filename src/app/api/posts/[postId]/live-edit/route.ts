@@ -46,7 +46,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
  * POST /api/posts/[postId]/live-edit — change a published post's text on the
  * platform itself, from the post details dialog (`editPublishedPost`).
  *
- * Body: { text?: string, youtube?: { title?, description?, captions?, playlist? } }:
+ * Body: { text?: string, youtube?: { title?, description?, tags?, defaultAudioLanguage?, captions?, playlist? } }:
  * `text` everywhere, `youtube` on a YouTube video (#2766), at least one.
  * 200: { success, postId, platform, editedAt, publishedUrl?, youtube? }.
  * Refusals carry a `code` (`live-edit-refusals.ts`): 400 `invalid_body` /

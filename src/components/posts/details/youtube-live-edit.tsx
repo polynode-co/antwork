@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import type { User } from 'firebase/auth'
 import { cn } from '@/lib/utils'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure'
-import { CAPTION_MAX_BYTES, CAPTIONS_MAX_TRACKS, captionProblem, type YouTubeCaptionInput } from '@/lib/platforms/youtube/captions'
+import { CAPTION_MAX_BYTES, CAPTIONS_MAX_TRACKS, captionProblem, isLanguageCode, type YouTubeCaptionInput } from '@/lib/platforms/youtube/captions'
 import { flatButtonClass } from '@/components/ui/flat-button'
 
 const inputClass =
@@ -22,8 +22,8 @@ interface Track extends YouTubeCaptionInput {
 }
 
 /**
- * "Edit video" on a published YouTube post (#2766): title, description,
- * caption tracks and the playlist, changed on YouTube itself through
+ * "Edit video" on a published YouTube post (#2766): title, description, tags
+ * and spoken language (#2947), caption tracks and the playlist, changed on YouTube itself through
  * `POST /api/posts/[postId]/live-edit`. Shown only when the server says the
  * channel's owner has the YouTube permission it needs (`GET` on the same
  * route): `youtube.force-ssl`, asked only of allowlisted accounts while
@@ -47,6 +47,9 @@ export function YouTubeLiveEditPanel({
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState(published)
   const [playlist, setPlaylist] = useState('')
+  // Left empty, the video keeps YouTube's current tags and language.
+  const [tags, setTags] = useState('')
+  const [videoLanguage, setVideoLanguage] = useState('')
   const [language, setLanguage] = useState('')
   const [tracks, setTracks] = useState<Track[]>([])
   const [saving, setSaving] = useState(false)
@@ -82,6 +85,8 @@ export function YouTubeLiveEditPanel({
           setTitle(savedTitle || published.slice(0, TITLE_MAX))
           setDescription(published)
           setPlaylist('')
+          setTags('')
+          setVideoLanguage('')
           setTracks([])
           setOpen(true)
         }}
@@ -112,8 +117,14 @@ export function YouTubeLiveEditPanel({
 
   const titleChanged = title.trim() !== (savedTitle || published.slice(0, TITLE_MAX)).trim()
   const descriptionChanged = description.trim() !== published.trim()
-  const nothing = !titleChanged && !descriptionChanged && !tracks.length && !playlist.trim()
-  const invalid = !title.trim() || [...title].length > TITLE_MAX || !description.trim() || [...description].length > DESCRIPTION_MAX
+  const tagList = tags.split(',').map((tag) => tag.trim()).filter(Boolean)
+  const nothing = !titleChanged && !descriptionChanged && !tracks.length && !playlist.trim() && !tagList.length && !videoLanguage.trim()
+  const invalid =
+    !title.trim() ||
+    [...title].length > TITLE_MAX ||
+    !description.trim() ||
+    [...description].length > DESCRIPTION_MAX ||
+    (Boolean(videoLanguage.trim()) && !isLanguageCode(videoLanguage))
 
   const save = async () => {
     if (!user || nothing || invalid || saving) return
@@ -122,6 +133,8 @@ export function YouTubeLiveEditPanel({
       const youtube = {
         ...(titleChanged ? { title: title.trim() } : {}),
         ...(descriptionChanged ? { description: description.trim() } : {}),
+        ...(tagList.length ? { tags: tagList } : {}),
+        ...(videoLanguage.trim() ? { defaultAudioLanguage: videoLanguage.trim() } : {}),
         ...(tracks.length ? { captions: tracks.map(({ language: l, srt }) => ({ language: l, srt })) } : {}),
         ...(playlist.trim() ? { playlist: playlist.trim() } : {}),
       }
@@ -163,6 +176,20 @@ export function YouTubeLiveEditPanel({
         <span className={cn('font-mono text-[10.5px] tabular-nums', [...description].length > DESCRIPTION_MAX ? 'text-danger' : 'text-ink-muted')}>
           {[...description].length}/{DESCRIPTION_MAX}
         </span>
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className={labelClass}>{t('youtube.tags')}</span>
+        <input value={tags} onChange={(e) => setTags(e.target.value)} className={inputClass} placeholder={t('youtube.tagsPlaceholder')} />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className={labelClass}>{t('youtube.videoLanguage')}</span>
+        <input
+          value={videoLanguage}
+          onChange={(e) => setVideoLanguage(e.target.value)}
+          className={cn(inputClass, 'w-[140px]')}
+          placeholder={t('youtube.videoLanguagePlaceholder')}
+          maxLength={35}
+        />
       </label>
       <label className="flex flex-col gap-1">
         <span className={labelClass}>{t('youtube.playlist')}</span>

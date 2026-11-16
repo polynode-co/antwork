@@ -1,6 +1,7 @@
 /**
  * The YouTube part of `editPublishedPost`: change a video that is already on
- * the channel (#2766). Title and description (`videos.update`), caption tracks
+ * the channel (#2766). Title, description, tags and spoken language
+ * (`videos.update`, tags and language #2947), caption tracks
  * (`captions.insert`) and the playlist (`playlistItems.insert`), through
  * `youtube/manage.ts`.
  *
@@ -9,7 +10,8 @@
  * `youtube_manage_unavailable`, naming YouTube Studio; a token without it
  * (connected before the owner was asked) answers `reconnect_required`.
  *
- * YouTube is changed first. The title/description change goes first and alone
+ * YouTube is changed first. The snippet change (title, description, tags,
+ * language) goes first and alone
  * decides a refusal; captions and the playlist after it, each reported in
  * `notApplied` when YouTube refused it and something else already changed.
  * When nothing changed, the first refusal is the answer.
@@ -18,8 +20,9 @@
 import { FieldPath, Timestamp, type DocumentReference } from 'firebase-admin/firestore';
 import type { SocialAccount } from '@/types/database';
 import { validateTextForPlatform } from '@/lib/platforms/common/text-validations';
-import { normalizeCaptions, type YouTubeCaptionInput } from '@/lib/platforms/youtube/captions';
+import { isLanguageCode, normalizeCaptions, type YouTubeCaptionInput } from '@/lib/platforms/youtube/captions';
 import { readYouTubeConfig } from '@/lib/platforms/youtube/config';
+import { normalizeTagList, YOUTUBE_TAGS_MAX_LENGTH, youtubeTagsProblem } from '@/lib/platforms/youtube/tags';
 import {
   addYouTubeVideoToPlaylist,
   updateYouTubeVideoSnippet,
@@ -37,12 +40,16 @@ type Json = Record<string, unknown>;
 export interface YouTubeLiveChange {
   title?: string;
   description?: string;
+  /** The video's tags, a list (or one comma-separated string); replaces the current ones. */
+  tags?: unknown;
+  /** The spoken language, a BCP-47 code. */
+  defaultAudioLanguage?: string;
   captions?: unknown;
   playlist?: string;
 }
 
 /** The keys of `YouTubeLiveChange`, for the routes that take them from `platformOptions`. */
-export const YOUTUBE_LIVE_KEYS = ['title', 'description', 'captions', 'playlist'] as const;
+export const YOUTUBE_LIVE_KEYS = ['title', 'description', 'tags', 'defaultAudioLanguage', 'captions', 'playlist'] as const;
 
 /**
  * A published YouTube post's `platformOptions`, when every key is one that can
@@ -59,9 +66,11 @@ export function youtubeLiveChangeFrom(post: Record<string, unknown>, options: un
 }
 
 export interface YouTubeLiveResult {
-  /** What changed: `title`, `description`, `captions`, `playlist`. */
+  /** What changed: `title`, `description`, `tags`, `defaultAudioLanguage`, `captions`, `playlist`. */
   changed: string[];
   title?: string;
+  tags?: string[];
+  defaultAudioLanguage?: string;
   captionsAdded?: Array<{ language: string; name?: string }>;
   playlist?: { playlistId: string; title: string; created: boolean };
   /** What YouTube refused after something else had changed. */
@@ -115,8 +124,27 @@ export async function editPublishedYouTube(input: {
   if (playlist !== undefined && (!playlist || [...playlist].length > PLAYLIST_NAME_MAX)) {
     return { ok: false, refusal: { kind: 'invalid_change', message: `playlist must be a playlist id or a name of at most ${PLAYLIST_NAME_MAX} characters.` } };
   }
-  if (title === undefined && description === undefined && !captions.length && playlist === undefined) {
-    return { ok: false, refusal: { kind: 'invalid_change', message: 'Nothing to change: give a title, a description, captions or a playlist.' } };
+  let tags: string[] | undefined;
+  if (change.tags !== undefined && change.tags !== null) {
+    const list = normalizeTagList(change.tags);
+    if (!list) return { ok: false, refusal: { kind: 'invalid_change', message: 'tags must be a list of strings.' } };
+    const problem = youtubeTagsProblem(list, YOUTUBE_TAGS_MAX_LENGTH);
+    if (problem?.code === 'angle_brackets') return { ok: false, refusal: { kind: 'invalid_change', message: 'YouTube tags cannot contain < or >.' } };
+    if (problem?.code === 'too_long') {
+      return { ok: false, refusal: { kind: 'invalid_change', message: `The tags come to ${problem.length} characters as YouTube counts them; the limit is ${problem.max}.` } };
+    }
+    tags = list;
+  }
+  const language = typeof change.defaultAudioLanguage === 'string' ? change.defaultAudioLanguage.trim() : undefined;
+  if (language !== undefined && !isLanguageCode(language)) {
+    return { ok: false, refusal: { kind: 'invalid_change', message: 'defaultAudioLanguage must be a language code such as "en", "es" or "pt-BR".' } };
+  }
+  const snippetChange = title !== undefined || description !== undefined || tags !== undefined || language !== undefined;
+  if (!snippetChange && !captions.length && playlist === undefined) {
+    return {
+      ok: false,
+      refusal: { kind: 'invalid_change', message: 'Nothing to change: give a title, a description, tags, defaultAudioLanguage, captions or a playlist.' },
+    };
   }
 
   if (!youtubeForceSslRequestedFor(input.ownerId)) {
@@ -130,12 +158,24 @@ export async function editPublishedYouTube(input: {
   const accountId = typeof post.accountId === 'string' ? post.accountId : account.id;
   const config = readYouTubeConfig(post.platformMetadata, accountId);
 
-  if (title !== undefined || description !== undefined) {
+  if (snippetChange) {
     try {
       const done = await updateYouTubeVideoSnippet(account, videoId, {
         ...(title !== undefined ? { title } : {}),
         ...(description !== undefined ? { description } : {}),
+        ...(tags !== undefined ? { tags } : {}),
+        ...(language !== undefined ? { defaultAudioLanguage: language } : {}),
       });
+      if (tags !== undefined) {
+        result.changed.push('tags');
+        result.tags = done.tags;
+        docUpdates.push([new FieldPath('platformMetadata', accountId, 'tags'), done.tags.length ? done.tags : null]);
+      }
+      if (language !== undefined) {
+        result.changed.push('defaultAudioLanguage');
+        result.defaultAudioLanguage = language;
+        docUpdates.push([new FieldPath('platformMetadata', accountId, 'defaultAudioLanguage'), language]);
+      }
       if (title !== undefined) {
         result.changed.push('title');
         result.title = done.title;
@@ -149,7 +189,7 @@ export async function editPublishedYouTube(input: {
     } catch (error) {
       // error-reporting: log-only — YouTube refused the change (scope, quota, its own validation): a product outcome
       // returned with YouTube's words, and nothing else is tried.
-      console.warn('[live-edit] YouTube refused the title/description change:', error instanceof Error ? error.message : error);
+      console.warn('[live-edit] YouTube refused the snippet change:', error instanceof Error ? error.message : error);
       return { ok: false, refusal: refusalFor(error) };
     }
   }

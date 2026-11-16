@@ -1702,6 +1702,22 @@ export function ComposeActions({
                       </Select>
                     </PlatformOptionField>
 
+                    {/* The spoken language (snippet.defaultAudioLanguage); empty,
+                        YouTube guesses. Checked as a language code on save. */}
+                    <PlatformOptionField
+                      label={t('youtubeAudioLanguage')}
+                      hint={t('tooltips.youtubeAudioLanguage')}
+                    >
+                      <Input
+                        value={youtubeConfig.defaultAudioLanguage ?? ''}
+                        onChange={(e) => onYoutubeConfigChange?.(account.id, { defaultAudioLanguage: e.target.value })}
+                        placeholder={t('youtubeAudioLanguagePlaceholder')}
+                        maxLength={35}
+                        disabled={isReadOnly}
+                        className={cn(platformOptionInputClass, isReadOnly && "opacity-50 cursor-not-allowed")}
+                      />
+                    </PlatformOptionField>
+
                     {/* Search tags apart from the visible hashtags; empty, the
                         hashtags are the tags. Counted as the server counts them. */}
                     <YouTubeTagsField
