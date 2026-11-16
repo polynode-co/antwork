@@ -486,9 +486,11 @@ def ideas(workspace_id: str, *, actor_id: str, op: str, **fields: Any) -> dict[s
 
     `src/lib/ideas/ideas.ts` behind the internal `ideas` route, the engine the
     Ideas tab on Posts shares. *op* is ``list``, ``create`` (with
-    ``notes``, ``links``, ``mediaUrls``, ``source``), ``convert`` (with
+    ``notes``, ``links``, ``mediaUrls``, ``source``), ``get`` / ``delete``
+    (``ideaId``), ``update`` (``ideaId`` and any of ``title``, ``notes``,
+    ``links``, ``mediaUrls``), ``convert`` (with
     ``ideaId``, ``postIds``) or ``from_posts`` (``postIds``: drafts moved to
-    ideas, `src/lib/ideas/from-posts.ts`). Returns ``{ideas}``, ``{idea}`` or
+    ideas, `src/lib/ideas/from-posts.ts`). Returns ``{ideas}``, ``{idea}``, ``{deleted}`` or
     ``{moved, notMoved, movedCount, notMovedCount}``; a refusal
     raises `InternalRefusal` (``invalid_idea``, ``idea_not_found``, ...).
     """

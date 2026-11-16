@@ -287,6 +287,27 @@ export async function updateIdea(userId: string, workspaceId: string, ideaId: st
   return { ok: true as const, idea: serializeIdea(ideaId, next) };
 }
 
+/**
+ * Media onto an idea: the `post-media` route's answer when a target id is an
+ * idea, not a post, so MCP `add_media(attach_to_post_ids=[ideaId])` and
+ * `attach_media(post_id=ideaId)` work on ideas too. `append` adds the files not already
+ * there, `replace` sets the exact list. `null` when no such idea exists, so the
+ * caller answers its own not-found.
+ */
+export async function setIdeaMedia(
+  userId: string,
+  workspaceId: string,
+  ideaId: string,
+  urls: string[],
+  mode: 'append' | 'replace',
+): Promise<{ ok: true; idea: PublicIdea } | IdeaRefusal | null> {
+  const loaded = await load(workspaceId, ideaId);
+  if (!loaded) return null;
+  const current = loaded.doc.mediaUrls ?? [];
+  const mediaUrls = mode === 'append' ? [...current, ...urls.filter((u) => !current.includes(u))] : urls;
+  return updateIdea(userId, workspaceId, ideaId, { mediaUrls });
+}
+
 export async function deleteIdea(userId: string, workspaceId: string, ideaId: string) {
   const g = await gate(userId, workspaceId, true);
   if (g) return g;

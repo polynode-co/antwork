@@ -2946,6 +2946,73 @@ async def _mark_idea_converted(workspace_id: str | None, idea_id: str, result: d
     return {**result, "ideaConverted": idea_id}
 
 
+async def _edit_idea(workspace_id: str | None, idea_id: str, text: str | None) -> dict[str, Any]:
+    """update_post(idea_id=…, text=…): the idea's notes, through the engine the idea page uses.
+
+    An AI asked to "update the notes of existing Ideas" (2026-11-16) and found
+    only web editing. Media goes on with add_media / attach_media and the
+    idea's id; this changes the words.
+    """
+    if text is None:
+        return {
+            "error": "invalid_arguments",
+            "message": (
+                "Nothing to change on the idea: pass `text` (its notes). Photos go on with "
+                "add_media(..., attach_to_post_ids=[idea_id]), or attach_media(post_id=idea_id, ...) for the exact list."
+            ),
+        }
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    notes = text.strip()
+    fields: dict[str, Any] = {"notes": notes, "title": ""}
+    links = re.findall(r"https://[^\s)>\]]+", notes)
+    if links:
+        fields["links"] = links[:10]
+    try:
+        answer = await asyncio.to_thread(
+            nextjs_client.ideas, wid, actor_id=get_user_id(), op="update", ideaId=idea_id, **fields
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a refused edit (no such idea, too long, role), relayed with its code.
+        return dict(refusal.payload)
+    return {"success": True, "idea": answer.get("idea"), "ideasUrl": _ideas_url(wid)}
+
+
+async def _delete_idea(workspace_id: str | None, idea_id: str) -> dict[str, Any]:
+    """delete_post(idea_id=…): the idea removed, as its page's Delete does."""
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    try:
+        answer = await asyncio.to_thread(nextjs_client.ideas, wid, actor_id=get_user_id(), op="delete", ideaId=idea_id)
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — a refused delete (no such idea, role), relayed with its code.
+        return dict(refusal.payload)
+    return {"success": True, "deletedIdea": answer.get("deleted") or idea_id, "ideasUrl": _ideas_url(wid)}
+
+
+async def _is_idea(workspace_id: str | None, idea_id: str) -> bool:
+    """Whether *idea_id*, given where a post id goes, is one of the workspace's ideas.
+
+    `list_posts(status="idea")` answers ideas with an `id`, so an AI passes it
+    as `post_id`; the miss on posts is then answered on the idea it meant.
+    """
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return False
+    try:
+        await asyncio.to_thread(nextjs_client.ideas, wid, actor_id=get_user_id(), op="get", ideaId=idea_id)
+    except nextjs_client.InternalRefusal:
+        # error-reporting: log-only — not an idea either; the caller's not-found stands.
+        return False
+    except Exception:
+        # error-reporting: log-only — a hint lookup on a not-found answer; the not-found stands.
+        logger.warning("[MCP] idea lookup failed for %s", idea_id)
+        return False
+    return True
+
+
 _MAX_POST_VARIANTS = 3
 _VARIANT_LABELS = "ABCD"
 
@@ -3259,6 +3326,7 @@ async def update_post_tool(
     evergreen_per_week: int | None = None,
     variants: list[str] | None = None,
     updates: list[dict[str, Any]] | None = None,
+    idea_id: str | None = None,
 ) -> dict[str, Any]:
     """Change a draft or scheduled post; returns it as saved, with its links.
 
@@ -3277,7 +3345,8 @@ async def update_post_tool(
     schedule drafts each at its own time, schedule_post(schedules=...).
     `status: "idea"` with `post_ids` moves unscheduled drafts to Ideas (text,
     media, links kept; account dropped; the draft removed), answered per post
-    in `moved` / `notMoved`.
+    in `moved` / `notMoved`. `idea_id` with `text` rewrites a saved idea's
+    notes; photos go on an idea with add_media(attach_to_post_ids=[idea_id]).
 
     Args:
         post_id: The post ID to update.
@@ -3298,7 +3367,23 @@ async def update_post_tool(
         evergreen_per_week: Evergreen posts per week on that account (default 3).
         variants: Alternate texts rotated per repeat, so X and Threads' duplicate rule does not skip them.
         updates: One entry per post instead of post_id/post_ids: {post_id, text?, scheduled_for?, account_id?, hashtags?, goal?, status?, campaign_id?, pinterest_board_id?, slack_channel?, platform_options?}, each checked as a one-post call; no repeat or evergreen.
+        idea_id: A saved idea (from list_posts(status="idea")) to change instead of a post: `text` replaces its notes.
     """
+    if idea_id is not None:
+        others = {
+            "post_id": post_id, "post_ids": post_ids, "updates": updates, "account_id": account_id,
+            "hashtags": hashtags, "goal": goal, "status": status, "scheduled_for": scheduled_for,
+            "campaign_id": campaign_id, "pinterest_board_id": pinterest_board_id, "slack_channel": slack_channel,
+            "platform_options": platform_options, "repeat": repeat, "evergreen": evergreen,
+            "evergreen_per_week": evergreen_per_week, "variants": variants,
+        }
+        mixed = [name for name, value in others.items() if value is not None]
+        if mixed:
+            return {
+                "error": "invalid_arguments",
+                "message": f"{', '.join(mixed)} cannot go beside idea_id: an idea has no account or time, only `text`.",
+            }
+        return await _edit_idea(workspace_id, idea_id, text)
     if updates is not None:
         given = {
             "post_id": post_id, "post_ids": post_ids, "text": text, "account_id": account_id, "hashtags": hashtags,
@@ -3358,10 +3443,21 @@ async def update_post_tool(
         "platform_options": platform_options,
     }
     if len(ids) == 1:
-        return await _update_one(
+        result = await _update_one(
             ids[0], text=text, account_id=account_id, scheduled_for=scheduled_for,
             workspace_id=workspace_id, **shared,
         )
+        # An idea's id where a post id goes (list_posts(status="idea") answers ideas
+        # by `id`): a text change is made on the idea it meant.
+        if (
+            result.get("error") == _NOT_FOUND["error"]
+            and text is not None
+            and account_id is None and scheduled_for is None
+            and all(v is None for v in shared.values())
+            and await _is_idea(workspace_id, ids[0])
+        ):
+            return await _edit_idea(workspace_id, ids[0], text)
+        return result
     # A Claude Code session unscheduled migrated posts one call each (2026-11-01): the same
     # change on many posts is one call.
     own = [name for name, value in (("text", text), ("scheduled_for", scheduled_for), ("account_id", account_id)) if value is not None]
@@ -3764,11 +3860,13 @@ async def delete_post_tool(
     preserve_analytics: bool | None = None,
     workspace_id: str | None = None,
     post_ids: list[str] | None = None,
+    idea_id: str | None = None,
 ) -> dict[str, Any]:
     """Delete a post. Drafts and scheduled posts are removed; a published post is hidden but keeps its metrics history unless `preserve_analytics=false`.
 
     `post_ids` deletes up to 50 with the same options in one call; each
-    answers in `posts`, and one that fails does not stop the rest.
+    answers in `posts`, and one that fails does not stop the rest. `idea_id`
+    deletes a saved idea instead.
 
     Args:
         post_id: The post ID to delete.
@@ -3778,12 +3876,24 @@ async def delete_post_tool(
         preserve_analytics: Published posts only; defaults to true.
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         post_ids: Several posts to delete, instead of post_id.
+        idea_id: A saved idea (from list_posts(status="idea")) to delete instead of a post.
     """
+    if idea_id is not None:
+        if post_id is not None or post_ids is not None:
+            return {"error": "invalid_arguments", "message": "Pass idea_id alone: an idea is deleted on its own."}
+        return await _delete_idea(workspace_id, idea_id)
     ids = _dispatch_ids(post_ids, post_id)
     if not ids:
         return {"error": "invalid_arguments", "message": "post_id or post_ids is required."}
     if len(ids) == 1:
-        return await _delete_one(ids[0], delete_from_platforms, preserve_analytics, workspace_id)
+        result = await _delete_one(ids[0], delete_from_platforms, preserve_analytics, workspace_id)
+        if result.get("error") == _NOT_FOUND["error"] and await _is_idea(workspace_id, ids[0]):
+            return {
+                "error": "is_an_idea",
+                "message": f"{ids[0]} is a saved idea, not a post. To delete it: delete_post(idea_id=\"{ids[0]}\").",
+                "ideaId": ids[0],
+            }
+        return result
     if len(ids) > _MAX_BULK_UPDATE:
         return _too_many_posts(ids, _MAX_BULK_UPDATE, "post_ids", ids=True)
     # "cancel all old Pinterest drafts": people sent long runs of delete_post calls
@@ -5693,6 +5803,8 @@ async def _attach_media_via_next(
             return await _post_not_found(post_id, user_wid)
         if reason == "post_already_published":
             return _published_post_refusal({"status": "published"}, post_id)
+        if reason == "idea_refused":
+            return {**(miss.get("refusal") or {}), "postId": post_id, "notAttached": True}
         if reason == "publish_blocked":
             # A scheduled post keeps its old media rather than taking a list
             # the platform would refuse at its time; the guard's refusal says why.
@@ -5705,6 +5817,8 @@ async def _attach_media_via_next(
         return failed
 
     result: dict[str, Any] = {"success": True, "postId": post_id, "mediaCount": len(media_urls)}
+    if post_id in (answer.get("ideas") or []):
+        result["isIdea"] = True
     blocker = (answer.get("publishBlockers") or {}).get(post_id)
     if blocker:
         result["publishBlocker"] = blocker
@@ -5797,11 +5911,15 @@ async def _append_media_via_next(
     except Exception:
         logger.exception("[MCP attach] appending media through the post-media route failed")
         return _all_attach_failed(post_ids)
-    return {
+    out = {
         "attached": answer.get("attached") or [],
         "notAttached": answer.get("notAttached") or [],
         "publishBlockers": answer.get("publishBlockers") or {},
     }
+    if answer.get("ideas"):
+        # The attached ids that are saved ideas, not posts (no platform check).
+        out["ideas"] = answer["ideas"]
+    return out
 
 
 # Hosts ChatGPT serves conversation attachments from. `download_url` arrives as
@@ -6232,7 +6350,7 @@ async def add_media(
             `byte_size` are optional.
         media_ids: Library media ids to add to the posts.
         media_urls: Library media URLs to add to the posts.
-        attach_to_post_ids: Every post to add the media to, up to 20 per call.
+        attach_to_post_ids: Every post to add the media to, up to 20 per call (a saved idea's id adds it to that idea).
         workspace_id: Workspace ID or name. Optional if the user has only one.
         fit: "crop" (centre) or "pad" (blurred background): each image on
             `attach_to_post_ids` whose aspect ratio the post's platform

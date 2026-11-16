@@ -145,3 +145,95 @@ def test_update_post_status_idea_relays_a_refusal():
     ):
         out = asyncio.run(server.update_post_tool(post_ids=["p1"], status="idea"))
     assert out["error"] == "role_forbidden"
+
+
+# Editing and deleting ideas from the chat (#2945): an AI asked to add photos to
+# existing ideas and change their notes found web editing only.
+
+
+def test_update_post_idea_id_rewrites_the_notes(calls):
+    out = asyncio.run(server.update_post_tool(idea_id="idea-3", text="Oven at 6am, new angle https://x.test/d"))
+    assert out["success"] is True and "ideasUrl" in out
+    (call,) = calls
+    assert call["op"] == "update" and call["ideaId"] == "idea-3"
+    assert call["notes"].startswith("Oven at 6am")
+    # The title follows the new notes; the link found in them is kept as a link.
+    assert call["title"] == "" and call["links"] == ["https://x.test/d"]
+
+
+def test_update_post_idea_id_takes_only_text(calls):
+    out = asyncio.run(server.update_post_tool(idea_id="idea-3", text="x", scheduled_for="2026-11-20T09:00:00Z"))
+    assert out["error"] == "invalid_arguments" and "scheduled_for" in out["message"]
+    out = asyncio.run(server.update_post_tool(idea_id="idea-3"))
+    assert out["error"] == "invalid_arguments" and "attach_to_post_ids" in out["message"]
+    assert calls == []
+
+
+def test_update_post_with_an_ideas_id_as_post_id_edits_the_idea(calls):
+    async def missing(*_a, **_k):
+        return dict(server._NOT_FOUND)
+
+    with patch.object(server, "_update_one", side_effect=missing):
+        out = asyncio.run(server.update_post_tool(post_id="idea-3", text="Better notes"))
+    assert out["success"] is True
+    assert [c["op"] for c in calls] == ["get", "update"]
+
+
+def test_update_post_not_found_stays_not_found_when_it_is_no_idea():
+    async def missing(*_a, **_k):
+        return dict(server._NOT_FOUND)
+
+    def no_idea(*_a, op, **_k):
+        raise nextjs_client.InternalRefusal({"error": "idea_not_found", "message": "No idea."})
+
+    with (
+        patch.object(server, "_resolve_wid", side_effect=lambda _w: WID),
+        patch.object(server, "get_user_id", return_value="user-1"),
+        patch.object(server, "_update_one", side_effect=missing),
+        patch.object(nextjs_client, "ideas", side_effect=no_idea),
+    ):
+        out = asyncio.run(server.update_post_tool(post_id="gone", text="x"))
+    assert out["error"] == server._NOT_FOUND["error"]
+
+
+def test_delete_post_idea_id_deletes_the_idea(calls):
+    out = asyncio.run(server.delete_post_tool(idea_id="idea-3"))
+    assert out["success"] is True
+    assert calls == [{"wid": WID, "actor": "user-1", "op": "delete", "ideaId": "idea-3"}]
+
+
+def test_delete_post_with_an_ideas_id_names_the_idea_call_and_deletes_nothing(calls):
+    async def missing(*_a, **_k):
+        return dict(server._NOT_FOUND)
+
+    with patch.object(server, "_delete_one", side_effect=missing):
+        out = asyncio.run(server.delete_post_tool(post_id="idea-3"))
+    assert out["error"] == "is_an_idea" and 'delete_post(idea_id="idea-3")' in out["message"]
+    assert [c["op"] for c in calls] == ["get"]
+
+
+def test_attach_media_on_an_idea_says_so():
+    answer = {"attached": ["idea-3"], "notAttached": [], "publishBlockers": {}, "ideas": ["idea-3"]}
+    with (
+        patch.object(server, "resolve_workspace_id", side_effect=lambda _w: _ready(WID)),
+        patch.object(server, "get_user_id", return_value="user-1"),
+        patch.object(nextjs_client, "attach_media", return_value=answer),
+    ):
+        out = asyncio.run(server._attach_media_via_next("idea-3", ["https://x.test/a.jpg"], None, stamp=False))
+    assert out["success"] is True and out["isIdea"] is True
+
+
+def test_attach_media_relays_an_idea_refusal():
+    refusal = {"error": "invalid_idea", "message": "An idea keeps up to 10 media."}
+    answer = {"attached": [], "notAttached": [{"postId": "idea-3", "reason": "idea_refused", "message": refusal["message"], "refusal": refusal}], "publishBlockers": {}}
+    with (
+        patch.object(server, "resolve_workspace_id", side_effect=lambda _w: _ready(WID)),
+        patch.object(server, "get_user_id", return_value="user-1"),
+        patch.object(nextjs_client, "attach_media", return_value=answer),
+    ):
+        out = asyncio.run(server._attach_media_via_next("idea-3", ["https://x.test/a.jpg"], None, stamp=False))
+    assert out["error"] == "invalid_idea" and out["notAttached"] is True
+
+
+async def _ready(value):
+    return value

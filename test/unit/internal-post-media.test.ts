@@ -121,6 +121,8 @@ jest.mock('firebase-admin/firestore', () => ({
     serverTimestamp: () => SERVER_TIMESTAMP,
   },
 }))
+// An id that is not a post may be an idea's (#2945); none of the fixture's are.
+jest.mock('@/lib/ideas/ideas', () => ({ setIdeaMedia: jest.fn(async () => null) }))
 jest.mock('@/lib/oidc-auth', () => ({ verifyGoogleOidcRequest: jest.fn(async () => true) }))
 jest.mock('@/lib/server-error-reporting', () => ({ reportServerError: jest.fn(async () => undefined) }))
 jest.mock('@/lib/api-error', () => ({
