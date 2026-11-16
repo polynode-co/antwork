@@ -1,0 +1,105 @@
+import { createHash } from 'node:crypto';
+import { FieldPath } from 'firebase-admin/firestore';
+import { getAdminDb } from '@/lib/firebase-admin';
+
+/**
+ * Links Pinterest refused as spam on one account, so the next pin carrying
+ * the same link is refused at draft and schedule time instead of failing at
+ * publish.
+ *
+ * Pinterest answers such a pin with 429, code 9, "Sorry! We blocked this link
+ * because it may lead to spam." (`isPinterestLinkBlocked`). Sending it again
+ * fails the same way, and nothing can check a link beforehand, so the refusal
+ * itself is the evidence: prd 2026-11-16, 06:10-06:17, one account sent five
+ * pins with a blocked link and each failed at publish, one after another.
+ *
+ * Stored on the social account as `{ [linkKey]: ISO time refused }`. The key
+ * is a hash of the normalised link: a URL is not a safe Firestore field name
+ * and can be long. A link is held for `HOLD_MS` only, because Pinterest can
+ * lift a block, and exactly: another page on the same site is not held.
+ */
+
+export const BLOCKED_LINKS_FIELD = 'pinterestBlockedLinks';
+export const HOLD_MS = 7 * 24 * 60 * 60 * 1000;
+export const PINTEREST_LINK_BLOCKED = 'pinterest_link_blocked';
+
+/** The pin's destination link for this account, as the publisher reads it (`platformMetadata[accountId].link`). */
+export function pinLink(platformMetadata: unknown, accountId: string | null | undefined): string | null {
+  if (!accountId || !platformMetadata || typeof platformMetadata !== 'object') return null;
+  const entry = (platformMetadata as Record<string, unknown>)[accountId];
+  const link = entry && typeof entry === 'object' ? (entry as { link?: unknown }).link : undefined;
+  return typeof link === 'string' && link.trim() ? link.trim() : null;
+}
+
+/**
+ * The key a link is held under: scheme and host lowercased, the fragment and a
+ * trailing slash dropped, so `https://Shop.com/a/` and `https://shop.com/a`
+ * are one link. Something that does not parse is keyed as written.
+ */
+export function blockedLinkKey(link: string): string {
+  let normal = link.trim();
+  try {
+    const url = new URL(normal);
+    url.hash = '';
+    normal = url.toString();
+    if (url.pathname !== '/' && normal.endsWith('/')) normal = normal.slice(0, -1);
+    if (url.pathname === '/' && !url.search) normal = normal.replace(/\/$/, '');
+  } catch {
+    // error-reporting: log-only — not a URL: keyed as written, which still matches the same text
+  }
+  return createHash('sha256').update(normal).digest('hex').slice(0, 24);
+}
+
+/** The link keys still held at `now`. */
+export function heldLinkKeys(recorded: unknown, now = Date.now()): Set<string> {
+  const out = new Set<string>();
+  if (!recorded || typeof recorded !== 'object') return out;
+  for (const [key, at] of Object.entries(recorded as Record<string, unknown>)) {
+    const time = typeof at === 'string' ? Date.parse(at) : NaN;
+    if (Number.isFinite(time) && now - time < HOLD_MS) out.add(key);
+  }
+  return out;
+}
+
+/** The refusal for a pin whose link Pinterest already blocked on this account, or null. Pure. */
+export function blockedLinkProblem(
+  link: string | null,
+  held: ReadonlySet<string>,
+  postId?: string | null,
+): Record<string, unknown> | null {
+  if (!link || !held.size || !held.has(blockedLinkKey(link))) return null;
+  return {
+    error: PINTEREST_LINK_BLOCKED,
+    message:
+      `Pinterest blocked ${link.slice(0, 120)} as possible spam on this account's last pin, so this one would fail the same way. ` +
+      'This is about the link, not your account or a limit. Change the link or remove it, then send the pin again.',
+    platform: 'pinterest',
+    link,
+    postId: postId ?? null,
+  };
+}
+
+/** The account's held link keys. An unreadable doc holds none: the publisher decides again. */
+export async function readBlockedLinkKeys(accountId: string): Promise<Set<string>> {
+  try {
+    const snap = await getAdminDb().collection('social_accounts').doc(accountId).get();
+    return heldLinkKeys(snap.data()?.[BLOCKED_LINKS_FIELD]);
+  } catch (error) {
+    // error-reporting: log-only — an early courtesy check; the publisher refuses the same pin with its own call
+    console.warn('[pinterest blocked links] account read failed:', error instanceof Error ? error.message : error);
+    return new Set();
+  }
+}
+
+/** Record a link Pinterest blocked for this account. Best-effort. */
+export async function recordBlockedLink(accountId: string, link: string): Promise<void> {
+  try {
+    await getAdminDb()
+      .collection('social_accounts')
+      .doc(accountId)
+      .update(new FieldPath(BLOCKED_LINKS_FIELD, blockedLinkKey(link)), new Date().toISOString());
+  } catch (error) {
+    // error-reporting: log-only — a courtesy for the next pin; this pin's failure is recorded by the caller
+    console.warn('[pinterest blocked links] could not record a link:', error instanceof Error ? error.message : error);
+  }
+}

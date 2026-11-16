@@ -88,6 +88,7 @@ export const updatePost: EndpointSpec = {
     'pinterest_board_required',
     'slack_channel_required',
     'instagram_tag_unavailable',
+    'pinterest_link_blocked',
     'token_invalid',
     'account_pending_payment',
     'quota_exceeded',

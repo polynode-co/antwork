@@ -55,6 +55,7 @@ import { getDerivedTitleWarning, textLimitFor, type Platform } from '@/lib/platf
 import { composeUrl } from '@/lib/compose/compose-focus';
 import { instagramMediaTags } from '@/lib/platforms/instagram/user-tags';
 import { readHeldUsernames, untaggableTagProblem } from '@/lib/platforms/instagram/untaggable-users';
+import { blockedLinkProblem, pinLink, readBlockedLinkKeys } from '@/lib/platforms/pinterest/blocked-links';
 import type { UserTag } from '@/types/database';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { getAdminDb } from '@/lib/firebase-admin';
@@ -140,6 +141,12 @@ export interface MediaLookups {
    * Optional: defaults to a read of the account doc.
    */
   instagramHeldTags?(accountId: string): Promise<ReadonlySet<string>>;
+  /**
+   * The links Pinterest blocked as spam on this account's last pins
+   * (`blocked-links.ts`), read only for a pin that has a link. Optional:
+   * defaults to a read of the account doc.
+   */
+  pinterestBlockedLinks?(accountId: string): Promise<ReadonlySet<string>>;
 }
 
 /** A Slack account's default channel, read from its doc. An unreadable doc is let through: the publisher decides again. */
@@ -289,6 +296,20 @@ async function instagramTagBlocker(post: ReadinessPost, lookups: MediaLookups, e
   const held = await (lookups.instagramHeldTags ?? readHeldUsernames)(post.accountId);
   const problem = untaggableTagProblem(tags, held, post.id) as Json | null;
   if (problem && editUrl) problem.editUrl = editUrl;
+  return problem;
+}
+
+/**
+ * A pin whose link Pinterest already blocked as spam on this account
+ * (`pinterest_link_blocked`). The account is read only when the pin has a link.
+ */
+async function pinterestLinkBlocker(post: ReadinessPost, lookups: MediaLookups, settingsUrl?: string | null): Promise<Json | null> {
+  if ((post.platform || '').toLowerCase() !== 'pinterest' || !post.accountId) return null;
+  const link = pinLink(post.platformMetadata, post.accountId);
+  if (!link) return null;
+  const held = await (lookups.pinterestBlockedLinks ?? readBlockedLinkKeys)(post.accountId);
+  const problem = blockedLinkProblem(link, held, post.id) as Json | null;
+  if (problem && settingsUrl) problem.settingsUrl = settingsUrl;
   return problem;
 }
 
@@ -948,6 +969,8 @@ export async function publishBlockers(
   if (tagProblem) return tagProblem;
 
   const settingsUrl = composeUrl(post.workspaceId, post.id, 'settings', baseUrl);
+  const linkProblem = await pinterestLinkBlocker(post, lookups, settingsUrl);
+  if (linkProblem) return linkProblem;
   return checkPlatformSettingsForPublish(platform, post, settingsUrl) ?? (await slackChannelProblem(post, lookups, settingsUrl));
 }
 
@@ -1064,9 +1087,15 @@ export async function assessPost(
         )
       : null;
   // A tag Instagram already refused on this account: the send refuses it too.
+  // And a pin link Pinterest already blocked on this account.
   const publishBlocker =
     fileBlocker ??
-    (await instagramTagBlocker({ ...post, workspaceId }, options.lookups ?? FIRESTORE_LOOKUPS, links.editUrl ?? null));
+    (await instagramTagBlocker({ ...post, workspaceId }, options.lookups ?? FIRESTORE_LOOKUPS, links.editUrl ?? null)) ??
+    (await pinterestLinkBlocker(
+      { ...post, workspaceId },
+      options.lookups ?? FIRESTORE_LOOKUPS,
+      composeUrl(workspaceId, post.id ?? null, 'settings', options.baseUrl)
+    ));
 
   return {
     chars: charLimitInfo(platform, text, mediaUrls.length > 0),
