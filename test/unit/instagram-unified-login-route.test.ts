@@ -362,6 +362,31 @@ describe('GET /api/socials/instagram/unified/callback', () => {
     expect(res.headers.get('location')).toContain('already=user111')
   })
 
+  // #2960: Meta's assigned list keeps every earlier share, ticked or not.
+  it('leaves out an account shared earlier and connected only in another workspace', async () => {
+    docs.push({ id: 'other', workspaceId: 'ws-other', ownerId: TESTER, platform: 'instagram', accountId: '111', isActive: true, loginType: 'instagram_business_login' })
+    await callbackWith('good')
+    expect(added.map((d) => d.accountId)).toEqual(['222'])
+    expect(updates).toHaveLength(0)
+  })
+
+  it('refreshes only this workspace\'s account on a reconnect, not an earlier share from another workspace', async () => {
+    docs.push(
+      { id: 'here', workspaceId: 'ws1', ownerId: TESTER, platform: 'instagram', accountId: '222', isActive: true, loginType: 'unified_login' },
+      { id: 'other', workspaceId: 'ws-other', ownerId: TESTER, platform: 'instagram', accountId: '111', isActive: true, loginType: 'unified_login' },
+    )
+    await callbackWith('good', { reauthAccountId: 'here' })
+    expect(updates.map(([id]) => id)).toEqual(['here'])
+    expect(added).toHaveLength(0)
+  })
+
+  it('adds an account used in another workspace when that is all Meta shared', async () => {
+    shared = ['111']
+    docs.push({ id: 'other', workspaceId: 'ws-other', ownerId: TESTER, platform: 'instagram', accountId: '111', isActive: true, loginType: 'unified_login' })
+    await callbackWith('good')
+    expect(added.map((d) => d.accountId)).toEqual(['111'])
+  })
+
   it('names the case where no account was shared', async () => {
     shared = []
     const res = await callbackWith('good')

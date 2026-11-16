@@ -30,6 +30,7 @@ import {
   listAssignedInstagramAccountsWithRetry,
   pickUnifiedTargetDoc,
   readUnifiedTokenGrant,
+  selectUnifiedProfilesToConnect,
   unifiedAccountFields,
 } from '@/lib/socials/instagram-unified-login';
 import type { InstagramLoginType } from '@/lib/socials/instagram-login-type';
@@ -173,20 +174,28 @@ export async function GET(request: NextRequest) {
     }
     if (profiles.length === 0) throw new Error('No readable Instagram account among those shared');
 
-    const existingSnap = await adminDb
+    // The owner's Instagram docs in every workspace: this one's are the
+    // reconnect targets, the others tell a new pick from a leftover share.
+    const ownerSnap = await adminDb
       .collection('social_accounts')
-      .where('workspaceId', '==', workspaceId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'instagram')
       .get();
-    const existing: ExistingInstagramDoc[] = existingSnap.docs.map((d) => ({
+    const toExisting = (d: (typeof ownerSnap.docs)[number]): ExistingInstagramDoc => ({
       id: d.id,
       accountId: d.get('accountId'),
       accountHandle: d.get('accountHandle'),
       accountName: d.get('accountName'),
       isActive: d.get('isActive'),
       loginType: d.get('loginType'),
-    }));
+    });
+    const existing = ownerSnap.docs.filter((d) => d.get('workspaceId') === workspaceId).map(toExisting);
+    const elsewhere = ownerSnap.docs.filter((d) => d.get('workspaceId') !== workspaceId).map(toExisting);
+    const { connect: chosen, skipped } = selectUnifiedProfilesToConnect(profiles, { here: existing, elsewhere });
+    if (skipped.length > 0) {
+      // Meta returns earlier shares on every connect (#2960); leaving them out is intended.
+      console.log(`[instagram unified] left out ${skipped.length} account(s) shared earlier and connected in other workspaces`);
+    }
     const reauthTarget = await resolveReauthTargetDoc(adminDb, {
       reauthAccountId: stateData.reauthAccountId,
       workspaceId,
@@ -196,7 +205,7 @@ export async function GET(request: NextRequest) {
 
     // Plan every account first, then write reconnections before additions.
     const taken = new Set<string>();
-    const plan = profiles.map((profile) => {
+    const plan = chosen.map((profile) => {
       const target = pickUnifiedTargetDoc(existing, profile, { reauthTargetId: reauthTarget?.id ?? null, taken });
       if (target.docId) taken.add(target.docId);
       return { profile, ...target };
