@@ -90,6 +90,18 @@ describe('quota is never reported as an authentication problem', () => {
     expect(wasRecognised(parsed)).toBe(true)
   })
 
+  it("the channel's own upload limit is named as that, not as Antwork's API quota", () => {
+    // A channel that had hit YouTube's upload limit was told "your daily
+    // youtube API quota is used up, it resets at midnight Pacific".
+    const parsed = parsePlatformError(asPublisherError(UPLOAD_LIMIT_BODY), 'youtube')
+
+    expect(parsed.actionableAdvice).toMatch(/limits how many videos a channel can upload/i)
+    expect(parsed.actionableAdvice).not.toMatch(/API quota|midnight pacific|reconnect/i)
+    expect(wasRecognised(parsed)).toBe(true)
+    // Still a daily wall for the route: no retry inside the backoff can outwait it.
+    expect(googleQuotaKind(UPLOAD_LIMIT_BODY)).toBe('daily')
+  })
+
   it('a short-term rate limit says it will be retried, not that auth failed', () => {
     const parsed = parsePlatformError(asPublisherError(RATE_LIMIT_BODY), 'youtube')
 

@@ -124,6 +124,20 @@ export type GoogleQuotaKind = 'daily' | 'rate';
 const GOOGLE_DAILY_QUOTA_REASONS = /\b(quotaexceeded|dailylimitexceeded|uploadlimitexceeded)\b/;
 const GOOGLE_RATE_LIMIT_REASONS = /\b(ratelimitexceeded|userratelimitexceeded)\b/;
 
+/**
+ * YouTube refusing an upload because the **channel** has uploaded as many
+ * videos as YouTube lets it in a day: 400, reason `uploadLimitExceeded`, "The
+ * user has exceeded the number of videos they may upload." A `daily` quota for
+ * handling (no retry can outwait it), but not ours: the advice used to say
+ * "your daily youtube API quota is used up, it resets at midnight Pacific",
+ * which describes Antwork's project quota, not the channel's own limit (2026-11-12..15, a
+ * scheduled run whose every post hit it).
+ */
+export function isYouTubeUploadLimit(errorMessage: string): boolean {
+  const lower = errorMessage.toLowerCase();
+  return lower.includes('uploadlimitexceeded') || lower.includes('exceeded the number of videos');
+}
+
 export function googleQuotaKind(errorMessage: string): GoogleQuotaKind | null {
   const lower = errorMessage.toLowerCase();
   // Daily first: `userRateLimitExceeded` and `quotaExceeded` can both appear in
@@ -348,7 +362,10 @@ export function parsePlatformError(
   // auth branch or it reads as an expired token; and its body can contain the
   // words "rate limit", so it must also beat the 429 branch. See
   // `googleQuotaKind` for why the two kinds are told apart.
-  if (quotaKind === 'daily') {
+  if (platform === 'youtube' && isYouTubeUploadLimit(errorMessage)) {
+    actionableAdvice = "YouTube limits how many videos a channel can upload in a day, and this channel has reached it. Your connection is fine. Schedule this video for at least 24 hours after the latest uploads, and space the next ones out. Verifying the channel at youtube.com/verify can raise the limit.";
+  }
+  else if (quotaKind === 'daily') {
     actionableAdvice = `Your daily ${platform} API quota is used up. It resets at midnight Pacific Time. This post was not published \u2014 reschedule it for after the reset.`;
   }
   else if (quotaKind === 'rate') {
