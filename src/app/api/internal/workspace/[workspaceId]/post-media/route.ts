@@ -74,13 +74,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       mode: mode as AttachMode,
       actorId,
       workspaceId,
+      ideas: true,
     });
     if (!outcome.ok) {
       // error-reporting: log-only — a file outside the workspace library, a
       // product refusal: the model imports it with add_media(url=...).
       return NextResponse.json(outcome.refusal, { status: 400 });
     }
-    const { attached, notAttached, publishBlockers, originalityWarning } = outcome;
+    const { attached, notAttached, publishBlockers, originalityWarning, ideas } = outcome;
     // An image the platform refuses for its ratio comes with `fixWith`:
     // add_media(fit=…) on the post (with the image, when it was not added).
     return NextResponse.json({
@@ -92,6 +93,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         Object.entries(publishBlockers).map(([postId, blocker]) => [postId, withAspectFit(blocker, postId)]),
       ),
       ...(originalityWarning ? { originalityWarning } : {}),
+      ...(ideas?.length ? { ideas } : {}),
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.post_media', {

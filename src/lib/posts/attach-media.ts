@@ -49,11 +49,17 @@ export interface AttachMediaInput {
   /** The verified user the write is made for; stored as `updatedBy`. */
   actorId: string;
   workspaceId: string;
+  /**
+   * An id that is not a post may be an idea's (MCP only: the agent's
+   * `post-media` route). Ideas have no REST surface yet, so the v1 routes
+   * leave this off and answer `post_not_found`.
+   */
+  ideas?: boolean;
 }
 
 export interface NotAttached {
   postId: string;
-  reason: 'post_not_found' | 'post_already_published' | 'attach_failed' | 'publish_blocked';
+  reason: 'post_not_found' | 'post_already_published' | 'attach_failed' | 'publish_blocked' | 'idea_refused';
   message: string;
   /**
    * `publish_blocked`: the dispatch guard's refusal (`{error, message, …}`).
@@ -73,6 +79,8 @@ export interface AttachMediaResult {
   notAttached: NotAttached[];
   publishBlockers: Record<string, Json>;
   originalityWarning?: OriginalityWarning;
+  /** The `attached` ids that are ideas, not posts (no platform, no publish check). */
+  ideas?: string[];
 }
 
 export interface MediaNotInLibrary {
@@ -288,7 +296,18 @@ export async function attachMedia(input: AttachMediaInput): Promise<AttachMediaO
     const snap = await ref.get();
     const data = snap.exists ? snap.data() : undefined;
     if (!data || data.deletedAt || data.workspaceId !== workspaceId) {
-      result.notAttached.push(notFound(postId));
+      // Not a post: an idea's id takes the files too (`setIdeaMedia`).
+      // Loaded here, not imported: ideas.ts reaches this module through create-posts.
+      const idea =
+        input.ideas && !snap.exists
+          ? await (await import('@/lib/ideas/ideas')).setIdeaMedia(actorId, workspaceId, postId, urls, mode)
+          : null;
+      if (!idea) result.notAttached.push(notFound(postId));
+      else if (!idea.ok) result.notAttached.push({ postId, reason: 'idea_refused', message: idea.message, refusal: { error: idea.code, message: idea.message } });
+      else {
+        result.attached.push(postId);
+        (result.ideas ??= []).push(postId);
+      }
       continue;
     }
     if (data.status === 'published') {
