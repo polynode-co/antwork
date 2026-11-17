@@ -1,5 +1,5 @@
 import type { AccountSeries, SeriesField, SeriesPair } from './account-series'
-import { sumSeries, percentChange } from './analytics-buckets'
+import { addSeries, sumSeries, percentChange } from './analytics-buckets'
 import { keyMetricSeries } from './analytics-overview'
 import {
   isDerivedMetric,
@@ -686,6 +686,62 @@ export function tileValue(
     case 'lastSent':
     case 'absent':
       return none
+  }
+}
+
+/**
+ * A tile's number per day, for the chart under the tiles when the tile is
+ * clicked (as on the All accounts tab). `count` days add up to the window's
+ * total; `duration` is seconds; `rate` is a percentage; a ratio (average view,
+ * engagement rate) is worked out per day from the two series and never summed.
+ * Followers chart as followers gained per day. Null for a tile with no daily
+ * reading: a post count, a date, a per-post score, a number not reported.
+ */
+export interface TileDaily {
+  pair: SeriesPair
+  format: 'count' | 'duration' | 'rate'
+  followers: boolean
+  /** A ratio: the window's figure is the tile's own, not a sum of days. */
+  ratio: boolean
+}
+
+export function tileDaily(source: TileSource, series: AccountSeries | undefined): TileDaily | null {
+  if (!series) return null
+  const observed = (pair: SeriesPair | undefined): pair is SeriesPair =>
+    !!pair && (pair.current.some((v) => v !== null) || pair.previous.some((v) => v !== null))
+  const counted = (pair: SeriesPair | undefined, metric: string): TileDaily | null =>
+    observed(pair) ? { pair, format: metric === 'watchTimeSeconds' ? 'duration' : 'count', followers: false, ratio: false } : null
+  const divide = (top: SeriesPair | undefined, bottom: SeriesPair | undefined, f: (t: number, b: number) => number) => {
+    if (!top || !bottom) return undefined
+    const side = (a: (number | null)[], b: (number | null)[]) => a.map((t, i) => (t === null || b[i] == null || (b[i] as number) <= 0 ? null : f(t, b[i] as number)))
+    return { current: side(top.current, bottom.current), previous: side(top.previous, bottom.previous) }
+  }
+  switch (source.kind) {
+    case 'followers':
+      return observed(series.followerGains) ? { pair: series.followerGains, format: 'count', followers: true, ratio: false } : null
+    case 'sum':
+      return isDerivedMetric(source.metric) ? null : counted(keyMetricSeries(series, source.metric), source.metric)
+    case 'series':
+      return counted(series.metrics[source.field], source.field)
+    case 'pair': {
+      const [a, b] = source.metrics.map((m) => (isDerivedMetric(m) ? undefined : keyMetricSeries(series, m)))
+      if (!a || !b) return counted(a ?? b, source.metrics[0])
+      const pair = {
+        current: addSeries([a.current, b.current], a.current.length),
+        previous: addSeries([a.previous, b.previous], a.previous.length),
+      }
+      return counted(pair, source.metrics[0])
+    }
+    case 'avgWatch': {
+      const pair = divide(series.metrics.watchTimeSeconds, series.metrics.impressions, (w, v) => Math.round(w / v))
+      return observed(pair) ? { pair, format: 'duration', followers: false, ratio: true } : null
+    }
+    case 'rate': {
+      const pair = divide(keyMetricSeries(series, 'engagement'), series.metrics.impressions, (e, v) => Math.round((e / v) * 1000) / 10)
+      return observed(pair) ? { pair, format: 'rate', followers: false, ratio: true } : null
+    }
+    default:
+      return null
   }
 }
 

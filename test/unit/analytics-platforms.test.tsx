@@ -46,6 +46,7 @@ import {
   groupFinding,
   groupRows,
   platformConfigFor,
+  tileDaily,
   tileValue,
 } from '@/lib/metrics/platform-analytics'
 import { AccountAnalytics } from '@/components/workspace/analytics/account-analytics'
@@ -344,5 +345,31 @@ describe('platform-analytics helpers', () => {
     expect(saves.value).toBe(147)
     expect(saves.change).toBeCloseTo(147 / 64 - 1)
     expect(tileValue({ kind: 'absent' }, { rows: [], series, previous: null }).value).toBeNull()
+  })
+
+  it('gives each chartable tile its number per day, and none to a tile without a daily reading', () => {
+    const series = seedSeries('youtube')
+    expect(tileDaily({ kind: 'sum', metric: 'impressions' }, series)).toMatchObject({ pair: series.metrics.impressions, format: 'count', ratio: false })
+    expect(tileDaily({ kind: 'sum', metric: 'watchTimeSeconds' }, series)?.format).toBe('duration')
+    expect(tileDaily({ kind: 'followers' }, series)).toMatchObject({ pair: series.followerGains, followers: true })
+    // Engagement adds likes, comments and shares day by day.
+    const engagement = tileDaily({ kind: 'sum', metric: 'engagement' }, series)
+    expect(engagement?.pair.current[1]).toBe(4 + 2 + 2)
+    expect(engagement?.pair.current[0]).toBeNull()
+    // Average view is watch time over views per day, never a sum of days.
+    const avg = tileDaily({ kind: 'avgWatch' }, series)
+    expect(avg).toMatchObject({ format: 'duration', ratio: true })
+    expect(avg?.pair.current[1]).toBe(Math.round(601 / 101))
+    expect(tileDaily({ kind: 'rate' }, series)?.pair.current[1]).toBe(Math.round((8 / 101) * 1000) / 10)
+    for (const kind of ['posts', 'delivered', 'lastSent', 'absent'] as const) expect(tileDaily({ kind }, series)).toBeNull()
+    expect(tileDaily({ kind: 'sum', metric: 'likes' }, undefined)).toBeNull()
+    expect(tileDaily({ kind: 'sum', metric: 'linkClicks' }, series)).toBeNull()
+  })
+
+  it('makes the chartable tiles of an account clickable', () => {
+    const html = render('youtube')
+    // Views, average view, engagement, subscribers and the key metric. Subscribers
+    // gained stays a plain tile: this seed has no per-day `follows` reading.
+    expect(html.match(/aria-pressed="false"/g)?.length).toBe(5)
   })
 })

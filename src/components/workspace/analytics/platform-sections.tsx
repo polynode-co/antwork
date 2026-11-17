@@ -35,6 +35,10 @@ export interface TileModel {
   change: ChangeBadge | null
   spark: (number | null)[]
   caption: string
+  /** Set when the tile has a daily series: clicking it charts that number below. */
+  onSelect?: () => void
+  /** The tile the chart below is drawing. */
+  selected?: boolean
 }
 
 function Change({ change, className }: { change: ChangeBadge | null; className?: string }) {
@@ -64,8 +68,21 @@ export function Tile({
 }) {
   const unsupported = tile.muted && Icon === Sparkle
   const Glyph = unsupported ? CircleDashed : Icon
+  // A tile with a daily series is a tab, as on the All accounts tab: a click
+  // charts it below, a second click goes back to the network's own chart.
+  const Box = tile.onSelect ? 'button' : 'div'
   return (
-    <div className={cn('flex min-w-0 flex-col gap-2 overflow-hidden px-4 py-4 md:px-5', className)}>
+    <Box
+      {...(tile.onSelect
+        ? { type: 'button' as const, onClick: tile.onSelect, 'aria-pressed': !!tile.selected }
+        : {})}
+      className={cn(
+        'relative flex min-w-0 flex-col gap-2 overflow-hidden px-4 py-4 text-left md:px-5',
+        tile.onSelect && 'cursor-pointer transition-colors hover:bg-band/60',
+        className,
+      )}
+    >
+      {tile.selected && <span className="absolute inset-x-0 top-0 h-[2px] bg-ink" aria-hidden />}
       <span className="flex min-w-0 items-center justify-between gap-2">
         <span className={cn('flex min-w-0 items-center gap-1.5 truncate font-sans text-[12.5px]', keyBadge ? 'text-ink' : 'text-ink-soft')}>
           <Glyph className="h-[11px] w-[11px] shrink-0 text-ink-faint" aria-hidden />
@@ -100,7 +117,7 @@ export function Tile({
         )}
       </span>
       {tile.caption && <span className="font-sans text-[12px] leading-[1.4] text-ink-muted">{tile.caption}</span>}
-    </div>
+    </Box>
   )
 }
 
