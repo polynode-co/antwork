@@ -302,6 +302,33 @@ export function activeLaunchOfferEnd(nowMs: number = Date.now()): number | null 
   return nowMs >= start && nowMs < end ? end : null;
 }
 
+/**
+ * `users/<uid>.personalOffer = { couponId, endsAt, interval? }`. A monthly
+ * checkout (or the offer's own `interval`) takes the coupon until `endsAt`,
+ * with no code, so it cannot be passed on. Server-written only
+ * (firestore.rules).
+ */
+export interface PersonalOffer {
+  couponId: string;
+  /** Epoch ms. */
+  endsAt: number;
+  interval: 'month' | 'year';
+}
+
+export function activePersonalOffer(
+  user: Record<string, unknown> | undefined,
+  interval: 'month' | 'year',
+  nowMs: number = Date.now()
+): PersonalOffer | null {
+  const raw = user?.personalOffer as Record<string, unknown> | undefined;
+  if (!raw || typeof raw !== 'object') return null;
+  const couponId = typeof raw.couponId === 'string' ? raw.couponId : null;
+  const endsAt = millis(raw.endsAt);
+  const offerInterval = raw.interval === 'year' ? 'year' : 'month';
+  if (!couponId || endsAt === null || endsAt <= nowMs || offerInterval !== interval) return null;
+  return { couponId, endsAt, interval: offerInterval };
+}
+
 /** The yearly offer a checkout takes now, and what the plan pages show. */
 export interface YearlyOffer {
   kind: 'founding' | 'launch';

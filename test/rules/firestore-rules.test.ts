@@ -201,6 +201,7 @@ describe('users', () => {
     ['compPlan', 'agency'],
     ['freeGraceEndsAt', new Date('2099-01-01')],
     ['foundingOfferEndsAt', new Date('2099-01-01')],
+    ['personalOffer', { couponId: 'any', endsAt: new Date('2099-01-01') }],
     ['xLinkCredits', 1000],
     ['xPostCredits', 1000],
     ['proScheduledPlan', 'agency'],
