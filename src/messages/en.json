@@ -2656,6 +2656,7 @@
       "c": {
         "notMeasured": "Not measured yet",
         "thisPeriod": "Last {days} days",
+        "compare": "Compare with the {days} days before",
         "previousPeriod": "{days} days before",
         "thisPeriodShort": "This period",
         "previousShort": "Before",
