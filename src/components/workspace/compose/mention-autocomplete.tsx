@@ -33,6 +33,8 @@ interface MentionAutocompleteProps {
   onSelectCompany?: (company: MentionCompany) => void
   /** Where a mention in this copy links and where it doesn't. */
   note?: string
+  /** True where the caret sits in a tag already confirmed: no suggestions there. */
+  isInsideTag?: (position: number) => boolean
 }
 
 /**
@@ -96,7 +98,7 @@ function getCaretCoordinates(textarea: HTMLTextAreaElement, position: number): {
 }
 
 
-export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, lookupCompany, onSelectCompany, note }: MentionAutocompleteProps) {
+export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, lookupCompany, onSelectCompany, note, isInsideTag }: MentionAutocompleteProps) {
   const t = useTranslations('compose.editor.mentions')
   const [query, setQuery] = useState<string | null>(null)
   const [companyLookup, setCompanyLookup] = useState<
@@ -112,14 +114,14 @@ export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, loo
     const cursorPos = textarea.selectionStart
     const detected = detectMentionQuery(textarea.value, cursorPos)
 
-    if (detected !== null) {
+    if (detected !== null && !isInsideTag?.(cursorPos)) {
       const coords = getCaretCoordinates(textarea, cursorPos)
       setPosition(coords)
       setQuery(detected)
     } else {
       setQuery(null)
     }
-  }, [textareaRef])
+  }, [textareaRef, isInsideTag])
 
   useEffect(() => {
     const textarea = textareaRef.current
@@ -177,6 +179,9 @@ export function MentionAutocomplete({ textareaRef, socialAccounts, onSelect, loo
     a.accountName.toLowerCase().includes(lowerQuery) ||
     a.accountHandle?.toLowerCase().includes(lowerQuery)
   )
+  // Nothing to pick and no LinkedIn Page to look up: a box holding only the
+  // note read as an empty, broken menu, so it stays closed.
+  if (filtered.length === 0 && !lookupCompany) return null
 
   // Portalled to <body>: `fixed` inside the composer's transformed ancestors
   // is relative to them, which put the list under the preview panel, off the

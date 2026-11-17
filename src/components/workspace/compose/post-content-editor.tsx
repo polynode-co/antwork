@@ -154,16 +154,7 @@ export function PostContentEditor({
     [content, captionTags],
   )
 
-  // Cmd/Ctrl+click on a tag opens its page, as links do in an editor: a plain
-  // click still places the caret, so the copy stays editable around the tag.
-  const openTagUnderCaret = (event: React.MouseEvent<HTMLTextAreaElement>) => {
-    if (!(event.metaKey || event.ctrlKey)) return
-    const span = mentionAt(tagSpans, event.currentTarget.selectionStart)
-    const url = span ? tagProfileUrl(span.tag) : null
-    if (!url) return
-    event.preventDefault()
-    window.open(url, '_blank', 'noopener,noreferrer')
-  }
+  const isInsideTag = React.useCallback((position: number) => mentionAt(tagSpans, position) !== null, [tagSpans])
 
   const highlighted = React.useMemo(() => {
     if (isReadOnly || !content) return null
@@ -173,10 +164,31 @@ export function PostContentEditor({
     let cursor = 0
     for (const span of spans) {
       parts.push(content.slice(cursor, span.start))
+      const url = tagProfileUrl(span.tag)
+      const color = TAG_COLOR[span.platform ?? ''] ?? DEFAULT_TAG_COLOR
       parts.push(
-        <span key={span.start} style={{ color: TAG_COLOR[span.platform ?? ''] ?? DEFAULT_TAG_COLOR }}>
-          {content.slice(span.start, span.end)}
-        </span>,
+        url ? (
+          // The one part of the mirror that takes the mouse: a tag with a page
+          // opens it, the way the platform's own link will. Everything else
+          // falls through to the textarea underneath.
+          <span
+            key={span.start}
+            role="link"
+            title={url}
+            style={{ color }}
+            className="pointer-events-auto cursor-pointer hover:underline underline-offset-2"
+            onMouseDown={(event) => {
+              event.preventDefault()
+              window.open(url, '_blank', 'noopener,noreferrer')
+            }}
+          >
+            {content.slice(span.start, span.end)}
+          </span>
+        ) : (
+          <span key={span.start} style={{ color }}>
+            {content.slice(span.start, span.end)}
+          </span>
+        ),
       )
       cursor = span.end
     }
@@ -318,7 +330,6 @@ export function PostContentEditor({
               ref={textareaRef}
               value={content}
               onChange={(e) => onChange(e.target.value)}
-              onClick={openTagUnderCaret}
               maxLength={maxLength}
               disabled={isReadOnly}
               className={cn(
@@ -369,6 +380,7 @@ export function PostContentEditor({
               }}
               lookupCompany={lookupCompany}
               note={mentionNote}
+              isInsideTag={isInsideTag}
               onSelectCompany={(company) => {
                 if (!onUserTagsChange) return
                 if (!userTags.some(tag => tag.platformId === company.urn)) {
