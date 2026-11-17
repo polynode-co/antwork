@@ -153,6 +153,11 @@ jest.mock('stripe', () =>
     coupons: {
       retrieve: async (id: string) => coupons[id],
     },
+    promotionCodes: {
+      list: async (params: { code: string }) => ({
+        data: params.code === 'HALFFIRST' ? [{ id: 'promo_1' }] : [],
+      }),
+    },
     invoices: {
       createPreview: async (params: Record<string, unknown>) => {
         previewCalls.push(params)
@@ -936,6 +941,29 @@ describe('createProCheckoutSession: the launch offer', () => {
     await start('month')
     expect(checkoutCalls[0].discounts).toEqual([{ coupon: PLANS.launchOffer.couponId }])
     expect(checkoutCalls[1].discounts).toBeUndefined()
+  })
+})
+
+describe('createProCheckoutSession: a promotion code from a personal link', () => {
+  const start = (interval: 'month' | 'year', promoCode?: string) =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval, promoCode })
+
+  it('puts an active code on, so the buyer types nothing', async () => {
+    await start('month', 'HALFFIRST')
+    expect(checkoutCalls[0].discounts).toEqual([{ promotion_code: 'promo_1' }])
+    expect(checkoutCalls[0].allow_promotion_codes).toBeUndefined()
+  })
+
+  it('an unknown or spent code leaves the code field, at list price', async () => {
+    await start('month', 'NOPE')
+    expect(checkoutCalls[0].discounts).toBeUndefined()
+    expect(checkoutCalls[0].allow_promotion_codes).toBe(true)
+  })
+
+  it('the founding offer wins on a yearly checkout', async () => {
+    userDoc = { foundingOfferEndsAt: new Date(Date.now() + 5 * DAY) }
+    await start('year', 'HALFFIRST')
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'founding-50-first-year' }])
   })
 })
 

@@ -297,12 +297,31 @@ export function extraAccountQuantity(plan: PaidPlan, liveAccounts: number): numb
  * (`changePaidPlan`), and the answer is the success URL rather than a
  * Checkout one.
  */
+/**
+ * The id of the active promotion code a customer would type as `code`, or null.
+ * Personal outreach (a code for a particular account)
+ * links to a checkout with the code already on.
+ */
+async function activePromotionCodeId(stripe: Stripe, code: string | undefined): Promise<string | null> {
+  if (!code) return null;
+  try {
+    const found = await stripe.promotionCodes.list({ code, active: true, limit: 1 });
+    return found.data[0]?.id ?? null;
+  } catch (error) {
+    // error-reporting: log-only — the checkout still opens, with the code field.
+    console.warn('[checkout] promotion code lookup failed:', error);
+    return null;
+  }
+}
+
 export async function createProCheckoutSession(input: {
   userId: string;
   userEmail: string;
   plan: PaidPlan;
   interval: ProInterval;
   returnPath?: string;
+  /** A promotion code from the link (`/pricing?…&promo=`), applied for them. */
+  promoCode?: string;
 }): Promise<{ url: string; sessionId: string | null }> {
   const db = getAdminDb();
   const user = (await db.collection('users').doc(input.userId).get()).data();
@@ -354,12 +373,18 @@ export async function createProCheckoutSession(input: {
   // both, and the coupon is `duration: once`, so on a yearly price it is the
   // first year.
   const offer = input.interval === 'year' ? activeYearlyOffer(user) : null;
+  // Without an offer, a promotion code from a personal link goes on too, so
+  // the buyer types nothing; an unknown, used-up or expired code leaves the
+  // code field instead, where Stripe explains it.
+  const promotion = offer ? null : await activePromotionCodeId(stripe, input.promoCode);
   const discount: Pick<
     Stripe.Checkout.SessionCreateParams,
     'discounts' | 'allow_promotion_codes'
   > = offer
     ? { discounts: [{ coupon: offer.couponId }] }
-    : { allow_promotion_codes: true };
+    : promotion
+      ? { discounts: [{ promotion_code: promotion }] }
+      : { allow_promotion_codes: true };
   const session = await retryStripeCall(() =>
     stripe.checkout.sessions.create({
       mode: 'subscription',

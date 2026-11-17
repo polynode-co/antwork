@@ -14,7 +14,7 @@ import { startPlanTrial } from '@/lib/billing/start-plan-trial';
 import { ApiResponseError, reportClientFailure } from '@/lib/client-failure';
 
 /**
- * `/pricing?start=<plan>[&interval=month|year][&trial=1]`, where the pricing
+ * `/pricing?start=<plan>[&interval=month|year][&trial=1][&promo=<code>]`, where the pricing
  * cards, the trial emails and the AI's upgrade links land (`start=pro` is
  * Pro). There is no dialog: signed out, it signs in (or up) first and comes
  * back here; signed in,
@@ -38,6 +38,8 @@ function Starter() {
   const { plan } = readBillingFocus({ get: (name) => (name === 'plan' ? start : null) });
   const interval = params.get('interval');
   const wantsTrial = params.get('trial') === '1';
+  // A promotion code from a personal email, applied in Checkout for them.
+  const promo = params.get('promo');
   const router = useRouter();
   // The query last acted on, so a second card click (a new query) acts again.
   const went = useRef<string | null>(null);
@@ -63,7 +65,7 @@ function Starter() {
         router.push((interval ? `${href}&interval=${interval}` : href) as never);
         return;
       }
-      startProCheckout(user, plan, interval, '/billing').catch((error) => {
+      startProCheckout(user, plan, interval, '/billing', promo).catch((error) => {
         reportClientFailure(error, 'billing.pro_checkout');
         toast.error(t('failed'));
       });
@@ -92,7 +94,7 @@ function Starter() {
         reportClientFailure(error, 'billing.start_trial');
         toast.error(t('trialFailed'));
       });
-  }, [plan, interval, wantsTrial, loading, user, subscription, subscriptionLoading, refreshSubscription, locale, params, t, router]);
+  }, [plan, interval, wantsTrial, promo, loading, user, subscription, subscriptionLoading, refreshSubscription, locale, params, t, router]);
 
   return null;
 }
