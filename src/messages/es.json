@@ -5267,6 +5267,8 @@
     "toasts": {
       "onlyDraftScheduledEditable": "Solo los borradores y posts programados pueden ser editados",
       "postNotFound": "Post no encontrado",
+      "postReplacedOpening": "Este borrador ya se envió. Abriendo la publicación en la que se convirtió.",
+      "postAlreadySent": "Este borrador ya se envió. Mostrando la publicación publicada.",
       "failedToLoadPost": "Error al cargar el post",
       "failedToLoadDrafts": "Error al cargar los borradores",
       "postLoaded": "Post cargado",

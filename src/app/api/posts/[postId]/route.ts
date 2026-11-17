@@ -4,6 +4,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { verifyAuthAndSubscription } from '@/lib/api-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { roleIn } from '@/lib/workspace-roles';
+import { postsReplacing } from '@/lib/posts/replaced-posts';
 
 const adminDb = getAdminDb();
 
@@ -58,20 +59,25 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
 
     // Fetch the post
     const postDoc = await adminDb.collection('posts').doc(postId).get();
-
-    if (!postDoc.exists) {
-      return NextResponse.json(
-        { error: 'Post not found' },
-        { status: 404 }
-      );
-    }
-
     const postData = postDoc.data();
 
-    // Treat soft-deleted posts as 404.
-    if (postData?.deletedAt) {
+    // Missing or soft-deleted. A draft sent from the composer is deleted and
+    // replaced by new posts that name it in `replacesPostIds`; a link to the
+    // draft says where it went, like MCP get_post (#2988). Only to someone
+    // with access to the workspace, since it reveals post ids in it.
+    if (!postDoc.exists || postData?.deletedAt) {
+      const workspaceSnap = await adminDb.collection('workspaces').doc(workspaceId).get();
+      const workspace = workspaceSnap.data();
+      const canSee = workspaceSnap.exists && workspace?.isActive !== false && !workspace?.deletedAt && roleIn(workspace, userId);
+      const replacedBy = canSee ? await postsReplacing(adminDb, postId, workspaceId) : [];
+      if (replacedBy.length > 0) {
+        return NextResponse.json(
+          { error: 'This draft was sent and replaced by new posts', code: 'post_replaced', replacedBy },
+          { status: 404 }
+        );
+      }
       return NextResponse.json(
-        { error: 'Post not found' },
+        { error: 'Post not found', code: 'post_not_found' },
         { status: 404 }
       );
     }

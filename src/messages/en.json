@@ -5267,6 +5267,8 @@
     "toasts": {
       "onlyDraftScheduledEditable": "Only draft and scheduled posts can be edited",
       "postNotFound": "Post not found",
+      "postReplacedOpening": "This draft was already sent. Opening the post it became.",
+      "postAlreadySent": "This draft was already sent. Showing the published post.",
       "failedToLoadPost": "Failed to load post",
       "failedToLoadDrafts": "Failed to load drafts",
       "postLoaded": "Post loaded",

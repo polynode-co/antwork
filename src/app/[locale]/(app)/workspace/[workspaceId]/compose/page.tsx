@@ -77,6 +77,7 @@ import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { billingHref } from '@/lib/billing/billing-link'
+import { replacementToOpen, type ReplacementPost } from '@/lib/posts/replaced-posts'
 
 /**
  * How long a post opened by link waits for the workspace list, which holds its
@@ -534,7 +535,25 @@ export default function ComposePage() {
         })
         .then(async (response) => {
           if (!response.ok) {
-            if (response.status === 404) {
+            // A draft already sent from here was replaced by new posts
+            // (`replacesPostIds`), and links to it (an AI's post card, a
+            // bookmark) still carry its id (#2988). Open what it became.
+            const body = response.status === 404
+              ? await response.json().catch(() => {
+                  // error-reporting: log-only — a 404 without a JSON body is a plain not-found.
+                  return null
+                }) as { code?: string; replacedBy?: ReplacementPost[] } | null
+              : null
+            const next = body?.code === 'post_replaced' ? replacementToOpen(body.replacedBy ?? []) : null
+            if (next?.editable) {
+              toast.info(tToasts('postReplacedOpening'))
+              const url = new URL(window.location.href)
+              url.searchParams.set('postId', next.post.postId)
+              router.replace(`${url.pathname}${url.search}`)
+            } else if (next) {
+              toast.info(tToasts('postAlreadySent'))
+              router.replace(`/workspace/${workspaceId}/posts/${next.post.postId}`)
+            } else if (response.status === 404) {
               toast.error(tToasts('postNotFound'))
             } else {
               toast.error(tToasts('failedToLoadPost'))
