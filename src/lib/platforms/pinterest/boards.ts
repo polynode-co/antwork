@@ -38,7 +38,12 @@ export class PinterestBoardsLookupError extends Error {
     }
     super(
       isAuthFailure
-        ? 'Pinterest authentication failed. Please reconnect your Pinterest account.'
+        ? // The status in parentheses is what the error parser and the publish
+          // route read: without it a dead token looked unrecognised, so it was
+          // retried and filed as `publish:pinterest:unclassified` instead of
+          // asking for a reconnect.
+          // 2026-11-16) instead of asking for a reconnect.
+          `Pinterest authentication failed (${status === 403 ? 403 : 401}). Please reconnect your Pinterest account.`
         : `Failed to fetch Pinterest boards (${status}): ${body.slice(0, 200)}`,
     );
     this.name = 'PinterestBoardsLookupError';
