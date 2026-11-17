@@ -33,6 +33,24 @@ export const REFRESH_TIERS: Array<{ maxAgeDays: number; minIntervalMs: number }>
 ]
 
 /**
+ * The hours (UTC) the metrics cron ticks, every sixth hour on the hour, in Antwork's
+ * `metrics_refresh` Cloud Scheduler job (the infrastructure
+ * repo). Change both together.
+ */
+export const METRICS_CRON_HOURS_UTC: readonly number[] = [0, 6, 12, 18]
+
+/** The next metrics tick strictly after `now`. */
+export function nextMetricsRefresh(now: Date = new Date()): Date {
+  for (let day = 0; day < 2; day++) {
+    for (const hour of METRICS_CRON_HOURS_UTC) {
+      const at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + day, hour))
+      if (at.getTime() > now.getTime()) return at
+    }
+  }
+  throw new Error('unreachable: a tick falls within two days')
+}
+
+/**
  * How far back the cron's query reaches. Past this, a post leaves the working
  * set entirely and its counters freeze for good — which is a different fact
  * from "it is refreshed slowly", and the one that explains a total that never
