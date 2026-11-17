@@ -2779,6 +2779,7 @@ export default function ComposePage() {
               forkedTexts={forkedTexts}
               onPlatformTextsChange={setForkedTexts}
               onAccountsChange={handleAccountsChange}
+              selectedAccountIds={selectedPlatforms}
               onUserTagsChange={handleUserTagsChange}
               // Compose page specific props
               mode="compose"

@@ -170,6 +170,12 @@ interface ComposeCanvasProps {
   /** The full account selection, whenever it changes. */
   onAccountsChange?: (accountIds: string[]) => void
   /**
+   * Compose: the page's account selection, which the picker shows. A post with
+   * a version per network loads as several accounts, and `draftPost.accountId`
+   * names only the first, so the picker cannot be fed from the draft alone.
+   */
+  selectedAccountIds?: string[]
+  /**
    * Mention tags, whenever they change. When given, the parent owns them and
    * `draftPost.content.userTags` is the value shown: the compose page persists
    * and reloads them, which local state here never could.
@@ -339,6 +345,7 @@ export function ComposeCanvas({
   forkedTexts = EMPTY_FORKED_TEXTS,
   onPlatformTextsChange,
   onAccountsChange,
+  selectedAccountIds,
   onUserTagsChange,
   onContentChange,
   onValidationChange,
@@ -525,6 +532,25 @@ export function ComposeCanvas({
       )
     }
   }, [initialPlatforms, mode])
+
+  // Compose: the picker follows the page's selection. Every change made here
+  // reaches the page through `onAccountsChange`, so this only moves the picker
+  // when the page chose: a loaded post with a version per network selects all
+  // of its accounts, where the draft's `accountId` (the effect above) names one.
+  // Without it the picker showed one account while the page held all of them,
+  // and the next pick replaced the page's selection with that one, so a save
+  // dropped the other versions (2026-11-17).
+  const selectedAccountIdsRef = React.useRef(selectedAccountIds)
+  selectedAccountIdsRef.current = selectedAccountIds
+  const selectedAccountsKey = selectedAccountIds?.join(',')
+  React.useEffect(() => {
+    if (mode !== 'compose' || selectedAccountsKey === undefined) return
+    const ids = selectedAccountsKey ? selectedAccountsKey.split(',') : []
+    if (ids.join(',') !== editPlatformsRefLocal.current.join(',')) {
+      editPlatformsRefLocal.current = ids
+      setEditPlatformsLocal(ids)
+    }
+  }, [mode, selectedAccountsKey])
 
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
   const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
@@ -1108,7 +1134,12 @@ export function ComposeCanvas({
       // When user selects platforms, they flow: editPlatforms -> onDraftUpdate -> selectedPlatforms -> draftPostForCanvas
       // Sync the picker to the draft's bound account when loading a new draft.
       if (isNewDraft) {
-        setEditPlatforms(draftPost.accountId ? [draftPost.accountId] : [])
+        const pageSelection = selectedAccountIdsRef.current
+        setEditPlatforms(
+          pageSelection && pageSelection.length > 0
+            ? pageSelection
+            : (draftPost.accountId ? [draftPost.accountId] : [])
+        )
       }
       
       // Always update media when loading a new draft, otherwise only if it changed
@@ -1378,6 +1409,21 @@ export function ComposeCanvas({
   // Shared by the sidebar picker and the mobile inline picker, so the two can't
   // drift. Single-account: the radio logic in compose-actions clears any prior
   // The picker is multi-select: add appends rather than replacing.
+  // An account the user takes off the post takes its tailored copy with it.
+  // Leaving it behind means re-selecting the account silently resurrects copy
+  // the user last saw some time ago. Done in the remove and set handlers, not
+  // as an effect on the selection: while a post with a version per network
+  // loads, the picker briefly holds fewer accounts than the post, and an
+  // effect deleted those versions' own copy before they arrived (2026-11-17).
+  const dropForksOutside = React.useCallback((kept: string[]) => {
+    const orphaned = Object.keys(forkedTexts).filter(id => !kept.includes(id))
+    if (orphaned.length === 0) return
+    const next = { ...forkedTexts }
+    for (const id of orphaned) delete next[id]
+    onPlatformTextsChange?.(next)
+    setActiveAccount(current => (current && orphaned.includes(current) ? null : current))
+  }, [forkedTexts, onPlatformTextsChange])
+
   const handlePlatformAdd = React.useCallback((platformId: string) => {
     setEditPlatforms(prev => [...prev, platformId])
 
@@ -1408,6 +1454,7 @@ export function ComposeCanvas({
    */
   const handlePlatformsSet = React.useCallback((ids: string[]) => {
     setEditPlatforms(ids)
+    dropForksOutside(ids)
     if (mode === 'compose') {
       onAccountsChange?.(ids)
       if (onDraftUpdate && draftPost && ids.length <= 1) {
@@ -1416,7 +1463,7 @@ export function ComposeCanvas({
         )
       }
     }
-  }, [mode, onDraftUpdate, onAccountsChange, draftPost, setEditPlatforms])
+  }, [mode, onDraftUpdate, onAccountsChange, draftPost, setEditPlatforms, dropForksOutside])
 
   /**
    * Split an account off the shared body, seeded with what is there now — or,
@@ -1441,20 +1488,10 @@ export function ComposeCanvas({
     setActiveAccount(current => (current === accountId ? null : current))
   }, [forkedTexts, onPlatformTextsChange])
 
-  // An account that stops being a target takes its tailored copy with it.
-  // Leaving it behind means re-selecting the account silently resurrects copy
-  // the user last saw some time ago.
-  React.useEffect(() => {
-    const orphaned = Object.keys(forkedTexts).filter(id => !editPlatforms.includes(id))
-    if (orphaned.length === 0) return
-    const next = { ...forkedTexts }
-    for (const id of orphaned) delete next[id]
-    onPlatformTextsChange?.(next)
-    setActiveAccount(current => (current && orphaned.includes(current) ? null : current))
-  }, [editPlatforms, forkedTexts, onPlatformTextsChange])
 
   const handlePlatformRemove = React.useCallback((platformOrId: string) => {
     setEditPlatforms(prev => prev.filter(p => p !== platformOrId))
+    dropForksOutside(editPlatformsRefLocal.current)
 
     // Reads the ref AFTER the update, which `setEditPlatforms` has already
     // written — the reason it now maintains that ref in compose mode too. Same
@@ -1471,7 +1508,7 @@ export function ComposeCanvas({
         )
       }
     }
-  }, [mode, onDraftUpdate, onAccountsChange, draftPost, setEditPlatforms])
+  }, [mode, onDraftUpdate, onAccountsChange, draftPost, setEditPlatforms, dropForksOutside])
 
   // Every check on the post, per account: the card's counters and "Before it
   // goes out" render it, and it reports validity and the send block upward.
