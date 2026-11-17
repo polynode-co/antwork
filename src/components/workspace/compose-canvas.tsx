@@ -255,21 +255,22 @@ function EditorScopeNotice({
     )
   }
 
-  // An account is open: say what typing here does, and, once it has its own
-  // copy, the way back to the shared text.
+  // An account still on the shared text needs no line: the tab already says
+  // it is open, and typing is how a separate version starts (Iker, 2026-11-17:
+  // "redundant"). Once it has its own copy, say so, with the way back.
+  if (!isForked) return null
+
   return (
     <p className="flex flex-wrap items-start gap-x-2 gap-y-1 px-4 pt-3 font-sans text-[12.5px] leading-[18px] text-ink-muted">
       <Pencil className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden />
-      <span>{isForked ? t('scopeTailored', { account: accountLabel }) : t('scopeFollowing', { account: accountLabel })}</span>
-      {isForked && (
-        <button
-          type="button"
-          onClick={onRelink}
-          className="font-sans text-[12.5px] font-semibold text-flame hover:underline"
-        >
-          {t('useSharedText')}
-        </button>
-      )}
+      <span>{t('scopeTailored', { account: accountLabel })}</span>
+      <button
+        type="button"
+        onClick={onRelink}
+        className="font-sans text-[12.5px] font-semibold text-flame hover:underline"
+      >
+        {t('useSharedText')}
+      </button>
     </p>
   )
 }
