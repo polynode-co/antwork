@@ -1,4 +1,4 @@
-import { findTaggedMentions } from '@/lib/posts/tagged-mentions'
+import { findTaggedMentions, mentionAt, tagProfileUrl } from '@/lib/posts/tagged-mentions'
 import type { UserTag } from '@/types/database'
 
 const MS: UserTag = { username: 'Exampleco', handle: 'exampleco', platform: 'linkedin', type: 'mention', platformId: 'urn:li:organization:100001' }
@@ -15,6 +15,36 @@ describe('findTaggedMentions', () => {
   })
 
   it('carries the tag platform for the colour', () => {
-    expect(findTaggedMentions('@Microsoft', [MS])).toEqual([{ start: 0, end: 10, platform: 'linkedin' }])
+    expect(findTaggedMentions('@Exampleco', [MS])).toEqual([{ start: 0, end: 10, platform: 'linkedin', tag: MS }])
+  })
+})
+
+describe('tagProfileUrl', () => {
+  it('opens a LinkedIn Page by vanity name, else by organization id', () => {
+    expect(tagProfileUrl(MS)).toBe('https://www.linkedin.com/company/exampleco/')
+    expect(tagProfileUrl({ ...MS, handle: undefined })).toBe('https://www.linkedin.com/company/100001/')
+  })
+
+  it('opens a LinkedIn person by vanity name, and has no page from a URN alone', () => {
+    expect(tagProfileUrl({ username: 'Ana Example', platform: 'linkedin', platformId: 'urn:li:person:abc' })).toBeNull()
+    expect(tagProfileUrl({ username: 'Ana Example', handle: 'ana-example', platform: 'linkedin', platformId: 'urn:li:person:abc' }))
+      .toBe('https://www.linkedin.com/in/ana-example/')
+  })
+
+  it('builds the profile of handle networks', () => {
+    expect(tagProfileUrl({ username: 'exsa', platform: 'instagram' })).toBe('https://www.instagram.com/exsa/')
+    expect(tagProfileUrl({ username: '@exsa', platform: 'x' })).toBe('https://x.com/exsa')
+    expect(tagProfileUrl({ username: 'exsa.bsky.social', platform: 'bluesky' })).toBe('https://bsky.app/profile/exsa.bsky.social')
+    expect(tagProfileUrl({ username: 'ana@mastodon.social', platform: 'mastodon' })).toBe('https://mastodon.social/@ana')
+    expect(tagProfileUrl({ username: 'ana', platform: 'mastodon' })).toBeNull()
+  })
+})
+
+describe('mentionAt', () => {
+  it('finds the tag the caret is in or touching', () => {
+    const spans = findTaggedMentions('Hi @Exampleco today', [MS])
+    expect(mentionAt(spans, 5)?.tag).toBe(MS)
+    expect(mentionAt(spans, 13)?.tag).toBe(MS)
+    expect(mentionAt(spans, 1)).toBeNull()
   })
 })

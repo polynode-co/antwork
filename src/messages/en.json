@@ -5793,6 +5793,7 @@
         "failedHint": "Fix it here, then schedule it or post it now."
       },
       "mentions": {
+        "openPage": "Open its page (or Cmd/Ctrl+click the tag in the text)",
         "noMatch": "No connected accounts match",
         "companyHeading": "LinkedIn company",
         "companyHint": "Paste a company’s LinkedIn Page URL to tag it",

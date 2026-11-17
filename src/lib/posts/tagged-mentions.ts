@@ -12,6 +12,8 @@ export interface TaggedMentionSpan {
   start: number
   end: number
   platform?: UserTag['platform']
+  /** The tag it names, for its page (`tagProfileUrl`). */
+  tag: UserTag
 }
 
 function escapeRegExp(value: string): string {
@@ -35,8 +37,53 @@ export function findTaggedMentions(text: string, tags: readonly UserTag[]): Tagg
       const start = match.index ?? 0
       const end = start + match[0].length
       if (spans.some(s => start < s.end && end > s.start)) continue
-      spans.push({ start, end, platform: tag.platform })
+      spans.push({ start, end, platform: tag.platform, tag })
     }
   }
   return spans.sort((a, b) => a.start - b.start)
+}
+
+/** The tagged span the caret sits in or touches, if any. */
+export function mentionAt(spans: readonly TaggedMentionSpan[], position: number): TaggedMentionSpan | null {
+  return spans.find(span => position >= span.start && position <= span.end) ?? null
+}
+
+/**
+ * The public page of a tagged account or company, or null when the tag does
+ * not carry enough to build one. A LinkedIn person is known only by a URN,
+ * which has no public URL; a LinkedIn tag's `username` is a display name, so
+ * a company is reached by its vanity name or its organization id instead.
+ */
+export function tagProfileUrl(tag: UserTag): string | null {
+  const user = (tag.handle || tag.username || '').trim().replace(/^@/, '')
+  switch (tag.platform) {
+    case 'linkedin': {
+      const vanity = tag.handle?.trim().replace(/^@/, '')
+      if (tag.platformId?.startsWith('urn:li:person:')) {
+        return vanity ? `https://www.linkedin.com/in/${encodeURIComponent(vanity)}/` : null
+      }
+      const org = tag.platformId?.match(/^urn:li:organization:(\d+)$/)?.[1]
+      if (vanity) return `https://www.linkedin.com/company/${encodeURIComponent(vanity)}/`
+      return org ? `https://www.linkedin.com/company/${org}/` : null
+    }
+    case 'instagram':
+      return user ? `https://www.instagram.com/${encodeURIComponent(user)}/` : null
+    case 'x':
+      return user ? `https://x.com/${encodeURIComponent(user)}` : null
+    case 'threads':
+      return user ? `https://www.threads.net/@${encodeURIComponent(user)}` : null
+    case 'tiktok':
+      return user ? `https://www.tiktok.com/@${encodeURIComponent(user)}` : null
+    case 'youtube':
+      return user ? `https://www.youtube.com/@${encodeURIComponent(user)}` : null
+    case 'bluesky':
+      return user ? `https://bsky.app/profile/${encodeURIComponent(user)}` : null
+    case 'mastodon': {
+      // `name@server` names its server; a bare name is on the poster's own, unknown here.
+      const [name, server] = user.split('@')
+      return name && server ? `https://${server}/@${encodeURIComponent(name)}` : null
+    }
+    default:
+      return null
+  }
 }

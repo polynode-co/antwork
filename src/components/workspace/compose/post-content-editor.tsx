@@ -9,7 +9,7 @@ import { plainTextHardCap } from '@/lib/platforms/common/text-validations'
 import { MentionAutocomplete, type CompanyLookupResult, type MentionCompany } from './mention-autocomplete'
 import { useAuth } from '@/components/auth/auth-context'
 import { mentionLinking } from '@/lib/platforms/common/mention-rules'
-import { findTaggedMentions } from '@/lib/posts/tagged-mentions'
+import { findTaggedMentions, mentionAt, tagProfileUrl } from '@/lib/posts/tagged-mentions'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -149,9 +149,25 @@ export function PostContentEditor({
   // Chips are caption mentions; Instagram people tags live in its options.
   const captionTags = React.useMemo(() => userTags.filter(tag => tag.type !== 'photo_tag'), [userTags])
 
+  const tagSpans = React.useMemo(
+    () => (content ? findTaggedMentions(content, captionTags) : []),
+    [content, captionTags],
+  )
+
+  // Cmd/Ctrl+click on a tag opens its page, as links do in an editor: a plain
+  // click still places the caret, so the copy stays editable around the tag.
+  const openTagUnderCaret = (event: React.MouseEvent<HTMLTextAreaElement>) => {
+    if (!(event.metaKey || event.ctrlKey)) return
+    const span = mentionAt(tagSpans, event.currentTarget.selectionStart)
+    const url = span ? tagProfileUrl(span.tag) : null
+    if (!url) return
+    event.preventDefault()
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
   const highlighted = React.useMemo(() => {
     if (isReadOnly || !content) return null
-    const spans = findTaggedMentions(content, captionTags)
+    const spans = tagSpans
     if (spans.length === 0) return null
     const parts: React.ReactNode[] = []
     let cursor = 0
@@ -167,7 +183,7 @@ export function PostContentEditor({
     // A trailing newline only takes up a line when something follows it.
     parts.push(content.slice(cursor) + (content.endsWith('\n') ? '\u200b' : ''))
     return parts
-  }, [content, captionTags, isReadOnly])
+  }, [content, tagSpans, isReadOnly])
 
   /** Replace the `@query` before the cursor with `@name `. */
   const insertMention = (name: string) => {
@@ -256,7 +272,22 @@ export function PostContentEditor({
                         </span>
                       )}
                     </span>
-                    @{tag.username}
+                    {(() => {
+                      const url = tagProfileUrl(tag)
+                      return url ? (
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={t('mentions.openPage')}
+                          className="hover:underline underline-offset-2"
+                        >
+                          @{tag.username}
+                        </a>
+                      ) : (
+                        <>@{tag.username}</>
+                      )
+                    })()}
                     <button
                       type="button"
                       onClick={() => onUserTagsChange?.(userTags.filter(other => other !== tag))}
@@ -287,6 +318,7 @@ export function PostContentEditor({
               ref={textareaRef}
               value={content}
               onChange={(e) => onChange(e.target.value)}
+              onClick={openTagUnderCaret}
               maxLength={maxLength}
               disabled={isReadOnly}
               className={cn(

@@ -5809,6 +5809,7 @@
         "failedHint": "Corrígela aquí y luego prográmala o publícala ahora."
       },
       "mentions": {
+        "openPage": "Abrir su página (o Cmd/Ctrl+clic en la etiqueta del texto)",
         "noMatch": "Ninguna cuenta conectada coincide",
         "companyHeading": "Empresa de LinkedIn",
         "companyHint": "Pega la URL de la página de LinkedIn de una empresa para etiquetarla",
