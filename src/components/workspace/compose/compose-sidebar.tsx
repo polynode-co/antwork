@@ -11,6 +11,7 @@ import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { useTranslations } from 'next-intl'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import { ComposePreviewCard } from './compose-preview-card'
+import { PreviewReplies } from './post-replies'
 import { cn } from '@/lib/utils'
 import { CalendarClock, Eye, PanelRightClose, PanelRightOpen, SlidersHorizontal } from 'lucide-react'
 import { displayHandle } from '@/lib/platforms/display-handle'
@@ -111,10 +112,8 @@ interface ComposeSidebarProps {
   slackChannels?: Record<string, SlackChannelChoice>
   onSlackChannelChange?: (accountId: string, channel: SlackChannelChoice) => void
   firstComments?: Record<string, string>
-  onFirstCommentChange?: (accountId: string, text: string) => void
   /** X: the replies after the post, published as a thread. */
   threadParts?: Record<string, string[]>
-  onThreadPartsChange?: (accountId: string, parts: string[]) => void
   googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
   onGoogleBusinessCtaChange?: (accountId: string, config: GoogleBusinessCtaConfig) => void
   // Callback to report which platforms are in reels section (for validation)
@@ -202,9 +201,7 @@ export function ComposeSidebar({
   slackChannels,
   onSlackChannelChange,
   firstComments,
-  onFirstCommentChange,
   threadParts,
-  onThreadPartsChange,
   googleBusinessCtas,
   onGoogleBusinessCtaChange,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -502,6 +499,12 @@ export function ComposeSidebar({
                     pinterestBoardId={pinterestBoardIds?.[previewAccount.id]}
                     slackChannelName={slackChannels?.[previewAccount.id]?.name}
                   />
+                  {/* The first comment or thread replies, as they follow the post (#2992). */}
+                  <PreviewReplies
+                    account={previewAccount}
+                    firstComment={firstComments?.[previewAccount.id]}
+                    threadParts={threadParts?.[previewAccount.id]}
+                  />
                 </div>
               )}
             </div>
@@ -576,10 +579,6 @@ export function ComposeSidebar({
               onYoutubeConfigChange={onYoutubeConfigChange}
               slackChannels={slackChannels}
               onSlackChannelChange={onSlackChannelChange}
-              firstComments={firstComments}
-              onFirstCommentChange={onFirstCommentChange}
-              threadParts={threadParts}
-              onThreadPartsChange={onThreadPartsChange}
               googleBusinessCtas={googleBusinessCtas}
               onGoogleBusinessCtaChange={onGoogleBusinessCtaChange}
               isReadOnly={isReadOnly}

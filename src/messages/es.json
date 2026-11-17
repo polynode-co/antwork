@@ -5415,6 +5415,9 @@
         "max": "Un hilo puede tener como máximo {max} publicaciones."
       },
       "firstCommentPlaceholder": "Un enlace, hashtags, una línea extra (opcional)",
+      "addFirstComment": "Añadir primer comentario",
+      "removeFirstComment": "Quitar el primer comentario",
+      "firstCommentNotYet": "Los primeros comentarios en {network} aún no están disponibles. La publicación sale con normalidad; un comentario escrito aquí se guarda, pero no se publica.",
       "firstCommentLocked": "Los primeros comentarios forman parte de todos los planes de pago. Lo que escribas aquí se guarda y se publica cuando mejores tu plan.",
       "firstCommentLockedCta": "Ver planes",
       "tiktokConfiguration": "Configuración de TikTok",

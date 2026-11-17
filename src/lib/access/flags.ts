@@ -14,7 +14,18 @@ export interface AccessFlags {
   gatedPlatforms: string[]
   /** May still connect a platform held as "coming soon" (`connect-intent.ts`). */
   comingSoonExempt: boolean
+  /**
+   * Where this user's first comment is actually posted (#2992). Instagram,
+   * Facebook and Threads need Meta's comment permissions and YouTube needs
+   * Google's (`meta-comments-scopes.ts`, `youtube-scopes.ts`); where the
+   * user's access lacks them the publish skips the comment, so the composer
+   * says so instead of offering a box whose text never goes out.
+   */
+  firstCommentPlatforms: string[]
 }
+
+/** Platforms whose first comment needs no gated permission. */
+export const FIRST_COMMENT_OPEN_PLATFORMS = ['linkedin', 'bluesky', 'mastodon']
 
 /** Before the flags arrive, or when they cannot: nothing special. */
 export const DEFAULT_ACCESS_FLAGS: AccessFlags = {
@@ -22,4 +33,5 @@ export const DEFAULT_ACCESS_FLAGS: AccessFlags = {
   internal: false,
   gatedPlatforms: [],
   comingSoonExempt: false,
+  firstCommentPlatforms: FIRST_COMMENT_OPEN_PLATFORMS,
 }

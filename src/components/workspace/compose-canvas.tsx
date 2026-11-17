@@ -50,6 +50,8 @@ import { attachedMediaTypes } from '@/lib/media/attached-media'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import type { LiveReadiness } from './compose/server-readiness'
+import { PostReplies } from './compose/post-replies'
+import { accountsWithReplies } from '@/lib/compose/post-replies'
 import type { GoogleBusinessCtaConfig, InstagramReelConfig } from '@/hooks/use-post-editor'
 
 // Stable default values to prevent infinite re-render loops.
@@ -1732,6 +1734,25 @@ export function ComposeCanvas({
                 />
               </div>
 
+              {/* What goes out after the post, under it (#2992): the first
+                  comment and an X thread's replies. The tab in view decides
+                  whose: one account's, or every selected account's. */}
+              {mode === 'compose' && (
+                <PostReplies
+                  accounts={accountsWithReplies(
+                    socialAccounts.filter(account => (activeAccount ? [activeAccount] : editPlatforms).includes(account.id)),
+                    instagramFacebookPostConfigs,
+                  )}
+                  showAccountNames={!activeAccount && editPlatforms.length > 1}
+                  firstComments={firstComments}
+                  onFirstCommentChange={onFirstCommentChange}
+                  threadParts={threadParts}
+                  onThreadPartsChange={onThreadPartsChange}
+                  disabled={isReadOnly}
+                  workspaceId={workspaceId}
+                />
+              )}
+
               {/* The card's foot: add media, then each network's counter. */}
               {editPlatforms.length > 0 && (
                 <div className="flex items-center justify-between gap-3 px-3 py-2 border-t border-rule bg-white">
@@ -1837,9 +1858,7 @@ export function ComposeCanvas({
           slackChannels={slackChannels}
           onSlackChannelChange={onSlackChannelChange}
           firstComments={firstComments}
-          onFirstCommentChange={onFirstCommentChange}
           threadParts={threadParts}
-          onThreadPartsChange={onThreadPartsChange}
           googleBusinessCtas={googleBusinessCtas}
           onGoogleBusinessCtaChange={onGoogleBusinessCtaChange}
           isReadOnly={isReadOnly}
@@ -2001,9 +2020,7 @@ export function ComposeCanvas({
                   slackChannels={slackChannels}
                   onSlackChannelChange={onSlackChannelChange}
                   firstComments={firstComments}
-                  onFirstCommentChange={onFirstCommentChange}
                   threadParts={threadParts}
-                  onThreadPartsChange={onThreadPartsChange}
                   googleBusinessCtas={googleBusinessCtas}
                   onGoogleBusinessCtaChange={onGoogleBusinessCtaChange}
                   isReadOnly={isReadOnly}

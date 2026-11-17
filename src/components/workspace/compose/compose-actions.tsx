@@ -1,14 +1,11 @@
 'use client'
 
-import { supportsThreadChain } from '@/lib/platforms/common/thread-chain'
-import { ThreadPartsEditor } from './thread-parts-editor'
 import React from 'react'
 import { trackEvent } from '@/lib/analytics'
 import { EVENTS } from '@/lib/events'
 import type { SlackChannelChoice } from '@/components/workspace/compose/slack-channel-field'
 import type { YouTubePostConfig as YoutubeConfig } from '@/lib/platforms/youtube/config'
 import { YOUTUBE_CATEGORIES } from '@/lib/platforms/youtube/categories'
-import { firstCommentMax, supportsFirstComment } from '@/lib/platforms/common/first-comment'
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
 import { SkipForward, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle, RefreshCw, Info, X, Share2, LayoutGrid, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -36,9 +33,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/components/auth/auth-context'
-import { useSubscription } from '@/hooks/use-subscription'
-import { useWorkspace } from '@/contexts/workspace-context'
-import { billingHref } from '@/lib/billing/billing-link'
 import { toast } from 'sonner'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -151,11 +145,6 @@ interface ComposeActionsProps {
   slackChannels?: Record<string, SlackChannelChoice>
   onSlackChannelChange?: (accountId: string, channel: SlackChannelChoice) => void
   // The first comment, per account: posted right after the post goes live
-  firstComments?: Record<string, string>
-  onFirstCommentChange?: (accountId: string, text: string) => void
-  /** X: the replies after the post, published as a thread. */
-  threadParts?: Record<string, string[]>
-  onThreadPartsChange?: (accountId: string, parts: string[]) => void
   /** Google Business Profile: the post's button, per account. */
   googleBusinessCtas?: Record<string, GoogleBusinessCtaConfig>
   onGoogleBusinessCtaChange?: (accountId: string, config: GoogleBusinessCtaConfig) => void
@@ -230,10 +219,6 @@ export function ComposeActions({
   onYoutubeConfigChange,
   slackChannels = {},
   onSlackChannelChange,
-  firstComments = {},
-  onFirstCommentChange,
-  threadParts = {},
-  onThreadPartsChange,
   googleBusinessCtas = {},
   onGoogleBusinessCtaChange,
   // Reels platforms callback
@@ -243,8 +228,6 @@ export function ComposeActions({
   // A Reel cover only means something when the post is a video.
   const hasVideo = attachedMediaTypes(mediaUrls).includes('video')
   const { user } = useAuth()
-  const { subscription } = useSubscription()
-  const { currentWorkspace } = useWorkspace()
   const params = useParams()
   const workspaceId = params.workspaceId as string
   // "Next posting slot": the one selected account's next free weekly slot
@@ -402,63 +385,6 @@ export function ComposeActions({
   }, [socialAccounts, optionAccountIds])
 
   // X: its one option is the thread (#2722).
-  const selectedThreadAccounts = React.useMemo(() => {
-    return socialAccounts.filter(account => supportsThreadChain(account.platform.toLowerCase()) && optionAccountIds.includes(account.id))
-  }, [socialAccounts, optionAccountIds])
-
-  // Platforms whose only option is the first comment (LinkedIn, Threads,
-  // Bluesky, Mastodon). Instagram, Facebook and YouTube show it in their own block.
-  const selectedFirstCommentOnlyAccounts = React.useMemo(() => {
-    return socialAccounts.filter(account => {
-      const platform = account.platform.toLowerCase()
-      return supportsFirstComment(platform) &&
-        !['instagram', 'facebook', 'youtube'].includes(platform) &&
-        optionAccountIds.includes(account.id)
-    })
-  }, [socialAccounts, optionAccountIds])
-
-  // A paid-plan feature, like comment replies: locked on Free. Only the
-  // owner's own plan is known here, so a member sees it open and the publish
-  // decides (`paid_plan`), as it does for every surface.
-  const firstCommentLocked =
-    subscription?.plans?.comments === false && !!user?.uid && currentWorkspace?.ownerId === user.uid
-
-  // The first comment, posted once the post is live. The post counts as
-  // published whatever the comment does.
-  const renderFirstCommentField = (account: SocialAccount) => {
-    const platform = account.platform.toLowerCase()
-    const value = firstComments[account.id] || ''
-    const max = firstCommentMax(platform) ?? 0
-    return (
-      <PlatformOptionField
-        label={t('firstComment')}
-        hint={t(platform === 'youtube' ? 'tooltips.firstCommentYoutube' : 'tooltips.firstComment')}
-        action={value ? (
-          <span className="font-mono text-[10px] text-ink-muted tabular-nums">{value.length}/{max}</span>
-        ) : undefined}
-      >
-        <textarea
-          value={value}
-          onChange={(e) => onFirstCommentChange?.(account.id, e.target.value)}
-          placeholder={t('firstCommentPlaceholder')}
-          maxLength={max || undefined}
-          rows={3}
-          disabled={isReadOnly || firstCommentLocked}
-          className={cn(platformOptionInputClass, 'resize-y min-h-[72px]', (isReadOnly || firstCommentLocked) && "opacity-50 cursor-not-allowed")}
-        />
-        {firstCommentLocked && (
-          <p className="font-sans text-[11.5px] leading-4 text-ink-muted">
-            {t('firstCommentLocked')}{' '}
-            <Link href={billingHref({ plan: 'builder', reason: 'comments', workspaceId })} className="underline underline-offset-2 text-ink">
-              {t('firstCommentLockedCta')}
-            </Link>
-          </p>
-        )}
-      </PlatformOptionField>
-    )
-  }
-
-
   // Track which accounts we've attempted to fetch (to prevent infinite loops)
   // Initialize from localStorage to persist across page refreshes
   const getInitialFetchedAccounts = (): Set<string> => {
@@ -1099,8 +1025,6 @@ export function ComposeActions({
                         />
                       )}
 
-                      {/* A story has no comments. */}
-                      {publishType === 'timeline' && renderFirstCommentField(account)}
                     </PlatformOptionSection>
                   )
                 })}
@@ -1575,37 +1499,6 @@ export function ComposeActions({
             </>
           )}
 
-          {/* X: the thread, the replies after the post. */}
-          {selectedThreadAccounts.length > 0 && (
-            <>
-              <div className="flex flex-col gap-4">
-                {selectedThreadAccounts.map(account => (
-                  <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
-                    <ThreadPartsEditor
-                      platform="x"
-                      parts={threadParts[account.id] ?? []}
-                      onChange={(parts) => onThreadPartsChange?.(account.id, parts)}
-                      disabled={isReadOnly}
-                    />
-                  </PlatformOptionSection>
-                ))}
-              </div>
-            </>
-          )}
-
-          {/* LinkedIn, Threads, Bluesky, Mastodon: only the first comment. */}
-          {selectedFirstCommentOnlyAccounts.length > 0 && (
-            <>
-              <div className="flex flex-col gap-4">
-                {selectedFirstCommentOnlyAccounts.map(account => (
-                  <PlatformOptionSection key={account.id} account={account} needed={optionNeeded(account)}>
-                    {renderFirstCommentField(account)}
-                  </PlatformOptionSection>
-                ))}
-              </div>
-            </>
-          )}
-
           {/* YouTube Configuration - Show when YouTube accounts are selected in reels section */}
           {selectedYoutubeAccounts.length > 0 && (
             <>
@@ -1761,7 +1654,6 @@ export function ComposeActions({
                       onChange={(url) => onYoutubeConfigChange?.(account.id, { thumbnailUrl: url })}
                     />
 
-                    {renderFirstCommentField(account)}
                   </PlatformOptionSection>
                 )
               })}

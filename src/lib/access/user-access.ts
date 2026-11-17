@@ -4,7 +4,9 @@ import { isInternalEmail } from '@/lib/internal-accounts'
 import { GATED_PLATFORMS } from '@/lib/platforms/gated'
 import { canUsePlatformForUser } from '@/lib/platforms/gated-server'
 import { isComingSoonExempt } from '@/lib/connections/connect-intent-server'
-import type { AccessFlags } from './flags'
+import { metaCommentsRequestedFor } from '@/lib/socials/meta-comments-scopes'
+import { youtubeRepliesRequestedFor } from '@/lib/socials/youtube-scopes'
+import { FIRST_COMMENT_OPEN_PLATFORMS, type AccessFlags } from './flags'
 
 /**
  * The server half of #2891: every decision the browser used to make against
@@ -32,5 +34,10 @@ export function accessFlagsFor(user: { uid: string; email?: string | null }): Ac
     internal: isInternalEmail(user.email),
     gatedPlatforms: GATED_PLATFORMS.filter((p) => canUsePlatformForUser(p, user)),
     comingSoonExempt: isComingSoonExempt(user.uid),
+    firstCommentPlatforms: [
+      ...FIRST_COMMENT_OPEN_PLATFORMS,
+      ...(metaCommentsRequestedFor(user.uid) ? ['instagram', 'facebook', 'threads'] : []),
+      ...(youtubeRepliesRequestedFor(user.uid) ? ['youtube'] : []),
+    ],
   }
 }

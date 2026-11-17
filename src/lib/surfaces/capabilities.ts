@@ -112,6 +112,7 @@ const ROLES_DECISION = 'Agency plan, PR 4 "Roles": set_member_role is web only (
 /** Where a first comment goes (`src/lib/comments/first-comment.ts`), and what holds it back. */
 const FIRST_COMMENT_NETWORKS =
   'LinkedIn (pages and personal profiles), Bluesky and Mastodon; Instagram, Facebook and Threads behind their comment permissions, YouTube behind `youtube.force-ssl`, both as for replies, so others get it skipped with the reason. Not X: a self-reply is a billed X post and would get around `x_link_requires_paid`. Not on a story. Links in YouTube Shorts comments are not clickable'
+const POST_REPLIES = 'src/components/workspace/compose/post-replies.tsx'
 const COMMENTS_PANEL = 'src/components/posts/details/comments-panel.tsx'
 /** Which networks do what: `src/lib/comments/registry.ts`, one table for every surface. */
 const COMMENTS_NETWORKS =
@@ -271,7 +272,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'first_comment',
     group: 'drafting',
     label: 'First comment (posted automatically right after publishing; paid plans)',
-    web: okNote(`A "First comment" field in the post's options on every platform that takes one (${FIRST_COMMENT_NETWORKS}), locked with a plan link for a Free owner; the post details show it and how it went.`, COMPOSE_ACTIONS),
+    web: okNote(`"Add first comment" under the post text in the composer, per account (src/components/workspace/compose/post-replies.tsx, #2992; no longer in the options): ${FIRST_COMMENT_NETWORKS}. Where the publish would skip it, the composer says so instead of the box (\`firstCommentPlatforms\` from GET /api/user/access); locked with a plan link for a Free owner; the post details show it and how it went.`, POST_REPLIES),
     mcp: okNote('`platform_options.firstComment`, a `postSettings` field like the rest, on create_post and update_post; on Free it is kept, not posted, and the result carries `firstCommentNote` + `upgradeUrl`.', 'create_post', 'update_post'),
     api: okNote(`${API_OPTIONS_NOTE} \`options.<platform>.firstComment\`; on Free the \`post_result\` carries \`firstCommentNote\` and the publish skips it.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
   },
@@ -280,7 +281,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'x_thread',
     group: 'drafting',
     label: 'X thread (one post published as a chain of replies; every plan)',
-    web: okNote('"Add to thread" in the X post\'s options: one box per reply with its own counter; the validation bar blocks a reply over 280 or links in more than one post.', COMPOSE_ACTIONS),
+    web: okNote('"Add to thread" under the X post in the composer (post-replies.tsx, #2992): one box per reply with its own counter; the validation bar blocks a reply over 280 or links in more than one post.', POST_REPLIES),
     mcp: okNote('`platform_options.threadParts`, a `postSettings` field (type `thread`) on create_post and update_post. Each part is an X post for the fair-use ceiling and the daily cap (`xThreadReplies`); `invalid_thread` refuses a chain that cannot go out whole.', 'create_post', 'update_post'),
     api: okNote(`${API_OPTIONS_NOTE} \`options.x.threadParts\`; \`invalid_thread\` when it cannot go out whole.`, 'POST /api/v1/posts', 'PATCH /api/v1/posts/[postId]'),
   },

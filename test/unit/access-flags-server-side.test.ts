@@ -59,7 +59,7 @@ describe('GET /api/user/access', () => {
     verifyAuthOrRespond.mockResolvedValueOnce({ userId: 'u1', decodedToken: { email: 'someone@example.com' } })
     const res = await get()
     const body = await res.json()
-    expect(Object.keys(body).sort()).toEqual(['allowed', 'comingSoonExempt', 'gatedPlatforms', 'internal'])
+    expect(Object.keys(body).sort()).toEqual(['allowed', 'comingSoonExempt', 'firstCommentPlatforms', 'gatedPlatforms', 'internal'])
     expect(body.internal).toBe(false)
     expect(res.headers.get('cache-control')).toContain('no-store')
   })

@@ -5397,6 +5397,9 @@
         "max": "A thread can have at most {max} posts."
       },
       "firstCommentPlaceholder": "A link, hashtags, a follow-up line (optional)",
+      "addFirstComment": "Add first comment",
+      "removeFirstComment": "Remove the first comment",
+      "firstCommentNotYet": "First comments on {network} aren't available yet. The post publishes as usual; a comment written here is kept but not posted.",
       "firstCommentLocked": "First comments are part of every paid plan. A comment written here is kept and posts once you upgrade.",
       "firstCommentLockedCta": "See plans",
       "tiktokConfiguration": "TikTok Configuration",
