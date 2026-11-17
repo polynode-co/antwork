@@ -64,10 +64,11 @@ describe('per-account copy is discoverable', () => {
 
   it('says what the box you are typing in actually does', () => {
     const notice = functionBody(CANVAS, 'EditorScopeNotice')
-    // All three states: the shared text, an account still following it, and an
-    // account that has diverged.
+    // The shared text, and an account that has diverged. An account still
+    // following the shared text shows no line (redundant with its tab).
     expect(notice).toContain("t('scopeShared'")
-    expect(notice).toContain("t('scopeFollowing'")
+    expect(notice).not.toContain("t('scopeFollowing'")
+    expect(notice).toContain('if (!isForked) return null')
     expect(notice).toContain("t('scopeTailored'")
     expect(notice).toContain("t('useSharedText')")
   })
