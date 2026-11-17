@@ -1,4 +1,4 @@
-import { findTaggedMentions, mentionAt, tagProfileUrl } from '@/lib/posts/tagged-mentions'
+import { findTaggedMentions, mentionAt, tagProfileUrl, withTagUrls } from '@/lib/posts/tagged-mentions'
 import type { UserTag } from '@/types/database'
 
 const MS: UserTag = { username: 'Exampleco', handle: 'exampleco', platform: 'linkedin', type: 'mention', platformId: 'urn:li:organization:100001' }
@@ -46,5 +46,26 @@ describe('mentionAt', () => {
     expect(mentionAt(spans, 5)?.tag).toBe(MS)
     expect(mentionAt(spans, 13)?.tag).toBe(MS)
     expect(mentionAt(spans, 1)).toBeNull()
+  })
+})
+
+describe('withTagUrls', () => {
+  it('adds each tag its page, and leaves tags without one as they are', () => {
+    const person: UserTag = { username: 'Ana Example', platform: 'linkedin', platformId: 'urn:li:person:abc' }
+    expect(withTagUrls([MS, person])).toEqual([{ ...MS, url: 'https://www.linkedin.com/company/exampleco/' }, person])
+  })
+
+  it('covers Telegram, Pinterest and a Facebook Page by vanity name', () => {
+    expect(withTagUrls([
+      { username: 'exsa', platform: 'telegram' },
+      { username: 'exsa', platform: 'pinterest' },
+      { username: 'EXSA', handle: 'EXSA', platform: 'facebook' },
+      { username: 'EXSA', platform: 'facebook' },
+    ]).map(t => t.url)).toEqual(['https://t.me/exsa', 'https://www.pinterest.com/exsa/', 'https://www.facebook.com/EXSA', undefined])
+  })
+
+  it('reads a missing list as none, and passes other entries through untouched', () => {
+    expect(withTagUrls(undefined)).toEqual([])
+    expect(withTagUrls([null, { type: 'user', handle: 'bob' }])).toEqual([null, { type: 'user', handle: 'bob' }])
   })
 })

@@ -1238,6 +1238,14 @@
           },
           "x-ms-summary": "Media URLs"
         },
+        "userTags": {
+          "type": "array",
+          "description": "Tagged accounts and companies, each with its page as url when one can be built.",
+          "items": {
+            "$ref": "#/definitions/PostUserTag"
+          },
+          "x-ms-summary": "User tags"
+        },
         "scheduledFor": {
           "x-nullable": true,
           "type": "string",
@@ -1453,6 +1461,14 @@
           },
           "x-ms-summary": "Media URLs"
         },
+        "userTags": {
+          "type": "array",
+          "description": "Tagged accounts and companies, each with its page as url when one can be built.",
+          "items": {
+            "$ref": "#/definitions/PostUserTag"
+          },
+          "x-ms-summary": "User tags"
+        },
         "scheduledFor": {
           "x-nullable": true,
           "type": "string",
@@ -1662,6 +1678,14 @@
           },
           "x-ms-summary": "Media URLs"
         },
+        "userTags": {
+          "type": "array",
+          "description": "Tagged accounts and companies, each with its page as url when one can be built.",
+          "items": {
+            "$ref": "#/definitions/PostUserTag"
+          },
+          "x-ms-summary": "User tags"
+        },
         "scheduledFor": {
           "x-nullable": true,
           "type": "string",
@@ -1754,6 +1778,46 @@
         "status",
         "text",
         "mediaUrls"
+      ]
+    },
+    "PostUserTag": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "The handle, or for LinkedIn the exact name it links.",
+          "x-ms-summary": "Username"
+        },
+        "handle": {
+          "type": "string",
+          "description": "A LinkedIn or Facebook vanity name.",
+          "x-ms-summary": "Handle"
+        },
+        "platformId": {
+          "type": "string",
+          "description": "The platform id, e.g. a LinkedIn URN.",
+          "x-ms-summary": "Platform ID"
+        },
+        "platform": {
+          "type": "string",
+          "x-ms-summary": "Platform"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "mention",
+            "photo_tag"
+          ],
+          "x-ms-summary": "Type"
+        },
+        "url": {
+          "type": "string",
+          "description": "The tagged account's or company's page. Absent when none can be built (a LinkedIn person known only by URN, Discord, Slack, Google Business Profile).",
+          "x-ms-summary": "URL"
+        }
+      },
+      "required": [
+        "username"
       ]
     },
     "PostApproval": {

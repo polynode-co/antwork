@@ -246,7 +246,14 @@ export function InstagramTagsField({ workspaceId, accountId, userTags, onUserTag
               key={`${tag.username}-${tag.mediaIndex ?? 0}-${tag.x}`}
               className="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-full bg-band border border-rule font-sans text-[12px] font-semibold text-ink"
             >
-              @{tag.username}
+              <a
+                href={`https://www.instagram.com/${encodeURIComponent(tag.username.replace(/^@/, ''))}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:underline underline-offset-2"
+              >
+                @{tag.username}
+              </a>
               {images.length > 1 && (
                 <span className="font-mono text-[10px] text-ink-muted">
                   {t('photoN', { n: images.findIndex(img => img.index === (tag.mediaIndex ?? 0)) + 1 })}

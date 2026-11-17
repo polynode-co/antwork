@@ -128,6 +128,7 @@ describe('posts never leak internals', () => {
         'scheduledFor',
         'status',
         'text',
+        'userTags',
         'updatedAt',
         'workspaceId',
       ].sort(),

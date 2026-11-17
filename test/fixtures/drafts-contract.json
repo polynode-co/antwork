@@ -2991,7 +2991,8 @@
                   "handle": "acme",
                   "platformId": "urn:li:organization:1",
                   "platform": "linkedin",
-                  "type": "mention"
+                  "type": "mention",
+                  "url": "https://www.linkedin.com/company/acme/"
                 }
               ],
               "platformOptions": {
@@ -3115,7 +3116,8 @@
                   "handle": "AcmeHQ",
                   "platformId": "urn:li:organization:1",
                   "platform": "linkedin",
-                  "type": "mention"
+                  "type": "mention",
+                  "url": "https://www.linkedin.com/company/AcmeHQ/"
                 }
               ],
               "platformOptions": {
@@ -3722,7 +3724,8 @@
                   "platform": "instagram",
                   "type": "photo_tag",
                   "x": 1,
-                  "y": 0.4
+                  "y": 0.4,
+                  "url": "https://www.instagram.com/friend.one/"
                 }
               ],
               "tagChecks": [
@@ -4748,7 +4751,8 @@
                   "handle": "acme",
                   "platformId": "urn:li:organization:1",
                   "platform": "linkedin",
-                  "type": "mention"
+                  "type": "mention",
+                  "url": "https://www.linkedin.com/company/acme/"
                 }
               ],
               "platformOptions": {
@@ -5117,7 +5121,8 @@
                 {
                   "username": "friend",
                   "platform": "instagram",
-                  "type": "photo_tag"
+                  "type": "photo_tag",
+                  "url": "https://www.instagram.com/friend/"
                 }
               ],
               "tagChecks": [

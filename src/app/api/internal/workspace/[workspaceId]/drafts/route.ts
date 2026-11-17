@@ -1,5 +1,6 @@
 import { withAspectFit } from '@/lib/posts/aspect-fit-hint';
 import { createHash } from 'crypto';
+import { withTagUrls } from '@/lib/posts/tagged-mentions';
 import { NextRequest, NextResponse } from 'next/server';
 import { draftAccountWarnings } from '@/lib/posts/account-guard';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
@@ -88,7 +89,7 @@ async function describeDraft(
   // Which YouTube channel, for a Google login holding several (brand accounts).
   const channelUrl = youtubeChannelUrl(account);
   if (channelUrl) row.channelUrl = channelUrl;
-  if (draft.userTags?.length) row.userTags = draft.userTags;
+  if (draft.userTags?.length) row.userTags = withTagUrls(draft.userTags);
   if (draft.tagChecks?.length) row.tagChecks = draft.tagChecks;
   if (platformMetadata) row.platformMetadata = platformMetadata;
   if (Object.keys(prefilled).length) row.prefilledSettings = { values: prefilled, message: PREFILLED_SETTINGS_MESSAGE };

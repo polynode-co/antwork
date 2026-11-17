@@ -55,6 +55,11 @@ export const schemas: { [name: string]: JsonSchema } = {
       },
       text: { type: 'string' },
       mediaUrls: { type: 'array', items: { type: 'string' } },
+      userTags: {
+        type: 'array',
+        items: { $ref: 'PostUserTag' },
+        description: 'Tagged accounts and companies, each with its page as `url` when one can be built.',
+      },
       scheduledFor: isoDate,
       publishedAt: isoDate,
       publishedUrl: { type: ['string', 'null'] },
@@ -69,6 +74,21 @@ export const schemas: { [name: string]: JsonSchema } = {
       },
       createdAt: isoDate,
       updatedAt: isoDate,
+    },
+  },
+  PostUserTag: {
+    type: 'object',
+    required: ['username'],
+    properties: {
+      username: { type: 'string', description: 'The handle, or for LinkedIn the exact name it links.' },
+      handle: { type: 'string', description: 'A LinkedIn or Facebook vanity name.' },
+      platformId: { type: 'string', description: 'The platform id, e.g. a LinkedIn URN.' },
+      platform: { type: 'string' },
+      type: { type: 'string', enum: ['mention', 'photo_tag'] },
+      url: {
+        type: 'string',
+        description: "The tagged account's or company's page. Absent when none can be built (a LinkedIn person known only by URN, Discord, Slack, Google Business Profile).",
+      },
     },
   },
   PostApproval: {

@@ -1,5 +1,7 @@
 import type { PlatformError, PlatformSuccess } from '@/types/database';
 import { approvalSummary, type ApprovalSummary } from '@/lib/posts/approval-summary';
+import type { UserTag } from '@/types/database';
+import { withTagUrls } from '@/lib/posts/tagged-mentions';
 import { platformHold, platformHoldPayload } from '@/lib/socials/platform-hold';
 import { youtubeChannelUrl } from '@/lib/platforms/display-handle';
 
@@ -44,6 +46,8 @@ export interface PublicPost {
   status: string;
   text: string;
   mediaUrls: string[];
+  /** Tagged accounts and companies, each with its page as `url` when one can be built. */
+  userTags: Array<UserTag & { url?: string }>;
   scheduledFor: string | null;
   publishedAt: string | null;
   /** The post on the platform, once it exists. */
@@ -131,6 +135,7 @@ export function serializePost(
     status: String(data.status ?? 'draft'),
     text: typeof content.text === 'string' ? content.text : '',
     mediaUrls: Array.isArray(content.mediaUrls) ? (content.mediaUrls as string[]) : [],
+    userTags: withTagUrls(content.userTags),
     scheduledFor: toIso(data.scheduledFor),
     publishedAt: toIso(data.publishedAt),
     publishedUrl: outcome.publishedUrl,

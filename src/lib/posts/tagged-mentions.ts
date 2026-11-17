@@ -55,7 +55,7 @@ export function mentionAt(spans: readonly TaggedMentionSpan[], position: number)
  * a company is reached by its vanity name or its organization id instead.
  */
 export function tagProfileUrl(tag: UserTag): string | null {
-  const user = (tag.handle || tag.username || '').trim().replace(/^@/, '')
+  const user = String(tag.handle || tag.username || '').trim().replace(/^@/, '')
   switch (tag.platform) {
     case 'linkedin': {
       const vanity = tag.handle?.trim().replace(/^@/, '')
@@ -78,6 +78,13 @@ export function tagProfileUrl(tag: UserTag): string | null {
       return user ? `https://www.youtube.com/@${encodeURIComponent(user)}` : null
     case 'bluesky':
       return user ? `https://bsky.app/profile/${encodeURIComponent(user)}` : null
+    case 'telegram':
+      return user ? `https://t.me/${encodeURIComponent(user)}` : null
+    case 'pinterest':
+      return user ? `https://www.pinterest.com/${encodeURIComponent(user)}/` : null
+    case 'facebook':
+      // A Page's vanity name; a tag's `username` here is a display name, which has no URL.
+      return tag.handle ? `https://www.facebook.com/${encodeURIComponent(tag.handle.replace(/^@/, ''))}` : null
     case 'mastodon': {
       // `name@server` names its server; a bare name is on the poster's own, unknown here.
       const [name, server] = user.split('@')
@@ -86,4 +93,20 @@ export function tagProfileUrl(tag: UserTag): string | null {
     default:
       return null
   }
+}
+
+/**
+ * Stored tags as a read returns them (MCP, REST API): each with its page as
+ * `url` when one can be built, the link the composer opens. Not stored; a
+ * value that is not a list of tags comes back as an empty list.
+ */
+export function withTagUrls(tags: unknown): Array<UserTag & { url?: string }> {
+  if (!Array.isArray(tags)) return []
+  // Every stored entry passes through as it was, older shapes included; only a
+  // tag a page can be built for gains `url`.
+  return tags.map(tag => {
+    if (typeof tag !== 'object' || tag === null) return tag
+    const url = tagProfileUrl(tag as UserTag)
+    return url ? { ...tag, url } : tag
+  })
 }

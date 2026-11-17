@@ -1,5 +1,6 @@
 import { Timestamp } from 'firebase-admin/firestore';
 import { tiktokPostScopeHint } from '@/lib/metrics/tiktok-scope-hint';
+import { withTagUrls } from '@/lib/posts/tagged-mentions';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { pyGet, pythonIsoformat } from '@/lib/mcp/python-format';
 import { postMetricCells, type PostMetricCells } from '@/lib/metrics/post-metric-cells';
@@ -185,7 +186,7 @@ export function agentPost(id: string, data: Doc | null | undefined, names: Map<s
     scheduledFor: pythonIsoformat(data.scheduledFor),
     goal: pyGet(data, 'goal', ''),
     hashtags: pyGet(content, 'hashtags', []),
-    userTags: orEmptyList(content.userTags),
+    userTags: withTagUrls(content.userTags),
     mediaUrls: orEmptyList(content.mediaUrls),
     metrics,
     platformMetrics: perPlatform,
