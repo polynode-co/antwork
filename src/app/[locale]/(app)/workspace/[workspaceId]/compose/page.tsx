@@ -78,6 +78,7 @@ import Link from 'next/link'
 import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { billingHref } from '@/lib/billing/billing-link'
 import { replacementToOpen, type ReplacementPost } from '@/lib/posts/replaced-posts'
+import { snapshotStandsInForPost, updatedAtMs } from '@/lib/compose/local-snapshot'
 
 /**
  * How long a post opened by link waits for the workspace list, which holds its
@@ -188,6 +189,9 @@ export default function ComposePage() {
 
   // Storage key for compose state persistence
   const composeStateKey = `compose-state-${workspaceId}`
+  // `updatedAt` (ms) of the saved post the composer's state was loaded from,
+  // moved forward by this composer's own saves; stored with the snapshot.
+  const baseUpdatedAtRef = React.useRef<number | null>(null)
 
   // Load persisted compose state from localStorage
   const loadPersistedState = useCallback(() => {
@@ -253,7 +257,10 @@ export default function ComposePage() {
         ...state,
         mediaFiles: serializableMediaFiles,
         timestamp: Date.now(),
-        draftId: currentDraftId || null // Track which draft this state belongs to, if any
+        draftId: currentDraftId || null, // Track which draft this state belongs to, if any
+        // The saved version this copy was edited on top of (#2990,
+        // `snapshotStandsInForPost`).
+        baseUpdatedAt: currentDraftId ? baseUpdatedAtRef.current : null,
       }))
     } catch (error) {
       // error-reporting: log-only — localStorage may be full or blocked; the
@@ -823,27 +830,20 @@ export default function ComposePage() {
     try {
       console.log('performLoadDraft called with post:', draftPost.id, 'accountId:', draftPost.accountId)
       
-      // Check if localStorage has unsaved changes for this draft
-      const persistedState = loadPersistedState()
-      let hasUnsavedChanges = false
+      // The local snapshot stands in for the saved post only while nothing
+      // else has written the post since the snapshot's base (#2990): an MCP
+      // attach, an API edit or another tab wins over a copy taken before it.
       // A clone starts from the post as saved, never from composer state left
       // behind by a visit to the original — that state carries the original's
       // schedule, which the clone must not inherit either.
-      if (!asClone &&
-          persistedState &&
-          persistedState.draftId === draftPost.id &&
-          persistedState.timestamp &&
-          draftPost.updatedAt) {
-        // Handle both Date objects and Firestore Timestamps
-        const draftUpdatedTime = draftPost.updatedAt instanceof Date 
-          ? draftPost.updatedAt.getTime()
-          : (draftPost.updatedAt && typeof draftPost.updatedAt === 'object' && 'toMillis' in draftPost.updatedAt)
-          ? (draftPost.updatedAt as { toMillis: () => number }).toMillis()
-          : new Date(draftPost.updatedAt as Date | string).getTime()
-        hasUnsavedChanges = persistedState.timestamp > draftUpdatedTime
-      }
-      
-      // If localStorage has newer content for this draft, use it instead
+      const persistedState = loadPersistedState()
+      const postUpdatedMs = updatedAtMs(draftPost.updatedAt)
+      const hasUnsavedChanges = !asClone && snapshotStandsInForPost(persistedState, draftPost.id, postUpdatedMs)
+      baseUpdatedAtRef.current = asClone
+        ? null
+        : hasUnsavedChanges ? persistedState.baseUpdatedAt : (Number.isFinite(postUpdatedMs) ? postUpdatedMs : null)
+
+      // If localStorage has edits made on top of this saved version, use them
       if (hasUnsavedChanges && persistedState) {
         console.log('Found unsaved changes in localStorage, preserving them')
         setContent(persistedState.content || composerTextOf(draftPost))
@@ -1207,6 +1207,9 @@ export default function ComposePage() {
         })),
       })
     ))
+    // Our own write moves the snapshot's base: the saved post now holds these
+    // edits, so its newer `updatedAt` is not somebody else's change (#2990).
+    if (results.some(result => result.ok)) baseUpdatedAtRef.current = Date.now()
     for (const result of results) {
       if (!result.ok && result.reason === 'unavailable') {
         // Kept by the saver and resent when the browser is back online; the
@@ -1578,6 +1581,8 @@ export default function ComposePage() {
     // or no verdict, so the caller's classifier counts it rather than filing it.
     if (!result.ok) throw result.error
     if (!draftId) newDraftRequestIdRef.current = null
+    // The saved post now holds this state (#2990, `snapshotStandsInForPost`).
+    baseUpdatedAtRef.current = Date.now()
     setDraftId(result.postId)
     return { savedDraftId: result.postId }
   }, [user, workspaceId, buildPlatformMetadata, selectedPlatforms, campaignEdit, applyCampaignEdit, content, forkedTexts, draftId, socialAccounts, draftSaver])
