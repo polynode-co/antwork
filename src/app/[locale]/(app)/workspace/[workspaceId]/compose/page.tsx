@@ -142,6 +142,16 @@ function accountLabel(accountId: string | null, accounts: Array<{ id: string; ac
   return account.accountHandle || account.accountName || account.platform
 }
 
+/**
+ * Why a save was refused, in the server's words (`invalid_thread`: "X: a link
+ * may appear in only one post of a thread"), for the toast under "Failed to
+ * save draft". Nothing for a network or unexpected failure, which has no
+ * sentence written for the user.
+ */
+function saveRefusalReason(error: unknown): string | undefined {
+  return error instanceof ApiResponseError && error.status < 500 ? error.serverMessage : undefined
+}
+
 export default function ComposePage() {
   const params = useParams()
   const searchParams = useSearchParams()
@@ -1378,7 +1388,7 @@ export default function ComposePage() {
         }),
       })
       if (!response.ok) {
-        throw new ApiResponseError('Failed to update campaign post', response.status)
+        throw await apiResponseError(response, 'Failed to update campaign post')
       }
     }
 
@@ -1415,7 +1425,7 @@ export default function ComposePage() {
         }),
       })
       if (!response.ok) {
-        throw new ApiResponseError('Failed to add campaign targets', response.status)
+        throw await apiResponseError(response, 'Failed to add campaign targets')
       }
       const created = await response.json() as {
         posts?: { accountId: string | null; postId?: string }[]
@@ -1436,7 +1446,7 @@ export default function ComposePage() {
         body: JSON.stringify({ postId: target.postId, userId: user.uid }),
       })
       if (!response.ok) {
-        throw new ApiResponseError('Failed to drop campaign target', response.status)
+        throw await apiResponseError(response, 'Failed to drop campaign target')
       }
     }
 
@@ -1518,7 +1528,7 @@ export default function ComposePage() {
           ...(Object.keys(platformMetadata).length > 0 && { platformMetadata }),
         }),
       })
-      if (!response.ok) throw new ApiResponseError('Failed to save drafts', response.status)
+      if (!response.ok) throw await apiResponseError(response, 'Failed to save drafts')
       setDraftId(null)
       return { savedDraftId: null }
     }
@@ -1620,7 +1630,7 @@ export default function ComposePage() {
       toast.success(tToasts('contentSavedAndDraftLoaded'))
     } catch (error) {
       reportHandledError(error, 'compose.save_draft_before_switch')
-      toast.error(tToasts('failedToSaveDraft'))
+      toast.error(tToasts('failedToSaveDraft'), { description: saveRefusalReason(error) })
     } finally {
       setIsSaving(false)
     }
@@ -1780,7 +1790,7 @@ export default function ComposePage() {
       toast.success(tToasts('draftSavedSuccessfully'))
     } catch (error) {
       reportClientFailure(error, 'compose.save_draft');
-      toast.error(tToasts('failedToSaveDraft'))
+      toast.error(tToasts('failedToSaveDraft'), { description: saveRefusalReason(error) })
     } finally {
       setIsSaving(false)
     }
