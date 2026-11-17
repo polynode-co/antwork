@@ -20,6 +20,7 @@ import {
   Repeat2,
   Send,
   Star,
+  ThumbsDown,
   ThumbsUp,
   Upload,
 } from 'lucide-react'
@@ -31,6 +32,7 @@ import { DERIVED_TITLE_LIMITS } from '@/lib/platforms/common/text-validations'
 import { slackDefaultChannel } from '@/lib/platforms/slack/channels'
 import type { Platform } from '@/lib/platforms/common/text-validations'
 import type { YouTubePostConfig } from '@/lib/platforms/youtube/config'
+import { isYouTubeShortShape } from '@/lib/platforms/youtube/shorts-shape'
 import type { ScheduledPost, SocialAccount } from '@/types/database'
 import { displayHandle } from '@/lib/platforms/display-handle'
 
@@ -43,7 +45,10 @@ import { displayHandle } from '@/lib/platforms/display-handle'
  * native controls, so the author can check the cut they are about to publish
  * without leaving the composer.
  */
-function PreviewVideo({ src, showPlay = true }: { src: string; showPlay?: boolean }) {
+/** What a preview video reports once its metadata loads. */
+type VideoMeta = { width: number; height: number; duration: number }
+
+function PreviewVideo({ src, showPlay = true, onMeta }: { src: string; showPlay?: boolean; onMeta?: (meta: VideoMeta) => void }) {
   const t = useTranslations('compose.sidebar')
   const videoRef = React.useRef<HTMLVideoElement>(null)
   const [started, setStarted] = React.useState(false)
@@ -76,7 +81,11 @@ function PreviewVideo({ src, showPlay = true }: { src: string; showPlay?: boolea
         // control should let the author resume, not throw them back to the
         // poster frame and the start of the video.
         controls={started}
-        onLoadedMetadata={seekToPosterFrame}
+        onLoadedMetadata={(event) => {
+          seekToPosterFrame(event)
+          const video = event.currentTarget
+          onMeta?.({ width: video.videoWidth, height: video.videoHeight, duration: video.duration })
+        }}
       />
       {!started && (
         <button
@@ -97,7 +106,17 @@ function PreviewVideo({ src, showPlay = true }: { src: string; showPlay?: boolea
 }
 
 /** One media item, cropped into a box the caller has already shaped. */
-function PreviewMedia({ url, className, showPlay }: { url: string; className?: string; showPlay?: boolean }) {
+function PreviewMedia({
+  url,
+  className,
+  showPlay,
+  onMeta,
+}: {
+  url: string
+  className?: string
+  showPlay?: boolean
+  onMeta?: (meta: VideoMeta) => void
+}) {
   const src = mediaDisplayUrl(url)
   if (!src) return null
   // A video through next/image is a broken-image glyph. Same element and
@@ -106,7 +125,7 @@ function PreviewMedia({ url, className, showPlay }: { url: string; className?: s
   return (
     <div className={cn('relative overflow-hidden bg-[#EFEFEF]', className)}>
       {isVideo ? (
-        <PreviewVideo src={src} showPlay={showPlay} />
+        <PreviewVideo src={src} showPlay={showPlay} onMeta={onMeta} />
       ) : (
         <Image src={src} alt="" fill className="object-cover" unoptimized />
       )}
@@ -662,16 +681,67 @@ function TikTokCard({ account, name, handle, text, media, t }: CardProps) {
   )
 }
 
+/** The Shorts player: the video fills a 9:16 frame, with the title and channel over it. */
+function YouTubeShortCard({
+  account,
+  name,
+  title,
+  media,
+  t,
+  onMeta,
+}: Pick<CardProps, 'account' | 'name' | 'media' | 't'> & { title: string; onMeta: (meta: VideoMeta) => void }) {
+  return (
+    <div className="relative aspect-[9/16] bg-black overflow-hidden">
+      <PreviewMedia url={media[0]} className="absolute inset-0 bg-black" showPlay={false} onMeta={onMeta} />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-b from-transparent to-black/70" />
+      <div className="pointer-events-none absolute right-2 bottom-[18%] flex flex-col items-center gap-4 text-white" aria-hidden>
+        {[ThumbsUp, ThumbsDown, MessageSquare, Forward].map((Icon, i) => (
+          <span key={i} className="flex flex-col items-center gap-0.5">
+            <span className="rounded-full bg-white/15 p-2">
+              <Icon className="w-5 h-5" />
+            </span>
+            <span className="font-sans text-[11px] font-semibold">
+              {i === 0 ? t('previewActions.like') : i === 2 ? '0' : i === 3 ? t('previewActions.share') : ''}
+            </span>
+          </span>
+        ))}
+      </div>
+      <div className="absolute left-3 right-16 bottom-3.5 flex flex-col gap-2 text-white">
+        <div className="flex items-center gap-2">
+          <PreviewAvatar account={account} size={28} />
+          <span className="min-w-0 truncate font-sans text-[13px] font-semibold">{name}</span>
+          <span className="shrink-0 rounded-full bg-white px-3 py-[5px] font-sans text-[11.5px] font-semibold text-[#0F0F0F]">
+            {t('previewSubscribe')}
+          </span>
+        </div>
+        <p className={cn('font-sans text-[13px] leading-[18px] break-words line-clamp-2', !title && 'italic text-white/60')}>
+          {title || t('previewYoutubeTitle')}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function YouTubeCard({ account, name, text, media, t, config }: CardProps & { config?: YouTubePostConfig }) {
   // What the publisher sends: the title field, else the first 100 characters
   // of the body; the description field, else the whole body.
   const titleLimit = DERIVED_TITLE_LIMITS.youtube ?? 100
   const title = config?.title?.trim() || text.slice(0, titleLimit)
   const description = config?.description?.trim() || text
+  // YouTube shows a vertical or square video of three minutes or less as a
+  // Short, so the preview does too once the video's shape is known.
+  const video = media[0]
+  // Keyed by URL, so swapping the video forgets the old one's shape.
+  const [measured, setMeasured] = React.useState<{ url: string; meta: VideoMeta } | null>(null)
+  const meta = measured && measured.url === video ? measured.meta : null
+  const setMeta = React.useCallback((m: VideoMeta) => video && setMeasured({ url: video, meta: m }), [video])
+  if (video && isYouTubeShortShape(meta)) {
+    return <YouTubeShortCard account={account} name={name} title={title} media={media} t={t} onMeta={setMeta} />
+  }
   return (
     <div className="bg-white text-[#0F0F0F]">
       {media[0] ? (
-        <PreviewMedia url={media[0]} className="aspect-video bg-black" />
+        <PreviewMedia url={media[0]} className="aspect-video bg-black" onMeta={setMeta} />
       ) : (
         <div className="aspect-video bg-[#0F0F0F] flex items-center justify-center px-8">
           <p className="text-center font-sans text-[12px] text-white/60">{t('previewVideoRequired')}</p>
