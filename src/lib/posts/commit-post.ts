@@ -59,6 +59,9 @@ export function quotaRefusalPayload(error: PostQuotaExceededError, workspaceId?:
     limit: error.quota.limit ?? undefined,
     plan: error.quota.plan === 'free' ? 'Free' : 'current',
     workspaceId,
+    trialEndedAt: error.quota.trialEndedAt ?? null,
+    trialPlan: error.quota.trialPlan ?? null,
+    cycleEnd: error.quota.cycle.end,
   });
   return {
     error: 'post_quota_exceeded',

@@ -11,7 +11,7 @@
  */
 
 import { billingHref, type UpgradeReason } from './billing-link';
-import { PLANS, type PaidPlan } from './entitlements';
+import { PAID_PLAN_NAMES, PLANS, publicPlanId, type PaidPlan } from './entitlements';
 
 export type LimitKind =
   | 'posts'
@@ -41,6 +41,27 @@ export function billingUrl(
   if (!ref) return `${base}${href}`;
   return `${base}${href}${href.includes('?') ? '&' : '?'}ref=${encodeURIComponent(ref)}`;
 }
+
+/**
+ * Straight to Stripe Checkout for `plan`, monthly: `/pricing?start=<plan>&interval=month`
+ * (`ProCheckoutStarter`) signs in if needed and opens Checkout, which is the
+ * confirm step. The post limit uses it instead of the plan page: a reply that
+ * sends the user to the plan list and tells the model not to retry can end
+ * with the model deleting the draft and posting elsewhere. Monthly, the
+ * plan's default interval.
+ */
+export function checkoutUrl(ref: string, plan: PaidPlan = 'builder'): string {
+  const base = (process.env.APP_URL ?? 'https://antwork.io').replace(/\/$/, '');
+  return `${base}/pricing?start=${publicPlanId(plan)}&interval=month&ref=${encodeURIComponent(ref)}`;
+}
+
+/** "November 16", for a sentence a model relays as written. */
+function dayLabel(date: Date): string {
+  return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+}
+
+/** A trial this recent is still why someone is on Free, worth saying. */
+const RECENT_TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** The reason each AI limit shows on the plan page. */
 const LIMIT_REASON: Record<LimitKind, UpgradeReason | null> = {
@@ -87,14 +108,25 @@ export function limitReply(
     workspaceId?: string | null;
     /** `storage` / `x_fair_use`: the plan that answers it, when the caller worked it out. */
     nextPlan?: PaidPlan | null;
+    /** `posts`: when the no-card trial ended, if it did. */
+    trialEndedAt?: Date | null;
+    /** `posts`: the plan that trial gave (absent = Pro). */
+    trialPlan?: PaidPlan | null;
+    /** `posts`: when the month's posts reset. */
+    cycleEnd?: Date | null;
+    /** `posts`: for tests; the trial counts as recent against this. */
+    now?: Date;
   } = {}
 ): { userMessage: string; upgradeUrl: string; instruction: string } {
   // Every limit here is answered by Pro, the cheapest paid plan, except a full
   // media library and the X fair-use ceiling, where the page works out the next
   // plan up from the reader's. Link credits are bought on the plan page, in its
   // X link credits section.
+  const postsPlan: PaidPlan = vars.trialPlan ?? 'builder';
   const upgradeUrl =
-    kind === 'x_link_credits'
+    kind === 'posts'
+      ? checkoutUrl(`mcp_${kind}`, postsPlan)
+      : kind === 'x_link_credits'
       ? `${billingUrl(`mcp_${kind}`, { workspaceId: vars.workspaceId })}#x-link-credits`
       : billingUrl(`mcp_${kind}`, {
           plan: kind === 'storage' || kind === 'x_fair_use' ? (vars.nextPlan ?? null) : 'builder',
@@ -104,9 +136,24 @@ export function limitReply(
   const plan = vars.plan ?? 'Free';
   let userMessage: string;
   if (kind === 'posts') {
+    // Someone meeting this cap may be on Free because a trial just ended,
+    // mid-routine. Saying why they are on Free, what the paid plan costs and that the
+    // link is one step makes upgrading an option the model can offer; the
+    // reset date and freeing a slot are the other two, so the user chooses.
+    const nowMs = (vars.now ?? new Date()).getTime();
+    const ended = vars.trialEndedAt;
+    const trialName = PAID_PLAN_NAMES[postsPlan];
+    const trialLine =
+      ended && nowMs - ended.getTime() < RECENT_TRIAL_MS && nowMs >= ended.getTime()
+        ? `Your ${trialName} trial ended on ${dayLabel(ended)}, so your account is on ${plan} now. `
+        : '';
+    const price = PLANS[postsPlan];
+    const reset = vars.cycleEnd ? `, or new posts fit again from ${dayLabel(vars.cycleEnd)}` : '';
     userMessage =
-      `You've used the ${vars.limit} posts a month included in your ${plan} plan, so I can't schedule or publish this one right now. ` +
-      `The draft is saved. To keep going, upgrade here: ${upgradeUrl}. ${CARRY_ON}`;
+      trialLine +
+      `You've used the ${vars.limit} posts a month included in your ${plan} plan, so I can't schedule or publish this one right now. The draft is saved. ` +
+      `${trialName} has no monthly post limit, for $${price.monthlyUsd} a month ($${price.yearlyUsd} a year), and you can start it in one step here: ${upgradeUrl}. ` +
+      `Otherwise I can free a slot by removing a post you've scheduled${reset}. ${CARRY_ON}`;
   } else if (kind === 'workspaces') {
     const n = vars.limit ?? 1;
     userMessage =
@@ -174,6 +221,8 @@ export function limitReply(
         ? 'A plan limit, not an error: tell the user `userMessage` as written, and do not retry.'
         : kind === 'daily_cap'
         ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose. To schedule, call schedule_post on this same post at `nextFreeAt`. Do not create the post again.'
+        : kind === 'posts'
+        ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose: upgrade, free a slot by deleting a scheduled post they name, or wait for the reset. Do not retry or delete anything until they choose.'
         : kind === 'x_links' || kind === 'x_link_credits'
         ? 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and let them choose. The same post again gets this same answer; without the link it publishes.'
         : 'A plan limit, not an error: tell the user `userMessage` as written, with its link, and do not retry.',
