@@ -14,7 +14,8 @@ import { getPostOverallStatus } from './table-utils'
  * Pure and deterministic: everything is decided from the posts and one `now`.
  */
 
-export type SectionKey = 'today' | 'thisWeek' | 'later' | 'noDate' | 'published' | 'earlier'
+/** `sorted`: every post in one list, ordered by a column the reader picked. */
+export type SectionKey = 'today' | 'thisWeek' | 'later' | 'noDate' | 'published' | 'earlier' | 'sorted'
 
 export const SECTION_ORDER: readonly SectionKey[] = ['today', 'thisWeek', 'later', 'noDate', 'published', 'earlier']
 
@@ -192,6 +193,9 @@ function groupOrder(section: SectionKey, a: ScheduledPost, b: ScheduledPost): nu
       return (time(goesOutAt(b)) ?? 0) - (time(goesOutAt(a)) ?? 0)
     case 'noDate':
       return (time(b.updatedAt ?? b.createdAt) ?? 0) - (time(a.updatedAt ?? a.createdAt) ?? 0)
+    case 'sorted':
+      // Never built here: `sortPostSections` makes it, in its own order.
+      return 0
   }
 }
 

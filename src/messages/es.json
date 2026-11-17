@@ -2667,6 +2667,11 @@
       }
     },
     "v3": {
+      "views": {
+        "analytics": "Analítica",
+        "posts": "Posts",
+        "label": "Vista de la cuenta"
+      },
       "range": "del {from} al {to}, frente a los {days} días anteriores",
       "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
       "excludedPart": "{metric} de {network}",
@@ -5009,7 +5014,8 @@
         "later": "Más adelante",
         "noDate": "Sin fecha",
         "published": "Publicadas · últimos 7 días",
-        "earlier": "Anteriores"
+        "earlier": "Anteriores",
+        "sorted": "Ordenados"
       },
       "sectionCount": "{count, plural, one {# publicación} other {# publicaciones}}",
       "sectionViews": "{count} vistas",

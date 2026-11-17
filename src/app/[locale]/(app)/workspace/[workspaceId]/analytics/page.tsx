@@ -27,6 +27,7 @@ import { useAccountKind } from '@/components/workspace/analytics/analytics-cards
 import { PlatformLogo, useShortDate } from '@/components/workspace/analytics/analytics-ui'
 import { AnalyticsOverview } from '@/components/workspace/analytics/analytics-overview'
 import { AccountAnalytics } from '@/components/workspace/analytics/account-analytics'
+import { AccountPosts, useAccountPostRows } from '@/components/workspace/analytics/account-posts'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
 import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
 import { outcomeTiles, rowsByAccount } from '@/lib/metrics/analytics-overview'
@@ -198,6 +199,12 @@ export default function AnalyticsPage() {
   // An account id that is not one of this workspace's accounts reads as "All".
   const account = accountId ? tabAccounts.find((a) => a.id === accountId) ?? null : null
 
+  // One account opens on its analytics; "Posts" lists every post of it. The
+  // choice belongs to the account it was made on, so another tab starts over.
+  const [viewFor, setViewFor] = React.useState<{ account: string; view: AccountView } | null>(null)
+  const accountView: AccountView = account && viewFor?.account === account.id ? viewFor.view : 'analytics'
+  const { rows: accountPostRows, loading: accountPostsLoading } = useAccountPostRows(workspaceId ?? '', account?.id ?? '')
+
   const tiles = React.useMemo(
     () =>
       series.data
@@ -298,7 +305,19 @@ export default function AnalyticsPage() {
         {tabAccounts.length > 0 && (
           <AccountTabs accounts={tabAccounts} selected={account} onSelect={selectAccount} allLabel={tv('tabs.all')} label={tv('tabs.label')} />
         )}
+        {account && (
+          <AccountViewTabs
+            view={accountView}
+            onChange={(view) => setViewFor({ account: account.id, view })}
+            postCount={accountPostsLoading ? null : accountPostRows.length}
+            labels={{ analytics: tv3('views.analytics'), posts: tv3('views.posts'), label: tv3('views.label') }}
+          />
+        )}
       </header>
+
+      {account && accountView === 'posts' && workspaceId && (
+        <AccountPosts key={account.id} workspaceId={workspaceId} accountId={account.id} />
+      )}
 
       {firstLoad && !noAccounts && <BrandedLoading variant="inline" />}
 
@@ -336,7 +355,7 @@ export default function AnalyticsPage() {
         <AppEmptyState icon={Share2} title={t('empty.noAccounts')} description={t('empty.noAccountsBody')} />
       )}
 
-      {!noAccounts && !firstLoad && !locked && !(perfFailed && seriesFailed) && (
+      {accountView === 'analytics' && !noAccounts && !firstLoad && !locked && !(perfFailed && seriesFailed) && (
         <>
           {(perfFailed || seriesFailed) && (
             <p className="rounded-[6px] border border-rule bg-band px-4 py-3 font-sans text-[12.5px] text-ink-soft">
@@ -388,6 +407,39 @@ export default function AnalyticsPage() {
         </>
       )}
     </PageShell>
+  )
+}
+
+type AccountView = 'analytics' | 'posts'
+
+/** One account's two views: its numbers, or every post it has. */
+function AccountViewTabs({
+  view,
+  onChange,
+  postCount,
+  labels,
+}: {
+  view: AccountView
+  onChange: (view: AccountView) => void
+  /** Null while the posts load, so the number does not climb as they arrive. */
+  postCount: number | null
+  labels: { analytics: string; posts: string; label: string }
+}) {
+  const item = (active: boolean) =>
+    cn(
+      'inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 font-sans text-[13px] transition-colors',
+      active ? 'bg-ink text-white font-medium' : 'text-ink-soft hover:text-ink',
+    )
+  return (
+    <div className="inline-flex w-max gap-1 rounded-[6px] border border-rule bg-white p-1" role="tablist" aria-label={labels.label}>
+      <button type="button" role="tab" aria-selected={view === 'analytics'} onClick={() => onChange('analytics')} className={item(view === 'analytics')}>
+        {labels.analytics}
+      </button>
+      <button type="button" role="tab" aria-selected={view === 'posts'} onClick={() => onChange('posts')} className={item(view === 'posts')}>
+        {labels.posts}
+        {postCount !== null && <span className={cn('font-mono text-[10.5px] tabular-nums', view === 'posts' ? 'text-white/70' : 'text-ink-muted')}>{postCount}</span>}
+      </button>
+    </div>
   )
 }
 

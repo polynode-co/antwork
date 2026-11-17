@@ -32,6 +32,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { PlatformLogo, PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
+import { sortPostSections, type PostSort } from '@/components/posts/shared/post-sort'
 import { BulkBar } from '@/components/posts/tables/bulk-bar'
 import { AttentionPanel } from '@/components/posts/tables/attention-panel'
 import { ApprovalBar } from '@/components/posts/tables/approval-bar'
@@ -117,6 +118,7 @@ export default function PostsPage() {
   const { ideas, open: openIdeas, loaded: ideasLoaded, reload: reloadIdeas } = useIdeas(workspaceId)
   const [accountId, setAccountIdState] = React.useState<string>(ALL_ACCOUNTS)
   const [query, setQueryState] = React.useState('')
+  const [sort, setSortState] = React.useState<PostSort | null>(null)
   const [limit, setLimit] = React.useState(PAGE)
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [isRefreshing, setIsRefreshing] = React.useState(false)
@@ -137,6 +139,10 @@ export default function PostsPage() {
   const setQuery = (next: string) => {
     setQueryState(next)
     resetPage()
+  }
+  const setSort = (next: PostSort | null) => {
+    setSortState(next)
+    setLimit(PAGE)
   }
 
   const [previewRow, setPreviewRow] = React.useState<PostRow | null>(null)
@@ -243,7 +249,7 @@ export default function PostsPage() {
     () => (tab === 'needs_you' ? filtered.filter((r) => r.platformStatus !== 'failed') : filtered),
     [filtered, tab]
   )
-  const sections = React.useMemo(() => buildSections(tableRows, now), [tableRows, now])
+  const sections = React.useMemo(() => sortPostSections(buildSections(tableRows, now), sort), [tableRows, now, sort])
   const page = React.useMemo(() => limitSections(sections, limit), [sections, limit])
 
 
@@ -550,6 +556,8 @@ export default function PostsPage() {
                     onDeletePost={setPostToDelete}
                     onRefresh={refreshPosts}
                     canDecide={!!access?.canDecide}
+                    sort={sort}
+                    onSortChange={setSort}
                     empty={
                       failedRows.length > 0 ? null : (
                         <div className="py-14 text-center font-sans text-[13px] text-ink-muted border border-rule rounded-[6px] bg-white">

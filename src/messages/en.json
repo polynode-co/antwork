@@ -2667,6 +2667,11 @@
       }
     },
     "v3": {
+      "views": {
+        "analytics": "Analytics",
+        "posts": "Posts",
+        "label": "Account view"
+      },
       "range": "{from} to {to}, against the {days} days before",
       "accounts": "{count, plural, one {# account} other {# accounts}}",
       "excludedPart": "{network} {metric}",
@@ -5009,7 +5014,8 @@
         "later": "Later",
         "noDate": "No date",
         "published": "Published · last 7 days",
-        "earlier": "Earlier"
+        "earlier": "Earlier",
+        "sorted": "Sorted"
       },
       "sectionCount": "{count, plural, one {# post} other {# posts}}",
       "sectionViews": "{count} views",

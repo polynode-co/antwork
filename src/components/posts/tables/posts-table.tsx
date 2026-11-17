@@ -5,6 +5,8 @@ import Image from 'next/image'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
+  ArrowDown,
+  ArrowUp,
   CalendarClock,
   Check,
   CircleCheck,
@@ -49,6 +51,7 @@ import {
   isVideoUrl,
   type PostPlatformRow,
 } from '../shared/table-utils'
+import { firstLine, metricsOf, nextSort, type PostSort, type PostSortKey } from '../shared/post-sort'
 import {
   formatWhen,
   goesOutAt,
@@ -86,6 +89,8 @@ export function PostsTable({
   onRefresh,
   canDecide,
   empty,
+  sort,
+  onSortChange,
 }: {
   /** Built by `buildSections` and already limited to what is shown. */
   sections: Array<ListSection<PostRow>>
@@ -113,6 +118,9 @@ export function PostsTable({
   canDecide?: boolean
   /** Rendered in place of the rows when there are none and nothing is loading. */
   empty?: React.ReactNode
+  /** The column the caller sorted by (`sortPostSections`); with `onSortChange` the headers sort. */
+  sort?: PostSort | null
+  onSortChange?: (sort: PostSort | null) => void
 }) {
   const [previewMedia, setPreviewMedia] = React.useState<{ urls: string[]; index: number } | null>(null)
   const [postToSchedule, setPostToSchedule] = React.useState<ScheduledPost | null>(null)
@@ -161,6 +169,8 @@ export function PostsTable({
                 selectable={selectable}
                 allSelected={allSelected}
                 onToggleAll={() => onSelect?.(shownIds, !allSelected)}
+                sort={sort ?? null}
+                onSort={onSortChange ? (key) => onSortChange(nextSort(sort ?? null, key)) : undefined}
               />
               {sections.map((section) => (
                 <div role="rowgroup" key={section.key}>
@@ -217,12 +227,40 @@ function HeadRow({
   selectable,
   allSelected,
   onToggleAll,
+  sort,
+  onSort,
 }: {
   selectable: boolean
   allSelected: boolean
   onToggleAll: () => void
+  sort: PostSort | null
+  onSort?: (key: PostSortKey) => void
 }) {
   const t = useTranslations('posts.list')
+  const head = (key: PostSortKey, right = false) => {
+    const label = t(`columns.${key}`)
+    const active = sort?.key === key
+    const Arrow = sort?.dir === 'asc' ? ArrowUp : ArrowDown
+    if (!onSort) {
+      return <span role="columnheader" className={cn(HEAD, right && 'text-right')}>{label}</span>
+    }
+    return (
+      <span
+        role="columnheader"
+        aria-sort={active ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+        className={cn('flex min-w-0', right && 'justify-end')}
+      >
+        <button
+          type="button"
+          onClick={() => onSort(key)}
+          className={cn(HEAD, 'inline-flex items-center gap-1 hover:text-ink transition-colors', active && 'text-ink')}
+        >
+          {label}
+          {active && <Arrow className="w-3 h-3" aria-hidden />}
+        </button>
+      </span>
+    )
+  }
   return (
     <div role="row" className={cn(GRID, 'h-9 bg-band')}>
       <span role="columnheader" className="flex items-center">
@@ -230,15 +268,15 @@ function HeadRow({
           <RowCheckbox checked={allSelected} onChange={onToggleAll} label={t('selectAll')} />
         )}
       </span>
-      <span role="columnheader" className={HEAD}>{t('columns.post')}</span>
-      <span role="columnheader" className={HEAD}>{t('columns.account')}</span>
-      <span role="columnheader" className={HEAD}>{t('columns.status')}</span>
-      <span role="columnheader" className={HEAD}>{t('columns.when')}</span>
+      {head('post')}
+      {head('account')}
+      {head('status')}
+      {head('when')}
       <span role="columnheader" className={HEAD}>{t('columns.media')}</span>
-      <span role="columnheader" className={cn(HEAD, 'text-right')}>{t('columns.views')}</span>
-      <span role="columnheader" className={cn(HEAD, 'text-right')}>{t('columns.likes')}</span>
-      <span role="columnheader" className={cn(HEAD, 'text-right')}>{t('columns.comments')}</span>
-      <span role="columnheader" className={cn(HEAD, 'text-right')}>{t('columns.shares')}</span>
+      {head('views', true)}
+      {head('likes', true)}
+      {head('comments', true)}
+      {head('shares', true)}
       <span role="columnheader" aria-hidden />
     </div>
   )
@@ -529,17 +567,6 @@ function failureReason(row: PostRow, disconnected: string): string | undefined {
  * metrics the 6h cron writes onto the post. Null until it is published and
  * measured.
  */
-function metricsOf(post: ScheduledPost): Record<'views' | 'likes' | 'comments' | 'shares', number | null> | null {
-  if (getPostOverallStatus(post) !== 'success' || !post.platform) return null
-  const m = post.platformMetrics?.[post.platform as keyof NonNullable<ScheduledPost['platformMetrics']>]?.metrics
-  if (!m) return null
-  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
-  return { views: n(m.impressions), likes: n(m.likes), comments: n(m.comments), shares: n(m.shares) }
-}
-
-function firstLine(text: string | undefined): string {
-  return (text ?? '').split('\n').map((l) => l.trim()).find(Boolean) ?? ''
-}
 
 export function PlatformLogo({ platform, size = 16 }: { platform: string; size?: number }) {
   const logo = getPlatformLogo(platform)
