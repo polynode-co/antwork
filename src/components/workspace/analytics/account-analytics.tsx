@@ -36,7 +36,7 @@ import {
 } from '@/lib/metrics/platform-analytics'
 import { BOX, HeatmapGrid, SectionHead, StatusChip, useAccountKind } from './analytics-cards'
 import { DASH, formatChange, formatSigned, keyMetricBasis, reuseHref, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
-import { INK, PairedBars, PREVIOUS_FILL, RankBar } from './charts'
+import { CompareToggle, INK, PairedBars, PREVIOUS_FILL, RankBar, useComparePrevious } from './charts'
 import { accountTabLabel } from './account-tabs'
 import { PostThumb, postTitle } from './post-thumb'
 import { usePostPreview } from './use-post-preview'
@@ -718,6 +718,7 @@ function Identity({ view }: { view: ViewModel }) {
 /** The per-day or per-post chart under the tiles, as the network reports. */
 function ChartPanel({ view }: { view: ViewModel }) {
   const { config, series, days, tv, tp, fmt, shortDate, rows, untitled } = view
+  const [compare, setCompare] = useComparePrevious()
   if (view.selection) return <SelectedChart view={view} />
   const chart = config.chart
   if (!chart) return null
@@ -732,7 +733,8 @@ function ChartPanel({ view }: { view: ViewModel }) {
     const scale = (list: readonly (number | null)[]) => list.map((v) => (v === null ? null : chart.minutes ? Math.round(v / 60) : v))
     const current = scale(pair?.current ?? days.map(() => null))
     const previous = pair ? scale(pair.previous) : undefined
-    const hasPrevious = !!previous && previous.some((v) => v !== null) && chart.field !== 'followerGains'
+    const canCompare = !!previous && previous.some((v) => v !== null) && chart.field !== 'followerGains'
+    const hasPrevious = canCompare && compare
     const total = (list: (number | null)[]) => (list.some((v) => v !== null) ? list.reduce<number>((s, v) => s + (v ?? 0), 0) : null)
     const signed = (v: number | null) => (chart.field === 'followerGains' ? (formatSigned(v, (n) => fmt(n)) ?? DASH) : fmt(v))
     return (
@@ -744,6 +746,7 @@ function ChartPanel({ view }: { view: ViewModel }) {
             <>
               <LegendItem color={INK} label={tv('thisPeriod', { days: days.length })} value={signed(total(current))} />
               {hasPrevious && <LegendItem color={PREVIOUS_FILL} label={tv('previousPeriod', { days: days.length })} value={fmt(total(previous))} />}
+              {canCompare && <CompareToggle on={compare} onChange={setCompare} label={tv('compare', { days: days.length })} />}
             </>
           }
         />
@@ -808,12 +811,14 @@ function ChartPanel({ view }: { view: ViewModel }) {
 function SelectedChart({ view }: { view: ViewModel }) {
   const t = useTranslations('analytics.v3')
   const { days, tv, fmt, shortDate } = view
+  const [compare, setCompare] = useComparePrevious()
   const selection = view.selection
   if (!selection) return null
   const { daily, label } = selection
   const show = (v: number | null) =>
     v === null ? DASH : daily.format === 'duration' ? fmt(v, 'watchTimeSeconds') : daily.format === 'rate' ? formatRate(v) : fmt(v)
-  const hasPrevious = !daily.followers && daily.pair.previous.some((v) => v !== null)
+  const canCompare = !daily.followers && daily.pair.previous.some((v) => v !== null)
+  const hasPrevious = canCompare && compare
   const total = (list: readonly (number | null)[]) => (list.some((v) => v !== null) ? list.reduce<number>((s, v) => s + (v ?? 0), 0) : null)
   // A ratio's window figure is the tile's own; a count's is the days added up.
   const current = daily.ratio ? selection.value : daily.followers ? (formatSigned(total(daily.pair.current), (n) => fmt(n)) ?? DASH) : show(total(daily.pair.current))
@@ -828,6 +833,7 @@ function SelectedChart({ view }: { view: ViewModel }) {
             {hasPrevious && !daily.ratio && (
               <LegendItem color={PREVIOUS_FILL} label={tv('previousPeriod', { days: days.length })} value={show(total(daily.pair.previous))} />
             )}
+            {canCompare && <CompareToggle on={compare} onChange={setCompare} label={tv('compare', { days: days.length })} />}
           </>
         }
       />

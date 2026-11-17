@@ -6,7 +6,7 @@ import { Sparkle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SHOWN_TILES, type OutcomeTile, type TileKey } from '@/lib/metrics/analytics-overview'
 import { BOX } from './analytics-cards'
-import { INK, PairedBars, PREVIOUS_FILL, Sparkline } from './charts'
+import { CompareToggle, INK, PairedBars, PREVIOUS_FILL, Sparkline, useComparePrevious } from './charts'
 import { formatChange, formatSigned, useCompact, useMetricLabel, useShortDate } from './analytics-ui'
 
 /**
@@ -79,6 +79,7 @@ export function MetricsPanel({
   const shortDate = useShortDate()
   const tileLabel = useTileLabel(own)
   const [selected, setSelected] = React.useState<TileKey>('engagement')
+  const [compare, setCompare] = useComparePrevious()
 
   const glances = React.useMemo(
     (): Glance[] =>
@@ -126,7 +127,8 @@ export function MetricsPanel({
   const tile = tiles.find((x) => x.key === selected) ?? tiles.find((x) => x.key === 'engagement')
   const glance = glances.find((g) => g.key === tile?.key)
   const span = days.length
-  const hasPrevious = !!tile && tile.pair.previous.some((v) => v !== null)
+  const canCompare = !!tile && tile.pair.previous.some((v) => v !== null)
+  const hasPrevious = canCompare && compare
 
   return (
     <section className={cn(BOX, 'flex w-full flex-col')}>
@@ -200,6 +202,7 @@ export function MetricsPanel({
                   <span className="font-mono text-[11.5px] text-ink">{fmt(tile.previous)}</span>
                 </span>
               )}
+              {canCompare && <CompareToggle on={compare} onChange={setCompare} label={tc('compare', { days: span })} />}
             </div>
           </div>
           <PairedBars

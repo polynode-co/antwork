@@ -366,6 +366,14 @@ describe('platform-analytics helpers', () => {
     expect(tileDaily({ kind: 'sum', metric: 'linkClicks' }, series)).toBeNull()
   })
 
+  it('draws one period by default, with a switch to compare with the days before', () => {
+    const html = render('youtube')
+    expect(html).toContain('role="switch"')
+    expect(html).toContain('aria-checked="false"')
+    expect(html).toContain('Compare with the 30 days before')
+    expect(html).not.toContain('>30 days before<')
+  })
+
   it('makes the chartable tiles of an account clickable', () => {
     const html = render('youtube')
     // Views, average view, engagement, subscribers and the key metric. Subscribers

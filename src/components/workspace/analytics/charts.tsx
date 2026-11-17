@@ -18,6 +18,68 @@ const QUIET_LINE = '#C9C3B8'
 
 type Values = readonly (number | null)[]
 
+/*
+ * Whether the per-day graphs draw the window before beside this one. Off by
+ * default (#2998): one series reads at a glance, and the grey bars are there
+ * for whoever asks. One preference for every graph, kept in this browser,
+ * so turning it on in one graph turns it on in all of them.
+ */
+const COMPARE_KEY = 'antwork.analytics.comparePrevious'
+const COMPARE_EVENT = 'antwork:analytics-compare'
+
+function readCompare(): boolean {
+  try {
+    return window.localStorage.getItem(COMPARE_KEY) === '1'
+  } catch {
+    // error-reporting: log-only — storage blocked (private mode): the default, off.
+    return false
+  }
+}
+
+function subscribeCompare(onChange: () => void): () => void {
+  window.addEventListener(COMPARE_EVENT, onChange)
+  window.addEventListener('storage', onChange)
+  return () => {
+    window.removeEventListener(COMPARE_EVENT, onChange)
+    window.removeEventListener('storage', onChange)
+  }
+}
+
+/** The compare preference and its setter, shared by every graph on the page. */
+export function useComparePrevious(): [boolean, (on: boolean) => void] {
+  const on = React.useSyncExternalStore(subscribeCompare, readCompare, () => false)
+  const set = React.useCallback((next: boolean) => {
+    try {
+      window.localStorage.setItem(COMPARE_KEY, next ? '1' : '0')
+    } catch {
+      // error-reporting: log-only — not persisted; this page still switches below.
+    }
+    window.dispatchEvent(new Event(COMPARE_EVENT))
+  }, [])
+  return [on, set]
+}
+
+/** "Compare with the 30 days before", a small switch in a graph's legend row. */
+export function CompareToggle({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className="flex items-center gap-1.5 font-sans text-[12px] text-ink-soft transition-colors hover:text-ink"
+    >
+      <span
+        className={cn('relative inline-flex h-[14px] w-[24px] shrink-0 rounded-full border transition-colors', on ? 'border-ink bg-ink' : 'border-rule bg-paper')}
+        aria-hidden
+      >
+        <span className={cn('absolute top-[1px] h-[10px] w-[10px] rounded-full transition-all', on ? 'left-[11px] bg-paper' : 'left-[1px] bg-ink-faint')} />
+      </span>
+      {label}
+    </button>
+  )
+}
+
 /** A tooltip pinned at `left`% of its relative parent, flipped near the right edge. */
 export function ChartTip({ left, top = 0, children }: { left: number; top?: number; children: React.ReactNode }) {
   return (
