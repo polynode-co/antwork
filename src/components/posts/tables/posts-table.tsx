@@ -541,7 +541,7 @@ function firstLine(text: string | undefined): string {
   return (text ?? '').split('\n').map((l) => l.trim()).find(Boolean) ?? ''
 }
 
-function PlatformLogo({ platform, size = 16 }: { platform: string; size?: number }) {
+export function PlatformLogo({ platform, size = 16 }: { platform: string; size?: number }) {
   const logo = getPlatformLogo(platform)
   const name = getPlatformDisplayName(platform)
   if (!logo) {

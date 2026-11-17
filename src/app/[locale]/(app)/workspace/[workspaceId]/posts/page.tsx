@@ -31,7 +31,7 @@ import { flatButtonClass } from '@/components/ui/flat-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
-import { PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
+import { PlatformLogo, PostsTable, type PostRow } from '@/components/posts/tables/posts-table'
 import { BulkBar } from '@/components/posts/tables/bulk-bar'
 import { AttentionPanel } from '@/components/posts/tables/attention-panel'
 import { ApprovalBar } from '@/components/posts/tables/approval-bar'
@@ -657,7 +657,10 @@ function AccountFilter({
         <SelectItem value={ALL_ACCOUNTS}>{allLabel}</SelectItem>
         {accounts.map((account) => (
           <SelectItem key={account.id} value={account.id}>
-            {account.accountHandle || account.accountName || getPlatformDisplayName(account.platform)}
+            <span className="inline-flex items-center gap-2">
+              <PlatformLogo platform={account.platform} size={14} />
+              {account.accountHandle || account.accountName || getPlatformDisplayName(account.platform)}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>
