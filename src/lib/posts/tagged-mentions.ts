@@ -1,4 +1,5 @@
 import type { UserTag } from '@/types/database'
+import { mentionLinking } from '@/lib/platforms/common/mention-rules'
 
 /**
  * Where the post text names a confirmed tag (`@Name` or `@handle` of a tag in
@@ -109,4 +110,37 @@ export function withTagUrls(tags: unknown): Array<UserTag & { url?: string }> {
     const url = tagProfileUrl(tag as UserTag)
     return url ? { ...tag, url } : tag
   })
+}
+
+/**
+ * The tags a copy of the post carries, for the networks it goes to: a tag for
+ * another network does not apply (a LinkedIn company tag named "EXSA" is not
+ * X's @EXSA). A tag with no platform applies everywhere.
+ */
+export function tagsForPlatforms(tags: readonly UserTag[], platforms: readonly string[]): UserTag[] {
+  return tags.filter(tag => tag.type !== 'photo_tag' && (!tag.platform || platforms.includes(tag.platform)))
+}
+
+/** `@handle`, `@name.bsky.social`, `@name@server`; never inside a word or an email. */
+const HANDLE_PATTERN = /(?<![\p{L}\p{N}_.@])@[\p{L}\p{N}_][\p{L}\p{N}_.-]*(?:@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+)?/gu
+
+/**
+ * What links in a copy of the post going to `platforms`, as that network will
+ * link it: its own confirmed tags, and where the copy goes to one network
+ * that links `@handle` by itself (X, Threads, Instagram, TikTok, YouTube,
+ * Bluesky, Mastodon, Telegram), every other `@handle` as a profile there.
+ */
+export function mentionSpansForView(text: string, tags: readonly UserTag[], platforms: readonly string[]): TaggedMentionSpan[] {
+  const spans = findTaggedMentions(text, tagsForPlatforms(tags, platforms))
+  const [only] = platforms
+  if (platforms.length !== 1 || mentionLinking(only) !== 'handle') return spans
+  const platform = only as UserTag['platform']
+  for (const match of text.matchAll(HANDLE_PATTERN)) {
+    const raw = match[0].replace(/[.-]+$/, '')
+    const start = match.index ?? 0
+    const end = start + raw.length
+    if (raw.length < 2 || spans.some(s => start < s.end && end > s.start)) continue
+    spans.push({ start, end, platform, tag: { username: raw.slice(1), platform, type: 'mention' } })
+  }
+  return spans.sort((a, b) => a.start - b.start)
 }

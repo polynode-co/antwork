@@ -1,4 +1,4 @@
-import { findTaggedMentions, mentionAt, tagProfileUrl, withTagUrls } from '@/lib/posts/tagged-mentions'
+import { findTaggedMentions, mentionAt, mentionSpansForView, tagProfileUrl, tagsForPlatforms, withTagUrls } from '@/lib/posts/tagged-mentions'
 import type { UserTag } from '@/types/database'
 
 const MS: UserTag = { username: 'Exampleco', handle: 'exampleco', platform: 'linkedin', type: 'mention', platformId: 'urn:li:organization:100001' }
@@ -67,5 +67,34 @@ describe('withTagUrls', () => {
   it('reads a missing list as none, and passes other entries through untouched', () => {
     expect(withTagUrls(undefined)).toEqual([])
     expect(withTagUrls([null, { type: 'user', handle: 'bob' }])).toEqual([null, { type: 'user', handle: 'bob' }])
+  })
+})
+
+describe('each copy links on its own network', () => {
+  const exsaLi: UserTag = { username: 'EXSA - Example Space Agency', handle: 'exsa', platform: 'linkedin', type: 'mention', platformId: 'urn:li:organization:100002' }
+  const text = 'We won the @EXSA hackathon, thanks @exsahack.'
+  const urls = (platforms: string[]) =>
+    mentionSpansForView(text, [exsaLi], platforms).map(s => [text.slice(s.start, s.end), tagProfileUrl(s.tag)])
+
+  it('the X copy links @EXSA to X, not to the LinkedIn company of that name', () => {
+    expect(urls(['x'])).toEqual([['@EXSA', 'https://x.com/EXSA'], ['@exsahack', 'https://x.com/exsahack']])
+  })
+
+  it('the LinkedIn copy links only its confirmed tag', () => {
+    expect(urls(['linkedin'])).toEqual([['@EXSA', 'https://www.linkedin.com/company/exsa/']])
+  })
+
+  it('shared copy across networks links only tags that apply to them', () => {
+    expect(urls(['linkedin', 'x'])).toEqual([['@EXSA', 'https://www.linkedin.com/company/exsa/']])
+    expect(urls(['instagram', 'x'])).toEqual([])
+  })
+
+  it('reads Mastodon and Bluesky handles whole, and leaves emails alone', () => {
+    const t = 'cc @ana@mastodon.social and @bob.bsky.social, mail me@x.com.'
+    expect(mentionSpansForView(t, [], ['mastodon']).map(s => t.slice(s.start, s.end))).toEqual(['@ana@mastodon.social', '@bob.bsky.social'])
+  })
+
+  it('a tag for another network is not one of this copy\'s tags', () => {
+    expect(tagsForPlatforms([exsaLi, { username: 'exsa', platform: 'x' }, { username: 'any' }], ['x']).map(t => t.username)).toEqual(['exsa', 'any'])
   })
 })

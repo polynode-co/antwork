@@ -9,7 +9,7 @@ import { plainTextHardCap } from '@/lib/platforms/common/text-validations'
 import { MentionAutocomplete, type CompanyLookupResult, type MentionCompany } from './mention-autocomplete'
 import { useAuth } from '@/components/auth/auth-context'
 import { mentionLinking } from '@/lib/platforms/common/mention-rules'
-import { findTaggedMentions, mentionAt, tagProfileUrl } from '@/lib/posts/tagged-mentions'
+import { findTaggedMentions, mentionAt, mentionSpansForView, tagProfileUrl, tagsForPlatforms } from '@/lib/posts/tagged-mentions'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -146,15 +146,39 @@ export function PostContentEditor({
     return notes.length > 0 ? notes.join(' ') : undefined
   }, [selectedPlatforms, socialAccounts, t])
 
-  // Chips are caption mentions; Instagram people tags live in its options.
-  const captionTags = React.useMemo(() => userTags.filter(tag => tag.type !== 'photo_tag'), [userTags])
+  // The networks this copy goes to: one in an account's own tab, all of the
+  // sharing accounts' in the shared one. Unknown until the accounts load.
+  const viewPlatforms = React.useMemo<string[]>(
+    () => [...new Set(selectedPlatforms
+      .map(id => socialAccounts.find(acc => acc.id === id)?.platform)
+      .filter((platform): platform is NonNullable<typeof platform> => !!platform))],
+    [selectedPlatforms, socialAccounts],
+  )
 
-  const tagSpans = React.useMemo(
+  // Chips are this copy's caption mentions: a tag for another network (the
+  // LinkedIn company "EXSA" on the X copy) is not one of them. Instagram
+  // people tags live in its options.
+  const captionTags = React.useMemo(
+    () => viewPlatforms.length > 0
+      ? tagsForPlatforms(userTags, viewPlatforms)
+      : userTags.filter(tag => tag.type !== 'photo_tag'),
+    [userTags, viewPlatforms],
+  )
+
+  // Confirmed tags only: the mention menu stays shut inside one.
+  const confirmedSpans = React.useMemo(
     () => (content ? findTaggedMentions(content, captionTags) : []),
     [content, captionTags],
   )
 
-  const isInsideTag = React.useCallback((position: number) => mentionAt(tagSpans, position) !== null, [tagSpans])
+  // What links, and where to: each network links its own way, so on the X
+  // copy "@EXSA" is x.com/EXSA even with a LinkedIn tag of that name.
+  const tagSpans = React.useMemo(
+    () => (!content ? [] : viewPlatforms.length > 0 ? mentionSpansForView(content, userTags, viewPlatforms) : confirmedSpans),
+    [content, userTags, viewPlatforms, confirmedSpans],
+  )
+
+  const isInsideTag = React.useCallback((position: number) => mentionAt(confirmedSpans, position) !== null, [confirmedSpans])
 
   const highlighted = React.useMemo(() => {
     if (isReadOnly || !content) return null
