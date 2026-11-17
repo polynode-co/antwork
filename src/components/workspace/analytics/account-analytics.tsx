@@ -25,7 +25,9 @@ import {
   rankRows,
   rowLastRead,
   rowsSum,
+  tileDaily,
   tileValue,
+  type TileDaily,
   type ColumnSpec,
   type PlatformConfig,
   type RowGroup,
@@ -250,7 +252,16 @@ function useViewModel(input: ViewInput) {
     }
   }
 
-  const tiles = config.tiles.map(tileModel)
+  // Click a tile to chart its number per day; null draws the network's own chart.
+  const [selected, setSelected] = React.useState<string | null>(null)
+  const dailies = new Map<string, TileDaily>()
+  for (const spec of config.tiles) {
+    const daily = tileDaily(spec.source, series)
+    if (daily) dailies.set(spec.id, daily)
+  }
+  const select = (id: string) => (dailies.has(id) ? { onSelect: () => setSelected((s) => (s === id ? null : id)), selected: selected === id } : {})
+
+  const tiles = config.tiles.map((spec) => ({ ...tileModel(spec), ...select(spec.id) }))
 
   // The key metric: the first of the network's ranking this account's posts
   // measured (null on a delivery network), its value, change, the period before.
@@ -265,6 +276,18 @@ function useViewModel(input: ViewInput) {
         before: keyValue.previous === null ? tc('noBefore') : tc('before', { value: show(keyValue.previous, key), days: span }),
         beforeSentence: keyValue.previous === null ? tc('noBefore') : tc('beforeSentence', { value: show(keyValue.previous, key), days: span }),
         beforeShort: beforeShort(keyValue.previous, key),
+      }
+    : null
+
+  const keyDaily = key ? tileDaily({ kind: 'sum', metric: key }, series) : null
+  if (keyDaily) dailies.set('key', keyDaily)
+  const chosen = selected && dailies.has(selected) ? selected : null
+  const selection = chosen
+    ? {
+        id: chosen,
+        daily: dailies.get(chosen) as TileDaily,
+        label: chosen === 'key' ? (keyModel?.label ?? '') : (tiles.find((x) => x.id === chosen)?.label ?? ''),
+        value: chosen === 'key' ? (keyModel?.value ?? DASH) : (tiles.find((x) => x.id === chosen)?.value ?? DASH),
       }
     : null
 
@@ -289,6 +312,9 @@ function useViewModel(input: ViewInput) {
     tiles,
     key,
     keyModel,
+    /** Props that make the key metric's tile select its chart. */
+    keySelect: select('key'),
+    selection,
     groups,
     finding,
     groupLabel,
@@ -394,6 +420,7 @@ function BarView({ view }: { view: ViewModel }) {
                 change: keyModel.change,
                 spark: [],
                 caption: [view.tp('key.caption', view.bag), keyModel.beforeSentence].join(' '),
+                ...view.keySelect,
               }}
             />
           )}
@@ -451,6 +478,7 @@ function EngagementView({ view }: { view: ViewModel }) {
                 change: keyModel.change,
                 spark: [],
                 caption: keyModel.beforeShort,
+                ...view.keySelect,
               }}
             />
           )}
@@ -494,7 +522,7 @@ function DeliveryView({ view }: { view: ViewModel }) {
           action={link ? <ExternalButton href={link} label={tp('link')} platform={account.platform} /> : undefined}
         />
         <TileGrid tiles={view.tiles} cols={4} className="-mb-px -mr-px" />
-        {config.chart && <ChartPanel view={view} />}
+        <ChartPanel view={view} />
       </section>
 
       <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -561,7 +589,7 @@ function DeliveryView({ view }: { view: ViewModel }) {
 function ReconnectView({ view }: { view: ViewModel }) {
   const { config, tc, keyModel, rows, shortDate, network, readAt } = view
   const notReadCaption = readAt ? tc('reconnect.notReadSince', { date: shortDate(readAt) }) : tc('reconnect.notRead')
-  const dashed = (tile: TileModel): TileModel => ({ ...tile, value: DASH, muted: true, change: null, spark: [], caption: notReadCaption })
+  const dashed = (tile: TileModel): TileModel => ({ ...tile, value: DASH, muted: true, change: null, spark: [], caption: notReadCaption, onSelect: undefined, selected: false })
   const shownTiles = config.tiles.filter((s) => s.source.kind !== 'absent').slice(0, 4).map((s) => view.tiles.find((t) => t.id === s.id) as TileModel)
   const columns = config.topColumns.filter((c) => c.metric !== 'rate').slice(0, 4)
   const template = `28px minmax(200px,1fr) 100px repeat(${columns.length}, 90px) 130px`
@@ -690,6 +718,7 @@ function Identity({ view }: { view: ViewModel }) {
 /** The per-day or per-post chart under the tiles, as the network reports. */
 function ChartPanel({ view }: { view: ViewModel }) {
   const { config, series, days, tv, tp, fmt, shortDate, rows, untitled } = view
+  if (view.selection) return <SelectedChart view={view} />
   const chart = config.chart
   if (!chart) return null
 
@@ -771,6 +800,47 @@ function ChartPanel({ view }: { view: ViewModel }) {
           onOpen={(id) => view.preview.open(id, view.account.platform)}
         />
       )}
+    </div>
+  )
+}
+
+/** The clicked tile's number per day, this window against the one before (as on All accounts). */
+function SelectedChart({ view }: { view: ViewModel }) {
+  const t = useTranslations('analytics.v3')
+  const { days, tv, fmt, shortDate } = view
+  const selection = view.selection
+  if (!selection) return null
+  const { daily, label } = selection
+  const show = (v: number | null) =>
+    v === null ? DASH : daily.format === 'duration' ? fmt(v, 'watchTimeSeconds') : daily.format === 'rate' ? formatRate(v) : fmt(v)
+  const hasPrevious = !daily.followers && daily.pair.previous.some((v) => v !== null)
+  const total = (list: readonly (number | null)[]) => (list.some((v) => v !== null) ? list.reduce<number>((s, v) => s + (v ?? 0), 0) : null)
+  // A ratio's window figure is the tile's own; a count's is the days added up.
+  const current = daily.ratio ? selection.value : daily.followers ? (formatSigned(total(daily.pair.current), (n) => fmt(n)) ?? DASH) : show(total(daily.pair.current))
+  return (
+    <div className="flex flex-col gap-4 border-t border-rule px-4 pb-4 pt-4 md:px-5">
+      <ChartHead
+        title={daily.followers ? t('chart.followersPerDay') : t('chart.perDay', { metric: label })}
+        note={t('chart.hint')}
+        legend={
+          <>
+            <LegendItem color={INK} label={tv('thisPeriod', { days: days.length })} value={current} />
+            {hasPrevious && !daily.ratio && (
+              <LegendItem color={PREVIOUS_FILL} label={tv('previousPeriod', { days: days.length })} value={show(total(daily.pair.previous))} />
+            )}
+          </>
+        }
+      />
+      <PairedBars
+        key={selection.id}
+        current={daily.pair.current}
+        previous={hasPrevious ? daily.pair.previous : undefined}
+        days={days}
+        format={show}
+        dateLabel={(d) => shortDate(d)}
+        labels={{ current: tv('thisPeriodShort'), previous: tv('previousShort') }}
+        emptyText={tv('chartEmpty')}
+      />
     </div>
   )
 }
