@@ -15,6 +15,7 @@ import { StripeCustomerService } from '@/services/stripe-customer-service';
 import { getBillingModel } from './billing-model';
 import {
   PLANS,
+  activePersonalOffer,
   activeYearlyOffer,
   activeTrialEnd,
   billsExtraAccounts,
@@ -314,6 +315,28 @@ async function activePromotionCodeId(stripe: Stripe, code: string | undefined): 
   }
 }
 
+/**
+ * The account's personal offer coupon (`activePersonalOffer`), when Stripe
+ * still redeems it. A deleted, used-up or expired coupon would fail the whole
+ * Checkout, so it falls back to list price instead.
+ */
+async function redeemablePersonalCoupon(
+  stripe: Stripe,
+  user: Record<string, unknown> | undefined,
+  interval: ProInterval
+): Promise<string | null> {
+  const offer = activePersonalOffer(user, interval);
+  if (!offer) return null;
+  try {
+    const coupon = await stripe.coupons.retrieve(offer.couponId);
+    return coupon.valid ? coupon.id : null;
+  } catch (error) {
+    // error-reporting: log-only — the checkout opens at list price, with the code field.
+    console.warn('[checkout] personal offer coupon unavailable:', error);
+    return null;
+  }
+}
+
 export async function createProCheckoutSession(input: {
   userId: string;
   userEmail: string;
@@ -373,18 +396,21 @@ export async function createProCheckoutSession(input: {
   // both, and the coupon is `duration: once`, so on a yearly price it is the
   // first year.
   const offer = input.interval === 'year' ? activeYearlyOffer(user) : null;
-  // Without an offer, a promotion code from a personal link goes on too, so
-  // the buyer types nothing; an unknown, used-up or expired code leaves the
-  // code field instead, where Stripe explains it.
-  const promotion = offer ? null : await activePromotionCodeId(stripe, input.promoCode);
+  // Then an offer granted to this account by hand, if its coupon still
+  // redeems; then a promotion code from a personal link. Either way the buyer
+  // types nothing; with none, the code field.
+  const personal = offer ? null : await redeemablePersonalCoupon(stripe, user, input.interval);
+  const promotion = offer || personal ? null : await activePromotionCodeId(stripe, input.promoCode);
   const discount: Pick<
     Stripe.Checkout.SessionCreateParams,
     'discounts' | 'allow_promotion_codes'
   > = offer
     ? { discounts: [{ coupon: offer.couponId }] }
-    : promotion
-      ? { discounts: [{ promotion_code: promotion }] }
-      : { allow_promotion_codes: true };
+    : personal
+      ? { discounts: [{ coupon: personal }] }
+      : promotion
+        ? { discounts: [{ promotion_code: promotion }] }
+        : { allow_promotion_codes: true };
   const session = await retryStripeCall(() =>
     stripe.checkout.sessions.create({
       mode: 'subscription',

@@ -96,6 +96,8 @@ let listedSubscriptions: Array<Record<string, unknown>> = []
 const coupons: Record<string, Record<string, unknown>> = {
   'grandfathered-pro-500': { id: 'grandfathered-pro-500', amount_off: 1000 },
   half: { id: 'half', percent_off: 50 },
+  'half-first-month': { id: 'half-first-month', percent_off: 50, valid: true },
+  spent: { id: 'spent', percent_off: 50, valid: false },
 }
 let previewInvoice: Record<string, unknown> = { amount_due: 1691, total: 1691, currency: 'usd' }
 const previewCalls: Array<Record<string, unknown>> = []
@@ -151,7 +153,10 @@ jest.mock('stripe', () =>
       },
     },
     coupons: {
-      retrieve: async (id: string) => coupons[id],
+      retrieve: async (id: string) => {
+        if (!coupons[id]) throw new Error(`No such coupon: '${id}'`)
+        return coupons[id]
+      },
     },
     promotionCodes: {
       list: async (params: { code: string }) => ({
@@ -941,6 +946,54 @@ describe('createProCheckoutSession: the launch offer', () => {
     await start('month')
     expect(checkoutCalls[0].discounts).toEqual([{ coupon: PLANS.launchOffer.couponId }])
     expect(checkoutCalls[1].discounts).toBeUndefined()
+  })
+})
+
+describe('createProCheckoutSession: a personal offer on the account', () => {
+  const start = (interval: 'month' | 'year', promoCode?: string) =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval, promoCode })
+  const offer = (over: Record<string, unknown> = {}) => ({
+    couponId: 'half-first-month',
+    endsAt: new Date(Date.now() + 5 * DAY),
+    ...over,
+  })
+
+  it('takes its coupon off a monthly checkout, with no code field', async () => {
+    userDoc = { personalOffer: offer() }
+    await start('month')
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'half-first-month' }])
+    expect(checkoutCalls[0].allow_promotion_codes).toBeUndefined()
+  })
+
+  it('beats a promotion code from the link', async () => {
+    userDoc = { personalOffer: offer() }
+    await start('month', 'HALFFIRST')
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: 'half-first-month' }])
+  })
+
+  it('leaves a yearly checkout alone unless the offer says yearly', async () => {
+    userDoc = { personalOffer: offer() }
+    await start('year')
+    expect(checkoutCalls[0].discounts).toBeUndefined()
+  })
+
+  it('an ended offer, or a coupon Stripe no longer redeems, is list price', async () => {
+    userDoc = { personalOffer: offer({ endsAt: new Date(Date.now() - DAY) }) }
+    await start('month')
+    userDoc = { personalOffer: offer({ couponId: 'spent' }) }
+    await start('month')
+    userDoc = { personalOffer: offer({ couponId: 'missing' }) }
+    await start('month')
+    for (const call of checkoutCalls) {
+      expect(call.discounts).toBeUndefined()
+      expect(call.allow_promotion_codes).toBe(true)
+    }
+  })
+
+  it('belongs to that account only', async () => {
+    userDoc = {}
+    await start('month')
+    expect(checkoutCalls[0].discounts).toBeUndefined()
   })
 })
 
