@@ -2672,6 +2672,12 @@
         "posts": "Posts",
         "label": "Vista de la cuenta"
       },
+      "refresh": {
+        "updated": "Actualizado {ago}",
+        "notRead": "Aún sin leer",
+        "next": "próxima actualización {when} ({in})",
+        "explain": "Antwork lee los números de tus posts en cada red cada 6 horas. Los posts de menos de 2 días se actualizan en cada lectura, los de menos de una semana una vez al día, los más antiguos cada 3 días, y cada post deja de actualizarse a los 30 días."
+      },
       "range": "del {from} al {to}, frente a los {days} días anteriores",
       "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
       "excludedPart": "{metric} de {network}",

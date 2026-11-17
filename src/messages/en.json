@@ -2672,6 +2672,12 @@
         "posts": "Posts",
         "label": "Account view"
       },
+      "refresh": {
+        "updated": "Updated {ago}",
+        "notRead": "Not read yet",
+        "next": "next refresh {when} ({in})",
+        "explain": "Antwork reads your posts' numbers from each network every 6 hours. Posts under 2 days old refresh at every run, posts under a week once a day, older ones every 3 days, and each post stops refreshing after 30 days."
+      },
       "range": "{from} to {to}, against the {days} days before",
       "accounts": "{count, plural, one {# account} other {# accounts}}",
       "excludedPart": "{network} {metric}",

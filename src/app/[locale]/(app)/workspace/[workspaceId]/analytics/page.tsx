@@ -27,6 +27,8 @@ import { useAccountKind } from '@/components/workspace/analytics/analytics-cards
 import { PlatformLogo, useShortDate } from '@/components/workspace/analytics/analytics-ui'
 import { AnalyticsOverview } from '@/components/workspace/analytics/analytics-overview'
 import { AccountAnalytics } from '@/components/workspace/analytics/account-analytics'
+import { RefreshStatus } from '@/components/workspace/analytics/refresh-status'
+import { lastRead } from '@/lib/metrics/platform-analytics'
 import { AccountPosts, useAccountPostRows } from '@/components/workspace/analytics/account-posts'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
 import { buildSlotHeatmap } from '@/lib/metrics/analytics-summary'
@@ -291,6 +293,7 @@ export default function AnalyticsPage() {
             <p className="font-sans text-[13px] text-ink-soft md:text-[13.5px]">
               {subtitle}
             </p>
+            {rows.length > 0 && <RefreshStatus lastReadAt={lastRead(account ? accountRows : rows)} />}
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
             <RangeSegments range={range} onChange={setRange} />
