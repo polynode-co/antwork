@@ -253,15 +253,22 @@ export function homeLink(
 /**
  * The pricing page with a plan's checkout ready (`?start=pro` unless `plan`
  * says otherwise; it may be Liquid, filled per send), in the reader's
- * language. A signed-in reader lands on that plan's card on `/billing`; a
- * signed-out one signs in first and keeps the query.
+ * language. Without `interval` a signed-in reader lands on that plan's card on
+ * `/billing`; with one (`month` / `year`, or Liquid that prints one) a reader
+ * who does not pay yet goes straight to Stripe Checkout (`ProCheckoutStarter`).
+ * A signed-out reader signs in first and keeps the query.
+ *
+ * The trial emails pass an interval since 2026-11-17: a click on "Keep Pro" that had to find
+ * the plan page's checkout button got lost on the way, so the button now is the checkout.
  */
 export function upgradeLink(
   locale: Locale,
   utm: { campaign: string; content: string },
-  plan: string = 'pro'
+  plan: string = 'pro',
+  interval?: string
 ): string {
-  return withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/pricing?start=${plan}`, utm)
+  const period = interval ? `&interval=${interval}` : ''
+  return withUtm(`https://antwork.io${locale === 'es' ? '/es' : ''}/pricing?start=${plan}${period}`, utm)
 }
 
 /**

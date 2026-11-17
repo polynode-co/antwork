@@ -16,7 +16,9 @@ import { getBillingModel, isUsageBilled, resolveBillingModel } from './billing/b
 import {
   PLANS,
   billsExtraAccounts,
+  parsePaidPlan,
   resolvePlanEntitlements,
+  type PaidPlan,
   type PlanEntitlements,
 } from './billing/entitlements';
 import { stampPlansTrial } from './billing/plans-trial';
@@ -80,6 +82,13 @@ export interface QuotaSnapshot {
    * building. Usage reads as zero and the caller should let the write through.
    */
   indexUnavailable?: boolean;
+  /**
+   * When the no-card trial ended, on a capped plan only: the post-limit reply
+   * tells someone who just used the trial that this is why they are on Free.
+   */
+  trialEndedAt?: Date | null;
+  /** The plan that trial gave (`trialPlan`, absent = Pro). */
+  trialPlan?: PaidPlan | null;
 }
 
 /** Firestore reports a missing or still-building composite index as FAILED_PRECONDITION (gRPC 9). */
@@ -231,6 +240,16 @@ export async function countCommittedPosts(
   return snapshot.docs.filter((doc) => !doc.get('deletedAt')).length;
 }
 
+/** A Firestore Timestamp, Date or millis as a Date; anything else is null. */
+function toDateOrNull(value: unknown): Date | null {
+  if (value instanceof Date) return value;
+  if (typeof value === 'number') return new Date(value);
+  if (value && typeof (value as { toDate?: unknown }).toDate === 'function') {
+    return (value as { toDate: () => Date }).toDate();
+  }
+  return null;
+}
+
 /** Read a user's post-quota position without committing anything. */
 export async function getPostQuotaSnapshot(
   userId: string,
@@ -261,13 +280,18 @@ export async function getPostQuotaSnapshot(
     return { plan, used: 0, limit: null, remaining: null, cycle };
   }
 
+  const trial = {
+    trialEndedAt: toDateOrNull(userData?.proTrialEndedAt),
+    trialPlan: parsePaidPlan(userData?.trialPlan ?? null),
+  };
+
   try {
     const used = await countCommittedPosts(userId, cycle, {
       limit,
       readWithin: options.readWithin,
     });
 
-    return { plan, used, limit, remaining: Math.max(0, limit - used), cycle };
+    return { plan, used, limit, remaining: Math.max(0, limit - used), cycle, ...trial };
   } catch (error) {
     if (!isMissingIndex(error)) throw error;
 
@@ -281,7 +305,7 @@ export async function getPostQuotaSnapshot(
       distinctId: userId,
     });
 
-    return { plan, used: 0, limit, remaining: limit, cycle, indexUnavailable: true };
+    return { plan, used: 0, limit, remaining: limit, cycle, indexUnavailable: true, ...trial };
   }
 }
 

@@ -205,7 +205,7 @@ describe('pro-trial-ended reactivate button', () => {
       expect(body).toContain('utm_content=reactivate')
     }
     // Otherwise the plain "Pick a plan".
-    expect(proTrialEnded.html).toContain('Pick a plan')
+    expect(proTrialEnded.html).toContain('Continue with')
   })
 })
 

@@ -154,7 +154,14 @@ function render(locale: Locale): LocalizedEmail {
   const { keeps, adds } = keepsAdds(locale)
   // The plan they tried, ready to check out, or the smallest one that holds
   // every connected account when the trial's would pause some (`planFitLine`).
-  const url = upgradeLink(locale, { campaign: CAMPAIGN, content: 'pick-plan' }, pitchedPlan(P, 'id'))
+  // Straight to Checkout: yearly while the founding offer is open (it only
+  // discounts a yearly plan), else monthly.
+  const url = upgradeLink(
+    locale,
+    { campaign: CAMPAIGN, content: 'pick-plan' },
+    pitchedPlan(P, 'id'),
+    `{% if ${OFFER} %}year{% else %}month{% endif %}`
+  )
   // What Free does to this account, right after what they used. "Nothing
   // changes" only for someone with an account to keep: with none, the usage
   // line already says what to do.

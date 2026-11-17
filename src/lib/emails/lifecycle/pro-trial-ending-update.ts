@@ -60,7 +60,8 @@ const COPY = {
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
   // The trial's plan, or the smallest that holds every account when it would pause some.
-  const url = upgradeLink(locale, { campaign: CAMPAIGN, content: 'keep-plan' }, pitchedPlan(P, 'id'))
+  // Straight to a monthly Checkout of the plan named on the button.
+  const url = upgradeLink(locale, { campaign: CAMPAIGN, content: 'keep-plan' }, pitchedPlan(P, 'id'), 'month')
   const manage = homeLink(locale, 'connections', { campaign: CAMPAIGN, content: 'choose-accounts' })
   // Each number the drop changes, big, with the sentence that explains it.
   const rows =

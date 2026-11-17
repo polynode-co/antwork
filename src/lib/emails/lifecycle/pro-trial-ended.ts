@@ -40,7 +40,7 @@ const COPY = {
     drafts: `<strong>{% if ${MOVED} == 1 %}1 scheduled post went{% else %}{{ ${MOVED} }} scheduled posts went{% endif %} back to drafts</strong>${draftReasons('en', MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')}. ${plural(MOVED, 'It keeps its', 'They keep their')} text, media and time.`,
     posts: `You have already scheduled or published {{ ${P}.posts_this_month }} posts this month, Free's ${F.postsPerMonth}, so <strong>new posts wait until {{ ${P}.posts_reset_on_en }}</strong>. Upgrade to keep posting now.`,
     offer: 'Your founding offer ended with the trial. The plans are there at their usual price whenever you need more.',
-    cta: 'Pick a plan',
+    cta: `Continue with ${pitchedPlan(P, 'name')}`,
     connect: 'Connect your first account',
     orPlan: 'Or pick a plan',
     reactivate: 'Reactivate everything',
@@ -61,7 +61,7 @@ const COPY = {
     drafts: `<strong>{% if ${MOVED} == 1 %}1 post programado volvió{% else %}{{ ${MOVED} }} posts programados volvieron{% endif %} a borradores</strong>${draftReasons('es', MOVED, `${P}.posts_moved_over_cap`, `${P}.posts_moved_paused`, 'drop')}. ${plural(MOVED, 'Conserva', 'Conservan')} el texto, los archivos y la hora.`,
     posts: `Este mes ya has programado o publicado {{ ${P}.posts_this_month }} posts, los ${F.postsPerMonth} del plan Free, así que <strong>los nuevos esperan hasta el {{ ${P}.posts_reset_on_es }}</strong>. Mejora el plan para seguir publicando ya.`,
     offer: 'Tu oferta fundadora terminó con la prueba. Los planes siguen ahí a su precio normal cuando necesites más.',
-    cta: 'Elegir un plan',
+    cta: `Seguir con ${pitchedPlan(P, 'name')}`,
     connect: 'Conectar tu primera cuenta',
     orPlan: 'O elegir un plan',
     reactivate: 'Reactivar todo',
@@ -74,11 +74,14 @@ const COPY = {
 
 function render(locale: Locale): LocalizedEmail {
   const c = COPY[locale]
-  const upgrade = upgradeLink(locale, { campaign: CAMPAIGN, content: 'upgrade' })
+  // The main button: a monthly Checkout of the plan they tried, named on it.
+  // "Or pick a plan" (nothing connected) still opens the plan page to compare.
+  const upgrade = upgradeLink(locale, { campaign: CAMPAIGN, content: 'upgrade' }, pitchedPlan(P, 'id'), 'month')
+  const compare = upgradeLink(locale, { campaign: CAMPAIGN, content: 'upgrade' })
   // Something was paused or moved: the button takes them to the plan they
   // tried, or to the smallest that holds every account when the trial's plan
   // would keep some paused (`planFitLine`), and says it undoes the drop.
-  const reactivateUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'reactivate' }, pitchedPlan(P, 'id'))
+  const reactivateUrl = upgradeLink(locale, { campaign: CAMPAIGN, content: 'reactivate' }, pitchedPlan(P, 'id'), 'month')
   const moved = `${MOVED} > 0 or ${PAUSED} > 0`
   // Nothing connected: Free already covers what they need, so the ask is to connect.
   const empty = `${P}.accounts == 0`
@@ -107,7 +110,7 @@ function render(locale: Locale): LocalizedEmail {
       `{% if ${OFFER_ENDED} %}${emailText(c.offer)}{% endif %}`,
       `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => emailText(s))}${emailText(c.reactivateLine)}` +
         `{% if ${PAUSED} > 0 %}${emailButtonWith(emailButton(reactivateUrl, c.reactivate), emailArrowLink(manage, c.manage))}{% else %}${emailButton(reactivateUrl, c.reactivate)}{% endif %}` +
-        `{% elsif ${P}.accounts != blank and ${empty} %}${emailButtonWith(emailButton(connect, c.connect), emailArrowLink(upgrade, c.orPlan))}` +
+        `{% elsif ${P}.accounts != blank and ${empty} %}${emailButtonWith(emailButton(connect, c.connect), emailArrowLink(compare, c.orPlan))}` +
         `{% else %}${emailButton(upgrade, c.cta)}{% endif %}`,
     ].join('\n'),
     text: plainText(
@@ -116,7 +119,7 @@ function render(locale: Locale): LocalizedEmail {
         `${isEmpty}${c.none}\n\n{% endif %}{% if ${PAUSED} > 0 %}${c.paused}\n\n{% endif %}` +
           `{% if ${MOVED} > 0 %}${c.drafts}\n\n{% endif %}{% if ${AT_CAP} %}${c.posts}\n\n{% endif %}{% if ${OFFER_ENDED} %}${c.offer}\n\n{% endif %}` +
           `{% if ${moved} %}${planFitLine(locale, P, 'drop', (s) => `${s}\n\n`)}${c.reactivateLine}\n\n${c.reactivate}: ${reactivateUrl}{% if ${PAUSED} > 0 %}\n${c.manage}: ${manage}{% endif %}` +
-          `{% elsif ${P}.accounts != blank and ${empty} %}${c.connect}: ${connect}\n${c.orPlan}: ${upgrade}` +
+          `{% elsif ${P}.accounts != blank and ${empty} %}${c.connect}: ${connect}\n${c.orPlan}: ${compare}` +
           `{% else %}${c.cta}: ${upgrade}{% endif %}`,
       ].join('\n')
     ),
