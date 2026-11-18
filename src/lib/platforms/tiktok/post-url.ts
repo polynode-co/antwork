@@ -49,7 +49,8 @@ export function isTikTokPublishId(id: string | null | undefined): boolean {
  * stored handle is the account's `display_name`. For many creators that is the
  * username; for others it is "Kênh Mẫu Thử", and `tiktok.com/@Kênh Mẫu Thử/…`
  * is a dead link (2026-10-22). A handle that cannot be a username builds no
- * link at all, which the cards already handle, rather than a broken one.
+ * profile link at all, which the cards already handle, rather than a broken
+ * one. A video's own link does not need the username: `tiktokVideoUrl`.
  */
 const TIKTOK_USERNAME = /^[A-Za-z0-9._]{1,24}$/;
 
@@ -58,11 +59,19 @@ const bareHandle = (handle: string | null | undefined): string | null => {
   return h && TIKTOK_USERNAME.test(h) ? h : null;
 };
 
-/** `https://www.tiktok.com/@{username}/video/{id}`, or null without both. */
-export function tiktokVideoUrl(handle: string | null | undefined, videoId: string | null | undefined): string | null {
-  const user = bareHandle(handle);
-  if (!user || !videoId || isTikTokPublishId(videoId)) return null;
-  return `https://www.tiktok.com/@${user}/video/${videoId}`;
+/**
+ * `https://www.tiktok.com/@/video/{id}`: the video's link without a username.
+ *
+ * It is TikTok's own form: `tiktok.com/share/video/{id}` and
+ * `m.tiktok.com/v/{id}.html` both redirect to it, and it opens the video
+ * (checked 2026-11-18). The link used to need `@{username}`, which the connect
+ * never has, so an account whose display name is not its username ("Example
+ * Hours", username `example.hours`) got no link for a video TikTok had already
+ * given us the id of. Null for a publish id, which is not a video id.
+ */
+export function tiktokVideoUrl(videoId: string | null | undefined): string | null {
+  if (!videoId || !/^\d+$/.test(videoId)) return null;
+  return `https://www.tiktok.com/@/video/${videoId}`;
 }
 
 /** The creator's profile, the honest link when the video's own is unknown. */

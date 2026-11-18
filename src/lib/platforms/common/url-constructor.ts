@@ -66,9 +66,9 @@ export function constructPlatformUrl(
       return `https://www.instagram.com/p/${postId}/`;
     
     case 'tiktok':
-      // https://www.tiktok.com/@username/video/{videoId}. A publish id
-      // (`v_pub_…`) is not a video id and makes no URL; see tiktok/publish-status.
-      return tiktokVideoUrl(account.accountHandle, postId) ?? undefined;
+      // https://www.tiktok.com/@/video/{videoId}, no username needed. A publish
+      // id (`v_pub_…`) is not a video id and makes no URL; see tiktok/post-url.
+      return tiktokVideoUrl(postId) ?? undefined;
 
     case 'pinterest':
       // Pinterest URL format: https://www.pinterest.com/pin/{pinId}

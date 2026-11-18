@@ -44,23 +44,25 @@ describe('TikTok ids and URLs', () => {
     expect(isTikTokPublishId(undefined)).toBe(false);
   });
 
-  it('builds the video URL only from a video id and a handle', () => {
-    expect(tiktokVideoUrl('@user1234567890123', '7600000000000000001')).toBe(
-      'https://www.tiktok.com/@user1234567890123/video/7600000000000000001'
-    );
-    expect(tiktokVideoUrl('@user1234567890123', PUBLISH_ID)).toBeNull();
-    expect(tiktokVideoUrl(undefined, '7600000000000000001')).toBeNull();
+  it('builds the video URL from the video id alone', () => {
+    expect(tiktokVideoUrl('7600000000000000001')).toBe('https://www.tiktok.com/@/video/7600000000000000001');
+    expect(tiktokVideoUrl(PUBLISH_ID)).toBeNull();
+    expect(tiktokVideoUrl(undefined)).toBeNull();
+    expect(tiktokVideoUrl('')).toBeNull();
     expect(constructPlatformUrl('tiktok', PUBLISH_ID, account)).toBeUndefined();
-    expect(constructPlatformUrl('tiktok', '76', account)).toBe('https://www.tiktok.com/@user1234567890123/video/76');
+    expect(constructPlatformUrl('tiktok', '76', account)).toBe('https://www.tiktok.com/@/video/76');
   });
 
-  it('builds no link from a display name, which is not a username', () => {
-    // The connect has only `user.info.basic`, so the handle is `display_name`.
-    expect(tiktokVideoUrl('@Kênh Mẫu Thử', '7622222222222222123')).toBeNull()
-    expect(tiktokProfileUrl('@Kênh Mẫu Thử')).toBeNull()
-    expect(tiktokVideoUrl('@sample.creator_1', '7622222222222222123')).toBe(
-      'https://www.tiktok.com/@sample.creator_1/video/7622222222222222123'
-    )
+  it('links a video whose account handle is a display name, not a username', () => {
+    // The connect has only `user.info.basic`, so the handle is `display_name`:
+    // "Example Hours" for the account whose username is `example.hours`.
+    const displayNamed = { ...account, accountHandle: '@Example Hours' };
+    expect(constructPlatformUrl('tiktok', '7633333333333333960', displayNamed)).toBe(
+      'https://www.tiktok.com/@/video/7633333333333333960'
+    );
+    // The profile still needs the real username, so it stays unlinked.
+    expect(tiktokProfileUrl('@Example Hours')).toBeNull();
+    expect(tiktokProfileUrl('@Kênh Mẫu Thử')).toBeNull();
   });
 
   it('builds the profile URL from the handle', () => {
@@ -182,7 +184,7 @@ describe('display: getPublishedLink', () => {
   it('links the video once the id is resolved', () => {
     const p = post({ status: 'success', postId: '7600000000000000001', publishId: PUBLISH_ID });
     expect(getPublishedLink(p, 'tiktok', account)).toEqual({
-      url: 'https://www.tiktok.com/@user1234567890123/video/7600000000000000001',
+      url: 'https://www.tiktok.com/@/video/7600000000000000001',
       kind: 'post',
     });
   });

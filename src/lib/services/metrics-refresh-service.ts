@@ -748,12 +748,12 @@ async function resolveTikTokVideo(
   try {
     const result = await fetchTikTokPublishStatus(account, publishId);
     if (!result.videoId) return null;
-    const url = tiktokVideoUrl(account.accountHandle, result.videoId);
+    const url = tiktokVideoUrl(result.videoId);
     await post._ref.update({
       'platformStatus.tiktok.postId': result.videoId,
       'platformStatus.tiktok.publishId': publishId,
       'platformStatus.tiktok.videoIdExact': true,
-      // A link built on a rounded id, or on a display name, goes with it.
+      // Replaces a link built on a rounded id or on a display name.
       'platformStatus.tiktok.publishedUrl': url ?? FieldValue.delete(),
     });
     log.info('tiktok video id resolved', { job: 'metrics_refresh', postId: post.id });
