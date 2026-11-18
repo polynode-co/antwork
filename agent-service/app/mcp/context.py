@@ -173,6 +173,11 @@ def _persist_default_workspace_sync(user_id: str, workspace_id: str) -> None:
         )
 
 
+def _name_key(name: str) -> str:
+    """A workspace name for matching: case-folded, letters and digits only."""
+    return "".join(ch for ch in name.casefold() if ch.isalnum())
+
+
 async def resolve_workspace_id(workspace_id: str | None = None) -> str | None:
     """Resolve workspace ID — accepts ID or name, auto-selects if single workspace.
 
@@ -203,8 +208,17 @@ async def resolve_workspace_id(workspace_id: str | None = None) -> str | None:
                     resolved = w["id"]
                     break
             if not resolved:
+                # The same name, spaced or punctuated differently: Cursor sent
+                # "Example Build" for a workspace named "examplebuild"
+                # (prd, 2026-11-17, #3009).
+                key = _name_key(workspace_id)
+                same = [w for w in workspaces if key and _name_key(w["name"]) == key]
+                if len(same) == 1:
+                    resolved = same[0]["id"]
+            if not resolved:
                 # Try partial name match (contains)
-                matches = [w for w in workspaces if workspace_id.lower() in w["name"].lower()]
+                key = _name_key(workspace_id)
+                matches = [w for w in workspaces if key and key in _name_key(w["name"])]
                 if len(matches) == 1:
                     resolved = matches[0]["id"]
 

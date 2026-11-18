@@ -146,7 +146,9 @@ async def test_a_workspace_the_route_does_not_find_is_not_found(db, monkeypatch)
     """A membership change between the agent's read and the write: the route's own check."""
     refusal = nextjs_client.InternalRefusal({"error": "workspace_not_found", "message": "Workspace not found or access denied."})
     out, _ = await _run(monkeypatch, {"kind": "tool", "userId": "u1", "args": {"workspace_id": "ws-b"}}, refusal)
-    assert out == {"error": "Workspace not found or access denied."}
+    assert out["error"] == "Workspace not found or access denied."
+    assert "'ws-b'" in out["hint"] and "`workspaces`" in out["hint"]
+    assert {"id": "ws-a", "name": "Acme"} in out["workspaces"]
 
 
 async def test_a_failed_auto_promotion_still_resolves(db, monkeypatch):

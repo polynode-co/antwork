@@ -258,6 +258,28 @@ NO_WORKSPACE_YET_MSG = (
 )
 
 
+WORKSPACE_NOT_FOUND_MSG = "Workspace not found or access denied."
+
+
+def _workspace_not_found(workspace_id: str, workspaces: list[dict[str, Any]]) -> dict[str, Any]:
+    """The refusal for a `workspace_id` that names none of the user's workspaces.
+
+    Carries the value it could not match and the user's `workspaces`, so the
+    model retries from the list instead of stopping or guessing again: ChatGPT
+    read names off a screenshot and sent three tools the same wrong one (prd,
+    2026-10-31). Also the answer when the app refuses a workspace the resolver
+    had found, i.e. the user left it in between (#3009).
+    """
+    return {
+        "error": WORKSPACE_NOT_FOUND_MSG,
+        "hint": (
+            f"No workspace of this user matches {workspace_id[:80]!r}. Retry with an id or name "
+            "from `workspaces`, or leave `workspace_id` out to use the default workspace."
+        ),
+        "workspaces": [{"id": w["id"], "name": w["name"]} for w in workspaces],
+    }
+
+
 async def _resolve_wid(workspace_id: str | None) -> str | dict:
     """Resolve workspace ID. Returns the ID string or an error dict."""
     wid = await resolve_workspace_id(workspace_id)
@@ -266,13 +288,7 @@ async def _resolve_wid(workspace_id: str | None) -> str | dict:
         if not workspaces:
             return {"error": NO_WORKSPACE_YET_MSG}
         if workspace_id:
-            # The list too: ChatGPT read workspace names off a screenshot and
-            # sent three tools the same wrong one (prd, 2026-10-31).
-            return {
-                "error": "Workspace not found or access denied.",
-                "hint": f"No workspace of this user matches {workspace_id[:80]!r}. Retry with one of `workspaces`, by id or name.",
-                "workspaces": [{"id": w["id"], "name": w["name"]} for w in workspaces],
-            }
+            return _workspace_not_found(workspace_id, workspaces)
         # Embed the workspace list directly in the error so the model can
         # retry without an extra list_workspaces round trip.
         return {
@@ -1134,7 +1150,7 @@ async def set_default_workspace(workspace_id: str | None = None) -> dict[str, An
         answer = await asyncio.to_thread(nextjs_client.set_default_workspace, user_id, wid)
     except nextjs_client.InternalRefusal:
         # error-reporting: log-only — the user left the workspace since it was resolved.
-        return {"error": "Workspace not found or access denied."}
+        return _workspace_not_found(workspace_id, await get_user_workspaces())
     except nextjs_client.InternalServerError as e:
         # error-reporting: log-only — the route reported its own failure.
         logger.error("[MCP set_default_workspace] route failed: %s", e)

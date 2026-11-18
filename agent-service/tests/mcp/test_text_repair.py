@@ -52,3 +52,43 @@ async def test_a_wrong_workspace_id_answers_with_the_workspaces_there_are(monkey
     assert out["error"] == "Workspace not found or access denied."
     assert out["workspaces"] == [{"id": "ws1", "name": "EXAMPLEWORKS"}, {"id": "ws2", "name": "Side"}]
     assert "Exampleworks Brand" in out["hint"]
+
+
+async def _resolve_among(monkeypatch, value, names):
+    from app.mcp import context
+
+    async def listed():
+        return [{"id": f"ws{i}", "name": n} for i, n in enumerate(names)]
+
+    async def no_default():
+        return "ws-default"
+
+    monkeypatch.setattr(context, "get_user_workspaces", listed)
+    monkeypatch.setattr(context, "get_user_default_workspace_id", no_default)
+    return await context.resolve_workspace_id(value)
+
+
+async def test_a_name_spaced_differently_still_resolves(monkeypatch):
+    """#3009: Cursor sent "Example Build" for a workspace named "examplebuild"."""
+    assert await _resolve_among(monkeypatch, "Example Build", ["examplebuild", "Other"]) == "ws0"
+    assert await _resolve_among(monkeypatch, "acme-inc", ["Acme Inc.", "Beta"]) == "ws0"
+
+
+async def test_a_name_two_workspaces_share_once_normalised_is_still_refused(monkeypatch):
+    assert await _resolve_among(monkeypatch, "acme inc", ["Acme-Inc", "ACME INC!", "Beta"]) is None
+    assert await _resolve_among(monkeypatch, "  ", ["A", "B"]) is None
+
+
+async def test_the_refusal_names_the_value_and_the_next_step(monkeypatch):
+    async def none(_w):
+        return None
+
+    async def listed():
+        return [{"id": "ws1", "name": "Mine"}]
+
+    monkeypatch.setattr(server, "resolve_workspace_id", none)
+    monkeypatch.setattr(server, "get_user_workspaces", listed)
+    out = await server._resolve_wid("stale-id")
+    assert "'stale-id'" in out["hint"]
+    assert "leave `workspace_id` out" in out["hint"]
+    assert out["workspaces"] == [{"id": "ws1", "name": "Mine"}]
