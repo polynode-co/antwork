@@ -1,6 +1,6 @@
 /**
  * What a paid card's button says and where it goes, around the one trial an
- * account gets: "Start N-day trial" before it, "Switch trial to X" inside it
+ * account gets: "Start N-day trial" before it, "Get X" inside it (a link under it moves the trial there)
  * (same end date), "Keep X after the trial" on the trial's own card, and the
  * normal "Upgrade to X" once it is used.
  */
@@ -73,11 +73,20 @@ describe('inside the trial', () => {
     })
   })
 
-  it.each(['builder', 'scale', 'agency'] as const)('moves the trial to %s', (plan) => {
-    expect(planAction(plan, 'month', trying, copy)).toMatchObject({
-      href: trialHref(plan),
-      label: `current.switchTrial(plan=${plan})`,
-      trial: true,
+  it.each(['builder', 'scale', 'agency'] as const)('buys %s now, or moves the trial to it from the link under', (plan) => {
+    const action = planAction(plan, 'month', trying, copy)
+    expect(action).toMatchObject({
+      href: `/pricing?start=${slug(plan)}&interval=month`,
+      label: `current.get(plan=${plan})`,
+      alt: { href: trialHref(plan), label: 'current.switchTrialAlt()' },
+    })
+    expect(action).not.toHaveProperty('trial')
+  })
+
+  it('still offers the move when the trial end is unknown', () => {
+    const noEnd = reader({ tier: 'trial', trialPlan: 'business', canTrial: true, trialEndsAt: null })
+    expect(planAction('scale', 'month', noEnd, copy)).toMatchObject({
+      alt: { href: trialHref('scale'), label: 'current.switchTrialAltNoDate' },
     })
   })
 })

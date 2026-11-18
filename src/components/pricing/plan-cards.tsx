@@ -82,7 +82,19 @@ export function featuredButtonExtra(plan: CardPlan, featured: CardPlan | null): 
 
 export type Action =
   | { kind: 'start'; label: string }
-  | { kind: 'link'; href: string; label: string; agency?: boolean; trial?: boolean };
+  | {
+      kind: 'link';
+      href: string;
+      label: string;
+      agency?: boolean;
+      trial?: boolean;
+      /**
+       * A second, quieter way to the same plan, drawn as a link under the
+       * button. Inside a trial another plan's button pays for it, and this
+       * moves the trial there for free instead (same end date).
+       */
+      alt?: { href: string; label: string };
+    };
 
 /**
  * What a card's button says and where it goes.
@@ -93,9 +105,9 @@ export type Action =
  * `ProCheckoutStarter` turns into that trial after a sign-up (or, for an
  * account whose trial is used, into Stripe Checkout). Signed in on the
  * plans, the buttons say what choosing them does for this reader: while the
- * account's one trial is open, another paid plan moves the trial to it (same
- * end date) and the trial's own plan is kept by paying; after it, a plan is
- * bought. Anything that would change a live subscription goes to
+ * account's one trial is open, any paid plan is bought straight away (the
+ * trial's own plan is "kept"), and another plan's card also links to moving
+ * the trial to it for free (same end date); after it, a plan is bought. Anything that would change a live subscription goes to
  * `/billing`, where the switch is confirmed inside the card.
  */
 export function planAction(plan: CardPlan, interval: Interval, reader: Reader, copy: ReturnType<typeof usePlanCopy>): Action {
@@ -136,15 +148,27 @@ export function planAction(plan: CardPlan, interval: Interval, reader: Reader, c
   if (tier === 'trial' && plan === reader.trialPlan) {
     return { kind: 'link', href: start, label: tCurrent('keep', { plan: name }), agency: plan === 'agency' };
   }
-  if (reader.canTrial && !paidTier) {
+  if (reader.canTrial && tier === 'trial') {
+    // Inside the trial another plan is bought straight away, as on /billing;
+    // moving the trial to it (same end date, so not a fresh N days) is the
+    // quieter link under the button.
+    const endsAt = plans.trialEndsAt;
+    const date = endsAt
+      ? new Date(endsAt).toLocaleDateString(copy.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' })
+      : null;
     return {
       kind: 'link',
-      href: trialStart,
-      // Inside the trial the end date stays, so it is not a fresh N days.
-      label: tier === 'trial' ? tCurrent('switchTrial', { plan: name }) : t(`${plan}.cta`, PLAN_COPY_VARS),
+      href: start,
+      label: tCurrent('get', { plan: name }),
       agency: plan === 'agency',
-      trial: true,
+      alt: {
+        href: trialStart,
+        label: date ? tCurrent('switchTrialAlt', { date }) : tCurrent('switchTrialAltNoDate'),
+      },
     };
+  }
+  if (reader.canTrial && !paidTier) {
+    return { kind: 'link', href: trialStart, label: t(`${plan}.cta`, PLAN_COPY_VARS), agency: plan === 'agency', trial: true };
   }
   return {
     kind: 'link',

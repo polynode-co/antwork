@@ -1,4 +1,4 @@
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { PLANS } from '@/lib/billing/entitlements';
 import type { CardPlan, Interval } from './plan-prices';
@@ -34,6 +34,7 @@ function featureKeys(plan: CardPlan, freePaused: boolean): string[] {
  */
 export function usePlanCopy() {
   const t = useTranslations('aiNative.pricingPage.plans');
+  const locale = useLocale();
   const vars = { ...PLAN_COPY_VARS, workspaces: PLANS.free.workspaces };
   /**
    * A plan's checklist. `accounts: false` drops the accounts line, for the
@@ -49,6 +50,7 @@ export function usePlanCopy() {
       .map((key) => t(`${plan}.features.${key}`, vars));
   return {
     t,
+    locale,
     vars,
     name: (plan: CardPlan) => t(`${plan}.name`),
     tagline: (plan: CardPlan) => t(`${plan}.tagline`),

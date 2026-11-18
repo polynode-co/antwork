@@ -1,5 +1,6 @@
 'use client';
 
+import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import { PlanBadge, planButtonClass } from './plan-card';
 import {
@@ -71,9 +72,10 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
         {reader.tier === 'trial' ? t('current.trialBadge') : t('current.badge')}
       </PlanBadge>
     ) : null;
+  const action = planAction(plan, interval, reader, copy);
   const button = (
     <PlanActionButton
-      action={planAction(plan, interval, reader, copy)}
+      action={action}
       interval={interval}
       className={planButtonClass(
         variantFor(plan, featured),
@@ -89,5 +91,15 @@ function planParts(plan: CardPlan, interval: Interval, reader: Reader, copy: Cop
     noteAccent: discounted,
     badge,
     button,
+    // Inside a trial, moving it to this plan for free instead of paying now.
+    sub:
+      action.kind === 'link' && action.alt ? (
+        <Link
+          href={action.alt.href as never}
+          className={cn('underline underline-offset-2 hover:text-ink', reader.resolving && 'invisible')}
+        >
+          {action.alt.label}
+        </Link>
+      ) : undefined,
   };
 }
