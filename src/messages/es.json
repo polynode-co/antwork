@@ -5290,6 +5290,7 @@
       "selectAtLeastOnePlatform": "Elige una cuenta para publicar",
       "mustBeLoggedInToSchedule": "Debes iniciar sesión para programar",
       "selectDateAndTime": "Por favor selecciona una fecha y hora",
+      "scheduleTimePassed": "Esa hora ya pasó. Elige una posterior.",
       "contentOptimizedSuccessfully": "¡Contenido optimizado para todas las plataformas!",
       "contentAndImageGenerated": "¡Contenido e imagen generados exitosamente!",
       "failedToOptimizeContent": "Error al optimizar el contenido. Por favor, inténtalo de nuevo.",
@@ -5503,6 +5504,7 @@
         "noPlatformSelected": "Selecciona al menos una plataforma para publicar",
         "contentValidationFailed": "Corrige los errores de contenido antes de publicar",
         "noDateTimeSelected": "Selecciona una fecha y hora para programar",
+        "timeInPast": "Esa hora ya pasó. Elige una posterior.",
         "currentlySavingDraft": "Por favor espera mientras se guarda el borrador",
         "currentlyPosting": "Por favor espera mientras se publica el post",
         "postIsScheduled": "Desprograma el post primero para hacer cambios"

@@ -1,7 +1,7 @@
 'use client'
 
 import { EVENTS } from '@/lib/events'
-import { isNetworkFailure, reportHandledError, unattendedReason } from '@/lib/error-reporting'
+import { isNetworkFailure, reportHandledError, trackNetworkFailure, unattendedReason } from '@/lib/error-reporting'
 import { trackEvent } from '@/lib/analytics'
 
 /**
@@ -192,6 +192,26 @@ export function classifyClientFailure(error: unknown): ClientFailure {
 }
 
 /**
+ * Run a read again, once, when the network dropped it in front of someone.
+ *
+ * For a load the page cannot work without, where a blip would otherwise leave
+ * an error on screen until the next poll. Only reads: a write that failed on
+ * the way back may have landed. A verdict from our server is never retried,
+ * and neither is a failure the browser can excuse (offline, a hidden tab, a
+ * page on its way out), where a second request fails the same way.
+ */
+export async function retryNetworkOnce<T>(run: () => Promise<T>, delayMs = 1500): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    // error-reporting: log-only — anything but a dropped request is rethrown; the read runs once more and a second failure reaches the caller's catch.
+    if (!isNetworkFailure(error) || unattendedReason() !== null) throw error
+    await new Promise((resolve) => setTimeout(resolve, delayMs))
+    return run()
+  }
+}
+
+/**
  * Report a failed user action, but only when it is ours.
  *
  * Everything else still emits `client_flow_failed`, so the volume stays
@@ -219,6 +239,11 @@ export function reportClientFailure(
       reason: failure.reason,
       ...(refusalCode ? { refusalCode } : {}),
     })
+  } else if (failure.reason === 'network') {
+    // No excuse the browser can name yet: a fetch cancelled by a navigation
+    // rejects before `pagehide` says so. The caller still gets `network` back;
+    // the count waits to find out (`trackNetworkFailure`).
+    trackNetworkFailure(scope, properties)
   } else {
     trackEvent(EVENTS.CLIENT_FLOW_FAILED, {
       flow: scope,

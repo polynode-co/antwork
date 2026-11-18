@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
-import { apiResponseError, reportClientFailure } from '@/lib/client-failure';
+import { apiResponseError, reportClientFailure, retryNetworkOnce } from '@/lib/client-failure';
 import { startBackgroundPoller, type PollOutcome } from '@/lib/background-poller';
 import { reportHandledError } from '@/lib/error-reporting';
 import { useAuth } from '@/components/auth/auth-context';
@@ -196,11 +196,15 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
       }
       setError(null);
 
-      const token = await currentUser.getIdToken();
-      const response = await fetch('/api/user/subscription', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+      // This gates every paid feature, so one dropped request gets a second
+      // try before the page shows an error and the failure is counted.
+      const response = await retryNetworkOnce(async () => {
+        const token = await currentUser.getIdToken();
+        return fetch('/api/user/subscription', {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        });
       });
 
       if (!response.ok) {

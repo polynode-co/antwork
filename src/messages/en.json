@@ -5290,6 +5290,7 @@
       "selectAtLeastOnePlatform": "Pick an account to post to",
       "mustBeLoggedInToSchedule": "You must be logged in to schedule",
       "selectDateAndTime": "Please select a date and time",
+      "scheduleTimePassed": "That time has passed. Pick a later one.",
       "contentOptimizedSuccessfully": "Content optimized for all platforms!",
       "contentAndImageGenerated": "Content and image generated successfully!",
       "failedToOptimizeContent": "Failed to optimize content. Please try again.",
@@ -5485,6 +5486,7 @@
         "noPlatformSelected": "Select at least one platform to publish",
         "contentValidationFailed": "Fix content errors before publishing",
         "noDateTimeSelected": "Select a date and time to schedule",
+        "timeInPast": "That time has passed. Pick a later one.",
         "currentlySavingDraft": "Please wait while draft is being saved",
         "currentlyPosting": "Please wait while post is being published",
         "postIsScheduled": "Unschedule the post first to make changes"

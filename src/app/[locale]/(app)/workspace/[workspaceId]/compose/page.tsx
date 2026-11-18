@@ -79,6 +79,7 @@ import { FirstRunBanner } from '@/components/onboarding/first-run-guide'
 import { billingHref } from '@/lib/billing/billing-link'
 import { replacementToOpen, type ReplacementPost } from '@/lib/posts/replaced-posts'
 import { snapshotStandsInForPost, updatedAtMs } from '@/lib/compose/local-snapshot'
+import { isPastSchedule, toDateInputValue } from '@/lib/compose/schedule-time'
 
 /**
  * How long a post opened by link waits for the workspace list, which holds its
@@ -945,7 +946,7 @@ export default function ComposePage() {
         // for last Tuesday would arm the composer with a time already past.
         if (!asClone && draftPost.scheduledFor) {
           const date = new Date(draftPost.scheduledFor)
-          setScheduledDate(date.toISOString().split('T')[0])
+          setScheduledDate(toDateInputValue(date))
           const hours = date.getHours().toString().padStart(2, '0')
           const minutes = date.getMinutes().toString().padStart(2, '0')
           setScheduledTime(`${hours}:${minutes}`)
@@ -2146,7 +2147,7 @@ export default function ComposePage() {
 
     if (updates.scheduledFor) {
       const date = new Date(updates.scheduledFor)
-      setScheduledDate(date.toISOString().split('T')[0])
+      setScheduledDate(toDateInputValue(date))
       const hours = date.getHours().toString().padStart(2, '0')
       const minutes = date.getMinutes().toString().padStart(2, '0')
       setScheduledTime(`${hours}:${minutes}`)
@@ -2476,6 +2477,14 @@ export default function ComposePage() {
 
     if (!scheduledDate || !scheduledTime) {
       toast.error(tToasts('selectDateAndTime'))
+      return
+    }
+
+    // The button is already disabled for a past time; this covers the minute
+    // that passes between choosing it and pressing, without a round trip the
+    // server can only refuse.
+    if (isPastSchedule(scheduledDate, scheduledTime)) {
+      toast.error(tToasts('scheduleTimePassed'))
       return
     }
 

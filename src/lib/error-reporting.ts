@@ -86,13 +86,61 @@ export function isNetworkFailure(error: unknown): boolean {
  * leave-page prompt can cancel. `pageshow` clears it for a bfcache return.
  */
 let pageLeaving = false
+/** Network failures waiting to learn whether the page was on its way out. */
+const undecided = new Set<{ timer: ReturnType<typeof setTimeout>; send: (reason: string) => void }>()
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {
     pageLeaving = true
+    for (const entry of undecided) {
+      clearTimeout(entry.timer)
+      entry.send('navigating')
+    }
+    undecided.clear()
   })
   window.addEventListener('pageshow', () => {
     pageLeaving = false
   })
+}
+
+/**
+ * How long a visible, online network failure waits before it is counted.
+ *
+ * The browser cancels a page's fetches when a navigation commits and fires
+ * `pagehide` afterwards, so the rejection reaches the `catch` first and
+ * `pageLeaving` is still false. A `subscription_context.load / network`
+ * failure is followed by `$pageleave` within a fraction of a second on pages
+ * that redirect by design: `/connect/<platform>` to the network's consent
+ * screen, `/verify-email` to `/auth/finish`. Without the wait, none of those
+ * would be labelled `navigating`.
+ */
+const NAVIGATION_GRACE_MS = 2000
+
+/**
+ * Count a network failure as `client_flow_failed`, under the reason the
+ * browser can vouch for.
+ *
+ * `offline`, `network_hidden` and an unload already under way are known at
+ * once. A failure with none of those excuses is held for
+ * `NAVIGATION_GRACE_MS`: `pagehide` inside that window makes it `navigating`,
+ * silence makes it `network`, which then means what it says, the request
+ * failed in front of someone who stayed. An event sent during unload may not
+ * leave the browser; losing a `navigating` count costs nothing.
+ */
+export function trackNetworkFailure(flow: string, properties?: Record<string, unknown>): void {
+  const send = (reason: string) => trackEvent(EVENTS.CLIENT_FLOW_FAILED, { flow, reason, ...properties })
+  const known = unattendedReason()
+  if (known || typeof window === 'undefined') {
+    send(known ?? 'network')
+    return
+  }
+  const entry = {
+    send,
+    timer: setTimeout(() => {
+      undecided.delete(entry)
+      send(pageLeaving ? 'navigating' : 'network')
+    }, NAVIGATION_GRACE_MS),
+  }
+  undecided.add(entry)
 }
 
 /**
@@ -146,11 +194,7 @@ export function reportHandledError(
     // directly, and each of them would otherwise file a dropped connection as
     // an `$exception`.
     console.warn(`[${scope}]`, error)
-    trackEvent(EVENTS.CLIENT_FLOW_FAILED, {
-      flow: scope,
-      reason: unattendedReason() ?? 'network',
-      ...properties,
-    })
+    trackNetworkFailure(scope, properties)
     return
   }
   console.error(`[${scope}]`, error)

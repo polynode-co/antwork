@@ -23,7 +23,8 @@ import {
 import { useTiktokCreatorInfo } from './use-tiktok-creator-info'
 import { DateTimePicker } from './date-time-picker'
 import { ScheduleDistance, SuggestedTimeChips } from './suggested-time-chips'
-import { tomorrowISODate, type SuggestedTime } from '@/lib/compose/suggested-times'
+import type { SuggestedTime } from '@/lib/compose/suggested-times'
+import { dateForPickedTime } from '@/lib/compose/schedule-time'
 import { SocialAccount, UserTag } from '@/types/database'
 import { useTranslations } from 'next-intl'
 import { InstagramTagsField } from './instagram-tags-field'
@@ -1729,9 +1730,10 @@ export function ComposeActions({
                   selectedTime={scheduledTime}
                   onPick={(time) => {
                     // A time alone cannot be scheduled. With no day chosen
-                    // yet, take tomorrow, as the phone sheet does on open.
-                    const date = scheduledDate || tomorrowISODate()
-                    if (!scheduledDate) onScheduledDateChange?.(date)
+                    // yet, take tomorrow, as the phone sheet does on open; and
+                    // a time that has already gone today means tomorrow too.
+                    const date = dateForPickedTime(scheduledDate, time)
+                    if (date !== scheduledDate) onScheduledDateChange?.(date)
                     onScheduledTimeChange?.(time)
                     onDateTimeUpdate?.(date, time)
                   }}

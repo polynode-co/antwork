@@ -33,6 +33,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { composeFocusAction, type ComposeFocus, type ComposeFocusRequest } from '@/lib/compose/compose-focus'
 import { suggestedTimes as suggestTimes, suggestedTimesFromBest } from '@/lib/compose/suggested-times'
 import { useBestTimes } from '@/hooks/use-best-times'
+import { toDateInputValue } from '@/lib/compose/schedule-time'
 import {
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -399,7 +400,7 @@ export function ComposeCanvas({
   // State management
   const [editingPost, setEditingPost] = React.useState<ScheduledPost | null>(displayPost || null)
   const [editContent, setEditContent] = React.useState(displayPost?.content?.text || '')
-  const [editDate, setEditDate] = React.useState(displayPost ? displayPost.scheduledFor.toISOString().split('T')[0] : '')
+  const [editDate, setEditDate] = React.useState(displayPost ? toDateInputValue(displayPost.scheduledFor) : '')
   const [editTime, setEditTime] = React.useState(displayPost ? `${displayPost.scheduledFor.getHours().toString().padStart(2, '0')}:${displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')}` : '09:00')
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   // Collapsed or not is kept per browser: someone who hides the rail to write
@@ -1074,7 +1075,7 @@ export function ComposeCanvas({
         setEditingPost(displayPost)
         const postText = getPostText(displayPost)
         setEditContent(postText)
-        setEditDate(displayPost.scheduledFor.toISOString().split('T')[0])
+        setEditDate(toDateInputValue(displayPost.scheduledFor))
         const hours = displayPost.scheduledFor.getHours().toString().padStart(2, '0')
         const minutes = displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')
         setEditTime(`${hours}:${minutes}`)
@@ -1163,7 +1164,7 @@ export function ComposeCanvas({
       // "Maximum update depth exceeded" and dropped that keystroke: a letter
       // about 50 characters into every fast-typed post (2026-10-24).
       if (draftPost.scheduledFor) {
-        const date = draftPost.scheduledFor.toISOString().split('T')[0]
+        const date = toDateInputValue(draftPost.scheduledFor)
         const hours = draftPost.scheduledFor.getHours().toString().padStart(2, '0')
         const minutes = draftPost.scheduledFor.getMinutes().toString().padStart(2, '0')
         const time = `${hours}:${minutes}`

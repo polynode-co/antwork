@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { isPastSchedule } from '@/lib/compose/schedule-time'
 import { useTranslations } from 'next-intl'
 import { CalendarClock, Loader2, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -48,6 +49,15 @@ export function ComposeSendButton({
 }) {
   const t = useTranslations('compose.actions')
   const scheduling = publishMode === 'schedule'
+  // A chosen time goes stale while the post is being written, so the clock is
+  // read again every half minute instead of once at render. The page checks
+  // once more on the press, which covers the seconds in between.
+  const [now, setNow] = React.useState(() => Date.now())
+  React.useEffect(() => {
+    if (!scheduling) return
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [scheduling])
   const onSend = scheduling ? onSchedule : onPostNow
   if (!onSend) return null
 
@@ -64,9 +74,10 @@ export function ComposeSendButton({
   // many.
   const nothingSendable = editPlatforms.length === 0 || sendableCount === 0
   const missingTime = scheduling && (!scheduledDate || !scheduledTime)
+  const pastTime = scheduling && isPastSchedule(scheduledDate, scheduledTime, now)
   const isDisabled =
     isReadOnly || !hasAccounts || isSavingDraft || nothingSendable || Boolean(sendBlockedReason) ||
-    missingTime || (!scheduling && isPosting)
+    missingTime || pastTime || (!scheduling && isPosting)
   const disabledReason = (() => {
     if (isReadOnly) return t('disabledReasons.postIsScheduled')
     if (!hasAccounts) return t('disabledReasons.noAccountsConnected')
@@ -78,6 +89,7 @@ export function ComposeSendButton({
       return t('disabledReasons.contentValidationFailed')
     }
     if (missingTime) return t('disabledReasons.noDateTimeSelected')
+    if (pastTime) return t('disabledReasons.timeInPast')
     return ''
   })()
 
