@@ -8,7 +8,7 @@ import { isDocumentId } from '@/lib/firestore-ids';
 import { approvalSummary, clientLinkNames } from '@/lib/posts/approval-summary';
 import { STALE_DRAFT_DAYS } from '@/lib/home/overview';
 import { isMediaRequired } from '@/lib/platforms/common/media-specs';
-import { firstReadNow, wantsFirstRead } from '@/lib/services/metrics-refresh-service';
+import { liveReadNow, wantsLiveRead } from '@/lib/services/metrics-refresh-service';
 import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
 
 /**
@@ -589,9 +589,10 @@ export async function agentReadPost(
   let snap = await ref.get();
   let data = snap.exists ? ((snap.data() ?? {}) as Doc) : null;
   if (!data || data.workspaceId !== workspaceId) return null;
-  // A post published a while ago that nothing has read yet: read it now, once,
-  // rather than answer "never fetched" until the schedule gets to it.
-  if (wantsFirstRead(data, Date.now()) && (await firstReadNow(ref))) {
+  // Someone is asking about this post: read it from its network now when its
+  // numbers are older than the network's floor (`wantsLiveRead`), rather than
+  // answer with what the schedule last saw.
+  if (wantsLiveRead(data, Date.now()) && (await liveReadNow(ref))) {
     snap = await ref.get();
     data = (snap.data() ?? data) as Doc;
   }

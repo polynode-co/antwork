@@ -4699,6 +4699,11 @@
           "postId": "ID"
         },
         "synced": "Sincronizado {time}",
+        "updatedJustNow": "Actualizado ahora mismo",
+        "updatedMinutes": "Actualizado hace {minutes} min",
+        "updatedHours": "Actualizado hace {hours} h",
+        "refreshesOnOpen": "Se actualiza al abrir la publicación",
+        "firstNumbersSoon": "Primeros datos unos 15 minutos después de publicar",
         "goesOut": "Sale",
         "onceApproved": "Sale en cuanto se apruebe",
         "inHours": "en {hours} h {minutes} min",

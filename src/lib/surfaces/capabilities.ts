@@ -649,9 +649,9 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'get_post',
     group: 'reading',
     label: 'Get one post with its outcome',
-    web: ok('GET /api/posts/[postId]'),
-    mcp: okNote('`agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call. `post_ids` reads up to 25 in one call, one entry (or error) per id; with comments, up to 5 (2026-11-09). A soft-deleted (published) post answers a tombstone: `status: "deleted"`, `deletedAt`, `platformDeletion` per network (done / queued / failed / unsupported / not_requested); a TikTok post still to send carries `settingsRequired.tiktokChoices` (2026-11-09).', 'get_post'),
-    api: ok('GET /api/v1/posts/[postId]'),
+    web: okNote('Opening the post page re-reads it from its network when its numbers are older than the floor (`liveReadNow`, 15 min, LinkedIn 1 h; never X, which is billed), through `GET /api/posts/[postId]/performance` (2026-11-18).', 'GET /api/posts/[postId]'),
+    mcp: okNote('The same live read on `get_post` (an X post only when nothing has read it). `agentReadPost` (src/lib/posts/agent-post-reads.ts) through the internal post-read route; metric cells in the same call. `post_ids` reads up to 25 in one call, one entry (or error) per id; with comments, up to 5 (2026-11-09). A soft-deleted (published) post answers a tombstone: `status: "deleted"`, `deletedAt`, `platformDeletion` per network (done / queued / failed / unsupported / not_requested); a TikTok post still to send carries `settingsRequired.tiktokChoices` (2026-11-09).', 'get_post'),
+    api: okNote('The same live read as MCP `get_post`.', 'GET /api/v1/posts/[postId]'),
   },
   {
     id: 'calendar',

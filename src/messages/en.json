@@ -4699,6 +4699,11 @@
           "postId": "Post ID"
         },
         "synced": "Synced {time}",
+        "updatedJustNow": "Updated just now",
+        "updatedMinutes": "Updated {minutes} min ago",
+        "updatedHours": "Updated {hours} h ago",
+        "refreshesOnOpen": "Refreshes when you open the post",
+        "firstNumbersSoon": "First numbers about 15 minutes after publishing",
         "goesOut": "Goes out",
         "onceApproved": "Goes out once approved",
         "inHours": "in {hours}h {minutes}m",

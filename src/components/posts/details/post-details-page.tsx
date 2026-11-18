@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -55,7 +55,7 @@ import { failureKind, usefulAdvice } from '@/lib/posts/failure-kind'
 import { buildMetricCells } from '@/lib/metrics/build-cells'
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured'
 import { capabilityVariantFor } from '@/lib/metrics/capabilities'
-import { refreshCadence, usesCheckpoints } from '@/lib/metrics/refresh-cadence'
+import { METRICS_MAX_AGE_DAYS, refreshCadence, usesCheckpoints } from '@/lib/metrics/refresh-cadence'
 import type { ReachDay } from '@/lib/metrics/post-reach-series'
 import { PLATFORM_TEXT_LIMITS, type Platform } from '@/lib/platforms/common/text-validations'
 import { weightedLength } from '@/lib/platforms/common/weighted-count'
@@ -100,6 +100,8 @@ interface PerformanceData {
   series: ReachDay[]
   usual: number | null
   peers: number
+  /** Opening the page read the post from its network just now: reload it. */
+  refreshed?: boolean
 }
 
 /**
@@ -282,6 +284,11 @@ function PostDetails({
   const canDelete = canDeletePost(post)
   const isPublished = status === 'published'
 
+  // Read through a ref so a new `reload` identity never re-runs the request.
+  const reloadRef = useRef(reload)
+  useEffect(() => {
+    reloadRef.current = reload
+  }, [reload])
   useEffect(() => {
     if (!isPublished || !isBoundPlatform || !user) return
     let cancelled = false
@@ -291,7 +298,10 @@ function PostDetails({
         const res = await fetch(`/api/posts/${post.id}/performance`, { headers: { Authorization: `Bearer ${token}` } })
         if (!res.ok) return
         const data = (await res.json()) as PerformanceData
-        if (!cancelled) setPerformance(data)
+        if (cancelled) return
+        setPerformance(data)
+        // The numbers on screen came from the stored post; fetch the fresh ones.
+        if (data.refreshed) void reloadRef.current()
       } catch (error) {
         // The card renders without it; only the comparison and the bars are missing.
         reportClientFailure(error, 'post_details.performance')
@@ -358,12 +368,29 @@ function PostDetails({
     checkpoints: usesCheckpoints(platform),
   })
   const synced = toDate(post.metricsUpdatedAt)
-  const syncedLine = [
-    synced && tp('synced', { time: railStamp(synced) ?? '' }),
-    cadence && t(`refreshCadence.${cadence}`),
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  // How old the numbers are, not how often a job runs: "Updated 12 min ago".
+  const syncedAgo = (() => {
+    if (!synced) return null
+    const minutes = Math.floor((now.getTime() - synced.getTime()) / 60_000)
+    if (minutes < 1) return tp('updatedJustNow')
+    if (minutes < 60) return tp('updatedMinutes', { minutes })
+    if (minutes < 24 * 60) return tp('updatedHours', { hours: Math.floor(minutes / 60) })
+    return tp('synced', { time: railStamp(synced) ?? '' })
+  })()
+  // Inside the schedule's window a post is re-read when its page opens
+  // (`wantsLiveRead`), so the job's cadence is not what a reader waits for.
+  // X keeps its checkpoints, and a post past the window keeps its caption.
+  const publishedDate = toDate(post.publishedAt)
+  const refreshesOnOpen =
+    !!publishedDate &&
+    !usesCheckpoints(platform) &&
+    now.getTime() - publishedDate.getTime() < METRICS_MAX_AGE_DAYS * 86_400_000
+  const cadenceLine = refreshesOnOpen
+    ? synced
+      ? tp('refreshesOnOpen')
+      : tp('firstNumbersSoon')
+    : cadence && t(`refreshCadence.${cadence}`)
+  const syncedLine = [syncedAgo, cadenceLine].filter(Boolean).join(' · ')
 
   const limit = PLATFORM_TEXT_LIMITS[platform as Platform] as number | undefined
   const charCount = platform ? weightedLength(platform, text) : text.length

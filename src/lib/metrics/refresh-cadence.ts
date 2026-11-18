@@ -93,6 +93,31 @@ export const X_CHECKPOINT_DAYS: readonly number[] = [3]
  */
 export const MAX_X_READS_PER_RUN = 60
 
+/**
+ * A live read when someone looks at a post (the post page, MCP `get_post`,
+ * `GET /v1/posts/{id}`), on top of the schedule. The schedule answers "how old
+ * can a number be when nobody is looking"; this answers "how old can it be when
+ * someone is". Reads follow attention, so a post nobody opens costs nothing
+ * extra, and a post someone watches is read at most once per floor.
+ *
+ * - `LIVE_READ_MIN_AGE_MS`: a network reports little in a post's first minutes.
+ * - The floor is the shortest gap between two reads of one post, counted from
+ *   the last read or the last attempt, so a failing read is not repeated on
+ *   every view.
+ * - LinkedIn: an hour, because a personal post costs 4 requests per read
+ *   against a ~500/day quota (see REFRESH_TIERS).
+ * - X is not here: it bills per read and keeps its checkpoints. The one read of
+ *   a post nothing has read yet stays, for callers allowed to spend it.
+ */
+export const LIVE_READ_MIN_AGE_MS = 15 * 60_000
+const LIVE_READ_FLOOR_MS = 15 * 60_000
+const LIVE_READ_FLOORS_MS: Record<string, number> = { linkedin: 60 * 60_000 }
+
+/** The shortest gap between two live reads of one post on `platform`. */
+export function liveReadFloorMs(platform: string | undefined): number {
+  return LIVE_READ_FLOORS_MS[(platform ?? '').toLowerCase()] ?? LIVE_READ_FLOOR_MS
+}
+
 /** Whether a post's metrics follow the X checkpoints instead of the ladder. */
 export function usesCheckpoints(platform: string | undefined): boolean {
   return platform === 'x'

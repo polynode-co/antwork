@@ -5,7 +5,7 @@ import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError, type ApiErrorType } from '@/lib/api-v1/errors';
 import { deletePostWithCascade } from '@/lib/posts/delete-post';
 import { postDetail } from '@/lib/api-v1/post-result';
-import { firstReadNow, wantsFirstRead } from '@/lib/services/metrics-refresh-service';
+import { liveReadNow, wantsLiveRead } from '@/lib/services/metrics-refresh-service';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
 import { publicRefusalCode } from '@/lib/api-v1/refusal-codes';
 import { accountRefusal, commitRefusal, guardRefusal, sendRefusalBody } from '@/lib/api-v1/commit-refusals';
@@ -58,9 +58,9 @@ async function handleGet(
       return apiError(404, 'invalid_request_error', 'post_not_found', `No post \`${postId}\` on this account.`);
     }
 
-    // A published post nothing has read yet is read from its network once,
-    // as MCP `get_post` does (`firstReadNow`), rather than answered empty.
-    if (ref && wantsFirstRead(data, Date.now()) && (await firstReadNow(ref))) {
+    // A published post whose numbers are older than its network's floor is
+    // read from its network now, as MCP `get_post` does (`liveReadNow`), rather than answered empty.
+    if (ref && wantsLiveRead(data, Date.now()) && (await liveReadNow(ref))) {
       data = ((await ref.get()).data() as Record<string, unknown> | undefined) ?? data;
     }
 

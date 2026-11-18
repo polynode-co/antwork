@@ -5,6 +5,7 @@ import { isWorkspaceMember } from '@/lib/workspace-access';
 import { serverErrorResponse } from '@/lib/api-error';
 import { postReachByDay, usualReach, type ReachSnapshot } from '@/lib/metrics/post-reach-series';
 import type { PlatformMetrics } from '@/types/database';
+import { liveReadNow, wantsLiveRead } from '@/lib/services/metrics-refresh-service';
 
 /** Peers read for "your usual": the account's last 15 other published posts. */
 const PEER_COUNT = 15;
@@ -15,6 +16,10 @@ const PEER_COUNT = 15;
  * What the post details modal draws under a published post's numbers: reach
  * earned per day over its first 7 days, and the median reach of the same
  * account's recent posts for comparison.
+ *
+ * Opening the post is also what refreshes it: a post whose numbers are older
+ * than its network's floor is read live first (`liveReadNow`), and `refreshed`
+ * says so.
  *
  * Reads at most ~31 snapshot rows (one post's lifetime) and 16 posts, on the
  * existing (postId, platform, date) and (accountId, status, workspaceId,
@@ -31,8 +36,9 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
     authenticatedUserId = authResult.userId;
 
     const db = getAdminDb();
-    const postDoc = await db.collection('posts').doc(postId).get();
-    const post = postDoc.data();
+    const postRef = db.collection('posts').doc(postId);
+    let postDoc = await postRef.get();
+    let post = postDoc.data();
     // One answer for "no such post" and "not your post".
     if (!postDoc.exists || post?.deletedAt || !(await isWorkspaceMember(authenticatedUserId, post?.workspaceId))) {
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
@@ -40,7 +46,20 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
 
     const platform = post!.platform as string | undefined;
     if (!platform || post!.status !== 'published') {
-      return NextResponse.json({ series: [], usual: null, peers: 0 });
+      return NextResponse.json({ series: [], usual: null, peers: 0, refreshed: false });
+    }
+
+    // Someone opened the post: read it from its network now when its numbers
+    // are older than the network's floor, as MCP `get_post` does. Never an X
+    // read, which is billed (`billed: false`). `refreshed` tells the page to
+    // reload the post, whose numbers it already drew from the stored ones.
+    let refreshed = false;
+    if (wantsLiveRead(post as Record<string, unknown>, Date.now(), { billed: false })) {
+      refreshed = await liveReadNow(postRef, Date.now(), { billed: false });
+      if (refreshed) {
+        postDoc = await postRef.get();
+        post = postDoc.data() ?? post;
+      }
     }
 
     const [snapshots, peers] = await Promise.all([
@@ -82,6 +101,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ postI
       series,
       usual: usualReach(peerValues),
       peers: peerValues.filter((v) => v !== null).length,
+      refreshed,
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.posts.performance', {
