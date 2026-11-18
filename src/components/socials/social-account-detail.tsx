@@ -4,27 +4,18 @@ import React from 'react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowLeft, FileText, Settings } from 'lucide-react'
-import type { SocialAccount, ScheduledPost, PlatformMetrics } from '@/types/database'
+import { ArrowLeft, Settings } from 'lucide-react'
+import type { SocialAccount } from '@/types/database'
 import { cn } from '@/lib/utils'
 import { getImageUrl } from '@/lib/image-utils'
 import { accountInitials } from '@/lib/socials/account-initials'
 import { PLATFORM_BRAND, type SocialPlatform } from '@/components/socials/platform-brand'
 import { AccountHealthPill } from '@/components/socials/account-health-pill'
-import {
-  AppEmptyState,
-  Panel,
-  PanelHeader,
-  StatusChip,
-  rowClass,
-  type PostStatus,
-} from '@/components/ui/app-surface'
+import { isBillableAccount, isPausedAccount } from '@/lib/socials/billable-account'
+import { AccountPosts } from '@/components/workspace/analytics/account-posts'
+import { Panel, PanelHeader } from '@/components/ui/app-surface'
 import { raisedButtonClass } from '@/components/ui/raised-button'
-import {
-  formatMetricNumber,
-  getPostOverallStatus,
-} from '@/components/posts/shared/table-utils'
-import { FIELD_LABEL, META_TEXT } from '@/components/ui/text-styles'
+import { FIELD_LABEL } from '@/components/ui/text-styles'
 import { accountSubtitle } from '@/lib/platforms/display-handle'
 
 interface AccountStats {
@@ -37,25 +28,9 @@ interface AccountStats {
 
 interface SocialAccountDetailProps {
   account: SocialAccount
-  posts: ScheduledPost[]
   stats: AccountStats
   workspaceId: string
   locale: string
-}
-
-const RECENT_POSTS = 10
-
-/**
- * `getPostOverallStatus` speaks the platform's language — a published post is
- * `success`. The status chip and the stat tiles speak the reader's.
- */
-const STATUS: Record<ReturnType<typeof getPostOverallStatus>, PostStatus> = {
-  success: 'published',
-  scheduled: 'scheduled',
-  draft: 'draft',
-  failed: 'failed',
-  pending_approval: 'pending_approval',
-  unknown: 'unknown',
 }
 
 /** The dot that ties a counter to the chips in the list under it. */
@@ -84,7 +59,6 @@ const STAT_DOT: Record<string, string> = {
  */
 export function SocialAccountDetail({
   account,
-  posts,
   stats,
   workspaceId,
   locale,
@@ -92,36 +66,37 @@ export function SocialAccountDetail({
   const t = useTranslations('socials.accountDetail')
   const tPosts = useTranslations('socials.accountDetail.recentPosts')
   const tStats = useTranslations('socials.accountDetail.stats')
-  const tStatus = useTranslations('posts.status')
+  const tConn = useTranslations('socials.accountDetail.connection')
 
   const brand = PLATFORM_BRAND[account.platform as SocialPlatform]
   const profileImageUrl = account.profileImageUrl ? getImageUrl(account.profileImageUrl) : null
   // Platforms whose CDNs reject the Next.js image optimizer's fetch.
   const unoptimized = ['tiktok', 'instagram', 'facebook'].includes(account.platform)
   const handle = accountSubtitle(account)
+  // A type with no label (a new platform's) shows nothing rather than its key.
+  const accountTypeLabel =
+    account.accountType && t.has(`accountType.${account.accountType}`) ? t(`accountType.${account.accountType}`) : null
 
-  // The route already sorts newest first; this is only the cut.
-  const recent = posts.slice(0, RECENT_POSTS)
-
-  const formatDateTime = (date: string | Date | undefined) => {
-    if (!date) return '—'
-    const d = typeof date === 'string' ? new Date(date) : date
+  const formatDate = (value: unknown) => {
+    if (!value) return '—'
+    const d = new Date(value as string | Date)
     if (Number.isNaN(d.getTime())) return '—'
-    return d.toLocaleString(locale, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    return d.toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   }
-
-  const metricsFor = (post: ScheduledPost) => {
-    const platformMetrics = post.platformMetrics?.[
-      account.platform as keyof NonNullable<ScheduledPost['platformMetrics']>
-    ] as PlatformMetrics | undefined
-    return platformMetrics?.metrics
-  }
+  // Whether it may publish, asked the way billing asks it (`billable-account.ts`).
+  const state = isPausedAccount(account) ? 'paused' : isBillableAccount(account) ? 'active' : 'inactive'
+  const connectionRows = [
+    { key: 'health', label: tConn('health'), value: <AccountHealthPill status={account.tokenHealthStatus} /> },
+    { key: 'state', label: tConn('state'), value: tConn(`states.${state}`) },
+    { key: 'lastSync', label: tConn('lastSync'), value: formatDate(account.lastSyncAt) },
+    { key: 'lastCheck', label: tConn('lastCheck'), value: formatDate(account.lastHealthCheckAt) },
+    { key: 'connected', label: tConn('connected'), value: formatDate(account.connectedAt) },
+    { key: 'firstConnected', label: tConn('firstConnected'), value: formatDate(account.firstConnectedAt ?? account.connectedAt) },
+    ...(account.expiresAt ? [{ key: 'expires', label: tConn('expires'), value: formatDate(account.expiresAt) }] : []),
+    ...(account.refreshTokenExpiresAt
+      ? [{ key: 'reconnectBy', label: tConn('reconnectBy'), value: formatDate(account.refreshTokenExpiresAt) }]
+      : []),
+  ]
 
   const tiles = [
     { key: 'total', label: tStats('totalPosts'), value: stats.total },
@@ -188,8 +163,8 @@ export function SocialAccountDetail({
           </div>
           <div className="flex items-center gap-2 font-mono text-[11px] text-ink-muted min-w-0">
             {handle && <span className="truncate">{handle}</span>}
-            {handle && account.accountType && <span aria-hidden>·</span>}
-            {account.accountType && <span>{t(`accountType.${account.accountType}`)}</span>}
+            {handle && accountTypeLabel && <span aria-hidden>·</span>}
+            {accountTypeLabel && <span>{accountTypeLabel}</span>}
           </div>
         </div>
 
@@ -203,6 +178,19 @@ export function SocialAccountDetail({
           </Link>
         </div>
       </header>
+
+      {/* Connection status, read only: whether it can publish and when it was last seen working. */}
+      <Panel className="rounded-[4px] overflow-hidden">
+        <PanelHeader title={tConn('title')} />
+        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 p-4">
+          {connectionRows.map((row) => (
+            <div key={row.key} className="flex flex-col gap-1 min-w-0">
+              <dt className={FIELD_LABEL}>{row.label}</dt>
+              <dd className="font-sans text-[13px] text-ink truncate">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
 
       {/* Counters. Every one of these read 0 until the query behind them was
           fixed — they were filtering on `platforms`, a field the single-account
@@ -234,85 +222,12 @@ export function SocialAccountDetail({
         ))}
       </div>
 
-      {/* Recent posts. The voice-profile card that used to sit beside this went
-          with the stored profile — nothing writes `voiceAnalysis` any more, so
-          it would have shown a frozen snapshot forever. */}
+      {/* The account's posts: the Posts page's table, narrowed to this account, read only. */}
       <Panel className="rounded-[4px] overflow-hidden">
-        <PanelHeader
-          title={tPosts('title')}
-          count={recent.length > 0 ? recent.length : undefined}
-          actions={
-            posts.length > recent.length ? (
-              <Link
-                href={`/${locale}/workspace/${workspaceId}/posts?accountId=${account.id}`}
-                className="font-sans text-[12px] font-semibold text-flame hover:underline"
-              >
-                {tPosts('viewAll')}
-              </Link>
-            ) : undefined
-          }
-        />
-
-        {recent.length === 0 ? (
-          <AppEmptyState icon={FileText} title={tPosts('empty')} />
-        ) : (
-          <div className="flex flex-col">
-            {recent.map((post) => {
-              const status = STATUS[getPostOverallStatus(post)]
-              const metrics = metricsFor(post)
-              const when =
-                status === 'draft'
-                  ? formatDateTime(post.updatedAt ?? post.createdAt)
-                  : formatDateTime(post.publishedAt ?? post.scheduledFor)
-
-              return (
-                <Link
-                  key={post.id}
-                  href={`/${locale}/workspace/${workspaceId}/posts/${post.id}`}
-                  className={rowClass(
-                    'w-full items-start gap-4 hover:bg-band focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40'
-                  )}
-                >
-                  <span className="flex flex-col gap-2 min-w-0 flex-1">
-                    <span className="flex items-center gap-2.5 flex-wrap">
-                      <StatusChip status={status} label={tStatus(status)} />
-                      <span className="font-mono text-[11px] text-ink-muted tabular-nums">
-                        {when}
-                      </span>
-                    </span>
-                    <span className="font-sans text-[13px] leading-[1.55] text-ink line-clamp-2 text-left">
-                      {post.content?.text || tPosts('untitled')}
-                    </span>
-                  </span>
-
-                  {metrics && (
-                    <span className="hidden sm:flex shrink-0 items-center gap-4 pt-[3px]">
-                      {(
-                        [
-                          ['impr', metrics.impressions],
-                          ['likes', metrics.likes],
-                          ['comments', metrics.comments],
-                          ['shares', metrics.shares],
-                        ] as const
-                      )
-                        .filter(([, value]) => (value ?? 0) > 0)
-                        .map(([key, value]) => (
-                          <span key={key} className="flex flex-col items-end gap-[2px] w-[52px]">
-                            <span className="font-mono text-[13px] font-semibold text-ink tabular-nums">
-                              {formatMetricNumber(value as number)}
-                            </span>
-                            <span className={META_TEXT}>
-                              {tPosts(`metrics.${key}`)}
-                            </span>
-                          </span>
-                        ))}
-                    </span>
-                  )}
-                </Link>
-              )
-            })}
-          </div>
-        )}
+        <PanelHeader title={tPosts('title')} count={stats.total > 0 ? stats.total : undefined} />
+        <div className="p-3 sm:p-4">
+          <AccountPosts workspaceId={workspaceId} accountId={account.id} readOnly />
+        </div>
       </Panel>
     </>
   )

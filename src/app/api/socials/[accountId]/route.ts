@@ -8,6 +8,7 @@ import { verifyAuthAndSubscription } from '@/lib/api-auth';
 // on /posts about the same post.
 import { getPostOverallStatus } from '@/components/posts/shared/table-utils';
 import { isWorkspaceMember } from '@/lib/workspace-access';
+import { publicSocialAccount } from '@/lib/socials/public-account';
 
 const adminDb = getAdminDb();
 
@@ -56,13 +57,9 @@ export async function GET(request: NextRequest, props: { params: Promise<{ accou
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    const account: SocialAccount = {
-      id: accountDoc.id,
-      ...accountData,
-      connectedAt: toDateSafe(accountData?.connectedAt),
-      lastSyncAt: toDateSafe(accountData?.lastSyncAt),
-      expiresAt: toDateSafe(accountData?.expiresAt),
-    } as SocialAccount;
+    // Without its credentials (they were sent here encrypted until #3016),
+    // timestamps as ISO strings: the page reads its status from them.
+    const account = publicSocialAccount(accountDoc.id, accountData ?? {}) as unknown as SocialAccount;
 
     // A post is bound to exactly one account by a top-level `accountId`, and has
     // been since the multi-platform migration.

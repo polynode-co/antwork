@@ -6470,7 +6470,7 @@
         "failed": "Fallidos"
       },
       "recentPosts": {
-        "title": "Publicaciones Recientes",
+        "title": "Publicaciones",
         "viewAll": "Ver todo",
         "empty": "Aún no hay publicaciones para esta cuenta.",
         "draft": "Borrador",
@@ -6490,10 +6490,30 @@
         "loadFailed": "Error al cargar los detalles de la cuenta.",
         "goBack": "Volver"
       },
+      "connection": {
+        "title": "Conexión",
+        "health": "Estado",
+        "state": "Publicación",
+        "lastSync": "Última sincronización",
+        "lastCheck": "Última comprobación",
+        "connected": "Última conexión",
+        "firstConnected": "Primera conexión",
+        "expires": "El acceso se renueva",
+        "reconnectBy": "Reconectar antes del",
+        "states": {
+          "active": "Activa",
+          "paused": "En pausa (supera el límite de cuentas del plan)",
+          "inactive": "No publica"
+        }
+      },
       "accountType": {
         "personal": "Personal",
         "organization": "Organización",
-        "page": "Página"
+        "page": "Página",
+        "business": "Empresa",
+        "creator": "Creador",
+        "channel": "Canal",
+        "group": "Grupo"
       }
     },
     "pendingPayment": {

@@ -41,8 +41,17 @@ export function useAccountPostRows(workspaceId: string, accountId: string): { ro
  * One account's posts on its analytics tab: the Posts page's table, already
  * narrowed to the account, every status (drafts, scheduled, published, failed),
  * sectioned and paged the same way. Bulk actions and deleting stay on Posts.
+ * `readOnly` (the account page) drops the row menu: the rows only open and preview.
  */
-export function AccountPosts({ workspaceId, accountId }: { workspaceId: string; accountId: string }) {
+export function AccountPosts({
+  workspaceId,
+  accountId,
+  readOnly = false,
+}: {
+  workspaceId: string
+  accountId: string
+  readOnly?: boolean
+}) {
   const router = useRouter()
   const t = useTranslations('posts')
   const tList = useTranslations('posts.list')
@@ -63,6 +72,7 @@ export function AccountPosts({ workspaceId, accountId }: { workspaceId: string; 
         sections={page.sections}
         now={now}
         loading={loading}
+        hideActions={readOnly}
         onRowClick={(post) => router.push(`/workspace/${workspaceId}/posts/${post.id}`)}
         onPreviewClick={setPreviewRow}
         onEditPost={(post) => compose(post.id)}

@@ -6470,7 +6470,7 @@
         "failed": "Failed"
       },
       "recentPosts": {
-        "title": "Recent Posts",
+        "title": "Posts",
         "viewAll": "View all",
         "empty": "No posts yet for this account.",
         "draft": "Draft",
@@ -6490,10 +6490,30 @@
         "loadFailed": "Failed to load account details.",
         "goBack": "Go Back"
       },
+      "connection": {
+        "title": "Connection",
+        "health": "Status",
+        "state": "Publishing",
+        "lastSync": "Last sync",
+        "lastCheck": "Last health check",
+        "connected": "Last connected",
+        "firstConnected": "First connected",
+        "expires": "Access renews",
+        "reconnectBy": "Reconnect by",
+        "states": {
+          "active": "Active",
+          "paused": "Paused (over the plan's account limit)",
+          "inactive": "Not publishing"
+        }
+      },
       "accountType": {
         "personal": "Personal",
         "organization": "Organization",
-        "page": "Page"
+        "page": "Page",
+        "business": "Business",
+        "creator": "Creator",
+        "channel": "Channel",
+        "group": "Group"
       }
     },
     "pendingPayment": {

@@ -136,7 +136,6 @@ export default function SocialAccountDetailPage() {
     <PageShell>
       <SocialAccountDetail
         account={data.account}
-        posts={data.posts}
         stats={data.stats}
         workspaceId={workspaceId}
         locale={locale}
