@@ -56,8 +56,12 @@ export const EVENTS = {
   // email path reaching the inbox; `sign_in_completed` fires once a session is
   // established (Google in login/page.tsx, magic link in auth/finish); and
   // `sign_in_failed` carries the Firebase `reason` (or `allowlist_rejected`).
+  // The AI connect screen (/oauth/consent) signs people in too and sends the
+  // same events; `$pathname` tells the two apart. `magic_link_email_prompted`
+  // is the link opening where the email is not remembered.
   SIGN_IN_ATTEMPTED: 'sign_in_attempted',
   MAGIC_LINK_SENT: 'magic_link_sent',
+  MAGIC_LINK_EMAIL_PROMPTED: 'magic_link_email_prompted',
   SIGN_IN_COMPLETED: 'sign_in_completed',
   SIGN_IN_FAILED: 'sign_in_failed',
   // The login page inside a social app's WebView, where Google sign-in cannot

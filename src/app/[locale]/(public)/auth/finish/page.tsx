@@ -92,6 +92,7 @@ function FinishContent() {
       // error-reporting: log-only — deferred: the effect below reports it (reportHandledError) once auth state is known
       if (extractAuthErrorCode(err) === EMAIL_REQUIRED_CODE) {
         // Not a failure — the link opened without the stored email, so prompt.
+        authAnalytics.emailPrompted();
         setPhase('needEmail');
         return;
       }

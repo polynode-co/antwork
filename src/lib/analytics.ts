@@ -46,6 +46,12 @@ export const authAnalytics = {
     trackEvent(EVENTS.MAGIC_LINK_SENT, { method: 'email' })
   },
 
+  // The link opened in a browser that did not ask for it (another device, a
+  // mail app's browser, a mail scanner), so the finish page asks for the email.
+  emailPrompted: () => {
+    trackEvent(EVENTS.MAGIC_LINK_EMAIL_PROMPTED, { method: 'email' })
+  },
+
   completed: (method: string) => {
     trackEvent(EVENTS.SIGN_IN_COMPLETED, { method })
   },

@@ -17,7 +17,8 @@ import { isBrandNewAuthUser } from '@/lib/auth-metadata'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { raisedButtonClass } from '@/components/ui/raised-button'
 import { matchMcpClient } from '@/lib/mcp-install'
-import { activation, trackEvent } from '@/lib/analytics'
+import { activation, authAnalytics, trackEvent } from '@/lib/analytics'
+import { classifyAuthFailure } from '@/lib/auth-error'
 import { EVENTS } from '@/lib/events'
 import { msUntilConsentExpiry } from '@/lib/oauth-consent-expiry'
 import { aiToolForClient, type ActiveSocial, type FoundVia } from '@/lib/onboarding-questionnaire'
@@ -589,13 +590,16 @@ export default function OAuthConsentPage() {
     setSignInError(null)
     setSigningIn(true)
     try {
+      authAnalytics.attempted('email')
       // Round-trip back to this exact consent URL once the link is redeemed.
       await sendSignInLink(signInEmail, { returnUrl: window.location.href })
+      authAnalytics.magicLinkSent()
       setLinkSent(true)
     } catch (err) {
       // error-reporting: log-only — the Firebase auth code is parsed out below
       // and turned into a specific message; these are user-input outcomes
       // (unknown address, rate limit), not defects.
+      authAnalytics.failed('email', classifyAuthFailure(err).reason)
       const message = err instanceof Error ? err.message : t('errorSendLink')
       const codeMatch = message.match(/\(auth\/([^)]+)\)/)
       if (codeMatch) {
@@ -619,10 +623,13 @@ export default function OAuthConsentPage() {
     setSignInError(null)
     setSigningIn(true)
     try {
+      authAnalytics.attempted('google')
       await signInWithGoogle()
+      authAnalytics.completed('google')
     } catch (err) {
       // error-reporting: log-only — an aborted request is the user navigating
       // away
+      authAnalytics.failed('google', classifyAuthFailure(err).reason)
       const message = err instanceof Error ? err.message : t('errorSignIn')
       // popup-closed-by-user is a normal abort — don't surface as an error.
       if (!message.includes('popup-closed-by-user') && !message.includes('cancelled-popup-request')) {
