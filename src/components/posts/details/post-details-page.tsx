@@ -86,6 +86,7 @@ import {
 } from './post-view'
 import { VersionsStrip } from './versions-strip'
 import { PerformanceSection } from './performance-section'
+import { WhereItDidBest } from './where-it-did-best'
 import { CommentsPanel } from './comments-panel'
 import { Timeline, type TimelineEvent } from './timeline'
 import { FailureCard } from './failure-card'
@@ -965,21 +966,24 @@ function PostDetails({
               )}
 
               {isPublished ? (
-                <section className="order-4 lg:order-none flex flex-col gap-3">
-                  <SectionTitle meta={syncedLine || null}>{t('performance')}</SectionTitle>
-                  {metricsEntry ? (
-                    <PerformanceSection
-                      cells={cells}
-                      platformName={platformName}
-                      usual={performance?.usual ?? null}
-                      peers={performance?.peers ?? 0}
-                      series={performance?.series ?? null}
-                      age={ageInDays(toDate(post.publishedAt), now)}
-                    />
-                  ) : (
-                    <EmptyCard title={tp('nothingYetTitle')} body={t('metricsComingSoon')} />
-                  )}
-                </section>
+                <div className="order-4 lg:order-none flex flex-col gap-6">
+                  <section className="flex flex-col gap-3">
+                    <SectionTitle meta={syncedLine || null}>{t('performance')}</SectionTitle>
+                    {metricsEntry ? (
+                      <PerformanceSection
+                        cells={cells}
+                        platformName={platformName}
+                        usual={performance?.usual ?? null}
+                        peers={performance?.peers ?? 0}
+                        series={performance?.series ?? null}
+                        age={ageInDays(toDate(post.publishedAt), now)}
+                      />
+                    ) : (
+                      <EmptyCard title={tp('nothingYetTitle')} body={t('metricsComingSoon')} />
+                    )}
+                  </section>
+                  <WhereItDidBest workspaceId={workspaceId} current={post} versions={versions} accounts={accounts} />
+                </div>
               ) : status !== 'failed' && status !== 'unknown' ? (
                 <section className="order-4 lg:order-none flex flex-col gap-3">
                   <SectionTitle>{tp('performanceAndComments')}</SectionTitle>

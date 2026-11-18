@@ -711,6 +711,21 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; `findings=true` adds MCP get_performance\'s findings; `coverage` (`scope`, per platform counts, `notThroughAntwork` from `loadReadbackGaps`) is MCP\'s `performanceCoverage`, its note naming the API\'s fields; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
   },
   {
+    id: 'version_comparison',
+    group: 'analytics',
+    label: 'Where a post with a version per network did best, and which network wins most often',
+    web: okNote(
+      'The post page ranks a published post\'s versions ("Where it did best", from the versions it already holds) and the analytics overview has "Best network for the same post" (`networkWins` over the rows it holds); no read of their own.',
+      'src/components/posts/details/where-it-did-best.tsx',
+      'src/components/workspace/analytics/best-network.tsx',
+    ),
+    mcp: okNote(
+      '`get_performance(post_id=…)` adds `versions` when the post has versions on other accounts, `get_performance(campaign_id=…)` gives `versions` alone (`loadVersionComparison` through the internal engagement-history route), and the report\'s `findings.networkWins` rolls it up; all `src/lib/metrics/version-comparison.ts`.',
+      'get_performance',
+    ),
+    api: okNote('`postId` or `campaignId` answers `version_comparison`; `findings=true` carries `networkWins`.', 'GET /api/v1/analytics/performance'),
+  },
+  {
     id: 'performance_sheet',
     group: 'analytics',
     label: 'Metrics as flat rows for a sheet or dashboard',

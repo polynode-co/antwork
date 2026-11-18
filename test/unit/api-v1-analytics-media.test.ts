@@ -265,6 +265,73 @@ describe('GET /api/v1/analytics/performance', () => {
   })
 })
 
+describe('GET /api/v1/analytics/performance?postId | campaignId (where a post did best)', () => {
+  const version = (id: string, platform: string, metrics: Record<string, number>, over: Record<string, unknown> = {}) => ({
+    id,
+    data: {
+      workspaceId: 'ws-1',
+      accountId: `acc-${platform}`,
+      platform,
+      campaignId: 'camp-1',
+      status: 'published',
+      publishedAt: '2026-11-10T10:00:00.000Z',
+      content: { text: 'clip' },
+      platformMetrics: { [platform]: { metrics, fetchedAt: '2026-11-11T00:00:00.000Z', basis: { impressions: 'views' } } },
+      ...over,
+    },
+  })
+
+  beforeEach(() => {
+    const rows = [
+      version('yt', 'youtube', { likes: 40, comments: 2, impressions: 1000 }),
+      version('tt', 'tiktok', { likes: 10, comments: 1, shares: 400, impressions: 800 }),
+      version('gone', 'instagram', { likes: 900 }, { deletedAt: ts('2026-11-12T00:00:00.000Z') }),
+      version('theirs', 'x', { likes: 900 }, { workspaceId: 'ws-other' }),
+    ]
+    queryRows.posts = rows
+    queryRows.social_accounts = [
+      { id: 'acc-youtube', data: { workspaceId: 'ws-1', platform: 'youtube' } },
+      { id: 'acc-tiktok', data: { workspaceId: 'ws-1', platform: 'tiktok' } },
+    ]
+    docs.posts = Object.fromEntries(rows.map((r) => [r.id, r.data]))
+    docs.posts.solo = { workspaceId: 'ws-1', platform: 'youtube', status: 'published' }
+  })
+
+  it('ranks the versions of the post, leaving out deleted ones and other workspaces\' posts', async () => {
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?postId=tt')))
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ object: 'version_comparison', workspaceId: 'ws-1', postId: 'tt', campaignId: 'camp-1' })
+    expect(body.versions.versionCount).toBe(2)
+    expect(body.versions.comparedOn).toEqual(['likes', 'comments'])
+    expect(body.versions.winner).toMatchObject({ postId: 'yt', platform: 'youtube', score: 42 })
+    expect(body.versions.ratio).toBe(3.8)
+    // The version query is by campaignId; the workspace is checked on each doc.
+    expect(queries.filter((q) => q.collection === 'posts' && q.wheres.length).map((q) => q.wheres)).toEqual([[['campaignId', '==', 'camp-1']]])
+    expect(perf).not.toHaveBeenCalled()
+  })
+
+  it('answers the same by campaignId', async () => {
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?campaignId=camp-1')))
+    expect(status).toBe(200)
+    expect(body.versions.winner.platform).toBe('youtube')
+  })
+
+  it('says a post on one account has no versions to compare', async () => {
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?postId=solo')))
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ campaignId: null, versions: null })
+    expect(body.message).toMatch(/one account/)
+  })
+
+  it("is a 404 for another workspace's post or an unknown campaign", async () => {
+    expect((await json(await performanceRoute(req('/analytics/performance?postId=theirs')))).body.error.code).toBe('post_not_found')
+    queryRows.posts = []
+    const { status, body } = await json(await performanceRoute(req('/analytics/performance?campaignId=nope')))
+    expect(status).toBe(404)
+    expect(body.error).toMatchObject({ code: 'post_not_found', param: 'campaignId' })
+  })
+})
+
 describe('GET /api/v1/media', () => {
   const row = (id: string, at: string, over: Record<string, unknown> = {}): Row => ({
     id,

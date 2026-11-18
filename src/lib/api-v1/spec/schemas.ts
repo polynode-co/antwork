@@ -1379,10 +1379,69 @@ export const schemas: { [name: string]: JsonSchema } = {
         description:
           'Which posts brought followers: `measuredPosts`, `follows` (summed), up to three `topPosts` with `follows` and `profileVisits`, `sharedTraits` they have and the rest lack, and `notMeasuredOn` (platforms that report no per-post follows). `days`: on every platform with a follower count, per account the stretches between two counts with the most growth per day and the posts published in each (`best`), followers per day over stretches with posts and without (`withPosts`, `withoutPosts`), the `sharedTraits` of the posts in the best stretches, `enoughData` (from `needed` stretches) and `basis`: what coincided with growth, not proof of cause.',
       },
+      networkWins: {
+        type: 'object',
+        description:
+          'Posts in the window with a version on two networks or more: `comparedPosts`, per platform `wins`, `comparedPosts`, `winRate` (percent) and `medianRatio` (the winner over the runner-up on the posts it won), the `leader` (null on a tie), `unranked` (versions with no metrics read yet), `enoughData` (from `needed` posts), the latest `posts` with their best network, and a `summary`. Each post is ranked as in `VersionComparison`.',
+      },
       digest: {
         type: 'object',
         description:
           'The window as a report: `published` (total, per platform), `engagement` against the previous window, `topPost`, net `followers` (with `changePct`), `failed`, `scheduledNext7Days`, and `lines`, the same in sentences.',
+      },
+    },
+  },
+  VersionComparison: {
+    type: 'object',
+    description:
+      'With `postId` or `campaignId`: one post\'s versions on each network, ranked. The ranking is likes + comments + shares summed over only the fields every version measured (YouTube reports no shares, so a YouTube version is ranked on likes + comments against all), or views where no engagement field is shared. Views compare only where the platform counts plays. A null is not measured, never a 0. The same block MCP get_performance returns as `versions`.',
+    required: ['object', 'workspaceId', 'campaignId', 'versions'],
+    properties: {
+      object: { const: 'version_comparison' },
+      workspaceId: { type: 'string' },
+      postId: { type: 'string' },
+      campaignId: { type: ['string', 'null'] },
+      message: { type: 'string', description: 'When the post went out on one account only.' },
+      versions: {
+        type: ['object', 'null'],
+        description: 'Null for a post on one account.',
+        properties: {
+          campaignId: { type: 'string' },
+          versionCount: { type: 'integer' },
+          rankedBy: { enum: ['engagement', 'views', null] },
+          comparedOn: { type: 'array', items: { type: 'string' }, description: 'The fields summed into each `score`.' },
+          versions: {
+            type: 'array',
+            description: 'Best first; versions with nothing measured yet last, `rank: null`.',
+            items: {
+              type: 'object',
+              properties: {
+                postId: { type: 'string' },
+                platform: { type: 'string' },
+                accountId: { type: ['string', 'null'] },
+                url: { type: ['string', 'null'] },
+                publishedAt: { type: ['string', 'null'] },
+                views: { type: ['number', 'null'] },
+                reachBasis: { type: ['string', 'null'] },
+                likes: { type: ['number', 'null'] },
+                comments: { type: ['number', 'null'] },
+                shares: { type: ['number', 'null'] },
+                saves: { type: ['number', 'null'] },
+                engagement: { type: ['number', 'null'] },
+                rate: { type: ['number', 'null'], description: 'Engagement rate in percent, where the platform gives views or reach.' },
+                score: { type: ['number', 'null'] },
+                share: { type: ['number', 'null'], description: 'This version\'s share of the post\'s score, percent.' },
+                rank: { type: ['integer', 'null'] },
+              },
+            },
+          },
+          winner: { type: ['object', 'null'], description: '`postId`, `platform`, `accountId`, `score`; null on a tie or with fewer than two ranked.' },
+          runnerUp: { type: ['object', 'null'] },
+          ratio: { type: ['number', 'null'], description: 'The winner\'s score over the runner-up\'s; null when the runner-up scored 0.' },
+          tie: { type: 'boolean' },
+          leaders: { type: 'array', items: { type: 'object' }, description: 'Per metric (views, likes, comments, shares, saves, rate) measured on two versions or more: the leading `platform`, `value`, `ratio` over the next and `of`.' },
+          summary: { type: 'string' },
+        },
       },
     },
   },

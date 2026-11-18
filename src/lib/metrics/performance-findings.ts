@@ -22,6 +22,7 @@ export { followerGrowth, growthDrivers, followerChangePct } from './growth-drive
 export type { FollowerGrowth, GrowthDrivers, GrowthInterval, AccountGrowthDays } from './growth-drivers';
 import { followerGrowth, followerChangePct, growthDrivers, type FollowerCount, type FollowerGrowth, type GrowthDrivers } from './growth-drivers';
 import { previousWindowStart, type PerformanceRow, type PlatformSummary, type WorkspacePerformance } from './performance-core';
+import { networkWins, type NetworkWins } from './version-comparison';
 
 /** Rated posts needed before naming a top and a bottom three that do not overlap. */
 export const MIN_RATED_POSTS = 6;
@@ -115,6 +116,8 @@ export interface PerformanceFindings {
   postAgainToday: PostAgainToday[];
   /** Per post where the platform reports follows, and per stretch between follower counts (`days`) everywhere. */
   growth: FollowerGrowth & { days: GrowthDrivers };
+  /** Posts with a version per network: which network did best, how often, by what median ratio (`version-comparison.ts`). */
+  networkWins: NetworkWins;
   digest: PerformanceDigest;
 }
 
@@ -269,6 +272,8 @@ export function buildDigest(input: {
   timeZone: string;
   /** Growth per stretch between follower counts, for the line on posting vs quiet stretches. */
   growthDays?: GrowthDrivers;
+  /** Which network did best on posts with a version per network, for its line. */
+  networkWins?: NetworkWins;
 }): PerformanceDigest {
   const byPlatform: Record<string, number> = {};
   for (const r of input.rows) byPlatform[r.platform] = (byPlatform[r.platform] ?? 0) + 1;
@@ -316,6 +321,7 @@ export function buildDigest(input: {
       `${name} gained ${split.withPosts.perDay} followers a day over stretches with posts and ${split.withoutPosts.perDay} over stretches without.`,
     );
   }
+  if (input.networkWins?.leader) lines.push(input.networkWins.summary);
   if (input.failed) lines.push(`${input.failed} post${input.failed === 1 ? '' : 's'} failed to publish in this window.`);
   if (input.scheduledNext7Days !== null) lines.push(`${input.scheduledNext7Days} post${input.scheduledNext7Days === 1 ? '' : 's'} scheduled for the next 7 days.`);
   return {
@@ -356,6 +362,7 @@ export function computeFindings(input: FindingsInput): PerformanceFindings {
     ...followerGrowth(report.rows, timezone),
     days: growthDrivers(input.followerRows as unknown as FollowerCount[], report.rows, timezone),
   };
+  const wins = networkWins(report.rows);
   return {
     timezone,
     comparison: {
@@ -371,6 +378,7 @@ export function computeFindings(input: FindingsInput): PerformanceFindings {
     followers,
     postAgainToday: input.accounts.map((a) => postAgainToday(a, input.caps.get(a.id) ?? null, report.rows, timezone)),
     growth,
+    networkWins: wins,
     digest: buildDigest({
       ...window,
       rows: report.rows,
@@ -381,6 +389,7 @@ export function computeFindings(input: FindingsInput): PerformanceFindings {
       scheduledNext7Days: input.scheduledNext7Days ?? null,
       timeZone: timezone,
       growthDays: growth.days,
+      networkWins: wins,
     }),
   };
 }

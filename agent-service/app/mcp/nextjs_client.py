@@ -564,6 +564,19 @@ def engagement_history(
     return _call(url, body, timeout=30)
 
 
+def version_comparison(workspace_id: str, *, actor_id: str, campaign_id: str) -> dict[str, Any]:
+    """`get_performance(campaign_id=...)`: one post's versions compared, by Next.js.
+
+    The engagement-history route with `campaignId`: `compareVersions` in
+    `src/lib/metrics/version-comparison.ts`, which the post page and
+    `GET /api/v1/analytics/performance?campaignId=` use. Answers
+    `{workspaceId, campaignId, versions}`; an id with no post in the workspace
+    raises `InternalRefusal` (`post_not_found`).
+    """
+    url = f"{NEXTJS_INTERNAL_URL}/api/internal/workspace/{workspace_id}/engagement-history"
+    return _call(url, {"actorId": actor_id, "campaignId": campaign_id}, timeout=30)
+
+
 def update_workspace(workspace_id: str, *, actor_id: str, fields: dict[str, Any]) -> dict[str, Any]:
     """MCP `update_workspace`, written by Next.js.
 

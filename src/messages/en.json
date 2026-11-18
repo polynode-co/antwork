@@ -3837,6 +3837,20 @@
           "native": "{network} shows reactions and replies on each message.",
           "footnote": "Counts messages sent through Antwork in these {days} days. Nothing is read back, so there are no engagement numbers here."
         }
+      },
+      "bestNetwork": {
+        "title": "Best network for the same post",
+        "sub": "Posts that went out on several networks, last {days} days",
+        "leader": "{platform} did best on {wins} of {total, plural, one {# post} other {# posts}}",
+        "noLeader": "No single network leads across {total, plural, one {# post} other {# posts}} yet",
+        "byMedian": "a median {ratio}× the runner-up",
+        "network": "Network",
+        "wins": "Did best",
+        "winsOf": "{wins} of {total}",
+        "winRate": "Win rate",
+        "medianRatio": "Median lead",
+        "note": "Each post ranks its versions on the likes, comments and shares every version measured. Median lead is how far ahead of the runner-up a network was on the posts it won.",
+        "fewPosts": "Based on {count, plural, one {# post} other {# posts}}: a clearer picture from {needed}."
       }
     }
   },
@@ -4748,6 +4762,25 @@
           "captionCount": "{count} characters",
           "firstCommentOk": "Posted right after the post goes live",
           "otherBad": "Something else stops it going out. Open it in Edit to see what."
+        }
+      },
+      "didBest": {
+        "title": "Where it did best",
+        "rankedOn": "Ranked on {fields}",
+        "winner": "Did best on {platform}: {ratio}× {runnerUp}, the runner-up.",
+        "winnerAlone": "Did best on {platform}. {runnerUp}, the runner-up, has none yet.",
+        "tie": "{a} and {b} tied.",
+        "network": "Network",
+        "score": "Engagement",
+        "share": "Share",
+        "rate": "Rate",
+        "noNumbers": "No numbers yet",
+        "note": "Only what every version measured is compared: YouTube reports no shares, so a YouTube version is ranked on likes and comments against all. Views compare only where the network counts plays.",
+        "fields": {
+          "likes": "likes",
+          "comments": "comments",
+          "shares": "shares",
+          "views": "Views"
         }
       }
     },
@@ -12566,6 +12599,7 @@
         "body": "The same numbers as the Antwork analytics page and the MCP `get_performance` tool. Choose the window with `days` (1 to {max}, default 30) or `from` and `to` as `YYYY-MM-DD`. Narrow with `platform` or `accountId`; `compare=true` adds `previous`, the totals over the window before; `findings=true` adds the findings MCP `get_performance` returns (the change against the previous window, top and bottom posts, best windows, follower change, today against the daily cap). `format=table` answers a compact table instead, for a sheet or dashboard: one flat row per post (account, url, likes, comments, shares, impressions, reach, saves, clicks) and each account's follower count and change. At most 500 rows, set with `limit`. Needs the `read` scope.",
         "cellsBody": "Each metric is a cell, not a bare number. `state: \"measured\"` carries a `value`. `unsupported` means the platform cannot supply that counter at all (Pinterest has no likes). `unreadable` is a value carried forward from an earlier read, with `asOf` saying how old it is. An unknown is never reported as 0.",
         "coverageBody": "`coverage` says what the report counts: only posts published through Antwork (`scope`), with per platform how many posts have impressions measured. `notThroughAntwork` lists, per account, posts the platform showed in the window that were not published through Antwork, when Antwork already holds a read of them; it is absent when nothing is known, which is not the same as none.",
+        "versionsBody": "`postId` (or `campaignId`, the id a post's versions share) answers `object: \"version_comparison\"` instead: where that post did best. Its versions on each network are ranked on likes, comments and shares, summed over only the fields every version measured (YouTube reports no shares, so a YouTube version is ranked on likes and comments against all), or on views where no engagement field is shared. Each version carries `views`, `likes`, `comments`, `shares`, `saves`, `rate`, its `score`, `share` and `rank`; `winner`, `runnerUp` and `ratio` (winner over runner-up) name the result, `leaders` the best version per metric. With `findings=true`, `findings.networkWins` rolls this up over the window: which network did best how often, and its median lead.",
         "freshnessBody": "Metrics refresh every six hours. `syncedAt` on a platform is when its numbers were last read."
       },
       "daily": {

@@ -11,6 +11,7 @@ import { formatRate, type SlotHeatmap } from '@/lib/metrics/analytics-summary'
 import { rowMetricValue } from '@/lib/metrics/key-metric'
 import type { PerformanceAccount, PerformanceRow } from '@/lib/metrics/performance'
 import { BOX, HeatmapGrid, SectionHead } from './analytics-cards'
+import { BestNetwork } from './best-network'
 import { DASH, PlatformLogo, useCompact } from './analytics-ui'
 import { ByAccountTable, useExcludedText } from './by-account-table'
 import { RankBar } from './charts'
@@ -25,8 +26,8 @@ const TOP_COLUMNS = 'grid-cols-[20px_minmax(0,1fr)_84px_64px_minmax(120px,170px)
 /**
  * All accounts, Analytics v3 (MgB71 in antwork.pen, 2026-11-11): the four
  * outcomes with the selected one charted per day, "Do more of this", every
- * account in one table with a total row, the top posts, and when posts did
- * best.
+ * account in one table with a total row, which network did best on posts
+ * sent to several, the top posts, and when posts did best.
  */
 export function AnalyticsOverview({
   tiles,
@@ -84,6 +85,8 @@ export function AnalyticsOverview({
         workspaceId={workspaceId}
         onSelect={onSelect}
       />
+
+      <BestNetwork rows={rows} days={span} />
 
       {rows.length > 0 && (
         <div className="grid w-full gap-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-5">

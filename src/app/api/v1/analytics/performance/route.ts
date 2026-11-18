@@ -10,6 +10,7 @@ import { clampHistoryDays, workspaceEngagementHistory, workspaceFollowerHistory 
 import { performanceCoverage, performanceSheet } from '@/lib/metrics/performance-table';
 import { loadReadbackGaps } from '@/lib/metrics/readback-gap';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
+import { loadVersionComparison } from '@/lib/metrics/version-comparison-server';
 
 /**
  * `GET /api/v1/analytics/performance` — lifetime metrics per published post,
@@ -23,6 +24,10 @@ import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
  *
  * A report, not a list: bounded by the window and `limit` (at most 500 rows),
  * so it is not cursor-paged.
+ *
+ * `postId` or `campaignId` answers `version_comparison` instead: one post's
+ * versions on each network ranked, "where it did best", as MCP
+ * `get_performance(post_id | campaign_id)`'s `versions`.
  */
 async function handleGet(request: NextRequest) {
   let ownerId: string | undefined;
@@ -43,6 +48,34 @@ async function handleGet(request: NextRequest) {
         workspace.message,
         'workspaceId',
         headers,
+      );
+    }
+
+    // One post's versions compared: no window, the post's lifetime numbers.
+    const postId = params.get('postId') || undefined;
+    const campaignId = params.get('campaignId') || undefined;
+    if (postId || campaignId) {
+      const result = await loadVersionComparison(workspace.workspaceId, postId ? { postId } : { campaignId });
+      if (!result.ok) {
+        return apiError(
+          404,
+          'invalid_request_error',
+          'post_not_found',
+          postId ? `No post \`${postId}\` in this workspace.` : `No post with campaignId \`${campaignId}\` in this workspace.`,
+          postId ? 'postId' : 'campaignId',
+          headers,
+        );
+      }
+      return NextResponse.json(
+        {
+          object: 'version_comparison',
+          workspaceId: workspace.workspaceId,
+          ...(postId ? { postId } : {}),
+          campaignId: result.campaignId,
+          versions: result.comparison,
+          ...(result.comparison ? {} : { message: 'This post went out on one account only, so there are no versions to compare.' }),
+        },
+        { headers },
       );
     }
 

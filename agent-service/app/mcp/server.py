@@ -1908,6 +1908,7 @@ async def get_performance(
     limit: int = 30,
     workspace_id: str | None = None,
     format: str | None = None,
+    campaign_id: str | None = None,
 ) -> dict[str, Any]:
     """How published posts are doing: one table per post, the per-day and follower tables, and `findings`.
 
@@ -1947,13 +1948,17 @@ async def get_performance(
     account's usual count and daily cap), `growth` (the posts that brought
     followers where the platform reports follows per post; `growth.days` on
     every platform: the stretches between follower counts that grew most, the
-    posts in them, and growth with posts vs without, quoting its `basis`) and
+    posts in them, and growth with posts vs without, quoting its `basis`),
+    `networkWins` (posts with a version per network: which network did best
+    how often, and the median ratio over the runner-up) and
     `digest`: the window as a report, with `lines` ready to
     show. A weekly or monthly report is `days=7` or `days=30` and its
     `digest`.
 
     With `post_id`, that one post's per-day history instead (cumulative* and
-    daily* columns); without `days`, its whole history.
+    daily* columns); without `days`, its whole history. A post with versions
+    on other networks adds `versions`: each version's numbers ranked, the
+    `winner` and its `ratio` over the runner-up (`campaign_id` gives `versions` alone).
 
     `format="table"` answers only flat rows for a sheet or dashboard: per post
     (postId, account, platform, publishedAt, url, likes, comments, shares,
@@ -1964,6 +1969,7 @@ async def get_performance(
         platform: Restrict to one platform.
         account_id: Restrict to one connected account.
         post_id: One post's history instead of the workspace's.
+        campaign_id: One post's versions compared (the `campaignId` on its rows).
         limit: Max post rows (default 30, max 50).
         workspace_id: Workspace ID or name. Optional if user has only one workspace.
         format: Omitted or "series": the answer above. "rows": the same with
@@ -1980,8 +1986,12 @@ async def get_performance(
     # `get_engagement_history` folded in here on 2026-10-30: agents called both,
     # plus fetch_platform_posts, to answer one question, and built the
     # comparisons themselves.
+    if format and campaign_id:
+        return {"error": "invalid_arguments", "message": "campaign_id compares one post's versions; drop format."}
     if post_id:
         return await _post_engagement_history(post_id, days, workspace_id)
+    if campaign_id:
+        return await _version_comparison(campaign_id, workspace_id)
     if days is None:
         days = 30
     platform = _norm_platform(platform)
@@ -2399,6 +2409,31 @@ async def _post_engagement_history(
     except Exception as e:
         logger.error("[MCP get_performance post_id] Error: %s", e, exc_info=True)
         return {"error": f"Failed to load history for post {post_id}."}
+    return await _stamp_connections(payload, wid)
+
+
+async def _version_comparison(campaign_id: str, workspace_id: str | None = None) -> dict[str, Any]:
+    """`get_performance(campaign_id=...)`: one post's versions compared ("where it did best")."""
+    wid = await _resolve_wid(workspace_id)
+    if isinstance(wid, dict):
+        return wid
+    try:
+        payload = await asyncio.to_thread(
+            nextjs_client.version_comparison, wid, actor_id=get_user_id(), campaign_id=campaign_id
+        )
+    except nextjs_client.InternalRefusal as refusal:
+        # error-reporting: log-only — refusal tier: the plan has no analytics,
+        # or no post with that campaign_id in this workspace.
+        if refusal.payload.get("error") == "analytics_requires_upgrade":
+            return _analytics_refusal_payload(refusal.payload, wid)
+        return {"error": "Post not found.", "message": "No post with that campaign_id in this workspace."}
+    except nextjs_client.InternalServerError as e:
+        # error-reporting: log-only — the route reported its own failure.
+        logger.error("[MCP get_performance campaign_id] route failed: %s", e)
+        return {"error": "Failed to compare this post's versions."}
+    except Exception as e:
+        logger.error("[MCP get_performance campaign_id] Error: %s", e, exc_info=True)
+        return {"error": "Failed to compare this post's versions."}
     return await _stamp_connections(payload, wid)
 
 

@@ -18,15 +18,20 @@ export const getPerformance: EndpointSpec = {
     { name: 'platform', in: 'query', description: 'Only this platform.', schema: { type: 'string' } },
     { name: 'accountId', in: 'query', description: 'Only this account; wins over `platform`.', schema: { type: 'string' } },
     { name: 'compare', in: 'query', description: '`true` adds `previous`: the same totals over the preceding window.', schema: { type: 'boolean' } },
-    { name: 'findings', in: 'query', description: '`true` adds `findings` (and `previous`): the period comparison, top and bottom posts, best windows, follower change and today\'s position against the daily cap.', schema: { type: 'boolean' } },
+    { name: 'findings', in: 'query', description: '`true` adds `findings` (and `previous`): the period comparison, top and bottom posts, best windows, follower change, today\'s position against the daily cap, and `networkWins`: which network did best on posts with a version per network.', schema: { type: 'boolean' } },
+    { name: 'postId', in: 'query', description: 'Answers `VersionComparison` instead: this post\'s versions on each network ranked, where it did best. The window, `compare`, `findings` and `format` do not apply.', schema: { type: 'string' } },
+    { name: 'campaignId', in: 'query', description: 'As `postId`, by the `campaignId` the versions share (on each row).', schema: { type: 'string' } },
     { name: 'limit', in: 'query', description: 'Rows, 1 to 500. Default 200.', schema: { type: 'integer', minimum: 1, maximum: 500, default: 200 } },
     { name: 'format', in: 'query', description: '`table` answers `PerformanceTable` instead: one flat row per post (account, url, likes, comments, shares, impressions, reach, saves, clicks) and each account\'s follower count and change, for a sheet or dashboard. `compare` and `findings` do not apply.', schema: { type: 'string', enum: ['table'] } },
   ],
   responses: {
-    '200': { description: 'The report, or with `format=table` the compact table.', schema: { oneOf: [{ $ref: 'Performance' }, { $ref: 'PerformanceTable' }] } },
+    '200': {
+      description: 'The report, with `format=table` the compact table, or with `postId` / `campaignId` the version comparison.',
+      schema: { oneOf: [{ $ref: 'Performance' }, { $ref: 'PerformanceTable' }, { $ref: 'VersionComparison' }] },
+    },
   },
-  codes: ['workspace_required', 'workspace_not_found', 'invalid_filter', 'invalid_limit', 'account_not_found'],
-  statuses: { workspace_not_found: 404, account_not_found: 404 },
+  codes: ['workspace_required', 'workspace_not_found', 'invalid_filter', 'invalid_limit', 'account_not_found', 'post_not_found'],
+  statuses: { workspace_not_found: 404, account_not_found: 404, post_not_found: 404 },
 }
 
 /** `src/app/api/v1/analytics/daily/route.ts`. */

@@ -3837,6 +3837,20 @@
           "native": "{network} muestra las reacciones y respuestas de cada mensaje.",
           "footnote": "Cuenta los mensajes enviados con Antwork en estos {days} días. No se lee nada de vuelta, así que aquí no hay cifras de interacción."
         }
+      },
+      "bestNetwork": {
+        "title": "La mejor red para el mismo post",
+        "sub": "Posts publicados en varias redes, últimos {days} días",
+        "leader": "{platform} funcionó mejor en {wins} de {total, plural, one {# post} other {# posts}}",
+        "noLeader": "Ninguna red destaca aún en {total, plural, one {# post} other {# posts}}",
+        "byMedian": "una mediana de {ratio}× la segunda",
+        "network": "Red",
+        "wins": "Funcionó mejor",
+        "winsOf": "{wins} de {total}",
+        "winRate": "Tasa de victoria",
+        "medianRatio": "Ventaja mediana",
+        "note": "Cada post ordena sus versiones por los me gusta, comentarios y compartidos que miden todas. La ventaja mediana es cuánto superó una red a la segunda en los posts que ganó.",
+        "fewPosts": "Basado en {count, plural, one {# post} other {# posts}}: una imagen más clara a partir de {needed}."
       }
     }
   },
@@ -4748,6 +4762,25 @@
           "captionCount": "{count} caracteres",
           "firstCommentOk": "Se publica justo después de que salga la publicación",
           "otherBad": "Algo más impide que salga. Ábrela en Editar para ver qué."
+        }
+      },
+      "didBest": {
+        "title": "Dónde funcionó mejor",
+        "rankedOn": "Según {fields}",
+        "winner": "Funcionó mejor en {platform}: {ratio}× {runnerUp}, la segunda.",
+        "winnerAlone": "Funcionó mejor en {platform}. {runnerUp}, la segunda, aún no tiene ninguna.",
+        "tie": "{a} y {b} empatan.",
+        "network": "Red",
+        "score": "Interacción",
+        "share": "Parte",
+        "rate": "Tasa",
+        "noNumbers": "Aún sin cifras",
+        "note": "Solo se compara lo que miden todas las versiones: YouTube no da compartidos, así que una versión de YouTube se ordena por me gusta y comentarios frente a todas. Las visualizaciones solo se comparan donde la red cuenta reproducciones.",
+        "fields": {
+          "likes": "me gusta",
+          "comments": "comentarios",
+          "shares": "compartidos",
+          "views": "Visualizaciones"
         }
       }
     },
@@ -12566,6 +12599,7 @@
         "body": "Las mismas cifras que la página de analítica de Antwork y la herramienta MCP `get_performance`. Elige el periodo con `days` (de 1 a {max}, 30 por defecto) o con `from` y `to` en formato `YYYY-MM-DD`. Acota con `platform` o `accountId`; `compare=true` añade `previous`, los totales del periodo anterior; `findings=true` añade las conclusiones que devuelve la herramienta MCP `get_performance` (el cambio frente al periodo anterior, los mejores y peores posts, las mejores franjas, el cambio de seguidores y lo de hoy frente al límite diario). `format=table` devuelve en su lugar una tabla compacta, para una hoja de cálculo o un panel: una fila plana por publicación (cuenta, url, me gusta, comentarios, compartidos, impresiones, alcance, guardados, clics) y los seguidores de cada cuenta con su cambio. Como mucho 500 filas, según `limit`. Requiere el permiso `read`.",
         "cellsBody": "Cada métrica es una celda, no un número suelto. `state: \"measured\"` lleva un `value`. `unsupported` significa que la plataforma no puede dar ese contador (Pinterest no tiene me gusta). `unreadable` es un valor arrastrado de una lectura anterior, con `asOf` indicando su antigüedad. Un dato desconocido nunca se da como 0.",
         "coverageBody": "`coverage` dice qué cuenta el informe: solo publicaciones hechas a través de Antwork (`scope`), y por plataforma cuántas tienen impresiones medidas. `notThroughAntwork` lista, por cuenta, las publicaciones que la plataforma mostró en el periodo y no se publicaron con Antwork, cuando Antwork ya tiene una lectura de ellas; si no se sabe nada no aparece, y eso no significa que no haya ninguna.",
+        "versionsBody": "`postId` (o `campaignId`, el id que comparten las versiones de un post) devuelve en su lugar `object: \"version_comparison\"`: dónde funcionó mejor ese post. Sus versiones en cada red se ordenan por me gusta, comentarios y compartidos, sumando solo los campos que miden todas (YouTube no da compartidos, así que una versión de YouTube se ordena por me gusta y comentarios frente a todas), o por visualizaciones si no comparten ningún campo de interacción. Cada versión lleva `views`, `likes`, `comments`, `shares`, `saves`, `rate`, su `score`, `share` y `rank`; `winner`, `runnerUp` y `ratio` (la ganadora frente a la segunda) dan el resultado, y `leaders` la mejor versión por métrica. Con `findings=true`, `findings.networkWins` lo resume en el periodo: qué red funcionó mejor y cuántas veces, y su ventaja mediana.",
         "freshnessBody": "Las métricas se actualizan cada seis horas. `syncedAt` en una plataforma indica cuándo se leyeron sus cifras por última vez."
       },
       "daily": {
