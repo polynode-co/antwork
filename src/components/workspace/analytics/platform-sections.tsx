@@ -617,7 +617,7 @@ export function IdentityBar({
           <span className="truncate font-sans text-[15px] text-ink">{name}</span>
           <span className="truncate font-sans text-[12.5px] text-ink-muted">{meta}</span>
         </span>
-        <span className="ml-2 shrink-0 rounded-[4px] border border-rule bg-white px-2 py-1">{status}</span>
+        {status ? <span className="ml-2 shrink-0 rounded-[4px] border border-rule bg-white px-2 py-1">{status}</span> : null}
       </div>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:flex lg:gap-0">
         {stats.map((s) => (

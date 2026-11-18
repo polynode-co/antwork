@@ -2487,7 +2487,6 @@
         "export": "Export CSV"
       },
       "status": {
-        "live": "All metrics live",
         "review": "Some stats not available yet",
         "reviewMeta": "Views not shared by Meta yet",
         "scope": "Waiting on {platform} access",

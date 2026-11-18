@@ -208,10 +208,14 @@ const DOT: Record<AccountStatus, string> = {
   disconnected: 'bg-ink-faint',
 }
 
-/** What state an account's numbers are in, as a dot and a few words. */
+/**
+ * What state an account's numbers are in, as a dot and a few words. Nothing
+ * for an account whose numbers are all there: only an exception is said.
+ */
 export function StatusChip({ status, platform, since }: { status: AccountStatus; platform: string; since?: string | null }) {
   const t = useTranslations('analytics.v2.status')
   const shortDate = useShortDate()
+  if (status === 'live') return null
   const text =
     status === 'review'
       ? t(platform === 'instagram' || platform === 'threads' ? 'reviewMeta' : 'review')
@@ -224,7 +228,7 @@ export function StatusChip({ status, platform, since }: { status: AccountStatus;
     <span
       className={cn(
         'inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap font-sans text-[12.5px]',
-        status === 'reconnect' ? 'text-danger' : status === 'live' ? 'text-ink-soft' : 'text-ink-muted',
+        status === 'reconnect' ? 'text-danger' : 'text-ink-muted',
       )}
     >
       {status === 'reconnect' ? (

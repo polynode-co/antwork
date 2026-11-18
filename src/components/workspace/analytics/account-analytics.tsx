@@ -709,7 +709,7 @@ function Identity({ view }: { view: ViewModel }) {
       platform={account.platform}
       name={account.name || accountTabLabel(account)}
       meta={meta}
-      status={<StatusChip status={view.status} platform={account.platform} since={account.connectedAt} />}
+      status={view.status === 'live' ? null : <StatusChip status={view.status} platform={account.platform} since={account.connectedAt} />}
       stats={stats}
     />
   )
