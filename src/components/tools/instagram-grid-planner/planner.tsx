@@ -13,7 +13,6 @@ import {
   Grid3x3,
   ImagePlus,
   Menu,
-  Plus,
   Scissors,
   SquareUser,
   X,
@@ -178,6 +177,8 @@ export default function InstagramGridPlanner() {
   const [splitting, setSplitting] = useState(false);
   const splitInput = useRef<HTMLInputElement>(null);
   const splitFile = useRef<File | null>(null);
+  // The grid items the current split put there, so a re-cut replaces them.
+  const splitItems = useRef<Item[]>([]);
   // Every URL this component minted, revoked on unmount.
   const minted = useRef(new Set<string>());
 
@@ -277,6 +278,7 @@ export default function InstagramGridPlanner() {
       }
       bitmap.close();
       setTiles(out);
+      placeTiles(out);
       trackToolUsage('instagram-grid-planner', { action: 'split', tiles: out.length, aspect: shape });
     } catch {
       // error-reporting: log-only — a file the browser cannot decode (HEIC on
@@ -285,6 +287,18 @@ export default function InstagramGridPlanner() {
     } finally {
       setSplitting(false);
     }
+  };
+
+  // The tiles go straight onto the grid, replacing the previous cut's tiles: a
+  // reader who split an image expects to see it in the preview (a separate "add
+  // to grid" step is easy to miss).
+  const placeTiles = (out: Tile[]) => {
+    const previous = new Set(splitItems.current.map((i) => i.id));
+    splitItems.current.forEach((i) => revoke(i.url));
+    const added = out.map((tile) => ({ id: newId(), url: mint(tile.blob), name: tile.name }));
+    splitItems.current = added;
+    setItems((prev) => [...prev.filter((i) => !previous.has(i.id)), ...added]);
+    setAnnounce(t('announce.added', { count: added.length }));
   };
 
   const chooseSplit = (files: FileList | null) => {
@@ -311,10 +325,6 @@ export default function InstagramGridPlanner() {
       a.click();
       await new Promise((r) => setTimeout(r, 250));
     }
-  };
-
-  const addTilesToGrid = () => {
-    addBlobs(tiles.map((tile) => ({ blob: tile.blob, name: tile.name })), 'split');
   };
 
   // ------------------------------------------------------------- render
@@ -649,14 +659,6 @@ export default function InstagramGridPlanner() {
                       >
                         <Download className="w-3.5 h-3.5" aria-hidden />
                         {t('split.download', { count: tiles.length })}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={addTilesToGrid}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-[13px] font-semibold text-[#1A1A1A] hover:text-[#FF6D1F] transition-colors"
-                      >
-                        <Plus className="w-3.5 h-3.5" aria-hidden />
-                        {t('split.addToGrid')}
                       </button>
                     </>
                   )}
