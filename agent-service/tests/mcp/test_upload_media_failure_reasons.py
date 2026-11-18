@@ -148,6 +148,25 @@ def test_private_drive_link_asks_for_anyone_with_the_link():
     assert "the file" in out["error"]
 
 
+def test_private_drive_link_sends_the_user_to_the_drive_picker():
+    """With the picker live, the user picks the private files themselves (2026-11-18)."""
+    with patch.object(server, "_drive_picker_enabled", return_value=True):
+        out = server._url_upload_failure_response(
+            UrlUploadFailure("private_link", provider="google_drive"), wid="ws1"
+        )
+    assert out["driveUrl"].endswith("/workspace/ws1/media?source=drive")
+    assert "same links" in out["nextStep"]
+
+
+def test_no_drive_picker_link_until_it_is_live_or_for_other_drives():
+    with patch.object(server, "_drive_picker_enabled", return_value=False):
+        off = server._url_upload_failure_response(UrlUploadFailure("private_link", provider="google_drive"), wid="ws1")
+    with patch.object(server, "_drive_picker_enabled", return_value=True):
+        dropbox = server._url_upload_failure_response(UrlUploadFailure("private_link", provider="dropbox"), wid="ws1")
+        no_wid = server._url_upload_failure_response(UrlUploadFailure("private_link", provider="google_drive"))
+    assert "driveUrl" not in off and "driveUrl" not in dropbox and "driveUrl" not in no_wid
+
+
 def test_private_doc_is_called_a_document():
     out = server._url_upload_failure_response(UrlUploadFailure("private_link", provider="google_docs"))
     assert "the document" in out["error"]

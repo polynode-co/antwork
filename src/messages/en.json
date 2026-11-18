@@ -6209,6 +6209,25 @@
       "deleteBlocked": "Used in a post, can't delete",
       "showing": "Showing {shown} of {total}",
       "showMore": "Show {count} more"
+    },
+    "drive": {
+      "button": "Google Drive",
+      "busy": "Adding from Drive…",
+      "hint": "Pick the files from your Google Drive with the Google Drive button. Antwork only gets the files you choose.",
+      "adding": "Adding {count, plural, one {# file} other {# files}} from Google Drive…",
+      "added": "{count, plural, one {# file} other {# files}} added from Google Drive",
+      "partial": "{added} added, {failed} could not be added",
+      "noneAdded": "{count, plural, one {The file} other {The files}} could not be added",
+      "denied": "Google Drive access was not granted.",
+      "loadFailed": "Google Drive could not open. Try again.",
+      "failures": {
+        "notGranted": "Google did not give Antwork that file. Pick it again in Google Drive.",
+        "tokenInvalid": "Your Google sign-in expired. Pick the files again.",
+        "tooLarge": "The file is larger than Antwork can store.",
+        "unsupported": "Antwork stores images, videos and PDFs only.",
+        "storageFull": "Your media storage is full.",
+        "generic": "Something went wrong adding the files from Google Drive. Try again."
+      }
     }
   },
   "socials": {

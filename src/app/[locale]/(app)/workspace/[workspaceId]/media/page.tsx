@@ -3,7 +3,7 @@
 import { apiResponseError, reportClientFailure } from '@/lib/client-failure'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   Download,
@@ -49,6 +49,7 @@ import { cn } from '@/lib/utils'
 import { formatStorageGb, gbToBytes } from '@/lib/media/storage-format'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
 import { useMediaPasteDrop } from '@/hooks/use-media-paste-drop'
+import { DriveImportButton } from '@/components/media/drive-import-button'
 
 type MediaFile = LibraryMediaFile
 
@@ -74,6 +75,7 @@ export default function MediaPage() {
 
   const params = useParams()
   const workspaceId = params.workspaceId as string
+  const fromDrive = useSearchParams()?.get('source') === 'drive'
 
   const { currentWorkspace, scheduledPosts, refreshPosts } = useWorkspace()
   const { socialAccounts } = useSocialAccounts()
@@ -582,10 +584,19 @@ export default function MediaPage() {
               {t('title')}
             </h1>
             <p className="font-sans text-[13px] text-ink-soft">{t('description')}</p>
+            {fromDrive && <p className="font-sans text-[13px] text-ink">{t('drive.hint')}</p>}
           </div>
           <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
             {storage && <StorageMeter usedBytes={storage.usedBytes} limitGb={storage.limitGb} />}
             {hasAnyMedia && viewSwitch(false)}
+            {/* `?source=drive`: the AI sent the user here after a private
+                Drive link (add_media's `driveUrl`); the button is ringed. */}
+            <DriveImportButton
+              workspaceId={workspaceId}
+              onImported={loadMediaFiles}
+              highlight={fromDrive}
+              className={hasAnyMedia ? undefined : 'ml-auto sm:ml-0'}
+            />
             {/* An empty library has its own Upload in the empty state; two
                 orange buttons for the same action on one screen. */}
             {hasAnyMedia && (

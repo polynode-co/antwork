@@ -46,6 +46,8 @@ import { SsrfError, ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
 import { MEDIA_COLLECTION, mediaKindFromSource, mediaNameFromSource, registerMedia, type MediaKind } from './library';
 import {
   designToolLink,
+  driveFileId,
+  driveFileLink,
   driveWithheldFile,
   filenameFromContentDisposition,
   resolveShareLink,
@@ -305,7 +307,10 @@ export const INGEST_REUSE_MS = 24 * 60 * 60 * 1000;
  * its credential in the query string.
  */
 export function sourceUrlHash(sourceUrl: string): string {
-  return createHash('sha256').update(sourceUrl).digest('hex');
+  // A Drive file has many link spellings (`?usp=drivesdk`, `open?id=`, a
+  // pick from Google Drive): all are one file, keyed on its id.
+  const driveId = driveFileId(sourceUrl);
+  return createHash('sha256').update(driveId ? driveFileLink(driveId) : sourceUrl).digest('hex');
 }
 
 /**
@@ -382,10 +387,29 @@ export async function ingestUrl(input: {
   // A share link's path names a page (`…/view`), so the drive's own file name is the hint.
   const nameHint = share ? result.filename : sourceUrl;
 
+  return storeFetchedMedia({ workspaceId, userId, data: fetched, nameHint, sourceKey: sourceUrl, logHost: hostOf(sourceUrl) });
+}
+
+/**
+ * Check fetched bytes (type, size, the owner's storage), store them and add
+ * them to the library, keyed on `sourceKey` for the 24-hour reuse. The second
+ * half of `ingestUrl`, shared with a pick from Google Drive (`drive-import.ts`).
+ */
+export async function storeFetchedMedia(input: {
+  workspaceId: string;
+  userId: string;
+  data: Buffer;
+  /** The file's name or its link: the library name and the image/document guess. */
+  nameHint: string | null;
+  sourceKey: string;
+  /** For log lines only. */
+  logHost: string;
+}): Promise<{ ok: true; media: IngestedMedia; reused: false } | { ok: false; failure: IngestFailure }> {
+  const { workspaceId, userId, data: fetched, nameHint, sourceKey, logHost } = input;
   const checked = classifyMediaBytes(fetched, URL_FETCH_MAX_BYTES);
   if (typeof checked !== 'string') {
     // error-reporting: log-only — the caller's file is not one we store.
-    console.warn(`[ingest-url] ${hostOf(sourceUrl)} refused (${checked.code})`);
+    console.warn(`[ingest-url] ${logHost} refused (${checked.code})`);
     return { ok: false, failure: checked };
   }
 
@@ -417,7 +441,7 @@ export async function ingestUrl(input: {
     type,
     size: fetched.length,
     durationSeconds,
-    source: { urlHash: sourceUrlHash(sourceUrl), mimeType: checked },
+    source: { urlHash: sourceUrlHash(sourceKey), mimeType: checked },
   });
   return { ok: true, media: { mediaId, url, type, mimeType: checked, size: fetched.length, durationSeconds }, reused: false };
 }

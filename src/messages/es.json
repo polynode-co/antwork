@@ -6209,6 +6209,25 @@
       "deleteBlocked": "Se usa en una publicación, no se puede eliminar",
       "showing": "Mostrando {shown} de {total}",
       "showMore": "Mostrar {count} más"
+    },
+    "drive": {
+      "button": "Google Drive",
+      "busy": "Añadiendo desde Drive…",
+      "hint": "Elige los archivos de tu Google Drive con el botón Google Drive. Antwork solo recibe los archivos que elijas.",
+      "adding": "Añadiendo {count, plural, one {# archivo} other {# archivos}} desde Google Drive…",
+      "added": "{count, plural, one {# archivo añadido} other {# archivos añadidos}} desde Google Drive",
+      "partial": "{added} añadidos, {failed} no se pudieron añadir",
+      "noneAdded": "{count, plural, one {No se pudo añadir el archivo} other {No se pudieron añadir los archivos}}",
+      "denied": "No se concedió el acceso a Google Drive.",
+      "loadFailed": "Google Drive no se pudo abrir. Inténtalo de nuevo.",
+      "failures": {
+        "notGranted": "Google no le dio ese archivo a Antwork. Elígelo de nuevo en Google Drive.",
+        "tokenInvalid": "Tu sesión de Google ha caducado. Elige los archivos de nuevo.",
+        "tooLarge": "El archivo es más grande de lo que Antwork puede guardar.",
+        "unsupported": "Antwork solo guarda imágenes, vídeos y PDF.",
+        "storageFull": "Tu almacenamiento de medios está lleno.",
+        "generic": "Algo falló al añadir los archivos desde Google Drive. Inténtalo de nuevo."
+      }
     }
   },
   "socials": {

@@ -1,6 +1,6 @@
 /** `src/lib/media/share-links.ts`: drive share links to the address of their file. */
 
-import { driveWithheldFile, filenameFromContentDisposition, oneDriveShareToken, resolveShareLink } from '@/lib/media/share-links'
+import { driveFileId, driveWithheldFile, filenameFromContentDisposition, oneDriveShareToken, resolveShareLink } from '@/lib/media/share-links'
 
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345'
 const DOWNLOAD = `https://drive.usercontent.google.com/download?id=${ID}&export=download&confirm=t`
@@ -120,5 +120,26 @@ describe('filenameFromContentDisposition', () => {
     expect(filenameFromContentDisposition('attachment; filename="../../etc/passwd"')).toBe('passwd')
     expect(filenameFromContentDisposition(null)).toBeNull()
     expect(filenameFromContentDisposition('inline')).toBeNull()
+  })
+})
+
+describe('driveFileId: one Drive file, many link spellings', () => {
+  const id = '1ZyXwVuTsRqPoNmLkJiHgFeDcBa543210'
+  it.each([
+    `https://drive.google.com/file/d/${id}/view?usp=drivesdk`,
+    `https://drive.google.com/file/d/${id}/view?usp=sharing`,
+    `https://drive.google.com/u/1/file/d/${id}/view`,
+    `https://drive.google.com/open?id=${id}`,
+    `https://drive.google.com/uc?export=download&id=${id}`,
+    `https://drive.usercontent.google.com/download?id=${id}&export=download`,
+  ])('%s', (link) => {
+    expect(driveFileId(link)).toBe(id)
+  })
+
+  it('is null for a folder, a Doc and anything else', () => {
+    expect(driveFileId('https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp')).toBeNull()
+    expect(driveFileId('https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit')).toBeNull()
+    expect(driveFileId('https://example.com/file/d/1AbCdEfGhIjKlMnOp/view')).toBeNull()
+    expect(driveFileId('not a url')).toBeNull()
   })
 })

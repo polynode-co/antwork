@@ -6141,6 +6141,13 @@ def _host_refused_next_step(host: str | None) -> str:
     )
 
 
+def _drive_picker_enabled() -> bool:
+    """Whether the Media page's Google Drive picker is live (`DRIVE_PICKER_ENABLED`)."""
+    from app.config import DRIVE_PICKER_ENABLED
+
+    return DRIVE_PICKER_ENABLED
+
+
 #: `private_link`, per drive: who withheld the file, and the sharing setting that fixes it.
 _PRIVATE_LINK_DRIVES = {
     "google_drive": ("Google", "set General access to 'Anyone with the link'"),
@@ -6150,14 +6157,18 @@ _PRIVATE_LINK_DRIVES = {
 }
 
 
-def _url_upload_failure_response(failure: UrlUploadFailure, host: str | None = None) -> dict[str, Any]:
+def _url_upload_failure_response(
+    failure: UrlUploadFailure, host: str | None = None, wid: str | None = None
+) -> dict[str, Any]:
     """The `add_media(url=...)` error for a URL that did not become a file.
 
     One message per cause, each naming what to do next, because the old
     single "Failed to download file from URL" sent models back to the same
     link (many calls, including chatgpt.com
     and claude.ai conversation pages that can never be a file). *host* names
-    the host in a 401/403's `nextStep`.
+    the host in a 401/403's `nextStep`. With *wid*, a private Google Drive
+    link also gets `driveUrl`, the Media page where the user picks the files
+    from their Drive, private ones included.
     """
     if failure.code == "remote_http_error":
         status = failure.status
@@ -6235,6 +6246,18 @@ def _url_upload_failure_response(failure: UrlUploadFailure, host: str | None = N
         out["httpStatus"] = failure.status
     if failure.code == "remote_http_error" and failure.status in (401, 403):
         out["nextStep"] = _host_refused_next_step(host)
+    if failure.code == "private_link" and failure.provider == "google_drive" and wid and _drive_picker_enabled():
+        # One user's AI sent private Drive links in a row,
+        # each refused. The picker reads private files with the user's own pick.
+        out["driveUrl"] = _workspace_page_url(wid, "media") + "?source=drive"
+        out["nextStep"] = (
+            "Send the user `driveUrl` once for every private Drive file in this batch (not one "
+            "message per file): on that page they press Google Drive and pick the files, private "
+            "ones included, and Antwork gets only the files they pick. When they say it is done, "
+            "call add_media again with the same links: each picked file answers from the library. "
+            "Making the files 'Anyone with the link' also works. Do not try more Drive links "
+            "before they have picked."
+        )
     if failure.code == "design_link":
         tool = "InVideo" if failure.provider == "invideo" else "Canva"
         out["nextStep"] = (
@@ -6849,6 +6872,7 @@ async def _add_from_url_via_next(
                     provider=failure.get("provider"),
                 ),
                 host=_url_host(source_url) or None,
+                wid=wid,
             )
         response: dict[str, Any] = {
             "success": True,

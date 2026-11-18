@@ -140,6 +140,24 @@ export function resolveShareLink(raw: string): ResolvedShareLink | null {
   return resolveGoogle(url) ?? resolveDropbox(url) ?? resolveOneDrive(url);
 }
 
+/**
+ * The Drive file id behind a Google Drive file link (`/file/d/<id>/view`,
+ * `open?id=`, `uc?id=`, `drive.usercontent.google.com/download?id=`), or null.
+ * One file has many link spellings; its id is what the library keys a stored
+ * copy on, so a file picked from Google Drive (`drive-import.ts`) answers a
+ * later `add_media(url=<its share link>)` without another fetch.
+ */
+export function driveFileId(raw: string): string | null {
+  const url = parse(raw);
+  if (!url) return null;
+  const resolved = resolveGoogle(url);
+  if (!resolved || resolved.provider !== 'google_drive' || !('fetchUrl' in resolved)) return null;
+  return new URL(resolved.fetchUrl).searchParams.get('id');
+}
+
+/** The one link spelling a Drive file is keyed on (`driveFileId`). */
+export const driveFileLink = (id: string): string => `https://drive.google.com/file/d/${id}/view`;
+
 /** A design tool whose links open its editor or player, never the file. */
 export type DesignTool = 'canva' | 'invideo';
 

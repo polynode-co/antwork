@@ -43,3 +43,8 @@ AGENT_PUBLIC_URL = os.environ.get(
 # initiated social-account connect flows. Must be identical to the value
 # Next.js sees as MCP_CONNECT_SECRET. Empty disables the MCP connect path.
 MCP_CONNECT_SECRET = os.environ.get("MCP_CONNECT_SECRET", "")
+
+# The Media page's "Google Drive" button (Google Picker, `drive.file`) is live:
+# set with NEXT_PUBLIC_GOOGLE_PICKER_API_KEY on the app. Until then a private
+# Drive link is answered with the sharing setting only, never `driveUrl`.
+DRIVE_PICKER_ENABLED = os.environ.get("DRIVE_PICKER_ENABLED", "").lower() in ("1", "true", "yes")
