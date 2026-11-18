@@ -2617,6 +2617,9 @@ async def _library_media_urls(wid: str, urls: list[str] | None) -> list[str] | d
             out.append(url)
             continue
         imported = await _add_from_url(wid, url, [])
+        if isinstance(imported, dict) and not imported.get("error") and imported.get("mediaUrls"):
+            out.extend(imported["mediaUrls"])  # a public Drive folder: its files, in name order
+            continue
         if not isinstance(imported, dict) or imported.get("error") or not imported.get("url"):
             refusal = dict(imported) if isinstance(imported, dict) else {"error": "Failed to upload media."}
             refusal["mediaUrl"] = url
@@ -6198,11 +6201,22 @@ def _url_upload_failure_response(
         # behind them (`src/lib/media/share-links.ts`); this is the drive
         # refusing that file.
         who, setting = _PRIVATE_LINK_DRIVES.get(failure.provider or "", _PRIVATE_LINK_DRIVES["google_drive"])
-        what = "document" if failure.provider == "google_docs" else "file"
+        what = "folder" if failure.folder else "document" if failure.provider == "google_docs" else "file"
         msg = (
             f"{who} did not hand over the {what}: it is private, deleted, or the link is wrong. "
             f"Ask the user to open Share, {setting}, and send the link again. Retrying the "
             "same link before that fails the same way."
+        )
+        if failure.provider == "google_drive" and not failure.folder and _drive_picker_enabled():
+            msg += (
+                " With several files, one public folder is easier: put them in one Drive folder, "
+                "share the folder as 'Anyone with the link' and send its link (`add_media(url=<folder "
+                "link>)` adds every image, video and PDF in it, in name order)."
+            )
+    elif failure.code == "empty_folder":
+        msg = (
+            "That Google Drive folder is public but holds no image, video or PDF (subfolders are "
+            "not read). Ask the user to put the files in the folder itself, or send the file links."
         )
     elif failure.code == "folder_link":
         msg = (
@@ -6255,8 +6269,9 @@ def _url_upload_failure_response(
             "message per file): on that page they press Google Drive and pick the files, private "
             "ones included, and Antwork gets only the files they pick. When they say it is done, "
             "call add_media again with the same links: each picked file answers from the library. "
-            "Making the files 'Anyone with the link' also works. Do not try more Drive links "
-            "before they have picked."
+            "Or they put the files in one Drive folder shared as 'Anyone with the link' and send "
+            "the folder link, which add_media(url=...) takes whole. Do not try more Drive links "
+            "before they have done one of the two."
         )
     if failure.code == "design_link":
         tool = "InVideo" if failure.provider == "invideo" else "Canva"
@@ -6695,13 +6710,19 @@ def _url_rate_limited(user_id: str, wait: float) -> dict[str, Any]:
     }
 
 
-async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[str, Any]:
+async def _add_from_url(
+    wid: str, source_url: str, post_ids: list[str], *, allow_folder: bool = True
+) -> dict[str, Any]:
     """`add_media(url=...)`: fetch a public link server-side (SSRF-safe).
 
     A link this workspace stored in the last 24 hours answers with that file
     and is not fetched again, so it costs nothing against the URL limit: in prd
     (2026-10-25) a scheduler re-attached one OneDrive video every 30 seconds
     and was refused from the 21st time on.
+
+    A public Google Drive folder link becomes its media files, in name order
+    (at most `_MAX_URLS`), added and attached as `urls` are (2026-11-18: one user's AI sent Drive file links one by one). Not inside `urls`
+    (*allow_folder* false): a folder there would turn one entry into many.
     """
     user_id = get_user_id()
     wait = url_fetch_limiter.peek(user_id)
@@ -6718,8 +6739,36 @@ async def _add_from_url(wid: str, source_url: str, post_ids: list[str]) -> dict[
         # The last slot went to a call running beside this one.
         return _url_rate_limited(user_id, taken)
     result = await _add_from_url_via_next(wid, source_url, post_ids)
+    if isinstance(result, dict) and "_folder" in result:
+        # Listing stored nothing; each file takes its own slot below.
+        url_fetch_limiter.release(user_id)
+        return await _add_from_drive_folder(wid, result["_folder"], post_ids, allow_folder=allow_folder)
     if isinstance(result, dict) and (result.get("reused") or (result.get("url") and not result.get("error"))):
         url_fetch_limiter.release(user_id)
+    return result
+
+
+async def _add_from_drive_folder(
+    wid: str, folder: dict[str, Any], post_ids: list[str], *, allow_folder: bool
+) -> dict[str, Any]:
+    """A public Drive folder's media files (the media-ingest route lists them), as `urls`."""
+    if not allow_folder:
+        return {
+            "error": (
+                "A Google Drive folder link goes alone in `url`, not inside `urls`: it adds every "
+                "file in the folder by itself."
+            ),
+            "code": "folder_link",
+        }
+    links = [link for link in folder.get("links") or [] if isinstance(link, str)]
+    total = folder.get("total") if isinstance(folder.get("total"), int) else len(links)
+    result = await _add_from_urls(wid, links, post_ids)
+    result["folder"] = {"filesInFolder": total, "filesTaken": len(links), "names": folder.get("names") or []}
+    if total > len(links):
+        result["folderNote"] = (
+            f"The folder holds {total} images, videos and PDFs; the first {len(links)} by name were "
+            "taken. For the others, send their file links or a folder with only those."
+        )
     return result
 
 
@@ -6779,7 +6828,7 @@ async def _add_from_urls(wid: str, urls: list[str], post_ids: list[str]) -> dict
                 }
             )
             continue
-        out = await _add_from_url(wid, link, [])
+        out = await _add_from_url(wid, link, [], allow_folder=False)
         out = dict(out) if isinstance(out, dict) else {"error": "Failed to upload media."}
         if host and _host_refused(out):
             refused_hosts[host] = out
@@ -6861,6 +6910,9 @@ async def _add_from_url_via_next(
             return {"error": "Upload timed out after 60 seconds."}
         if answer.get("reuseMiss"):
             return None
+        if isinstance(answer.get("folder"), dict):
+            # A public Drive folder: its files' links, added by `_add_from_url` as `urls`.
+            return {"_folder": answer["folder"]}
         failure = answer.get("failure")
         if isinstance(failure, dict):
             return _url_upload_failure_response(
@@ -6870,6 +6922,7 @@ async def _add_from_url_via_next(
                     size=failure.get("size"),
                     max_size=failure.get("maxSize"),
                     provider=failure.get("provider"),
+                    folder=failure.get("folder") is True,
                 ),
                 host=_url_host(source_url) or None,
                 wid=wid,
@@ -7225,7 +7278,8 @@ async def _add_media_fitted(
         return stored
     if source in ("file", "url") and stored.get("url"):
         new_urls = [stored["url"]]
-    elif source == "urls":
+    elif source == "urls" or (source == "url" and stored.get("mediaUrls")):
+        # A Drive folder link in `url` stores a set, as `urls` does.
         new_urls = list(stored.get("mediaUrls") or [])
 
     try:

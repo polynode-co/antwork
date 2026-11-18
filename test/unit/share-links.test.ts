@@ -1,6 +1,6 @@
 /** `src/lib/media/share-links.ts`: drive share links to the address of their file. */
 
-import { driveFileId, driveWithheldFile, filenameFromContentDisposition, oneDriveShareToken, resolveShareLink } from '@/lib/media/share-links'
+import { driveFileId, driveFolderId, driveWithheldFile, filenameFromContentDisposition, oneDriveShareToken, resolveShareLink } from '@/lib/media/share-links'
 
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345'
 const DOWNLOAD = `https://drive.usercontent.google.com/download?id=${ID}&export=download&confirm=t`
@@ -141,5 +141,20 @@ describe('driveFileId: one Drive file, many link spellings', () => {
     expect(driveFileId('https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit')).toBeNull()
     expect(driveFileId('https://example.com/file/d/1AbCdEfGhIjKlMnOp/view')).toBeNull()
     expect(driveFileId('not a url')).toBeNull()
+  })
+})
+
+describe('driveFolderId', () => {
+  const id = '1AbCdEfGhIjKlMnOpQr'
+  it.each([
+    `https://drive.google.com/drive/folders/${id}?usp=sharing`,
+    `https://drive.google.com/drive/u/0/folders/${id}`,
+    `https://drive.google.com/drive/mobile/folders/${id}?usp=drivesdk`,
+  ])('%s', (link) => {
+    expect(driveFolderId(link)).toBe(id)
+  })
+  it('is null for a file link and other hosts', () => {
+    expect(driveFolderId(`https://drive.google.com/file/d/${id}/view`)).toBeNull()
+    expect(driveFolderId(`https://example.com/drive/folders/${id}`)).toBeNull()
   })
 })

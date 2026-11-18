@@ -260,6 +260,7 @@ _EXPECTED_CODES = frozenset(
         "not_a_file",
         "private_link",
         "folder_link",
+        "empty_folder",
         "design_link",
         "unsupported_type",
         "too_large",

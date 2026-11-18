@@ -4,6 +4,8 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { findRecentIngest, ingestUrl } from '@/lib/media/ingest-url';
 import { storageRefusalForAgent } from '@/lib/media/storage-limit';
+import { listPublicDriveFolder } from '@/lib/media/drive-folder';
+import { driveFolderId } from '@/lib/media/share-links';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was fetched.
@@ -25,6 +27,11 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  *       and this workspace stored nothing from that link in the last 24 hours
  *     | { failure: { code, status?, size?, maxSize? } } — the agent's
  *       `UrlUploadFailure`, which it words for the model as it always has.
+ *     | { folder: { links, names, total } } — a public Google Drive folder
+ *       (`listPublicDriveFolder`): its media files' links, in name order, which
+ *       the agent then adds as `urls`. Nothing is fetched or stored here.
+ *       Folder failures are `private_link` (not shared publicly) and
+ *       `empty_folder`; without `GOOGLE_DRIVE_API_KEY` a folder is `folder_link`.
  * 402:  { error: 'storage_limit_reached', userMessage, upgradeUrl, ... } — the
  *       fetched file would overfill the owner's media storage; nothing stored.
  */
@@ -46,6 +53,17 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (body.reuseOnly === true) {
       const recent = await findRecentIngest(workspaceId, body.url.trim());
       return NextResponse.json(recent ? { ...recent, reused: true } : { reuseMiss: true });
+    }
+    const folderId = driveFolderId(body.url);
+    if (folderId) {
+      const listing = await listPublicDriveFolder(folderId);
+      if (listing.kind === 'listed') {
+        return NextResponse.json({ folder: { links: listing.links, names: listing.names, total: listing.total } });
+      }
+      if (listing.kind === 'failure') {
+        return NextResponse.json({ failure: { code: listing.code, provider: 'google_drive', folder: true } });
+      }
+      // `disabled`: refused as `folder_link` by `ingestUrl`, as before.
     }
     const outcome = await ingestUrl({ workspaceId, userId: body.actorId, sourceUrl: body.url.trim() });
     if (!outcome.ok && outcome.failure.code === 'storage_limit_reached' && outcome.failure.refusal) {

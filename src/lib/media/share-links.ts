@@ -155,6 +155,21 @@ export function driveFileId(raw: string): string | null {
   return new URL(resolved.fetchUrl).searchParams.get('id');
 }
 
+/**
+ * The folder id of a Google Drive folder link (`/drive/folders/<id>`,
+ * `/drive/u/0/folders/<id>`, `/drive/mobile/folders/<id>`), or null. A public
+ * one is listed by `listPublicDriveFolder` (`drive-folder.ts`).
+ */
+export function driveFolderId(raw: string): string | null {
+  const url = parse(raw);
+  if (!url || url.hostname.toLowerCase() !== 'drive.google.com') return null;
+  const segments = url.pathname.split('/').filter(Boolean);
+  if (segments[0] !== 'drive') return null;
+  const at = segments.indexOf('folders');
+  const id = at > 0 ? segments[at + 1] : undefined;
+  return id && ID.test(id) ? id : null;
+}
+
 /** The one link spelling a Drive file is keyed on (`driveFileId`). */
 export const driveFileLink = (id: string): string => `https://drive.google.com/file/d/${id}/view`;
 
