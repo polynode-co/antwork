@@ -7,6 +7,7 @@ import { formatWhoami, whoamiPayload } from './format.js'
 import { ToolError, callTool, initialize, listTools } from './mcp.js'
 import * as oauth from './oauth.js'
 import * as store from './store.js'
+import { UPLOAD_CONCURRENCY, addMedia, batchSucceeded, formatBatch, parseAttach, planFiles, progressLine } from './media.js'
 import { upload } from './upload.js'
 
 const USAGE = `antwork — drive Antwork from your terminal
@@ -20,6 +21,10 @@ Usage
   antwork upload <file> [post_id ...] [--workspace <id>]
                                     Upload a local image, video or PDF to the
                                     media library and attach it to the posts
+  antwork media add <files...> [--attach <post_id,...>] [--workspace <id|name>]
+                                    Upload many files, 3 at a time. --attach
+                                    takes one post id per file (in order) or
+                                    one post id for all of them (a carousel)
 
 Options
   --json         Machine-readable output
@@ -78,7 +83,11 @@ async function main(): Promise<number> {
   try {
     ;({ values, positionals } = parseArgs({
       args: rest,
-      options: { json: { type: 'boolean', default: false }, workspace: { type: 'string' } },
+      options: {
+        json: { type: 'boolean', default: false },
+        workspace: { type: 'string' },
+        attach: { type: 'string' },
+      },
       allowPositionals: true,
       strict: true,
     }))
@@ -155,6 +164,28 @@ async function main(): Promise<number> {
       const workspace = typeof values.workspace === 'string' ? values.workspace : undefined
       emit(await upload(path, postIds, workspace), true)
       return 0
+    }
+
+    case 'media': {
+      const [sub, ...paths] = positionals
+      if (sub !== 'add' || paths.length === 0) {
+        process.stderr.write(
+          'Usage: antwork media add <files...> [--attach <post_id,...>] [--workspace <id|name>] [--json]\n'
+        )
+        return 2
+      }
+      // Both checks before anything uploads: a bad file or a miscounted
+      // --attach found after the first ten videos is ten videos to sort out.
+      const files = planFiles(paths)
+      const attach = parseAttach(typeof values.attach === 'string' ? values.attach : undefined, files.length)
+      if (!json) process.stderr.write(`Uploading ${files.length} file${files.length === 1 ? '' : 's'}, ${UPLOAD_CONCURRENCY} at a time\n`)
+      const batch = await addMedia(files, {
+        attach,
+        workspaceId: typeof values.workspace === 'string' ? values.workspace : undefined,
+        onSettled: json ? undefined : (result, done, total) => process.stderr.write(progressLine(result, done, total) + '\n'),
+      })
+      emit(json ? batch : formatBatch(batch), json)
+      return batchSucceeded(batch) ? 0 : 1
     }
 
     default:

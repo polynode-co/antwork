@@ -22,9 +22,38 @@ export async function upload(path: string, postIds: string[], workspaceId?: stri
     if (error instanceof UsageError) throw error
     throw new UsageError(`Cannot read ${path}: ${(error as Error).message}`)
   }
+  return uploadFile(path, { byteSize: size, postIds, workspaceId })
+}
 
+export interface UploadOptions {
+  byteSize: number
+  /** Sent so the server checks the type's cap before it issues the address. */
+  mimeType?: string
+  postIds?: string[]
+  workspaceId?: string
+}
+
+/**
+ * The PUT was refused. `code` is the endpoint's `error` (`storage_limit_reached`,
+ * `rate_limited`, `unsupported_type`, ...), which the batch upload reads to tell
+ * a refusal of this one file from one that every later file would meet too.
+ */
+export class UploadRefused extends ToolError {
+  constructor(
+    message: string,
+    readonly code: string | undefined,
+    detail?: unknown
+  ) {
+    super(message, detail)
+    this.name = 'UploadRefused'
+  }
+}
+
+/** One `add_media(upload=...)` ticket, then the PUT of the bytes. Returns the PUT's JSON. */
+export async function uploadFile(path: string, options: UploadOptions): Promise<unknown> {
+  const { byteSize, mimeType, postIds = [], workspaceId } = options
   const ticket = (await callTool('add_media', {
-    upload: { byte_size: size },
+    upload: { ...(mimeType ? { mime_type: mimeType } : {}), byte_size: byteSize },
     ...(postIds.length ? { attach_to_post_ids: postIds } : {}),
     ...(workspaceId ? { workspace_id: workspaceId } : {}),
   })) as { uploadUrl?: unknown }
@@ -53,7 +82,7 @@ export async function upload(path: string, postIds: string[], workspaceId?: stri
         ? (body as { message: string }).message
         : undefined) ??
       (typeof error === 'string' ? error : `Upload failed (HTTP ${res.status})`)
-    throw new ToolError(message, body)
+    throw new UploadRefused(message, typeof error === 'string' ? error : undefined, body)
   }
   return body
 }

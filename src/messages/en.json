@@ -1430,7 +1430,7 @@
       "title": "Overview",
       "intro": "The Antwork CLI is a small command-line client for the same MCP server your AI assistant talks to. It is for the times you want a terminal instead of a chat window: piping a draft out of a file, checking your quota before a launch, or wiring Antwork into a shell script you already have.",
       "statusTitle": "Status",
-      "statusBody": "Early. `login`, `whoami`, `tools` and the raw `tool` passthrough work today. The shorthand verbs for posting and scheduling are next. Until version 1.0 the flag surface may change.",
+      "statusBody": "Early. `login`, `whoami`, `tools`, the raw `tool` passthrough, and `upload` / `media add` for files on your machine work today. The shorthand verbs for posting and scheduling are next. Until version 1.0 the flag surface may change.",
       "notForTitle": "What it is not",
       "notForItems": [
         "Not a replacement for the AI integration — drafting in your own voice still works best through an assistant that can read each account's recent posts.",
@@ -1476,6 +1476,16 @@
           "name": "antwork tools",
           "kind": "read",
           "desc": "List every tool the server exposes, with a one-line summary."
+        },
+        {
+          "name": "antwork upload <file> [post_id ...]",
+          "kind": "write",
+          "desc": "Upload one image, video or PDF from this machine to the media library and attach it to the posts."
+        },
+        {
+          "name": "antwork media add <files...>",
+          "kind": "write",
+          "desc": "Upload many files at once, 3 at a time, after checking every type and size first. `--attach` takes one post id per file (in order) or one post id for all of them. Prints a table, or `--json`; exits 1 if any file failed."
         },
         {
           "name": "antwork tool <name>",

@@ -11,7 +11,7 @@ antwork whoami
 
 ## Status
 
-Early. `login`, `whoami`, `tools` and the raw `tool` escape hatch work. The designed verbs
+Early. `login`, `whoami`, `tools`, the raw `tool` escape hatch, `upload` and `media add` work. The designed verbs
 (`post`, `schedule`, `accounts`, `calendar`) are next. Until 1.0 the flag surface may change —
 though the exit codes and `--json` shape are already treated as a contract.
 
@@ -25,6 +25,8 @@ antwork tools                     List every available tool
 antwork tool <name> [key=value]   Call any tool directly
 antwork upload <file> [post_id ...] [--workspace <id>]
                                   Upload a local file and attach it to posts
+antwork media add <files...> [--attach <post_id,...>] [--workspace <id|name>]
+                                  Upload many local files, 3 at a time
 ```
 
 Global flags: `--json` for machine-readable output, `--version`, `--help`.
@@ -51,6 +53,30 @@ Numbers only coerce when the round trip is lossless, so an id like `0123` stays 
 `antwork upload ./launch.png abc123 def456` stores the file in your media library and attaches it to
 both posts in one step (images, videos and PDFs, up to 1 GB). Leave the post ids off to only add it
 to the library.
+
+### Many files at once
+
+```bash
+antwork media add clips/*.mp4                          # library only
+antwork media add a.mp4 b.mp4 c.mp4 --attach p1,p2,p3  # one clip per post, in order
+antwork media add 1.png 2.png 3.png --attach p1        # all three on one post, in this order
+antwork media add clips/*.mp4 --json                   # one result per file, for scripts and agents
+```
+
+Every file is checked before anything uploads: a missing path, an unsupported type (images: png,
+jpg, gif, webp, avif up to 10 MB; video: mp4, mov, webm and PDF up to 1 GB) or a miscounted
+`--attach` refuses the whole batch with exit `2` and lists every problem. Files then upload three
+at a time, each through its own `add_media` upload address, with a progress line per file on stderr
+and a table at the end (file, status, media id, URL or error).
+
+`--attach` takes either one post id per file, matched in order, or a single post id for all of them.
+With a single post the files are attached after every upload has finished, in the order you gave
+them, and only if all of them uploaded (a carousel missing a slide is a different post).
+
+A file that fails does not stop the others. A refusal every later file would meet too (storage
+full, too many failed uploads, an ambiguous workspace, a lost sign-in) stops starting new ones. The
+command exits `1` if any file did not upload or attach, and prints the command that finishes the
+batch (`retry` in `--json`).
 
 ## How auth works
 

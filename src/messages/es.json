@@ -1430,7 +1430,7 @@
       "title": "Resumen",
       "intro": "La CLI de Antwork es un cliente de línea de comandos para el mismo servidor MCP con el que habla tu asistente de IA. Sirve para cuando prefieres una terminal a una ventana de chat: enviar un borrador desde un archivo, revisar tu cuota antes de un lanzamiento o conectar Antwork a un script que ya tienes.",
       "statusTitle": "Estado",
-      "statusBody": "Todavía temprano. Hoy funcionan `login`, `whoami`, `tools` y la pasarela directa `tool`. Los atajos para publicar y programar llegan después. Hasta la versión 1.0 las opciones pueden cambiar.",
+      "statusBody": "Todavía temprano. Hoy funcionan `login`, `whoami`, `tools`, la pasarela directa `tool`, y `upload` / `media add` para archivos de tu equipo. Los atajos para publicar y programar llegan después. Hasta la versión 1.0 las opciones pueden cambiar.",
       "notForTitle": "Lo que no es",
       "notForItems": [
         "No sustituye a la integración con IA: redactar con tu propia voz sigue funcionando mejor desde un asistente que puede leer los posts recientes de cada cuenta.",
@@ -1476,6 +1476,16 @@
           "name": "antwork tools",
           "kind": "read",
           "desc": "Lista todas las herramientas del servidor, con una descripción breve."
+        },
+        {
+          "name": "antwork upload <archivo> [post_id ...]",
+          "kind": "write",
+          "desc": "Sube una imagen, un vídeo o un PDF de este equipo a la biblioteca de medios y lo adjunta a los posts."
+        },
+        {
+          "name": "antwork media add <archivos...>",
+          "kind": "write",
+          "desc": "Sube muchos archivos a la vez, de 3 en 3, tras comprobar antes el tipo y el tamaño de cada uno. `--attach` acepta un id de post por archivo (en orden) o un solo id para todos. Muestra una tabla, o `--json`; sale con 1 si falla algún archivo."
         },
         {
           "name": "antwork tool <nombre>",
