@@ -27,7 +27,7 @@ import { isPermissionDenied } from '@/lib/firestore-errors';
 import { isNewlyCreatedAuthUser } from '@/lib/auth-metadata';
 import { getConfig } from '@/lib/config';
 import { DEFAULT_ACCESS_FLAGS, type AccessFlags } from '@/lib/access/flags';
-import { getLocale } from '@/i18n/config';
+import { getLocale, localeFromPathname } from '@/i18n/config';
 import { AllowlistRejectedError, EMAIL_REQUIRED_CODE } from '@/lib/auth-error';
 
 // localStorage key holding the email a magic link was sent to, so the
@@ -410,6 +410,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
       for (const [key, value] of Object.entries(continueParams)) {
         if (value) finishUrl.searchParams.set(key, value);
       }
+    }
+
+    // Firebase writes the email in `auth.languageCode`, English when unset, so
+    // a reader of the Spanish pages gets the sign-in email in Spanish.
+    if (typeof window !== 'undefined') {
+      auth.languageCode = localeFromPathname(window.location.pathname);
     }
 
     await sendSignInLinkToEmail(auth, email, {

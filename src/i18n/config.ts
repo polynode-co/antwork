@@ -33,6 +33,12 @@ export function getLocale(locale: string | undefined): Locale {
   return defaultLocale
 }
 
+// The locale a path is in: its first segment when that is a locale ("/es/login"),
+// else the default ("/login").
+export function localeFromPathname(pathname: string): Locale {
+  return getLocale(pathname.split('/')[1])
+}
+
 // Note: The actual getRequestConfig is exported from request.ts
 // This file only contains configuration constants and utilities
 
