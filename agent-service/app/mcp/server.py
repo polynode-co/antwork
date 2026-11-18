@@ -4674,7 +4674,8 @@ async def manage_routine(
       Claude routine needs the Antwork connector and `setup.prompt` as its
       prompt.
     - chatgpt_events: Antwork sends `routine.due`; subscribe to it in this chat
-      with `setup.prompt`.
+      with `setup.prompt`. ChatGPT Work chats only; any other client
+      (Codex included) cannot subscribe and uses own_scheduler.
     - webhook: `routine.due` to the workspace's webhook endpoints (paid plans).
 
     Args:

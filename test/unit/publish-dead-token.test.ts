@@ -33,8 +33,15 @@ describe('publish on a dead token', () => {
 
   it('flags the account for reconnection, on a clearly dead token only', () => {
     expect(PUBLISH).toMatch(
-      /if \(isInvalidToken \|\| parsed\.statusCode === 401\) \{[\s\S]{0,200}collection\('social_accounts'\)\.doc\(account\.id\)\.update\(\{\s*tokenHealthStatus: 'needs_reconnection'/
+      /if \(isInvalidToken \|\| parsed\.statusCode === 401 \|\| isFacebookPermission\) \{[\s\S]{0,200}collection\('social_accounts'\)\.doc\(account\.id\)\.update\(\{\s*tokenHealthStatus: 'needs_reconnection'/
     )
+  })
+
+  // 2026-11-17: a Page left out of a later Meta consent failed with "(#200)
+  // ... must be granted before impersonating a user's page" and stayed
+  // `healthy`, so the next post on it failed the same way, with no prompt.
+  it("flags it too when Facebook no longer grants the Page's permissions", () => {
+    expect(PUBLISH).toMatch(/const isFacebookPermission = platform === 'facebook' && isFacebookMissingPagePermission\(/)
   })
 
   it('never lets a failed flag write fail the publish response', () => {

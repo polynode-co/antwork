@@ -12,6 +12,7 @@ CASES = [
     ("boosting a post with a WhatsApp button", "paid advertising"),
     ("boosting a post with a WhatsApp button", "WhatsApp button on a post"),
     ("Read and answer comments and DMs", "direct messages"),
+    ("Subscribe to routine.due events for a routine", "own_scheduler"),
     ("Edit the title of a published YouTube video and add SRT captions", "YouTube Studio"),
 ]
 
@@ -24,7 +25,7 @@ def test_known_asks_name_the_way_by_hand(ask, expected):
 
 
 def test_anything_else_gets_the_plain_fallback():
-    for ask in ("Bulk-delete every draft older than a week", None, 42, ""):
+    for ask in ("Bulk-delete every draft older than a week", "Change my Antwork subscription plan", None, 42, ""):
         assert answer_for(ask).startswith("No Antwork tool does this today")
 
 

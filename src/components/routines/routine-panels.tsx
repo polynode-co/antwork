@@ -101,6 +101,9 @@ export function setupTabFor(aiId: string | null | undefined): SetupTabId {
 /** The trigger Antwork can start this AI with, or null when it runs on its own schedule only. */
 export function antworkTriggerFor(tab: SetupTabId): RoutineTriggerKind | null {
   if (tab === 'claude' || tab === 'claudecode') return 'claude_routine'
-  if (tab === 'chatgpt') return 'chatgpt_events'
+  // ChatGPT runs it from its own scheduled task for now. Its Antwork start
+  // (`chatgpt_events`) needs a ChatGPT Work chat to subscribe, and without one
+  // a run fails with `no_subscriptions` (Codex, for one, cannot subscribe).
+  // Offer it again once a subscription is known to fire.
   return null
 }

@@ -156,6 +156,8 @@ function connectedPlatformsError(accounts: Doc[]): Doc {
       error:
         'This workspace has no connected social accounts. Ask the user to ' +
         'connect one with `get_connection_urls` before drafting.',
+      // An expected refusal, not a defect: the code keeps it off the MCP error rate.
+      code: 'no_connected_account',
     };
   }
   return {
@@ -164,6 +166,7 @@ function connectedPlatformsError(accounts: Doc[]): Doc {
       `${accounts.length} active account(s) across: ${platforms.join(', ')}. ` +
       'Retry with one platform key. If that platform has more than one ' +
       'account below, also pass its `accountId`.',
+    code: 'invalid_arguments',
     connectedPlatforms: platforms,
     activeAccounts: accounts.map((a) => ({
       platform: pyGet(a, 'platform', ''),

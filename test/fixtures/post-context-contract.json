@@ -2727,6 +2727,7 @@
         "body": {
           "result": {
             "error": "`get_post_context` needs a `platform`. This workspace has 8 active account(s) across: bluesky, instagram, linkedin, pinterest, threads, x. Retry with one platform key. If that platform has more than one account below, also pass its `accountId`.",
+            "code": "invalid_arguments",
             "connectedPlatforms": [
               "bluesky",
               "instagram",
@@ -2798,6 +2799,7 @@
       },
       "expected": {
         "error": "`get_post_context` needs a `platform`. This workspace has 8 active account(s) across: bluesky, instagram, linkedin, pinterest, threads, x. Retry with one platform key. If that platform has more than one account below, also pass its `accountId`.",
+        "code": "invalid_arguments",
         "connectedPlatforms": [
           "bluesky",
           "instagram",
@@ -3153,12 +3155,14 @@
         "status": 200,
         "body": {
           "result": {
-            "error": "This workspace has no connected social accounts. Ask the user to connect one with `get_connection_urls` before drafting."
+            "error": "This workspace has no connected social accounts. Ask the user to connect one with `get_connection_urls` before drafting.",
+            "code": "no_connected_account"
           }
         }
       },
       "expected": {
-        "error": "This workspace has no connected social accounts. Ask the user to connect one with `get_connection_urls` before drafting."
+        "error": "This workspace has no connected social accounts. Ask the user to connect one with `get_connection_urls` before drafting.",
+        "code": "no_connected_account"
       }
     },
     {

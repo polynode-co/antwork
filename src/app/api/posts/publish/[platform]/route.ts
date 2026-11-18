@@ -1026,7 +1026,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // Narrower than `reconnectRequired` on purpose: a 403 can be a missing
       // scope or a page role, and flagging blocks every later publish on the
       // account. The health check re-probes and clears a wrong flag either way.
-      if (isInvalidToken || parsed.statusCode === 401) {
+      // The one 403 that is flagged: Facebook saying the app no longer holds
+      // the Page's permissions (#200, "must be granted before impersonating").
+      // It fails every post on that Page until a reconnect re-grants it; on
+      // 2026-11-17 a Page dropped from a later consent stayed `healthy`, so the
+      // next scheduled post failed the same way, with no reconnect prompt.
+      if (isInvalidToken || parsed.statusCode === 401 || isFacebookPermission) {
         try {
           await adminDb.collection('social_accounts').doc(account.id).update({
             tokenHealthStatus: 'needs_reconnection',

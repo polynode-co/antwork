@@ -67,6 +67,16 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "The user answers them in the network's app.",
     ),
     (
+        # 2026-11-18: Codex asked to subscribe to an Autopilot routine's
+        # `routine.due` event and heard "no tool does this"; the routine
+        # never ran.
+        (r"\b(subscribe|subscription|routine\.due)\b", r"\b(routine|autopilot)\b"),
+        "Only a ChatGPT Work chat can subscribe to Antwork's `routine.due` event; this "
+        "client cannot. Switch the routine to run from this AI's own scheduled task: "
+        "manage_routine(action=\"update\", routine_id=..., trigger={\"kind\": \"own_scheduler\"}), then "
+        "schedule the `setup.prompt` it returns in this client, or tell the user how to.",
+    ),
+    (
         (r"\byoutube\b", r"\b(caption|subtitle|srt|edit (the )?(title|description)|change (the )?(title|description)|update (the )?(title|description))s?\b"),
         "Editing a published YouTube video's title or description and uploading caption "
         "files are not in Antwork yet. The user does it "

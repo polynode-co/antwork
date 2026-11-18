@@ -49,7 +49,10 @@ export const MAX_SUGGESTIONS = 4
  */
 export function triggerFor(clientId: string): RoutineTriggerKind {
   if (clientId === 'claude-code' || clientId === 'claude-desktop') return 'claude_routine'
-  if (clientId === 'chatgpt') return 'chatgpt_events'
+  // ChatGPT runs it from its own scheduled task for now. Its Antwork start
+  // (`chatgpt_events`) needs a ChatGPT Work chat to subscribe, and without one
+  // a run fails with `no_subscriptions` (Codex, for one, cannot subscribe).
+  // Offer it again once a subscription is known to fire.
   return 'own_scheduler'
 }
 

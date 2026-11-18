@@ -20,6 +20,8 @@ function refusal(r: CommentsRefusal) {
   return NextResponse.json(
     {
       error: r.code,
+      // `code` is what `client_api_error` groups by.
+      code: r.code,
       message: r.message,
       ...(r.reason ? { reason: r.reason } : {}),
       ...(r.scopes ? { scopes: r.scopes } : {}),

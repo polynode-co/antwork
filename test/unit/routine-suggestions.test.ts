@@ -23,7 +23,7 @@ describe('connectedAis', () => {
     ])
     expect(ais.map((a) => [a.id, a.trigger])).toEqual([
       ['claude-code', 'claude_routine'],
-      ['chatgpt', 'chatgpt_events'],
+      ['chatgpt', 'own_scheduler'],
       ['codex', 'own_scheduler'],
     ])
   })
