@@ -78,7 +78,7 @@ describe('normalizeMcpPlatformOptions', () => {
 
   it.each([
     ['youtube', { resolution: '4k' }, "Unknown youtube setting 'resolution'. Valid settings: captions, categoryId, containsSyntheticMedia, defaultAudioLanguage, firstComment, madeForKids, playlist, privacyStatus, tags, thumbnailUrl, title."],
-    ['pinterest', { boardId: 'x' }, "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle."],
+    ['pinterest', { boardId: 'x' }, "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle. The board is not a setting: pass its id as pinterest_board_id."],
     ['youtube', { privacyStatus: 'friends' }, 'privacyStatus must be one of: public, unlisted, private.'],
     ['youtube', { madeForKids: 'no' }, 'madeForKids must be true or false.'],
     ['youtube', { title: 'x'.repeat(101) }, 'title is 101 characters; the limit is 100.'],
@@ -214,7 +214,20 @@ describe('normalizePlatformOptions for the API', () => {
   it('takes the Pinterest board as boardId, which MCP takes on its own', () => {
     expect(api('pinterest', { boardId: ' b1 ', pinTitle: 'Pin' })).toEqual({ patch: { pinTitle: 'Pin' }, boardId: 'b1' })
     expect(normalizeMcpPlatformOptions('pinterest', { boardId: 'b1' })).toEqual({
-      error: "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle.",
+      error:
+        "Unknown pinterest setting 'boardId'. Valid settings: link, newBoardName, pinTitle. The board is not a setting: pass its id as pinterest_board_id.",
+    })
+  })
+
+  it.each(['board_id', 'board', 'pinterest_board_id'])('tells the AI that %s in platform_options goes in pinterest_board_id', (key) => {
+    const result = normalizeMcpPlatformOptions('pinterest', { [key]: 'b1' })
+    expect(result).toEqual({ error: expect.stringContaining('pass its id as pinterest_board_id') })
+    expect((result as { error: string }).error.startsWith(`Unknown pinterest setting '${key}'.`)).toBe(true)
+  })
+
+  it('names no board for an unrelated Pinterest setting', () => {
+    expect(normalizeMcpPlatformOptions('pinterest', { colour: 'red' })).toEqual({
+      error: "Unknown pinterest setting 'colour'. Valid settings: link, newBoardName, pinTitle.",
     })
   })
 

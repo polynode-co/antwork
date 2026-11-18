@@ -311,6 +311,9 @@ export function unwrapPlatformKeyed(platform: string, options: Json): Json {
   return own ? (own[1] as Json) : {};
 }
 
+/** Names an AI uses for the Pinterest board inside platform_options, where it does not go. */
+const BOARD_OPTION_KEYS = new Set(['board', 'boardid', 'board_id', 'pinterestboardid', 'pinterest_board_id']);
+
 export function normalizePlatformOptions(
   platformName: string | null | undefined,
   options: unknown,
@@ -412,7 +415,11 @@ export function normalizePlatformOptions(
     if (!field) {
       if (!api) {
         const valid = [...fields.keys(), ...actions].sort().join(', ');
-        return { error: `Unknown ${platform} setting ${pyRepr(key)}. Valid settings: ${valid}.` };
+        // An AI that puts the board in platform_options (#3008) is told where it goes.
+        const where = platform === 'pinterest' && BOARD_OPTION_KEYS.has(key.toLowerCase())
+          ? ' The board is not a setting: pass its id as pinterest_board_id.'
+          : '';
+        return { error: `Unknown ${platform} setting ${pyRepr(key)}. Valid settings: ${valid}.${where}` };
       }
       const accepted = [...fields.keys(), ...(takesBoard ? [API_BOARD_KEY] : []), ...(takesChannel ? [API_SLACK_CHANNEL_KEY] : [])].sort().join(', ');
       problems.push({ field: key, message: `unknown option. ${platform} accepts: ${accepted}` });
