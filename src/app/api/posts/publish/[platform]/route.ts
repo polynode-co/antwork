@@ -62,6 +62,7 @@ import { log } from '@/lib/log';
 import { emitAccountEvent, emitPostEvent } from '@/lib/webhooks/emit';
 import { PLATFORM_HOLD_FIELDS, platformHold, platformHoldAdvice, platformHoldKindFor } from '@/lib/socials/platform-hold';
 import { rememberPostDefaults } from '@/lib/platforms/post-defaults';
+import { queueEarlyReads } from '@/lib/metrics/early-reads';
 import { dropDraftPostsCache } from '@/lib/platforms/common/fetch-platform-posts';
 
 const adminDb = getAdminDb();
@@ -1199,6 +1200,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         });
       }
     }
+
+    // First numbers 15 minutes from now, then at 1 and 3 hours, instead of
+    // whenever the 6-hourly refresh next runs. Never throws.
+    await queueEarlyReads(postId, platform);
 
     // Pre-fill the account's next post with this one's board / channel settings.
     await rememberPostDefaults(

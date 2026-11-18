@@ -8,7 +8,7 @@ import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/me
 import { facebookPublishType, isFacebookStoryPost } from '@/lib/platforms/facebook/story';
 import { isLossyTikTokVideoId, isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
-import { LIVE_READ_MIN_AGE_MS, MAX_X_READS_PER_RUN, METRICS_MAX_AGE_DAYS, REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, liveReadFloorMs, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
+import { EARLY_READ_SKIP_IF_READ_WITHIN_MS, LIVE_READ_MIN_AGE_MS, MAX_X_READS_PER_RUN, METRICS_MAX_AGE_DAYS, REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, liveReadFloorMs, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured';
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs';
 
@@ -881,6 +881,39 @@ export async function liveReadNow(
     });
     return false;
   }
+}
+
+/** What an early read did, for the task's log line. */
+export type EarlyReadOutcome = 'updated' | 'failed' | 'skipped' | 'not_published' | 'checkpoints' | 'read_recently' | 'missing';
+
+/**
+ * Whether a queued early read should still run. Pure, for the test.
+ * Not for a post that is gone or no longer published, not for X (billed), and
+ * not when a view or the schedule read it in the last few minutes.
+ */
+export function earlyReadVerdict(data: Record<string, unknown> | undefined, now: number): EarlyReadOutcome | 'read' {
+  if (!data) return 'missing';
+  if (data.status !== 'published' || data.deletedAt) return 'not_published';
+  if (usesCheckpoints(typeof data.platform === 'string' ? data.platform.toLowerCase() : undefined)) return 'checkpoints';
+  const last = millisOf(data.metricsUpdatedAt) ?? 0;
+  return now - last < EARLY_READ_SKIP_IF_READ_WITHIN_MS ? 'read_recently' : 'read';
+}
+
+/**
+ * One early read of a just-published post, run by the task `queueEarlyReads`
+ * queued (`/api/internal/metrics/early-read`). The scheduled job's own
+ * `refreshOnePost`, so the numbers, history rows and guards are the same, and a
+ * TikTok post still holding its publish id gets its video id and link here.
+ */
+export async function earlyReadNow(postId: string, now: number = Date.now()): Promise<EarlyReadOutcome> {
+  const ref = getAdminDb().collection('posts').doc(postId);
+  const snap = await ref.get();
+  const data = snap.exists ? ((snap.data() ?? {}) as Record<string, unknown>) : undefined;
+  const verdict = earlyReadVerdict(data, now);
+  if (verdict !== 'read') return verdict;
+  const post = hydratePostData(ref, data!);
+  const outcome = await refreshOnePost(post, await loadWorkspaceAccounts(post.workspaceId));
+  return outcome.status;
 }
 
 async function loadWorkspaceAccounts(workspaceId: string): Promise<SocialAccount[]> {

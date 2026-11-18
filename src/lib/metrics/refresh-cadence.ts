@@ -118,6 +118,27 @@ export function liveReadFloorMs(platform: string | undefined): number {
   return LIVE_READ_FLOORS_MS[(platform ?? '').toLowerCase()] ?? LIVE_READ_FLOOR_MS
 }
 
+/**
+ * Extra reads in a post's first hours, queued when it publishes
+ * (`queueEarlyReads`), on top of the schedule and the reads on view.
+ *
+ * A post's numbers move most right after it goes out, and the schedule's first
+ * read could be six hours away. Three early reads per post
+ * put the first numbers on screen 15 minutes after publishing, where a
+ * tick every 3 hours would have cost three times as much, most of it on posts
+ * a day or two old. LinkedIn takes all three (3 reads x 4 requests per post fit inside its
+ * ~500 a day). X takes none: it bills per read.
+ */
+const EARLY_READ_DELAYS_SECONDS: readonly number[] = [15 * 60, 60 * 60, 3 * 60 * 60]
+
+/** Seconds after publishing at which a post on `platform` is read early. */
+export function earlyReadDelaysSeconds(platform: string | undefined): readonly number[] {
+  return usesCheckpoints((platform ?? '').toLowerCase()) ? [] : EARLY_READ_DELAYS_SECONDS
+}
+
+/** An early read is skipped when something read the post this recently. */
+export const EARLY_READ_SKIP_IF_READ_WITHIN_MS = 10 * 60_000
+
 /** Whether a post's metrics follow the X checkpoints instead of the ladder. */
 export function usesCheckpoints(platform: string | undefined): boolean {
   return platform === 'x'
