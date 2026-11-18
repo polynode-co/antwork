@@ -462,6 +462,19 @@ def _result_text(result: dict) -> str:
     return " ".join(p for p in parts if p)
 
 
+def _transport_reason(body: bytes) -> str | None:
+    """The `error.message` of a JSON error body, clipped; None otherwise."""
+    try:
+        payload = json.loads(body.decode("utf-8", errors="replace"))
+    except Exception:
+        # error-reporting: log-only — an error page that is not JSON has no reason to read.
+        return None
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if isinstance(error, dict) and error.get("message"):
+        return _clip(error.get("message"), collapse=False)
+    return None
+
+
 def read_tool_outcome(status: int, content_type: str, body: bytes) -> ToolOutcome:
     """Classify one `tools/call` response. Never raises.
 
@@ -471,7 +484,11 @@ def read_tool_outcome(status: int, content_type: str, body: bytes) -> ToolOutcom
     review time and, once self-driving is on, a pull request.
     """
     if status >= 400:
-        return ToolOutcome(ok=False, kind="transport", code=str(status), message=f"HTTP {status}")
+        # The SDK's own refusals (a parse or validation error) carry a JSON-RPC
+        # error naming why; keep it, or the issue reads only "HTTP 400".
+        reason = _transport_reason(body)
+        message = f"HTTP {status}: {reason}" if reason else f"HTTP {status}"
+        return ToolOutcome(ok=False, kind="transport", code=str(status), message=message)
 
     for raw in _iter_payloads(body, content_type):
         if not raw:

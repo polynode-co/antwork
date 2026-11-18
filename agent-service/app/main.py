@@ -23,6 +23,7 @@ from app.analytics import errors, mcp_results, mcp_sdk
 from app.analytics.client_identity import request_client_name, request_protocol_version
 from app.analytics.client_surface import client_surface
 from app.config import AGENT_PUBLIC_URL, GOOGLE_CLOUD_PROJECT, NEXTJS_PUBLIC_URL
+from app.json_surrogates import mend_lone_surrogates
 from app.logging_config import configure_logging
 from app.mcp import api_key_policy
 from app.mcp import events as mcp_events
@@ -688,6 +689,9 @@ class MCPRoutingMiddleware:
         # JSON-RPC body, so reading it whole up-front is cheap.
         body = await _read_request_body(receive)
         parsed_body = _safe_parse_json(body)
+        # A lone surrogate escape (half an emoji) passes `json` above but makes
+        # the SDK answer 400 before the tool runs: mended to U+FFFD.
+        body = mend_lone_surrogates(body, parsed_body)
 
         # The method, named. Without it, working out *which* call failed means
         # joining request byte-lengths to response statuses across two log
