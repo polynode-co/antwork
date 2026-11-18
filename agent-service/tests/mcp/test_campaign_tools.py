@@ -124,12 +124,20 @@ class TestResolveTargets:
 
     def test_a_post_in_another_workspace_is_not_found(self):
         posts = {"post-1": {"id": "post-1", "workspaceId": "ws-other", "platform": "x"}}
-        with patch.object(server, "get_post_by_id", side_effect=posts.get):
+
+        async def workspaces():
+            return [{"id": WID, "name": "Mine"}]
+
+        with (
+            patch.object(server, "get_post_by_id", side_effect=posts.get),
+            patch.object(server, "get_user_workspaces", workspaces),
+        ):
             resolved, failures = asyncio.run(
                 server._resolve_campaign_targets(WID, ["post-1"], None)
             )
         assert resolved == []
         assert failures[0]["status"] == "not_found"
+        assert failures[0]["error"] == "Post not found."
 
     def test_looks_a_campaign_up_when_no_ids_are_given(self):
         listed = [{"id": "post-1"}, {"id": "post-2"}]

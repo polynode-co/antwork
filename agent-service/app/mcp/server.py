@@ -46,6 +46,7 @@ from app.firestore.social_accounts import (
     get_workspace_social_accounts,
     workspace_has_active_social_account,
 )
+from app.firestore.users import get_user_identity
 from app.firestore.workspace import (
     get_connections_modified_at,
 )
@@ -2155,6 +2156,33 @@ _NOT_FOUND: dict[str, Any] = {
 }
 
 
+async def _plain_not_found() -> dict[str, Any]:
+    """`_NOT_FOUND`, naming the Antwork account this session is signed in as.
+
+    An AI reconnected under a second account keeps the post ids it made under
+    the first, and "deleted or never existed" sends it nowhere (prd
+    2026-11-17: a user hit the Free limit, signed in as another account, and
+    the retried publish_post read as a lost post, #3010). The sentence is
+    added to every plain not-found, whether or not the id exists anywhere, so
+    the answer still says nothing about a post the caller cannot reach.
+    """
+    out = dict(_NOT_FOUND)
+    try:
+        email = (await asyncio.to_thread(get_user_identity, get_user_id())).get("email")
+    except Exception:
+        # error-reporting: log-only — a hint on a not-found answer; the plain
+        # not-found still stands.
+        logger.warning("[MCP] account lookup failed on a not-found answer")
+        email = None
+    if email:
+        out["signedInAs"] = email
+        out["hint"] = (
+            f"{out['hint']} A post made while signed in to another Antwork account "
+            f"is only in that account: this session is signed in as {email}."
+        )
+    return out
+
+
 async def _post_not_found(
     post_id: str, wid: str | None, post: dict | None = None
 ) -> dict[str, Any]:
@@ -2205,7 +2233,7 @@ async def _post_not_found(
                 "postId": post_id,
                 "replacedBy": replacements,
             }
-    return dict(_NOT_FOUND)
+    return await _plain_not_found()
 
 
 # Antwork's app timing out on an internal call (`nextjs_client`'s 504): a
@@ -3709,11 +3737,11 @@ async def _update_one(
 
     # Resolve workspace from the post itself
     post = preloaded if preloaded is not None else await asyncio.to_thread(get_post_by_id, post_id)
-    if not post:
-        return dict(_NOT_FOUND)
     user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or post.get("workspaceId") != user_wid:
-        return await _post_not_found(post_id, user_wid, post)
+    # A missing post goes through the same answer as get_post's: a draft the
+    # web app sent and replaced names its new post (#3010).
+    if not post or not user_wid or post.get("workspaceId") != user_wid:
+        return await _post_not_found(post_id, user_wid, post or None)
     wid = user_wid
     refusal = _published_post_refusal(post, post_id)
     if refusal:
@@ -4260,11 +4288,11 @@ async def _single_target(
 ) -> tuple[dict, str] | dict[str, Any]:
     """`(post, wid)` for a single-post dispatch, or the not-found refusal (*preloaded*: the post as already read)."""
     post = preloaded if preloaded is not None else await asyncio.to_thread(get_post_by_id, post_id)
-    if not post:
-        return dict(_NOT_FOUND)
     user_wid = await resolve_workspace_id(workspace_id)
-    if not user_wid or post.get("workspaceId") != user_wid:
-        return await _post_not_found(post_id, user_wid, post)
+    # A missing post too: a draft the web app sent and replaced names its new
+    # post, at the moment the AI tries to send the old one (#3010).
+    if not post or not user_wid or post.get("workspaceId") != user_wid:
+        return await _post_not_found(post_id, user_wid, post or None)
     return post, user_wid
 
 
@@ -4302,7 +4330,11 @@ async def _resolve_campaign_targets(
     failures: list[dict] = []
     for pid, post in zip(ids, fetched):
         if not post or post.get("workspaceId") != wid:
-            failures.append({"postId": pid, "status": "not_found", "error": "Post not found.", "hint": _NOT_FOUND["hint"]})
+            # The single-post answer, per entry: a replaced draft names its new
+            # post, a post in the caller's other workspace names that workspace.
+            answer = await _post_not_found(pid, wid, post or None)
+            status = "replaced" if answer.get("error") == "post_replaced" else "not_found"
+            failures.append({**answer, "postId": pid, "status": status})
             continue
         posts.append(post)
     return posts, failures

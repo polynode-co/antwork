@@ -54,6 +54,74 @@ async def test_a_draft_sent_from_the_web_app_names_its_new_post(two_workspaces):
     assert [r["postId"] for r in out["replacedBy"]] == ["new-1"]
 
 
+# #3010: only get_post followed a replaced draft, so an AI holding the old id
+# met a plain not-found exactly when it tried to send or edit.
+
+
+async def test_sending_a_replaced_draft_names_its_new_post(two_workspaces):
+    out = await server._single_target("old-draft", None)
+    assert out["error"] == "post_replaced"
+    assert [r["postId"] for r in out["replacedBy"]] == ["new-1"]
+
+
+async def test_updating_a_replaced_draft_names_its_new_post(two_workspaces):
+    out = await server.update_post_tool(post_id="old-draft", text="hi")
+    assert out["error"] == "post_replaced"
+    assert [r["postId"] for r in out["replacedBy"]] == ["new-1"]
+
+
+async def test_a_batch_reports_a_replaced_draft_on_its_own_entry(two_workspaces, monkeypatch):
+    posts = {"ok": {"id": "ok", "workspaceId": "ws-a", "platform": "x"}}
+    monkeypatch.setattr(server, "get_post_by_id", lambda pid: posts.get(pid))
+
+    resolved, failures = await server._resolve_campaign_targets("ws-a", ["ok", "old-draft", "nope"], None)
+
+    assert [p["id"] for p in resolved] == ["ok"]
+    assert [(f["postId"], f["status"], f["error"]) for f in failures] == [
+        ("old-draft", "replaced", "post_replaced"),
+        ("nope", "not_found", "Post not found."),
+    ]
+    assert [r["postId"] for r in failures[0]["replacedBy"]] == ["new-1"]
+
+
+@pytest.fixture
+def signed_in(monkeypatch):
+    monkeypatch.setattr(server, "get_user_id", lambda: "u1")
+    monkeypatch.setattr(server, "get_user_identity", lambda uid: {"email": "second@example.com"})
+
+
+async def test_a_plain_not_found_names_the_signed_in_account(two_workspaces, signed_in):
+    # prd 2026-11-17: an AI reconnected under a second account retried
+    # publish_post with a post id it had made under the first.
+    out = await server._single_target("nope", None)
+    assert out["error"] == "Post not found."
+    assert out["signedInAs"] == "second@example.com"
+    assert "another Antwork account" in out["hint"]
+    assert "second@example.com" in out["hint"]
+    assert "list_posts" in out["hint"]
+
+
+async def test_a_post_the_caller_cannot_reach_reads_exactly_like_one_that_never_existed(
+    two_workspaces, signed_in, monkeypatch
+):
+    # The hint must not say whether the id exists anywhere: the answer for
+    # someone else's post is the answer for a made-up id, field for field.
+    posts = {"theirs": {"id": "theirs", "workspaceId": "ws-of-someone-else", "status": "draft"}}
+    monkeypatch.setattr(server, "get_post_by_id", lambda pid: posts.get(pid))
+
+    theirs = await server._single_target("theirs", None)
+    made_up = await server._single_target("made-up", None)
+
+    assert theirs == made_up
+    assert "ws-of-someone-else" not in str(theirs)
+
+
+async def test_a_not_found_without_a_known_account_is_unchanged(two_workspaces, monkeypatch):
+    monkeypatch.setattr(server, "get_user_id", lambda: "u1")
+    monkeypatch.setattr(server, "get_user_identity", lambda uid: {})
+    assert await server._single_target("nope", None) == server._NOT_FOUND
+
+
 async def test_update_post_names_the_workspace_holding_the_post(two_workspaces):
     out = await server.update_post_tool(post_id="p1", text="hi")
     assert out["error"] == "post_in_other_workspace"
