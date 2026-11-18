@@ -20,7 +20,8 @@ const ACCOUNT_LIMIT_REASONS: ReadonlySet<UpgradeReason> = new Set([
  *    trial (`chooseTrialPlan`), so that is offered before any checkout.
  *  - `upgrade`: everyone else. Upgrade, or remove an account.
  *
- * Null when there is nothing to say: another reason, or no account limit.
+ * Null when there is nothing to say: another reason, no account limit, or a
+ * limit the plan no longer hits (`isAccountLimitCleared`).
  * Pure, so it is tested without rendering the page.
  */
 export type AccountLimitNotice =
@@ -34,11 +35,27 @@ export type AccountLimitNotice =
       nextLimit: number;
     };
 
+type LimitSummary = Pick<PlansSummary, 'tier' | 'trialPlan' | 'accountLimit' | 'accountsUsed' | 'accountsPaused' | 'canTrial'>;
+
+/**
+ * A limit link opened again once the plan has room: the trial was switched to a
+ * bigger plan, a plan bought, or an account removed. The link (bookmarked, or
+ * handed back by the user's AI) still says the limit was hit, and saying it
+ * again sends people round the same loop (a Business trial at 6 of 10 kept
+ * landing on "your trial includes 5 accounts", 2026-11-18).
+ */
+export function isAccountLimitCleared(reason: UpgradeReason | null, summary: LimitSummary): boolean {
+  if (!reason || !ACCOUNT_LIMIT_REASONS.has(reason)) return false;
+  const limit = summary.accountLimit;
+  return limit !== null && summary.accountsUsed + summary.accountsPaused < limit;
+}
+
 export function accountLimitNotice(
   reason: UpgradeReason | null,
-  summary: Pick<PlansSummary, 'tier' | 'trialPlan' | 'accountLimit' | 'accountsUsed' | 'accountsPaused' | 'canTrial'>
+  summary: LimitSummary
 ): AccountLimitNotice | null {
   if (!reason || !ACCOUNT_LIMIT_REASONS.has(reason)) return null;
+  if (isAccountLimitCleared(reason, summary)) return null;
   const limit = summary.accountLimit;
   if (limit === null) return null;
   const used = summary.accountsUsed;

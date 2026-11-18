@@ -12,7 +12,7 @@ import { PLANS, PAID_PLANS, billsExtraAccounts, isPaidPlan, isPlanDowngrade, typ
 import { PLAN_COPY_VARS, usd } from '@/lib/billing/plan-copy-vars';
 import { hasBillingToManage } from '@/lib/billing/billing-portal-access';
 import { readBillingFocus, unlockPlanFor } from '@/lib/billing/billing-link';
-import { accountLimitNotice } from '@/lib/billing/account-limit-notice';
+import { accountLimitNotice, isAccountLimitCleared } from '@/lib/billing/account-limit-notice';
 import { startProCheckout } from '@/lib/billing/start-pro-checkout';
 import { startPlanTrial } from '@/lib/billing/start-plan-trial';
 import { ApiResponseError, apiResponseError, reportClientFailure } from '@/lib/client-failure';
@@ -448,7 +448,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
         </span>
       ),
     });
-  } else if (focus.reason && !limitNotice) {
+  } else if (focus.reason && !limitNotice && !isAccountLimitCleared(focus.reason, plans)) {
     notices.push({ key: 'reason', icon: warnIcon, body: tUpgrade(`reason.${focus.reason}`, PLAN_COPY_VARS) });
   } else if (tier === 'free' && notices.length === 0) {
     // Free near its limits (E2xkIC): the usage, and the two ways on.

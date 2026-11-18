@@ -4,7 +4,7 @@
  */
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
-import { accountLimitNotice } from '@/lib/billing/account-limit-notice'
+import { accountLimitNotice, isAccountLimitCleared } from '@/lib/billing/account-limit-notice'
 import type { PlansSummary } from '@/lib/billing/plans-summary'
 
 type Summary = Pick<PlansSummary, 'tier' | 'trialPlan' | 'accountLimit' | 'accountsUsed' | 'accountsPaused' | 'canTrial'>
@@ -86,6 +86,26 @@ describe('accountLimitNotice', () => {
     expect(accountLimitNotice('post_limit', summary({}))).toBeNull()
     expect(accountLimitNotice(null, summary({}))).toBeNull()
     expect(accountLimitNotice('account_limit', summary({ accountLimit: null }))).toBeNull()
+  })
+})
+
+describe('a limit link opened once the plan has room', () => {
+  // A Pro trial hit 5, switched to Business (10), and reopened the same link at 6.
+  const roomy = summary({ tier: 'trial', trialPlan: 'business', canTrial: true, accountLimit: 10, accountsUsed: 6 })
+
+  it('says nothing about the limit', () => {
+    expect(isAccountLimitCleared('trial_account_limit', roomy)).toBe(true)
+    expect(accountLimitNotice('trial_account_limit', roomy)).toBeNull()
+  })
+
+  it('still speaks at the limit, or with paused accounts filling it', () => {
+    expect(isAccountLimitCleared('trial_account_limit', { ...roomy, accountsUsed: 10 })).toBe(false)
+    expect(isAccountLimitCleared('account_limit', summary({ accountLimit: 5, accountsUsed: 3, accountsPaused: 2 }))).toBe(false)
+  })
+
+  it('is about account limits only', () => {
+    expect(isAccountLimitCleared(null, roomy)).toBe(false)
+    expect(isAccountLimitCleared('account_limit', { ...roomy, accountLimit: null })).toBe(false)
   })
 })
 
