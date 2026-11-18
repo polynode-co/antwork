@@ -33,6 +33,8 @@ const state: {
   orderBy: string[]
   limit: number | null
   docs: FakeDoc[]
+  /** What a `social_accounts` query returns. */
+  accounts: { data: () => Record<string, unknown> }[]
   batchUpdates: Record<string, unknown>[]
   committed: number
   failAdd: boolean
@@ -43,13 +45,14 @@ const state: {
   orderBy: [],
   limit: null,
   docs: [],
+  accounts: [],
   batchUpdates: [],
   committed: 0,
   failAdd: false,
   failGet: false,
 }
 
-function makeQuery() {
+function makeQuery(name: string) {
   const q = {
     where: (field: string, op: string, value: unknown) => {
       state.wheres.push([field, op, value])
@@ -65,7 +68,8 @@ function makeQuery() {
     },
     get: async () => {
       if (state.failGet) throw new Error('firestore down')
-      return { empty: state.docs.length === 0, size: state.docs.length, docs: state.docs }
+      const docs = name === 'social_accounts' ? state.accounts : state.docs
+      return { empty: docs.length === 0, size: docs.length, docs }
     },
     add: async (data: Record<string, unknown>) => {
       if (state.failAdd) throw new Error('firestore down')
@@ -80,7 +84,7 @@ jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
     collection: (name: string) => {
       collectionNames.push(name)
-      return makeQuery()
+      return makeQuery(name)
     },
     batch: () => ({
       update: (_ref: unknown, data: Record<string, unknown>) => state.batchUpdates.push(data),
@@ -119,6 +123,7 @@ describe('connect attempts', () => {
       orderBy: [],
       limit: null,
       docs: [],
+      accounts: [],
       batchUpdates: [],
       committed: 0,
       failAdd: false,
@@ -208,6 +213,14 @@ describe('connect attempts', () => {
     state.batchUpdates.length = 0
     await closeConnectAttempts({ userId: 'u1', platform: 'youtube', status: 'failed', connectedNote: 'same_channel_again' })
     expect(state.batchUpdates[0].connectedNote).toBeUndefined()
+  })
+
+  it('closes every live duplicate, past one page', async () => {
+    // The fake returns the same page each time, so a full page drains to the cap.
+    state.docs = Array.from({ length: 20 }, () => doc({ status: 'open' }))
+    await closeConnectAttempts({ userId: 'u1', platform: 'x', status: 'connected' })
+    expect(state.committed).toBe(5)
+    expect(state.batchUpdates).toHaveLength(100)
   })
 
   it('writes nothing when there is nothing to close', async () => {
@@ -319,6 +332,32 @@ describe('connect attempts', () => {
       expect(captured[0].properties.login_type).toBe('unified')
       expect(captured[1].properties).not.toHaveProperty('login_type')
       expect(captured[2].properties).not.toHaveProperty('login_type')
+    })
+
+    it('closes as connected, with no abandon, an attempt whose platform was connected after it started', async () => {
+      const startedAt = { toMillis: () => NOW - 45 * 60 * 1000 }
+      const attempt = doc({ userId: 'u1', workspaceId: 'w1', platform: 'linkedin', status: 'open', startedAt })
+      state.docs = [attempt]
+      state.accounts = [{ data: () => ({ connectedAt: { toMillis: () => NOW - 40 * 60 * 1000 } }) }]
+      await sweepAbandonedConnectAttempts(NOW)
+      expect(state.wheres).toEqual(
+        expect.arrayContaining([
+          ['workspaceId', '==', 'w1'],
+          ['platform', '==', 'linkedin'],
+        ])
+      )
+      expect(captured).toEqual([])
+      expect(attempt.ref.update).toHaveBeenCalledWith(expect.objectContaining({ status: 'connected', closedBy: 'server_sweep' }))
+    })
+
+    it('still abandons when the only account on the platform was connected before the attempt', async () => {
+      const startedAt = { toMillis: () => NOW - 45 * 60 * 1000 }
+      const attempt = doc({ userId: 'u1', workspaceId: 'w1', platform: 'linkedin', status: 'open', startedAt })
+      state.docs = [attempt]
+      state.accounts = [{ data: () => ({ connectedAt: { toMillis: () => NOW - 50 * 60 * 1000 } }) }]
+      await sweepAbandonedConnectAttempts(NOW)
+      expect(captured).toHaveLength(1)
+      expect(attempt.ref.update).toHaveBeenCalledWith(expect.objectContaining({ status: 'abandoned' }))
     })
 
     it('throws on a Firestore failure so the route can report it', async () => {

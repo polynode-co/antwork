@@ -184,6 +184,34 @@ def _consent_client_name(client_name: str | None, redirect_uri: str) -> str:
     return client_name or "Unknown App"
 
 
+SUPPORTED_LOCALES = ("en", "es")
+
+
+def _request_locale(ui_locales: str | None, accept_language: str | None) -> str:
+    """The signup's language: OAuth's `ui_locales` (space-separated, in order of
+    preference), else the browser's Accept-Language (by q), else "en"."""
+    for tag in (ui_locales or "").split():
+        lang = tag.split("-")[0].split("_")[0].lower()
+        if lang in SUPPORTED_LOCALES:
+            return lang
+    ranked: list[tuple[float, int, str]] = []
+    for i, part in enumerate((accept_language or "").split(",")):
+        tag, _, params = part.strip().partition(";")
+        q = 1.0
+        for param in params.split(";"):
+            key, _, value = param.strip().partition("=")
+            if key == "q":
+                try:
+                    q = float(value)
+                except ValueError:
+                    # error-reporting: log-only — a malformed weight is just unweighted.
+                    q = 0.0
+        lang = tag.split("-")[0].lower()
+        if lang in SUPPORTED_LOCALES and q > 0:
+            ranked.append((-q, i, lang))
+    return min(ranked)[2] if ranked else "en"
+
+
 @router.get("/oauth/authorize")
 async def oauth_authorize(
     client_id: str,
@@ -193,6 +221,8 @@ async def oauth_authorize(
     state: str = "",
     code_challenge: str = "",
     code_challenge_method: str = "S256",
+    ui_locales: str = "",
+    accept_language: str | None = Header(default=None),
 ):
     """Authorization endpoint — validates params and redirects to consent page."""
     # Validate response_type
@@ -226,6 +256,9 @@ async def oauth_authorize(
         code_challenge_method=code_challenge_method,
         redirect_uri=redirect_uri,
         state=state,
+        # The user's browser makes this request; the token exchange that reads
+        # it back is the AI client's server, whose language is not theirs.
+        locale=_request_locale(ui_locales, accept_language if isinstance(accept_language, str) else None),
     )
 
     # Redirect to Next.js consent page
@@ -522,13 +555,12 @@ def _handle_authorization_code(body: TokenRequest) -> dict:
                     "ai_client": client_name,
                 },
                 set_properties={
-                    # An MCP-first signup states no language anywhere — there is
-                    # no browser, no URL and no saved preference yet — so it
-                    # takes the default. A later web visit or language switch
-                    # overwrites it; this only has to stop the person from
-                    # having no locale at all, which is what would make the
-                    # welcome email pick a branch on nothing.
-                    "locale": "en",
+                    # The language `/authorize` read from the user's browser
+                    # (`ui_locales`, else Accept-Language), else the default. It
+                    # was always "en", so a Spanish MCP-first signup got English
+                    # lifecycle email. A later web visit or language switch
+                    # overwrites it.
+                    "locale": auth_req.get("locale") if auth_req.get("locale") in SUPPORTED_LOCALES else "en",
                     # An MCP-first person record has no email until this fires,
                     # which is what makes such a signup unfindable in PostHog.
                     "email": claim["email"],

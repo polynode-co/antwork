@@ -181,7 +181,7 @@ async function noticeFacts(
     countBillableAccounts(userId),
     postFacts(userId, { startMs: trialStartMs(user, createdAtMs), endMs }),
     accountIdsPausedOnFree(userId),
-    userTimeZone(user),
+    userTimeZone(user, userId),
     countScheduledAfter(userId, endMs),
     // Which accounts Free would keep and pause, by name, so the email says
     // which rather than "your newest".

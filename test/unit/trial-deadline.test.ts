@@ -2,15 +2,25 @@
  * The trial's end as the reader's clock shows it, in both languages, with
  * the zone named; UTC when nothing better is known.
  */
+const zoned = (timezone?: string) => ({ data: () => ({ settings: timezone ? { defaultPostingSchedule: { timezone } } : {} }) })
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
     collection: () => ({
-      doc: () => ({ get: async () => ({ data: () => ({ settings: { defaultPostingSchedule: { timezone: 'Europe/Madrid' } } }) }) }),
+      doc: (id: string) => ({ get: async () => zoned(id === 'w' ? 'Europe/Madrid' : undefined) }),
+      // The member workspaces of `bogota-user`: one without a zone, one with.
+      where: (_f: string, _op: string, uid: string) => ({
+        limit: () => ({
+          get: async () => ({ docs: uid === 'bogota-user' ? [zoned(), zoned('America/Bogota')] : [] }),
+        }),
+      }),
     }),
   }),
 }))
 
+jest.mock('@/lib/server-analytics', () => ({ captureServer: jest.fn(), linkAnonymousVisitor: jest.fn() }))
+
 import { isValidTimeZone, localMomentFacts, userTimeZone } from '@/lib/billing/trial-deadline'
+import { signupTimeZoneStamp } from '@/lib/signup-event'
 
 const END = Date.parse('2026-11-12T12:46:00Z')
 
@@ -32,6 +42,27 @@ it("prefers the user's own zone, then the default workspace's, then UTC", async 
   expect(await userTimeZone({ timeZone: 'Asia/Tashkent', defaultWorkspaceId: 'w' })).toBe('Asia/Tashkent')
   expect(await userTimeZone({ timeZone: 'bogus', defaultWorkspaceId: 'w' })).toBe('Europe/Madrid')
   expect(await userTimeZone({})).toBe('UTC')
+  expect(await userTimeZone({}, 'nobody')).toBe('UTC')
+})
+
+it('falls back to any of their workspaces when the default has no zone or there is no default', async () => {
+  expect(await userTimeZone({}, 'bogota-user')).toBe('America/Bogota')
+  expect(await userTimeZone({ defaultWorkspaceId: 'zoneless' }, 'bogota-user')).toBe('America/Bogota')
+  expect(await userTimeZone({ defaultWorkspaceId: 'w' }, 'bogota-user')).toBe('Europe/Madrid')
   expect(isValidTimeZone('Europe/Madrid')).toBe(true)
   expect(isValidTimeZone('')).toBe(false)
+})
+
+describe('signup stamps the browser zone', () => {
+  it('stamps a valid browser zone when the user has none', () => {
+    expect(signupTimeZoneStamp({}, { timeZone: 'America/Bogota' })).toBe('America/Bogota')
+    expect(signupTimeZoneStamp(undefined, { timeZone: 'America/Bogota' })).toBe('America/Bogota')
+  })
+
+  it('never overwrites a stored zone, and ignores a missing or bogus one', () => {
+    expect(signupTimeZoneStamp({ timeZone: 'Europe/Madrid' }, { timeZone: 'America/Bogota' })).toBeNull()
+    expect(signupTimeZoneStamp({}, { timeZone: 'Not/AZone' })).toBeNull()
+    expect(signupTimeZoneStamp({}, {})).toBeNull()
+    expect(signupTimeZoneStamp({}, undefined)).toBeNull()
+  })
 })

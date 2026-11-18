@@ -24,6 +24,7 @@ jest.mock('@/lib/firebase-admin', () => ({
     collection: () => {
       const query = {
         where: () => query,
+        limit: () => query,
         count: () => ({ get: async () => ({ data: () => ({ count: scheduledAfterEnd }) }) }),
         get: async () => ({
           docs: users.map((u) => ({

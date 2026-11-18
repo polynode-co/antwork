@@ -5,8 +5,9 @@ import { getAdminDb } from '@/lib/firebase-admin';
  * (Tashkent time)". The emails and the in-app banner both print it, so a
  * user knows to the minute when their queue is cut to Free.
  *
- * The zone is the user's own (`users.timeZone`, stamped from the browser by
- * the banner's request), else their default workspace's posting timezone,
+ * The zone is the user's own (`users.timeZone`, stamped from the browser at
+ * signup and by the banner's request), else their default workspace's posting
+ * timezone, else any of their workspaces' (a user may never persist a default),
  * else UTC, which is then named as UTC.
  */
 
@@ -21,14 +22,28 @@ export function isValidTimeZone(tz: unknown): tz is string {
   }
 }
 
-/** The user's zone: their own, else their default workspace's, else UTC. */
-export async function userTimeZone(user: FirebaseFirestore.DocumentData | undefined): Promise<string> {
+/**
+ * The user's zone: their own, else their default workspace's, else the first
+ * of their workspaces that has one (needs `userId`), else UTC.
+ */
+export async function userTimeZone(
+  user: FirebaseFirestore.DocumentData | undefined,
+  userId?: string
+): Promise<string> {
   if (isValidTimeZone(user?.timeZone)) return user!.timeZone as string;
+  const db = getAdminDb();
   const workspaceId = user?.defaultWorkspaceId;
   if (typeof workspaceId === 'string' && workspaceId) {
-    const ws = await getAdminDb().collection('workspaces').doc(workspaceId).get();
+    const ws = await db.collection('workspaces').doc(workspaceId).get();
     const tz = ws.data()?.settings?.defaultPostingSchedule?.timezone;
     if (isValidTimeZone(tz)) return tz;
+  }
+  if (userId) {
+    const snap = await db.collection('workspaces').where('members', 'array-contains', userId).limit(10).get();
+    for (const doc of snap.docs) {
+      const tz = doc.data()?.settings?.defaultPostingSchedule?.timezone;
+      if (isValidTimeZone(tz)) return tz;
+    }
   }
   return 'UTC';
 }

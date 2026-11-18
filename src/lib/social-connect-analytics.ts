@@ -8,6 +8,7 @@ import { FREE_ACCOUNT_ALLOWANCE } from '@/lib/plan-limits'
 import { isPayingForAccounts } from '@/lib/billing/account-allowance'
 import { getAccountAllowance } from '@/lib/billing/account-allowance-server'
 import { countBillableAccounts } from '@/lib/quota-helpers'
+import { isMediaRequired } from '@/lib/platforms/common/media-specs'
 import { closeConnectAttempts, recordConnectAttempt, type ConnectedNote } from '@/lib/socials/connect-attempts'
 import {
   instagramLoginProps,
@@ -65,18 +66,30 @@ type SocialConnectContext = {
 }
 
 /**
- * Count active accounts in the workspace so the person carries a live
- * `social_count`. Best-effort: a failed count must not cost us the event.
+ * How many of these accounts are on a platform that publishes text alone, i.e.
+ * not one that needs media (`isMediaRequired`: Instagram, TikTok, YouTube,
+ * Pinterest). The person's `text_account_count`: the Autopilot day-3 email
+ * keyed on `last_connected_platform` and so skipped anyone whose latest
+ * connect was Instagram, even with LinkedIn connected too (found 2026-11-18).
  */
-async function countActiveAccounts(workspaceId: string): Promise<number | null> {
+export function textAccountCount(platforms: unknown[]): number {
+  return platforms.filter((p) => typeof p === 'string' && !isMediaRequired(p)).length
+}
+
+/**
+ * Count active accounts in the workspace so the person carries a live
+ * `social_count` and `text_account_count`. Best-effort: a failed count must
+ * not cost us the event.
+ */
+async function countActiveAccounts(workspaceId: string): Promise<{ total: number; text: number } | null> {
   try {
     const snap = await getAdminDb()
       .collection('social_accounts')
       .where('workspaceId', '==', workspaceId)
       .where('isActive', '==', true)
-      .count()
+      .select('platform')
       .get()
-    return snap.data().count
+    return { total: snap.size, text: textAccountCount(snap.docs.map((d) => d.get('platform'))) }
   } catch {
     // error-reporting: log-only — this counts existing connections to enrich an
     // analytics event. Null omits one property; it must never break the OAuth
@@ -208,7 +221,8 @@ export async function captureSocialConnectStarted(args: {
 export async function captureSocialConnected(ctx: SocialConnectContext): Promise<void> {
   await closeConnectAttempts({ userId: ctx.userId, platform: ctx.platform, status: 'connected', connectedNote: ctx.connectedNote })
   try {
-    const socialCount = await countActiveAccounts(ctx.workspaceId)
+    const counts = await countActiveAccounts(ctx.workspaceId)
+    const socialCount = counts?.total ?? null
     const billableAccounts = await countBillableForPerson(ctx.userId)
     // Per user, not the constant: a comped account is never a payer, and this
     // property is what every paid/free funnel splits on.
@@ -233,7 +247,7 @@ export async function captureSocialConnected(ctx: SocialConnectContext): Promise
           // What the activation email names in its prompts ("my last 10
           // Instagram posts"). The slug; the email's Liquid turns it into a name.
           last_connected_platform: ctx.platform,
-          ...(socialCount !== null ? { social_count: socialCount } : {}),
+          ...(counts ? { social_count: counts.total, text_account_count: counts.text } : {}),
           // Keeps the tier current for people who never trigger a billing event at all:
           // connect two accounts, stay inside the
           // allowance, never see a checkout.

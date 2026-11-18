@@ -6,6 +6,21 @@ import { EVENTS } from '@/lib/events'
 import { getLocale } from '@/i18n/config'
 import { plansLaunchedAt } from '@/lib/billing/billing-model'
 import { signupSource, type SignupContext } from '@/lib/signup-acquisition'
+import { isValidTimeZone } from '@/lib/billing/trial-deadline'
+
+/**
+ * The browser's zone to stamp as `users.timeZone` at signup, or null. Only
+ * when the user has none yet: the trial-status banner and the user's own
+ * choice write it later, and those win. Without it the trial-ending emails
+ * printed "(UTC)" for anyone who never opened the billing banner.
+ */
+export function signupTimeZoneStamp(
+  user: FirebaseFirestore.DocumentData | undefined,
+  source: SignupContext | undefined,
+): string | null {
+  if (isValidTimeZone(user?.timeZone)) return null
+  return isValidTimeZone(source?.timeZone) ? source!.timeZone! : null
+}
 
 /**
  * Where the account came FROM.
@@ -85,12 +100,17 @@ export async function captureSignUpOnce(
     const claim = await db.runTransaction(async (tx) => {
       const snap = await tx.get(userRef)
       const data = snap.data()
+      if (!snap.exists) return null
 
-      if (!snap.exists || data?.signupEventCapturedAt) {
+      // Stamped even when the latch is already taken: an MCP-first signup is
+      // claimed by the agent service, which has no browser zone to give.
+      const timeZone = signupTimeZoneStamp(data, options.source)
+      if (data?.signupEventCapturedAt) {
+        if (timeZone) tx.update(userRef, { timeZone })
         return null
       }
 
-      tx.update(userRef, { signupEventCapturedAt: FieldValue.serverTimestamp() })
+      tx.update(userRef, { signupEventCapturedAt: FieldValue.serverTimestamp(), ...(timeZone ? { timeZone } : {}) })
       return {
         email: data?.email as string | undefined,
         displayName: data?.displayName as string | undefined,

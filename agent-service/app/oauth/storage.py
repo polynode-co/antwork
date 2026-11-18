@@ -265,6 +265,7 @@ def create_auth_request(
     code_challenge_method: str,
     redirect_uri: str,
     state: str,
+    locale: str = "en",
 ) -> datetime:
     """Store an authorization request (pending user consent).
 
@@ -282,6 +283,8 @@ def create_auth_request(
         "code_challenge_method": code_challenge_method,
         "redirect_uri": redirect_uri,
         "state": state,
+        # The browser's language, for an MCP-first signup's `locale`.
+        "locale": locale,
         "created_at": now,
         "expires_at": expires_at,
     })

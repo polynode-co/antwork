@@ -3,11 +3,13 @@
  * Login split: on Instagram only, allowlisted values only, and the other
  * platforms' event shapes untouched.
  */
-const captured: Array<{ event: string; properties: Record<string, unknown> }> = []
+const captured: Array<{ event: string; properties: Record<string, unknown>; set?: Record<string, unknown> }> = []
 jest.mock('@/lib/server-analytics', () => ({
-  captureServer: jest.fn(async (_id: string, event: string, properties: Record<string, unknown>) => {
-    captured.push({ event, properties })
-  }),
+  captureServer: jest.fn(
+    async (_id: string, event: string, properties: Record<string, unknown>, opts?: { set?: Record<string, unknown> }) => {
+      captured.push({ event, properties, set: opts?.set })
+    }
+  ),
 }))
 const recorded: unknown[] = []
 jest.mock('@/lib/socials/connect-attempts', () => ({
@@ -16,7 +18,19 @@ jest.mock('@/lib/socials/connect-attempts', () => ({
 }))
 jest.mock('@/lib/firebase-admin', () => ({
   getAdminDb: () => ({
-    collection: () => ({ where: () => ({ where: () => ({ count: () => ({ get: async () => ({ data: () => ({ count: 1 }) }) }) }) }) }),
+    // The workspace's active accounts: Instagram (needs media) and LinkedIn.
+    collection: () => ({
+      where: () => ({
+        where: () => ({
+          select: () => ({
+            get: async () => ({
+              size: 2,
+              docs: [{ get: () => 'instagram' }, { get: () => 'linkedin' }],
+            }),
+          }),
+        }),
+      }),
+    }),
   }),
 }))
 jest.mock('@/lib/quota-helpers', () => ({ countBillableAccounts: async () => 1 }))
@@ -66,6 +80,14 @@ describe('login_type on connect events', () => {
     await captureSocialConnectFailed({ userId: 'u1', platform: 'instagram', reason: 'user_denied', loginType: 'unified' })
     expect(props(EVENTS.SOCIAL_ACCOUNT_CONNECTED)).toMatchObject({ login_type: 'instagram' })
     expect(props(EVENTS.SOCIAL_ACCOUNT_CONNECTED)).not.toHaveProperty('login_variant_source')
+    // The Autopilot day-3 email keys on accounts that publish text alone, not
+    // the last platform: an Instagram connect next to LinkedIn still counts one.
+    expect(captured.find((c) => c.event === EVENTS.SOCIAL_ACCOUNT_CONNECTED)!.set).toMatchObject({
+      last_connected_platform: 'instagram',
+      social_count: 2,
+      text_account_count: 1,
+    })
+    expect(props(EVENTS.SOCIAL_ACCOUNT_CONNECTED)).toMatchObject({ social_count_after: 2 })
     expect(props(EVENTS.SOCIAL_CONNECT_FAILED)).toMatchObject({ login_type: 'unified' })
   })
 

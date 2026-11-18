@@ -272,3 +272,74 @@ class TestMcpFirstSignupNotification:
         result = router._handle_authorization_code(body)
 
         assert result["access_token"] == "access-token"
+
+
+class TestMcpFirstSignupLocale:
+    """The signup's `locale` comes from the user's browser at `/authorize`, not
+    a hardcoded "en": a Spanish MCP-first signup got English lifecycle email."""
+
+    def _sign_up_locale(self, harness, stored):
+        body, captured, mp = harness
+        verifier = body.code_verifier
+        req = _auth_request(verifier)
+        if stored is not None:
+            req["locale"] = stored
+        mp.setattr(router, "consume_auth_request", lambda code: req)
+        mp.setattr(router, "ensure_user_profile", lambda uid: "backfilled")
+        mp.setattr(router, "claim_signup_event", lambda uid: {"email": "a@b.com", "displayName": "A"})
+        router._handle_authorization_code(body)
+        _, _, person = next(c for c in captured if c[0] == events.SIGN_UP)
+        return person["locale"]
+
+    def test_uses_the_locale_stored_at_authorize(self, harness):
+        assert self._sign_up_locale(harness, "es") == "es"
+
+    def test_falls_back_to_en_when_absent(self, harness):
+        assert self._sign_up_locale(harness, None) == "en"
+
+    def test_unsupported_stored_locale_is_en(self, harness):
+        assert self._sign_up_locale(harness, "fr") == "en"
+
+
+class TestRequestLocale:
+    def test_ui_locales_wins(self):
+        assert router._request_locale("es-CO en", "en-US,en;q=0.9") == "es"
+        assert router._request_locale("fr en", "es") == "en"
+
+    def test_accept_language_by_weight(self):
+        assert router._request_locale("", "es-CO,es;q=0.9,en;q=0.8") == "es"
+        assert router._request_locale(None, "fr-FR,en;q=0.5,es;q=0.7") == "es"
+        assert router._request_locale("", "en-GB,es;q=0.9") == "en"
+
+    def test_default_is_en(self):
+        assert router._request_locale("", "") == "en"
+        assert router._request_locale(None, None) == "en"
+        assert router._request_locale("fr", "de,fr;q=0.8") == "en"
+        assert router._request_locale("", "es;q=0") == "en"
+        assert router._request_locale("", "es;q=bogus,en") == "en"
+
+
+async def test_authorize_stores_the_browser_locale(monkeypatch):
+    stored: dict = {}
+
+    def _create(**kwargs):
+        stored.update(kwargs)
+        from datetime import datetime, timezone
+
+        return datetime(2026, 11, 18, tzinfo=timezone.utc)
+
+    monkeypatch.setattr(router, "create_auth_request", _create)
+    monkeypatch.setattr(
+        router, "get_client", lambda cid: {"redirect_uris": ["https://client.example/cb"], "client_name": "Claude"}
+    )
+    await router.oauth_authorize(
+        client_id="c1",
+        redirect_uri="https://client.example/cb",
+        code_challenge="x" * 43,
+        accept_language="es-ES,es;q=0.9",
+    )
+    assert stored["locale"] == "es"
+
+    # Called directly (as the other tests do) the Header default is not a string.
+    await router.oauth_authorize(client_id="c1", redirect_uri="https://client.example/cb", code_challenge="x" * 43)
+    assert stored["locale"] == "en"

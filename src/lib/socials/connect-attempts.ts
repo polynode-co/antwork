@@ -94,6 +94,9 @@ export async function recordConnectAttempt(args: {
   }
 }
 
+/** Pages a close drains at most: CLOSE_BATCH_SIZE each, far past any real backlog. */
+const CLOSE_MAX_PAGES = 5
+
 async function moveLiveAttempts(
   userId: string,
   platform: string,
@@ -102,21 +105,28 @@ async function moveLiveAttempts(
   extra: Record<string, unknown> = {}
 ): Promise<number> {
   const db = getAdminDb()
-  const snap = await db
-    .collection(CONNECT_ATTEMPTS_COLLECTION)
-    .where('userId', '==', userId)
-    .where('platform', '==', platform)
-    .where('status', 'in', from)
-    .limit(CLOSE_BATCH_SIZE)
-    .get()
-  if (snap.empty) return 0
-  const batch = db.batch()
-  const now = Timestamp.now()
-  for (const doc of snap.docs) {
-    batch.update(doc.ref, to === 'picker' ? { status: to, pickerAt: now } : { status: to, resolvedAt: now, ...extra })
+  let moved = 0
+  // Every live duplicate, not one page: a success that left any open was a
+  // "didn't finish" email to someone who had (audit 2026-11-18).
+  for (let page = 0; page < CLOSE_MAX_PAGES; page++) {
+    const snap = await db
+      .collection(CONNECT_ATTEMPTS_COLLECTION)
+      .where('userId', '==', userId)
+      .where('platform', '==', platform)
+      .where('status', 'in', from)
+      .limit(CLOSE_BATCH_SIZE)
+      .get()
+    if (snap.empty) break
+    const batch = db.batch()
+    const now = Timestamp.now()
+    for (const doc of snap.docs) {
+      batch.update(doc.ref, to === 'picker' ? { status: to, pickerAt: now } : { status: to, resolvedAt: now, ...extra })
+    }
+    await batch.commit()
+    moved += snap.size
+    if (snap.size < CLOSE_BATCH_SIZE) break
   }
-  await batch.commit()
-  return snap.size
+  return moved
 }
 
 /**
@@ -178,6 +188,24 @@ function toMillis(value: unknown): number | null {
 }
 
 /**
+ * Whether an account on the attempt's platform was connected (or reconnected,
+ * which rewrites `connectedAt`) in its workspace at or after `startedMs`.
+ * `connectedAt` rather than `updatedAt`, which token refreshes also move.
+ */
+async function connectedSince(data: FirebaseFirestore.DocumentData, startedMs: number): Promise<boolean> {
+  if (typeof data.workspaceId !== 'string' || !data.workspaceId || typeof data.platform !== 'string') return false
+  const accounts = await getAdminDb()
+    .collection('social_accounts')
+    .where('workspaceId', '==', data.workspaceId)
+    .where('platform', '==', data.platform)
+    .get()
+  return accounts.docs.some((a) => {
+    const ms = toMillis(a.data().connectedAt)
+    return ms !== null && ms >= startedMs
+  })
+}
+
+/**
  * Emit `social_connect_abandoned` for every attempt live past
  * `ABANDON_AFTER_MS`, then close it as `abandoned`. Throws on a Firestore
  * failure; the cron route reports it.
@@ -201,6 +229,13 @@ export async function sweepAbandonedConnectAttempts(
   for (const doc of snap.docs) {
     const data = doc.data()
     const startedMs = toMillis(data.startedAt)
+    // The user got there anyway: a second tab, another device, an attempt the
+    // callback's close missed. "Didn't finish" emails went to people who had
+    // (audit 2026-11-18), so this one closes as connected, silently.
+    if (startedMs !== null && (await connectedSince(data, startedMs))) {
+      await doc.ref.update({ status: 'connected', resolvedAt, closedBy: 'server_sweep' })
+      continue
+    }
     await captureServer(data.userId, EVENTS.SOCIAL_CONNECT_ABANDONED, {
       platform: data.platform,
       workspace_id: data.workspaceId ?? null,
