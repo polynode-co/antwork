@@ -195,9 +195,23 @@ describeInfra('cloud run platform alerting', () => {
   it('groups every policy, so one unhealthy thing cannot mask another', () => {
     // Service for the platform policies, platform/queue for the publish ones —
     // what matters is that none of them collapse everything into one series.
-    const groupings = tf.match(/group_by_fields\s*=\s*\[/g) ?? [];
-    const policies = tf.match(/resource "google_monitoring_alert_policy"/g) ?? [];
-    expect(groupings.length).toBe(policies.length);
+    //
+    // A policy that watches one thing has nothing to keep apart, and is named
+    // here with what that thing is. Counting groupings against policies broke the day one of
+    // these was added, and a count cannot say which policy is the odd one.
+    const singleSubject: Record<string, string> = {
+      stripe_webhook_failures: 'one route, /api/stripe/webhook, on one service',
+    };
+    const policies = [...tf.matchAll(/resource "google_monitoring_alert_policy" "(\w+)"/g)].map((match, i, all) => ({
+      name: match[1],
+      body: tf.slice(match.index, all[i + 1]?.index ?? tf.length),
+    }));
+    const grouped = (body: string) => /group_by_fields\s*=\s*\[/.test(body);
+
+    expect(policies.length).toBeGreaterThan(0);
+    expect(policies.filter((p) => !grouped(p.body) && !(p.name in singleSubject)).map((p) => p.name)).toEqual([]);
+    // An exemption for a policy that groups, or that is gone, is a stale one.
+    expect(Object.keys(singleSubject).filter((name) => !policies.some((p) => p.name === name && !grouped(p.body)))).toEqual([]);
   });
 
   it('auto-closes every policy', () => {
