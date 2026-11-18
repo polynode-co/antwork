@@ -350,6 +350,20 @@ async function publishWithPlatform(
  *   - 410: requires user action — reconnect (no retry)
  *   - 500: transient (Cloud Tasks retries)
  */
+/**
+ * What a Cloud Task is answered when the route has finished with a post it
+ * will never publish: the post is marked `failed`, the reason is on it, and
+ * `post_publish_failed` is sent. 200, because the task did its job.
+ *
+ * These branches answered 400 / 402 / 409 / 410. Cloud Tasks counts any non-2xx
+ * as a failed attempt and dispatches the task again, where it was answered
+ * `already_failed`. So one customer reaching YouTube's daily upload limit
+ * counted as task failures on top of publish failures, and the task-failures
+ * alert is for tasks that cannot be delivered or a route that crashes. A failure worth another attempt still answers
+ * non-2xx, and so does the last attempt of a transient one.
+ */
+const RECORDED_REFUSAL = 200;
+
 export async function POST(request: NextRequest, props: { params: Promise<{ platform: string }> }) {
   const params = await props.params;
   // Hoisted so the outer catch can name the post. Without it, an unexpected
@@ -484,7 +498,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       return NextResponse.json({
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
-      }, { status: 400 });
+      }, { status: RECORDED_REFUSAL });
     }
 
     const workspaceId = post.workspaceId;
@@ -517,7 +531,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       return NextResponse.json({
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
-      }, { status: 410 });
+      }, { status: RECORDED_REFUSAL });
     }
 
     const account = await loadAccount(accountId);
@@ -555,7 +569,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       return NextResponse.json({
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
-      }, { status: 402 });
+      }, { status: RECORDED_REFUSAL });
     }
 
     if (account && unpaid) {
@@ -578,7 +592,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       return NextResponse.json({
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
-      }, { status: 402 });
+      }, { status: RECORDED_REFUSAL });
     }
 
     // The user disconnected the account this post is bound to (or the doc is
@@ -619,7 +633,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       return NextResponse.json({
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
-      }, { status: 410 });
+      }, { status: RECORDED_REFUSAL });
     }
 
     const accountUsable =
@@ -654,7 +668,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       return NextResponse.json({
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
-      }, { status: 410 });
+      }, { status: RECORDED_REFUSAL });
     }
 
     // Instagram blocked this account's actions in the last day: hold the post
@@ -680,7 +694,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       return NextResponse.json({
         message: platformError.errorMessage, postId, platform,
         status: 'failed', error: platformError,
-      }, { status: 409 });
+      }, { status: RECORDED_REFUSAL });
     }
 
     // Per-account daily cap. After the account checks, so a dead connection
@@ -1049,6 +1063,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         }
       }
 
+      // `statusCode` is the failure's class (it picks the event's `reason`
+      // and is reported as `response_status`); `answerStatus`, further down, is
+      // what the task is answered with.
       let statusCode: number;
       if (reconnectRequired) {
         statusCode = 410; // reconnect required
@@ -1121,10 +1138,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         },
       );
 
+      // A refusal that no retry can change is finished business: the post is
+      // marked failed and reported above. An attempt worth retrying, and the
+      // last attempt of a transient failure, keep their non-2xx.
+      const answerStatus = isPermanent ? RECORDED_REFUSAL : statusCode;
       return NextResponse.json({
         message: `Failed to publish to ${platform}`, postId, platform,
         status: 'failed', error: cleaned,
-      }, { status: statusCode });
+      }, { status: answerStatus });
     }
 
     // Success — write a flat platformStatus. No more accountResults nesting:
