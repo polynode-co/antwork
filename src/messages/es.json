@@ -14761,6 +14761,7 @@
         "startTrialSub": "{trial} días gratis, sin tarjeta. Después, Free salvo que pagues",
         "switchTrial": "Empieza gratis",
         "switchTrialSub": "La misma prueba, termina el {date}. Sin tarjeta",
+        "switchTrialAlt": "O cambia tu prueba a este plan gratis hasta el {date}",
         "freeFrom": "Tu plan desde el {date}",
         "nothingToDo": "No tienes que hacer nada",
         "moveToFree": "Pasar a Free",

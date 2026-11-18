@@ -311,8 +311,20 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
       }
       return checkout(own ? tPage('cards.keep', { plan: name }) : tPage('cards.get', { plan: name }));
     }
-    // The account's one trial still open: another paid plan is tried, not
-    // bought. Inside the trial it moves the trial there, same end date.
+    // Inside the trial another plan is bought straight away, the way the
+    // trial's own plan is (a limit sends people here mid-purchase); moving the
+    // trial there for free, same end date, is the link under the button.
+    if (plans.canTrial && trialPlan && plan !== trialPlan) {
+      return {
+        ...checkout(tPage('cards.get', { plan: name })),
+        alt: {
+          label: tPage('cards.switchTrialAlt', { date: shortDate(plans.trialEndsAt) }),
+          onClick: () => void tryPlan(plan),
+          disabled,
+        },
+      };
+    }
+    // The account's one trial not started yet: another paid plan is tried, not bought.
     if (plans.canTrial && plan !== trialPlan) {
       return {
         kind: 'trial',
@@ -580,7 +592,11 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
 
             {box && (
               <div className="flex flex-col items-stretch gap-1.5 md:items-end">
-                <PlanActionButton action={box.action} className={cn(box.action.tone === 'primary' && 'h-9 px-4 text-[13px]')} />
+                <PlanActionButton
+                  // The trial row below already offers the free switch to this plan.
+                  action={switchTrialNext === box.target ? { ...box.action, alt: undefined } : box.action}
+                  className={cn(box.action.tone === 'primary' && 'h-9 px-4 text-[13px]')}
+                />
                 {box.action.sub && <MonoLine className="md:text-right">{box.action.sub}</MonoLine>}
               </div>
             )}

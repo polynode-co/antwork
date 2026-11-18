@@ -16,6 +16,12 @@ export interface PlanAction {
   disabled?: boolean;
   /** What the click does: a checkout, a trial (switch), a plan switch to confirm, the move to Free. */
   kind: 'checkout' | 'trial' | 'switch' | 'free' | 'current' | 'resume' | 'scroll';
+  /**
+   * A second, quieter way to the same plan, as a link under the button. Inside
+   * a trial another plan's button pays for it, and this moves the trial there
+   * for free instead (same end date).
+   */
+  alt?: { label: string; onClick: () => void; disabled?: boolean };
 }
 
 export function PlanActionButton({ action, className }: { action: PlanAction; className?: string }) {
@@ -33,7 +39,7 @@ export function PlanActionButton({ action, className }: { action: PlanAction; cl
       </span>
     );
   }
-  return (
+  const button = (
     <button
       type="button"
       onClick={action.onClick}
@@ -42,5 +48,19 @@ export function PlanActionButton({ action, className }: { action: PlanAction; cl
     >
       {action.label}
     </button>
+  );
+  if (!action.alt) return button;
+  return (
+    <span className="flex shrink-0 flex-col items-stretch gap-1">
+      {button}
+      <button
+        type="button"
+        onClick={action.alt.onClick}
+        disabled={action.alt.disabled}
+        className="font-sans text-[11.5px] leading-[1.3] text-ink-muted underline underline-offset-2 hover:text-ink disabled:opacity-50"
+      >
+        {action.alt.label}
+      </button>
+    </span>
   );
 }
