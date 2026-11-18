@@ -137,7 +137,16 @@ export function prepareDrivePicker(): Promise<void> {
       .then(() => {
         const oauth2 = globals().google?.accounts?.oauth2;
         if (!oauth2) throw new Error('Google sign-in did not load');
-        tokenClient = oauth2.initTokenClient({ client_id: CLIENT_ID, scope: DRIVE_SCOPE, callback: () => {} });
+        tokenClient = oauth2.initTokenClient({
+          client_id: CLIENT_ID,
+          scope: DRIVE_SCOPE,
+          // Ask for drive.file alone. By default Google adds every scope the user
+          // already granted this client (YouTube's, from connecting a channel),
+          // and refuses drive.file together with them: "scopes that cannot be
+          // requested together", Error 400 invalid_request.
+          include_granted_scopes: false,
+          callback: () => {},
+        });
       });
     // error-reporting: log-only — reported by the button that asked; this only allows a retry.
     ready.catch(() => {
