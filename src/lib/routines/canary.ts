@@ -16,7 +16,7 @@ import { openRoutineRun, ROUTINES_COLLECTION, type RoutineDoc } from './routines
  * signed. This receiver then does what a user's AI does when it starts a run,
  * `openRoutineRun`, so the run ends `ran` exactly as a real one would. If any
  * step breaks, the run ends `fire_failed` or `no_callback` (an alert on
- * `routine_run_failed` with `internal: true`), and the `routine_canary_ran`
+ * `routine_run_failed` with `canary: true`), and the `routine_canary_ran`
  * line below stops arriving (an absence alert). Both live in the infrastructure repository.
  *
  * Only an internal account's routine is accepted, and only with a valid

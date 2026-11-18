@@ -13,8 +13,11 @@ import type { RoutineDoc, RoutineRunOutcome } from './routines';
  *   sent, the run expired before it could be sent, a stored token became
  *   unreadable), not the user's (no endpoint, a revoked Claude token, an AI
  *   that never called back).
- * - `internal`: the routine belongs to an internal account, which is where the
- *   canary (#2619) lives. Any failure there is ours to look at.
+ * - `internal`: the routine belongs to an internal account.
+ * - `canary`: an internal routine Antwork starts by webhook, which is how the
+ *   canary (#2619) is built. Any failure there is ours to look at. An internal
+ *   account's own routines (run by its own scheduler) are not: they would
+ *   page on every missed run.
  */
 
 /** Reasons that point at Antwork's machinery rather than the user's setup. */
@@ -35,16 +38,18 @@ export async function logRoutineRunFailure(input: {
     // error-reporting: log-only — a log line must never break settling a run;
     // an unknown owner reads as external, so only `ours` can raise the alert.
   }
+  const trigger = input.doc.trigger?.kind ?? 'own_scheduler';
   log.warn('routine run did not happen', {
     event: 'routine_run_failed',
     scope: 'routines.run',
     routineId: input.routineId,
     workspaceId: input.doc.workspaceId,
-    trigger: input.doc.trigger?.kind ?? 'own_scheduler',
+    trigger,
     outcome: input.outcome,
     reason,
     ours: OUR_SIDE_REASONS.has(reason),
     internal,
+    canary: internal && trigger === 'webhook',
     dueAt: input.dueAt !== null ? new Date(input.dueAt).toISOString() : null,
   });
 }
