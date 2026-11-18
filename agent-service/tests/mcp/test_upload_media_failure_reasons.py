@@ -198,3 +198,40 @@ def test_design_link_asks_for_the_exported_file(provider, tool):
     assert tool in out["error"]
     assert f"download the file from {tool}" in out["nextStep"]
     assert "add_media(file=...)" in out["nextStep"] and "upload" in out["nextStep"]
+
+
+def test_restricted_drive_file_names_the_fix_and_the_other_ways_in():
+    """#3046: a sign-in redirect is Restricted sharing; the AI hears the exact setting and stops."""
+    with patch.object(server, "_drive_picker_enabled", return_value=False):
+        out = server._url_upload_failure_response(
+            UrlUploadFailure("private_link", provider="google_drive", reason="restricted"), wid="ws1"
+        )
+    err = out["error"]
+    assert out["code"] == "private_link"
+    assert err.startswith("Google did not hand over the file")
+    assert "Share > General access > 'Anyone with the link'" in err
+    assert "do not try more of them" in err
+    assert "add_media(file=...)" in err and "`mediaUrl`" in err
+    assert "tell the user" not in err.lower()
+
+
+def test_quota_and_missing_drive_files_are_not_sent_to_the_sharing_setting():
+    with patch.object(server, "_drive_picker_enabled", return_value=True):
+        quota = server._url_upload_failure_response(
+            UrlUploadFailure("private_link", provider="google_drive", reason="quota_exceeded"), wid="ws1"
+        )
+        gone = server._url_upload_failure_response(
+            UrlUploadFailure("private_link", provider="google_drive", status=404, reason="not_found"), wid="ws1"
+        )
+    assert "sharing is fine" in quota["error"] and "Anyone with the link" not in quota["error"]
+    assert "does not exist" in gone["error"] and "Anyone with the link" not in gone["error"]
+    assert "driveUrl" not in quota and "driveUrl" not in gone
+
+
+def test_restricted_drive_file_still_gets_the_picker_when_live():
+    with patch.object(server, "_drive_picker_enabled", return_value=True):
+        out = server._url_upload_failure_response(
+            UrlUploadFailure("private_link", provider="google_drive", reason="restricted"), wid="ws1"
+        )
+    assert out["driveUrl"].endswith("/workspace/ws1/media?source=drive")
+    assert out["error"].count("one Drive folder") == 0

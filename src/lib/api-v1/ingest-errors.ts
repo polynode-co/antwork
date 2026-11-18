@@ -1,5 +1,5 @@
 import type { IngestFailure, IngestFailureCode } from '@/lib/media/ingest-url';
-import type { DesignTool, ShareProvider } from '@/lib/media/share-links';
+import type { DesignTool, DriveWithheldReason, ShareProvider } from '@/lib/media/share-links';
 
 /**
  * Why `POST /api/v1/media` `{url}` did not store a file, in the API's words.
@@ -25,6 +25,15 @@ const PRIVATE_LINK_MESSAGES: Record<ShareProvider, string> = {
     "Dropbox did not hand over the file: it is private, deleted, or the link is wrong. In Share, set the link to 'Anyone with this link can view' and send it again.",
   onedrive:
     "OneDrive did not hand over the file: it is private, deleted, or the link is wrong. In Share, choose 'Anyone with the link can view' and send the new link.",
+};
+
+/** A Google Drive `private_link` whose answer said why (`driveWithheldReason`). */
+const DRIVE_REASON_MESSAGES: Record<DriveWithheldReason, string> = {
+  restricted:
+    "Google Drive asked for a sign-in instead of handing over the file: its General access is Restricted (links copied from the Drive app start that way). In Drive, open Share, set General access to 'Anyone with the link' and send the same link again; sharing the folder that way covers every file in it.",
+  not_found: 'Google Drive says this file does not exist: it was deleted, or the link is mistyped.',
+  quota_exceeded:
+    'Google Drive is holding back downloads of this file for now: too many people downloaded it in the last day. Its sharing is fine; try again later, or upload the file with `upload`.',
 };
 
 const DESIGN_TOOL_NAMES: Record<DesignTool, string> = { canva: 'Canva', invideo: 'InVideo' };
@@ -74,7 +83,10 @@ const ANSWERS: Record<IngestFailureCode, { status: 400 | 402 | 500; code: string
   private_link: {
     status: 400,
     code: 'private_link',
-    message: (f) => PRIVATE_LINK_MESSAGES[(f.provider as ShareProvider | undefined) ?? 'google_drive'],
+    message: (f) =>
+      (f.provider ?? 'google_drive') === 'google_drive' && f.reason
+        ? DRIVE_REASON_MESSAGES[f.reason]
+        : PRIVATE_LINK_MESSAGES[(f.provider as ShareProvider | undefined) ?? 'google_drive'],
   },
   folder_link: {
     status: 400,

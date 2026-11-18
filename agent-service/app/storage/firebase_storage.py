@@ -304,6 +304,9 @@ class UrlUploadFailure:
     provider: str | None = None
     # `private_link` for a Google Drive folder link (not a file): the folder is not public.
     folder: bool = False
+    # Google Drive `private_link`: why Drive withheld it (`driveWithheldReason` in
+    # share-links.ts): restricted, not_found or quota_exceeded; None when unsaid.
+    reason: str | None = None
 
 
 def _url_host_only(url: str) -> str:

@@ -351,13 +351,47 @@ describe('drive share links', () => {
 
   it('answers private_link when Google sends a sign-in page instead of the file', async () => {
     const { body } = await ingest(DRIVE, { bytes: PAGE, finalUrl: 'https://accounts.google.com/v3/signin/identifier?continue=x' })
-    expect(body).toEqual({ failure: { code: 'private_link', provider: 'google_drive' } })
+    expect(body).toEqual({ failure: { code: 'private_link', provider: 'google_drive', reason: 'restricted' } })
     expect(saved).toEqual([])
   })
 
   it('answers private_link with the status for a 403 or 404 from Google', async () => {
     const { body } = await ingest(DRIVE, { bytes: PAGE, status: 404 })
-    expect(body).toEqual({ failure: { code: 'private_link', provider: 'google_drive', status: 404 } })
+    expect(body).toEqual({ failure: { code: 'private_link', provider: 'google_drive', status: 404, reason: 'not_found' } })
+    const forbidden = await ingest(DRIVE, { bytes: PAGE, status: 403 })
+    expect(forbidden.body).toEqual({ failure: { code: 'private_link', provider: 'google_drive', status: 403, reason: 'restricted' } })
+  })
+
+  it('follows the download behind the virus-scan page Drive puts before a large file', async () => {
+    const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345'
+    const warning = Buffer.from(
+      `<!DOCTYPE html><html><head><title>Google Drive - Virus scan warning</title></head><body>` +
+        `<form id="download-form" action="https://drive.usercontent.google.com/download" method="get">` +
+        `<input type="submit" id="uc-download-link" value="Download anyway"/>` +
+        `<input type="hidden" name="id" value="${ID}"><input type="hidden" name="export" value="download">` +
+        `<input type="hidden" name="confirm" value="t"><input type="hidden" name="uuid" value="5a1b2c3d-0000-4e5f-9a8b-123456789abc">` +
+        `</form></body></html>`,
+    ).toString('base64')
+    const fetchMock = ssrfSafeFetch as jest.Mock
+    const answer = (bytes: string) => ({ status: 200, ok: true, headers: new Headers(), body: Buffer.from(bytes, 'base64'), finalUrl: 'https://drive.usercontent.google.com/download' })
+    fetchMock.mockImplementationOnce(async () => answer(warning)).mockImplementationOnce(async () => answer(PNG))
+    const { body } = await ingest(DRIVE, { bytes: PNG })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      `https://drive.usercontent.google.com/download?id=${ID}&export=download&confirm=t&uuid=5a1b2c3d-0000-4e5f-9a8b-123456789abc`,
+    )
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({ maxRedirects: 5, defaultPortOnly: true })
+    expect(body).toMatchObject({ mediaId: 'm1', type: 'image', reused: false })
+  })
+
+  it('tells Drive\'s download quota page from a private file', async () => {
+    const quota = Buffer.from(
+      `<!DOCTYPE html><html><head><title>Google Drive - Quota exceeded</title></head><body>` +
+        `Sorry, you can't view or download this file at this time. Too many users have viewed or downloaded this file recently.</body></html>`,
+    ).toString('base64')
+    const { body } = await ingest(DRIVE, { bytes: quota })
+    expect(body).toEqual({ failure: { code: 'private_link', provider: 'google_drive', reason: 'quota_exceeded' } })
+    expect(ssrfSafeFetch).toHaveBeenCalledTimes(1)
   })
 
   it('fetches a OneDrive link through the shares API, and a refused one is private_link', async () => {

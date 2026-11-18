@@ -46,12 +46,15 @@ import { SsrfError, ssrfSafeFetch } from '@/lib/ssrf-safe-fetch';
 import { MEDIA_COLLECTION, mediaKindFromSource, mediaNameFromSource, registerMedia, type MediaKind } from './library';
 import {
   designToolLink,
+  driveConfirmDownloadUrl,
   driveFileId,
   driveFileLink,
   driveWithheldFile,
+  driveWithheldReason,
   filenameFromContentDisposition,
   resolveShareLink,
   type DesignTool,
+  type DriveWithheldReason,
   type ShareProvider,
 } from './share-links';
 import { checkMediaStorage, type StorageRefusal } from './storage-limit';
@@ -87,6 +90,8 @@ export interface IngestFailure {
   status?: number;
   size?: number;
   maxSize?: number;
+  /** With a Google Drive `private_link`: why Drive withheld it, when its answer says. */
+  reason?: DriveWithheldReason;
   /** With `storage_limit_reached`: the plan's refusal. */
   refusal?: StorageRefusal;
 }
@@ -217,8 +222,8 @@ interface Fetched {
 async function fetchSource(sourceUrl: string, provider: ShareProvider | null = null): Promise<Fetched | IngestFailure> {
   const host = hostOf(sourceUrl);
   const wikimedia = WIKIMEDIA_HOSTS.has(host);
-  const fetchOnce = () =>
-    ssrfSafeFetch(sourceUrl, {
+  const fetchOnce = (url: string = sourceUrl) =>
+    ssrfSafeFetch(url, {
       allowedProtocols: ['http:', 'https:'],
       defaultPortOnly: true,
       maxBytes: URL_FETCH_MAX_BYTES,
@@ -239,10 +244,26 @@ async function fetchSource(sourceUrl: string, provider: ShareProvider | null = n
         res = await fetchOnce();
       }
     }
+    if (provider === 'google_drive' && res.status === 200 && looksLikeHtml(res.body)) {
+      // A large file Drive cannot virus-scan can still answer its warning
+      // form despite `confirm=t`; the form's own download serves the file.
+      const confirmUrl = driveConfirmDownloadUrl(res.body);
+      if (confirmUrl) {
+        // error-reporting: log-only — Drive's large-file page, followed once.
+        console.warn('[ingest-url] google_drive virus-scan page, following its download');
+        res = await fetchOnce(confirmUrl);
+      }
+    }
     if (provider && driveWithheldFile(provider, { status: res.status, finalUrl: res.finalUrl, html: looksLikeHtml(res.body) })) {
+      const reason = provider === 'google_drive' ? driveWithheldReason(res) : undefined;
       // error-reporting: log-only — the user's sharing setting, answered with a code.
-      console.warn(`[ingest-url] ${provider} withheld the file (${res.status})`);
-      return { code: 'private_link', provider: provider!, ...(res.status !== 200 ? { status: res.status } : {}) };
+      console.warn(`[ingest-url] ${provider} withheld the file (${res.status}${reason ? `, ${reason}` : ''})`);
+      return {
+        code: 'private_link',
+        provider: provider!,
+        ...(res.status !== 200 ? { status: res.status } : {}),
+        ...(reason ? { reason } : {}),
+      };
     }
     if (res.status !== 200) {
       // error-reporting: log-only — a user-supplied URL that answers non-200

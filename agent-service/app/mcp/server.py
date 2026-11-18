@@ -6160,6 +6160,39 @@ _PRIVATE_LINK_DRIVES = {
 }
 
 
+#: A Google Drive file's `private_link`, by the reason Drive's answer gave
+#: (`driveWithheldReason` in `src/lib/media/share-links.ts`). The usual
+#: refusal (#3046) is a redirect to Google's sign-in, i.e. Restricted sharing,
+#: and every other link from the same Drive then fails the same way until the
+#: files are shared.
+_DRIVE_REASON_MESSAGES = {
+    "restricted": (
+        "Google did not hand over the file: Drive asked for a sign-in, so its General access is "
+        "Restricted (links copied from the Drive app start that way), or it was deleted. The fix "
+        "is in Google Drive: Share > General access > 'Anyone with the link', then add_media with "
+        "the same link again. Sharing the folder that way covers every file in it. Until then, "
+        "every link from that Drive with the same setting fails the same way: do not try more of them."
+    ),
+    "not_found": (
+        "Google did not hand over the file: Drive says it does not exist (deleted, or the link is "
+        "mistyped). A fresh link from the file's Share button in Drive is the fix."
+    ),
+    "quota_exceeded": (
+        "Google did not hand over the file: Drive is holding back downloads of it for now, because "
+        "many people downloaded it in the last day. Its sharing is fine. Trying again in a few hours "
+        "works, or the file comes in through `add_media(file=...)` if it is attached in this chat, "
+        "or `add_media(upload={})` from a shell or sandbox."
+    ),
+}
+
+#: Other ways a private Drive file gets in, with no sharing change.
+_DRIVE_PRIVATE_ALTERNATIVES = (
+    "Without changing the sharing: `add_media(file=...)` if the file is attached in this chat, "
+    "or the post's `mediaUrl` (or the Media page of the Antwork web app), where it uploads "
+    "from the device."
+)
+
+
 def _url_upload_failure_response(
     failure: UrlUploadFailure, host: str | None = None, wid: str | None = None
 ) -> dict[str, Any]:
@@ -6202,12 +6235,19 @@ def _url_upload_failure_response(
         # refusing that file.
         who, setting = _PRIVATE_LINK_DRIVES.get(failure.provider or "", _PRIVATE_LINK_DRIVES["google_drive"])
         what = "folder" if failure.folder else "document" if failure.provider == "google_docs" else "file"
-        msg = (
-            f"{who} did not hand over the {what}: it is private, deleted, or the link is wrong. "
-            f"Ask the user to open Share, {setting}, and send the link again. Retrying the "
-            "same link before that fails the same way."
-        )
-        if failure.provider == "google_drive" and not failure.folder and _drive_picker_enabled():
+        drive_file = failure.provider in (None, "google_drive") and not failure.folder
+        if drive_file and failure.reason in _DRIVE_REASON_MESSAGES:
+            msg = _DRIVE_REASON_MESSAGES[failure.reason]
+        else:
+            msg = (
+                f"{who} did not hand over the {what}: it is private, deleted, or the link is wrong. "
+                f"The fix is in {who if who != 'Google' else 'Google Drive'}: open Share, {setting}, "
+                "and send the same link again. Retrying it before that fails the same way."
+            )
+        if drive_file and failure.reason not in ("not_found", "quota_exceeded"):
+            msg += f" {_DRIVE_PRIVATE_ALTERNATIVES}"
+        # The restricted wording already names the shared folder.
+        if drive_file and failure.reason is None and _drive_picker_enabled():
             msg += (
                 " With several files, one public folder is easier: put them in one Drive folder, "
                 "share the folder as 'Anyone with the link' and send its link (`add_media(url=<folder "
@@ -6260,7 +6300,13 @@ def _url_upload_failure_response(
         out["httpStatus"] = failure.status
     if failure.code == "remote_http_error" and failure.status in (401, 403):
         out["nextStep"] = _host_refused_next_step(host)
-    if failure.code == "private_link" and failure.provider == "google_drive" and wid and _drive_picker_enabled():
+    if (
+        failure.code == "private_link"
+        and failure.provider == "google_drive"
+        and failure.reason not in ("not_found", "quota_exceeded")
+        and wid
+        and _drive_picker_enabled()
+    ):
         # One user's AI sent private Drive links in a row,
         # each refused. The picker reads private files with the user's own pick.
         out["driveUrl"] = _workspace_page_url(wid, "media") + "?source=drive"
@@ -6923,6 +6969,7 @@ async def _add_from_url_via_next(
                     max_size=failure.get("maxSize"),
                     provider=failure.get("provider"),
                     folder=failure.get("folder") is True,
+                    reason=failure.get("reason") if isinstance(failure.get("reason"), str) else None,
                 ),
                 host=_url_host(source_url) or None,
                 wid=wid,

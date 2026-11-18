@@ -149,3 +149,17 @@ def test_the_client_posts_to_the_media_ingest_route(monkeypatch):
     assert sent["url"].endswith("/api/internal/workspace/ws1/media-ingest")
     assert sent["payload"] == {"actorId": "u1", "url": "https://example.com/a.png"}
     assert sent["timeout"] > 60
+
+
+async def test_a_restricted_drive_file_reads_the_reason_the_route_gives(env, monkeypatch):
+    """#3046: the route's `reason` reaches the wording; a Restricted file names the sharing fix."""
+    monkeypatch.setattr(server, "_drive_picker_enabled", lambda: False)
+    monkeypatch.setattr(
+        nextjs_client,
+        "ingest_media",
+        lambda *a, **k: {"failure": {"code": "private_link", "provider": "google_drive", "reason": "restricted"}},
+    )
+    out = await server.add_media(url="https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view?usp=drivesdk")
+    assert out["code"] == "private_link"
+    assert "Restricted" in out["error"] and "Anyone with the link" in out["error"]
+    assert "do not try more of them" in out["error"]

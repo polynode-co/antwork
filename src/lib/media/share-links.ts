@@ -12,7 +12,10 @@
  *   `drive.usercontent.google.com/download?id=`): fetched from
  *   `drive.usercontent.google.com/download?id=<id>&export=download&confirm=t`.
  *   `confirm=t` skips the "can't scan this file for viruses" page Drive puts in
- *   front of a large video.
+ *   front of a large video; when Drive still answers that page, its form's
+ *   download is followed (`driveConfirmDownloadUrl`). A link's `resourcekey`
+ *   is kept. `thumbnail?id=` and the old `docs.google.com/file/d/<id>` are
+ *   the same file.
  * - **Google Docs / Slides**: their PDF export, which LinkedIn posts as a
  *   document carousel. Sheets and Forms have no file we post.
  * - **Dropbox file** (`/s/…`, `/scl/fi/…`): the same link with `dl=1`.
@@ -37,8 +40,17 @@ export type ResolvedShareLink =
 /** A Drive file or Docs id: letters, digits, `-` and `_`. */
 const ID = /^[A-Za-z0-9_-]{10,}$/;
 
-const driveDownload = (id: string) =>
-  `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`;
+/**
+ * A file shared before Google's 2021 link-security update needs its link's
+ * `resourcekey` to be served to anyone who has not opened it before, so the
+ * key travels with the id.
+ */
+const driveDownload = (id: string, resourceKey: string | null = null) =>
+  `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t` +
+  (resourceKey && RESOURCE_KEY.test(resourceKey) ? `&resourcekey=${encodeURIComponent(resourceKey)}` : '');
+
+/** A Drive `resourcekey`: `0-` and a short token. */
+const RESOURCE_KEY = /^[A-Za-z0-9_-]{4,100}$/;
 
 function parse(raw: string): URL | null {
   try {
@@ -56,27 +68,26 @@ function resolveGoogle(url: URL): ResolvedShareLink | null {
   // `/u/1/…` (a second signed-in Google account) prefixes the same paths.
   if (segments[0] === 'u' && /^\d+$/.test(segments[1] ?? '')) segments.splice(0, 2);
   const queryId = url.searchParams.get('id');
+  const resourceKey = url.searchParams.get('resourcekey');
+  const file = (id: string): ResolvedShareLink => ({ provider: 'google_drive', fetchUrl: driveDownload(id, resourceKey) });
 
   if (host === 'drive.google.com') {
     if (segments[0] === 'drive' && segments.includes('folders')) return { provider: 'google_drive', refusal: 'folder_link' };
-    if (segments[0] === 'file' && segments[1] === 'd' && ID.test(segments[2] ?? '')) {
-      return { provider: 'google_drive', fetchUrl: driveDownload(segments[2]) };
-    }
-    if ((segments[0] === 'open' || segments[0] === 'uc') && queryId && ID.test(queryId)) {
-      return { provider: 'google_drive', fetchUrl: driveDownload(queryId) };
+    if (segments[0] === 'file' && segments[1] === 'd' && ID.test(segments[2] ?? '')) return file(segments[2]);
+    // `open?id=`, `uc?id=`, and `thumbnail?id=` (an image's preview link, whose file is the image).
+    if ((segments[0] === 'open' || segments[0] === 'uc' || segments[0] === 'thumbnail') && queryId && ID.test(queryId)) {
+      return file(queryId);
     }
     return null;
   }
   if (host === 'drive.usercontent.google.com') {
-    if (segments[0] === 'download' && queryId && ID.test(queryId)) {
-      return { provider: 'google_drive', fetchUrl: driveDownload(queryId) };
-    }
+    if (segments[0] === 'download' && queryId && ID.test(queryId)) return file(queryId);
     return null;
   }
   if (host === 'docs.google.com') {
-    if (segments[0] === 'uc' && queryId && ID.test(queryId)) {
-      return { provider: 'google_drive', fetchUrl: driveDownload(queryId) };
-    }
+    if (segments[0] === 'uc' && queryId && ID.test(queryId)) return file(queryId);
+    // The pre-2014 spelling of a Drive file link, still in old documents.
+    if (segments[0] === 'file' && segments[1] === 'd' && ID.test(segments[2] ?? '')) return file(segments[2]);
     const [kind, d, id] = segments;
     if (d !== 'd' || !ID.test(id ?? '')) return null;
     if (kind === 'document') return { provider: 'google_docs', fetchUrl: `https://docs.google.com/document/d/${id}/export?format=pdf` };
@@ -208,6 +219,59 @@ const SIGN_IN_HOSTS = new Set(['accounts.google.com', 'login.live.com', 'login.m
  * file should be. OneDrive's shares API answers a link it will not serve with
  * a 400 or 500 JSON error instead.
  */
+/** Why Google Drive withheld a file, when its answer says. */
+export type DriveWithheldReason = 'restricted' | 'not_found' | 'quota_exceeded';
+
+/**
+ * Why Drive withheld the file (`#3046`). A redirect to `accounts.google.com`
+ * means the file's General access is Restricted (links copied from the Drive
+ * app start that way). A 404 is a deleted or mistyped file. A 200 page
+ * saying too many people downloaded the file is Drive's daily download quota:
+ * the sharing is fine, and later works.
+ */
+export function driveWithheldReason(input: { status: number; finalUrl: string; body: Buffer }): DriveWithheldReason | undefined {
+  if (input.status === 404) return 'not_found';
+  let host = '';
+  try {
+    host = new URL(input.finalUrl).hostname.toLowerCase();
+  } catch {
+    // error-reporting: log-only — an unparseable final URL decides nothing.
+  }
+  if (host === 'accounts.google.com' || input.status === 401 || input.status === 403) return 'restricted';
+  const page = input.body.subarray(0, 64 * 1024).toString('utf8');
+  if (/quota exceeded|too many users have viewed or downloaded/i.test(page)) return 'quota_exceeded';
+  return undefined;
+}
+
+/**
+ * The download behind Drive's "can't scan this file for viruses" page, or
+ * null. `confirm=t` skips that page for most large files, but Drive can still
+ * answer it with a form that carries a one-time `uuid`; submitting the form's
+ * hidden fields to its action serves the file. Only a form posting to
+ * `drive.usercontent.google.com/download` is followed.
+ */
+export function driveConfirmDownloadUrl(body: Buffer): string | null {
+  const page = body.subarray(0, 64 * 1024).toString('utf8');
+  const form = /<form[^>]*id="download-form"[^>]*>([\s\S]*?)<\/form>/i.exec(page);
+  if (!form) return null;
+  const action = /action="([^"]+)"/i.exec(form[0])?.[1]?.replace(/&amp;/g, '&');
+  let target: URL;
+  try {
+    target = new URL(action ?? '');
+  } catch {
+    // error-reporting: log-only — a form without a usable action is not followed.
+    return null;
+  }
+  if (target.protocol !== 'https:' || target.hostname !== 'drive.usercontent.google.com' || target.pathname !== '/download') return null;
+  for (const input of form[1].matchAll(/<input[^>]*>/gi)) {
+    const name = /name="([^"]+)"/i.exec(input[0])?.[1];
+    const value = /value="([^"]*)"/i.exec(input[0])?.[1];
+    if (name && value !== undefined && /^[A-Za-z_]{1,20}$/.test(name)) target.searchParams.set(name, value.replace(/&amp;/g, '&'));
+  }
+  const id = target.searchParams.get('id');
+  return id && ID.test(id) ? target.toString() : null;
+}
+
 export function driveWithheldFile(
   provider: ShareProvider,
   input: { status: number; finalUrl: string; html: boolean }

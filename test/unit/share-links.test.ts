@@ -1,6 +1,6 @@
 /** `src/lib/media/share-links.ts`: drive share links to the address of their file. */
 
-import { driveFileId, driveFolderId, driveWithheldFile, filenameFromContentDisposition, oneDriveShareToken, resolveShareLink } from '@/lib/media/share-links'
+import { driveConfirmDownloadUrl, driveFileId, driveFolderId, driveWithheldFile, driveWithheldReason, filenameFromContentDisposition, oneDriveShareToken, resolveShareLink } from '@/lib/media/share-links'
 
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345'
 const DOWNLOAD = `https://drive.usercontent.google.com/download?id=${ID}&export=download&confirm=t`
@@ -17,8 +17,24 @@ describe('resolveShareLink', () => {
     `https://docs.google.com/uc?export=download&id=${ID}`,
     `https://drive.usercontent.google.com/download?id=${ID}&export=download`,
     `  https://drive.google.com/file/d/${ID}/view  `,
+    `https://drive.google.com/file/d/${ID}/view?usp=drivesdk`,
+    `https://drive.google.com/file/d/${ID}/view?usp=drive_link`,
+    `https://drive.google.com/file/d/${ID}/view?usp=share_link`,
+    `https://drive.google.com/file/d/${ID}/preview`,
+    `https://drive.google.com/thumbnail?id=${ID}&sz=w1000`,
+    `https://docs.google.com/file/d/${ID}/edit`,
+    `http://drive.google.com/open?id=${ID}&authuser=0`,
   ])('fetches the Drive file behind %s', (link) => {
     expect(resolveShareLink(link)).toEqual({ provider: 'google_drive', fetchUrl: DOWNLOAD })
+  })
+
+  it('keeps the resourcekey a pre-2021 share link needs, and drops a malformed one', () => {
+    expect(resolveShareLink(`https://drive.google.com/file/d/${ID}/view?usp=sharing&resourcekey=0-AbC_dEf-123`)).toEqual({
+      provider: 'google_drive',
+      fetchUrl: `${DOWNLOAD}&resourcekey=0-AbC_dEf-123`,
+    })
+    expect(resolveShareLink(`https://drive.google.com/open?id=${ID}&resourcekey=0-k1`)).toEqual({ provider: 'google_drive', fetchUrl: `${DOWNLOAD}&resourcekey=0-k1` })
+    expect(resolveShareLink(`https://drive.google.com/file/d/${ID}/view?resourcekey=a%26b%3Dc`)).toEqual({ provider: 'google_drive', fetchUrl: DOWNLOAD })
   })
 
   it('takes a Doc or a Slides deck as its PDF', () => {
@@ -156,5 +172,36 @@ describe('driveFolderId', () => {
   it('is null for a file link and other hosts', () => {
     expect(driveFolderId(`https://drive.google.com/file/d/${id}/view`)).toBeNull()
     expect(driveFolderId(`https://example.com/drive/folders/${id}`)).toBeNull()
+  })
+})
+
+describe('driveWithheldReason', () => {
+  const page = (html: string) => Buffer.from(`<!DOCTYPE html><html>${html}</html>`)
+  it('names a sign-in redirect or a 401/403 as Restricted sharing', () => {
+    expect(driveWithheldReason({ status: 200, finalUrl: 'https://accounts.google.com/v3/signin/identifier?x=1', body: page('Sign-in') })).toBe('restricted')
+    expect(driveWithheldReason({ status: 403, finalUrl: DOWNLOAD, body: page('') })).toBe('restricted')
+  })
+  it('names a 404 as not found, and the quota page as quota', () => {
+    expect(driveWithheldReason({ status: 404, finalUrl: DOWNLOAD, body: page('') })).toBe('not_found')
+    expect(driveWithheldReason({ status: 200, finalUrl: DOWNLOAD, body: page('<title>Google Drive - Quota exceeded</title>') })).toBe('quota_exceeded')
+  })
+  it('says nothing about any other page', () => {
+    expect(driveWithheldReason({ status: 200, finalUrl: DOWNLOAD, body: page('<title>Google Drive</title>') })).toBeUndefined()
+  })
+})
+
+describe('driveConfirmDownloadUrl', () => {
+  const form = (action: string, inputs = `<input type="hidden" name="id" value="${ID}"><input type="hidden" name="confirm" value="t"><input type="hidden" name="uuid" value="u-1">`) =>
+    Buffer.from(`<html><body><form id="download-form" action="${action}" method="get">${inputs}</form></body></html>`)
+  it('builds the download the virus-scan form submits', () => {
+    expect(driveConfirmDownloadUrl(form('https://drive.usercontent.google.com/download'))).toBe(
+      `https://drive.usercontent.google.com/download?id=${ID}&confirm=t&uuid=u-1`,
+    )
+  })
+  it('follows no form that posts anywhere else, or names no file', () => {
+    expect(driveConfirmDownloadUrl(form('https://evil.example/download'))).toBeNull()
+    expect(driveConfirmDownloadUrl(form('http://drive.usercontent.google.com/download'))).toBeNull()
+    expect(driveConfirmDownloadUrl(form('https://drive.usercontent.google.com/download', '<input name="confirm" value="t">'))).toBeNull()
+    expect(driveConfirmDownloadUrl(Buffer.from('<html><title>Sign-in</title></html>'))).toBeNull()
   })
 })
