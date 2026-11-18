@@ -911,7 +911,7 @@
       "post": {
         "operationId": "publishCampaign",
         "summary": "Send every post of a campaign now; failed ones are retried.",
-        "description": "Each post of the campaign on its own: one refused post does not hold the others back. At most 10 posts. Answers like POST /posts: a `post_result` per post, 202 when any was accepted, 400 with the first reason when none was. Poll each post with GET /posts/{postId}. TikTok posts take the user's choices in `tiktokSettings`, keyed by post id; one without them is rejected with `tiktok_choices_needed` and its `tiktokChoices`.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
+        "description": "Each post of the campaign on its own: one refused post does not hold the others back. At most 10 posts. Answers like POST /posts: a `post_result` per post, 202 when any was accepted, 400 with the first reason when none was. Poll each post with GET /posts/{postId}. TikTok posts take the user's choices in `tiktokSettings`, keyed by post id, or one answer for all of them when they are on one TikTok account; one without them is rejected with `tiktok_choices_needed` and its `tiktokChoices`.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
         "x-antwork-scope": "publish",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/send-post"
@@ -1074,7 +1074,7 @@
       "post": {
         "operationId": "scheduleCampaign",
         "summary": "Schedule every post of a campaign at one time.",
-        "description": "Each post of the campaign on its own: one refused post does not hold the others back. At most 10 posts. Answers like POST /posts: a `post_result` per post, 202 when any was accepted, 400 with the first reason when none was. Poll each post with GET /posts/{postId}. TikTok posts take the user's choices in `tiktokSettings`, keyed by post id; one without them is rejected with `tiktok_choices_needed` and its `tiktokChoices`.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
+        "description": "Each post of the campaign on its own: one refused post does not hold the others back. At most 10 posts. Answers like POST /posts: a `post_result` per post, 202 when any was accepted, 400 with the first reason when none was. Poll each post with GET /posts/{postId}. TikTok posts take the user's choices in `tiktokSettings`, keyed by post id, or one answer for all of them when they are on one TikTok account; one without them is rejected with `tiktok_choices_needed` and its `tiktokChoices`.\n\nScope: `publish`.\n\nDocs: https://antwork.io/docs/api/send-post",
         "x-antwork-scope": "publish",
         "externalDocs": {
           "url": "https://antwork.io/docs/api/send-post"
@@ -6464,11 +6464,19 @@
         "type": "object",
         "properties": {
           "tiktokSettings": {
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/TikTokSettings"
-            },
-            "description": "Each TikTok post's settings, keyed by post id."
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/TikTokSettings"
+                },
+                "description": "Each TikTok post's settings, keyed by post id."
+              },
+              {
+                "$ref": "#/components/schemas/TikTokSettings"
+              }
+            ],
+            "description": "Keyed by post id, or one answer for every TikTok post in the campaign when they are on one TikTok account (each still checked against its creator's options)."
           }
         }
       },
@@ -6484,11 +6492,19 @@
             "description": "When to publish: in the future (Free: at most 30 days ahead; paid plans: any time)."
           },
           "tiktokSettings": {
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/TikTokSettings"
-            },
-            "description": "Each TikTok post's settings, keyed by post id."
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/TikTokSettings"
+                },
+                "description": "Each TikTok post's settings, keyed by post id."
+              },
+              {
+                "$ref": "#/components/schemas/TikTokSettings"
+              }
+            ],
+            "description": "Keyed by post id, or one answer for every TikTok post in the campaign when they are on one TikTok account (each still checked against its creator's options)."
           }
         }
       },

@@ -3,7 +3,7 @@ import { authenticateApiV1 } from '@/lib/api-v1/authenticate';
 import { rateLimitHeaders } from '@/lib/api-v1/rate-limit';
 import { apiError, apiServerError } from '@/lib/api-v1/errors';
 import { withIdempotency } from '@/lib/api-v1/idempotency';
-import { loadCampaign, parseScheduledFor, readTikTokSettings, sendCampaign } from '@/lib/api-v1/send';
+import { campaignTikTokSettings, loadCampaign, parseScheduledFor, readTikTokSettings, sendCampaign } from '@/lib/api-v1/send';
 import { withApiRequestAnalytics } from '@/lib/api-v1/request-analytics';
 
 /**
@@ -36,7 +36,7 @@ async function handlePost(
     }
     const when = await parseScheduledFor(body, ownerId);
     if (!when.ok) return apiError(400, 'invalid_request_error', when.code, when.message, 'scheduledFor', headers);
-    const tiktok = readTikTokSettings(body, 'campaign');
+    const tiktok = readTikTokSettings(body);
     if (!tiktok.ok) return apiError(400, 'invalid_request_error', 'invalid_option', tiktok.message, 'tiktokSettings', headers);
 
     const { campaignId } = await params;
@@ -46,9 +46,11 @@ async function handlePost(
         ? apiError(404, 'invalid_request_error', 'campaign_not_found', campaign.message, undefined, headers)
         : apiError(400, 'invalid_request_error', 'too_many_posts', campaign.message, 'campaignId', headers);
     }
+    const perPost = campaignTikTokSettings(campaign.snaps, tiktok.settings);
+    if (!perPost.ok) return apiError(400, 'invalid_request_error', 'invalid_option', perPost.message, 'tiktokSettings', headers);
 
     return await withIdempotency(request, ownerId, { campaignId, action: 'schedule', ...body }, headers, () =>
-      sendCampaign(campaign.snaps, campaignId, { kind: 'schedule', at: when.at, tiktokSettings: tiktok.settings, actorId: ownerId! }, ownerId!),
+      sendCampaign(campaign.snaps, campaignId, { kind: 'schedule', at: when.at, tiktokSettings: perPost.settings, actorId: ownerId! }, ownerId!),
     );
   } catch (error) {
     return apiServerError(error, 'api.v1.campaigns.schedule', ownerId);

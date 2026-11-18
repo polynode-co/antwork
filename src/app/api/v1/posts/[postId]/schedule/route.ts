@@ -41,7 +41,7 @@ async function handlePost(
     const nextSlot = isNextSlot(body.scheduledFor);
     const when = nextSlot ? null : await parseScheduledFor(body, ownerId);
     if (when && !when.ok) return apiError(400, 'invalid_request_error', when.code, when.message, 'scheduledFor', headers);
-    const tiktok = readTikTokSettings(body, 'post');
+    const tiktok = readTikTokSettings(body);
     if (!tiktok.ok) return apiError(400, 'invalid_request_error', 'invalid_option', tiktok.message, 'tiktokSettings', headers);
 
     const { postId } = await params;

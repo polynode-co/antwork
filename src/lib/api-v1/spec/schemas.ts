@@ -393,9 +393,12 @@ export const schemas: { [name: string]: JsonSchema } = {
     type: 'object',
     properties: {
       tiktokSettings: {
-        type: 'object',
-        additionalProperties: { $ref: 'TikTokSettings' },
-        description: 'Each TikTok post\'s settings, keyed by post id.',
+        oneOf: [
+          { type: 'object', additionalProperties: { $ref: 'TikTokSettings' }, description: 'Each TikTok post\'s settings, keyed by post id.' },
+          { $ref: 'TikTokSettings' },
+        ],
+        description:
+          'Keyed by post id, or one answer for every TikTok post in the campaign when they are on one TikTok account (each still checked against its creator\'s options).',
       },
     },
   },
@@ -405,9 +408,12 @@ export const schemas: { [name: string]: JsonSchema } = {
     properties: {
       scheduledFor: { type: 'string', format: 'date-time', description: 'When to publish: in the future (Free: at most 30 days ahead; paid plans: any time).' },
       tiktokSettings: {
-        type: 'object',
-        additionalProperties: { $ref: 'TikTokSettings' },
-        description: 'Each TikTok post\'s settings, keyed by post id.',
+        oneOf: [
+          { type: 'object', additionalProperties: { $ref: 'TikTokSettings' }, description: 'Each TikTok post\'s settings, keyed by post id.' },
+          { $ref: 'TikTokSettings' },
+        ],
+        description:
+          'Keyed by post id, or one answer for every TikTok post in the campaign when they are on one TikTok account (each still checked against its creator\'s options).',
       },
     },
   },

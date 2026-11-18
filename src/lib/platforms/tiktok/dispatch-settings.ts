@@ -5,7 +5,7 @@ import { composeUrl } from '@/lib/compose/compose-focus';
 import { getMediaDurationsByUrl } from '@/lib/media/media-durations';
 import { detectMediaTypeFromUrl } from '@/lib/media/media-types';
 import { loadTikTokCreatorInfo } from './creator-info-server';
-import { TikTokCreatorInfoError, type TikTokCreatorInfo } from './creator-info';
+import { TikTokCreatorInfoError, type TikTokCreatorInfo, type TikTokCreatorInfoFailure } from './creator-info';
 import { TIKTOK_LAST_SETTINGS_FIELD, rememberTikTokSettings } from './last-settings';
 import { parseTikTokSettings, tiktokChoices, tiktokConfigToInput, tiktokLastUsed } from './post-settings';
 
@@ -27,7 +27,8 @@ import { parseTikTokSettings, tiktokChoices, tiktokConfigToInput, tiktokLastUsed
  * - Valid answers are remembered on the account for the next post's offer.
  * - None given, but the owner already chose them in the composer: the post
  *   goes as before; the publisher re-checks them against creator info.
- * - TikTok will not let the creator post now: `tiktok_creator_unavailable`.
+ * - TikTok will not let the creator post now: `tiktok_creator_unavailable`,
+ *   whose `nextStep` says which kind (`creatorUnavailableNextStep`).
  */
 
 type Json = Record<string, unknown>;
@@ -43,6 +44,8 @@ export interface TikTokDispatchInput {
   caller: TikTokSettingsCaller;
   /** The account doc, when the caller already read it. */
   account?: Json;
+  /** The send this is for, which words `tiktok_creator_unavailable`'s advice. */
+  action?: 'publish' | 'schedule';
 }
 
 export type TikTokDispatchOutcome =
@@ -102,6 +105,41 @@ export async function draftTikTokChoices(accountId: string, workspaceId: string,
   }
 }
 
+/**
+ * What to do about a `tiktok_creator_unavailable`. It is TikTok's state, not
+ * the user's settings: one account scheduled a burst of posts within minutes and TikTok's
+ * rate limit answered the last of them (2026-11-08), while the
+ * advice told a schedule_post caller to "schedule the post for later". The
+ * advice now says which state it is and never to change or re-ask the
+ * settings, which were not the problem.
+ */
+export function creatorUnavailableNextStep(
+  kind: TikTokCreatorInfoFailure,
+  action: 'publish' | 'schedule' | undefined,
+  param: string,
+): string {
+  const mcp = param === 'tiktok_settings';
+  const keep = `This is not about the TikTok settings: do not change them or ask the user again; send the same \`${param}\` when you retry.`;
+  if (kind === 'reconnect') {
+    return `The TikTok account needs reconnecting${mcp ? ' (get_connection_urls gives the link)' : ''}. Retrying, or other settings, will not help until it is.`;
+  }
+  if (kind === 'rate_limited') {
+    return `TikTok is limiting how often this creator's posting options can be read (many posts in a row). ${keep} ` +
+      'Wait a few minutes, then make the same call once' +
+      (mcp ? '; send several posts in one call (post_ids or schedules) instead of one call each.' : '.');
+  }
+  const when = kind === 'daily_cap' ? 'tomorrow' : 'later (in an hour or more)';
+  const instead =
+    action === 'publish'
+      ? `Schedule the post for ${when} instead of publishing now, or tell the user.`
+      : action === 'schedule'
+        ? `Try this schedule again ${when}, or tell the user.`
+        : `Try again ${when}, or tell the user.`;
+  return `This is TikTok's own answer for this creator right now (${
+    kind === 'daily_cap' ? 'its daily posting cap' : kind === 'blocked' ? 'TikTok is holding the account back from posting' : 'TikTok did not answer'
+  }); the same call returns it again now. ${keep} ${instead}`;
+}
+
 /** The answer, before anything about the post is committed. */
 export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise<TikTokDispatchOutcome> {
   const { postId, post, workspaceId, settings, caller } = input;
@@ -146,20 +184,16 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
   } catch (error) {
     // error-reporting: log-only — TikTok's own answer (rate limit, the day's
     // cap, a dead token) or a failed third-party fetch: the refusal says it.
-    const message =
-      error instanceof TikTokCreatorInfoError
-        ? error.message
-        : 'TikTok did not answer with this creator\'s posting options. Try again later.';
+    const known = error instanceof TikTokCreatorInfoError;
+    const message = known ? error.message : 'TikTok did not answer with this creator\'s posting options. Try again later.';
+    const kind: TikTokCreatorInfoFailure = known ? error.kind : 'unavailable';
     console.warn('[tiktok] creator_info before dispatch failed:', message);
     return {
       ok: false,
       refusal: {
         error: 'tiktok_creator_unavailable',
         message: `${message} Nothing was posted.`,
-        nextStep:
-          'This is TikTok\'s own answer for this creator right now (often its daily posting cap or a rate ' +
-          'limit), not something to retry now: the same call returns this same answer. Schedule the post for ' +
-          'later, for example tomorrow, or tell the user.',
+        nextStep: creatorUnavailableNextStep(kind, input.action, param),
         ...base,
       },
     };
@@ -171,6 +205,9 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
   const choices = tiktokChoices(creator, { mediaKind: 'video', videoDurationSec, preview: { text, mediaUrls }, caller, lastUsed });
   const nickname = creator.nickname ? ` as ${creator.nickname}` : '';
   const askAgain = `Calling again without \`${param}\` returns this same answer; stop and ask the user.`;
+  // One call per video would ask the user once per video (#3047).
+  const batch =
+    caller === 'mcp' ? ' Several TikTok posts for this account? Send them in one call (post_ids or schedules): the user answers once for all.' : '';
   // An unattended run (an automation, a scheduled job) has no one to ask: a
   // Make.com scenario retried the refusal instead of handing the post to its
   // owner.
@@ -186,9 +223,9 @@ export async function resolveTikTokDispatch(input: TikTokDispatchInput): Promise
         message: lastUsed
           ? `TikTok needs the account owner's yes for this post (posting${nickname}). Ask ONE question: post with their usual ` +
             `TikTok settings (${(choices.lastUsed as { summary: string }).summary})? On yes, call again with ` +
-            `\`${param}: {"useLast": true, "userConsented": true}\`; on no, ask each choice in \`tiktokChoices\`. ${askAgain}${unattended}`
+            `\`${param}: {"useLast": true, "userConsented": true}\`; on no, ask each choice in \`tiktokChoices\`. ${askAgain}${batch}${unattended}`
           : `TikTok needs the account owner's own choices for this post (posting${nickname}). ` +
-            `Ask the user each one in \`tiktokChoices\` and call again with \`${param}\`. Never choose for them. ${askAgain}${unattended}`,
+            `Ask the user each one in \`tiktokChoices\` and call again with \`${param}\`. Never choose for them. ${askAgain}${batch}${unattended}`,
         ...base,
         tiktokChoices: choices,
       },

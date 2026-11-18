@@ -4187,15 +4187,19 @@ def _tiktok_settings_by_post(
     tiktok_settings: dict[str, Any] | None,
     post_ids: list[str],
     tiktok_ids: list[str] | None = None,
+    accounts: dict[str, Any] | None = None,
 ) -> dict[str, dict[str, Any]] | dict[str, Any]:
     """`tiktok_settings` per post id, or a refusal.
 
-    One post takes the settings themselves; several take them keyed by post
-    id, so each TikTok post carries its own answers. A batch whose only
-    TikTok post is one of several (TikTok + Instagram, say) also takes the
-    settings themselves, for that one post: agents sent them that way and got
-    `invalid_arguments` (2026-10-28/29). Only routed here: the Next.js route
-    checks them against the creator's live options.
+    Keyed by post id, each post takes its own answers. Flat, the one answer
+    covers every TikTok post in the call: a batch whose only TikTok post is
+    one of several (agents sent it that way and got `invalid_arguments`,
+    2026-10-28/29), a flat `useLast`, and a batch of clips on one TikTok
+    account, which the user answers once (#3047: clip channels were asked
+    once per video). One answer never spans two TikTok accounts (*accounts*:
+    post id to account id): settings are never shared across accounts (Iker,
+    2026-10-23). Only routed here: the Next.js route checks each post against
+    its creator's live options and refuses one the answer does not fit alone.
     """
     if not tiktok_settings:
         return {}
@@ -4207,11 +4211,26 @@ def _tiktok_settings_by_post(
         return {"byPost": tiktok_settings}
     if len(post_ids) == 1:
         return {"byPost": {post_ids[0]: tiktok_settings}}
-    # One yes to "your usual settings?" covers every TikTok post in the call.
+    # One yes to "your usual settings?": each account's own last answers.
     if tiktok_ids and tiktok_settings.get("useLast") is True:
         return {"byPost": {pid: dict(tiktok_settings) for pid in tiktok_ids}}
     if tiktok_ids is not None and len(tiktok_ids) == 1:
         return {"byPost": {tiktok_ids[0]: tiktok_settings}}
+    if tiktok_ids and accounts is not None:
+        by_account: dict[str, list[str]] = {}
+        for pid in tiktok_ids:
+            by_account.setdefault(str(accounts.get(pid) or ""), []).append(pid)
+        if len(by_account) == 1:
+            return {"byPost": {pid: dict(tiktok_settings) for pid in tiktok_ids}}
+        groups = "; ".join(", ".join(ids) for ids in by_account.values())
+        return {
+            "error": "invalid_arguments",
+            "message": (
+                f"These TikTok posts are on {len(by_account)} TikTok accounts ({groups}), and one answer "
+                "never covers two accounts. Ask the user per account, then send tiktok_settings keyed by "
+                "post id: {\"<post_id>\": {privacyLevel, ...}}, each with its account's answer."
+            ),
+        }
     named = (
         f" The TikTok posts here: {', '.join(tiktok_ids)}." if tiktok_ids else ""
     )
@@ -4223,6 +4242,97 @@ def _tiktok_settings_by_post(
             + named
         ),
     }
+
+
+def _tiktok_accounts(posts: list[dict]) -> dict[str, Any]:
+    """Post id to account id, for the TikTok posts among *posts*."""
+    return {p["id"]: p.get("accountId") for p in posts if str(p.get("platform") or "").lower() == "tiktok"}
+
+
+def _is_flat_tiktok(settings: Any) -> bool:
+    """Settings themselves (one answer), not keyed by post id."""
+    return isinstance(settings, dict) and bool(settings) and not all(isinstance(v, dict) for v in settings.values())
+
+
+#: How much of each post's caption the consolidated TikTok ask shows.
+_TIKTOK_CAPTION_CLIP = 100
+
+
+def _consolidate_tiktok_choices(
+    rows: list[dict[str, Any]], accounts: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
+    """One ask for a batch's TikTok posts that need the owner's choices, or None.
+
+    A batch of clips refused post by post repeated the whole choices block for
+    every video, and the AI asked the user once per video (#3047). With two
+    or more posts asking (no settings sent: a post whose sent settings did not
+    fit keeps its own `problems`), their rows keep the code and lose the
+    block, and the answer gains `tiktokChoicesNeeded`: every post, one
+    choices block per TikTok account, and where to send the one answer.
+    """
+    asking = [
+        r for r in rows
+        if r.get("error") == "tiktok_choices_needed" and not r.get("problems") and isinstance(r.get("tiktokChoices"), dict)
+    ]
+    if len(asking) < 2:
+        return None
+    groups: dict[str, dict[str, Any]] = {}
+    for row in asking:
+        choices = row["tiktokChoices"]
+        creator = choices.get("creator") if isinstance(choices.get("creator"), dict) else {}
+        key = str((accounts or {}).get(row.get("postId")) or creator.get("nickname") or "")
+        group = groups.get(key)
+        if group is None:
+            shared = {k: v for k, v in choices.items() if k not in ("preview", "nextStep", "videoDurationSec")}
+            group = groups[key] = {"creator": creator.get("nickname"), "posts": [], "tiktokChoices": shared}
+        preview = choices.get("preview") if isinstance(choices.get("preview"), dict) else {}
+        entry: dict[str, Any] = {"postId": row.get("postId"), "text": _clip_caption(preview.get("text"))}
+        if choices.get("videoDurationSec"):
+            entry["videoDurationSec"] = choices["videoDurationSec"]
+        group["posts"].append(entry)
+        row.pop("tiktokChoices", None)
+        row["message"] = "Needs the account owner's TikTok choices: see tiktokChoicesNeeded."
+    post_ids = [r.get("postId") for r in asking]
+    one = len(groups) == 1
+    reuse = all("lastUsed" in g["tiktokChoices"] for g in groups.values())
+    answer = (
+        "one flat tiktok_settings {privacyLevel, allowComment, allowDuet, allowStitch, commercialContent: "
+        "{enabled, yourBrand, brandedContent}, userConsented: true}: it covers every one of them"
+        if one
+        else "tiktok_settings keyed by post id, each post with its account's answer (one answer never covers two accounts)"
+    )
+    next_step = (
+        f"{len(asking)} TikTok posts need the account owner's choices"
+        + ("" if one else f", on {len(groups)} TikTok accounts")
+        + ". Show the user every post listed in `accounts` (its caption) and the creator, then ask ONCE"
+        + ("" if one else " per account")
+        + ": who can see them (no default), each interaction (off unless they turn it on), the commercial "
+        "disclosure, and the declaration with its links. Their answer is for all the posts listed; say so. "
+        f"Call again with the same posts and {answer}. A post the answer does not fit is refused alone. "
+        "Never pick for them."
+    )
+    if reuse:
+        next_step += (
+            " Each account has last-used settings (`lastUsed.summary`): one question instead, \"post all of them "
+            "with your usual settings?\", and a yes is tiktok_settings={\"useLast\": true, \"userConsented\": true}."
+        )
+    next_step += " With no person in this conversation (an automation), stop: the owner chooses them in Antwork."
+    return {"postIds": post_ids, "accounts": list(groups.values()), "nextStep": next_step}
+
+
+def _clip_caption(text: Any) -> str:
+    text = text if isinstance(text, str) else ""
+    return text if len(text) <= _TIKTOK_CAPTION_CLIP else text[: _TIKTOK_CAPTION_CLIP - 1].rstrip() + "…"
+
+
+def _with_tiktok_ask(payload: dict[str, Any], accounts: dict[str, Any] | None = None) -> dict[str, Any]:
+    """*payload* with its posts' TikTok asks consolidated (`_consolidate_tiktok_choices`)."""
+    rows = payload.get("posts")
+    if isinstance(rows, list):
+        ask = _consolidate_tiktok_choices(rows, accounts)
+        if ask:
+            payload["tiktokChoicesNeeded"] = ask
+    return payload
 
 
 async def _queue_publish(wid: str, post_id: str, settings: dict[str, Any] | None) -> Any:
@@ -4507,9 +4617,9 @@ async def publish_post(
             allowDuet, allowStitch, commercialContent: {enabled, yourBrand,
             brandedContent}, userConsented: true}, or {useLast: true,
             userConsented: true} once the user said yes to the `lastUsed`
-            settings offered. Keyed by post id for several posts; a flat
-            useLast applies to every TikTok post in the call. Only the user's
-            own answers for this post.
+            settings offered. Flat, one answer covers every TikTok post in
+            the call on one account; keyed by post id otherwise. Only the
+            user's own answers, for the posts they were shown.
         routine_id: The Autopilot routine this run is for: its mode decides whether it may schedule or publish.
     """
     _enter_routine(routine_id)
@@ -4530,10 +4640,12 @@ async def publish_post(
     if isinstance(resolved, dict):
         return resolved
     posts, results = resolved
+    tiktok_accounts = _tiktok_accounts(posts)
     tiktok = _tiktok_settings_by_post(
         tiktok_settings,
         [p["id"] for p in posts],
-        [p["id"] for p in posts if p.get("platform") == "tiktok"],
+        list(tiktok_accounts),
+        tiktok_accounts,
     )
     if "error" in tiktok:
         return tiktok
@@ -4618,6 +4730,7 @@ async def publish_post(
             f"check once after about {check_after} seconds (checkAfterSeconds) with get_post(post_ids=[...]) "
             "for the posts still `pending`."
         )
+    payload = _with_tiktok_ask(payload, tiktok_accounts)
     payload = await _with_autopilot_offer(payload, wid, [r["postId"] for r in published])
     return await _stamp_connections(payload, wid)
 
@@ -4930,10 +5043,12 @@ async def schedule_post(
     if isinstance(resolved, dict):
         return resolved
     posts, results = resolved
+    tiktok_accounts = _tiktok_accounts(posts)
     tiktok = _tiktok_settings_by_post(
         tiktok_settings,
         [p["id"] for p in posts],
-        [p["id"] for p in posts if p.get("platform") == "tiktok"],
+        list(tiktok_accounts),
+        tiktok_accounts,
     )
     if "error" in tiktok:
         return tiktok
@@ -4994,7 +5109,7 @@ async def schedule_post(
         payload["pendingApprovalCount"] = len(held)
     if campaign_id:
         payload["campaignId"] = campaign_id
-    return await _stamp_connections(payload, wid)
+    return await _stamp_connections(_with_tiktok_ask(payload, tiktok_accounts), wid)
 
 
 #: Entries one `schedule_post(schedules=[...])` takes. Scheduling waits on no
@@ -5140,6 +5255,7 @@ async def _run_batch(
     workspace_id: str | None,
     run_entry: Any,
     done: tuple[str, ...],
+    plan: _BatchPlan | None = None,
 ) -> list[dict[str, Any]]:
     """Run a `schedules` / `updates` batch in `_batch_plan`'s order; rows in the order given.
 
@@ -5150,7 +5266,7 @@ async def _run_batch(
     so a refusal in the middle never leaves two posts within the gap.
     *done*: the row statuses that count as the entry's change made.
     """
-    plan = await _batch_plan(entries)
+    plan = plan or await _batch_plan(entries)
     wid = await resolve_workspace_id(workspace_id)
     rows: list[dict[str, Any] | None] = [None] * len(entries)
     staying: list[str] = []
@@ -5223,8 +5339,21 @@ async def _schedule_each(
         return {"error": "invalid_arguments", "message": "schedules is a list: one {post_id, scheduled_for} entry per post."}
     if len(schedules) > _MAX_SCHEDULES:
         return _too_many_posts(schedules, _MAX_SCHEDULES, "schedules")
+    plan = await _batch_plan(schedules)
+    # The TikTok posts the call's one flat answer would cover: the entries
+    # without their own. One answer never spans two TikTok accounts.
+    defaulted = {
+        post["id"]: post.get("accountId")
+        for i, post in plan.posts.items()
+        if str(post.get("platform") or "").lower() == "tiktok"
+        and not any(_camel_to_snake(str(k)) == "tiktok_settings" for k in schedules[i])
+    }
+    if _is_flat_tiktok(default_tiktok) and default_tiktok.get("useLast") is not True and len(defaulted) > 1:
+        spread = _tiktok_settings_by_post(default_tiktok, list(defaulted), list(defaulted), defaulted)
+        if "error" in spread:
+            return spread
     run_entry = functools.partial(_schedule_entry, default_tiktok=default_tiktok)
-    rows = await _run_batch(schedules, workspace_id, run_entry, ("scheduled", "pending_approval"))
+    rows = await _run_batch(schedules, workspace_id, run_entry, ("scheduled", "pending_approval"), plan)
     scheduled = sum(1 for r in rows if r["status"] == "scheduled")
     held = sum(1 for r in rows if r["status"] == "pending_approval")
     payload: dict[str, Any] = {
@@ -5235,6 +5364,7 @@ async def _schedule_each(
     }
     if held:
         payload["pendingApprovalCount"] = held
+    payload = _with_tiktok_ask(payload, _tiktok_accounts(list(plan.posts.values())))
     wid = await resolve_workspace_id(workspace_id)
     return await _stamp_connections(payload, wid) if wid else payload
 

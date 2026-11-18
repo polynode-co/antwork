@@ -54,13 +54,22 @@ export interface TikTokCreatorInfo {
   avatarUrl: string | null;
 }
 
+/**
+ * What a creator_info failure is, for the advice a send gets: TikTok's
+ * request rate (minutes), its daily caps (tomorrow), a creator TikTok holds
+ * back, a token that needs a reconnect, or anything else.
+ */
+export type TikTokCreatorInfoFailure = 'rate_limited' | 'daily_cap' | 'blocked' | 'reconnect' | 'unavailable';
+
 export class TikTokCreatorInfoError extends Error {
   readonly statusCode: number | undefined;
+  readonly kind: TikTokCreatorInfoFailure;
 
-  constructor(message: string, statusCode?: number) {
+  constructor(message: string, statusCode?: number, kind: TikTokCreatorInfoFailure = 'unavailable') {
     super(message);
     this.name = 'TikTokCreatorInfoError';
     this.statusCode = statusCode;
+    this.kind = kind;
   }
 }
 
@@ -78,7 +87,9 @@ export async function fetchTikTokCreatorInfo(
 ): Promise<TikTokCreatorInfo> {
   if (!account.accessToken) {
     throw new TikTokCreatorInfoError(
-      `No TikTok access token for ${account.accountName}. Reconnect the account.`
+      `No TikTok access token for ${account.accountName}. Reconnect the account.`,
+      undefined,
+      'reconnect'
     );
   }
 
@@ -114,31 +125,36 @@ export async function fetchTikTokCreatorInfo(
     if (code === 'spam_risk_too_many_posts') {
       throw new TikTokCreatorInfoError(
         'TikTok is rate-limiting this account — it has posted too many times in the last 24 hours. Try again later.',
-        response.status
+        response.status,
+        'daily_cap'
       );
     }
     if (code === 'spam_risk_user_banned_from_posting') {
       throw new TikTokCreatorInfoError(
         'TikTok is not letting this account post right now. Try again later.',
-        response.status
+        response.status,
+        'blocked'
       );
     }
     if (code === 'reached_active_user_cap') {
       throw new TikTokCreatorInfoError(
         'TikTok has capped how many creators can post through this app today. Try again tomorrow.',
-        response.status
+        response.status,
+        'daily_cap'
       );
     }
     if (response.status === 401 || response.status === 403) {
       throw new TikTokCreatorInfoError(
         `TikTok rejected the credentials for ${account.accountName}. Reconnect the account.`,
-        response.status
+        response.status,
+        'reconnect'
       );
     }
 
     throw new TikTokCreatorInfoError(
       `TikTok could not return this creator's posting options (${code}): ${detail}`,
-      response.status
+      response.status,
+      code === 'rate_limit_exceeded' || response.status === 429 ? 'rate_limited' : 'unavailable'
     );
   }
 
@@ -152,7 +168,8 @@ export async function fetchTikTokCreatorInfo(
   if (options.length === 0) {
     throw new TikTokCreatorInfoError(
       `TikTok returned no privacy options for ${account.accountName}, so this post cannot be published. This usually means the account needs to be reconnected.`,
-      response.status
+      response.status,
+      'reconnect'
     );
   }
 

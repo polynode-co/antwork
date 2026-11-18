@@ -41,7 +41,7 @@ async function handlePost(
       .json()
       // error-reporting: log-only — no body, or one that will not parse, is a publish with no settings.
       .catch(() => null);
-    const tiktok = readTikTokSettings(body, 'post');
+    const tiktok = readTikTokSettings(body);
     if (!tiktok.ok) return apiError(400, 'invalid_request_error', 'invalid_option', tiktok.message, 'tiktokSettings', headers);
 
     const { postId } = await params;

@@ -208,6 +208,7 @@ import { DailyCapRefusal } from '@/lib/posts/daily-cap'
 import { PostingGuardRefusal } from '@/lib/posts/posting-guards'
 import { createPinterestBoard, PinterestBoardCreateError } from '@/lib/platforms/pinterest/boards'
 import type { QuotaSnapshot } from '@/lib/quota-helpers'
+import { campaignTikTokSettings } from '@/lib/api-v1/send'
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -1021,5 +1022,58 @@ describe('a campaign with TikTok posts asks per post', () => {
     expect(batch.posts.find((r) => r.id === 't2')?.tiktokChoices).toMatchObject({ creator: { nickname: 'Antwork' } })
     // t1's answers stay on t1.
     expect((posts.get('t2')!.platformMetadata as Doc | undefined)?.acc_tt).toBeUndefined()
+  })
+
+  it('one answer covers every TikTok post of one account, as MCP\'s flat tiktok_settings (#3047)', async () => {
+    ;(commitPost as jest.Mock).mockImplementation(async (input: { postId: string; toStatus: string; deliverAt: Date }) => {
+      Object.assign(posts.get(input.postId)!, { status: input.toStatus, scheduledFor: ts(input.deliverAt) })
+      return { postId: input.postId, quota: {} }
+    })
+    const tt = { accountId: 'acc_tt', campaignId: 'camp-cccccccccccc', content: { text: 'clip', hashtags: [], mediaUrls: [VIDEO] } }
+    posts.clear()
+    seedPost('t1', { ...tt, createdAt: { toMillis: () => 1 } })
+    seedPost('t2', { ...tt, createdAt: { toMillis: () => 2 } })
+    seedPost('x1', { accountId: 'acc_x', campaignId: 'camp-cccccccccccc', createdAt: { toMillis: () => 3 } })
+    const res = await v1PublishCampaign(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { json: async () => ({ tiktokSettings: ANSWERS }), headers: new Headers() } as any,
+      { params: Promise.resolve({ campaignId: 'camp-cccccccccccc' }) },
+    )
+    expect(res.status).toBe(202)
+    const batch = (await res.json()) as { posts: Doc[] }
+    expect(Object.fromEntries(batch.posts.map((r) => [r.id, r.reason]))).toEqual({ t1: null, t2: null, x1: null })
+    for (const id of ['t1', 't2']) {
+      expect((posts.get(id)!.platformMetadata as Doc).acc_tt).toMatchObject({ privacyLevel: 'PUBLIC_TO_EVERYONE' })
+    }
+  })
+})
+
+describe('campaignTikTokSettings', () => {
+  const snap = (id: string, platform: string, accountId: string) => ({ id, data: () => ({ platform, accountId }) }) as never
+  const ANSWER = { privacyLevel: 'SELF_ONLY', userConsented: true }
+
+  it('keys one answer to every TikTok post of one account, and none of the others', () => {
+    expect(campaignTikTokSettings([snap('t1', 'tiktok', 'a'), snap('t2', 'tiktok', 'a'), snap('x', 'x', 'b')], ANSWER)).toEqual({
+      ok: true,
+      settings: { t1: ANSWER, t2: ANSWER },
+    })
+  })
+
+  it('never shares one answer across two TikTok accounts', () => {
+    const out = campaignTikTokSettings([snap('t1', 'tiktok', 'a'), snap('t2', 'tiktok', 'b')], ANSWER)
+    expect(out).toMatchObject({ ok: false, message: expect.stringContaining('several accounts') })
+  })
+
+  it('a useLast yes uses each account\'s own last answers', () => {
+    const useLast = { useLast: true, userConsented: true }
+    expect(campaignTikTokSettings([snap('t1', 'tiktok', 'a'), snap('t2', 'tiktok', 'b')], useLast)).toEqual({
+      ok: true,
+      settings: { t1: useLast, t2: useLast },
+    })
+  })
+
+  it('passes settings keyed by post id through', () => {
+    const keyed = { t1: ANSWER }
+    expect(campaignTikTokSettings([snap('t1', 'tiktok', 'a'), snap('t2', 'tiktok', 'b')], keyed)).toEqual({ ok: true, settings: keyed })
   })
 })

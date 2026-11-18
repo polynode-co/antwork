@@ -85,7 +85,8 @@ function tiktokCaller(surface: QuotaSurface): 'mcp' | 'api' {
  * send's TikTok settings applied) and the settings to write.
  */
 async function sendRefusal(
-  input: SendInput
+  input: SendInput,
+  action: 'publish' | 'schedule',
 ): Promise<{ refusal: SendRefusalKind } | { refusal: null; platformMetadata: Json | null }> {
   const { postId, workspaceId } = input;
   let { post } = input;
@@ -99,6 +100,7 @@ async function sendRefusal(
     workspaceId,
     settings: input.tiktokSettings,
     caller: tiktokCaller(input.surface),
+    action,
   });
   if (!tiktok.ok) return { refusal: { kind: 'dispatch', refusal: tiktok.refusal } };
   post = tiktok.post;
@@ -135,7 +137,7 @@ function commitOutcome(error: unknown): SendOutcome {
  */
 export async function publishPostById(input: SendInput): Promise<SendOutcome> {
   const { postId, post, workspaceId, surface } = input;
-  const checked = await sendRefusal(input);
+  const checked = await sendRefusal(input, 'publish');
   if (checked.refusal) return { ok: false, refusal: checked.refusal };
   const platform = post.platform as string;
   const db = getAdminDb();
@@ -209,7 +211,7 @@ export async function scheduleStoredPost(
   input: SendInput & { at: Date; movingPostIds?: readonly string[] },
 ): Promise<SendOutcome> {
   const { postId, post, workspaceId, surface, at } = input;
-  const checked = await sendRefusal(input);
+  const checked = await sendRefusal(input, 'schedule');
   if (checked.refusal) return { ok: false, refusal: checked.refusal };
   const platform = post.platform as string;
   await writeTikTokSettings(postId, checked.platformMetadata);

@@ -32,24 +32,44 @@ export type SendMode = ({ kind: 'publish' } | { kind: 'schedule'; at: Date }) & 
   actorId: string;
 };
 
+const isPlainObject = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
+
 /**
- * `tiktokSettings` from a send body. A single-post endpoint takes the settings
- * themselves; a campaign endpoint takes them keyed by post id, because each
- * TikTok post is asked about on its own.
+ * `tiktokSettings` from a send body: an object. A single-post endpoint takes
+ * the settings themselves; a campaign endpoint takes them keyed by post id, or
+ * one answer for its TikTok posts (`campaignTikTokSettings`).
  */
-export function readTikTokSettings(
-  body: unknown,
-  form: 'post' | 'campaign',
-): { ok: true; settings: unknown } | { ok: false; message: string } {
-  const raw = body && typeof body === 'object' && !Array.isArray(body) ? (body as Json).tiktokSettings : undefined;
+export function readTikTokSettings(body: unknown): { ok: true; settings: unknown } | { ok: false; message: string } {
+  const raw = isPlainObject(body) ? body.tiktokSettings : undefined;
   if (raw === undefined || raw === null) return { ok: true, settings: undefined };
-  if (typeof raw !== 'object' || Array.isArray(raw)) {
-    return { ok: false, message: '`tiktokSettings` must be an object.' };
-  }
-  if (form === 'campaign' && Object.values(raw).some((v) => !v || typeof v !== 'object' || Array.isArray(v))) {
-    return { ok: false, message: '`tiktokSettings` on a campaign is keyed by post id: `{"<postId>": {privacyLevel, ...}}`.' };
-  }
+  if (!isPlainObject(raw)) return { ok: false, message: '`tiktokSettings` must be an object.' };
   return { ok: true, settings: raw };
+}
+
+/**
+ * A campaign's `tiktokSettings` keyed by post id. Keyed already, as given; one
+ * answer (the settings themselves, or `useLast`) covers every TikTok post in
+ * the campaign, as on MCP's `schedule_post(post_ids=…)` (#3047), but never
+ * two TikTok accounts: settings are not shared across accounts (Iker,
+ * 2026-10-23). Each post is still checked against its creator's live options.
+ */
+export function campaignTikTokSettings(
+  snaps: DocumentSnapshot[],
+  settings: unknown,
+): { ok: true; settings: Record<string, unknown> | undefined } | { ok: false; message: string } {
+  if (!isPlainObject(settings)) return { ok: true, settings: undefined };
+  const values = Object.values(settings);
+  if (values.length && values.every(isPlainObject)) return { ok: true, settings };
+  const tiktok = snaps.filter((snap) => String((snap.data() as Json | undefined)?.platform ?? '').toLowerCase() === 'tiktok');
+  const accounts = new Set(tiktok.map((snap) => String((snap.data() as Json).accountId ?? '')));
+  if (accounts.size > 1 && settings.useLast !== true) {
+    return {
+      ok: false,
+      message:
+        'This campaign has TikTok posts on several accounts, and one answer never covers two accounts: key `tiktokSettings` by post id, `{"<postId>": {privacyLevel, ...}}`.',
+    };
+  }
+  return { ok: true, settings: Object.fromEntries(tiktok.map((snap) => [snap.id, settings])) };
 }
 
 /** `pendingApproval`: held for a person to approve (Agency); the post reads `pending_approval`. */

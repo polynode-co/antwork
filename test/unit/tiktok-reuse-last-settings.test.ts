@@ -12,7 +12,7 @@ import {
   tiktokLastUsed,
   tiktokLastUsedSummary,
 } from '@/lib/platforms/tiktok/post-settings'
-import type { TikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
+import { TikTokCreatorInfoError, fetchTikTokCreatorInfo, type TikTokCreatorInfo } from '@/lib/platforms/tiktok/creator-info'
 
 jest.mock('@/lib/firebase-admin', () => ({ getAdminDb: jest.fn() }))
 jest.mock('@/lib/platforms/tiktok/last-settings', () => ({
@@ -148,12 +148,68 @@ describe('resolveTikTokDispatch with last settings', () => {
   })
 })
 
-describe('creator unavailable (2026-11-09 intent report)', () => {
-  it('says it is TikTok\'s own limit and to schedule later instead of retrying', async () => {
-    ;(loadTikTokCreatorInfo as jest.Mock).mockRejectedValue(new Error('reached the posting cap'))
-    const outcome = await dispatch({ useLast: true, userConsented: true })
+describe('creator unavailable (#3047)', () => {
+  async function refusal(error: Error, action?: 'publish' | 'schedule') {
+    ;(loadTikTokCreatorInfo as jest.Mock).mockRejectedValue(error)
+    const outcome = await resolveTikTokDispatch({
+      postId: 'p1',
+      post,
+      workspaceId: 'ws1',
+      settings: { useLast: true, userConsented: true },
+      caller: 'mcp',
+      account: { platform: 'tiktok', tiktokLastSettings: STORED },
+      action,
+    })
     expect(outcome).toMatchObject({ ok: false, refusal: { error: 'tiktok_creator_unavailable' } })
     if (outcome.ok) throw new Error('unreachable')
-    expect(String(outcome.refusal.nextStep)).toMatch(/Schedule the post for later/)
+    return String(outcome.refusal.nextStep)
+  }
+
+  it('a publish hit by TikTok\'s daily cap is scheduled for tomorrow, settings kept', async () => {
+    const next = await refusal(new TikTokCreatorInfoError('cap', 200, 'daily_cap'), 'publish')
+    expect(next).toMatch(/Schedule the post for tomorrow/)
+    expect(next).toMatch(/not about the TikTok settings: do not change them/)
+  })
+
+  it('a schedule is retried, never told to schedule what it is already scheduling', async () => {
+    const next = await refusal(new TikTokCreatorInfoError('cap', 200, 'daily_cap'), 'schedule')
+    expect(next).toMatch(/Try this schedule again tomorrow/)
+    expect(next).not.toMatch(/Schedule the post/)
+  })
+
+  it('a rate limit (30 schedules in three minutes) waits minutes and batches the calls', async () => {
+    const next = await refusal(new TikTokCreatorInfoError('slow down', 429, 'rate_limited'), 'schedule')
+    expect(next).toMatch(/Wait a few minutes/)
+    expect(next).toMatch(/one call \(post_ids or schedules\)/)
+    expect(next).toMatch(/do not change them/)
+  })
+
+  it('a rejected token is a reconnect, not a retry', async () => {
+    const next = await refusal(new TikTokCreatorInfoError('bad token', 401, 'reconnect'), 'publish')
+    expect(next).toMatch(/needs reconnecting/)
+  })
+
+  it('anything else is TikTok not answering: later, settings kept', async () => {
+    const next = await refusal(new Error('socket hang up'), 'publish')
+    expect(next).toMatch(/Schedule the post for later/)
+    expect(next).toMatch(/do not change them/)
+  })
+})
+
+describe('creator info failures carry their kind', () => {
+  const account = { accessToken: 't', accountName: 'Iker' } as never
+  const answer = (status: number, code: string) =>
+    jest.spyOn(global, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ error: { code, message: code } }), { status }))
+
+  it.each([
+    [200, 'spam_risk_too_many_posts', 'daily_cap'],
+    [200, 'reached_active_user_cap', 'daily_cap'],
+    [200, 'spam_risk_user_banned_from_posting', 'blocked'],
+    [429, 'rate_limit_exceeded', 'rate_limited'],
+    [401, 'access_token_invalid', 'reconnect'],
+    [500, 'internal_error', 'unavailable'],
+  ])('%s %s is %s', async (status, code, kind) => {
+    answer(status, code)
+    await expect(fetchTikTokCreatorInfo(account)).rejects.toMatchObject({ kind })
   })
 })
