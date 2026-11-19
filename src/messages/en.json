@@ -10730,9 +10730,9 @@
         "description": "The MCP server URL for the node's Endpoint field"
       },
       "make": {
-        "step1": "In Antwork, open Settings, then Developer, and create an API key. Copy it, it is shown once. Copy the MCP server URL below too.",
-        "step2": "In your Make scenario, add an MCP Client module and click Create a connection. In MCP Server pick + New MCP Server, paste the URL into URL and the key into API Key / Access token, then Save.",
-        "step3": "Use Call a tool with create_post to save a draft. The scenario saves drafts; you publish them from Antwork.",
+        "step1": "In Antwork, open Settings, then Developer, and create an API key with read and write (add publish to schedule or publish from Make). Copy it, it is shown once.",
+        "step2": "In your Make scenario, add a module, search for Antwork and pick Create a draft post. Click Create a connection and paste the key.",
+        "step3": "The scenario saves drafts; you publish them from Antwork. For an AI agent in Make, use the MCP Client module with the server URL below and the same key.",
         "description": "The MCP server URL for Make's URL field"
       },
       "perplexity": {

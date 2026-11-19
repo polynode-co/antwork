@@ -10730,9 +10730,9 @@
         "description": "La URL del servidor MCP para el campo Endpoint del nodo"
       },
       "make": {
-        "step1": "En Antwork, abre Ajustes, luego Desarrollador, y crea una clave de API. Cópiala, solo se muestra una vez. Copia también la URL del servidor MCP de abajo.",
-        "step2": "En tu escenario de Make, añade un módulo MCP Client y pulsa Create a connection. En MCP Server elige + New MCP Server, pega la URL en URL y la clave en API Key / Access token, y pulsa Save.",
-        "step3": "Usa Call a tool con create_post para guardar un borrador. El escenario guarda borradores; tú los publicas desde Antwork.",
+        "step1": "En Antwork, abre Ajustes, luego Desarrollador, y crea una clave de API con read y write (añade publish para programar o publicar desde Make). Cópiala, solo se muestra una vez.",
+        "step2": "En tu escenario de Make, añade un módulo, busca Antwork y elige Create a draft post. Pulsa Create a connection y pega la clave.",
+        "step3": "El escenario guarda borradores; tú los publicas desde Antwork. Para un agente de IA en Make, usa el módulo MCP Client con la URL del servidor de abajo y la misma clave.",
         "description": "La URL del servidor MCP para el campo URL de Make"
       },
       "perplexity": {

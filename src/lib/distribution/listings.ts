@@ -165,6 +165,13 @@ export const LISTINGS: readonly Listing[] = [
     profileUrl: 'https://www.postman.com/iker-5392817/antwork',
     status: 'live',
   },
+  {
+    id: 'make',
+    name: 'Make',
+    landingPath: '/',
+    profileUrl: 'https://www.make.com/en/integrations/antwork',
+    status: 'live',
+  },
 ]
 
 /**
