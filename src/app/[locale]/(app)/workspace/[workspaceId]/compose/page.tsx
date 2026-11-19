@@ -2936,6 +2936,16 @@ export default function ComposePage() {
                         {tCompose('breadcrumbPosts')}
                       </Link>
                       <ChevronRight className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden />
+                      {/* Editing comes from a post's details page, so that page is
+                          the step back: Posts > Post details > Edit post. */}
+                      {isEditingPost && draftId ? (
+                        <>
+                          <Link href={`/workspace/${workspaceId}/posts/${draftId}`} className="text-ink-muted hover:text-ink whitespace-nowrap">
+                            {tCompose('breadcrumbPostDetails')}
+                          </Link>
+                          <ChevronRight className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden />
+                        </>
+                      ) : null}
                       <span className="text-ink truncate">{isEditingPost ? tCompose('editPostTitle') : tCompose('newPostTitle')}</span>
                     </nav>
                     <h1 className="md:hidden font-ibm-plex text-[20px] font-light text-ink truncate">
@@ -2960,7 +2970,9 @@ export default function ComposePage() {
                           this is the way back out. */}
                       <button
                         type="button"
-                        onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign(`/workspace/${workspaceId}/home`))}
+                        onClick={() => (isEditingPost && draftId
+                          ? window.location.assign(`/workspace/${workspaceId}/posts/${draftId}`)
+                          : window.history.length > 1 ? window.history.back() : window.location.assign(`/workspace/${workspaceId}/home`))}
                         aria-label={tCompose('close')}
                         className="md:hidden -mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-ink hover:bg-band"
                       >

@@ -5909,6 +5909,7 @@
       "statusPendingApproval": "To approve",
       "breadcrumbLabel": "Breadcrumb",
       "breadcrumbPosts": "Posts",
+      "breadcrumbPostDetails": "Post details",
       "newPostTitle": "New post",
       "editPostTitle": "Edit post"
     },
