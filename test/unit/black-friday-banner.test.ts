@@ -71,6 +71,24 @@ describe('promoOffer', () => {
   it('shows nothing to a payer or a comp', () => {
     expect(promoOffer(inside, { yearlyOffer: null })).toBeNull();
   });
+
+  it('hides it from a signed-in reader until their plans summary has loaded', () => {
+    expect(promoOffer(inside, null, true)).toBeNull();
+  });
+
+  it('hides it from a signed-in payer once their summary loads', () => {
+    expect(promoOffer(inside, { yearlyOffer: null }, true)).toBeNull();
+    expect(promoOffer(inside, {}, true)).toBeNull();
+  });
+
+  it('shows a signed-in reader their offer once the summary has one', () => {
+    expect(promoOffer(inside, { yearlyOffer: { kind: 'black_friday', endsAt: endIso } }, true)?.kind).toBe('black_friday');
+    expect(promoOffer(inside, { yearlyOffer: { kind: 'founding', endsAt: endIso } }, true)?.kind).toBe('founding');
+  });
+
+  it('shows a visitor (not signed in) Black Friday straight away', () => {
+    expect(promoOffer(inside, null, false)).toEqual({ kind: 'black_friday', endsAt: endIso });
+  });
 });
 
 describe('offerFigures', () => {

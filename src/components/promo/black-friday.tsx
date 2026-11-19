@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { useSubscriptionContext } from '@/contexts/subscription-context';
+import { useAuth } from '@/components/auth/auth-context';
 import { PLANS } from '@/lib/billing/entitlements';
 import { offerFigures, promoOffer, type PromoOffer } from '@/lib/billing/black-friday-visibility';
 import { useTimeLeft, type TimeLeft } from '@/components/pricing/offer-countdown';
@@ -35,9 +36,12 @@ const noNow = () => null;
 export function usePromoOffer(): PromoOffer | null {
   const now = useSyncExternalStore(noSubscribe, readNow, noNow);
   const { subscription } = useSubscriptionContext();
-  if (now === null) return null;
+  const { user, loading: authLoading } = useAuth();
+  // Until we know who is reading, show nothing: a signed-in payer must never
+  // see the offer, not even while their session or plans summary loads.
+  if (now === null || authLoading) return null;
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
-  return promoOffer(now, plans);
+  return promoOffer(now, plans, user !== null);
 }
 
 /** The words every surface fills in: the offer in money, and whose it is. */
