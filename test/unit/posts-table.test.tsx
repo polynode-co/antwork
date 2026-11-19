@@ -5,6 +5,7 @@
  */
 jest.mock('@/components/auth/auth-context', () => ({ useAuth: () => ({ user: null }) }))
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
+jest.mock('@/i18n/routing', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('@/components/posts/dialogs/schedule-post-modal', () => ({ SchedulePostModal: () => null }))
 // next-intl ships ESM jest cannot load; this reads the real message files and
 // fills simple `{arg}` placeholders, which is all these assertions need.
@@ -96,6 +97,29 @@ describe('PostsTable', () => {
     for (const n of ['1,204', '86', '12', '9']) expect(html).toContain(`>${n}<`)
     expect(html).toContain('1,204 views')
     expect(html).toContain('—')
+  })
+
+  it('gives each row its quick actions: a lead acts on all its versions, a failed post retries', () => {
+    mockLocale = 'en'
+    const html = renderToStaticMarkup(
+      <PostsTable
+        sections={buildSections(rows, NOW)}
+        now={NOW}
+        onEditPost={() => {}}
+        onReusePost={() => {}}
+        onDeletePost={() => {}}
+      />
+    )
+    // Each desktop row's quick-action group, in the order the rows render.
+    const groups = [...html.matchAll(/role="group"[^>]*>(.*?)<\/div>/g)].map((m) =>
+      [...m[1].matchAll(/aria-label="([^"]+)"/g)].map((l) => l[1]),
+    )
+    const order = ['failed', 'lead', 'version', 'tiktok', 'pub']
+    const labels = (id: string) => groups[order.indexOf(id)]
+    expect(labels('lead')).toEqual(['Edit', 'Unschedule (all 2 versions)', 'Publish now (all 2 versions)', 'Duplicate', 'Delete (all 2 versions)'])
+    expect(labels('version')).toEqual(['Edit', 'Unschedule', 'Publish now', 'Duplicate', 'Delete'])
+    expect(labels('failed')).toEqual(['Edit', 'Retry', 'Duplicate', 'Delete'])
+    expect(labels('pub')).toEqual(['View on Instagram', 'Duplicate'])
   })
 
   it('never says campaign, in either language', () => {

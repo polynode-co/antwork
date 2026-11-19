@@ -1,0 +1,416 @@
+'use client'
+
+import React from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { toast } from 'sonner'
+import {
+  ArrowUpRight,
+  CalendarClock,
+  CalendarX2,
+  Copy,
+  Ellipsis,
+  Pencil,
+  RotateCw,
+  Send,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
+import type { ScheduledPost, SocialAccount } from '@/types/database'
+import { useAuth } from '@/components/auth/auth-context'
+import { useRouter } from '@/i18n/routing'
+import { cn } from '@/lib/utils'
+import { reportClientFailure } from '@/lib/client-failure'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { flatButtonClass } from '@/components/ui/flat-button'
+import { heldForApproval } from '../shared/approval'
+import { formatWhen } from '../shared/post-sections'
+import { proposedTime, rowQuickActions, type QuickActionKey } from '../shared/quick-actions'
+import { getPlatformDisplayName, getPublishedLink } from '../shared/table-utils'
+
+const ICONS: Record<QuickActionKey, LucideIcon> = {
+  view: ArrowUpRight,
+  edit: Pencil,
+  schedule: CalendarClock,
+  unschedule: CalendarX2,
+  publishNow: Send,
+  retry: RotateCw,
+  duplicate: Copy,
+  delete: Trash2,
+}
+
+export type QuickActionsProps = {
+  /** The row's post, followed by its other versions when the row leads a group. */
+  posts: ScheduledPost[]
+  platform: string
+  account: SocialAccount | null
+  now: Date
+  onEditPost?: (post: ScheduledPost) => void
+  onReusePost?: (post: ScheduledPost) => void
+  /** One post: the page's own delete dialog (it asks about live copies too). */
+  onDeletePost?: (post: ScheduledPost) => void
+  onRefresh?: () => void
+}
+
+type Item = {
+  key: QuickActionKey
+  label: string
+  icon: LucideIcon
+  danger?: boolean
+  href?: string
+  onSelect?: () => void
+}
+
+type Outcome = { ok: boolean; message?: string; status: number; held: boolean }
+
+/**
+ * The quick actions of one row, worked out by `rowQuickActions` and wired to
+ * the routes the post's own page uses: `/api/posts/update` to schedule or
+ * publish (a minute out), `/api/posts/disapprove` back to draft,
+ * `/api/posts/retry`, `/api/posts/delete`. Edit and Duplicate are the
+ * composer, as everywhere else.
+ */
+function useQuickActions({
+  posts,
+  platform,
+  account,
+  now,
+  onEditPost,
+  onReusePost,
+  onDeletePost,
+  onRefresh,
+}: QuickActionsProps): { items: Item[]; busy: boolean; dialog: React.ReactNode } {
+  const t = useTranslations('posts.list.quick')
+  const tList = useTranslations('posts.list')
+  const tBulk = useTranslations('posts.list.bulk')
+  const tToasts = useTranslations('toasts.common')
+  const tSchedule = useTranslations('posts.schedule')
+  const tDetails = useTranslations('posts.details')
+  const tApproval = useTranslations('posts.approval')
+  const locale = useLocale()
+  const router = useRouter()
+  const { user } = useAuth()
+  const [busy, setBusy] = React.useState<QuickActionKey | null>(null)
+  const [confirmDelete, setConfirmDelete] = React.useState<string[] | null>(null)
+
+  const lead = posts[0]
+  const link = lead && posts.length === 1 ? getPublishedLink(lead, platform, account) : null
+  const actions = lead ? rowQuickActions(posts, now, { hasLink: !!link }) : []
+  const byId = (id: string) => posts.find((p) => p.id === id)
+
+  /** Runs one request per post; the first refusal's own message is the one shown. */
+  async function each(ids: string[], send: (post: ScheduledPost, token: string) => Promise<Response>): Promise<Outcome[]> {
+    const token = await user!.getIdToken()
+    return Promise.all(
+      ids.map(async (id) => {
+        const post = byId(id)
+        if (!post) return { ok: false, status: 0, held: false }
+        const res = await send(post, token)
+        // error-reporting: log-only — a body that will not parse only loses the route's message.
+        const data = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string; message?: string }
+        const ok = res.ok && data.success !== false
+        return { ok, status: res.status, held: heldForApproval(data), message: ok ? undefined : data.error || data.message }
+      }),
+    )
+  }
+
+  function report(outcomes: Outcome[], done: string, fallback: string) {
+    const failed = outcomes.filter((o) => !o.ok)
+    const sent = outcomes.filter((o) => o.ok)
+    if (sent.some((o) => o.held)) {
+      toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
+    } else if (sent.length > 0) {
+      toast.success(done)
+    }
+    if (failed.length > 0) toast.error(failed.find((o) => o.message)?.message || fallback)
+  }
+
+  async function run(key: QuickActionKey, ids: string[], work: () => Promise<void>, fallback: string, scope: string) {
+    if (!user?.uid) {
+      toast.error(tToasts('mustBeLoggedIn'))
+      return
+    }
+    setBusy(key)
+    try {
+      await work()
+      onRefresh?.()
+    } catch (error) {
+      reportClientFailure(error, `posts_quick_actions.${scope}`)
+      toast.error(fallback)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const update = (body: Record<string, unknown>, token: string) =>
+    fetch('/api/posts/update', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ ...body, userId: user!.uid }),
+    })
+
+  const publishNow = (ids: string[]) =>
+    run('publishNow', ids, async () => {
+      // A minute out rather than now, as on the post's page: the publish path is
+      // a Cloud Task, and a time already past races the scheduler.
+      const at = new Date()
+      at.setMinutes(at.getMinutes() + 1)
+      const outcomes = await each(ids, (post, token) =>
+        update(
+          { postId: post.id, scheduledFor: at.toISOString(), status: post.status === 'draft' ? 'scheduled' : undefined },
+          token,
+        ),
+      )
+      report(outcomes, t('published', { count: outcomes.filter((o) => o.ok).length }), tToasts('failedPostNow'))
+    }, tToasts('failedPostNow'), 'publish_now')
+
+  const scheduleAtProposed = (ids: string[]) =>
+    run('schedule', ids, async () => {
+      const outcomes = await each(ids, (post, token) => {
+        const at = proposedTime(post, new Date())
+        return update({ postId: post.id, scheduledFor: (at ?? post.scheduledFor).toISOString(), status: 'scheduled' }, token)
+      })
+      report(outcomes, t('scheduled', { count: outcomes.filter((o) => o.ok).length }), tSchedule('failed'))
+    }, tSchedule('failed'), 'schedule')
+
+  const unschedule = (ids: string[]) =>
+    run('unschedule', ids, async () => {
+      const token = await user!.getIdToken()
+      const res = await fetch('/api/posts/disapprove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ postIds: ids, userId: user!.uid }),
+      })
+      // error-reporting: log-only — a body that will not parse falls back to the generic toast.
+      const data = (await res.json().catch(() => ({}))) as {
+        success?: boolean
+        error?: string
+        results?: Array<{ success: boolean; error?: string }>
+      }
+      const results = data.results ?? []
+      const done = results.filter((r) => r.success).length
+      if (res.ok && done > 0) toast.success(t('unscheduled', { count: done }))
+      const refused = results.find((r) => !r.success)
+      if (!res.ok || done === 0 || refused) {
+        toast.error(data.error || refused?.error || tToasts('failedUnschedule'))
+      }
+    }, tToasts('failedUnschedule'), 'unschedule')
+
+  const retry = (ids: string[]) =>
+    run('retry', ids, async () => {
+      const outcomes = await each(ids, (post, token) =>
+        fetch('/api/posts/retry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ postId: post.id }),
+        }),
+      )
+      if (outcomes.some((o) => o.status === 429)) {
+        toast.error(tDetails('retryQuota'))
+        return
+      }
+      report(outcomes, t('retried', { count: outcomes.filter((o) => o.ok).length }), tDetails('retryFailed'))
+    }, tDetails('retryFailed'), 'retry')
+
+  const deleteGroup = (ids: string[]) =>
+    run('delete', ids, async () => {
+      const outcomes = await each(ids, (post, token) =>
+        fetch('/api/posts/delete', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ postId: post.id, userId: user!.uid }),
+        }),
+      )
+      const failed = outcomes.filter((o) => !o.ok)
+      if (failed.length === 0) toast.success(tBulk('deleted', { count: outcomes.length }))
+      else toast.error(failed.find((o) => o.message)?.message || tBulk('deleteFailed', { count: failed.length }))
+      setConfirmDelete(null)
+    }, tBulk('deleteFailed', { count: ids.length }), 'delete')
+
+  const items: Item[] = []
+  for (const action of actions) {
+    const ids = action.postIds
+    const first = byId(ids[0])!
+    const many = (label: string) => (ids.length > 1 ? t('onVersions', { label, count: ids.length }) : label)
+    switch (action.key) {
+      case 'view':
+        if (link) {
+          const name = getPlatformDisplayName(platform)
+          items.push({
+            key: 'view',
+            icon: ICONS.view,
+            href: link.url,
+            label: link.kind === 'profile' ? tDetails('viewProfileOn', { platform: name }) : tDetails('viewOn', { platform: name }),
+          })
+        }
+        break
+      case 'edit':
+        if (onEditPost) items.push({ key: 'edit', icon: ICONS.edit, label: t('edit'), onSelect: () => onEditPost(first) })
+        break
+      case 'duplicate':
+        if (onReusePost) items.push({ key: 'duplicate', icon: ICONS.duplicate, label: t('duplicate'), onSelect: () => onReusePost(first) })
+        break
+      case 'schedule': {
+        if (action.scheduleMode === 'direct') {
+          const at = ids.length === 1 ? proposedTime(first, now) : null
+          items.push({
+            key: 'schedule',
+            icon: ICONS.schedule,
+            label: many(at ? t('scheduleAt', { when: formatWhen(at, now, locale, tList('today')) }) : t('scheduleProposed')),
+            onSelect: () => void scheduleAtProposed(ids),
+          })
+        } else {
+          items.push({
+            key: 'schedule',
+            icon: ICONS.schedule,
+            label: t('schedule'),
+            onSelect: () => router.push(`/workspace/${first.workspaceId}/compose?postId=${first.id}&focus=schedule`),
+          })
+        }
+        break
+      }
+      case 'unschedule':
+        items.push({ key: 'unschedule', icon: ICONS.unschedule, label: many(t('unschedule')), onSelect: () => void unschedule(ids) })
+        break
+      case 'publishNow':
+        items.push({ key: 'publishNow', icon: ICONS.publishNow, label: many(t('publishNow')), onSelect: () => void publishNow(ids) })
+        break
+      case 'retry':
+        items.push({ key: 'retry', icon: ICONS.retry, label: many(t('retry')), onSelect: () => void retry(ids) })
+        break
+      case 'delete':
+        if (!onDeletePost) break
+        items.push({
+          key: 'delete',
+          icon: ICONS.delete,
+          danger: true,
+          label: many(t('delete')),
+          // One post keeps the page's dialog; a post with versions confirms them together here.
+          onSelect: () => (ids.length === 1 ? onDeletePost(first) : setConfirmDelete(ids)),
+        })
+        break
+    }
+  }
+
+  const dialog = (
+    <Dialog open={confirmDelete !== null} onOpenChange={(open) => !open && busy === null && setConfirmDelete(null)}>
+      <DialogContent className="max-w-[440px]" onClick={(e) => e.stopPropagation()}>
+        <DialogTitle>{tBulk('confirmTitle', { count: confirmDelete?.length ?? 0 })}</DialogTitle>
+        <DialogDescription>{tBulk('confirmBody')}</DialogDescription>
+        <div className="mt-2 flex justify-end gap-2">
+          <button type="button" onClick={() => setConfirmDelete(null)} disabled={busy !== null} className={flatButtonClass()}>
+            {tBulk('cancel')}
+          </button>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => confirmDelete && void deleteGroup(confirmDelete)}
+            className={flatButtonClass('primary')}
+          >
+            {busy === 'delete' ? tBulk('deleting') : tBulk('delete')}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+
+  return { items, busy: busy !== null, dialog }
+}
+
+/** Desktop: compact icon buttons with tooltips, shown while the row is hovered or focused. */
+export function RowQuickActions(props: QuickActionsProps & { className?: string }) {
+  const { items, busy, dialog } = useQuickActions(props)
+  if (items.length === 0) return null
+  const cls =
+    'inline-flex items-center justify-center w-6 h-6 rounded-[3px] text-ink-warm hover:text-ink hover:bg-band transition-colors disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
+  return (
+    // Its own provider: the table also renders outside the workspace layout (and in tests).
+    <TooltipProvider delayDuration={300}>
+      <div
+        role="group"
+        onClick={(e) => e.stopPropagation()}
+        className={cn('items-center gap-0.5 rounded-[4px] border border-rule bg-white px-0.5 py-0.5 shadow-sm', props.className)}
+      >
+        {items.map((item) => {
+          const Icon = item.icon
+          const button = item.href ? (
+            <a href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} className={cls}>
+              <Icon className="w-3.5 h-3.5" />
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={item.onSelect}
+              disabled={busy}
+              aria-label={item.label}
+              className={cn(cls, item.danger && 'hover:text-danger')}
+            >
+              <Icon className="w-3.5 h-3.5" />
+            </button>
+          )
+          return (
+            <Tooltip key={item.key}>
+              <TooltipTrigger asChild>{button}</TooltipTrigger>
+              <TooltipContent side="top" className="bg-ink text-paper border-ink font-sans text-[12px] max-w-[260px]">
+                {item.label}
+              </TooltipContent>
+            </Tooltip>
+          )
+        })}
+      </div>
+      {/* React bubbles portal clicks through the tree: keep the dialog's from opening the row. */}
+      <span className="contents" onClick={(e) => e.stopPropagation()}>
+        {dialog}
+      </span>
+    </TooltipProvider>
+  )
+}
+
+/** Phone and narrow widths: the same actions behind a "…" menu. */
+export function RowQuickMenu(props: QuickActionsProps) {
+  const tList = useTranslations('posts.list')
+  const { items, busy, dialog } = useQuickActions(props)
+  if (items.length === 0) return null
+  return (
+    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          className="inline-flex items-center justify-center w-8 h-8 -mr-1.5 rounded-[3px] text-ink-warm hover:text-ink hover:bg-band transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40"
+          aria-label={tList('actions')}
+        >
+          <Ellipsis className="w-4 h-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          {items.map((item) => {
+            const Icon = item.icon
+            return item.href ? (
+              <DropdownMenuItem key={item.key} asChild>
+                <a href={item.href} target="_blank" rel="noopener noreferrer">
+                  <Icon />
+                  {item.label}
+                </a>
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                key={item.key}
+                onClick={item.onSelect}
+                disabled={busy}
+                variant={item.danger ? 'destructive' : undefined}
+              >
+                <Icon />
+                {item.label}
+              </DropdownMenuItem>
+            )
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {dialog}
+    </div>
+  )
+}

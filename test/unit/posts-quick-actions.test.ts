@@ -1,0 +1,130 @@
+/**
+ * Which quick actions a Posts row offers (`src/components/posts/shared/quick-actions.ts`):
+ * by status, for a post alone, and for a lead whose actions cover its versions.
+ */
+import type { ScheduledPost } from '@/types/database'
+import { postQuickActions, proposedTime, rowQuickActions } from '@/components/posts/shared/quick-actions'
+
+const NOW = new Date('2026-11-19T10:00:00Z')
+
+const post = (over: Partial<ScheduledPost>): ScheduledPost =>
+  ({
+    id: 'p1',
+    workspaceId: 'w1',
+    ownerId: 'u1',
+    content: { text: 'Hello' },
+    scheduledFor: new Date('2026-11-20T12:00:00Z'),
+    status: 'draft',
+    createdAt: new Date('2026-11-18T09:00:00Z'),
+    updatedAt: new Date('2026-11-18T09:00:00Z'),
+    createdBy: 'u1',
+    updatedBy: 'u1',
+    ...over,
+  }) as ScheduledPost
+
+describe('postQuickActions by status', () => {
+  it('a draft can be edited, scheduled, published now, duplicated and deleted', () => {
+    expect(postQuickActions(post({ status: 'draft' }))).toEqual(['edit', 'schedule', 'publishNow', 'duplicate', 'delete'])
+  })
+
+  it('a scheduled post unschedules instead of scheduling', () => {
+    expect(postQuickActions(post({ status: 'scheduled' }))).toEqual([
+      'edit',
+      'unschedule',
+      'publishNow',
+      'duplicate',
+      'delete',
+    ])
+  })
+
+  it('a failed post offers Retry in place of Publish now', () => {
+    const keys = postQuickActions(post({ status: 'failed' }))
+    expect(keys).toEqual(['edit', 'retry', 'duplicate', 'delete'])
+    expect(keys).not.toContain('publishNow')
+  })
+
+  it('a published post offers only Duplicate, plus View when it has a link', () => {
+    expect(postQuickActions(post({ status: 'published' }))).toEqual(['duplicate'])
+    expect(postQuickActions(post({ status: 'published' }), { hasLink: true })).toEqual(['view', 'duplicate'])
+  })
+
+  it('a post held for approval can be edited, duplicated or deleted, never sent from the row', () => {
+    expect(postQuickActions(post({ status: 'pending_approval' }))).toEqual(['edit', 'duplicate', 'delete'])
+  })
+
+  it('a status the app cannot place offers only Duplicate', () => {
+    expect(postQuickActions(post({ status: 'archived' as ScheduledPost['status'] }))).toEqual(['duplicate'])
+  })
+
+  it('reads the platform result: a scheduled post its network published counts as published', () => {
+    const sent = post({
+      status: 'scheduled',
+      platform: 'linkedin',
+      platformStatus: { linkedin: { status: 'success' } } as unknown as ScheduledPost['platformStatus'],
+    })
+    expect(postQuickActions(sent)).toEqual(['duplicate'])
+  })
+})
+
+describe('proposedTime', () => {
+  it('is a draft’s own time while it is still ahead', () => {
+    expect(proposedTime(post({}), NOW)?.toISOString()).toBe('2026-11-20T12:00:00.000Z')
+  })
+
+  it('is null once that time has passed, or for a post that is not a draft', () => {
+    expect(proposedTime(post({ scheduledFor: new Date('2026-11-01T00:00:00Z') }), NOW)).toBeNull()
+    expect(proposedTime(post({ status: 'scheduled' }), NOW)).toBeNull()
+  })
+})
+
+describe('rowQuickActions', () => {
+  it('schedules a draft directly at its proposed time', () => {
+    const schedule = rowQuickActions([post({})], NOW).find((a) => a.key === 'schedule')
+    expect(schedule).toEqual({ key: 'schedule', postIds: ['p1'], scheduleMode: 'direct' })
+  })
+
+  it('sends a draft with no time ahead to the composer’s date picker', () => {
+    const past = post({ scheduledFor: new Date('2026-11-01T00:00:00Z') })
+    expect(rowQuickActions([past], NOW).find((a) => a.key === 'schedule')?.scheduleMode).toBe('composer')
+  })
+
+  it('a lead acts on every version: send actions list them all, the composer opens the lead', () => {
+    const lead = post({ id: 'a', campaignId: 'c1' })
+    const other = post({ id: 'b', campaignId: 'c1' })
+    const actions = rowQuickActions([lead, other], NOW)
+    expect(actions.map((a) => a.key)).toEqual(['edit', 'schedule', 'publishNow', 'duplicate', 'delete'])
+    expect(actions.find((a) => a.key === 'publishNow')?.postIds).toEqual(['a', 'b'])
+    expect(actions.find((a) => a.key === 'delete')?.postIds).toEqual(['a', 'b'])
+    expect(actions.find((a) => a.key === 'edit')?.postIds).toEqual(['a'])
+    expect(actions.find((a) => a.key === 'duplicate')?.postIds).toEqual(['a'])
+  })
+
+  it('in a mixed group each action covers only the versions it fits', () => {
+    const lead = post({ id: 'a', status: 'scheduled' })
+    const failed = post({ id: 'b', status: 'failed' })
+    const live = post({ id: 'c', status: 'published' })
+    const actions = rowQuickActions([lead, failed, live], NOW)
+    expect(actions.find((a) => a.key === 'unschedule')?.postIds).toEqual(['a'])
+    expect(actions.find((a) => a.key === 'retry')?.postIds).toEqual(['b'])
+    // A published version is never deleted from the row.
+    expect(actions.find((a) => a.key === 'delete')?.postIds).toEqual(['a', 'b'])
+  })
+
+  it('a group with one draft lacking a future time schedules through the composer', () => {
+    const ahead = post({ id: 'a' })
+    const past = post({ id: 'b', scheduledFor: new Date('2026-11-01T00:00:00Z') })
+    expect(rowQuickActions([ahead, past], NOW).find((a) => a.key === 'schedule')?.scheduleMode).toBe('composer')
+  })
+
+  it('offers View for a single published post only', () => {
+    const live = post({ id: 'a', status: 'published' })
+    expect(rowQuickActions([live], NOW, { hasLink: true }).map((a) => a.key)).toEqual(['view', 'duplicate'])
+    expect(rowQuickActions([live, post({ id: 'b', status: 'published' })], NOW, { hasLink: true }).map((a) => a.key)).toEqual([
+      'duplicate',
+    ])
+  })
+
+  it('has nothing for an empty row', () => {
+    expect(rowQuickActions([], NOW)).toEqual([])
+  })
+})

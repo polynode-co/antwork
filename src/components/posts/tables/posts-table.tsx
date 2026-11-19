@@ -41,6 +41,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
+import { RowQuickActions, RowQuickMenu } from './quick-actions'
 import { SchedulePostModal } from '../dialogs/schedule-post-modal'
 import { heldForApproval } from '../shared/approval'
 import { ApprovalPanel, useApproveAction, type ApprovalPanelMode } from '../shared/approval-panel'
@@ -131,6 +132,18 @@ export function PostsTable({
     [sections],
   )
   const allSelected = selectable && shownIds.length > 0 && shownIds.every((id) => selected!.has(id))
+  // Every version of a post, lead first, so the lead row's quick actions act on all of them.
+  const groups = React.useMemo(() => {
+    const map = new Map<string, ScheduledPost[]>()
+    for (const section of sections) {
+      for (const e of section.all) {
+        const list = map.get(e.groupKey)
+        if (list) list.push(e.row.post)
+        else map.set(e.groupKey, [e.row.post])
+      }
+    }
+    return map
+  }, [sections])
 
   const handlers: RowHandlers = {
     now,
@@ -147,6 +160,7 @@ export function PostsTable({
     onRefresh,
     canDecide,
     onSchedule: setPostToSchedule,
+    groups,
     onOpenMedia: (urls: string[], index: number) => setPreviewMedia({ urls, index }),
   }
 
@@ -189,7 +203,7 @@ export function PostsTable({
               <div key={section.key}>
                 <SectionRow section={section} now={now} compact />
                 {section.entries.map((entry) => (
-                  <MobileRow key={entry.row.post.id} entry={entry} now={now} onRowClick={onRowClick} />
+                  <MobileRow key={entry.row.post.id} entry={entry} {...handlers} />
                 ))}
               </div>
             ))}
@@ -350,6 +364,23 @@ type RowHandlers = {
   canDecide?: boolean
   onSchedule: (post: ScheduledPost) => void
   onOpenMedia: (urls: string[], index: number) => void
+  groups: ReadonlyMap<string, ScheduledPost[]>
+}
+
+/** The posts a row's quick actions run on: a lead's whole group, a version's own post. */
+function quickActionProps(entry: ListEntry<PostRow>, handlers: RowHandlers) {
+  const { row, version, groupKey } = entry
+  const posts = version ? [row.post] : (handlers.groups.get(groupKey) ?? [row.post])
+  return {
+    posts: posts[0]?.id === row.post.id ? posts : [row.post, ...posts.filter((p) => p.id !== row.post.id)],
+    platform: row.platformAccounts[0]?.platform ?? row.platform,
+    account: row.platformAccounts[0]?.account ?? row.account,
+    now: handlers.now,
+    onEditPost: handlers.onEditPost,
+    onReusePost: handlers.onReusePost,
+    onDeletePost: handlers.onDeletePost,
+    onRefresh: handlers.onRefresh,
+  }
 }
 
 function DesktopRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<PostRow> }) {
@@ -378,7 +409,7 @@ function DesktopRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<Pos
         role="row"
         className={cn(
           GRID,
-          'h-9 border-t border-rule transition-colors font-sans text-[13px]',
+          'group/row relative h-9 border-t border-rule transition-colors font-sans text-[13px]',
           state.kind === 'failed' ? 'bg-[#FDF3F1]' : isSelected && 'bg-flame-tint/40',
           onRowClick && 'cursor-pointer hover:bg-band/70',
         )}
@@ -424,6 +455,12 @@ function DesktopRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<Pos
 
         <span role="cell" className="flex justify-end">
           {!hideActions && (
+            <RowQuickActions
+              {...quickActionProps(entry, handlers)}
+              className="absolute right-11 top-1/2 -translate-y-1/2 hidden group-hover/row:flex group-focus-within/row:flex"
+            />
+          )}
+          {!hideActions && (
             <RowActions
               row={row}
               {...handlers}
@@ -447,15 +484,8 @@ function DesktopRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<Pos
   )
 }
 
-function MobileRow({
-  entry,
-  now,
-  onRowClick,
-}: {
-  entry: ListEntry<PostRow>
-  now: Date
-  onRowClick?: (post: ScheduledPost) => void
-}) {
+function MobileRow({ entry, ...handlers }: RowHandlers & { entry: ListEntry<PostRow> }) {
+  const { now, onRowClick, hideActions } = handlers
   const t = useTranslations('posts.list')
   const locale = useLocale()
   const { row, version } = entry
@@ -498,6 +528,7 @@ function MobileRow({
         </span>
       </div>
       <span className={cn('shrink-0 font-mono text-[12px] whitespace-nowrap', at ? 'text-ink' : 'text-ink-muted')}>{when}</span>
+      {!hideActions && <RowQuickMenu {...quickActionProps(entry, handlers)} />}
     </div>
   )
 }

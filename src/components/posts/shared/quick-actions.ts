@@ -1,0 +1,110 @@
+import type { ScheduledPost } from '@/types/database'
+import { getPostOverallStatus } from './table-utils'
+
+/**
+ * The quick actions on a Posts row: the common next steps, one click from the
+ * list instead of from the post's own page. Pure, so which actions a status
+ * offers is decided (and tested) in one place.
+ *
+ * A row that leads a post with several versions (one per network, sharing a
+ * `campaignId`) acts on every version the action fits, the way the bulk bar
+ * does; a version row acts on its own post.
+ */
+
+export type QuickActionKey =
+  | 'view'
+  | 'edit'
+  | 'schedule'
+  | 'unschedule'
+  | 'publishNow'
+  | 'retry'
+  | 'duplicate'
+  | 'delete'
+
+/** The order they are drawn in, left to right and top to bottom. */
+export const QUICK_ACTION_ORDER: readonly QuickActionKey[] = [
+  'view',
+  'edit',
+  'schedule',
+  'unschedule',
+  'publishNow',
+  'retry',
+  'duplicate',
+  'delete',
+]
+
+/**
+ * What one post offers, by the status the list shows for it. Published: a copy
+ * as a new draft, and its link when the network gave one. Failed: Retry in
+ * place of Publish now. A status the app cannot place offers only the copy.
+ */
+export function postQuickActions(post: ScheduledPost, opts: { hasLink?: boolean } = {}): QuickActionKey[] {
+  switch (getPostOverallStatus(post)) {
+    case 'success':
+      return opts.hasLink ? ['view', 'duplicate'] : ['duplicate']
+    case 'failed':
+      return ['edit', 'retry', 'duplicate', 'delete']
+    case 'scheduled':
+      return ['edit', 'unschedule', 'publishNow', 'duplicate', 'delete']
+    case 'draft':
+      return ['edit', 'schedule', 'publishNow', 'duplicate', 'delete']
+    case 'pending_approval':
+      return ['edit', 'duplicate', 'delete']
+    default:
+      return ['duplicate']
+  }
+}
+
+/**
+ * The time a draft proposes for itself, when it is still ahead: Schedule then
+ * sends it at that time. Null sends Schedule to the composer's date picker.
+ */
+export function proposedTime(post: ScheduledPost, now: Date): Date | null {
+  if (getPostOverallStatus(post) !== 'draft') return null
+  const at = post.scheduledFor instanceof Date ? post.scheduledFor : post.scheduledFor ? new Date(post.scheduledFor) : null
+  if (!at || !Number.isFinite(at.getTime())) return null
+  return at.getTime() > now.getTime() ? at : null
+}
+
+export interface QuickAction {
+  key: QuickActionKey
+  /** The posts it runs on. Edit, duplicate and view open one post (the lead): the composer brings its versions. */
+  postIds: string[]
+  /** Schedule only: `direct` keeps each draft's own future time, `composer` opens the date picker. */
+  scheduleMode?: 'direct' | 'composer'
+}
+
+/**
+ * The actions for a row: `posts` is the post alone, or a lead followed by its
+ * other versions. Each action carries the posts it fits; one no post fits is
+ * left out. A group has no single link, so View is a single post's only.
+ */
+export function rowQuickActions(
+  posts: ScheduledPost[],
+  now: Date,
+  opts: { hasLink?: boolean } = {},
+): QuickAction[] {
+  if (posts.length === 0) return []
+  const lead = posts[0]
+  const single = posts.length === 1
+  const offered = posts.map((p, i) => ({
+    post: p,
+    keys: postQuickActions(p, { hasLink: single && i === 0 && opts.hasLink }),
+  }))
+
+  const actions: QuickAction[] = []
+  for (const key of QUICK_ACTION_ORDER) {
+    const fits = offered.filter((o) => o.keys.includes(key)).map((o) => o.post)
+    if (fits.length === 0) continue
+    if (key === 'view' || key === 'edit' || key === 'duplicate') {
+      // The composer opens a post with all its versions, so the lead stands in.
+      actions.push({ key, postIds: [fits.includes(lead) ? lead.id : fits[0].id] })
+    } else if (key === 'schedule') {
+      const direct = fits.every((p) => proposedTime(p, now) !== null)
+      actions.push({ key, postIds: fits.map((p) => p.id), scheduleMode: direct ? 'direct' : 'composer' })
+    } else {
+      actions.push({ key, postIds: fits.map((p) => p.id) })
+    }
+  }
+  return actions
+}

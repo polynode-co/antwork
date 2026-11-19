@@ -5126,6 +5126,22 @@
         "deleted": "{count, plural, one {Post deleted} other {# posts deleted}}",
         "deleteFailed": "{count, plural, one {Could not delete it.} other {Could not delete # of them.}}",
         "clearSelection": "Clear selection"
+      },
+      "quick": {
+        "edit": "Edit",
+        "schedule": "Schedule…",
+        "scheduleAt": "Schedule for {when}",
+        "scheduleProposed": "Schedule at the proposed times",
+        "unschedule": "Unschedule",
+        "publishNow": "Publish now",
+        "retry": "Retry",
+        "duplicate": "Duplicate",
+        "delete": "Delete",
+        "onVersions": "{label} (all {count} versions)",
+        "scheduled": "{count, plural, one {Post scheduled} other {# posts scheduled}}",
+        "published": "{count, plural, one {Post goes out in about a minute} other {# posts go out in about a minute}}",
+        "unscheduled": "{count, plural, one {Moved back to drafts} other {# posts moved back to drafts}}",
+        "retried": "{count, plural, one {Queued. It goes out in about a minute.} other {# posts queued. They go out in about a minute.}}"
       }
     },
     "ideas": {
