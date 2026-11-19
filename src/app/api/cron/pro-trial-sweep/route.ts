@@ -32,6 +32,7 @@ export async function GET() {
       offers_ending: result.offersEnding,
       grace_ending: result.graceEnding,
       grace_ends_today: result.graceEndsToday,
+      grace_ended: result.graceEnded,
     });
 
     return NextResponse.json({ success: true, ...result });

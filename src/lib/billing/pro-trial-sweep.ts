@@ -63,6 +63,13 @@ export function emailDates(prefix: string, ms: number): Record<string, string> {
   return { [`${prefix}_en`]: day('en-US'), [`${prefix}_es`]: day('es-ES') };
 }
 
+/** "October 2026" / "octubre de 2026": the month someone started using Antwork, for the grace emails. */
+function sinceFacts(createdAtMs: number): Record<string, string> {
+  const month = (locale: string) =>
+    new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(createdAtMs);
+  return { using_since_en: month('en-US'), using_since_es: month('es-ES') };
+}
+
 /**
  * Posts scheduled after the trial's end on the accounts Free would pause
  * (`scheduledPostsOnPausingAccounts`). No read at all when nothing is above Free's accounts.
@@ -483,49 +490,96 @@ export async function sweepFoundingOffers(nowMs: number = Date.now()): Promise<{
  * emails speak for that). Latched by `freeGraceEndingNotifiedAt` and
  * `freeGraceEndsTodayNotifiedAt`.
  *
- * Nothing is moved at the grace's end (no `holdPostsOverFree`): posts already
- * scheduled for after it still publish, and count toward Free's posts in
- * their month, so the copy says exactly that.
+ * At the end the queue goes the way a trial's end takes it (Iker,
+ * 2026-11-19): within the hour after `freeGraceEndsAt`, the queued posts past
+ * Free's posts in their month (and any on an account Free pauses) go back to
+ * draft through `holdPostsOverFree`, stamped `trialHeldAt`, so an upgrade
+ * puts them back (`restoreTrialHeldPosts`, from `syncProSubscription`).
+ * `free_grace_ended` records it; latched by `freeGraceEndedAt`. A user on a
+ * running trial is left to the trial's end, which does the same. The notices'
+ * `posts_to_drafts` is that same hold, planned from the end with the accounts
+ * Free pauses, so the number in the email is the number that moves.
  *
- * Reads: one user document per grace inside the window, 24 times a day for
- * ~3 days, plus two post reads per notified user.
+ * Reads: one user document per grace inside the window (the last 2 days to
+ * ~3 days ahead), 24 times a day, plus two post reads per notified user and
+ * the queue of each user whose grace ends.
  */
-export async function sweepFreeGrace(nowMs: number = Date.now()): Promise<{ graceEnding: number; graceEndsToday: number }> {
+export async function sweepFreeGrace(
+  nowMs: number = Date.now()
+): Promise<{ graceEnding: number; graceEndsToday: number; graceEnded: number }> {
   const db = getAdminDb();
+  // Ended up to two days ago (a missed run), like the trial sweep.
   const snapshot = await db
     .collection('users')
-    .where('freeGraceEndsAt', '>', Timestamp.fromMillis(nowMs))
+    .where('freeGraceEndsAt', '>', Timestamp.fromMillis(nowMs - 2 * DAY))
     .where('freeGraceEndsAt', '<=', Timestamp.fromMillis(nowMs + FREE_GRACE_NOTICE_MS))
     .get();
 
   let graceEnding = 0;
   let graceEndsToday = 0;
+  let graceEnded = 0;
   for (const doc of snapshot.docs) {
     const user = doc.data();
     if (hasPaidPro(user) || isComped(user)) continue;
-    const endMs = activeGraceEnd(user, nowMs);
-    if (endMs === null || endMs - nowMs > FREE_GRACE_NOTICE_MS) continue;
     if (trialStatus(user, nowMs, doc.createTime ? doc.createTime.toMillis() : null) === 'active') continue;
+    const endMs = activeGraceEnd(user, nowMs);
+    if (endMs === null) {
+      if (user.freeGraceEndedAt) continue;
+      try {
+        // Within the hour after the end: what a trial's end does to the queue.
+        const held = await holdPostsOverFree({ userId: doc.id, user, fromMs: nowMs });
+        await captureServer(doc.id, EVENTS.FREE_GRACE_ENDED, {
+          grace_ended_at: new Date((user.freeGraceEndsAt as Timestamp).toMillis()).toISOString(),
+          free_posts_per_month: PLANS.free.postsPerMonth,
+          posts_moved_to_drafts: held.moved,
+          posts_moved_over_cap: held.overCap,
+          posts_moved_paused: held.onPausedAccounts,
+          posts_kept_scheduled: held.kept,
+        });
+        await doc.ref.update({ freeGraceEndedAt: Timestamp.fromMillis(nowMs) });
+        graceEnded += 1;
+      } catch (error) {
+        await reportServerError(error, 'billing.free_grace_end', { distinctId: doc.id });
+      }
+      continue;
+    }
+    if (endMs - nowMs > FREE_GRACE_NOTICE_MS) continue;
     const today = endMs - nowMs <= FREE_GRACE_TODAY_MS;
     if (today ? user.freeGraceEndsTodayNotifiedAt : user.freeGraceEndingNotifiedAt) continue;
     try {
-      const [recent, hold] = await Promise.all([
+      const createdAtMs = doc.createTime ? doc.createTime.toMillis() : null;
+      // The trial notice's facts, from the grace's end: accounts (and which
+      // Free keeps or pauses, by name), the plan that holds them all, and the
+      // exact hold the end will run (`posts_to_drafts`), so the email is as
+      // specific as the trial's.
+      const [{ props }, recent, total, timeZone] = await Promise.all([
+        noticeFacts(doc.id, user, endMs, nowMs, createdAtMs),
         countCommittedPosts(doc.id, { start: new Date(nowMs - 30 * DAY), end: new Date(nowMs) }),
-        // No account pauses at the grace's end (Free's accounts already apply).
-        planFreePostHold({ userId: doc.id, user, fromMs: endMs, pausingAccountIds: new Set() }),
+        createdAtMs !== null
+          ? countCommittedPosts(doc.id, { start: new Date(createdAtMs), end: new Date(nowMs) })
+          : Promise.resolve(0),
+        userTimeZone(user, doc.id),
       ]);
       const free = PLANS.free.postsPerMonth;
       const offerEnd = activeFoundingOfferEnd(user, nowMs);
+      const yearly = Number(props.recommended_plan_price_yearly);
       await captureServer(doc.id, today ? EVENTS.FREE_GRACE_ENDING_TODAY : EVENTS.FREE_GRACE_ENDING, {
+        ...props,
         grace_ends_at: new Date(endMs).toISOString(),
         ...emailDates('grace_ends_on', endMs),
+        ...localMomentFacts('grace_end', endMs, timeZone),
         free_posts_per_month: free,
         free_accounts: PLANS.free.accounts,
+        // How they have used Antwork: since when, and how much.
+        ...(createdAtMs !== null ? sinceFacts(createdAtMs) : {}),
+        posts_total: total,
         posts_last_30d: recent,
         posts_last_30d_over_free: Math.max(0, recent - free),
-        // Queued for after the end: they still publish, and fill Free's month.
-        scheduled_after_grace: hold.kept + hold.overCap,
-        scheduled_over_free: hold.overCap,
+        // Queued for after the end, and the part of it the end moves to draft.
+        scheduled_after_grace: Number(props.posts_kept_after_trial) + Number(props.posts_to_drafts),
+        scheduled_over_free: props.posts_to_drafts_over_cap,
+        // The recommended plan's first year with the founding offer.
+        recommended_plan_price_first_year: (yearly * (100 - PLANS.foundingOffer.percentOff)) / 100,
         founding_offer_active: offerEnd !== null,
         percent_off: PLANS.foundingOffer.percentOff,
         ...(offerEnd !== null ? { offer_ends_at: new Date(offerEnd).toISOString(), ...emailDates('offer_ends_on', offerEnd) } : {}),
@@ -540,5 +594,5 @@ export async function sweepFreeGrace(nowMs: number = Date.now()): Promise<{ grac
       await reportServerError(error, 'billing.free_grace_sweep', { distinctId: doc.id });
     }
   }
-  return { graceEnding, graceEndsToday };
+  return { graceEnding, graceEndsToday, graceEnded };
 }

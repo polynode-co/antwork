@@ -8,7 +8,7 @@
 const DAY = 86_400_000
 const NOW = Date.parse('2026-11-10T09:00:00Z')
 
-let users: Array<{ id: string; data: Record<string, unknown> }>
+let users: Array<{ id: string; data: Record<string, unknown>; createdMs?: number }>
 let events: Array<{ id: string; event: string; props: Record<string, unknown> }>
 const enforced: string[] = []
 let accounts = 5
@@ -29,6 +29,7 @@ jest.mock('@/lib/firebase-admin', () => ({
         get: async () => ({
           docs: users.map((u) => ({
             id: u.id,
+            createTime: u.createdMs === undefined ? undefined : { toMillis: () => u.createdMs },
             data: () => u.data,
             ref: { update: async (f: Record<string, unknown>) => Object.assign(u.data, f) },
           })),
@@ -498,9 +499,9 @@ describe('the end of the migrated users\' unlimited posts', () => {
   it('sends the 3-day notice once, with the posts and the queue it fills', async () => {
     const end = NOW + FREE_GRACE_NOTICE_MS - 60_000
     postsInTrial = 23
-    holdPlan = { overCap: 4, onPausedAccounts: 0, kept: 10, hold: [] }
+    holdPlan = { overCap: 4, onPausedAccounts: 1, kept: 10, hold: [1, 2, 3, 4, 5] }
     users = [{ id: 'g', data: migrated(end) }]
-    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 1, graceEndsToday: 0 })
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 1, graceEndsToday: 0, graceEnded: 0 })
     expect(events[0]).toMatchObject({
       id: 'g',
       event: 'free_grace_ending',
@@ -508,47 +509,137 @@ describe('the end of the migrated users\' unlimited posts', () => {
         free_posts_per_month: PLANS.free.postsPerMonth,
         posts_last_30d: 23,
         posts_last_30d_over_free: 23 - PLANS.free.postsPerMonth,
-        scheduled_after_grace: 14,
+        scheduled_after_grace: 15,
         scheduled_over_free: 4,
+        // The same hold the end runs, with the accounts Free pauses.
+        posts_to_drafts: 5,
         founding_offer_active: true,
         grace_ends_on_en: expect.any(String),
         offer_ends_on_es: expect.stringContaining(' de '),
       },
     })
-    // The 30 days before now, and the queue from the grace's end with nothing pausing.
-    expect(trialWindows).toEqual([{ start: NOW - 30 * DAY, end: NOW }])
-    expect(holdCalls).toEqual([{ userId: 'g', fromMs: end, pausing: [] }])
+    // The 30 days before now, and the queue from the grace's end with what Free pauses.
+    expect(trialWindows).toContainEqual({ start: NOW - 30 * DAY, end: NOW })
+    expect(holdCalls).toEqual([{ userId: 'g', fromMs: end, pausing: ['acc-3'] }])
     expect(users[0].data.freeGraceEndingNotifiedAt).toBeDefined()
-    expect(await sweepFreeGrace(NOW + 60 * 60 * 1000)).toEqual({ graceEnding: 0, graceEndsToday: 0 })
+    expect(await sweepFreeGrace(NOW + 60 * 60 * 1000)).toEqual({ graceEnding: 0, graceEndsToday: 0, graceEnded: 0 })
+  })
+
+  it('makes the notice as personal as the trial one: usage, the plan that fits, what the end takes', async () => {
+    const end = NOW + 2 * DAY
+    const created = Date.parse('2026-08-14T10:00:00Z')
+    postsInTrial = 31
+    accounts = 4
+    split = { kept_accounts: 2, kept_accounts_en: 'A and B', paused_accounts_en: 'C and D', paused_accounts_es: 'C y D' }
+    holdPlan = { overCap: 6, onPausedAccounts: 2, kept: 10, hold: [1, 2, 3, 4, 5, 6, 7, 8] }
+    users = [{ id: 'g', data: migrated(end), createdMs: created }]
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 1, graceEndsToday: 0, graceEnded: 0 })
+    const yearly = PLANS.business.yearlyUsd
+    expect(events[0].props).toMatchObject({
+      using_since_en: 'August 2026',
+      using_since_es: 'agosto de 2026',
+      posts_total: 31,
+      posts_last_30d: 31,
+      posts_last_30d_over_free: 31 - PLANS.free.postsPerMonth,
+      accounts: 4,
+      accounts_over_free: 2,
+      kept_accounts_en: 'A and B',
+      paused_accounts_en: 'C and D',
+      // 4 accounts: Pro holds 5, so Pro.
+      recommended_plan: 'Pro',
+      recommended_plan_accounts: PLANS.builder.accounts,
+      recommended_plan_price_yearly: PLANS.builder.yearlyUsd,
+      recommended_plan_price_first_year: (PLANS.builder.yearlyUsd * (100 - PLANS.foundingOffer.percentOff)) / 100,
+      posts_to_drafts: 8,
+      scheduled_over_free: 6,
+      scheduled_after_grace: 18,
+      grace_end_at_en: expect.stringContaining('at'),
+      founding_offer_active: true,
+    })
+    expect(yearly).toBeGreaterThan(0)
+    // The lifetime count starts at sign-up.
+    expect(trialWindows).toContainEqual({ start: created, end: NOW })
+  })
+
+  it('recommends Business when the accounts do not fit Pro', async () => {
+    accounts = 7
+    users = [{ id: 'g', data: migrated(NOW + 2 * DAY), createdMs: NOW - 90 * DAY }]
+    await sweepFreeGrace(NOW)
+    expect(events[0].props).toMatchObject({
+      recommended_plan: 'Business',
+      recommended_plan_price_first_year: (PLANS.business.yearlyUsd * (100 - PLANS.foundingOffer.percentOff)) / 100,
+    })
   })
 
   it('sends it to someone who did nothing too, with zeros the copy leaves out', async () => {
     postsInTrial = 0
     users = [{ id: 'quiet', data: migrated(NOW + 2 * DAY) }]
-    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 1, graceEndsToday: 0 })
-    expect(events[0].props).toMatchObject({ posts_last_30d: 0, posts_last_30d_over_free: 0, scheduled_after_grace: 0 })
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 1, graceEndsToday: 0, graceEnded: 0 })
+    expect(events[0].props).toMatchObject({ posts_total: 0, posts_last_30d: 0, posts_last_30d_over_free: 0, scheduled_after_grace: 0, posts_to_drafts: 0 })
   })
 
   it('sends the day-of notice inside the last 14 hours, once, and never the 3-day one after it', async () => {
     const end = NOW + FREE_GRACE_TODAY_MS - 60_000
     users = [{ id: 'g', data: migrated(end) }]
-    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 0, graceEndsToday: 1 })
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 0, graceEndsToday: 1, graceEnded: 0 })
     expect(events[0].event).toBe('free_grace_ending_today')
     expect(users[0].data.freeGraceEndsTodayNotifiedAt).toBeDefined()
     expect(users[0].data.freeGraceEndingNotifiedAt).toBeDefined()
-    expect(await sweepFreeGrace(NOW + 60 * 60 * 1000)).toEqual({ graceEnding: 0, graceEndsToday: 0 })
+    expect(await sweepFreeGrace(NOW + 60 * 60 * 1000)).toEqual({ graceEnding: 0, graceEndsToday: 0, graceEnded: 0 })
     expect(events).toHaveLength(1)
   })
 
-  it('skips a payer, a comp, a running trial, a grace too far off and one already past', async () => {
+  it('skips a payer, a comp, a running trial and a grace too far off', async () => {
     users = [
       { id: 'paid', data: migrated(NOW + DAY, { proSubscriptionId: 'sub_1', proStatus: 'active' }) },
       { id: 'comp', data: migrated(NOW + DAY, { accountAllowance: null }) },
       { id: 'trial', data: migrated(NOW + DAY, { proTrialEndsAt: ts(NOW + 3 * DAY), proTrialEndedAt: undefined }) },
       { id: 'far', data: migrated(NOW + 5 * DAY) },
-      { id: 'past', data: migrated(NOW - DAY) },
     ]
-    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 0, graceEndsToday: 0 })
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 0, graceEndsToday: 0, graceEnded: 0 })
+    expect(events).toEqual([])
+  })
+
+  it('holds the queue past Free at the end, like a trial end, within the hour and once', async () => {
+    const end = NOW - 30 * 60 * 1000
+    users = [{ id: 'g', data: migrated(end, { freeGraceEndingNotifiedAt: ts(end - DAY), freeGraceEndsTodayNotifiedAt: ts(end - DAY) }) }]
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 0, graceEndsToday: 0, graceEnded: 1 })
+    // The trial end's own hold, from now: posts it moves are stamped for a restore on upgrade.
+    expect(heldCalls).toEqual([{ userId: 'g', fromMs: NOW }])
+    expect(events).toEqual([
+      expect.objectContaining({
+        id: 'g',
+        event: 'free_grace_ended',
+        props: expect.objectContaining({
+          grace_ended_at: new Date(end).toISOString(),
+          posts_moved_to_drafts: 7,
+          posts_moved_over_cap: 5,
+          posts_moved_paused: 2,
+          posts_kept_scheduled: 10,
+        }),
+      }),
+    ])
+    expect(users[0].data.freeGraceEndedAt).toBeDefined()
+    // Latched: the next hourly run moves nothing and sends nothing.
+    expect(await sweepFreeGrace(NOW + 60 * 60 * 1000)).toEqual({ graceEnding: 0, graceEndsToday: 0, graceEnded: 0 })
+    expect(heldCalls).toHaveLength(1)
+    expect(events).toHaveLength(1)
+  })
+
+  it('catches an end a missed run skipped', async () => {
+    users = [{ id: 'g', data: migrated(NOW - DAY) }]
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 0, graceEndsToday: 0, graceEnded: 1 })
+    expect(heldCalls).toEqual([{ userId: 'g', fromMs: NOW }])
+  })
+
+  it('leaves a payer, a comp and a running trial alone at the end', async () => {
+    users = [
+      { id: 'paid', data: migrated(NOW - 60_000, { proSubscriptionId: 'sub_1', proStatus: 'active' }) },
+      { id: 'comp', data: migrated(NOW - 60_000, { accountAllowance: null }) },
+      { id: 'trial', data: migrated(NOW - 60_000, { proTrialEndsAt: ts(NOW + 3 * DAY), proTrialEndedAt: undefined }) },
+    ]
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 0, graceEndsToday: 0, graceEnded: 0 })
+    expect(heldCalls).toEqual([])
     expect(events).toEqual([])
   })
 

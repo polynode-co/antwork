@@ -355,6 +355,8 @@ export const EVENTS = {
   // unlimited posts end (`freeGraceEndsAt`). 3 days before, then on the day.
   FREE_GRACE_ENDING: 'free_grace_ending',
   FREE_GRACE_ENDING_TODAY: 'free_grace_ending_today',
+  // Within the hour after it: the queue past Free went back to draft, as at a trial's end.
+  FREE_GRACE_ENDED: 'free_grace_ended',
   PLAN_ACCOUNTS_PAUSED: 'plan_accounts_paused',
   // The owner picked which accounts their plan keeps active (Connections, `choose-active-accounts.ts`).
   ACTIVE_ACCOUNTS_CHOSEN: 'active_accounts_chosen',

@@ -135,3 +135,24 @@ it('reads nothing more when nothing is queued', async () => {
   const plan = await planFreePostHold({ userId: 'u', user: {}, fromMs: FROM, pausingAccountIds: new Set() })
   expect(plan).toEqual({ hold: [], overCap: 0, onPausedAccounts: 0, kept: 0 })
 })
+
+describe("a migrated user's grace end (sweepFreeGrace)", () => {
+  const END = Date.parse('2026-11-30T23:59:59Z')
+  const user = { freeGraceEndsAt: FakeTimestamp.fromMillis(END) }
+
+  it('holds the queue past Free once the grace is over, stamped for the restore on upgrade', async () => {
+    posts = daily('dec', 14, '2026-12-02T10:00:00Z')
+    // Run within the hour after the end, as the hourly sweep does.
+    const result = await holdPostsOverFree({ userId: 'u', user, fromMs: END + 30 * 60_000 })
+    expect(result).toEqual({ moved: 4, overCap: 4, onPausedAccounts: 0, kept: 10 })
+    expect(unscheduled.sort()).toEqual(['dec11', 'dec12', 'dec13', 'dec14'])
+    // `trialHeldAt` is what `restoreTrialHeldPosts` reads on upgrade.
+    expect(updates.map((u) => Object.keys(u.fields))).toEqual(Array(4).fill(['trialHeldAt']))
+  })
+
+  it('plans at the notice the same posts the end moves', async () => {
+    posts = daily('dec', 14, '2026-12-02T10:00:00Z')
+    const planned = await planFreePostHold({ userId: 'u', user, fromMs: END, pausingAccountIds: new Set() })
+    expect(planned.hold.map((d) => d.id)).toEqual(['dec11', 'dec12', 'dec13', 'dec14'])
+  })
+})

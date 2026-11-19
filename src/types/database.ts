@@ -128,6 +128,8 @@ export interface User {
   freeGraceEndingNotifiedAt?: Date;
   /** When the grace's day-of notice went out (`sweepFreeGrace`); it goes once. */
   freeGraceEndsTodayNotifiedAt?: Date;
+  /** When the grace's end held the queue past Free (`sweepFreeGrace`); latches it. */
+  freeGraceEndedAt?: Date;
   proSubscriptionId?: string;
   proStatus?: string;
   proInterval?: 'month' | 'year';

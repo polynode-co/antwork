@@ -14,7 +14,18 @@ const P = 'event.properties'
 const OFF = PLANS.foundingOffer.percentOff
 const firstYear = (yearly: number) => (yearly * (100 - OFF)) / 100
 const EMAILS = [freeGraceEnding, freeGraceEndingToday]
-const BLOCK = /{% if [^%]*%}[\s\S]*?{% endif %}/g
+/** The innermost `{% if %}...{% endif %}`, so nested plurals strip from the inside out. */
+const BLOCK = /{% if [^%]*%}(?:(?!{% if )[\s\S])*?{% endif %}/g
+/** Every conditional paragraph removed, nested ones included. */
+const stripConditionals = (body: string): string => {
+  let prev = ''
+  let out = body
+  while (out !== prev) {
+    prev = out
+    out = out.replace(BLOCK, '')
+  }
+  return out
+}
 
 describe('free grace ending emails', () => {
   it('are registered, so they render into the PostHog artifact', () => {
@@ -31,23 +42,55 @@ describe('free grace ending emails', () => {
   it('keeps every number behind a condition that is false at zero', () => {
     for (const email of EMAILS) {
       for (const body of [email.html, email.text]) {
-        expect(body).toContain(`{% if ${P}.posts_last_30d_over_free > 0 %}`)
-        expect(body).toContain(`{% if ${P}.posts_last_30d > 0 and ${P}.posts_last_30d_over_free == 0 %}`)
-        expect(body).toContain(`{% if ${P}.scheduled_over_free > 0 %}`)
-        expect(body).toContain(`{% if ${P}.scheduled_after_grace > 0 and ${P}.scheduled_over_free == 0 %}`)
+        expect(body).toContain(`{% if ${P}.posts_total > 0 and ${P}.posts_last_30d_over_free > 0 %}`)
+        expect(body).toContain(`{% if ${P}.posts_total > 0 and ${P}.posts_last_30d > 0 and ${P}.posts_last_30d_over_free == 0 %}`)
+        expect(body).toContain(`{% if ${P}.posts_to_drafts > 0 %}`)
+        expect(body).toContain(`{% if ${P}.scheduled_after_grace > 0 and ${P}.posts_to_drafts == 0 %}`)
         // Strip the conditional paragraphs: no count is printed outside one.
-        const unguarded = body.replace(BLOCK, '')
-        expect(unguarded).not.toMatch(/posts_last_30d|scheduled_after_grace|scheduled_over_free/)
+        const unguarded = stripConditionals(body)
+        expect(unguarded).not.toMatch(/posts_last_30d|posts_total|scheduled_after_grace|posts_to_drafts|recommended_plan|paused_accounts|kept_accounts|using_since/)
       }
     }
   })
 
-  it('says queued posts still go out, never that they move to drafts', () => {
+  it('says what the end does to the queue: over-cap posts move to drafts and come back on upgrade', () => {
     for (const email of EMAILS) {
-      expect(email.text).toContain('They still go out as planned')
-      expect(email.text).toContain('Se publican igual')
-      expect(email.text.toLowerCase()).not.toContain('draft')
+      expect(email.text).toContain('to your drafts. Nothing is deleted: if you upgrade, the ones still ahead go back on the schedule at their original times.')
+      expect(email.text).toContain('pasan')
+      expect(email.text).toContain('a tus borradores')
+      expect(email.text).toContain('so they go out as planned')
     }
+    expect(freeGraceEnding.text).toContain(`so on {{ ${P}.grace_ends_on_en }}`)
+    expect(freeGraceEndingToday.text).toContain('so tonight')
+    expect(freeGraceEndingToday.text).toContain('así que esta noche')
+  })
+
+  it('tells someone who used it how, the plan that fits at its prices, and the accounts Free pauses', () => {
+    for (const email of EMAILS) {
+      for (const body of [email.html, email.text]) {
+        expect(body).toContain(`{% if ${P}.posts_total > 0 %}`)
+        expect(body).toContain(`since {{ ${P}.using_since_en }}`)
+        expect(body).toContain(`desde {{ ${P}.using_since_es }}`)
+        expect(body).toContain(`{% if ${P}.founding_offer_active and ${P}.posts_total > 0 %}`)
+        expect(body).toContain(`the plan that fits is {{ ${P}.recommended_plan }}: {{ ${P}.recommended_plan_accounts }} accounts`)
+        expect(body).toContain(`normally $` + `{{ ${P}.recommended_plan_price_yearly }} a year`)
+        expect(body).toContain(`the first year is $` + `{{ ${P}.recommended_plan_price_first_year }}`)
+        expect(body).toContain(`{{ ${P}.recommended_plan_price_first_year }} $`)
+        expect(body).toContain(`{% if ${P}.accounts_over_free > 0 and ${P}.paused_accounts_en != blank %}`)
+        expect(body).toContain(`{{ ${P}.paused_accounts_en }}`)
+        expect(body).toContain(`{{ ${P}.paused_accounts_es }}`)
+      }
+    }
+  })
+
+  it('keeps the plain offer for someone who never used it', () => {
+    for (const email of EMAILS) {
+      expect(email.text).toMatch(/\{% elsif event\.properties\.founding_offer_active %\}Your founding offer ends/)
+    }
+  })
+
+  it('never writes an em dash', () => {
+    for (const email of EMAILS) expect(email.text + email.html + email.subject).not.toContain('\u2014')
   })
 
   it('prices Pro and Business at the offer, with a button to /billing in each language', () => {
