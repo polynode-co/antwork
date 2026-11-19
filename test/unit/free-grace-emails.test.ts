@@ -1,5 +1,6 @@
 import { freeGraceEnding } from '@/lib/emails/lifecycle/free-grace-ending'
 import { freeGraceEndingToday } from '@/lib/emails/lifecycle/free-grace-ending-today'
+import { freeGraceEnded } from '@/lib/emails/lifecycle/free-grace-ended'
 import { LIFECYCLE_EMAILS } from '@/lib/emails/lifecycle'
 import { PLANS } from '@/lib/billing/entitlements'
 import { usd } from '@/lib/billing/plan-copy-vars'
@@ -111,6 +112,35 @@ describe('free grace ending emails', () => {
         expect(body).not.toMatch(/\bbuilder\b/i)
         expect(body).not.toContain('—')
       }
+    }
+  })
+})
+
+describe('free grace ended email', () => {
+  const email = freeGraceEnded
+
+  it('is registered after the last-day notice', () => {
+    const keys = LIFECYCLE_EMAILS.map((e) => e.key)
+    expect(keys.indexOf('free-grace-ended')).toBe(keys.indexOf('free-grace-ending-today') + 1)
+  })
+
+  it('puts each count behind a guard, so a zero prints nothing', () => {
+    expect(email.text).toContain(`{% if ${P}.posts_moved_to_drafts > 0 %}`)
+    expect(email.text).toContain(`{% if ${P}.posts_kept_scheduled > 0 %}`)
+    expect(stripConditionals(email.text)).not.toMatch(/posts_moved_to_drafts|posts_kept_scheduled/)
+  })
+
+  it('opens with its cover and sends one button to /billing in each language', () => {
+    expect(email.html).toContain('https://antwork.io/email/heroes/grace-ended.png')
+    expect(email.html).toContain('href="https://antwork.io/billing?utm_source=antwork')
+    expect(email.html).toContain('href="https://antwork.io/es/billing?utm_source=antwork')
+  })
+
+  it('pitches no offer and quotes no renewal price', () => {
+    for (const body of [email.subject, email.html, email.text]) {
+      expect(body).not.toMatch(/founding offer|oferta fundadora|then \$/)
+      expect(body).not.toMatch(/\bbuilder\b/i)
+      expect(body).not.toContain('—')
     }
   })
 })
