@@ -203,6 +203,13 @@ export default function PostsPage() {
     for (const tb of TABS) if (tb !== 'ideas') out[tb] = rows.filter((r) => inTab(r.post, tb)).length
     return out
   }, [rows, openIdeas.length])
+  // Failed posts sit in Needs you with the ones waiting for approval; the tab
+  // shows them as their own red count so a failure is never hidden behind a
+  // neutral number.
+  const failedCount = React.useMemo(
+    () => rows.filter((r) => r.platformStatus === 'failed').length,
+    [rows]
+  )
   const draftedThisMonth = React.useMemo(() => splitIdeas(ideas, now).draftedThisMonth.length, [ideas, now])
 
   // "9 going out this week": scheduled or held, today through Sunday.
@@ -420,6 +427,7 @@ export default function PostsPage() {
                   {TABS.map((tb) => {
                     const active = tab === tb
                     const urgent = tb === 'needs_you' && counts.needs_you > 0
+                    const failedHere = tb === 'needs_you' ? failedCount : 0
                     return (
                       <button
                         key={tb}
@@ -433,6 +441,16 @@ export default function PostsPage() {
                         )}
                       >
                         {tList(`tabs.${tb}`)}
+                        {failedHere > 0 && (
+                          <span
+                            title={tList('failedCount', { count: failedHere })}
+                            aria-label={tList('failedCount', { count: failedHere })}
+                            className="font-mono text-[10.5px] tabular-nums min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-danger text-white"
+                          >
+                            {failedHere}
+                          </span>
+                        )}
+                        {(failedHere === 0 || counts[tb] > failedHere) && (
                         <span
                           className={cn(
                             'font-mono text-[10.5px] tabular-nums',
@@ -443,8 +461,9 @@ export default function PostsPage() {
                                 : 'text-ink-muted'
                           )}
                         >
-                          {counts[tb]}
+                          {failedHere > 0 ? counts[tb] - failedHere : counts[tb]}
                         </span>
+                        )}
                       </button>
                     )
                   })}
@@ -493,6 +512,11 @@ export default function PostsPage() {
               </>
               )}
 
+              {!isLoading && tab === 'needs_you' && failedRows.length > 0 && (
+                <h2 className="mt-5 -mb-3 font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-danger">
+                  {tList('needsYouFailed', { count: failedRows.length })}
+                </h2>
+              )}
               {!isLoading && tab === 'needs_you' && (
                 <AttentionPanel
                   rows={failedRows}
@@ -529,6 +553,11 @@ export default function PostsPage() {
                 )
               ) : (
                 <>
+                  {!isLoading && tab === 'needs_you' && tableRows.length > 0 && (
+                    <h2 className="mt-4 -mb-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-soft">
+                      {tList('needsYouApproval', { count: tableRows.length })}
+                    </h2>
+                  )}
                   <PostsTable
                     sections={page.sections}
                     now={now}

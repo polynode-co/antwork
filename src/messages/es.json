@@ -5113,6 +5113,9 @@
       "selectAll": "Seleccionar todas las publicaciones visibles",
       "selectRow": "Seleccionar esta publicación",
       "actions": "Acciones de la publicación",
+      "failedCount": "{count, plural, one {# publicación fallida} other {# publicaciones fallidas}}",
+      "needsYouFailed": "Fallidas · {count}",
+      "needsYouApproval": "Pendientes de ti · {count}",
       "showing": "Mostrando {shown} de {total}",
       "loadMore": "Cargar más",
       "bulk": {

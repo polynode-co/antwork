@@ -5113,6 +5113,9 @@
       "selectAll": "Select all posts shown",
       "selectRow": "Select this post",
       "actions": "Post actions",
+      "failedCount": "{count, plural, one {# failed post} other {# failed posts}}",
+      "needsYouFailed": "Failed · {count}",
+      "needsYouApproval": "Waiting for you · {count}",
       "showing": "Showing {shown} of {total}",
       "loadMore": "Load more",
       "bulk": {
