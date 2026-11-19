@@ -14,6 +14,7 @@ import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
 import { loadReadbackGaps } from '@/lib/metrics/readback-gap';
 import { tiktokScopeGaps, tiktokScopeNextStep } from '@/lib/metrics/tiktok-scope-hint';
 import { buildConnectLinks } from '@/lib/connections/connect-links';
+import { derivedMetricsNoteFields } from '@/lib/metrics/derived-metrics-note';
 
 // error-reporting: log-only — a malformed request from the agent, refused with
 // a code; nothing was read.
@@ -93,6 +94,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const accountId = (body.accountId as string | null | undefined) || undefined;
     const inView = (row: Record<string, unknown>) =>
       accountId ? row.accountId === accountId : !platform || row.platform === platform;
+    // YouTube's derived-metrics terms: label what Antwork calculates (#3071).
+    const derivedNote = (report: { accounts: Array<{ id: string; platform: string }>; rows: ReadonlyArray<{ accountId?: string; platform?: string }> }) =>
+      derivedMetricsNoteFields({
+        accounts: report.accounts.filter((a) => (accountId ? a.id === accountId : !platform || a.platform === platform)),
+        rows: report.rows.filter((r) => (accountId ? r.accountId === accountId : !platform || r.platform === platform)),
+      });
 
     if (body.format === 'table') {
       // The same report without `compare`, and the follower table alone: a
@@ -101,7 +108,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         buildWorkspacePerformance(workspaceId, { from, to, platform, accountId, limit: 200 }),
         workspaceFollowerHistory(workspaceId, { days: body.days as number }),
       ]);
-      return NextResponse.json(performanceSheet(report, followers.rows.filter(inView), body.limit as number));
+      return NextResponse.json({ ...performanceSheet(report, followers.rows.filter(inView), body.limit as number), ...derivedNote(report) });
     }
 
     const withReport = body.report === true;
@@ -128,6 +135,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
     const table = {
       ...performanceTable(report, body.limit as number),
+      ...derivedNote(report),
       ...(scopeGaps.length
         ? { accessGaps: scopeGaps, ...(reconnectUrl ? { reconnectUrl } : {}), nextStep: tiktokScopeNextStep(reconnectUrl) }
         : {}),

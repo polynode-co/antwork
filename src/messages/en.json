@@ -2707,7 +2707,7 @@
         "hint": "Click a tile to chart that number"
       },
       "doMore": {
-        "sub": "Patterns in your best posts these {days} days"
+        "sub": "Patterns in your best posts these {days} days, found by Antwork"
       },
       "byAccount": {
         "title": "By account",
@@ -2734,7 +2734,7 @@
       },
       "top": {
         "title": "Top posts by engagement",
-        "sub": "Lifetime totals of posts published in these {days} days",
+        "sub": "Lifetime totals of posts published in these {days} days. Rate calculated by Antwork",
         "allPosts": "All posts",
         "post": "Post",
         "published": "Published",
@@ -2745,7 +2745,7 @@
       },
       "heatmap": {
         "title": "When posts did best",
-        "sub": "Engagement rate by slot",
+        "sub": "Engagement rate by slot, calculated by Antwork",
         "higher": "Higher"
       },
       "platform": {
@@ -3193,7 +3193,7 @@
             },
             "avgView": {
               "label": "Avg view duration",
-              "caption": "Watch time over views"
+              "caption": "Watch time over views, calculated by Antwork from YouTube data"
             },
             "subsGained": {
               "label": "Subscribers gained",
@@ -3210,7 +3210,7 @@
           },
           "chart": {
             "title": "Watch time per day",
-            "note": "Minutes, from each video's reads"
+            "note": "Minutes, calculated by Antwork from each video's YouTube reads"
           },
           "formats": {
             "video": "Videos",
@@ -3219,7 +3219,7 @@
             "text": "Text"
           },
           "barsTitle": "By format",
-          "barsSub": "Watch time per video",
+          "barsSub": "Watch time per video, calculated by Antwork from YouTube data",
           "topTitle": "Top videos by watch time",
           "topPost": "Video",
           "notReported": {
@@ -3240,7 +3240,9 @@
               "body": "YouTube rounds it to 3 significant figures. A channel that hides it shows a dash, not 0."
             }
           },
-          "footnote": "Watch time, shares and subscribers gained come from YouTube Analytics, which the channel grants when it connects. A channel that did not shows them as a dash. Views are never added to other networks' impressions."
+          "footnote": "Watch time, shares and subscribers gained come from YouTube Analytics, which the channel grants when it connects. A channel that did not shows them as a dash. Views are never added to other networks' impressions.",
+          "topSub": "Ranked by Antwork from YouTube data",
+          "heatSub": "Engagement rate by slot, calculated by Antwork from YouTube data"
         },
         "x": {
           "name": "X",

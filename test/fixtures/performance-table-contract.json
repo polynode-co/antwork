@@ -378,7 +378,8 @@
           "window": {
             "from": "2026-09-24",
             "to": "2026-10-23"
-          }
+          },
+          "derivedMetricsNote": "Rates, averages, rankings and findings are calculated by Antwork from YouTube data, not provided by YouTube. Views, likes, comments and watch time are YouTube's own counts."
         }
       },
       "expected": {
@@ -614,6 +615,7 @@
           "from": "2026-09-24",
           "to": "2026-10-23"
         },
+        "derivedMetricsNote": "Rates, averages, rankings and findings are calculated by Antwork from YouTube data, not provided by YouTube. Views, likes, comments and watch time are YouTube's own counts.",
         "stamped": true
       }
     },
@@ -1248,7 +1250,8 @@
           "window": {
             "from": "2026-09-24",
             "to": "2026-10-23"
-          }
+          },
+          "derivedMetricsNote": "Rates, averages, rankings and findings are calculated by Antwork from YouTube data, not provided by YouTube. Views, likes, comments and watch time are YouTube's own counts."
         }
       },
       "expected": {
@@ -1484,6 +1487,7 @@
           "from": "2026-09-24",
           "to": "2026-10-23"
         },
+        "derivedMetricsNote": "Rates, averages, rankings and findings are calculated by Antwork from YouTube data, not provided by YouTube. Views, likes, comments and watch time are YouTube's own counts.",
         "stamped": true
       }
     },
@@ -1657,7 +1661,8 @@
           "window": {
             "from": "2026-09-24",
             "to": "2026-10-23"
-          }
+          },
+          "derivedMetricsNote": "Rates, averages, rankings and findings are calculated by Antwork from YouTube data, not provided by YouTube. Views, likes, comments and watch time are YouTube's own counts."
         }
       },
       "expected": {
@@ -1818,6 +1823,7 @@
           "from": "2026-09-24",
           "to": "2026-10-23"
         },
+        "derivedMetricsNote": "Rates, averages, rankings and findings are calculated by Antwork from YouTube data, not provided by YouTube. Views, likes, comments and watch time are YouTube's own counts.",
         "stamped": true
       }
     },

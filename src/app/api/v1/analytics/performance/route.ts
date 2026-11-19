@@ -10,6 +10,7 @@ import { clampHistoryDays, workspaceEngagementHistory, workspaceFollowerHistory 
 import { performanceCoverage, performanceSheet } from '@/lib/metrics/performance-table';
 import { loadReadbackGaps } from '@/lib/metrics/readback-gap';
 import { buildPerformanceFindings } from '@/lib/metrics/performance-findings';
+import { derivedMetricsNoteFields } from '@/lib/metrics/derived-metrics-note';
 import { loadVersionComparison } from '@/lib/metrics/version-comparison-server';
 
 /**
@@ -144,7 +145,15 @@ async function handleGet(request: NextRequest) {
         workspaceFollowerHistory(workspace.workspaceId, { days: historyDays() }),
       ]);
       return NextResponse.json(
-        { object: 'performance_table', workspaceId: workspace.workspaceId, ...performanceSheet(report, followers.rows.filter(inView), limit) },
+        {
+          object: 'performance_table',
+          workspaceId: workspace.workspaceId,
+          ...performanceSheet(report, followers.rows.filter(inView), limit),
+          ...derivedMetricsNoteFields({
+            accounts: report.accounts.filter((a) => (accountId ? a.id === accountId : !platform || a.platform === platform)),
+            rows: report.rows.filter((r) => inView(r as unknown as Record<string, unknown>)),
+          }),
+        },
         { headers },
       );
     }
@@ -184,7 +193,15 @@ async function handleGet(request: NextRequest) {
     const coverage = performanceCoverage(performance, notThroughAntwork, 'api');
 
     return NextResponse.json(
-      { object: 'performance', workspaceId: workspace.workspaceId, ...performance, coverage, ...(findings ? { findings } : {}) },
+      {
+        object: 'performance',
+        workspaceId: workspace.workspaceId,
+        ...performance,
+        coverage,
+        ...(findings ? { findings } : {}),
+        // YouTube's derived-metrics terms: label what Antwork calculates (#3071).
+        ...derivedMetricsNoteFields({ accounts: accountsInView, rows: performance.rows.filter((r) => inView(r as unknown as Record<string, unknown>)) }),
+      },
       { headers },
     );
   } catch (error) {

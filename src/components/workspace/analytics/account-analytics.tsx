@@ -329,7 +329,7 @@ function useViewModel(input: ViewInput) {
 /** Shared messages a network words its own way, under `platform.<copy>.<key>`. */
 const OWN: Record<string, readonly string[]> = {
   tiktok: ['topTitle', 'topPost', 'heatSub'],
-  youtube: ['barsTitle', 'barsSub', 'topTitle', 'topPost', 'footnote'],
+  youtube: ['barsTitle', 'barsSub', 'topTitle', 'topSub', 'topPost', 'heatSub', 'footnote'],
   x: ['barsTitle', 'barsSub', 'topSub', 'footnote'],
   linkedin: ['barsTitle', 'barsSub', 'topSub', 'notReportedTitle', 'footnote'],
   pinterest: ['barsTitle', 'barsSub', 'topTitle', 'topSub', 'topPost', 'heatEmpty', 'footnote'],

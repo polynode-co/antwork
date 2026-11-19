@@ -1294,6 +1294,10 @@ export const schemas: { [name: string]: JsonSchema } = {
         },
       },
       findings: { $ref: 'PerformanceFindings' },
+      derivedMetricsNote: {
+        type: 'string',
+        description: 'Present when a YouTube account or post is in view: rates, averages, rankings and findings are calculated by Antwork from YouTube data, not provided by YouTube (YouTube API Services derived-metrics terms).',
+      },
     },
   },
   PerformanceTable: {
@@ -1346,6 +1350,7 @@ export const schemas: { [name: string]: JsonSchema } = {
       },
       note: { type: 'string' },
       message: { type: 'string' },
+      derivedMetricsNote: { type: 'string', description: 'Present when a YouTube account or post is in view: what Antwork calculates from YouTube data, as opposed to YouTube\'s own counts.' },
     },
   },
   PerformanceFindings: {

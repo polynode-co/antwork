@@ -2707,7 +2707,7 @@
         "hint": "Pulsa una cifra para verla en el gráfico"
       },
       "doMore": {
-        "sub": "Patrones de tus mejores publicaciones de estos {days} días"
+        "sub": "Patrones de tus mejores publicaciones de estos {days} días, detectados por Antwork"
       },
       "byAccount": {
         "title": "Por cuenta",
@@ -2734,7 +2734,7 @@
       },
       "top": {
         "title": "Publicaciones con más interacciones",
-        "sub": "Totales de por vida de lo publicado en estos {days} días",
+        "sub": "Totales de por vida de lo publicado en estos {days} días. Tasa calculada por Antwork",
         "allPosts": "Todas las publicaciones",
         "post": "Publicación",
         "published": "Publicada",
@@ -2745,7 +2745,7 @@
       },
       "heatmap": {
         "title": "Cuándo funcionaron mejor",
-        "sub": "Tasa de interacción por franja",
+        "sub": "Tasa de interacción por franja, calculada por Antwork",
         "higher": "Más"
       },
       "platform": {
@@ -3193,7 +3193,7 @@
             },
             "avgView": {
               "label": "Duración media",
-              "caption": "Tiempo de visualización entre visualizaciones"
+              "caption": "Tiempo de visualización entre visualizaciones, calculado por Antwork con datos de YouTube"
             },
             "subsGained": {
               "label": "Suscriptores ganados",
@@ -3210,7 +3210,7 @@
           },
           "chart": {
             "title": "Tiempo de visualización por día",
-            "note": "Minutos, de las lecturas de cada vídeo"
+            "note": "Minutos, calculados por Antwork con las lecturas de YouTube de cada vídeo"
           },
           "formats": {
             "video": "Vídeos",
@@ -3219,7 +3219,7 @@
             "text": "Texto"
           },
           "barsTitle": "Por formato",
-          "barsSub": "Tiempo de visualización por vídeo",
+          "barsSub": "Tiempo de visualización por vídeo, calculado por Antwork con datos de YouTube",
           "topTitle": "Mejores vídeos por tiempo de visualización",
           "topPost": "Vídeo",
           "notReported": {
@@ -3240,7 +3240,9 @@
               "body": "YouTube lo redondea a 3 cifras significativas. Un canal que lo oculta muestra un guion, no 0."
             }
           },
-          "footnote": "El tiempo de visualización, los compartidos y los suscriptores ganados vienen de YouTube Analytics, que el canal concede al conectarse. Si no lo concedió, se ven como un guion. Las visualizaciones nunca se suman a las impresiones de otras redes."
+          "footnote": "El tiempo de visualización, los compartidos y los suscriptores ganados vienen de YouTube Analytics, que el canal concede al conectarse. Si no lo concedió, se ven como un guion. Las visualizaciones nunca se suman a las impresiones de otras redes.",
+          "topSub": "Ordenados por Antwork con datos de YouTube",
+          "heatSub": "Tasa de interacción por franja, calculada por Antwork con datos de YouTube"
         },
         "x": {
           "name": "X",
