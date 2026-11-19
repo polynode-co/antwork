@@ -127,7 +127,7 @@ export function emailEyebrow(text: string): string {
   return `<p style="margin:0 0 10px;font-family:${SANS};font-size:11px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${flame};">${text}</p>`;
 }
 
-/** A hero for a `system` email, by file name in `public/email/heroes/`. */
+/** A hero for a `system` or `personal` email, by file name in `public/email/heroes/`. */
 export function emailHero(name: string, alt: string): { src: string; alt: string } {
   return { src: `https://antwork.io/email/heroes/${name}.png`, alt };
 }
@@ -315,13 +315,14 @@ export interface EmailShellOptions {
    *
    * - `system` (default): a notice from Antwork. Black band with the white logo,
    *   an optional `hero` drawn for this message, then the body.
-   * - `personal`: a note from Iker. No band and no picture, so it reads like an
-   *   email a person wrote; the body ends with the signature.
+   * - `personal`: a note from Iker. No band, so it reads like an email a person
+   *   wrote; the body ends with the signature. A `hero` still opens it when the
+   *   note announces something worth a picture (an offer, a deadline).
    * - `client`: sent on behalf of a workspace to its client. The workspace's
    *   mark and name lead; Antwork is a small credit in the footer.
    */
   kind?: 'system' | 'personal' | 'client';
-  /** The picture under the band (`system` only), 1280×480 at `antwork.io/email/heroes/`. */
+  /** The picture under the band (`system`) or at the top (`personal`), 1280×480 at `antwork.io/email/heroes/`. */
   hero?: { src: string; alt: string };
   /** The workspace that sends a `client` email. */
   brand?: { name: string; color?: string };
@@ -342,7 +343,6 @@ const BAND = '#1A1A1A';
 
 /** The band, picture or workspace mark that opens the message, by `kind`. */
 function shellHeader(kind: EmailShellOptions['kind'], hero: EmailShellOptions['hero'], brand: EmailShellOptions['brand']): string {
-  if (kind === 'personal') return '';
   if (kind === 'client') {
     const name = brand?.name ?? 'Antwork';
     const color = brand?.color ?? BAND;
@@ -356,7 +356,7 @@ function shellHeader(kind: EmailShellOptions['kind'], hero: EmailShellOptions['h
               </tr>
 `;
   }
-  const band = `              <tr>
+  const band = kind === 'personal' ? '' : `              <tr>
                 <td align="center" bgcolor="${BAND}" style="background-color:${BAND};padding:16px 0;line-height:0;font-size:0;">
                   <a href="https://antwork.io" style="text-decoration:none;">
                     <img src="${HEADER_SRC}" alt="Antwork" width="94" height="26" style="display:inline-block;width:94px;height:26px;border:0;font-family:${DISPLAY};font-size:18px;font-weight:700;line-height:26px;color:#FFFFFF;" />

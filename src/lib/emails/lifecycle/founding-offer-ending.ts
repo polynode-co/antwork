@@ -1,4 +1,4 @@
-import { emailButton, emailText } from '../../email-layout'
+import { emailButton, emailHero, emailText } from '../../email-layout'
 import { surfaceColors } from '../../colors'
 import { PAID_PLANS, PAID_PLAN_NAMES, PLANS, type PaidPlan } from '../../billing/entitlements'
 import { plural, type Locale } from './blocks'
@@ -142,5 +142,5 @@ export const foundingOfferEnding: LifecycleEmail = {
   // A draft workflow in PostHog (pricing-v2), created 2026-10-29; enabled on launch day.
   target: { kind: 'hog_flow_action', id: '01a188ae-44f0-0000-3ad1-1410b8bf7ba5', actionId: 'email_founding_offer_ending' },
   sender: 'iker',
-  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN }),
+  ...bilingualEmail({ en: render('en'), es: render('es') }, { campaign: CAMPAIGN, hero: emailHero('founding-offer-ending', 'Your founding offer: 50% off your first year, ending November 30') }),
 }
