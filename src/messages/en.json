@@ -5043,7 +5043,10 @@
         "title": "{count, plural, one {Move this draft to Ideas?} other {Move # drafts to Ideas?}}",
         "body": "Each becomes an idea with its text, media and links. The account is dropped and the draft is removed. Pick the accounts again when you turn an idea into a post.",
         "action": "{count, plural, one {Move to Ideas} other {Move # to Ideas}}"
-      }
+      },
+      "quotaReached": "{count, plural, one {# draft not scheduled: this month's posts are used} other {# drafts not scheduled: this month's posts are used}}",
+      "quotaReachedBody": "They stay as drafts. Your plan's posts reset when the next month starts, or upgrade to schedule them now.",
+      "upgrade": "Upgrade"
     },
     "list": {
       "subtitlePosts": "{count, plural, one {# post} other {# posts}}",
@@ -5121,7 +5124,8 @@
         "confirmBody": "They are removed from Antwork for good. Anything already live on a network stays there.",
         "cancel": "Cancel",
         "deleted": "{count, plural, one {Post deleted} other {# posts deleted}}",
-        "deleteFailed": "{count, plural, one {Could not delete it.} other {Could not delete # of them.}}"
+        "deleteFailed": "{count, plural, one {Could not delete it.} other {Could not delete # of them.}}",
+        "clearSelection": "Clear selection"
       }
     },
     "ideas": {

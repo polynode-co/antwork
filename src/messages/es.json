@@ -5043,7 +5043,10 @@
         "title": "{count, plural, one {¿Mover este borrador a Ideas?} other {¿Mover # borradores a Ideas?}}",
         "body": "Cada uno pasa a ser una idea con su texto, sus archivos y sus enlaces. Se quita la cuenta y se elimina el borrador. Elige las cuentas de nuevo cuando conviertas una idea en publicación.",
         "action": "{count, plural, one {Mover a Ideas} other {Mover # a Ideas}}"
-      }
+      },
+      "quotaReached": "{count, plural, one {# borrador sin programar: ya usaste las publicaciones de este mes} other {# borradores sin programar: ya usaste las publicaciones de este mes}}",
+      "quotaReachedBody": "Siguen como borradores. Las publicaciones de tu plan se renuevan al empezar el próximo mes, o mejora tu plan para programarlas ya.",
+      "upgrade": "Mejorar plan"
     },
     "list": {
       "subtitlePosts": "{count, plural, one {# publicación} other {# publicaciones}}",
@@ -5121,7 +5124,8 @@
         "confirmBody": "Se borran de Antwork para siempre. Lo que ya está publicado en una red se queda allí.",
         "cancel": "Cancelar",
         "deleted": "{count, plural, one {Publicación eliminada} other {# publicaciones eliminadas}}",
-        "deleteFailed": "{count, plural, one {No se pudo eliminar.} other {No se pudieron eliminar #.}}"
+        "deleteFailed": "{count, plural, one {No se pudo eliminar.} other {No se pudieron eliminar #.}}",
+        "clearSelection": "Quitar selección"
       }
     },
     "ideas": {
