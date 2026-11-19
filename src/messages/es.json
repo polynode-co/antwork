@@ -11135,12 +11135,6 @@
     "authorizedTitle": "Conexión activa.",
     "authorizedBody": "<name>{client}</name> ya puede comunicarse con tu espacio de Antwork. Puedes cerrar esta pestaña y volver a la aplicación.",
     "firstPromptLabel": "Prueba esto primero",
-    "held": {
-      "title": "Conectado. De vuelta en {client}, envía esto primero:",
-      "continue": "Continuar a {client}",
-      "continuing": "Abriendo {client}…",
-      "countdown": "Continuamos en {seconds, plural, one {# segundo} other {# segundos}}"
-    },
     "firstPromptExample": "Redacta una publicación sobre el proyecto en el que estoy trabajando ahora mismo",
     "firstPromptNoAccounts": "Conecta una de mis redes sociales a Antwork si aún no hay ninguna conectada. Después lee mis últimas publicaciones en ella y redacta una nueva con el mismo estilo sobre algo en lo que esté trabajando esta semana. Pregúntame primero qué es y déjala como borrador.",
     "copyPrompt": "Copiar prompt",

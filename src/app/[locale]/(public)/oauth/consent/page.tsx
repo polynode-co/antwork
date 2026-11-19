@@ -48,13 +48,6 @@ const SCOPE_INFO: Record<string, ScopeInfo> = {
  */
 const OUTWARD_FACING_SCOPE = 'publish'
 
-/**
- * How long a desktop approval waits on the "send this first" screen before it
- * hands back on its own.
- *
- */
-const HOLD_SECONDS = 10
-
 /** Two hexes the surface palette has no token for; both are already written
  *  inline elsewhere (see the posts and calendar pages). */
 const LABEL = 'text-[#8C857D]'
@@ -152,12 +145,6 @@ export default function OAuthConsentPage() {
   const [error, setError] = useState<string | null>(null)
   const [switching, setSwitching] = useState(false)
   const [promptCopied, setPromptCopied] = useState(false)
-  // A desktop approval, held so the first request can be copied before the
-  // hand-back. The ref is what the timers read; the state is what renders.
-  const [pendingRedirect, setPendingRedirect] = useState<string | null>(null)
-  const heldRedirect = useRef<string | null>(null)
-  const [secondsLeft, setSecondsLeft] = useState(HOLD_SECONDS)
-  const [continuing, setContinuing] = useState(false)
   const locale = useLocale()
 
   /**
@@ -263,49 +250,26 @@ export default function OAuthConsentPage() {
   const copyClientId = matchMcpClient(rawClientName)?.id ?? 'other'
 
   /**
-   * Hands a held approval back to the client, from the Continue click, the
-   * countdown, or the consent deadline.
+   * Opens the first-account step in a new tab as the approval goes back.
    *
-   * The first-account step opens here, no longer on Allow: a tab opened then
-   * took focus and hid the screen that says what to send. A click can always
-   * open it. The countdown and the deadline are not gestures, so there the tab
-   * is tried only while the browser still counts the page as activated, and
-   * otherwise skipped rather than tripping the popup blocker. The no-accounts
-   * prompt and the MCP tools' `nextStep` both lead to connecting an account,
-   * so a skipped tab costs a detour, not the account.
+   * Until 2026-11-19 a desktop approval waited 10 seconds on a "send this
+   * first" screen and the tab opened from its Continue. Phones were never
+   * held, and now neither is desktop: Allow hands back at once (#3122). The approval's fetch
+   * sits between the click and here, so the tab is tried only while the
+   * browser still counts the page as activated, and skipped rather than
+   * tripping the popup blocker. The MCP tools' `nextStep` also leads to
+   * connecting an account, so a skipped tab costs a detour, not the account.
    */
-  const continueToClient = (trigger: 'click' | 'timer' | 'expiry') => {
-    const target = heldRedirect.current
-    if (!target) return
-    heldRedirect.current = null
-    setContinuing(true)
-    const activated = trigger === 'click' || (navigator.userActivation?.isActive ?? false)
-    if (offersSetupStep && activated) {
-      // Through /home, which settles a seconds-old account before forwarding
-      // `setup` (see `first-account-setup.ts`).
-      const prefix = locale === 'en' ? '' : `/${locale}`
-      window.open(
-        `${prefix}/home?${SETUP_PARAM}=${encodeURIComponent(matchMcpClient(rawClientName)?.name || clientName)}`,
-        '_blank'
-      )
-    }
-    window.location.href = target
-    // Same fallback as the instant hand-back: a custom-scheme or localhost
-    // redirect leaves the browser here.
-    setTimeout(() => setAuthorized(true), 1500)
+  const openSetupTab = () => {
+    if (!offersSetupStep || !(navigator.userActivation?.isActive ?? false)) return
+    // Through /home, which settles a seconds-old account before forwarding
+    // `setup` (see `first-account-setup.ts`).
+    const prefix = locale === 'en' ? '' : `/${locale}`
+    window.open(
+      `${prefix}/home?${SETUP_PARAM}=${encodeURIComponent(matchMcpClient(rawClientName)?.name || clientName)}`,
+      '_blank'
+    )
   }
-  const onHoldElapsed = useEffectEvent(() => continueToClient('timer'))
-  const onHeldApprovalExpiring = useEffectEvent(() => continueToClient('expiry'))
-
-  useEffect(() => {
-    if (!pendingRedirect || continuing) return
-    if (secondsLeft <= 0) {
-      onHoldElapsed()
-      return
-    }
-    const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000)
-    return () => clearTimeout(timer)
-  }, [pendingRedirect, continuing, secondsLeft])
 
   // Fire once per mount, as soon as auth has resolved. `mcp_consent_decided`
   // alone only ever describes people who reached a decision, so a visitor who
@@ -350,12 +314,6 @@ export default function OAuthConsentPage() {
     const remaining = msUntilConsentExpiry(expiresAtParam, Date.now())
     if (remaining === null) return
     const timer = setTimeout(() => {
-      // An approval held on the first-request screen already went through; the
-      // deadline only cuts its countdown short, it never strands it.
-      if (heldRedirect.current) {
-        onHeldApprovalExpiring()
-        return
-      }
       if (decisionInFlight.current || redirected.current) return
       if (!expiryTracked.current) {
         expiryTracked.current = true
@@ -395,10 +353,6 @@ export default function OAuthConsentPage() {
     setSubmitting(true)
     setError(null)
 
-    // A desktop approval is held on the first-request screen before handing
-    // back (see `HOLD_SECONDS`); the first-account tab opens from there.
-    const holdsForPrompt = action === 'approve' && opensTabs
-
     // Capture the decision here, before the network call. This is the last
     // step of the MCP funnel the browser can see — everything after it happens
     // in agent-service, so a user who reaches this screen and backs out is
@@ -408,16 +362,13 @@ export default function OAuthConsentPage() {
     // The setup-step properties say why someone did or did not get the step:
     // `has_accounts` is null when the account check had not resolved by the
     // click, and `touch_device` means the step is never offered.
-    // `held_for_prompt` means the approval waits on the first-request screen
-    // instead of handing back at once. (`setup_tab_blocked` went with the tab's
-    // move to Continue: it is no longer known when the decision is made.)
+    // (`held_for_prompt` went with the first-request wait, #3122.)
     trackEvent(EVENTS.MCP_CONSENT_DECIDED, {
       decision: action,
       client_name: clientName,
       setup_step_offered: offersSetupStep,
       has_accounts: hasAccounts,
       touch_device: !opensTabs,
-      held_for_prompt: holdsForPrompt,
     })
 
     try {
@@ -481,12 +432,7 @@ export default function OAuthConsentPage() {
       const data = await response.json()
       if (data.redirect_uri) {
         redirected.current = true
-        if (holdsForPrompt) {
-          heldRedirect.current = data.redirect_uri
-          setPendingRedirect(data.redirect_uri)
-          setSubmitting(false)
-          return
-        }
+        if (action === 'approve') openSetupTab()
         window.location.href = data.redirect_uri
         // For non-http redirects (custom protocols, localhost callbacks),
         // the browser stays on this page after opening the external app.
@@ -657,93 +603,6 @@ export default function OAuthConsentPage() {
     )
   }
 
-  if (pendingRedirect) {
-    return (
-      <div className="min-h-screen bg-band flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-[520px] bg-paper border-[1.5px] border-ink rounded-[4px] shadow-[0_3px_0_0_theme(colors.lift)] overflow-hidden">
-          <div className="px-5 sm:px-9 pt-9 pb-6 text-center space-y-4">
-            <div className="flex justify-center">
-              <div className="w-[46px] h-[46px] bg-band border-[1.5px] border-ink rounded-[4px] flex items-center justify-center">
-                <Check className="w-[22px] h-[22px] text-ok" strokeWidth={2.5} />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <p className={EYEBROW}>{t('authorizedEyebrow')}</p>
-              <h1 className="font-ibm-plex text-[25px] sm:text-[28px] leading-[1.15] font-bold text-ink">
-                {t('held.title', { client: clientLabel })}
-              </h1>
-            </div>
-          </div>
-
-          <div className="px-5 sm:px-9 pb-7">
-            <div className={`text-left bg-band border ${BORDER_STRONG} rounded-[4px] px-4 py-3.5`}>
-              <p className={`${EYEBROW} mb-2`}>{t('firstPromptLabel')}</p>
-              <div className="flex items-start gap-3">
-                <p className="flex-1 font-mono text-[12.5px] leading-[19px] text-ink select-all">
-                  &ldquo;{firstPrompt}&rdquo;
-                </p>
-                <button
-                  type="button"
-                  onClick={handleCopyPrompt}
-                  className={`flex-shrink-0 flex items-center gap-1.5 h-7 px-2.5 bg-paper border ${BORDER_STRONG} rounded-[3px] font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted hover:border-ink hover:text-ink transition-colors`}
-                >
-                  {promptCopied ? (
-                    <>
-                      <Check className="w-3 h-3 text-ok" strokeWidth={2.5} />
-                      {t('copiedPrompt')}
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3 h-3" />
-                      {t('copyPrompt')}
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className={`flex flex-col gap-3 px-5 sm:px-9 pt-[18px] pb-5 bg-band border-t-[1.5px] ${BORDER_STRONG}`}>
-            <button
-              type="button"
-              onClick={() => continueToClient('click')}
-              disabled={continuing}
-              className={raisedButtonClass('primary', 'md', 'w-full justify-center')}
-            >
-              {continuing ? (
-                <>
-                  <Loader2 className="w-[15px] h-[15px] animate-spin" />
-                  {t('held.continuing', { client: clientLabel })}
-                </>
-              ) : (
-                <>
-                  {t('held.continue', { client: clientLabel })}
-                  <ArrowRight className="w-[15px] h-[15px]" />
-                </>
-              )}
-            </button>
-            {!continuing && (
-              <div className="flex flex-col gap-2">
-                <div className="h-[3px] bg-rule rounded-full overflow-hidden" aria-hidden>
-                  <div
-                    className="h-full bg-flame transition-[width] duration-1000 ease-linear motion-reduce:transition-none"
-                    style={{ width: `${(Math.max(secondsLeft, 0) / HOLD_SECONDS) * 100}%` }}
-                  />
-                </div>
-                <p className="text-center font-mono text-[10px] uppercase tracking-[0.09em] text-ink-muted">
-                  {t('held.countdown', { seconds: Math.max(secondsLeft, 0) })}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // The three-step strip says up front that connecting an account is part of
-  // setup. Shown to anyone signing in, and to a signed-in account with nothing
-  // connected; an account that already posts somewhere has no step 3.
   const showSteps = isAuthenticated ? offersSetupStep : opensTabs
   const stepIndex = isAuthenticated ? 1 : 0
 
