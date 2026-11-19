@@ -658,7 +658,7 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
                   <OfferCountdown
                     endsAt={offer.endsAt}
                     className="mr-1 font-mono text-[11px] text-flame"
-                    format={(left) => t('offer.endsIn', left)}
+                    format={(left) => t('offer.endsIn', { ...left })}
                   />
                 )}{' '}
                 {offerFirst &&

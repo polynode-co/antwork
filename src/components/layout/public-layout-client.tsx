@@ -5,6 +5,12 @@ import { AuthProviderLite } from '@/components/auth/auth-context-lite';
 import { ErrorBoundary } from '@/components/common/error-boundary';
 import { GoogleOneTap } from '@/components/auth/google-one-tap';
 import { Toaster } from '@/components/ui/sonner';
+import { BlackFridayBar } from '@/components/promo/black-friday';
+import { useSafePathname } from '@/hooks/use-safe-pathname';
+
+// Flows a visitor is in the middle of (connecting an AI or an account, signing
+// in, a client link) never carry the Black Friday bar.
+const NO_PROMO = /\/(oauth|client|connect|auth|login|reset-password|verify-email)(\/|$)/;
 
 // Lightweight client wrapper for public pages: only the providers a marketing
 // page actually needs, avoiding the heavy Firestore/workspace context.
@@ -18,12 +24,15 @@ import { Toaster } from '@/components/ui/sonner';
 // undo it. Removing it is what lets the app and the marketing site share one
 // ground.
 export function PublicLayoutClient({ children }: { children: React.ReactNode }) {
+  const pathname = useSafePathname();
+  const promo = !NO_PROMO.test(pathname ?? '');
   return (
     <ErrorBoundary>
       <AuthProviderLite>
         {/* One Tap drives itself; self-suppresses when signed in or in a webview */}
         <GoogleOneTap />
         <div className="min-h-screen bg-paper">
+          {promo && <BlackFridayBar />}
           {children}
         </div>
         <Toaster 

@@ -10934,12 +10934,7 @@
           "switchToMonthly": "Pasar a mensual",
           "yourCurrent": "Tu plan actual"
         },
-        "taxNote": "Precios en dólares estadounidenses, sin impuestos. El IVA o el impuesto local se añade al pagar cuando corresponde.",
-        "blackFriday": {
-          "title": "Black Friday: {percent}% de descuento el primer año",
-          "line": "En cualquier plan anual, hasta el {date}. Después, el anual tiene un {yearlySave}% de descuento.",
-          "endsIn": "Termina en {days} d {hours} h {minutes} min"
-        }
+        "taxNote": "Precios en dólares estadounidenses, sin impuestos. El IVA o el impuesto local se añade al pagar cuando corresponde."
       },
       "faqEyebrow": "FAQ",
       "compare": {
@@ -14979,7 +14974,7 @@
         "switchToYearly": "Pasar a anual",
         "seeYearly": "Ver precios anuales",
         "blackFridayLabel": "Black Friday",
-        "endsIn": "· termina en {days} d {hours} h {minutes} min"
+        "endsIn": "· termina en {days} d {hours} h {minutes} min {seconds} s"
       },
       "usage": {
         "title": "Uso",
@@ -15366,6 +15361,29 @@
         "title": "Cambios",
         "content": "Podemos cambiar o terminar el programa de referidos. El crédito ganado antes de un cambio se queda en tu saldo."
       }
+    }
+  },
+  "blackFriday": {
+    "bar": {
+      "message": "{percent, select, 50 {Black Friday: tu primer año de Antwork a mitad de precio} other {Black Friday: {percent}% de descuento en tu primer año de Antwork}}",
+      "shortMessage": "Black Friday: {percent}% menos",
+      "cta": "Consigue un {percent}% menos",
+      "countdownLabel": "La oferta termina en"
+    },
+    "stamp": {
+      "label": "Black Friday · termina el {date}",
+      "title": "{percent}% de descuento el primer año, en cualquier plan anual"
+    },
+    "app": {
+      "message": "Black Friday: {percent}% de descuento el primer año en cualquier plan anual",
+      "cta": "Ver la oferta",
+      "dismiss": "Ocultar esta oferta"
+    },
+    "units": {
+      "d": "d",
+      "h": "h",
+      "m": "m",
+      "s": "s"
     }
   }
 }

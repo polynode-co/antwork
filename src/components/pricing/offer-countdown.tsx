@@ -2,44 +2,61 @@
 
 import { useSyncExternalStore } from 'react';
 
+/** Whole days, hours, minutes and seconds left. */
+export interface TimeLeft {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
 /**
- * Time left until a time-limited offer ends, as whole days, hours and minutes,
- * re-read every 30 seconds. Client-only (the server snapshot is null), so a
- * cached page never carries a stale countdown; null once the offer has ended.
+ * Split milliseconds into whole days, hours, minutes and seconds; null once
+ * nothing is left. Pure, so the hook and the tests share it.
  */
-export function useTimeLeft(endsAt: string): { days: number; hours: number; minutes: number } | null {
-  const end = Date.parse(endsAt);
-  const msLeft = useSyncExternalStore(subscribeEvery30s, () => readMsLeft(end), noSnapshot);
-  if (msLeft === null || msLeft <= 0) return null;
-  const totalMinutes = Math.floor(msLeft / 60_000);
+export function splitTimeLeft(msLeft: number | null): TimeLeft | null {
+  if (msLeft === null || !Number.isFinite(msLeft) || msLeft < 1000) return null;
+  const totalSeconds = Math.floor(msLeft / 1000);
   return {
-    days: Math.floor(totalMinutes / (24 * 60)),
-    hours: Math.floor((totalMinutes % (24 * 60)) / 60),
-    minutes: totalMinutes % 60,
+    days: Math.floor(totalSeconds / 86_400),
+    hours: Math.floor((totalSeconds % 86_400) / 3600),
+    minutes: Math.floor((totalSeconds % 3600) / 60),
+    seconds: totalSeconds % 60,
   };
 }
 
-/** Rounded to the minute so the snapshot is stable between ticks. */
-function readMsLeft(end: number): number | null {
-  if (!Number.isFinite(end)) return null;
-  return Math.floor((end - Date.now()) / 60_000) * 60_000;
+/**
+ * Time left until a time-limited offer ends, to the second, re-read every
+ * second. Client-only (the server snapshot is null), so a cached page never
+ * carries a stale countdown; null once the offer has ended.
+ */
+export function useTimeLeft(endsAt: string): TimeLeft | null {
+  const end = Date.parse(endsAt);
+  const msLeft = useSyncExternalStore(subscribeEverySecond, () => readMsLeft(end), noSnapshot);
+  return splitTimeLeft(msLeft);
 }
 
-function subscribeEvery30s(onChange: () => void) {
-  const timer = setInterval(onChange, 30_000);
+/** Rounded to the second so the snapshot is stable between ticks. */
+function readMsLeft(end: number): number | null {
+  if (!Number.isFinite(end)) return null;
+  return Math.floor((end - Date.now()) / 1000) * 1000;
+}
+
+function subscribeEverySecond(onChange: () => void) {
+  const timer = setInterval(onChange, 1000);
   return () => clearInterval(timer);
 }
 
 const noSnapshot = () => null;
 
-/** "Ends in 3d 4h 12m", in whatever words `format` gives it; nothing once ended. */
+/** "Ends in 3d 4h 12m 9s", in whatever words `format` gives it; nothing once ended. */
 export function OfferCountdown({
   endsAt,
   format,
   className,
 }: {
   endsAt: string;
-  format: (left: { days: number; hours: number; minutes: number }) => string;
+  format: (left: TimeLeft) => string;
   className?: string;
 }) {
   const left = useTimeLeft(endsAt);

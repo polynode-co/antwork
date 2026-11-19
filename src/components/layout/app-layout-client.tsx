@@ -7,6 +7,7 @@ import { BackgroundJobsTracker } from '@/components/ui/background-jobs-tracker'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { BlackFridayAppStrip } from '@/components/promo/black-friday'
 
 function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const { currentWorkspace } = useWorkspace()
@@ -31,7 +32,10 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider delayDuration={0}>
       <div className="flex flex-row h-svh w-full overflow-hidden bg-shell">
-        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">{children}</div>
+        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+          <BlackFridayAppStrip />
+          {children}
+        </div>
       </div>
     </TooltipProvider>
   )

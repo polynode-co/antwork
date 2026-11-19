@@ -10934,12 +10934,7 @@
           "switchToMonthly": "Switch to monthly",
           "yourCurrent": "Your current plan"
         },
-        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies.",
-        "blackFriday": {
-          "title": "Black Friday: {percent}% off your first year",
-          "line": "On any yearly plan, until {date}. After that, yearly is {yearlySave}% off.",
-          "endsIn": "Ends in {days}d {hours}h {minutes}m"
-        }
+        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies."
       },
       "faqEyebrow": "FAQ",
       "compare": {
@@ -14979,7 +14974,7 @@
         "switchToYearly": "Switch to yearly",
         "seeYearly": "See yearly prices",
         "blackFridayLabel": "Black Friday",
-        "endsIn": "· ends in {days}d {hours}h {minutes}m"
+        "endsIn": "· ends in {days}d {hours}h {minutes}m {seconds}s"
       },
       "usage": {
         "title": "Usage",
@@ -15366,6 +15361,29 @@
         "title": "Changes",
         "content": "We may change or end the referral program. Credit earned before a change stays on your balance."
       }
+    }
+  },
+  "blackFriday": {
+    "bar": {
+      "message": "{percent, select, 50 {Black Friday: half off your first year of Antwork} other {Black Friday: {percent}% off your first year of Antwork}}",
+      "shortMessage": "Black Friday: {percent}% off",
+      "cta": "Get {percent}% off",
+      "countdownLabel": "Offer ends in"
+    },
+    "stamp": {
+      "label": "Black Friday · ends {date}",
+      "title": "{percent}% off your first year, any yearly plan"
+    },
+    "app": {
+      "message": "Black Friday: {percent}% off your first year on any yearly plan",
+      "cta": "See the offer",
+      "dismiss": "Hide this offer"
+    },
+    "units": {
+      "d": "d",
+      "h": "h",
+      "m": "m",
+      "s": "s"
     }
   }
 }

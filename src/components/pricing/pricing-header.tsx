@@ -6,7 +6,7 @@ import { PLATFORM_BRAND, PUBLIC_PLATFORM_ORDER } from '@/components/socials/plat
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel, IntervalToggle } from './plan-card';
 import { usePlanReader } from './plan-cards';
-import { OfferCountdown } from './offer-countdown';
+import { BlackFridayStamp } from '@/components/promo/black-friday';
 import type { Interval } from './plan-prices';
 
 /**
@@ -57,21 +57,9 @@ export function PricingHeader({
         />
       </div>
       {offer && yearlyOffer?.kind === 'black_friday' ? (
-        // Black Friday: a banner with the end and a countdown, for every
-        // reader who is not paying (visitors, Free, trials).
-        <div className="flex max-w-[560px] flex-col items-center gap-1 rounded-md border border-flame/40 bg-flame/5 px-5 py-3">
-          <p className="font-sans text-[15px] font-semibold text-flame">
-            {t('plans.blackFriday.title', { percent: offer.percent })}
-          </p>
-          <p className="font-sans text-[14px] text-ink-soft">
-            {t('plans.blackFriday.line', { ...PLAN_COPY_VARS, ...offer })}
-          </p>
-          <OfferCountdown
-            endsAt={yearlyOffer.endsAt}
-            className="font-jetbrains text-[12px] uppercase tracking-wide text-flame"
-            format={(left) => t('plans.blackFriday.endsIn', left)}
-          />
-        </div>
+        // Black Friday: Option B's tilted stamp, for every reader who is not
+        // paying (visitors, Free, trials).
+        <BlackFridayStamp endsAt={yearlyOffer.endsAt} />
       ) : offer ? (
         <p className="max-w-[560px] font-sans text-[14px] font-medium text-flame">
           {t(yearlyOffer?.kind === 'launch' ? 'plans.launchOfferLine' : 'plans.offerLine', { ...PLAN_COPY_VARS, ...offer })}
