@@ -7109,7 +7109,8 @@
     },
     "legend": {
       "label": "Leyenda",
-      "empty": "Día vacío esta semana"
+      "empty": "Día vacío esta semana",
+      "toggle": "Mostrar u ocultar: {status} ({count} en este periodo)"
     },
     "refresh": "Actualizar calendario",
     "drop": {

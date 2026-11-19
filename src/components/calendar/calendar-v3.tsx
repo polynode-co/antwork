@@ -24,14 +24,15 @@ import type { ScheduledPost } from '@/types/database'
 import { getPlatformDisplayName, getPlatformLogo } from '@/lib/platform-utils'
 import { flatButtonClass } from '@/components/ui/flat-button'
 import { cn } from '@/lib/utils'
+import { STATUS_TONE, type FilterableStatus } from '@/components/calendar/calendar-status'
 
 /**
  * Calendar v3 ("WS · Calendar v3" in antwork.pen, frames mDkvy, A3AQxr, W4NCR,
- * kTrDN, 2026-11-11): the pieces the page lays out. Status reads by the Posts
- * v3 icons plus a tint, never by a pastel fill alone: failed is a red tint,
- * to approve an orange one, published goes quiet with a green check, and
- * scheduled is plain ink. A draft with a tentative date is muted on a dashed
- * outline with a small "Draft" label: on the plan, not on its way.
+ * kTrDN, 2026-11-11): the pieces the page lays out. Every entry carries its
+ * status colour (`STATUS_TONE`, calendar-status.ts): a light tint and a strong
+ * left edge, scheduled blue, draft grey, published green, failed red, to
+ * approve orange, plus the Posts v3 icon. A draft with a tentative date also
+ * keeps its dashed outline and small "Draft" label: on the plan, not on its way.
  */
 
 export type PostStatus = 'scheduled' | 'published' | 'failed' | 'pending_approval' | 'draft' | 'unknown'
@@ -40,27 +41,38 @@ export type CalendarView = 'month' | 'week' | 'list'
 const CALENDAR_VIEWS: readonly CalendarView[] = ['month', 'week', 'list'] as const
 const VIEW_ICON: Record<CalendarView, LucideIcon> = { month: CalendarDays, week: CalendarRange, list: List }
 
-const STATUS_LOOK: Record<
-  PostStatus,
-  { icon: LucideIcon; iconClass: string; tint: string; time: string; caption: string }
-> = {
-  scheduled: { icon: CalendarClock, iconClass: 'text-ink', tint: '', time: 'text-ink', caption: 'text-ink' },
-  published: { icon: CircleCheck, iconClass: 'text-ok', tint: '', time: 'text-ink-muted', caption: 'text-ink-soft' },
-  failed: { icon: TriangleAlert, iconClass: 'text-danger', tint: 'bg-[#FDF3F1]', time: 'text-danger', caption: 'text-ink' },
-  pending_approval: { icon: Hourglass, iconClass: 'text-flame', tint: 'bg-flame-tint', time: 'text-flame', caption: 'text-ink' },
-  draft: { icon: CircleDashed, iconClass: 'text-ink-muted', tint: '', time: 'text-ink-muted', caption: 'text-ink-soft' },
-  // A status the app cannot place: quiet, never passed off as scheduled.
-  unknown: { icon: TriangleAlert, iconClass: 'text-ink-muted', tint: '', time: 'text-ink-muted', caption: 'text-ink-soft' },
+const STATUS_ICON: Record<PostStatus, { icon: LucideIcon; iconClass: string }> = {
+  scheduled: { icon: CalendarClock, iconClass: 'text-info' },
+  published: { icon: CircleCheck, iconClass: 'text-ok' },
+  failed: { icon: TriangleAlert, iconClass: 'text-danger' },
+  pending_approval: { icon: Hourglass, iconClass: 'text-flame' },
+  draft: { icon: CircleDashed, iconClass: 'text-ink-muted' },
+  unknown: { icon: TriangleAlert, iconClass: 'text-ink-muted' },
 }
 
-/** The mobile month's dot per status. */
-const DOT_TONE: Record<PostStatus, string> = {
-  scheduled: 'bg-ink',
-  published: 'bg-ok',
-  failed: 'bg-danger',
-  pending_approval: 'bg-white border-[1.5px] border-flame',
-  draft: 'bg-white border-[1.5px] border-dashed border-ink-muted',
-  unknown: 'bg-ink-faint',
+/** The caption's ink: full for what is on its way or needs someone, soft for the rest. */
+const CAPTION: Record<PostStatus, string> = {
+  scheduled: 'text-ink',
+  failed: 'text-ink',
+  pending_approval: 'text-ink',
+  published: 'text-ink-soft',
+  draft: 'text-ink-soft',
+  unknown: 'text-ink-soft',
+}
+
+/**
+ * An entry's box in its status colour: the tint, a 3px left edge, and for a
+ * draft the dashed outline that says its date is only a proposal.
+ */
+export function entryToneClass(status: PostStatus): string {
+  const tone = STATUS_TONE[status]
+  return cn(
+    'border border-l-[3px]',
+    tone.tint,
+    tone.edge,
+    status === 'draft' ? 'border-dashed border-y-ink-muted/50 border-r-ink-muted/50' : 'border-y-transparent border-r-transparent',
+    'hover:brightness-[0.98]',
+  )
 }
 
 /** Local wall-clock "HH:mm". Every time on this page is the reader's own. */
@@ -73,9 +85,6 @@ function firstLine(text: string | undefined): string {
 }
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
-
-/** A draft's outline: dashed, so a tentative date never reads as booked. */
-const DRAFT_OUTLINE = 'bg-white border-dashed border-rule-strong hover:border-ink-muted'
 
 /* -------------------------------------------------------------------------- */
 /* Small marks                                                                */
@@ -100,7 +109,7 @@ function EntryMark({ status }: { status: PostStatus }) {
 
 export function StatusIcon({ status, className }: { status: PostStatus; className?: string }) {
   const t = useTranslations('calendarPage')
-  const look = STATUS_LOOK[status]
+  const look = STATUS_ICON[status]
   const Icon = look.icon
   return <Icon className={cn('shrink-0', look.iconClass, className)} aria-label={t(`status.${status}`)} />
 }
@@ -184,10 +193,9 @@ export function EntryCard({
   variant,
 }: EntryProps & { variant: 'month' | 'card' }) {
   const t = useTranslations('calendarPage')
-  const look = STATUS_LOOK[status]
+  const tone = STATUS_TONE[status]
   const caption = post.content?.text?.trim() || ''
   const card = variant === 'card'
-  const draft = status === 'draft'
   return (
     <button
       type="button"
@@ -198,15 +206,14 @@ export function EntryCard({
       aria-expanded={count != null ? !!expanded : undefined}
       className={cn(
         'w-full flex flex-col text-left transition-colors',
-        card
-          ? cn('gap-1 px-2 py-1.5 rounded-[6px] border', draft ? DRAFT_OUTLINE : look.tint ? cn(look.tint, 'border-transparent') : 'bg-white border-rule hover:border-rule-strong')
-          : cn('gap-0.5 px-1.5 py-1 rounded-[4px]', draft ? cn('border', DRAFT_OUTLINE) : look.tint || 'hover:bg-band'),
+        card ? 'gap-1 px-2 py-1.5 rounded-[6px]' : 'gap-0.5 px-1.5 py-1 rounded-[4px]',
+        entryToneClass(status),
         dimmed ? 'opacity-40 cursor-grabbing' : 'cursor-pointer',
         FOCUS,
       )}
     >
       <span className="w-full flex items-center gap-1.5 min-w-0">
-        <span className={cn('shrink-0 font-mono text-[10.5px] tabular-nums', look.time)}>
+        <span className={cn('shrink-0 font-mono text-[10.5px] tabular-nums', tone.text)}>
           {clockTime(post.scheduledFor)}
         </span>
         <Logos platforms={platforms} count={count} />
@@ -223,7 +230,7 @@ export function EntryCard({
         className={cn(
           'w-full font-sans break-words',
           card ? 'text-[12.5px] leading-[17px] line-clamp-4' : 'text-[12px] leading-[16px] truncate',
-          look.caption,
+          CAPTION[status],
         )}
       >
         {caption || <em className="not-italic text-ink-faint">{t('noCaption')}</em>}
@@ -235,7 +242,7 @@ export function EntryCard({
 /** One version of an opened post: a single line under its lead entry. */
 export function VersionLine({ post, status, platform, draggable, dimmed, onOpen, onDragStart, onDragEnd }: Omit<EntryProps, 'platforms' | 'count' | 'expanded'> & { platform: string }) {
   const t = useTranslations('calendarPage')
-  const look = STATUS_LOOK[status]
+  const tone = STATUS_TONE[status]
   const caption = post.content?.text?.trim() || ''
   return (
     <button
@@ -245,15 +252,15 @@ export function VersionLine({ post, status, platform, draggable, dimmed, onOpen,
       onDragEnd={onDragEnd}
       onClick={onOpen}
       className={cn(
-        'w-full flex items-center gap-1.5 px-1.5 py-1 rounded-[4px] border text-left transition-colors min-w-0',
-        status === 'draft' ? DRAFT_OUTLINE : look.tint ? cn(look.tint, 'border-transparent') : 'bg-white border-rule hover:border-rule-strong',
+        'w-full flex items-center gap-1.5 px-1.5 py-1 rounded-[4px] text-left transition-colors min-w-0',
+        entryToneClass(status),
         dimmed ? 'opacity-40 cursor-grabbing' : 'cursor-pointer',
         FOCUS,
       )}
     >
-      <span className={cn('shrink-0 font-mono text-[10.5px] tabular-nums', look.time)}>{clockTime(post.scheduledFor)}</span>
+      <span className={cn('shrink-0 font-mono text-[10.5px] tabular-nums', tone.text)}>{clockTime(post.scheduledFor)}</span>
       <Logo platform={platform} size={11} />
-      <span className={cn('flex-1 min-w-0 truncate font-sans text-[11.5px]', look.caption === 'text-ink' ? 'text-ink-soft' : look.caption)}>
+      <span className="flex-1 min-w-0 truncate font-sans text-[11.5px] text-ink-soft">
         {caption || t('noCaption')}
       </span>
       <EntryMark status={status} />
@@ -276,7 +283,7 @@ export function ListRow({
   onOpen,
 }: Pick<EntryProps, 'post' | 'status' | 'platforms' | 'count' | 'expanded' | 'onOpen'> & { nested?: boolean }) {
   const t = useTranslations('calendarPage')
-  const look = STATUS_LOOK[status]
+  const tone = STATUS_TONE[status]
   const title = firstLine(post.content?.text)
   const [lead, ...rest] = platforms
   return (
@@ -287,7 +294,10 @@ export function ListRow({
       className={cn(
         'w-full flex items-center gap-3 py-2.5 pr-4 text-left border-b border-rule last:border-b-0 transition-colors',
         nested ? 'pl-10 md:pl-12' : 'pl-4',
-        look.tint || 'bg-white hover:bg-band/60',
+        'border-l-[3px]',
+        tone.tint,
+        tone.edge,
+        status === 'draft' && 'border-dashed',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-flame/40',
       )}
     >
@@ -296,7 +306,7 @@ export function ListRow({
         <span className={cn('truncate font-sans', nested ? 'text-[13px] text-ink-soft' : cn('text-[14px] font-medium', status === 'draft' ? 'text-ink-soft' : 'text-ink'))}>
           {title || <em className="not-italic text-ink-faint">{t('noCaption')}</em>}
         </span>
-        <span className={cn('flex items-center gap-1.5 font-sans text-[12px]', status === 'failed' ? 'text-danger' : 'text-ink-soft')}>
+        <span className={cn('flex items-center gap-1.5 font-sans text-[12px]', status === 'failed' || status === 'scheduled' ? tone.text : 'text-ink-soft')}>
           <StatusIcon status={status} className="w-3 h-3" />
           {t(`status.${status}`)}
           {count != null && rest.length > 0 && (
@@ -306,7 +316,7 @@ export function ListRow({
           )}
         </span>
       </span>
-      <span className={cn('shrink-0 font-mono text-[12px] tabular-nums', look.time === 'text-ink-muted' ? 'text-ink' : look.time)}>
+      <span className={cn('shrink-0 font-mono text-[12px] tabular-nums', status === 'failed' || status === 'scheduled' || status === 'pending_approval' ? tone.text : 'text-ink')}>
         {clockTime(post.scheduledFor)}
       </span>
       {count != null && (
@@ -466,68 +476,69 @@ export function RefreshButton({
   )
 }
 
-/** The marks the grid uses, so an entry reads without hovering. */
-export function Legend({ showApproval, showEmpty, showDrafts = false }: { showApproval: boolean; showEmpty: boolean; showDrafts?: boolean }) {
+/**
+ * The calendar's one legend: a swatch per status that is also its switch.
+ * A click shows or hides that status's posts (a view filter only; the page
+ * keeps the choice per user). An entry that is off reads off: faded and
+ * struck. `counts` are the period's posts per status, shown or not.
+ */
+export function StatusLegend({
+  statuses,
+  hidden,
+  counts,
+  onToggle,
+  showEmpty = false,
+  className,
+}: {
+  statuses: readonly FilterableStatus[]
+  hidden: readonly FilterableStatus[]
+  counts?: Partial<Record<PostStatus, number>>
+  onToggle: (status: FilterableStatus) => void
+  showEmpty?: boolean
+  className?: string
+}) {
   const t = useTranslations('calendarPage')
-  const item = 'flex items-center gap-1.5 whitespace-nowrap'
   return (
-    <ul aria-label={t('legend.label')} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-sans text-[12px] text-ink-soft">
-      <li className={item}>
-        <span className="font-mono text-[10.5px] font-medium text-ink" aria-hidden>12:00</span>
-        {t('status.scheduled')}
-      </li>
-      <li className={item}>
-        <CircleCheck className="w-3 h-3 text-ok" aria-hidden />
-        {t('status.published')}
-      </li>
-      {showApproval && (
-        <li className={item}>
-          <Hourglass className="w-3 h-3 text-flame" aria-hidden />
-          {t('status.pending_approval')}
-        </li>
-      )}
-      <li className={item}>
-        <TriangleAlert className="w-3 h-3 text-danger" aria-hidden />
-        {t('status.failed')}
-      </li>
-      {showDrafts && (
-        <li className={item}>
-          <span className="w-3 h-3 rounded-[3px] border border-dashed border-ink-muted" aria-hidden />
-          {t('status.draft')}
-        </li>
-      )}
+    <ul
+      aria-label={t('legend.label')}
+      className={cn('flex flex-wrap items-center gap-x-1 gap-y-1 font-sans text-[12px] text-ink-soft', className)}
+    >
+      {statuses.map((status) => {
+        const shown = !hidden.includes(status)
+        const label = t(`status.${status}`)
+        const count = counts?.[status] ?? 0
+        return (
+          <li key={status}>
+            <button
+              type="button"
+              onClick={() => onToggle(status)}
+              aria-pressed={shown}
+              aria-label={t('legend.toggle', { status: label, count })}
+              data-status={status}
+              className={cn(
+                'inline-flex items-center gap-1.5 h-6 px-2 rounded-[4px] whitespace-nowrap transition-colors hover:bg-band',
+                shown ? 'text-ink' : 'text-ink-faint line-through opacity-60',
+                FOCUS,
+              )}
+            >
+              <span className={cn('w-2 h-2 rounded-full shrink-0', STATUS_TONE[status].dot)} aria-hidden />
+              {label}
+              {counts && (
+                <span className="font-mono text-[10.5px] text-ink-muted tabular-nums" aria-hidden>
+                  {count}
+                </span>
+              )}
+            </button>
+          </li>
+        )
+      })}
       {showEmpty && (
-        <li className={item}>
+        <li className="flex items-center gap-1.5 px-2 whitespace-nowrap">
           <Plus className="w-3 h-3 text-flame" aria-hidden />
           {t('legend.empty')}
         </li>
       )}
     </ul>
-  )
-}
-
-/** The mobile month's legend: the dots, then how to read them. */
-export function DotLegend({ showApproval, showDrafts = false }: { showApproval: boolean; showDrafts?: boolean }) {
-  const t = useTranslations('calendarPage')
-  const statuses: PostStatus[] = [
-    'scheduled',
-    'published',
-    ...(showApproval ? (['pending_approval'] as const) : []),
-    'failed',
-    ...(showDrafts ? (['draft'] as const) : []),
-  ]
-  return (
-    <div className="flex flex-col gap-2">
-      <ul aria-label={t('legend.label')} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-sans text-[12px] text-ink-soft">
-        {statuses.map((s) => (
-          <li key={s} className="flex items-center gap-1.5">
-            <span className={cn('w-2 h-2 rounded-full', DOT_TONE[s])} aria-hidden />
-            {t(`status.${s}`)}
-          </li>
-        ))}
-      </ul>
-      <p className="font-sans text-[12px] text-ink-muted">{t('mobileMonthHint')}</p>
-    </div>
   )
 }
 
@@ -537,7 +548,7 @@ export function StatusDot({ status, label, onClick }: { status: PostStatus; labe
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={cn('h-2 w-2 rounded-full', DOT_TONE[status], FOCUS)}
+      className={cn('h-2 w-2 rounded-full', STATUS_TONE[status].dot, FOCUS)}
     />
   )
 }

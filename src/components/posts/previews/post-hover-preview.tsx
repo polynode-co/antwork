@@ -11,6 +11,7 @@ import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs'
 import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 import { type PostStatus } from '@/components/ui/app-surface'
 import { accountLabel } from '@/lib/platforms/display-handle'
+import { STATUS_TONE } from '@/components/calendar/calendar-status'
 import { useTranslations, useLocale } from 'next-intl'
 
 /** Card geometry, shared by the placement maths and the rendered element. */
@@ -28,11 +29,14 @@ const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] =
   return []
 }
 
-/** Status as the Posts v3 table writes it: an icon and words, no chip. */
+/**
+ * Status as the Posts v3 table writes it, an icon and words, in the colour the
+ * calendar entry behind the card carries (`STATUS_TONE`).
+ */
 const STATUS_LOOK: Record<PostStatus, { icon: LucideIcon; className: string }> = {
   published: { icon: CircleCheck, className: 'text-ok' },
-  scheduled: { icon: CalendarClock, className: 'text-ink' },
-  pending_approval: { icon: Hourglass, className: 'text-ink' },
+  scheduled: { icon: CalendarClock, className: 'text-info' },
+  pending_approval: { icon: Hourglass, className: 'text-flame' },
   draft: { icon: CircleDashed, className: 'text-ink-muted' },
   failed: { icon: TriangleAlert, className: 'text-danger' },
   unknown: { icon: TriangleAlert, className: 'text-ink-muted' },
@@ -179,6 +183,8 @@ export function PostHoverPreviewWrapper({
             className="w-[320px] flex flex-col overflow-hidden bg-white border border-rule rounded-[8px] shadow-[0_16px_40px_-16px_rgba(20,20,20,0.28)]"
             style={{ maxHeight: `${position.maxHeight}px` }}
           >
+            {/* The status colour along the top, as on the entry it came from. */}
+            <div className={cn('shrink-0 h-[3px]', STATUS_TONE[status].bar)} aria-hidden />
             {/* Header: where it goes, what state it is in, when */}
             <div className="shrink-0 flex flex-col gap-1.5 px-3.5 pt-3 pb-2.5 border-b border-rule">
               <div className="flex items-center gap-2 min-w-0">
@@ -188,7 +194,7 @@ export function PostHoverPreviewWrapper({
                 <span className="min-w-0 truncate font-sans text-[13px] font-medium text-ink">
                   {account ? accountLabel(account) : platform ? getPlatformDisplayName(platform) : ''}
                 </span>
-                <span className={cn('ml-auto flex shrink-0 items-center gap-1.5 font-sans text-[12px]', status === 'failed' ? 'text-danger' : 'text-ink-soft')}>
+                <span className={cn('ml-auto flex shrink-0 items-center gap-1.5 font-sans text-[12px]', status === 'failed' || status === 'scheduled' || status === 'pending_approval' ? STATUS_TONE[status].text : 'text-ink-soft')}>
                   <StatusIcon className={cn('w-3.5 h-3.5', STATUS_LOOK[status].className)} aria-hidden />
                   {t(`status.${status}`)}
                 </span>

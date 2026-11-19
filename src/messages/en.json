@@ -7109,7 +7109,8 @@
     },
     "legend": {
       "label": "Legend",
-      "empty": "Empty day this week"
+      "empty": "Empty day this week",
+      "toggle": "Show or hide {status} posts ({count} in this period)"
     },
     "refresh": "Refresh calendar",
     "drop": {

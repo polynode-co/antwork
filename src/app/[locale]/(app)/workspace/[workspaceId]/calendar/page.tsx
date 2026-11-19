@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState, useCallback, useEffect } from 'react'
+import React, { useMemo, useState, useCallback, useEffect, useSyncExternalStore } from 'react'
 import { reportClientFailure } from '@/lib/client-failure';
 import { reportHandledError } from '@/lib/error-reporting';
 import { CalendarDays } from 'lucide-react'
@@ -25,18 +25,29 @@ import {
   moveRequestBody,
   movedTo,
 } from '@/components/calendar/calendar-posts'
+import {
+  browserStorage,
+  countByStatus,
+  legendStatuses,
+  readHiddenStatuses,
+  statusFilterKey,
+  storedFilterRaw,
+  toggleStatus,
+  visiblePosts,
+  writeHiddenStatuses,
+  type FilterableStatus,
+} from '@/components/calendar/calendar-status'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import {
-  DotLegend,
   DropHint,
   EntryCard,
   FillDayButton,
-  Legend,
   ListRow,
   PeriodNav,
   RefreshButton,
   StatusDot,
+  StatusLegend,
   TodayPill,
   VersionLine,
   ViewSwitch,
@@ -53,6 +64,31 @@ const MONTH_CELL_POSTS = 2
 
 /** Uppercase mono column heads and day labels, as the Posts v3 table heads. */
 const HEAD = 'font-mono text-[10.5px] uppercase tracking-[0.08em]'
+
+/** Who re-reads the legend filter: this tab after a click, other tabs on `storage`. */
+const statusFilterListeners = new Set<() => void>()
+function subscribeStatusFilter(listener: () => void): () => void {
+  statusFilterListeners.add(listener)
+  window.addEventListener('storage', listener)
+  return () => {
+    statusFilterListeners.delete(listener)
+    window.removeEventListener('storage', listener)
+  }
+}
+function notifyStatusFilter(): void {
+  for (const listener of statusFilterListeners) listener()
+}
+
+/** One day's posts, earliest first. */
+function postsOn(posts: ScheduledPost[], date: Date): ScheduledPost[] {
+  return posts
+    .filter(post =>
+      post.scheduledFor.getDate() === date.getDate() &&
+      post.scheduledFor.getMonth() === date.getMonth() &&
+      post.scheduledFor.getFullYear() === date.getFullYear()
+    )
+    .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
+}
 
 function formatAgendaDay(date: Date, locale: string): string {
   return date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -184,8 +220,6 @@ export default function WorkspaceCalendar() {
     t('daysOfWeek.sunday')
   ]), [t])
 
-  const hasDrafts = useMemo(() => workspacePosts.some((post) => post.status === 'draft'), [workspacePosts])
-
   const hasPendingApproval = useMemo(
     () =>
       currentWorkspace?.settings?.requireApproval === true ||
@@ -196,6 +230,35 @@ export default function WorkspaceCalendar() {
   const getPostStatus = useCallback(
     (post: ScheduledPost): PostStatus => statusById.get(post.id) ?? 'scheduled',
     [statusById]
+  )
+
+  // The legend's status filter: drafts off until the reader turns them on,
+  // the choice kept per user in this browser. A view filter only; nothing is
+  // fetched or written differently. Read through useSyncExternalStore, so the
+  // server renders the defaults and the browser the stored choice without a
+  // hydration mismatch.
+  const filterKey = statusFilterKey(user?.uid)
+  const storedFilter = useSyncExternalStore(
+    subscribeStatusFilter,
+    () => storedFilterRaw(filterKey),
+    () => null
+  )
+  const hiddenStatuses = useMemo(
+    () => readHiddenStatuses({ getItem: () => storedFilter }, filterKey),
+    [storedFilter, filterKey]
+  )
+  const handleToggleStatus = useCallback(
+    (status: FilterableStatus) => {
+      writeHiddenStatuses(browserStorage(), filterKey, toggleStatus(hiddenStatuses, status))
+      notifyStatusFilter()
+    },
+    [filterKey, hiddenStatuses]
+  )
+
+  /** The posts the grid draws: the workspace's, minus the statuses toggled off. */
+  const shownPosts = useMemo(
+    () => visiblePosts(workspacePosts, getPostStatus, hiddenStatuses),
+    [workspacePosts, getPostStatus, hiddenStatuses]
   )
 
   /**
@@ -276,15 +339,10 @@ export default function WorkspaceCalendar() {
     })
   }, [])
 
-  const getPostsForDate = useCallback((date: Date) => {
-    return workspacePosts
-      .filter(post =>
-        post.scheduledFor.getDate() === date.getDate() &&
-        post.scheduledFor.getMonth() === date.getMonth() &&
-        post.scheduledFor.getFullYear() === date.getFullYear()
-      )
-      .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
-  }, [workspacePosts])
+  /** A day's posts as the grid draws them, filtered by the legend. */
+  const getPostsForDate = useCallback((date: Date) => postsOn(shownPosts, date), [shownPosts])
+  /** Everything on a day, hidden statuses included: an empty-looking day with a hidden draft is not a gap. */
+  const getAllPostsForDate = useCallback((date: Date) => postsOn(workspacePosts, date), [workspacePosts])
 
   const goToPrevious = () => {
     if (viewMode === 'week') {
@@ -469,19 +527,28 @@ export default function WorkspaceCalendar() {
     }
   }, [])
 
-  /** The posts inside the period the header names, for its one-line summary. */
-  const periodSummary = useMemo(() => {
-    const inPeriod =
+  /** Every post inside the period the header names, hidden statuses included. */
+  const periodPosts = useMemo(
+    () =>
       viewMode === 'week'
-        ? weekDays.flatMap((d) => getPostsForDate(d))
+        ? weekDays.flatMap((d) => getAllPostsForDate(d))
         : workspacePosts.filter(
             (p) =>
               p.scheduledFor.getMonth() === currentDate.getMonth() &&
               p.scheduledFor.getFullYear() === currentDate.getFullYear()
-          )
+          ),
+    [viewMode, weekDays, getAllPostsForDate, workspacePosts, currentDate]
+  )
+
+  /** The legend's per-status counts for the period, shown or not. */
+  const statusCounts = useMemo(() => countByStatus(periodPosts, getPostStatus), [periodPosts, getPostStatus])
+
+  /** The one-line summary counts what the grid shows. */
+  const periodSummary = useMemo(() => {
+    const inPeriod = visiblePosts(periodPosts, getPostStatus, hiddenStatuses)
     const accounts = new Set(inPeriod.map((p) => p.accountId || getPostPlatform(p) || p.id))
     return { posts: inPeriod.length, accounts: accounts.size }
-  }, [viewMode, weekDays, getPostsForDate, workspacePosts, currentDate, getPostPlatform])
+  }, [periodPosts, getPostStatus, hiddenStatuses, getPostPlatform])
 
   /**
    * The days left in the real current week, today included, with nothing on
@@ -491,8 +558,8 @@ export default function WorkspaceCalendar() {
    */
   const gapDays = useMemo(() => {
     if (workspacePosts.length === 0) return []
-    return getDaysInWeek(today).filter((d) => d >= today && getPostsForDate(d).length === 0)
-  }, [workspacePosts, getDaysInWeek, today, getPostsForDate])
+    return getDaysInWeek(today).filter((d) => d >= today && getAllPostsForDate(d).length === 0)
+  }, [workspacePosts, getDaysInWeek, today, getAllPostsForDate])
   const gapKeys = useMemo(() => new Set(gapDays.map((d) => d.toDateString())), [gapDays])
 
   const openCompose = useCallback(
@@ -509,7 +576,7 @@ export default function WorkspaceCalendar() {
   const agenda = useMemo(() => {
     const month = currentDate.getMonth()
     const year = currentDate.getFullYear()
-    const inMonth = workspacePosts
+    const inMonth = shownPosts
       .filter((p) => p.scheduledFor.getMonth() === month && p.scheduledFor.getFullYear() === year)
       .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
 
@@ -521,7 +588,7 @@ export default function WorkspaceCalendar() {
       else out.push({ key, date: post.scheduledFor, posts: [post] })
     }
     return out
-  }, [workspacePosts, currentDate])
+  }, [shownPosts, currentDate])
 
   const isPastDate = useCallback((date: Date) => {
     const dateToCheck = new Date(date)
@@ -592,6 +659,18 @@ export default function WorkspaceCalendar() {
       ),
     )
 
+  /** The one legend: a switch per status, with the period's count beside it. */
+  const statusLegend = (showEmpty: boolean, className?: string) => (
+    <StatusLegend
+      statuses={legendStatuses(hasPendingApproval)}
+      hidden={hiddenStatuses}
+      counts={statusCounts}
+      onToggle={handleToggleStatus}
+      showEmpty={showEmpty}
+      className={className}
+    />
+  )
+
   const fillDayLabel = (date: Date) => t('gaps.fillDay', { day: formatAgendaDay(date, locale) })
   const pad = 'px-4 sm:px-6 md:px-7'
 
@@ -635,6 +714,7 @@ export default function WorkspaceCalendar() {
               </div>
             </div>
             <h2 className="font-ibm-plex font-light text-[20px] leading-[1.2] text-ink">{periodLabel}</h2>
+            {statusLegend(false, '-mx-2')}
           </div>
 
           {/* A brand-new workspace says what this page will hold and what is
@@ -646,7 +726,7 @@ export default function WorkspaceCalendar() {
             <PeriodNav onPrevious={goToPrevious} onToday={goToToday} onNext={goToNext} />
             <h2 className="font-ibm-plex font-light text-[20px] leading-[1.2] text-ink">{periodLabel}</h2>
             <div className="flex-1" />
-            {viewMode !== 'list' && <Legend showApproval={hasPendingApproval} showEmpty={gapDays.length > 0} showDrafts={hasDrafts} />}
+            {statusLegend(viewMode !== 'list' && gapDays.length > 0)}
             <RefreshButton onClick={handleRefresh} refreshing={isRefreshing} />
           </div>
 
@@ -780,7 +860,7 @@ export default function WorkspaceCalendar() {
                     })}
                   </div>
                 </div>
-                <DotLegend showApproval={hasPendingApproval} showDrafts={hasDrafts} />
+                <p className="font-sans text-[12px] text-ink-muted">{t('mobileMonthHint')}</p>
               </div>
             </>
           ) : viewMode === 'list' ? (
