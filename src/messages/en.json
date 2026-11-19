@@ -10840,8 +10840,8 @@
         "yearly": "Yearly",
         "yearlySave": "−{yearlySave}%",
         "yearlyOffer": "−{percent}% until {date}",
-        "offerLine": "Founding offer: {first} for your first year of Pro, then {yearly} a year. {percent}% off the first year of any yearly plan, only until {date}.",
-        "launchOfferLine": "Launch offer: {first} for your first year of Pro, then {yearly} a year. {percent}% off the first year of any yearly plan, for a limited time, until {date}.",
+        "offerLine": "Founding offer: {first} for your first year of Pro. {percent}% off the first year of any yearly plan, only until {date}.",
+        "launchOfferLine": "Launch offer: {first} for your first year of Pro. {percent}% off the first year of any yearly plan, for a limited time, until {date}.",
         "perMonth": "/mo",
         "accountsUnit": "{count, plural, one {social account} other {social accounts}}",
         "groups": {
@@ -15365,18 +15365,18 @@
   },
   "blackFriday": {
     "bar": {
-      "message": "{kind, select, founding {Your founding offer: {first} for your first year of Pro, then {yearly} a year} other {Black Friday: {first} for your first year of Pro, then {yearly} a year}}",
+      "message": "{kind, select, founding {Your founding offer: {first} for your first year of Pro} other {Black Friday: {first} for your first year of Pro}}",
       "shortMessage": "{kind, select, founding {Founding offer: Pro {first} the first year} other {Black Friday: Pro {first} the first year}}",
       "cta": "Get {percent}% off",
       "countdownLabel": "Offer ends in"
     },
     "stamp": {
       "label": "{kind, select, founding {Founding offer · ends {date}} other {Black Friday · ends {date}}}",
-      "title": "{first} for your first year of Pro, then {yearly} a year",
+      "title": "{first} for your first year of Pro",
       "sub": "{percent}% off the first year of any yearly plan"
     },
     "app": {
-      "message": "{kind, select, founding {Your founding offer: {first} for your first year of Pro, then {yearly} a year} other {Black Friday: {first} for your first year of Pro, then {yearly} a year}}",
+      "message": "{kind, select, founding {Your founding offer: {first} for your first year of Pro} other {Black Friday: {first} for your first year of Pro}}",
       "cta": "See the offer",
       "dismiss": "Hide this offer"
     },
