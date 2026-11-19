@@ -88,7 +88,10 @@ jest.mock('@/lib/billing/trial-end-posts', () => ({
 import {
   ENDING_NOTICE_DAYS,
   FOUNDING_OFFER_NOTICE_DAYS,
+  FREE_GRACE_NOTICE_MS,
+  FREE_GRACE_TODAY_MS,
   sweepFoundingOffers,
+  sweepFreeGrace,
   sweepProTrials,
 } from '@/lib/billing/pro-trial-sweep'
 import { PLANS } from '@/lib/billing/entitlements'
@@ -478,5 +481,82 @@ describe('the plan that fits the connected accounts', () => {
       event: 'pro_trial_ended',
       props: { accounts_connected: 6, fits_trial_plan: false, recommended_plan: 'Business', recommended_plan_id: 'business' },
     })
+  })
+})
+
+describe('the end of the migrated users\' unlimited posts', () => {
+  const MIGRATED = NOW - 20 * DAY
+  /** A user the plans migration moved: trial spent and latched, grace to `end`. */
+  const migrated = (end: number, extra: Record<string, unknown> = {}) => ({
+    proTrialEndsAt: ts(MIGRATED),
+    proTrialEndedAt: ts(MIGRATED),
+    freeGraceEndsAt: ts(end),
+    foundingOfferEndsAt: ts(end),
+    ...extra,
+  })
+
+  it('sends the 3-day notice once, with the posts and the queue it fills', async () => {
+    const end = NOW + FREE_GRACE_NOTICE_MS - 60_000
+    postsInTrial = 23
+    holdPlan = { overCap: 4, onPausedAccounts: 0, kept: 10, hold: [] }
+    users = [{ id: 'g', data: migrated(end) }]
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 1, graceEndsToday: 0 })
+    expect(events[0]).toMatchObject({
+      id: 'g',
+      event: 'free_grace_ending',
+      props: {
+        free_posts_per_month: PLANS.free.postsPerMonth,
+        posts_last_30d: 23,
+        posts_last_30d_over_free: 23 - PLANS.free.postsPerMonth,
+        scheduled_after_grace: 14,
+        scheduled_over_free: 4,
+        founding_offer_active: true,
+        grace_ends_on_en: expect.any(String),
+        offer_ends_on_es: expect.stringContaining(' de '),
+      },
+    })
+    // The 30 days before now, and the queue from the grace's end with nothing pausing.
+    expect(trialWindows).toEqual([{ start: NOW - 30 * DAY, end: NOW }])
+    expect(holdCalls).toEqual([{ userId: 'g', fromMs: end, pausing: [] }])
+    expect(users[0].data.freeGraceEndingNotifiedAt).toBeDefined()
+    expect(await sweepFreeGrace(NOW + 60 * 60 * 1000)).toEqual({ graceEnding: 0, graceEndsToday: 0 })
+  })
+
+  it('sends it to someone who did nothing too, with zeros the copy leaves out', async () => {
+    postsInTrial = 0
+    users = [{ id: 'quiet', data: migrated(NOW + 2 * DAY) }]
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 1, graceEndsToday: 0 })
+    expect(events[0].props).toMatchObject({ posts_last_30d: 0, posts_last_30d_over_free: 0, scheduled_after_grace: 0 })
+  })
+
+  it('sends the day-of notice inside the last 14 hours, once, and never the 3-day one after it', async () => {
+    const end = NOW + FREE_GRACE_TODAY_MS - 60_000
+    users = [{ id: 'g', data: migrated(end) }]
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 0, graceEndsToday: 1 })
+    expect(events[0].event).toBe('free_grace_ending_today')
+    expect(users[0].data.freeGraceEndsTodayNotifiedAt).toBeDefined()
+    expect(users[0].data.freeGraceEndingNotifiedAt).toBeDefined()
+    expect(await sweepFreeGrace(NOW + 60 * 60 * 1000)).toEqual({ graceEnding: 0, graceEndsToday: 0 })
+    expect(events).toHaveLength(1)
+  })
+
+  it('skips a payer, a comp, a running trial, a grace too far off and one already past', async () => {
+    users = [
+      { id: 'paid', data: migrated(NOW + DAY, { proSubscriptionId: 'sub_1', proStatus: 'active' }) },
+      { id: 'comp', data: migrated(NOW + DAY, { accountAllowance: null }) },
+      { id: 'trial', data: migrated(NOW + DAY, { proTrialEndsAt: ts(NOW + 3 * DAY), proTrialEndedAt: undefined }) },
+      { id: 'far', data: migrated(NOW + 5 * DAY) },
+      { id: 'past', data: migrated(NOW - DAY) },
+    ]
+    expect(await sweepFreeGrace(NOW)).toEqual({ graceEnding: 0, graceEndsToday: 0 })
+    expect(events).toEqual([])
+  })
+
+  it('never sends a migrated user the trial emails', async () => {
+    users = [{ id: 'g', data: migrated(NOW + DAY) }]
+    await sweepProTrials(NOW)
+    await sweepProTrials(NOW + 2 * DAY)
+    expect(events.filter((e) => e.event.startsWith('pro_trial'))).toEqual([])
+    expect(enforced).toEqual([])
   })
 })

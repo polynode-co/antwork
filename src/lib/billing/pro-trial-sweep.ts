@@ -42,6 +42,16 @@ export const ENDING_NOTICE_DAYS = 2;
 export const FOUNDING_OFFER_NOTICE_DAYS = 7;
 
 /**
+ * The grace's two notices (`sweepFreeGrace`), in time before `freeGraceEndsAt`.
+ * The migration's grace ends at 23:59:59 UTC, so "3 days and 10 hours" puts
+ * the first on the afternoon of the third day before in Europe and the
+ * morning in the Americas (Nov 27, 14:07 UTC), and 14 hours puts the second
+ * on the day itself (Nov 30, 10:07 UTC). The sweep runs at :07.
+ */
+export const FREE_GRACE_NOTICE_MS = 3 * DAY + 10 * 60 * 60 * 1000;
+export const FREE_GRACE_TODAY_MS = 14 * 60 * 60 * 1000;
+
+/**
  * A day as the emails print it, in each language ("December 2", "2 de
  * diciembre"). Event properties rather than a Liquid `date` filter, which
  * only knows English month names. UTC, like every stored end.
@@ -448,4 +458,83 @@ export async function sweepFoundingOffers(nowMs: number = Date.now()): Promise<{
     }
   }
   return { offersEnding };
+}
+
+/**
+ * The end of the old model for the users the plans migration moved
+ * (`freeGraceEndsAt`, `scripts/migrate-to-plans.js`): until then they have
+ * Free's accounts and unlimited posts; after it, Free's posts a month. Their
+ * trial was spent and latched at the migration (`proTrialEndedAt`), so
+ * `sweepProTrials` never writes to them, and without this nothing would say
+ * the day it happens. Two events, once each per user:
+ *   - `free_grace_ending`, `FREE_GRACE_NOTICE_MS` before the end;
+ *   - `free_grace_ending_today`, `FREE_GRACE_TODAY_MS` before it.
+ * A run that finds a user already inside the last 14 hours sends only the
+ * second and latches both, so a missed day never sends the two together.
+ *
+ * Every qualifying user gets them, active or not (Iker, 2026-11-19): the
+ * stakes (`posts_last_30d`, `scheduled_after_grace`, `scheduled_over_free`)
+ * let the copy drop the numbers for someone with none. Skipped: a payer and a
+ * comp (they never drop to Free), and anyone on a running trial (the trial
+ * emails speak for that). Latched by `freeGraceEndingNotifiedAt` and
+ * `freeGraceEndsTodayNotifiedAt`.
+ *
+ * Nothing is moved at the grace's end (no `holdPostsOverFree`): posts already
+ * scheduled for after it still publish, and count toward Free's posts in
+ * their month, so the copy says exactly that.
+ *
+ * Reads: one user document per grace inside the window, 24 times a day for
+ * ~3 days, plus two post reads per notified user.
+ */
+export async function sweepFreeGrace(nowMs: number = Date.now()): Promise<{ graceEnding: number; graceEndsToday: number }> {
+  const db = getAdminDb();
+  const snapshot = await db
+    .collection('users')
+    .where('freeGraceEndsAt', '>', Timestamp.fromMillis(nowMs))
+    .where('freeGraceEndsAt', '<=', Timestamp.fromMillis(nowMs + FREE_GRACE_NOTICE_MS))
+    .get();
+
+  let graceEnding = 0;
+  let graceEndsToday = 0;
+  for (const doc of snapshot.docs) {
+    const user = doc.data();
+    if (hasPaidPro(user) || isComped(user)) continue;
+    const endMs = activeGraceEnd(user, nowMs);
+    if (endMs === null || endMs - nowMs > FREE_GRACE_NOTICE_MS) continue;
+    if (trialStatus(user, nowMs, doc.createTime ? doc.createTime.toMillis() : null) === 'active') continue;
+    const today = endMs - nowMs <= FREE_GRACE_TODAY_MS;
+    if (today ? user.freeGraceEndsTodayNotifiedAt : user.freeGraceEndingNotifiedAt) continue;
+    try {
+      const [recent, hold] = await Promise.all([
+        countCommittedPosts(doc.id, { start: new Date(nowMs - 30 * DAY), end: new Date(nowMs) }),
+        // No account pauses at the grace's end (Free's accounts already apply).
+        planFreePostHold({ userId: doc.id, user, fromMs: endMs, pausingAccountIds: new Set() }),
+      ]);
+      const free = PLANS.free.postsPerMonth;
+      const offerEnd = activeFoundingOfferEnd(user, nowMs);
+      await captureServer(doc.id, today ? EVENTS.FREE_GRACE_ENDING_TODAY : EVENTS.FREE_GRACE_ENDING, {
+        grace_ends_at: new Date(endMs).toISOString(),
+        ...emailDates('grace_ends_on', endMs),
+        free_posts_per_month: free,
+        free_accounts: PLANS.free.accounts,
+        posts_last_30d: recent,
+        posts_last_30d_over_free: Math.max(0, recent - free),
+        // Queued for after the end: they still publish, and fill Free's month.
+        scheduled_after_grace: hold.kept + hold.overCap,
+        scheduled_over_free: hold.overCap,
+        founding_offer_active: offerEnd !== null,
+        percent_off: PLANS.foundingOffer.percentOff,
+        ...(offerEnd !== null ? { offer_ends_at: new Date(offerEnd).toISOString(), ...emailDates('offer_ends_on', offerEnd) } : {}),
+      });
+      const stamp = Timestamp.fromMillis(nowMs);
+      await doc.ref.update(
+        today ? { freeGraceEndsTodayNotifiedAt: stamp, freeGraceEndingNotifiedAt: user.freeGraceEndingNotifiedAt ?? stamp } : { freeGraceEndingNotifiedAt: stamp }
+      );
+      if (today) graceEndsToday += 1;
+      else graceEnding += 1;
+    } catch (error) {
+      await reportServerError(error, 'billing.free_grace_sweep', { distinctId: doc.id });
+    }
+  }
+  return { graceEnding, graceEndsToday };
 }

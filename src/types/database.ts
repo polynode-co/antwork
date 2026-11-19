@@ -124,6 +124,10 @@ export interface User {
   freeGraceEndsAt?: Date;
   /** When the founding offer's 7-day reminder went out (`sweepFoundingOffers`); it goes once. */
   foundingOfferEndingNotifiedAt?: Date;
+  /** When the grace's 3-day notice went out (`sweepFreeGrace`); it goes once. */
+  freeGraceEndingNotifiedAt?: Date;
+  /** When the grace's day-of notice went out (`sweepFreeGrace`); it goes once. */
+  freeGraceEndsTodayNotifiedAt?: Date;
   proSubscriptionId?: string;
   proStatus?: string;
   proInterval?: 'month' | 'year';

@@ -351,6 +351,10 @@ export const EVENTS = {
   // who can still take the founding offer (on the trial, or paying monthly).
   // Drives the "your 50% off ends soon" email.
   FOUNDING_OFFER_ENDING: 'founding_offer_ending',
+  // From the same sweep, to the users the plans migration moved: their
+  // unlimited posts end (`freeGraceEndsAt`). 3 days before, then on the day.
+  FREE_GRACE_ENDING: 'free_grace_ending',
+  FREE_GRACE_ENDING_TODAY: 'free_grace_ending_today',
   PLAN_ACCOUNTS_PAUSED: 'plan_accounts_paused',
   // The owner picked which accounts their plan keeps active (Connections, `choose-active-accounts.ts`).
   ACTIVE_ACCOUNTS_CHOSEN: 'active_accounts_chosen',

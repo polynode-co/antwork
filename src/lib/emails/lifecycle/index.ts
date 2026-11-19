@@ -9,6 +9,8 @@ import { facebookNoPages } from './facebook-no-pages'
 import { firstPostPublished } from './first-post-published'
 import { firstPublishFailed } from './first-publish-failed'
 import { foundingOfferEnding } from './founding-offer-ending'
+import { freeGraceEnding } from './free-grace-ending'
+import { freeGraceEndingToday } from './free-grace-ending-today'
 import { mediaUploadMissed } from './media-upload-missed'
 import { pricingChangeNotice } from './pricing-change-notice'
 import { routineMissed } from './routine-missed'
@@ -49,6 +51,8 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   routineStarter,
   routineMissed,
   foundingOfferEnding,
+  freeGraceEnding,
+  freeGraceEndingToday,
   subscribedThankYou,
   proTrialEnding,
   proTrialEndingUpdate,
