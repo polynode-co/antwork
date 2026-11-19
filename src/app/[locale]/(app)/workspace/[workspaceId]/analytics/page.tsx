@@ -27,7 +27,8 @@ import { useAccountKind } from '@/components/workspace/analytics/analytics-cards
 import { PlatformLogo, useShortDate } from '@/components/workspace/analytics/analytics-ui'
 import { AnalyticsOverview } from '@/components/workspace/analytics/analytics-overview'
 import { AccountAnalytics } from '@/components/workspace/analytics/account-analytics'
-import { RefreshStatus } from '@/components/workspace/analytics/refresh-status'
+import { FreshnessBar } from '@/components/workspace/analytics/freshness-bar'
+import { reportClientFailure } from '@/lib/client-failure'
 import { lastRead } from '@/lib/metrics/platform-analytics'
 import { AccountPosts, useAccountPostRows } from '@/components/workspace/analytics/account-posts'
 import { buildAnalyticsCsv, csvFilename } from '@/lib/metrics/analytics-csv'
@@ -106,6 +107,10 @@ export default function AnalyticsPage() {
   // The owner's plan has no analytics (Free on the plans); both routes say so
   // with a 402, and the page shows the upgrade instead of a load failure.
   const [locked, setLocked] = React.useState(false)
+  // Bumped after a Refresh so both reads run again; the numbers on screen stay
+  // until the new ones land.
+  const [reloads, setReloads] = React.useState(0)
+  const [refreshing, setRefreshing] = React.useState(false)
   const { subscription } = useSubscription()
   const tPlans = useTranslations('plans')
 
@@ -168,7 +173,7 @@ export default function AnalyticsPage() {
     return () => {
       cancelled = true
     }
-  }, [workspaceId, user, range.from, range.to, load])
+  }, [workspaceId, user, range.from, range.to, load, reloads])
 
   React.useEffect(() => {
     if (!workspaceId || !user) return
@@ -184,7 +189,7 @@ export default function AnalyticsPage() {
     return () => {
       cancelled = true
     }
-  }, [workspaceId, user, range.from, range.to, load])
+  }, [workspaceId, user, range.from, range.to, load, reloads])
 
   const perf = performance.data
   const rows = React.useMemo(() => perf?.rows ?? [], [perf])
@@ -226,6 +231,34 @@ export default function AnalyticsPage() {
     if (accounts.filter((a) => a.platform === account.platform).length !== 1) return null
     return perf.previous.find((p) => p.platform === account.platform) ?? null
   }, [account, accounts, perf])
+
+  /* ----------------------------------------------------------- Refresh -- */
+
+  // The accounts the freshness line speaks for: the open tab, or all of them.
+  const freshnessAccounts = React.useMemo(() => (account ? [account] : tabAccounts), [account, tabAccounts])
+  // When any number on screen was last read from its network.
+  const updatedAt = React.useMemo(() => lastRead(account ? accountRows : rows), [account, accountRows, rows])
+
+  const refresh = async () => {
+    if (!user || !workspaceId || refreshing) return
+    setRefreshing(true)
+    try {
+      const token = await user.getIdToken()
+      const params = new URLSearchParams({ from: range.from, to: range.to, ...(account ? { accountId: account.id } : {}) })
+      const res = await fetch(`/api/workspace/${workspaceId}/analytics/refresh?${params}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) throw new Error(`refresh ${res.status}`)
+    } catch (error) {
+      reportClientFailure(error, 'analytics.refresh')
+    } finally {
+      // Either way the page reads again: a refresh that failed halfway still
+      // moved some numbers and started the accounts' rest.
+      setReloads((n) => n + 1)
+      setRefreshing(false)
+    }
+  }
 
   /* --------------------------------------------------------------- CSV -- */
 
@@ -293,7 +326,6 @@ export default function AnalyticsPage() {
             <p className="font-sans text-[13px] text-ink-soft md:text-[13.5px]">
               {subtitle}
             </p>
-            {rows.length > 0 && <RefreshStatus lastReadAt={lastRead(account ? accountRows : rows)} />}
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
             <RangeSegments range={range} onChange={setRange} />
@@ -317,6 +349,16 @@ export default function AnalyticsPage() {
           />
         )}
       </header>
+
+      {!locked && perf && freshnessAccounts.length > 0 && (
+        <FreshnessBar
+          updatedAt={updatedAt}
+          accounts={freshnessAccounts}
+          refreshing={refreshing}
+          onRefresh={refresh}
+          connectionsHref={`/workspace/${workspaceId}/connections`}
+        />
+      )}
 
       {account && accountView === 'posts' && workspaceId && (
         <AccountPosts key={account.id} workspaceId={workspaceId} accountId={account.id} />

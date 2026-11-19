@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { manualRefreshAccounts } from '@/lib/services/metrics-refresh-service';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -28,7 +29,10 @@ const invalid = (message: string) => NextResponse.json({ error: 'invalid_argumen
  * analytics page and `GET /api/v1/analytics/performance` read) shaped into the
  * tool's table by `performanceTable`. The agent adds its stamps.
  *
- * Body: { actorId, days (1-365), limit (1-50), platform?, accountId?, report?, format? }
+ * Body: { actorId, days (1-365), limit (1-50), platform?, accountId?, report?, format?, refresh? }
+ * `refresh: true` re-reads the accounts in view from their networks first (the
+ * analytics page's Refresh button, `manualRefreshAccounts`) and adds `refresh`,
+ * what that did per account.
  * 200:  { schema, rows, rowCount, platformTotals, window }, or with no rows
  *       { schema, rows: [], rowCount: 0, platformTotals: [], message, empty: true }
  *       With `report` and `format: 'series'` (the tool's default since 2026-11-13,
@@ -53,6 +57,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       accountId?: unknown;
       report?: unknown;
       format?: unknown;
+      refresh?: unknown;
     };
     if (typeof body.actorId !== 'string' || !body.actorId) return invalid('actorId is required.');
     if (!Number.isInteger(body.days) || (body.days as number) < 1 || (body.days as number) > 365) {
@@ -101,6 +106,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         rows: report.rows.filter((r) => (accountId ? r.accountId === accountId : !platform || r.platform === platform)),
       });
 
+    // The Refresh button, for an AI: re-read the accounts in view first. A
+    // shorter budget than the page's, since the report is still to build
+    // inside one tool call.
+    const refreshNote =
+      body.refresh === true
+        ? { refresh: await manualRefreshAccounts(workspaceId, { accountId, platform, from, to, budgetMs: 15_000 }) }
+        : {};
+
     if (body.format === 'table') {
       // The same report without `compare`, and the follower table alone: a
       // subset of the reads the full answer makes.
@@ -108,7 +121,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         buildWorkspacePerformance(workspaceId, { from, to, platform, accountId, limit: 200 }),
         workspaceFollowerHistory(workspaceId, { days: body.days as number }),
       ]);
-      return NextResponse.json({ ...performanceSheet(report, followers.rows.filter(inView), body.limit as number), ...derivedNote(report) });
+      return NextResponse.json({ ...performanceSheet(report, followers.rows.filter(inView), body.limit as number), ...derivedNote(report), ...refreshNote });
     }
 
     const withReport = body.report === true;
@@ -140,7 +153,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         ? { accessGaps: scopeGaps, ...(reconnectUrl ? { reconnectUrl } : {}), nextStep: tiktokScopeNextStep(reconnectUrl) }
         : {}),
     };
-    if (!withReport) return NextResponse.json(table);
+    if (!withReport) return NextResponse.json({ ...table, ...refreshNote });
 
     // `get_performance` since 2026-10-30: the per-day table and the follower
     // table `get_engagement_history` returned, and the findings, in one call.
@@ -206,6 +219,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
         daily: { ...dailyHead, ...dailySeries(dailyRows, intervalFor(body.days as number)) },
         followers: followerSeries(followerRows, { from: history.startDate, to: history.endDate }, intervalFor(body.days as number)),
         findings,
+        ...refreshNote,
       });
     }
     return NextResponse.json({
@@ -214,6 +228,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       daily: { ...daily, rows: dailyRows, rowCount: dailyRows.length },
       followers: { ...followers, rows: followerRows, rowCount: followerRows.length },
       findings,
+      ...refreshNote,
     });
   } catch (error) {
     return serverErrorResponse(error, 'api.internal.performance_table', {

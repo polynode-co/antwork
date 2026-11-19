@@ -711,6 +711,14 @@ export const CAPABILITIES: readonly Capability[] = [
     api: okNote('Workspace report (per post and per platform) from buildWorkspacePerformance, rows with `goal`; `findings=true` adds MCP get_performance\'s findings; `coverage` (`scope`, per platform counts, `notThroughAntwork` from `loadReadbackGaps`) is MCP\'s `performanceCoverage`, its note naming the API\'s fields; not on GET /api/v1/posts/{id}.', 'GET /api/v1/analytics/performance'),
   },
   {
+    id: 'refresh_metrics',
+    group: 'analytics',
+    label: 'Refresh the numbers from the networks now',
+    web: okNote('The analytics page\'s "Updated … · Refresh" line (`freshness-bar.tsx`): re-reads the accounts on screen (`manualRefreshAccounts`), then each rests 15 minutes (LinkedIn an hour); X is never re-read (2026-11-19). A single post refreshes when its page opens (`liveReadNow`).', 'POST /api/workspace/[workspaceId]/analytics/refresh'),
+    mcp: okNote('`get_performance(refresh=true)`: the same `manualRefreshAccounts` through the internal performance-table route, with `refresh` (per account outcome) in the answer. `get_post` re-reads one post by itself.', 'get_performance'),
+    api: missing('No refresh on GET /api/v1/analytics/performance yet (2026-11-19): built for the web and MCP first. GET /api/v1/posts/{id} already re-reads one post.'),
+  },
+  {
     id: 'version_comparison',
     group: 'analytics',
     label: 'Where a post with a version per network did best, and which network wins most often',

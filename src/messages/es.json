@@ -2496,6 +2496,25 @@
         "untitled": "(sin texto)",
         "export": "Exportar CSV"
       },
+      "freshness": {
+        "never": "Aún sin leer",
+        "justNow": "Actualizado ahora mismo",
+        "minutes": "Actualizado hace {minutes} min",
+        "hours": "Actualizado hace {hours} h",
+        "days": "Actualizado hace {days, plural, one {# día} other {# días}}",
+        "refresh": "Actualizar",
+        "again": "Podrás actualizar en {minutes} min",
+        "reading": "Leyendo {network}…",
+        "readingAll": "Leyendo tus redes…",
+        "fewSeconds": "Suele tardar unos segundos",
+        "xOnly": "Las publicaciones de X se leen una vez, 3 días después de publicarse",
+        "noRefresh": "Sin actualización",
+        "except": "{age}, salvo {networks}",
+        "reconnect": "Reconectar {network}",
+        "accounts": "las cuentas",
+        "note": "Se lee en directo de {network}, como máximo una vez cada {minutes} minutos",
+        "noteAll": "Se lee en directo de tus redes, como máximo una vez cada 15 minutos"
+      },
       "status": {
         "review": "Algunos datos aún no están disponibles",
         "reviewMeta": "Meta aún no comparte las visualizaciones",
@@ -2681,12 +2700,6 @@
         "analytics": "Analítica",
         "posts": "Posts",
         "label": "Vista de la cuenta"
-      },
-      "refresh": {
-        "updated": "Actualizado {ago}",
-        "notRead": "Aún sin leer",
-        "next": "próxima actualización {when} ({in})",
-        "explain": "Antwork lee los números de tus posts en cada red cada 6 horas. Los posts de menos de 2 días se actualizan en cada lectura, los de menos de una semana una vez al día, los más antiguos cada 3 días, y cada post deja de actualizarse a los 30 días."
       },
       "range": "del {from} al {to}, frente a los {days} días anteriores",
       "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",

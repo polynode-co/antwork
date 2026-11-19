@@ -525,6 +525,8 @@ export interface SocialAccount {
   /** Settings of the account's last published post that pre-fill the next. See `lib/platforms/post-defaults.ts`. */
   postDefaults?: Record<string, string | boolean>;
   lastHealthCheckAt?: Date; // Last time token health was validated
+  /** When a reader last pressed Refresh for this account's metrics (`manualRefreshAccounts`); its rest is counted from here. */
+  metricsRefreshRequestedAt?: Date;
   /**
    * Consecutive health sweeps that found this connection dead and beyond our
    * power to refresh. Reset to 0 by any healthy check or successful refresh.

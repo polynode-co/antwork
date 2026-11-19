@@ -2496,6 +2496,25 @@
         "untitled": "(no text)",
         "export": "Export CSV"
       },
+      "freshness": {
+        "never": "Not read yet",
+        "justNow": "Updated just now",
+        "minutes": "Updated {minutes} min ago",
+        "hours": "Updated {hours} h ago",
+        "days": "Updated {days, plural, one {# day} other {# days}} ago",
+        "refresh": "Refresh",
+        "again": "Refresh again in {minutes} min",
+        "reading": "Reading {network}…",
+        "readingAll": "Reading your networks…",
+        "fewSeconds": "Usually a few seconds",
+        "xOnly": "X posts are read once, 3 days after publishing",
+        "noRefresh": "No refresh",
+        "except": "{age}, except {networks}",
+        "reconnect": "Reconnect {network}",
+        "accounts": "accounts",
+        "note": "Read live from {network}, at most once every {minutes} minutes",
+        "noteAll": "Read live from your networks, at most once every 15 minutes"
+      },
       "status": {
         "review": "Some stats not available yet",
         "reviewMeta": "Views not shared by Meta yet",
@@ -2681,12 +2700,6 @@
         "analytics": "Analytics",
         "posts": "Posts",
         "label": "Account view"
-      },
-      "refresh": {
-        "updated": "Updated {ago}",
-        "notRead": "Not read yet",
-        "next": "next refresh {when} ({in})",
-        "explain": "Antwork reads your posts' numbers from each network every 6 hours. Posts under 2 days old refresh at every run, posts under a week once a day, older ones every 3 days, and each post stops refreshing after 30 days."
       },
       "range": "{from} to {to}, against the {days} days before",
       "accounts": "{count, plural, one {# account} other {# accounts}}",

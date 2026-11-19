@@ -139,6 +139,43 @@ export function earlyReadDelaysSeconds(platform: string | undefined): readonly n
 /** An early read is skipped when something read the post this recently. */
 export const EARLY_READ_SKIP_IF_READ_WITHIN_MS = 10 * 60_000
 
+/**
+ * The Refresh button on the analytics page (and `get_performance(refresh=true)`):
+ * a reader asks for new numbers, and the accounts on screen are re-read.
+ *
+ * Opening the analytics page reads nothing: it shows stored numbers and their
+ * age, so a page nobody refreshes costs no network reads. A refresh re-reads an
+ * account's newest posts in the selected period (up to `manualRefreshPostCap`),
+ * then that account rests for `liveReadFloorMs`: 15 minutes, LinkedIn an hour.
+ * X is never refreshed by hand: it bills per read and keeps its checkpoints.
+ */
+const MANUAL_REFRESH_POST_CAP = 40
+const MANUAL_REFRESH_POST_CAPS: Record<string, number> = { linkedin: 15 }
+
+/** Most posts one refresh re-reads for an account on `platform`. */
+export function manualRefreshPostCap(platform: string | undefined): number {
+  return MANUAL_REFRESH_POST_CAPS[(platform ?? '').toLowerCase()] ?? MANUAL_REFRESH_POST_CAP
+}
+
+/** Whether an account on `platform` can be refreshed by hand at all. */
+export function manualRefreshAllowed(platform: string | undefined): boolean {
+  return !usesCheckpoints((platform ?? '').toLowerCase())
+}
+
+/**
+ * When an account refreshed at `lastRequestedMs` may be refreshed again, in ms;
+ * null when it may be now (never refreshed, or the rest is over).
+ */
+export function manualRefreshAvailableAt(
+  platform: string | undefined,
+  lastRequestedMs: number | null | undefined,
+  now: number,
+): number | null {
+  if (!lastRequestedMs) return null
+  const at = lastRequestedMs + liveReadFloorMs(platform)
+  return at > now ? at : null
+}
+
 /** Whether a post's metrics follow the X checkpoints instead of the ladder. */
 export function usesCheckpoints(platform: string | undefined): boolean {
   return platform === 'x'

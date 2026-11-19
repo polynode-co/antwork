@@ -22,6 +22,7 @@ import {
 } from './metric-model';
 import { expandPostPlatforms, UNATTRIBUTED } from './resolve-platform';
 import { derivePostFormat, firstImageUrl, firstVideoUrl, type PostFormat } from './post-format';
+import { manualRefreshAllowed, manualRefreshAvailableAt } from './refresh-cadence';
 
 
 export interface PerformanceRow {
@@ -129,6 +130,12 @@ export interface PerformanceAccount {
   needsReconnect?: boolean;
   /** When the account was connected, ISO. "Collecting since" for a new one. */
   connectedAt?: string | null;
+  /**
+   * The Refresh button's state for this account (`refresh-cadence.ts`):
+   * `allowed` is false on X, which is never refreshed by hand; `availableAt`
+   * is when its rest ends (ISO), null when it can be refreshed now.
+   */
+  refresh?: { allowed: boolean; availableAt: string | null };
 }
 
 export interface WorkspacePerformance {
@@ -272,6 +279,7 @@ function describeAccounts(
   accounts: Array<{ id: string } & Partial<SocialAccount>>,
   rows: PerformanceRow[],
 ): PerformanceAccount[] {
+  const now = Date.now();
   const counts = new Map<string, number>();
   for (const row of rows) {
     if (row.accountId) counts.set(row.accountId, (counts.get(row.accountId) ?? 0) + 1);
@@ -291,6 +299,7 @@ function describeAccounts(
         a.tokenHealthStatus === 'expired' ||
         a.tokenHealthStatus === 'needs_reconnection',
       connectedAt: toIso(a.connectedAt),
+      refresh: refreshState(a.platform, a.metricsRefreshRequestedAt, now),
     }))
     .filter((a) => a.platform && (a.postCount > 0 || a.isActive))
     .sort(
@@ -402,6 +411,13 @@ function rateFor(engagement: number | null, reach: MetricCell): number | null {
 function ratio(numerator: number | null, denominator: number | null): number | null {
   if (numerator == null || denominator == null || denominator === 0) return null;
   return Math.round((numerator / denominator) * 1000) / 10;
+}
+
+/** The Refresh button's state for one account: see `PerformanceAccount.refresh`. */
+function refreshState(platform: string | undefined, lastRequested: unknown, now: number) {
+  const last = toIso(lastRequested);
+  const at = manualRefreshAvailableAt(platform, last ? Date.parse(last) : null, now);
+  return { allowed: manualRefreshAllowed(platform), availableAt: at ? new Date(at).toISOString() : null };
 }
 
 function toIso(value: unknown): string | null {

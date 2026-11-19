@@ -8,7 +8,7 @@ import { METRICS_FETCHERS, isMetricsSupportedPlatform } from '@/lib/platforms/me
 import { facebookPublishType, isFacebookStoryPost } from '@/lib/platforms/facebook/story';
 import { isLossyTikTokVideoId, isTikTokPublishId, tiktokVideoUrl } from '@/lib/platforms/tiktok/post-url';
 import { fetchTikTokPublishStatus } from '@/lib/platforms/tiktok/publish-status';
-import { EARLY_READ_SKIP_IF_READ_WITHIN_MS, LIVE_READ_MIN_AGE_MS, MAX_X_READS_PER_RUN, METRICS_MAX_AGE_DAYS, REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, liveReadFloorMs, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
+import { EARLY_READ_SKIP_IF_READ_WITHIN_MS, LIVE_READ_MIN_AGE_MS, MAX_X_READS_PER_RUN, manualRefreshAllowed, manualRefreshAvailableAt, manualRefreshPostCap, METRICS_MAX_AGE_DAYS, REFRESH_TIERS, UNMEASURED_MAX_AGE_DAYS, isCheckpointDue, liveReadFloorMs, usesCheckpoints } from '@/lib/metrics/refresh-cadence';
 import { hasUnmeasuredField } from '@/lib/metrics/unmeasured';
 import { detectMediaTypeFromPath } from '@/lib/platforms/common/media-specs';
 
@@ -914,6 +914,132 @@ export async function earlyReadNow(postId: string, now: number = Date.now()): Pr
   const post = hydratePostData(ref, data!);
   const outcome = await refreshOnePost(post, await loadWorkspaceAccounts(post.workspaceId));
   return outcome.status;
+}
+
+/** What a manual refresh did for one account. */
+export interface ManualRefreshResult {
+  accountId: string;
+  platform: string;
+  /**
+   * refreshed: its posts were re-read. resting: refreshed too recently.
+   * not_refreshable: X. needs_reconnect: the connection is dead, nothing was
+   * read. no_posts: nothing published in the period.
+   */
+  outcome: 'refreshed' | 'resting' | 'not_refreshable' | 'needs_reconnect' | 'no_posts';
+  refreshed: number;
+  failed: number;
+  /** When it may be refreshed again (ISO); null when it may be now. */
+  availableAt: string | null;
+}
+
+/** The longest one manual refresh spends reading; posts left over wait for the next one. */
+const MANUAL_REFRESH_BUDGET_MS = 25_000;
+const MANUAL_REFRESH_CONCURRENCY = 4;
+
+/**
+ * Whether an account can be refreshed by hand now. Pure, for the test.
+ * A dead connection is not read (every post would fail) and is not put to
+ * rest either, so the refresh works the moment it is reconnected.
+ */
+export function manualRefreshVerdict(
+  account: { platform?: string; tokenHealthStatus?: string; metricsRefreshRequestedAt?: unknown },
+  now: number,
+): { verdict: 'go' | 'resting' | 'not_refreshable' | 'needs_reconnect'; availableAt: number | null } {
+  if (!manualRefreshAllowed(account.platform)) return { verdict: 'not_refreshable', availableAt: null };
+  if (account.tokenHealthStatus === 'expired' || account.tokenHealthStatus === 'needs_reconnection') {
+    return { verdict: 'needs_reconnect', availableAt: null };
+  }
+  const availableAt = manualRefreshAvailableAt(account.platform, millisOf(account.metricsRefreshRequestedAt), now);
+  return availableAt ? { verdict: 'resting', availableAt } : { verdict: 'go', availableAt: null };
+}
+
+/**
+ * The Refresh button: re-read the newest posts each account published in the
+ * period, with the scheduled job's own `refreshOnePost` (same numbers, history
+ * rows and guards). One account, one network's accounts, or every active
+ * account in the workspace.
+ *
+ * The rest is claimed per account in a transaction on its
+ * `metricsRefreshRequestedAt`, so two readers pressing Refresh read once. It
+ * is claimed before reading, so a refresh that fails still rests: a network
+ * that just refused is not asked again on the next click.
+ */
+export async function manualRefreshAccounts(
+  workspaceId: string,
+  opts: { accountId?: string; platform?: string; from: Date; to: Date; now?: number; budgetMs?: number },
+): Promise<ManualRefreshResult[]> {
+  const now = opts.now ?? Date.now();
+  const deadline = Date.now() + (opts.budgetMs ?? MANUAL_REFRESH_BUDGET_MS);
+  const db = getAdminDb();
+  const accounts = (await loadWorkspaceAccounts(workspaceId)).filter((a) =>
+    opts.accountId ? a.id === opts.accountId : !opts.platform || (a.platform ?? '').toLowerCase() === opts.platform.toLowerCase(),
+  );
+  const results: ManualRefreshResult[] = [];
+
+  for (const account of accounts) {
+    const platform = (account.platform ?? '').toLowerCase();
+    const ref = db.collection('social_accounts').doc(account.id);
+    const claim = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const v = manualRefreshVerdict((snap.data() ?? {}) as Record<string, unknown>, now);
+      if (v.verdict === 'go') tx.update(ref, { metricsRefreshRequestedAt: Timestamp.fromMillis(now) });
+      return v;
+    });
+    const base = { accountId: account.id, platform, refreshed: 0, failed: 0 };
+    if (claim.verdict !== 'go') {
+      results.push({ ...base, outcome: claim.verdict, availableAt: claim.availableAt ? new Date(claim.availableAt).toISOString() : null });
+      continue;
+    }
+    const availableAt = new Date(manualRefreshAvailableAt(platform, now, now) ?? now).toISOString();
+
+    // The index the post page's "your usual" read already uses.
+    const snap = await db
+      .collection('posts')
+      .where('accountId', '==', account.id)
+      .where('status', '==', 'published')
+      .where('workspaceId', '==', workspaceId)
+      .orderBy('scheduledFor', 'desc')
+      .limit(manualRefreshPostCap(platform) * 2)
+      .get();
+    const posts = snap.docs
+      .filter((d) => !d.data().deletedAt)
+      .map((d) => hydratePostData(d.ref, d.data()))
+      .filter((p) => {
+        const at = toDate(p.publishedAt)?.getTime();
+        return at !== undefined && at >= opts.from.getTime() && at <= opts.to.getTime();
+      })
+      .slice(0, manualRefreshPostCap(platform));
+    if (posts.length === 0) {
+      results.push({ ...base, outcome: 'no_posts', availableAt });
+      continue;
+    }
+
+    let refreshed = 0;
+    let failed = 0;
+    const queue = [...posts];
+    const worker = async () => {
+      for (let post = queue.shift(); post && Date.now() < deadline; post = queue.shift()) {
+        try {
+          const outcome = await refreshOnePost(post, [account]);
+          if (outcome.status === 'updated') refreshed++;
+          else if (outcome.status === 'failed') failed++;
+        } catch (error) {
+          // error-reporting: log-only — one post's read failing must not stop
+          // the rest; the scheduled refresh reads it again and reports there
+          failed++;
+          log.warn('manual refresh read failed', {
+            job: 'metrics_manual_refresh',
+            postId: post.id,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: MANUAL_REFRESH_CONCURRENCY }, worker));
+    log.info('manual refresh', { job: 'metrics_manual_refresh', platform, posts: posts.length, refreshed, failed });
+    results.push({ ...base, outcome: 'refreshed', refreshed, failed, availableAt });
+  }
+  return results;
 }
 
 async function loadWorkspaceAccounts(workspaceId: string): Promise<SocialAccount[]> {

@@ -961,8 +961,8 @@ mcp = MCPServer(
         "approved the exact text, written in the account's voice (its "
         "`recentPosts` in get_post_context).\n\n"
         "Analytics: get_performance returns per-post rows, per-day and follower "
-        "series to chart, and `findings` already computed from them. Metrics "
-        "refresh every 6 hours; nothing forces a refresh.\n\n"
+        "series to chart, and `findings` already computed from them. "
+        "`refresh=true` re-reads the networks first.\n\n"
         "Autopilot: posts on a recurring rhythm the user set up (\"2 posts "
         "every Monday\") are a routine: manage_routine. update_post's "
         "repeat / evergreen re-send an existing post.\n\n"
@@ -1909,6 +1909,7 @@ async def get_performance(
     workspace_id: str | None = None,
     format: str | None = None,
     campaign_id: str | None = None,
+    refresh: bool = False,
 ) -> dict[str, Any]:
     """How published posts are doing: one table per post, the per-day and follower tables, and `findings`.
 
@@ -1975,6 +1976,12 @@ async def get_performance(
         format: Omitted or "series": the answer above. "rows": the same with
             `daily`, `followers` and post rows as long tables. "table": the
             compact rows above, nothing else.
+        refresh: True re-reads the accounts in view from their networks
+            before answering, for someone who asks for the newest numbers.
+            Each account then rests 15 minutes (LinkedIn an hour) and X is
+            never re-read; `refresh` in the answer lists each account's
+            `outcome` (refreshed, resting, not_refreshable, needs_reconnect,
+            no_posts) and `availableAt`. Not with `post_id` or `campaign_id`.
     """
     if format is not None and format not in ("series", "rows", "table"):
         return {"error": "invalid_arguments", "message": 'format must be "series", "rows", "table" or omitted.'}
@@ -2008,6 +2015,7 @@ async def get_performance(
                 limit=min(max(1, limit), 50),
                 platform=platform,
                 account_id=account_id,
+                **({"refresh": True} if refresh else {}),
                 # Dashboards and sheets (2026-11): the compact rows, no report.
                 # Otherwise the report, as columns unless the long tables are
                 # asked for: they ran past one tool result (#2871, 2026-11-13).

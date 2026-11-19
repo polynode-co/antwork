@@ -767,6 +767,7 @@ def performance_table(
     report: bool = False,
     sheet: bool = False,
     series: bool = False,
+    refresh: bool = False,
 ) -> dict[str, Any]:
     """MCP `get_performance`'s table, built by Next.js (`performanceTable`).
 
@@ -790,7 +791,10 @@ def performance_table(
         body["report"] = True
         if series:
             body["format"] = "series"
-    return _call(url, body, timeout=45 if report else 30)
+    if refresh:
+        # The accounts in view are re-read from their networks first (up to 15s).
+        body["refresh"] = True
+    return _call(url, body, timeout=(45 if report else 30) + (20 if refresh else 0))
 
 
 def post_context(workspace_id: str, *, actor_id: str, **selection: Any) -> dict[str, Any]:
