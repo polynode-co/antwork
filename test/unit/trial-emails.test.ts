@@ -32,12 +32,13 @@ describe('founding-offer-ending email', () => {
       const html = foundingOfferEnding.html
       expect(html).toContain(`>${PAID_PLAN_NAMES[plan]}</td>`)
       expect(html).toContain(`$${usd(year / 12)}/month`)
-      expect(html).toContain(`$${usd(year)} first year, then $${usd(yearly)} a year`)
+      expect(html).toContain(`$${usd(year)} first year<`)
+      expect(html).not.toContain(`then $${usd(yearly)} a year`)
       expect(html).toContain(`${usd(year / 12).replace('.', ',')} $/mes`)
       expect(html).toContain(`Up to ${PLANS[plan].accounts} accounts`)
       const text = foundingOfferEnding.text
       expect(text).toContain(`${PAID_PLAN_NAMES[plan]}: $${usd(year / 12)}/month`)
-      expect(text).toContain(`$${usd(year)} for the first year (then $${usd(yearly)} a year)`)
+      expect(text).toContain(`$${usd(year)} for the first year.`)
       expect(text).toContain(`${PAID_PLAN_NAMES[plan]}: ${usd(year / 12).replace('.', ',')} $/mes`)
     }
   })

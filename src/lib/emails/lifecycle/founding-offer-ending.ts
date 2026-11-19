@@ -29,12 +29,12 @@ const { ink, inkMuted, rule, ruleStrong } = surfaceColors
 const PLAN_CELLS: Record<Locale, (plan: PaidPlan) => { price: string; year: string; accounts: string }> = {
   en: (plan) => ({
     price: `${money('en', firstYearUsd(plan) / 12)}/month`,
-    year: `${money('en', firstYearUsd(plan))} first year, then ${money('en', PLANS[plan].yearlyUsd)} a year`,
+    year: `${money('en', firstYearUsd(plan))} first year`,
     accounts: `Up to ${PLANS[plan].accounts} accounts`,
   }),
   es: (plan) => ({
     price: `${money('es', firstYearUsd(plan) / 12)}/mes`,
-    year: `${money('es', firstYearUsd(plan))} el primer año, después ${money('es', PLANS[plan].yearlyUsd)} al año`,
+    year: `${money('es', firstYearUsd(plan))} el primer año`,
     accounts: `Hasta ${PLANS[plan].accounts} cuentas`,
   }),
 }

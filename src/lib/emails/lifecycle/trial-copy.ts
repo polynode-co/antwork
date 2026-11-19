@@ -49,15 +49,15 @@ export function planPricesLine(locale: Locale, opts: { proDetail?: boolean } = {
 
 /**
  * One plan's first year with the founding offer, as a line: "<strong>Pro:
- * $7.50/month</strong>, $90 for the first year (then $180 a year). Up to 5
+ * $7.50/month</strong>, $90 for the first year. Up to 5
  * accounts."
  */
 export function firstYearLine(locale: Locale, plan: PaidPlan): string {
   const p = PLANS[plan]
   const year = firstYearUsd(plan)
   return locale === 'es'
-    ? `<strong>${PAID_PLAN_NAMES[plan]}: ${money('es', year / 12)}/mes</strong>, ${money('es', year)} el primer año (después ${money('es', p.yearlyUsd)} al año). Hasta ${p.accounts} cuentas.`
-    : `<strong>${PAID_PLAN_NAMES[plan]}: ${money('en', year / 12)}/month</strong>, ${money('en', year)} for the first year (then ${money('en', p.yearlyUsd)} a year). Up to ${p.accounts} accounts.`
+    ? `<strong>${PAID_PLAN_NAMES[plan]}: ${money('es', year / 12)}/mes</strong>, ${money('es', year)} el primer año. Hasta ${p.accounts} cuentas.`
+    : `<strong>${PAID_PLAN_NAMES[plan]}: ${money('en', year / 12)}/month</strong>, ${money('en', year)} for the first year. Up to ${p.accounts} accounts.`
 }
 
 /**

@@ -97,7 +97,8 @@ describe('free grace ending emails', () => {
     for (const email of EMAILS) {
       for (const plan of ['builder', 'business'] as const) {
         const yearly = PLANS[plan].yearlyUsd
-        expect(email.text).toContain(`$${usd(firstYear(yearly))} for the first year (then $${usd(yearly)} a year)`)
+        expect(email.text).toContain(`$${usd(firstYear(yearly))} for the first year`)
+        expect(email.text).not.toContain(`then $${usd(yearly)} a year`)
       }
       expect(email.html).toContain('href="https://antwork.io/billing?utm_source=antwork')
       expect(email.html).toContain('href="https://antwork.io/es/billing?utm_source=antwork')

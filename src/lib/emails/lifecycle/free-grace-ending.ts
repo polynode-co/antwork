@@ -44,10 +44,9 @@ const usdEs = (v: string) => `{{ ${P}.${v} }} $`
 function offerPlans(locale: Locale): string {
   return OFFER_PLANS.map((plan) => {
     const first = money(locale, firstYearUsd(plan))
-    const year = money(locale, PLANS[plan].yearlyUsd)
     return locale === 'es'
-      ? `${PAID_PLAN_NAMES[plan]}: ${first} el primer año (después ${year} al año)`
-      : `${PAID_PLAN_NAMES[plan]}: ${first} for the first year (then ${year} a year)`
+      ? `${PAID_PLAN_NAMES[plan]}: ${first} el primer año`
+      : `${PAID_PLAN_NAMES[plan]}: ${first} for the first year`
   }).join('; ')
 }
 
