@@ -657,8 +657,8 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'calendar',
     group: 'reading',
     label: 'Calendar: posts by day over a date range',
-    web: ok(CALENDAR_PAGE),
-    mcp: okNote('`group_by_day=true`; the same list-posts route.', 'list_posts'),
+    web: okNote('Drafts with a tentative date show on it, dashed and labelled "Draft"; a drag moves only that date and never schedules (`onCalendar`, src/lib/posts/draft-proposal.ts, 2026-11-19).', CALENDAR_PAGE),
+    mcp: okNote('`group_by_day=true`; the same list-posts route and the same `onCalendar` rule: a dated draft comes back with `status: "draft"`.', 'list_posts'),
     api: okNote('`workspaceId` (or `accountId`) with `from`/`to`, ordered by `scheduledFor`; no per-day grouping.', 'GET /api/v1/posts'),
   },
   {

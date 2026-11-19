@@ -10,6 +10,7 @@ import { STALE_DRAFT_DAYS } from '@/lib/home/overview';
 import { isMediaRequired } from '@/lib/platforms/common/media-specs';
 import { liveReadNow, wantsLiveRead } from '@/lib/services/metrics-refresh-service';
 import { tiktokSettingsRequired } from '@/lib/posts/post-readiness';
+import { onCalendar } from '@/lib/posts/draft-proposal';
 
 /**
  * MCP's post reads: `list_posts` (and its calendar) and `get_post`, behind the
@@ -244,6 +245,8 @@ export async function listWorkspacePostsForAgent(input: {
   limit: number;
   status?: string | null;
   campaignId?: string | null;
+  /** Only what the calendar draws: a draft only with a tentative date (`onCalendar`). */
+  calendarOnly?: boolean;
 }): Promise<Doc[]> {
   const db = getAdminDb();
   let docs: Array<{ id: string; data: Doc }>;
@@ -266,9 +269,29 @@ export async function listWorkspacePostsForAgent(input: {
     docs = snap.docs.map((d) => ({ id: d.id, data: (d.data() ?? {}) as Doc }));
   }
 
-  const live = docs.filter((d) => !truthy(d.data.deletedAt));
+  const live = docs.filter((d) => !truthy(d.data.deletedAt) && (!input.calendarOnly || onCalendarDoc(d.data)));
   const names = await clientLinkNames(live.map((d) => d.data));
   return byStatusGroup(live.map((d) => agentListedPost(d.id, d.data, names)));
+}
+
+/** A stored date (Firestore timestamp or legacy ISO string) as a Date, else null. */
+function dateOf(value: unknown): Date | null {
+  const v = value as { toDate?: () => Date } | null | undefined;
+  if (typeof v?.toDate === 'function') return v.toDate();
+  if (typeof value === 'string') {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return null;
+}
+
+/** `onCalendar` on a stored post: the web calendar's rule, so the AI's calendar matches it. */
+function onCalendarDoc(data: Doc): boolean {
+  return onCalendar({
+    status: typeof data.status === 'string' ? data.status : '',
+    scheduledFor: dateOf(data.scheduledFor),
+    createdAt: dateOf(data.createdAt),
+  });
 }
 
 /** Scheduled soonest first, then drafts, published and failed newest first, then the rest. */
@@ -499,6 +522,9 @@ async function agentCalendar(input: {
       limit: 200,
       status: input.status,
       campaignId: input.campaignId,
+      // Drafts with a tentative date are on it, with `status: "draft"`; a
+      // draft whose date is only its creation stamp is not.
+      calendarOnly: true,
     }),
     { query: input.query, platform: input.platform },
   );

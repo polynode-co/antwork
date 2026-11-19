@@ -7058,14 +7058,16 @@
       "published": "Publicado",
       "failed": "Fallido",
       "pending_approval": "Por aprobar",
-      "unknown": "Desconocido"
+      "unknown": "Desconocido",
+      "draft": "Borrador"
     },
     "toasts": {
       "cannotReschedulePast": "No se puede reprogramar a una hora pasada.",
       "postRescheduled": "Post reprogramado",
       "failedToReschedule": "Error al reprogramar",
       "postDeleted": "Post eliminado exitosamente",
-      "failedToDelete": "Error al eliminar post"
+      "failedToDelete": "Error al eliminar post",
+      "draftMoved": "Borrador movido. Sigue siendo un borrador."
     },
     "title": "Calendario",
     "today": "Hoy",
@@ -7105,7 +7107,8 @@
       "keeps": "mantiene las {time}"
     },
     "refreshShort": "Actualizar",
-    "mobileMonthHint": "Toca un punto para abrir esa publicación. La lista muestra cada día completo."
+    "mobileMonthHint": "Toca un punto para abrir esa publicación. La lista muestra cada día completo.",
+    "draftHint": "Fecha tentativa. Un borrador no está programado."
   },
   "onboarding": {
     "workspaceSetup": {

@@ -16,9 +16,15 @@ import { useParams, useRouter } from 'next/navigation'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useTranslations, useLocale } from 'next-intl'
-import { getPostOverallStatus } from '@/components/posts/shared/table-utils'
 import { heldForApproval } from '@/components/posts/shared/approval'
 import { groupPostsByCampaign } from '@/components/posts/shared/post-groups'
+import {
+  calendarPosts,
+  calendarStatus,
+  campaignStatusOf,
+  moveRequestBody,
+  movedTo,
+} from '@/components/calendar/calendar-posts'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import {
@@ -51,9 +57,6 @@ const HEAD = 'font-mono text-[10.5px] uppercase tracking-[0.08em]'
 function formatAgendaDay(date: Date, locale: string): string {
   return date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })
 }
-
-/** Most urgent first — see `campaignStatus`. The calendar never shows drafts. */
-const CAMPAIGN_STATUS_ORDER: PostStatus[] = ['failed', 'unknown', 'pending_approval', 'scheduled', 'published']
 
 type DayEntries = ReturnType<typeof groupPostsByCampaign>
 
@@ -95,10 +98,13 @@ export default function WorkspaceCalendar() {
     if (window.matchMedia('(max-width: 767px)').matches) setViewMode('list')
   }, [])
 
-  // Get workspace-specific data and exclude drafts (memoized to prevent infinite loops)
-  const workspacePosts = useMemo(() => {
-    return scheduledPosts.filter(p => p.workspaceId === workspaceId && p.status !== 'draft')
-  }, [scheduledPosts, workspaceId])
+  // The workspace's posts, drafts only with a tentative date somebody chose
+  // (`onCalendar`): planning a week needs no scheduling, and an undated draft
+  // is never given a guessed day. Memoized to prevent infinite loops.
+  const workspacePosts = useMemo(
+    () => calendarPosts(scheduledPosts, workspaceId),
+    [scheduledPosts, workspaceId]
+  )
 
   // Single-account model: each post has exactly one bound platform.
   const getPostPlatform = useCallback((post: ScheduledPost): string => {
@@ -113,15 +119,7 @@ export default function WorkspaceCalendar() {
   /** Overall status per post, mapped to the ones the calendar draws. */
   const statusById = useMemo(() => {
     const map = new Map<string, PostStatus>()
-    for (const post of workspacePosts) {
-      const overall = getPostOverallStatus(post)
-      map.set(
-        post.id,
-        overall === 'success' ? 'published'
-        : overall === 'failed' || overall === 'pending_approval' || overall === 'unknown' ? overall
-        : 'scheduled'
-      )
-    }
+    for (const post of workspacePosts) map.set(post.id, calendarStatus(post))
     return map
   }, [workspacePosts])
 
@@ -133,9 +131,15 @@ export default function WorkspaceCalendar() {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  // A post opens its details page.
+  // A post opens its details page; a draft opens in the composer, where it is
+  // worked on, as the Posts list opens one.
   const handlePostPreview = useCallback(
-    (post: ScheduledPost) => router.push(`/workspace/${workspaceId}/posts/${post.id}`),
+    (post: ScheduledPost) =>
+      router.push(
+        post.status === 'draft'
+          ? `/workspace/${workspaceId}/compose?postId=${post.id}`
+          : `/workspace/${workspaceId}/posts/${post.id}`
+      ),
     [router, workspaceId]
   )
 
@@ -180,6 +184,8 @@ export default function WorkspaceCalendar() {
     t('daysOfWeek.sunday')
   ]), [t])
 
+  const hasDrafts = useMemo(() => workspacePosts.some((post) => post.status === 'draft'), [workspacePosts])
+
   const hasPendingApproval = useMemo(
     () =>
       currentWorkspace?.settings?.requireApproval === true ||
@@ -200,9 +206,7 @@ export default function WorkspaceCalendar() {
    * version that needs someone.
    */
   const campaignStatus = useCallback(
-    (posts: ScheduledPost[]): PostStatus =>
-      CAMPAIGN_STATUS_ORDER.find((candidate) => posts.some((p) => getPostStatus(p) === candidate)) ??
-      'scheduled',
+    (posts: ScheduledPost[]): PostStatus => campaignStatusOf(posts.map(getPostStatus)),
     [getPostStatus]
   )
 
@@ -365,10 +369,10 @@ export default function WorkspaceCalendar() {
     const post = workspacePosts.find(p => p.id === postId)
     if (!post) return
 
-    // A drop moves the post to another day and keeps its time. Changing the
-    // time itself happens in the post's editor.
-    const newDate = new Date(targetDate)
-    newDate.setHours(post.scheduledFor.getHours(), post.scheduledFor.getMinutes(), 0, 0)
+    // A drop moves the post to another day and keeps its time. A draft's
+    // move changes only its tentative date: the body carries no status, so it
+    // stays a draft.
+    const newDate = movedTo(post, targetDate)
 
     if (newDate <= new Date()) {
       toast.error(t('toasts.cannotReschedulePast'))
@@ -388,11 +392,7 @@ export default function WorkspaceCalendar() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          postId,
-          scheduledFor: newDate.toISOString(),
-          userId: user.uid
-        })
+        body: JSON.stringify(moveRequestBody(postId, newDate, user.uid))
       })
       if (!res.ok) {
         // error-reporting: log-only — the body of a non-OK response may not be
@@ -403,7 +403,9 @@ export default function WorkspaceCalendar() {
       // A workspace with approvals on holds the moved post for a yes again.
       // error-reporting: log-only — an unreadable success body only loses which toast to show
       const saved = await res.json().catch(() => null)
-      if (heldForApproval(saved)) {
+      if (post.status === 'draft') {
+        toast.success(t('toasts.draftMoved'))
+      } else if (heldForApproval(saved)) {
         toast.success(tApproval('sentForApproval'), { description: tApproval('sentForApprovalDescription') })
       } else {
         toast.success(t('toasts.postRescheduled'))
@@ -644,7 +646,7 @@ export default function WorkspaceCalendar() {
             <PeriodNav onPrevious={goToPrevious} onToday={goToToday} onNext={goToNext} />
             <h2 className="font-ibm-plex font-light text-[20px] leading-[1.2] text-ink">{periodLabel}</h2>
             <div className="flex-1" />
-            {viewMode !== 'list' && <Legend showApproval={hasPendingApproval} showEmpty={gapDays.length > 0} />}
+            {viewMode !== 'list' && <Legend showApproval={hasPendingApproval} showEmpty={gapDays.length > 0} showDrafts={hasDrafts} />}
             <RefreshButton onClick={handleRefresh} refreshing={isRefreshing} />
           </div>
 
@@ -778,7 +780,7 @@ export default function WorkspaceCalendar() {
                     })}
                   </div>
                 </div>
-                <DotLegend showApproval={hasPendingApproval} />
+                <DotLegend showApproval={hasPendingApproval} showDrafts={hasDrafts} />
               </div>
             </>
           ) : viewMode === 'list' ? (

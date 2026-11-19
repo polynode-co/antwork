@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  CircleDashed,
   Hourglass,
   List,
   Move,
@@ -29,10 +30,11 @@ import { cn } from '@/lib/utils'
  * kTrDN, 2026-11-11): the pieces the page lays out. Status reads by the Posts
  * v3 icons plus a tint, never by a pastel fill alone: failed is a red tint,
  * to approve an orange one, published goes quiet with a green check, and
- * scheduled is plain ink.
+ * scheduled is plain ink. A draft with a tentative date is muted on a dashed
+ * outline with a small "Draft" label: on the plan, not on its way.
  */
 
-export type PostStatus = 'scheduled' | 'published' | 'failed' | 'pending_approval' | 'unknown'
+export type PostStatus = 'scheduled' | 'published' | 'failed' | 'pending_approval' | 'draft' | 'unknown'
 export type CalendarView = 'month' | 'week' | 'list'
 
 const CALENDAR_VIEWS: readonly CalendarView[] = ['month', 'week', 'list'] as const
@@ -46,6 +48,7 @@ const STATUS_LOOK: Record<
   published: { icon: CircleCheck, iconClass: 'text-ok', tint: '', time: 'text-ink-muted', caption: 'text-ink-soft' },
   failed: { icon: TriangleAlert, iconClass: 'text-danger', tint: 'bg-[#FDF3F1]', time: 'text-danger', caption: 'text-ink' },
   pending_approval: { icon: Hourglass, iconClass: 'text-flame', tint: 'bg-flame-tint', time: 'text-flame', caption: 'text-ink' },
+  draft: { icon: CircleDashed, iconClass: 'text-ink-muted', tint: '', time: 'text-ink-muted', caption: 'text-ink-soft' },
   // A status the app cannot place: quiet, never passed off as scheduled.
   unknown: { icon: TriangleAlert, iconClass: 'text-ink-muted', tint: '', time: 'text-ink-muted', caption: 'text-ink-soft' },
 }
@@ -56,6 +59,7 @@ const DOT_TONE: Record<PostStatus, string> = {
   published: 'bg-ok',
   failed: 'bg-danger',
   pending_approval: 'bg-white border-[1.5px] border-flame',
+  draft: 'bg-white border-[1.5px] border-dashed border-ink-muted',
   unknown: 'bg-ink-faint',
 }
 
@@ -70,9 +74,29 @@ function firstLine(text: string | undefined): string {
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-flame/40'
 
+/** A draft's outline: dashed, so a tentative date never reads as booked. */
+const DRAFT_OUTLINE = 'bg-white border-dashed border-rule-strong hover:border-ink-muted'
+
 /* -------------------------------------------------------------------------- */
 /* Small marks                                                                */
 /* -------------------------------------------------------------------------- */
+
+/** The small "Draft" label a tentative entry carries instead of a status icon. */
+export function DraftLabel() {
+  const t = useTranslations('calendarPage')
+  return (
+    <span className="shrink-0 font-mono text-[9.5px] uppercase tracking-[0.06em] text-ink-muted" title={t('draftHint')}>
+      {t('status.draft')}
+    </span>
+  )
+}
+
+/** The status mark on an entry's first line: none for scheduled, a label for a draft. */
+function EntryMark({ status }: { status: PostStatus }) {
+  if (status === 'scheduled') return null
+  if (status === 'draft') return <DraftLabel />
+  return <StatusIcon status={status} className="w-3 h-3" />
+}
 
 export function StatusIcon({ status, className }: { status: PostStatus; className?: string }) {
   const t = useTranslations('calendarPage')
@@ -163,6 +187,7 @@ export function EntryCard({
   const look = STATUS_LOOK[status]
   const caption = post.content?.text?.trim() || ''
   const card = variant === 'card'
+  const draft = status === 'draft'
   return (
     <button
       type="button"
@@ -174,8 +199,8 @@ export function EntryCard({
       className={cn(
         'w-full flex flex-col text-left transition-colors',
         card
-          ? cn('gap-1 px-2 py-1.5 rounded-[6px] border', look.tint ? cn(look.tint, 'border-transparent') : 'bg-white border-rule hover:border-rule-strong')
-          : cn('gap-0.5 px-1.5 py-1 rounded-[4px]', look.tint || 'hover:bg-band'),
+          ? cn('gap-1 px-2 py-1.5 rounded-[6px] border', draft ? DRAFT_OUTLINE : look.tint ? cn(look.tint, 'border-transparent') : 'bg-white border-rule hover:border-rule-strong')
+          : cn('gap-0.5 px-1.5 py-1 rounded-[4px]', draft ? cn('border', DRAFT_OUTLINE) : look.tint || 'hover:bg-band'),
         dimmed ? 'opacity-40 cursor-grabbing' : 'cursor-pointer',
         FOCUS,
       )}
@@ -186,7 +211,7 @@ export function EntryCard({
         </span>
         <Logos platforms={platforms} count={count} />
         <span className="flex-1" />
-        {status !== 'scheduled' && <StatusIcon status={status} className="w-3 h-3" />}
+        <EntryMark status={status} />
         {count != null && (
           <ChevronDown
             className={cn('w-3 h-3 shrink-0 text-ink-muted transition-transform', expanded && 'rotate-180')}
@@ -221,7 +246,7 @@ export function VersionLine({ post, status, platform, draggable, dimmed, onOpen,
       onClick={onOpen}
       className={cn(
         'w-full flex items-center gap-1.5 px-1.5 py-1 rounded-[4px] border text-left transition-colors min-w-0',
-        look.tint ? cn(look.tint, 'border-transparent') : 'bg-white border-rule hover:border-rule-strong',
+        status === 'draft' ? DRAFT_OUTLINE : look.tint ? cn(look.tint, 'border-transparent') : 'bg-white border-rule hover:border-rule-strong',
         dimmed ? 'opacity-40 cursor-grabbing' : 'cursor-pointer',
         FOCUS,
       )}
@@ -231,7 +256,7 @@ export function VersionLine({ post, status, platform, draggable, dimmed, onOpen,
       <span className={cn('flex-1 min-w-0 truncate font-sans text-[11.5px]', look.caption === 'text-ink' ? 'text-ink-soft' : look.caption)}>
         {caption || t('noCaption')}
       </span>
-      {status !== 'scheduled' && <StatusIcon status={status} className="w-3 h-3" />}
+      <EntryMark status={status} />
     </button>
   )
 }
@@ -268,7 +293,7 @@ export function ListRow({
     >
       <Logo platform={lead ?? ''} size={nested ? 16 : 18} />
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span className={cn('truncate font-sans', nested ? 'text-[13px] text-ink-soft' : 'text-[14px] font-medium text-ink')}>
+        <span className={cn('truncate font-sans', nested ? 'text-[13px] text-ink-soft' : cn('text-[14px] font-medium', status === 'draft' ? 'text-ink-soft' : 'text-ink'))}>
           {title || <em className="not-italic text-ink-faint">{t('noCaption')}</em>}
         </span>
         <span className={cn('flex items-center gap-1.5 font-sans text-[12px]', status === 'failed' ? 'text-danger' : 'text-ink-soft')}>
@@ -442,7 +467,7 @@ export function RefreshButton({
 }
 
 /** The marks the grid uses, so an entry reads without hovering. */
-export function Legend({ showApproval, showEmpty }: { showApproval: boolean; showEmpty: boolean }) {
+export function Legend({ showApproval, showEmpty, showDrafts = false }: { showApproval: boolean; showEmpty: boolean; showDrafts?: boolean }) {
   const t = useTranslations('calendarPage')
   const item = 'flex items-center gap-1.5 whitespace-nowrap'
   return (
@@ -465,6 +490,12 @@ export function Legend({ showApproval, showEmpty }: { showApproval: boolean; sho
         <TriangleAlert className="w-3 h-3 text-danger" aria-hidden />
         {t('status.failed')}
       </li>
+      {showDrafts && (
+        <li className={item}>
+          <span className="w-3 h-3 rounded-[3px] border border-dashed border-ink-muted" aria-hidden />
+          {t('status.draft')}
+        </li>
+      )}
       {showEmpty && (
         <li className={item}>
           <Plus className="w-3 h-3 text-flame" aria-hidden />
@@ -476,11 +507,15 @@ export function Legend({ showApproval, showEmpty }: { showApproval: boolean; sho
 }
 
 /** The mobile month's legend: the dots, then how to read them. */
-export function DotLegend({ showApproval }: { showApproval: boolean }) {
+export function DotLegend({ showApproval, showDrafts = false }: { showApproval: boolean; showDrafts?: boolean }) {
   const t = useTranslations('calendarPage')
-  const statuses: PostStatus[] = showApproval
-    ? ['scheduled', 'published', 'pending_approval', 'failed']
-    : ['scheduled', 'published', 'failed']
+  const statuses: PostStatus[] = [
+    'scheduled',
+    'published',
+    ...(showApproval ? (['pending_approval'] as const) : []),
+    'failed',
+    ...(showDrafts ? (['draft'] as const) : []),
+  ]
   return (
     <div className="flex flex-col gap-2">
       <ul aria-label={t('legend.label')} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-sans text-[12px] text-ink-soft">

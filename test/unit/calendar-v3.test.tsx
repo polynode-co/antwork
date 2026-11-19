@@ -96,3 +96,29 @@ describe('calendar v3 chrome', () => {
   })
 
 })
+
+describe('calendar v3 tentative drafts', () => {
+  const draft = { ...post, id: 'd1', status: 'draft' } as ScheduledPost
+
+  it('draws a draft on a dashed outline with a "Draft" label, in both locales', () => {
+    for (const variant of ['month', 'card'] as const) {
+      const en = html(<EntryCard variant={variant} post={draft} status="draft" platforms={['instagram']} onOpen={() => {}} />)
+      expect(en).toContain('border-dashed')
+      expect(en).toContain('>Draft<')
+      expect(en).toContain('12:00')
+    }
+    const es = html(<EntryCard variant="card" post={draft} status="draft" platforms={['instagram']} onOpen={() => {}} />, 'es')
+    expect(es).toContain('>Borrador<')
+    expect(es).not.toContain('MISSING:')
+  })
+
+  it('names drafts in the legends only when the period holds one', () => {
+    expect(html(<Legend showApproval={false} showEmpty={false} showDrafts />)).toContain('Draft')
+    expect(html(<Legend showApproval={false} showEmpty={false} />)).not.toContain('Draft')
+    expect(html(<DotLegend showApproval={false} showDrafts />, 'es')).toContain('Borrador')
+  })
+
+  it('says Draft in a list row', () => {
+    expect(html(<ListRow post={draft} status="draft" platforms={['instagram']} onOpen={() => {}} />)).toContain('Draft')
+  })
+})

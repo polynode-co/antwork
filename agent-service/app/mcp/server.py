@@ -1332,7 +1332,7 @@ async def list_posts(
     `get_post(post_id)` returns one in full. A draft whose
     `approval.state` is `changes_requested` carries the reviewer's `note`. `group_by_day=true` is the
     calendar view: `calendar` maps each date (YYYY-MM-DD) to that day's posts
-    by time, `calendarUrl` is the calendar page, and the range defaults to the
+    by time (a draft only with a proposed time), `calendarUrl` is the calendar page, and the range defaults to the
     Monday of this week through 30 days ahead.
 
     Args:

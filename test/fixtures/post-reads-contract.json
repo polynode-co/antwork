@@ -378,6 +378,21 @@
         "scheduledFor": {
           "__ts": "2026-10-25T09:00:00Z"
         }
+      },
+      "p16": {
+        "workspaceId": "ws-1",
+        "status": "draft",
+        "platform": "linkedin",
+        "accountId": "acc-li",
+        "content": {
+          "text": "Draft dated only by its creation stamp"
+        },
+        "scheduledFor": {
+          "__ts": "2026-10-22T08:00:00.200Z"
+        },
+        "createdAt": {
+          "__ts": "2026-10-22T08:00:00Z"
+        }
       }
     },
     "social_accounts": {
@@ -534,6 +549,21 @@
               }
             },
             {
+              "id": "p16",
+              "workspaceId": "ws-1",
+              "text": "Draft dated only by its creation stamp",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-22T08:00:00.200000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
               "id": "p05",
               "workspaceId": "ws-1",
               "text": "Published on LinkedIn",
@@ -669,7 +699,7 @@
               "metrics": null
             }
           ],
-          "totalCount": 13,
+          "totalCount": 14,
           "hasMore": false,
           "nextCursor": null
         }
@@ -780,6 +810,21 @@
               "decidedBy": "Acme Co",
               "decidedAt": "2026-10-22T09:30:00+00:00"
             }
+          },
+          {
+            "id": "p16",
+            "workspaceId": "ws-1",
+            "text": "Draft dated only by its creation stamp",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-22T08:00:00.200000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
           },
           {
             "id": "p05",
@@ -917,7 +962,7 @@
             "metrics": null
           }
         ],
-        "totalCount": 13,
+        "totalCount": 14,
         "hasMore": false,
         "nextCursor": null
       }
@@ -1318,9 +1363,24 @@
                 "decidedBy": "Acme Co",
                 "decidedAt": "2026-10-22T09:30:00+00:00"
               }
+            },
+            {
+              "id": "p16",
+              "workspaceId": "ws-1",
+              "text": "Draft dated only by its creation stamp",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-22T08:00:00.200000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
             }
           ],
-          "totalCount": 3,
+          "totalCount": 4,
           "hasMore": false,
           "nextCursor": null
         }
@@ -1377,9 +1437,24 @@
               "decidedBy": "Acme Co",
               "decidedAt": "2026-10-22T09:30:00+00:00"
             }
+          },
+          {
+            "id": "p16",
+            "workspaceId": "ws-1",
+            "text": "Draft dated only by its creation stamp",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-22T08:00:00.200000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
           }
         ],
-        "totalCount": 3,
+        "totalCount": 4,
         "hasMore": false,
         "nextCursor": null
       }
@@ -1630,6 +1705,21 @@
               }
             },
             {
+              "id": "p16",
+              "workspaceId": "ws-1",
+              "text": "Draft dated only by its creation stamp",
+              "accountId": "acc-li",
+              "platform": "linkedin",
+              "campaignId": null,
+              "status": "draft",
+              "scheduledFor": "2026-10-22T08:00:00.200000+00:00",
+              "publishedUrl": null,
+              "goal": "",
+              "hashtags": [],
+              "mediaUrls": [],
+              "metrics": null
+            },
+            {
               "id": "p05",
               "workspaceId": "ws-1",
               "text": "Published on LinkedIn",
@@ -1691,7 +1781,7 @@
               "metrics": null
             }
           ],
-          "totalCount": 5,
+          "totalCount": 6,
           "hasMore": false,
           "nextCursor": null
         }
@@ -1733,6 +1823,21 @@
               "decidedBy": "Acme Co",
               "decidedAt": "2026-10-22T09:30:00+00:00"
             }
+          },
+          {
+            "id": "p16",
+            "workspaceId": "ws-1",
+            "text": "Draft dated only by its creation stamp",
+            "accountId": "acc-li",
+            "platform": "linkedin",
+            "campaignId": null,
+            "status": "draft",
+            "scheduledFor": "2026-10-22T08:00:00.200000+00:00",
+            "publishedUrl": null,
+            "goal": "",
+            "hashtags": [],
+            "mediaUrls": [],
+            "metrics": null
           },
           {
             "id": "p05",
@@ -1796,7 +1901,7 @@
             "metrics": null
           }
         ],
-        "totalCount": 5,
+        "totalCount": 6,
         "hasMore": false,
         "nextCursor": null
       }

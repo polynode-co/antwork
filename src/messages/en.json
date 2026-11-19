@@ -7058,14 +7058,16 @@
       "postRescheduled": "Post rescheduled",
       "failedToReschedule": "Failed to reschedule",
       "postDeleted": "Post deleted successfully",
-      "failedToDelete": "Failed to delete post"
+      "failedToDelete": "Failed to delete post",
+      "draftMoved": "Draft moved. It is still a draft."
     },
     "status": {
       "scheduled": "Scheduled",
       "published": "Published",
       "failed": "Failed",
       "pending_approval": "To approve",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "draft": "Draft"
     },
     "title": "Calendar",
     "today": "Today",
@@ -7105,7 +7107,8 @@
       "keeps": "keeps {time}"
     },
     "refreshShort": "Refresh",
-    "mobileMonthHint": "Tap a dot to open that post. List shows each day in full."
+    "mobileMonthHint": "Tap a dot to open that post. List shows each day in full.",
+    "draftHint": "Tentative date. A draft is not scheduled."
   },
   "onboarding": {
     "workspaceSetup": {

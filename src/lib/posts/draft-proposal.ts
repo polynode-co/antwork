@@ -33,3 +33,16 @@ export function draftProposal(
   }
   return at.getTime() < now.getTime() ? 'passed' : 'proposed'
 }
+
+/**
+ * Whether a post has a place on a calendar (the web calendar and MCP
+ * `list_posts(group_by_day=true)`): every post that is not a draft, and a
+ * draft only with a date somebody chose. A draft whose date is the creation
+ * stamp, or that has none, stays off: the calendar never guesses one.
+ */
+export function onCalendar(
+  post: { status: string; scheduledFor?: Date | null; createdAt?: Date | null },
+  now: Date = new Date()
+): boolean {
+  return post.status !== 'draft' || draftProposal(post, now) !== 'none'
+}
