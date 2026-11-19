@@ -30,7 +30,7 @@ describe('withAspectFit', () => {
 
 describe('agentSendRefusal', () => {
   it('adds fixWith to a dispatch refusal for the ratio', async () => {
-    const res = agentSendRefusal({ kind: 'dispatch', refusal: RATIO }, 'p1', 'published')
+    const res = await agentSendRefusal({ kind: 'dispatch', refusal: RATIO }, 'p1', 'published')
     expect(res.status).toBe(400)
     expect(await res.json()).toMatchObject({ error: 'image_aspect_ratio', postId: 'p1', nextStep: ASPECT_FIT_NEXT_STEP, fixWith: { tool: 'add_media' } })
   })

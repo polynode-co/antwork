@@ -1,3 +1,4 @@
+import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { NextResponse } from 'next/server';
 import { PostQuotaExceededError, quotaRefusalPayload } from './commit-post';
 import { dailyCapRefusalPayload, isDailyCapRefusal } from './daily-cap';
@@ -49,13 +50,13 @@ function dispatchNextStep(refusal: Record<string, unknown>): { nextStep?: string
  * `nextjs_client` raises as `InternalRefusal` (a coded 4xx). Unchanged from
  * when each route wrote them inline.
  */
-export function agentSendRefusal(
+export async function agentSendRefusal(
   refusal: SendRefusalKind,
   postId: string,
   publishedMessage: string,
   /** The workspace sent from: a plan refusal's link opens its Plan & billing settings. */
   workspaceId?: string | null
-): NextResponse {
+): Promise<NextResponse> {
   switch (refusal.kind) {
     case 'published':
       // A machine code, not prose: `nextjs_client` only treats a coded 4xx as a
@@ -82,17 +83,17 @@ export function agentSendRefusal(
       const { error } = refusal;
       if (isDailyCapRefusal(error)) {
         // error-reporting: log-only — the account's daily cap, a product outcome
-        return NextResponse.json({ ...dailyCapRefusalPayload(error, workspaceId), postId }, { status: 429 });
+        return NextResponse.json({ ...(await withWorkspaceOffer(dailyCapRefusalPayload(error, workspaceId), workspaceId)), postId }, { status: 429 });
       }
       if (error instanceof PostQuotaExceededError) {
         // error-reporting: log-only — a plan limit refusal, answered with a 429 —
         // a product outcome, not a defect
-        return NextResponse.json({ ...quotaRefusalPayload(error, workspaceId), postId }, { status: 429 });
+        return NextResponse.json({ ...(await withWorkspaceOffer(quotaRefusalPayload(error, workspaceId), workspaceId, error.quota.trialPlan ?? 'builder')), postId }, { status: 429 });
       }
       // error-reporting: log-only — a platform-standing refusal (duplicate or
       // burst on one account): a product outcome. Coded, so the agent's
       // nextjs_client raises InternalRefusal and the tool re-emits it.
-      return NextResponse.json({ ...postingGuardRefusalPayload(error, workspaceId), postId }, { status: 409 });
+      return NextResponse.json({ ...(await withWorkspaceOffer(postingGuardRefusalPayload(error, workspaceId), workspaceId)), postId }, { status: 409 });
     }
   }
 }

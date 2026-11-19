@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { serverErrorResponse } from '@/lib/api-error';
@@ -101,18 +102,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     } catch (error) {
       if (isDailyCapRefusal(error)) {
         // error-reporting: log-only — the account's daily cap, a product outcome
-        return NextResponse.json({ ...dailyCapRefusalPayload(error, params.workspaceId), postId }, { status: 429 });
+        return NextResponse.json({ ...(await withWorkspaceOffer(dailyCapRefusalPayload(error, params.workspaceId), params.workspaceId)), postId }, { status: 429 });
       }
       if (error instanceof PostQuotaExceededError) {
         // error-reporting: log-only — a plan limit refusal, answered with a 429 —
         // a product outcome, not a defect
-        return NextResponse.json({ ...quotaRefusalPayload(error, params.workspaceId), postId }, { status: 429 });
+        return NextResponse.json({ ...(await withWorkspaceOffer(quotaRefusalPayload(error, params.workspaceId), params.workspaceId, error.quota.trialPlan ?? 'builder')), postId }, { status: 429 });
       }
       if (isPostingGuardRefusal(error)) {
         // error-reporting: log-only — a platform-standing refusal (duplicate or
         // burst on one account): a product outcome. Coded, so the agent's
         // nextjs_client raises InternalRefusal and the tool re-emits it.
-        return NextResponse.json({ ...postingGuardRefusalPayload(error, params.workspaceId), postId }, { status: 409 });
+        return NextResponse.json({ ...(await withWorkspaceOffer(postingGuardRefusalPayload(error, params.workspaceId), params.workspaceId)), postId }, { status: 409 });
       }
       throw error;
     }

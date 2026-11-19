@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { findSimilarRecent } from '@/lib/posts/similar-posts';
 import { accountDispatchRefusal, postAccountId } from '@/lib/posts/account-guard';
 import { getAdminDb } from '@/lib/firebase-admin';
@@ -65,7 +66,7 @@ const PUBLISHED_MESSAGE =
 
 
 /** The tool's answer for each refusal `updatePost` can give, as the agent gave it. */
-function mcpRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>, postId: string, workspaceId: string) {
+async function mcpRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>, postId: string, workspaceId: string) {
   switch (refusal.kind) {
     case 'not_found':
       return refused({ error: 'Post not found.' });
@@ -123,11 +124,11 @@ function mcpRefusal(refusal: Exclude<UpdateRefusal, { kind: 'schedule_failed' }>
       // The edit is written; only the schedule was refused, as the agent said.
       return refused({ error: `Updated other fields but failed to reschedule: ${refusal.message}` });
     case 'quota':
-      return refused({ ...quotaRefusalPayload(refusal.error, workspaceId), postId });
+      return refused({ ...(await withWorkspaceOffer(quotaRefusalPayload(refusal.error, workspaceId), workspaceId, refusal.error.quota.trialPlan ?? 'builder')), postId });
     case 'daily_cap':
-      return refused({ ...dailyCapRefusalPayload(refusal.error, workspaceId), postId });
+      return refused({ ...(await withWorkspaceOffer(dailyCapRefusalPayload(refusal.error, workspaceId), workspaceId)), postId });
     case 'posting_guard':
-      return refused({ ...postingGuardRefusalPayload(refusal.error, workspaceId), postId });
+      return refused({ ...(await withWorkspaceOffer(postingGuardRefusalPayload(refusal.error, workspaceId), workspaceId)), postId });
   }
 }
 
@@ -308,7 +309,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
           { status: 500 }
         );
       }
-      const answer = await mcpRefusal(outcome.refusal, postId, workspaceId).json();
+      const answer = await (await mcpRefusal(outcome.refusal, postId, workspaceId)).json();
       // The two date refusals name the allowed window in the account's zone.
       if (outcome.refusal.kind === 'schedule_in_past' || outcome.refusal.kind === 'schedule_too_far') {
         const tz = await refusalTimeZone(workspaceId, typeof body.accountId === 'string' && body.accountId ? body.accountId : postAccountId(post));

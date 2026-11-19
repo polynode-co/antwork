@@ -377,6 +377,7 @@ describe('GET /api/v1/usage', () => {
       foundingOffer: { percentOff: 50, endsAt: end.toISOString() },
       unlimitedPostsUntil: end.toISOString(),
       postsPerMonthAfter: 10,
+      activeOffer: expect.objectContaining({ kind: 'founding', plan: 'pro', firstYearPriceUsd: 90, checkoutUrl: expect.stringMatching(/\/pricing\?start=pro&interval=year/) }),
     })
     delete docs.users
   })

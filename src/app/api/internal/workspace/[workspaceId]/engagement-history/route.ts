@@ -4,6 +4,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
 import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
 import { analyticsRefusalFields } from '@/lib/billing/limit-reply';
+import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { postEngagementHistory, workspaceEngagementHistory } from '@/lib/metrics/engagement-history';
 import { loadVersionComparison } from '@/lib/metrics/version-comparison-server';
@@ -56,10 +57,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     if (!(await ownerHasAnalytics(workspace.data()?.ownerId))) {
       // error-reporting: log-only — a plan outcome, not a defect.
       return NextResponse.json(
-        {
-          error: 'analytics_requires_upgrade',
-          ...analyticsRefusalFields(workspaceId),
-        },
+        await withWorkspaceOffer({ error: 'analytics_requires_upgrade', ...analyticsRefusalFields(workspaceId) }, workspaceId),
         { status: 402 }
       );
     }

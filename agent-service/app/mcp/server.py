@@ -963,13 +963,14 @@ mcp = MCPServer(
         "Analytics: get_performance returns per-post rows, per-day and follower "
         "series to chart, and `findings` already computed from them. "
         "`refresh=true` re-reads the networks first.\n\n"
-        "Autopilot: posts on a recurring rhythm the user set up (\"2 posts "
-        "every Monday\") are a routine: manage_routine. update_post's "
-        "repeat / evergreen re-send an existing post.\n\n"
-        "Plan limits: a result with `userMessage` (and `upgradeUrl`) means the "
-        "user's plan does not allow the call; it is not an error, and a retry "
-        "gives the same answer until the plan changes. `userMessage` explains "
-        "it to the user."
+        "Autopilot: a recurring rhythm the user sets up is a routine "
+        "(manage_routine); update_post's repeat / evergreen re-send an "
+        "existing post.\n\n"
+        "Plan limits: a `userMessage` means the plan does not allow "
+        "the call; not an error, and a retry gives the "
+        "same answer. An `offer` there or in `account.billing.activeOffer` is "
+        "a yearly discount to mention once, with `checkoutUrl`, only at a "
+        "limit or a plans question."
     ),
 )
 
@@ -1063,7 +1064,8 @@ async def list_workspaces() -> dict[str, Any]:
     `account.billing.billingUrl` is the page where the plan is changed or
     cancelled. `foundingOffer` (or a time-limited `blackFridayOffer` / `launchOffer`) is a
     discount (`percentOff` off the first year of a yearly plan) that ends at
-    `endsAt`; `unlimitedPostsUntil` is the
+    `endsAt`; `activeOffer` is that same discount for the Pro plan, with the
+    first-year price and a yearly `checkoutUrl`; `unlimitedPostsUntil` is the
     date after which Free allows `postsPerMonthAfter` posts a month. A
     `comped` account is free and has nothing to change. `account.trialNotice`
     appears in a trial's last days and the week after: `state` (`ending` or

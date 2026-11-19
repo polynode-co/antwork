@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
     const outcome = await ingestUrl({ workspaceId, userId: body.actorId, sourceUrl: body.url.trim() });
     if (!outcome.ok && outcome.failure.code === 'storage_limit_reached' && outcome.failure.refusal) {
-      return NextResponse.json(storageRefusalForAgent(outcome.failure.refusal), { status: 402 });
+      return NextResponse.json(await withWorkspaceOffer(storageRefusalForAgent(outcome.failure.refusal), workspaceId, outcome.failure.refusal.nextPlan), { status: 402 });
     }
     if (!outcome.ok) return NextResponse.json({ failure: outcome.failure });
     return NextResponse.json({ ...outcome.media, reused: outcome.reused });

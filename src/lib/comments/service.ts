@@ -7,6 +7,8 @@ import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/t
 import type { SocialAccount } from '@/types/database';
 import { ownerHasComments } from '@/lib/billing/analytics-access';
 import { limitReply } from '@/lib/billing/limit-reply';
+import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
+import type { OfferFacts } from '@/lib/billing/offer-facts';
 import { commentSupportFor } from './registry';
 import { invalidateCachedComments, readCachedComments, writeCachedComments } from './cache';
 import {
@@ -64,6 +66,8 @@ export interface CommentsRefusal {
   /** `comments_requires_upgrade` only: the sentence an AI relays, and the plan page. */
   userMessage?: string;
   upgradeUrl?: string;
+  /** `comments_requires_upgrade` only: the yearly offer the owner can take now (`refusal-offer.ts`). */
+  offer?: OfferFacts;
   /** `coming_soon` only: for the AI, not the user (agents re-polled it every few hours). */
   nextStep?: string;
 }
@@ -195,7 +199,7 @@ async function loadTarget(
     return refuse(
       'comments_requires_upgrade',
       `${reply.instruction} Comments are part of every paid plan; this workspace's owner is on Free. Drafting, scheduling and publishing keep working.`,
-      { userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl },
+      await withWorkspaceOffer({ userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl }, workspaceId),
     );
   }
 

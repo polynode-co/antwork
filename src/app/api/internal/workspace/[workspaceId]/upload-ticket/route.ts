@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     }
     const storage = await checkMediaStorage({ workspaceId, actorId, incomingBytes: size });
     if (!storage.ok) {
-      return NextResponse.json(storageRefusalForAgent(storage.refusal), { status: 402 });
+      return NextResponse.json(await withWorkspaceOffer(storageRefusalForAgent(storage.refusal), workspaceId, storage.refusal.nextPlan), { status: 402 });
     }
     const ticket = await mintUploadTicket({ userId: actorId, workspaceId, postIds: postIds as string[] });
     await queueUploadMissCheck({ ticketId: ticket.ticketId, userId: actorId, workspaceId, postIds: ticket.postIds });

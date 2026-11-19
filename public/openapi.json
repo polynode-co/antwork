@@ -9883,6 +9883,43 @@
                   }
                 }
               },
+              "activeOffer": {
+                "type": "object",
+                "description": "Whichever of the offers above applies, priced for Pro: the first-year price and a yearly checkout link. Absent for paying and comped accounts.",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "founding",
+                      "black_friday",
+                      "launch"
+                    ]
+                  },
+                  "percentOff": {
+                    "type": "integer"
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "plan": {
+                    "type": "string"
+                  },
+                  "planName": {
+                    "type": "string"
+                  },
+                  "yearlyPriceUsd": {
+                    "type": "number"
+                  },
+                  "firstYearPriceUsd": {
+                    "type": "number"
+                  },
+                  "checkoutUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                }
+              },
               "unlimitedPostsUntil": {
                 "type": "string",
                 "format": "date-time",

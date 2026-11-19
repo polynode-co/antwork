@@ -11,6 +11,7 @@ import {
   resolvePlanEntitlements,
 } from './entitlements';
 import { billingUrl } from './limit-reply';
+import { buildOfferFacts, type OfferFacts } from './offer-facts';
 
 /**
  * What an AI or an API caller needs to talk about the user's plan without
@@ -55,6 +56,12 @@ export interface BillingContext {
    */
   unlimitedPostsUntil?: string;
   postsPerMonthAfter?: number;
+  /**
+   * Whichever of the three offers above applies, priced for Pro with a yearly
+   * checkout link (`offer-facts.ts`), so an AI can answer "how much is Pro?"
+   * with the price the user would actually pay. Absent for payers and comps.
+   */
+  activeOffer?: OfferFacts;
 }
 
 const iso = (value: unknown): string | null => {
@@ -109,6 +116,15 @@ export function billingContext(
   if (launchEnd !== null) {
     context.launchOffer = { percentOff: PLANS.launchOffer.percentOff, endsAt: new Date(launchEnd).toISOString() };
   }
+
+  const offer = context.foundingOffer
+    ? { kind: 'founding' as const, ...context.foundingOffer }
+    : context.blackFridayOffer
+      ? { kind: 'black_friday' as const, ...context.blackFridayOffer }
+      : context.launchOffer
+        ? { kind: 'launch' as const, ...context.launchOffer }
+        : null;
+  if (offer) context.activeOffer = buildOfferFacts(offer, 'builder', 'mcp_account');
 
   const graceEnd = entitlements.tier === 'free' ? activeGraceEnd(user, nowMs) : null;
   if (graceEnd !== null) {

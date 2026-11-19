@@ -6,6 +6,7 @@ import { isSignupHeldError } from '@/lib/signup-gate';
 import { workspaceNameTooLong } from '@/lib/workspace-name-limit';
 import { isWorkspaceLimitError } from '@/lib/billing/team-limits';
 import { limitReply } from '@/lib/billing/limit-reply';
+import { addOffer, userOffer } from '@/lib/billing/refusal-offer';
 
 const workspaceReply = (limit: number) => limitReply('workspaces', { limit });
 
@@ -68,12 +69,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
     // error-reporting: log-only — the plan's workspace limit, an expected refusal
     if (isWorkspaceLimitError(error)) {
       return NextResponse.json(
-        {
+        addOffer({
           error: 'workspace_limit',
           message: `${workspaceReply(error.limit).instruction} The plan includes ${error.limit} workspace${error.limit === 1 ? '' : 's'}; Pro and Business have unlimited workspaces.`,
           userMessage: workspaceReply(error.limit).userMessage,
           upgradeUrl: workspaceReply(error.limit).upgradeUrl,
-        },
+        }, await userOffer(params.userId)),
         { status: 402 }
       );
     }

@@ -1,6 +1,8 @@
 import { getAdminDb } from '@/lib/firebase-admin'
 import { ownerHasDiscovery } from '@/lib/billing/analytics-access'
 import { limitReply } from '@/lib/billing/limit-reply'
+import { withWorkspaceOffer } from '@/lib/billing/refusal-offer'
+import type { OfferFacts } from '@/lib/billing/offer-facts'
 import { getPlatformDisplayName } from '@/lib/platform-utils'
 import { tokenCanPublish } from '@/lib/socials/account-attention'
 import { workspaceSocialAccountsForAgent } from '@/lib/workspaces/agent-workspace-reads'
@@ -133,6 +135,8 @@ export type DiscoveryOutcome =
       message: string
       userMessage?: string
       upgradeUrl?: string
+      /** A plan refusal: the yearly offer the owner can take now (`refusal-offer.ts`). */
+      offer?: OfferFacts
       resetsAt?: string
       /** `instagram_reconnect_for_discovery`: the opt-in reconnect onto Unified Login, signed for the actor. */
       reauthUrl?: string
@@ -141,7 +145,7 @@ export type DiscoveryOutcome =
       accountId?: string
     }
 
-const refuse = (code: DiscoveryRefusalCode, status: number, message: string, extra: Record<string, string> = {}): DiscoveryOutcome => ({
+const refuse = (code: DiscoveryRefusalCode, status: number, message: string, extra: Record<string, string> | { offer?: OfferFacts; userMessage?: string; upgradeUrl?: string } = {}): DiscoveryOutcome => ({
   ok: false,
   code,
   status,
@@ -230,7 +234,7 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
       'discovery_requires_upgrade',
       402,
       `${reply.instruction} Reading other people's posts is part of every paid plan; this workspace's owner is on Free. The account's own posts (source "own") keep working.`,
-      { userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl },
+      await withWorkspaceOffer({ userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl }, workspaceId),
     )
   }
 

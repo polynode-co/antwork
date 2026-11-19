@@ -65,7 +65,7 @@ describe('daily_cap_reached', () => {
 
 describe('over_character_limit at send', () => {
   it('names update_post on the same post as the next step', async () => {
-    const res = agentSendRefusal(
+    const res = await agentSendRefusal(
       { kind: 'dispatch', refusal: { error: 'over_character_limit', message: 'This text is 290 characters' } },
       'post-1',
       'published',
@@ -76,7 +76,7 @@ describe('over_character_limit at send', () => {
   })
 
   it('adds nothing to other dispatch refusals', async () => {
-    const res = agentSendRefusal({ kind: 'dispatch', refusal: { error: 'media_required', message: 'x' } }, 'post-1', 'p')
+    const res = await agentSendRefusal({ kind: 'dispatch', refusal: { error: 'media_required', message: 'x' } }, 'post-1', 'p')
     expect((await res.json()).nextStep).toBeUndefined()
   })
 })

@@ -42,7 +42,7 @@ describe('already-published refusal says what to do instead', () => {
   }
 
   it('names the platform edit and a new post, with the code', async () => {
-    const res = agentSendRefusal({ kind: 'published', post: live }, 'p1', 'This post is already published.')
+    const res = await agentSendRefusal({ kind: 'published', post: live }, 'p1', 'This post is already published.')
     const body = (await res.json()) as Record<string, unknown>
     expect(res.status).toBe(409)
     expect(body.error).toBe('post_already_published')
@@ -53,7 +53,7 @@ describe('already-published refusal says what to do instead', () => {
   })
 
   it('keeps the plain message when the post is not at hand', async () => {
-    const res = agentSendRefusal({ kind: 'published' }, 'p1', 'This post is already published.')
+    const res = await agentSendRefusal({ kind: 'published' }, 'p1', 'This post is already published.')
     expect(await res.json()).toEqual({ error: 'post_already_published', message: 'This post is already published.' })
   })
 })

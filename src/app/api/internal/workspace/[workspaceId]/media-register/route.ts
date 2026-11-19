@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 import { verifyGoogleOidcRequest } from '@/lib/oidc-auth';
 import { serverErrorResponse } from '@/lib/api-error';
 import { isWorkspaceMember } from '@/lib/workspace-access';
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
       incomingBytes: typeof size === 'number' ? size : 0,
     });
     if (!storage.ok) {
-      return NextResponse.json(storageRefusalForAgent(storage.refusal), { status: 402 });
+      return NextResponse.json(await withWorkspaceOffer(storageRefusalForAgent(storage.refusal), workspaceId, storage.refusal.nextPlan), { status: 402 });
     }
 
     const hint = typeof urlHint === 'string' && urlHint ? urlHint : null;

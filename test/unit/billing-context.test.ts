@@ -17,6 +17,16 @@ describe('billingContext', () => {
       foundingOffer: { percentOff: 50, endsAt: OFFER_END.toISOString() },
       unlimitedPostsUntil: OFFER_END.toISOString(),
       postsPerMonthAfter: 10,
+      activeOffer: {
+        kind: 'founding',
+        percentOff: 50,
+        endsAt: OFFER_END.toISOString(),
+        plan: 'pro',
+        planName: 'Pro',
+        yearlyPriceUsd: 180,
+        firstYearPriceUsd: 90,
+        checkoutUrl: expect.stringMatching(/\/pricing\?start=pro&interval=year&ref=mcp_account$/),
+      },
     })
   })
 

@@ -5,6 +5,7 @@ import { buildWorkspacePerformance } from '@/lib/metrics/performance';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { ownerHasAnalytics } from '@/lib/billing/analytics-access';
 import { analyticsRefusalFields } from '@/lib/billing/limit-reply';
+import { withWorkspaceOffer } from '@/lib/billing/refusal-offer';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,10 +42,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ work
     const workspace = await getAdminDb().collection('workspaces').doc(params.workspaceId).get();
     if (!(await ownerHasAnalytics(workspace.data()?.ownerId))) {
       return NextResponse.json(
-        {
-          error: 'analytics_requires_upgrade',
-          ...analyticsRefusalFields(params.workspaceId),
-        },
+        await withWorkspaceOffer({ error: 'analytics_requires_upgrade', ...analyticsRefusalFields(params.workspaceId) }, params.workspaceId),
         { status: 402 }
       );
     }
