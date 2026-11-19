@@ -221,3 +221,18 @@ describe('metrics refresh: tiktokVideoIdNeedsResolving', () => {
     expect(tiktokVideoIdNeedsResolving('7611111111111111000', {})).toBe(false)
   });
 });
+
+describe('display: the stored permalink wins over a built URL', () => {
+  const ig = { id: 'a', platform: 'instagram', accountHandle: '@example_hours' } as unknown as SocialAccount;
+  const published = (status: Record<string, unknown>) =>
+    ({ id: 'p', status: 'published', platform: 'instagram', accountId: 'a', scheduledFor: new Date(), platformStatus: { instagram: { status: 'success', ...status } } }) as unknown as ScheduledPost;
+
+  it('links an Instagram post to the permalink Instagram returned, not its media id', () => {
+    const p = published({ postId: '17900000000000046', publishedUrl: 'https://www.instagram.com/reel/DAbCdEf12gh/' });
+    expect(getPublishedUrl(p, 'instagram', ig)).toBe('https://www.instagram.com/reel/DAbCdEf12gh/');
+  });
+
+  it('builds no Instagram link from a numeric media id', () => {
+    expect(getPublishedUrl(published({ postId: '17900000000000046' }), 'instagram', ig)).toBeNull();
+  });
+});

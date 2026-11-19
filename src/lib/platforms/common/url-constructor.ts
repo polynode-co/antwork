@@ -60,9 +60,10 @@ export function constructPlatformUrl(
       return `https://www.youtube.com/watch?v=${postId}`;
     
     case 'instagram':
-      // Instagram URL format: https://www.instagram.com/p/{shortcode}/
-      // postId from Instagram API is usually the shortcode already
-      // If it's an ID, we might need to convert it, but typically it's the shortcode
+      // https://www.instagram.com/p/{shortcode}/. The Graph API's media id is
+      // numeric and is not the shortcode, so it makes a dead link: the
+      // publisher stores the API's `permalink` instead.
+      if (/^\d+$/.test(postId)) return undefined;
       return `https://www.instagram.com/p/${postId}/`;
     
     case 'tiktok':

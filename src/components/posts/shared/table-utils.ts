@@ -182,23 +182,18 @@ export const getPublishedUrl = (
       postId?: string;
     }
 
-    // Construct using account-specific info when available (pageId, accountHandle, etc.).
+    // The URL the network gave at publish comes first. A URL built from the
+    // post id is only a fallback: some ids make no working link (Instagram's
+    // numeric media id is not the shortcode its permalinks use).
+    if (successStatus.publishedUrl) return successStatus.publishedUrl
+
     if (account && successStatus.postId) {
       // A TikTok publish id is not a video id; see tiktok/post-url.ts.
-      if (platform === 'tiktok' && isTikTokPublishId(successStatus.postId)) {
-        return successStatus.publishedUrl || null
-      }
+      if (platform === 'tiktok' && isTikTokPublishId(successStatus.postId)) return null
       const constructedUrl = constructPlatformUrl(platform, successStatus.postId, account)
       if (constructedUrl) return constructedUrl
     }
-
-    // Fall back to the stored publishedUrl.
-    if (successStatus.publishedUrl !== undefined) {
-      if (platform === 'tiktok' && successStatus.publishedUrl === null) {
-        return null
-      }
-      return successStatus.publishedUrl || null
-    }
+    return null
   }
   
   // Handle string status 'success' - check if post is published
