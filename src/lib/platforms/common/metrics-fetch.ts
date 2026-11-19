@@ -86,6 +86,14 @@ export interface MetricsFetchResult extends Omit<PostMetrics, 'comments'> {
    * instead of "never fetched".
    */
   inapplicable?: CumulativeMetricField[];
+
+  /**
+   * The post's permalink as the platform reports it, when this read carried
+   * one. The refresh stores it over a different `publishedUrl`, which heals a
+   * link that publish could not read (Instagram's permalink fetch failing left
+   * a dead `/p/<media id>/` behind).
+   */
+  permalink?: string;
 }
 
 /**

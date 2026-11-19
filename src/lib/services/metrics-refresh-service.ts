@@ -623,6 +623,12 @@ async function refreshOnePost(
         // this type" rather than as a counter it never managed to fetch.
         ...(metrics.inapplicable?.length ? { inapplicableFields: metrics.inapplicable } : {}),
       };
+      // A permalink the read carried replaces a different stored link: publish
+      // may have stored one built from an id that makes no working URL.
+      const storedUrl = (status as { publishedUrl?: string | null }).publishedUrl;
+      if (metrics.permalink && metrics.permalink !== storedUrl) {
+        metricsUpdate[`platformStatus.${platform}.publishedUrl`] = metrics.permalink;
+      }
       if (metrics.basis) {
         basisByPlatform[platform] = metrics.basis as Record<string, string>;
       }

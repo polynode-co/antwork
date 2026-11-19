@@ -140,7 +140,7 @@ export async function fetchInstagramMetrics(
   // Fetch basic media fields. `media_product_type` and `media_type` come along
   // for free in the same request and decide which insights are even askable —
   // a story 400s on `saved`/`shares`.
-  const mediaFieldsUrl = `${apiHost}/${IG_API_VERSION}/${platformPostId}?fields=like_count,comments_count,media_type,media_product_type&access_token=${account.accessToken}`;
+  const mediaFieldsUrl = `${apiHost}/${IG_API_VERSION}/${platformPostId}?fields=like_count,comments_count,media_type,media_product_type,permalink&access_token=${account.accessToken}`;
   const mediaResponse = await fetch(mediaFieldsUrl);
 
   if (!mediaResponse.ok) {
@@ -155,6 +155,7 @@ export async function fetchInstagramMetrics(
     comments_count?: number;
     media_type?: string;
     media_product_type?: string;
+    permalink?: string;
   };
 
   // Fetch insights: views, reach, saved, shares, and per type follows,
@@ -242,6 +243,7 @@ export async function fetchInstagramMetrics(
     // and what makes the tile read "Views" instead of "Impressions".
     basis: { impressions: 'views' },
     ...(INAPPLICABLE_BY_MEDIA_TYPE[mediaKind] ? { inapplicable: INAPPLICABLE_BY_MEDIA_TYPE[mediaKind] } : {}),
+    ...(mediaData.permalink ? { permalink: mediaData.permalink } : {}),
   };
 
   for (const [field, value] of readings) {

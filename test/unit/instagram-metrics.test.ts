@@ -66,6 +66,16 @@ describe('fetchInstagramMetrics', () => {
     expect(result.unavailable).toBeUndefined()
   })
 
+  it('returns the permalink Instagram reports, so the refresh can heal a dead stored link', async () => {
+    mockFetch(
+      { like_count: 0, comments_count: 0, media_type: 'VIDEO', media_product_type: 'REELS', permalink: 'https://www.instagram.com/reel/DAbCdEf12gh/' },
+      { data: [] },
+    )
+    const result = await fetchInstagramMetrics(account, '18000000000000035')
+    expect(result.permalink).toBe('https://www.instagram.com/reel/DAbCdEf12gh/')
+    expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toContain('permalink')
+  })
+
   it('never requests the retired `impressions` metric', async () => {
     mockFetch({ like_count: 0, comments_count: 0, media_type: 'IMAGE' }, { data: [] })
     await fetchInstagramMetrics(account, 'media_1')
