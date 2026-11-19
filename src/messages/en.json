@@ -4746,6 +4746,7 @@
         "versionPerNetworkSentence": "One post, a version per network",
         "versionsLabel": "Versions of this post",
         "versionsCount": "{count, plural, one {# version} other {# versions}}",
+        "mediaOpenHint": "Open any file to see it full size",
         "mediaKinds": {
           "images": "{count, plural, one {# image} other {# images}}",
           "videos": "{count, plural, one {# video} other {# videos}}",

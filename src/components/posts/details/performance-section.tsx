@@ -46,9 +46,11 @@ function percent(part: number, whole: number): string {
 }
 
 /**
- * The published state's Performance card, Pencil `o8CNN`: the headline number
- * with how it compares with the account's usual and the engagement rate, the
- * first seven days as bars, then every other counter the platform reports.
+ * The published state's Performance card, in the side rail (Pencil "Post
+ * details · Post first · Published"): the headline number with how it
+ * compares with the account's usual and the engagement rate, the first seven
+ * days as bars under it, then every other counter the platform reports, two
+ * to a row on desktop.
  *
  * Everything renders from `MetricCell`s, so a field the platform does not
  * expose never appears, a carried-forward value is marked stale, and nothing
@@ -110,12 +112,12 @@ export function PerformanceSection({
 
   return (
     <div className="flex flex-col bg-white border border-rule rounded-[6px] overflow-hidden">
-      <div className="flex flex-col md:flex-row">
-        <div className="md:w-[260px] shrink-0 flex flex-col gap-1.5 px-5 py-[18px] border-b md:border-b-0 md:border-r border-rule">
+      <div className="flex flex-col">
+        <div className="flex flex-col gap-1.5 px-5 py-[18px] border-b border-rule">
           <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-muted">{basisLabel}</span>
           <span
             className={cn(
-              'font-ibm-plex font-light text-[44px] leading-none tabular-nums',
+              'font-ibm-plex font-light text-[40px] leading-none tabular-nums',
               reachValue === null ? 'text-rule-strong' : 'text-ink',
               reach.state === 'unreadable' && 'underline decoration-dotted underline-offset-4',
             )}
@@ -160,11 +162,11 @@ export function PerformanceSection({
       </div>
 
       {tiles.length > 0 && (
-        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 border-t border-rule">
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-2 border-t border-rule">
           {tiles.map(({ field, labelKey }) => {
             const cell = cells[field]
             return (
-              <div key={field} className="flex flex-col gap-1.5 min-w-0 px-3.5 py-3 border-r border-b border-rule -mb-px">
+              <div key={field} className="flex flex-col gap-1.5 min-w-0 px-3.5 lg:px-5 py-3 border-r border-b border-rule -mb-px lg:even:border-r-0">
                 <span className="font-sans text-[12px] text-ink-soft truncate">{t(labelKey)}</span>
                 <span
                   className={cn(

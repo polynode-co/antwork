@@ -129,7 +129,7 @@ export function ReadinessChecklist({
 
   return (
     <div className="flex flex-col border-t border-rule">
-      <div className="flex items-center justify-between gap-3 px-5 py-2.5 bg-band border-b border-rule">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-2.5 bg-band border-b border-rule">
         <span className="flex items-center gap-2 font-sans text-[13px] font-semibold text-ink">
           {ready ? <CircleCheck className="w-4 h-4 text-ok" /> : <TriangleAlert className="w-4 h-4 text-danger" />}
           {ready ? t('ready') : t('notReady')}
@@ -140,17 +140,19 @@ export function ReadinessChecklist({
       </div>
       <ul className="flex flex-col">
         {rows.map((row) => (
-          <li key={row.key} className="flex items-center gap-3 px-5 py-2 border-b border-rule last:border-b-0">
+          <li key={row.key} className="flex items-start gap-2.5 px-5 py-2.5 border-b border-rule last:border-b-0">
             {row.ok === true ? (
-              <Check className="w-3.5 h-3.5 shrink-0 text-ok" />
+              <Check className="w-3.5 h-3.5 mt-0.5 shrink-0 text-ok" />
             ) : row.ok === false ? (
-              <X className="w-3.5 h-3.5 shrink-0 text-danger" />
+              <X className="w-3.5 h-3.5 mt-0.5 shrink-0 text-danger" />
             ) : (
-              <CircleDashed className="w-3.5 h-3.5 shrink-0 text-ink-muted" />
+              <CircleDashed className="w-3.5 h-3.5 mt-0.5 shrink-0 text-ink-muted" />
             )}
-            <span className="w-[170px] shrink-0 font-sans text-[13px] font-medium text-ink">{t(`label.${row.key}`)}</span>
-            <span className={cn('flex-1 min-w-0 font-sans text-[13px] text-ink-soft', row.ok === false && 'text-danger')}>
-              {detail(row)}
+            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span className="font-sans text-[12.5px] font-medium text-ink">{t(`label.${row.key}`)}</span>
+              <span className={cn('font-sans text-[12px] leading-[1.4] text-ink-soft', row.ok === false && 'text-danger')}>
+                {detail(row)}
+              </span>
             </span>
           </li>
         ))}

@@ -4746,6 +4746,7 @@
         "versionPerNetworkSentence": "Una publicación, una versión por red",
         "versionsLabel": "Versiones de esta publicación",
         "versionsCount": "{count, plural, one {# versión} other {# versiones}}",
+        "mediaOpenHint": "Abre cualquier archivo para verlo a tamaño completo",
         "mediaKinds": {
           "images": "{count, plural, one {# imagen} other {# imágenes}}",
           "videos": "{count, plural, one {# vídeo} other {# vídeos}}",

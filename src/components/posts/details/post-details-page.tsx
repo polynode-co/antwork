@@ -156,9 +156,9 @@ export function PostDetailsPage({
 /** A section title, with an optional mono figure on the right. */
 function SectionTitle({ children, meta }: { children: React.ReactNode; meta?: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <h2 className="font-sans text-[15px] font-semibold text-ink">{children}</h2>
-      {meta && <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted text-right">{meta}</span>}
+      {meta && <span className="font-mono text-[10.5px] leading-[1.5] uppercase tracking-[0.08em] text-ink-muted">{meta}</span>}
     </div>
   )
 }
@@ -902,7 +902,9 @@ function PostDetails({
             <VersionsStrip workspaceId={workspaceId} current={post} versions={versions} variant="chips" />
           </div>
 
-          {/* Body: two columns from lg; one, reordered, on a phone. */}
+          {/* Body: two columns from lg (the post and what people said on the
+              left, when it goes out and how it did in the rail); one,
+              ordered by the `order-*` classes, on a phone. */}
           <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_384px] lg:items-start lg:gap-7">
             <div className="contents lg:flex lg:flex-col lg:gap-7 lg:min-w-0">
               {failKind && rawError && (
@@ -925,11 +927,94 @@ function PostDetails({
                 </div>
               )}
 
+              <section className="order-2 lg:order-none flex flex-col gap-3">
+                <div className="hidden lg:block">
+                  <SectionTitle meta={limit ? t('charactersOf', { count: charCount, limit }) : t('charactersCount', { count: charCount })}>
+                    {t('postLabel')}
+                  </SectionTitle>
+                </div>
+                <PostCard
+                  platform={platform}
+                  name={account?.accountHandle?.replace(/^@/, '') || account?.accountName || platformName}
+                  subtitle={subtitle}
+                  avatarUrl={account?.profileImageUrl ?? null}
+                  text={text}
+                  mediaUrls={mediaUrls}
+                  onOpenMedia={(i) => setPreviewIndex(i)}
+                >
+                  {(post.content.hashtags?.length || post.content.mentions?.length) ? (
+                    <p className="font-sans text-[13px] text-ink-soft break-words">
+                      {[...(post.content.hashtags ?? []).map((h) => `#${h}`), ...(post.content.mentions ?? []).map((m) => `@${m}`)].join(' ')}
+                    </p>
+                  ) : null}
+                  {isPublished && isBoundPlatform && canEditLive(platform) && (
+                    <LiveEditPanel postId={post.id} platform={platform} platformName={platformName} text={text} user={user} onSaved={reload} />
+                  )}
+                  {isPublished && isBoundPlatform && platform === 'youtube' && (
+                    <YouTubeLiveEditPanel postId={post.id} description={text} user={user} onSaved={reload} />
+                  )}
+                  {firstComment && (
+                    <div className="lg:hidden flex flex-col gap-1.5 pt-3 border-t border-rule">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
+                        {[t('firstComment'), firstCommentState?.status === 'posted' ? tp('firstCommentPostedShort') : null].filter(Boolean).join(' · ')}
+                      </span>
+                      <p className="font-sans text-[13px] leading-[1.5] text-ink-soft whitespace-pre-wrap break-words">{firstComment}</p>
+                    </div>
+                  )}
+                </PostCard>
+              </section>
+
+              {firstCommentCard && (
+                <section className="order-2 hidden lg:flex lg:order-none flex-col gap-3">
+                  <SectionTitle>{t('firstComment')}</SectionTitle>
+                  {firstCommentCard}
+                </section>
+              )}
+
+              {isPublished && (
+                <div className="order-4 lg:order-none">
+                  <WhereItDidBest workspaceId={workspaceId} current={post} versions={versions} accounts={accounts} />
+                </div>
+              )}
+
+              {isPublished && isBoundPlatform && platform && (
+                <div className="order-5 lg:order-none">
+                  <CommentsPanel
+                    postId={post.id}
+                    platform={platform}
+                    platformName={platformName}
+                    accountName={account ? accountLabel(account) : null}
+                    user={user}
+                    onReconnect={goConnections}
+                    total={cells.comments.value}
+                    openUrl={publishedLink?.kind === 'post' ? publishedLink.url : null}
+                  />
+                </div>
+              )}
+
+              {rawError && user?.email && (
+                <section className="order-[10] lg:order-none flex flex-col gap-3">
+                  <SectionTitle>{t('ifItFailsAgain')}</SectionTitle>
+                  <div className="flex flex-col gap-3 px-4 py-3.5 bg-white border border-rule rounded-[6px]">
+                    <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t('ifItFailsAgainBody')}</p>
+                    <SupportNote
+                      inline
+                      name={user.displayName || user.email.split('@')[0]}
+                      email={user.email}
+                      subject={t('supportSubject', { platform: platformName })}
+                      details={t('supportDetails', { postId: post.id, platform: platformName, workspaceId, error: rawError.errorMessage })}
+                    />
+                  </div>
+                </section>
+              )}
+            </div>
+
+            <div className="contents lg:flex lg:flex-col lg:gap-6 lg:min-w-0">
               {showGoesOut && goesOutAt && (
                 <section className="order-3 lg:order-none flex flex-col gap-3">
                   <SectionTitle>{tp('goesOut')}</SectionTitle>
                   <div className="flex flex-col bg-white border border-rule rounded-[6px] overflow-hidden">
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 px-5 py-4">
+                    <div className="flex flex-col gap-3 px-5 py-4">
                       <div className="flex flex-col gap-1.5 min-w-0">
                         <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-muted">
                           {askedNow
@@ -938,7 +1023,7 @@ function PostDetails({
                         </span>
                         {!askedNow && (
                           <span className="flex flex-wrap items-center gap-3">
-                            <span className="font-ibm-plex font-light text-[36px] leading-none text-ink tabular-nums">
+                            <span className="font-ibm-plex font-light text-[34px] leading-none text-ink tabular-nums">
                               {relativeDay(goesOutAt, now)
                                 ? `${tp(`dayTitle.${relativeDay(goesOutAt, now)}`)}, ${clock(goesOutAt)}`
                                 : `${goesOutAt.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' })}, ${clock(goesOutAt)}`}
@@ -1009,7 +1094,6 @@ function PostDetails({
                       <EmptyCard title={tp('nothingYetTitle')} body={t('metricsComingSoon')} />
                     )}
                   </section>
-                  <WhereItDidBest workspaceId={workspaceId} current={post} versions={versions} accounts={accounts} />
                 </div>
               ) : status !== 'failed' && status !== 'unknown' ? (
                 <section className="order-4 lg:order-none flex flex-col gap-3">
@@ -1025,21 +1109,6 @@ function PostDetails({
                 </section>
               ) : null}
 
-              {isPublished && isBoundPlatform && platform && (
-                <div className="order-5 lg:order-none">
-                  <CommentsPanel
-                    postId={post.id}
-                    platform={platform}
-                    platformName={platformName}
-                    accountName={account ? accountLabel(account) : null}
-                    user={user}
-                    onReconnect={goConnections}
-                    total={cells.comments.value}
-                    openUrl={publishedLink?.kind === 'post' ? publishedLink.url : null}
-                  />
-                </div>
-              )}
-
               <Fold
                 className="order-7 lg:order-none"
                 title={status === 'failed' ? t('whatHappened') : t('timeline')}
@@ -1047,68 +1116,6 @@ function PostDetails({
               >
                 <Timeline events={events} />
               </Fold>
-
-              {rawError && user?.email && (
-                <section className="order-[10] lg:order-none flex flex-col gap-3">
-                  <SectionTitle>{t('ifItFailsAgain')}</SectionTitle>
-                  <div className="flex flex-col gap-3 px-4 py-3.5 bg-white border border-rule rounded-[6px]">
-                    <p className="font-sans text-[13px] leading-[1.5] text-ink-soft">{t('ifItFailsAgainBody')}</p>
-                    <SupportNote
-                      inline
-                      name={user.displayName || user.email.split('@')[0]}
-                      email={user.email}
-                      subject={t('supportSubject', { platform: platformName })}
-                      details={t('supportDetails', { postId: post.id, platform: platformName, workspaceId, error: rawError.errorMessage })}
-                    />
-                  </div>
-                </section>
-              )}
-            </div>
-
-            <div className="contents lg:flex lg:flex-col lg:gap-6 lg:min-w-0">
-              <section className="order-2 lg:order-none flex flex-col gap-3">
-                <div className="hidden lg:block">
-                  <SectionTitle meta={limit ? t('charactersOf', { count: charCount, limit }) : t('charactersCount', { count: charCount })}>
-                    {t('postLabel')}
-                  </SectionTitle>
-                </div>
-                <PostCard
-                  platform={platform}
-                  name={account?.accountHandle?.replace(/^@/, '') || account?.accountName || platformName}
-                  subtitle={subtitle}
-                  avatarUrl={account?.profileImageUrl ?? null}
-                  text={text}
-                  mediaUrls={mediaUrls}
-                  onOpenMedia={(i) => setPreviewIndex(i)}
-                >
-                  {(post.content.hashtags?.length || post.content.mentions?.length) ? (
-                    <p className="font-sans text-[13px] text-ink-soft break-words">
-                      {[...(post.content.hashtags ?? []).map((h) => `#${h}`), ...(post.content.mentions ?? []).map((m) => `@${m}`)].join(' ')}
-                    </p>
-                  ) : null}
-                  {isPublished && isBoundPlatform && canEditLive(platform) && (
-                    <LiveEditPanel postId={post.id} platform={platform} platformName={platformName} text={text} user={user} onSaved={reload} />
-                  )}
-                  {isPublished && isBoundPlatform && platform === 'youtube' && (
-                    <YouTubeLiveEditPanel postId={post.id} description={text} user={user} onSaved={reload} />
-                  )}
-                  {firstComment && (
-                    <div className="lg:hidden flex flex-col gap-1.5 pt-3 border-t border-rule">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                        {[t('firstComment'), firstCommentState?.status === 'posted' ? tp('firstCommentPostedShort') : null].filter(Boolean).join(' · ')}
-                      </span>
-                      <p className="font-sans text-[13px] leading-[1.5] text-ink-soft whitespace-pre-wrap break-words">{firstComment}</p>
-                    </div>
-                  )}
-                </PostCard>
-              </section>
-
-              {firstCommentCard && (
-                <section className="order-2 hidden lg:flex lg:order-none flex-col gap-3">
-                  <SectionTitle>{t('firstComment')}</SectionTitle>
-                  {firstCommentCard}
-                </section>
-              )}
 
               {isBoundPlatform && status !== 'failed' && recurrenceAllowedOn(platform) && (
                 <Fold className="order-9 lg:order-none" title={tp('sendAgain')} summary={tp('sendAgainSummary')}>
