@@ -11,7 +11,9 @@
  */
 
 import {
+  loadedSetIsScheduled,
   planScheduledEdit,
+  publishNowTime,
   scheduledEditTiming,
   type CampaignEdit,
 } from '@/components/workspace/compose/campaign-targets'
@@ -179,5 +181,73 @@ describe('saveScheduledEdit', () => {
     const { promise } = run({ fetch: fetchMock as unknown as typeof fetch })
     await expect(promise).rejects.toMatchObject({ message: 'This repeats a post already on this X account.', code: 'duplicate_post' })
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Post now on a scheduled post: the same documents, in place', () => {
+  // Until 2026-11-19 "Post now" on a scheduled post created fresh copies and
+  // deleted the scheduled ones, so every id changed, and the browser named
+  // the old ones for the posting guards to leave out (`replacesPostIds`).
+  it('publishNowTime is a minute out, as the post page publishes', () => {
+    const now = new Date('2026-12-01T10:00:00Z')
+    expect(publishNowTime(now).toISOString()).toBe('2026-12-01T10:01:00.000Z')
+  })
+
+  it('writes the edit and the new time over each document: no create, no delete, ids kept', async () => {
+    const at = new Date('2026-12-01T10:00:00Z')
+    const now = publishNowTime(new Date('2026-11-30T08:00:00Z'))
+    const calls: { url: string; method: string; body: Record<string, unknown> }[] = []
+    const fetchMock = jest.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}'))
+      calls.push({ url: String(url), method: String(init?.method), body })
+      // The workspace requires approval for the LinkedIn version's send.
+      return { ok: true, status: 200, json: async () => ({ success: true, ...(body.postId === 'pli' ? { status: 'pending_approval' } : {}) }) } as unknown as Response
+    })
+    const result = await saveScheduledEdit({
+      edit: campaign,
+      accountIds: ['x1', 'li1'],
+      text: 'Edited before it goes',
+      texts: {},
+      mediaUrls: [],
+      platformMetadata: {},
+      userTags: [],
+      socialAccounts: [{ id: 'x1', platform: 'x' }, { id: 'li1', platform: 'linkedin' }],
+      stored: { px: { status: 'scheduled', scheduledFor: at }, pli: { status: 'draft' } },
+      wanted: now,
+      fallback: at,
+      userId: 'u1',
+      workspaceId: 'ws1',
+      token: 't',
+      fetch: fetchMock as unknown as typeof fetch,
+      mintCampaignId: mint,
+    })
+    expect(calls.map(c => `${c.method} ${c.url} ${c.body.postId}`)).toEqual([
+      'PUT /api/posts/update px',
+      'PUT /api/posts/update pli',
+    ])
+    expect(calls[0].body).toMatchObject({ scheduledFor: now.toISOString(), content: { text: 'Edited before it goes' } })
+    expect(calls[0].body.status).toBeUndefined()
+    // A draft version goes out with the rest.
+    expect(calls[1].body).toMatchObject({ status: 'scheduled', scheduledFor: now.toISOString() })
+    expect(calls.some(c => 'replacesPostIds' in c.body)).toBe(false)
+    expect(result.edit).toEqual(campaign)
+    expect(result.updated).toEqual([
+      { accountId: 'x1', postId: 'px' },
+      { accountId: 'li1', postId: 'pli', pendingApproval: true },
+    ])
+  })
+})
+
+describe('loadedSetIsScheduled', () => {
+  it('the loaded post itself is scheduled', () => {
+    expect(loadedSetIsScheduled('scheduled', null, [])).toBe(true)
+  })
+  it('a campaign opened from its draft version, with a scheduled sibling', () => {
+    expect(loadedSetIsScheduled('draft', campaign, [{ id: 'px', status: 'scheduled' }, { id: 'pli', status: 'draft' }])).toBe(true)
+  })
+  it('drafts only: the fresh-send path, which no guard needs to skip', () => {
+    expect(loadedSetIsScheduled('draft', campaign, [{ id: 'px', status: 'draft' }, { id: 'pli', status: 'draft' }])).toBe(false)
+    expect(loadedSetIsScheduled('draft', null, [{ id: 'other', status: 'scheduled' }])).toBe(false)
+    expect(loadedSetIsScheduled('failed', null, [])).toBe(false)
   })
 })

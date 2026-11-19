@@ -19,6 +19,7 @@ import { updatePost } from '@/lib/posts/update-post'
 import { attachMedia } from '@/lib/posts/attach-media'
 import { withIdempotency } from '@/lib/api-v1/idempotency'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
+import { PostingGuardRefusal } from '@/lib/posts/posting-guards'
 import { reportServerError } from '@/lib/server-error-reporting'
 import { accountIssues } from '@/lib/posts/account-guard'
 import { editPublishedPost } from '@/lib/posts/edit-published-post'
@@ -295,6 +296,18 @@ describe('PATCH /api/v1/posts/{id}', () => {
     expect(json.error.code).toBe('daily_cap_reached')
     expect(json.error.message).toMatch(/The edit is saved/)
     expect(json.post).toMatchObject({ object: 'post', id: 'p1' })
+  })
+
+  it('a text edit of a scheduled post refused as a repeat says nothing changed', async () => {
+    docs = { p1: post({ status: 'scheduled' }) }
+    const repeat = new PostingGuardRefusal({ code: 'duplicate_post', platform: 'x', duplicateOf: 'p0' })
+    update.mockResolvedValueOnce({ ok: false, refusal: { kind: 'posting_guard', error: repeat, saved: false } })
+    const res = await patch({ text: 'x' })
+    expect(res.status).toBe(409)
+    const json = await res.json()
+    expect(json.error.code).toBe('duplicate_post')
+    expect(json.error.message).toMatch(/Nothing was changed; the post stays scheduled/)
+    expect(json.error.message).not.toMatch(/The edit is saved/)
   })
 
   it.each([

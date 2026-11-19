@@ -188,7 +188,9 @@ function optionsParam(refusal: Json, fromNewBoardName: boolean): string {
  * - **Refusals.** Nothing is written when an argument is refused or a dispatch
  *   guard refuses. When the account or the plan refuses the new time, the edit
  *   IS saved and the post keeps its old schedule; the answer says so and
- *   carries the `post` as it now stands.
+ *   carries the `post` as it now stands. New `text` (or `accountId`) on a
+ *   scheduled X or Threads post that keeps its time is checked for repeats
+ *   first: `duplicate_post` writes nothing and the post stays scheduled.
  * - **`newBoardName`** creates a Pinterest board, the composer's "Create
  *   board", after every check passed. It is the one change outside Antwork,
  *   which is why this endpoint honours `Idempotency-Key`.
@@ -503,7 +505,10 @@ async function handlePatch(
           // error-reporting: log-only — the plan or the account has no room at
           // that time: a product outcome. The edit is saved, the old schedule kept.
           const sent = commitRefusal(refusal.error)!;
-          return refusedAnswer(sent.status, 'invalid_request_error', sent.code, `${sent.message} The edit is saved; the post keeps its old time.`, {
+          // An in-place text edit refused as a repeat wrote nothing.
+          const unsaved = refusal.kind === 'posting_guard' && refusal.saved === false;
+          const tail = unsaved ? 'Nothing was changed; the post stays scheduled as it was.' : 'The edit is saved; the post keeps its old time.';
+          return refusedAnswer(sent.status, 'invalid_request_error', sent.code, `${sent.message} ${tail}`, {
             post: await current(),
             ...board,
           });

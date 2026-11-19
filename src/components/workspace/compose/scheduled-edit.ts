@@ -16,6 +16,11 @@ import { planScheduledEdit, scheduledEditTiming, type CampaignEdit } from './cam
  *
  * Updates run first, so a failure part-way leaves every surviving target with
  * the new copy. Throws an `ApiResponseError` on the first refusal.
+ *
+ * "Post now" on a scheduled post is this same save with `wanted` a minute out
+ * (`publishNowTime`): the edit and the new time land in one request per
+ * document, which moves its Cloud Task, so the very documents that were
+ * scheduled are the ones that publish, under their own ids.
  */
 export interface ScheduledEditInput {
   edit: CampaignEdit
@@ -44,7 +49,9 @@ export interface ScheduledEditResult {
   /** The set as it stands after the save, so the next save writes over it again. */
   edit: CampaignEdit
   /** Posts the save created for added accounts. */
-  created: { accountId: string | null; postId?: string; platform?: string | null; status?: string }[]
+  created: { accountId: string | null; postId?: string; platform?: string | null; status?: string; pendingApproval?: true }[]
+  /** The documents written over in place; `pendingApproval` when the workspace held the new schedule for approval. */
+  updated: { accountId: string; postId: string; pendingApproval?: true }[]
 }
 
 export async function saveScheduledEdit(input: ScheduledEditInput): Promise<ScheduledEditResult> {
@@ -53,6 +60,7 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
   // Forks only exist across several targets, as the draft saves treat them.
   const texts = input.accountIds.length > 1 ? input.texts : {}
   const postIdByAccount: Record<string, string> = {}
+  const updated: ScheduledEditResult['updated'] = []
 
   for (const target of plan.update) {
     const payload = buildTargetDraftPayload({
@@ -80,6 +88,15 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
     })
     if (!response.ok) throw await apiResponseError(response, 'Failed to update the post')
     postIdByAccount[target.accountId] = target.postId
+    const answer = await response.json().catch(() => {
+      // error-reporting: log-only — the update was accepted; only the approval hint is lost.
+      return null
+    }) as { status?: string } | null
+    updated.push({
+      accountId: target.accountId,
+      postId: target.postId,
+      ...(answer?.status === 'pending_approval' ? { pendingApproval: true as const } : {}),
+    })
   }
 
   const created: ScheduledEditResult['created'] = []
@@ -131,5 +148,5 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
     if (!response.ok) throw await apiResponseError(response, 'Failed to remove a version')
   }
 
-  return { edit: { campaignId: plan.campaignId ?? '', postIdByAccount }, created }
+  return { edit: { campaignId: plan.campaignId ?? '', postIdByAccount }, created, updated }
 }

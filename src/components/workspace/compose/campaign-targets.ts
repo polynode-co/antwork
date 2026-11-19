@@ -250,3 +250,33 @@ export function scheduledEditTiming(
   const at = wanted ?? fallback
   return at ? { status: 'scheduled', scheduledFor: at.toISOString() } : {}
 }
+
+/**
+ * Does the loaded post, or any version of it, already stand scheduled?
+ *
+ * Then Schedule and Post now act on those same documents in place
+ * (`saveScheduledEdit`), never by creating fresh copies and deleting the old
+ * ones: a fresh X copy would be refused as a repeat of the scheduled one it
+ * replaces, and no guard leaves a post out because the browser names it. A
+ * campaign opened from its draft version counts when a sibling is scheduled
+ * (`campaignSiblings` loads both).
+ */
+export function loadedSetIsScheduled(
+  loadedStatus: string | null,
+  edit: CampaignEdit | null,
+  posts: readonly Pick<ScheduledPost, 'id' | 'status'>[],
+): boolean {
+  if (loadedStatus === 'scheduled') return true
+  if (!edit) return false
+  const ids = new Set(Object.values(edit.postIdByAccount))
+  return posts.some(post => ids.has(post.id) && post.status === 'scheduled')
+}
+
+/**
+ * The time an in-place "Post now" sends: a minute out, as the post's own page
+ * and the Posts list's Publish now do. Every publish is a Cloud Task, and
+ * `PUT /api/posts/update` refuses a time already past.
+ */
+export function publishNowTime(now: Date = new Date()): Date {
+  return new Date(now.getTime() + MINUTE_MS)
+}

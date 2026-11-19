@@ -320,6 +320,11 @@ export interface CreatePostsInput {
    * The drafts this create replaces (the composer sends a loaded draft as a
    * fresh post, then deletes the draft). Stored on each new post so an AI
    * asking for the deleted draft's id hears where it went (MCP get_post).
+   * A pointer only: the posting guards and the daily cap never leave these
+   * out, because the client names them and nothing checks it deletes them.
+   * They need not: a draft is not committed, so no guard counts it, and the
+   * composer edits and publishes a scheduled post in place
+   * (`saveScheduledEdit`) instead of replacing it (2026-11-19).
    */
   replacesPostIds?: readonly string[];
 }
@@ -1002,9 +1007,6 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         fields: postData,
         publishNow: !!publishNow,
         actorId: ownerId,
-        // The posts this send replaces are deleted once it answers: they are
-        // not repeats of it, nor in its way (`assertPostingAllowed`).
-        replacingPostIds: input.replacesPostIds,
       });
       postId = committed.postId;
       if (committed.status === 'pending_approval') {

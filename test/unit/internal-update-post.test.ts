@@ -157,6 +157,12 @@ jest.mock('@/lib/posts/commit-post', () => {
   const actual = jest.requireActual('@/lib/posts/commit-post')
   return { ...actual, commitPost: jest.fn() }
 })
+// The repeat check on an in-place text edit reads the account's committed
+// posts; `posting-guards.test.ts` pins it, here it answers per test.
+jest.mock('@/lib/posts/posting-guards', () => {
+  const actual = jest.requireActual('@/lib/posts/posting-guards')
+  return { ...actual, assertNotDuplicate: jest.fn(async () => undefined) }
+})
 jest.mock('@/lib/platforms/common/token-utils', () => ({ ensureValidToken: jest.fn(async (a: { id: string }) => a.id) }))
 jest.mock('@/lib/platforms/pinterest/token', () => ({ refreshPinterestToken: jest.fn() }))
 jest.mock('@/lib/platforms/pinterest/boards', () => {
@@ -171,7 +177,7 @@ import { reportServerError } from '@/lib/server-error-reporting'
 import { CloudTasksService } from '@/services/cloud-tasks-service'
 import { commitPost, PostQuotaExceededError } from '@/lib/posts/commit-post'
 import { DailyCapRefusal } from '@/lib/posts/daily-cap'
-import { PostingGuardRefusal } from '@/lib/posts/posting-guards'
+import { assertNotDuplicate, PostingGuardRefusal } from '@/lib/posts/posting-guards'
 import { createPinterestBoard, listPinterestBoards, PinterestBoardCreateError } from '@/lib/platforms/pinterest/boards'
 import { EVENTS } from '@/lib/events'
 import type { QuotaSnapshot } from '@/lib/quota-helpers'
@@ -332,6 +338,23 @@ describe('POST /api/internal/workspace/[workspaceId]/update-post', () => {
     const res = await call(WID, { actorId: 'u1', postId: 'p_x_sched', text: 'x'.repeat(400) })
     expect(await res.json()).toMatchObject({ refused: { error: 'over_character_limit' } })
     expect(dump(store.posts.p_x_sched)).toEqual(before)
+    expect(tasks).toEqual({ minted: [], cancelled: [] })
+  })
+
+  it('a text edit that repeats another post is refused as duplicate_post, the post unchanged and still scheduled', async () => {
+    // The edit keeps its time and task, so it never reaches commitPost: the
+    // engine checks the new text itself (2026-11-19).
+    ;(assertNotDuplicate as jest.Mock).mockRejectedValueOnce(
+      new PostingGuardRefusal({ code: 'duplicate_post', platform: 'x', duplicateOf: 'p_other' }),
+    )
+    const before = dump(store.posts.p_x_sched)
+    const res = await call(WID, { actorId: 'u1', postId: 'p_x_sched', text: 'Same words as another post on the account' })
+    expect(await res.json()).toMatchObject({
+      refused: { error: 'duplicate_post', duplicateOf: 'p_other', retryable: false, postId: 'p_x_sched' },
+    })
+    expect(assertNotDuplicate).toHaveBeenCalledWith(expect.objectContaining({ postId: 'p_x_sched', platform: 'x', text: 'Same words as another post on the account' }))
+    expect(dump(store.posts.p_x_sched)).toEqual(before)
+    expect(store.posts.p_x_sched.status).toBe('scheduled')
     expect(tasks).toEqual({ minted: [], cancelled: [] })
   })
 

@@ -27,6 +27,8 @@ import { ComposePostsSidebar } from '@/components/workspace/compose/compose-post
 import {
   campaignSiblings,
   draftsRetiredBySend,
+  loadedSetIsScheduled,
+  publishNowTime,
   hydrateCampaign,
   planCampaignSave,
   type CampaignEdit,
@@ -1845,9 +1847,16 @@ export default function ComposePage() {
     }
   }
 
+  // The loaded post, or a version of it, is scheduled: Schedule and Post now
+  // write over those documents in place (`handleUpdateScheduled`) instead of
+  // creating fresh copies, so a send never repeats a post still scheduled.
+  const editsScheduledSet = loadedSetIsScheduled(loadedPostStatus, campaignEdit, workspacePosts)
+
   // Clear draft after successful post
   // The drafts a send replaces: every version of a loaded post, or the one
-  // draft. Sent with the create so its near-duplicate check skips them.
+  // draft (never a scheduled one: `editsScheduledSet` sends those in place).
+  // Sent with the create so its near-duplicate hint skips them and an AI
+  // asking for a deleted draft hears where it went; no posting guard reads it.
   const replacedDraftIds = useMemo(
     () => campaignEdit
       ? Array.from(new Set(Object.values(campaignEdit.postIdByAccount)))
@@ -1858,6 +1867,9 @@ export default function ComposePage() {
   const handleSuccess = useCallback(async (
     isScheduled: boolean = false,
     result?: CreatePostResponse,
+    // The send wrote over the loaded documents (a scheduled post published in
+    // place): nothing was replaced, so nothing is deleted.
+    { inPlace = false }: { inPlace?: boolean } = {},
   ) => {
     // The same hint MCP and the API give: this copy reads nearly like another
     // recent post on the account. Informational; the post is already saved.
@@ -1879,9 +1891,17 @@ export default function ComposePage() {
           .filter((p) => p.status === 'queued' && p.accountId)
           .map((p) => p.accountId as string)
       : selectedPlatforms
-    const sourceIds = campaignEdit
-      ? draftsRetiredBySend(campaignEdit, sentAccountIds)
-      : (draftId ? [draftId] : [])
+    const sourceIds = inPlace
+      ? []
+      : campaignEdit
+        ? draftsRetiredBySend(campaignEdit, sentAccountIds)
+        : (draftId ? [draftId] : [])
+    if (inPlace) {
+      setDraftId(null)
+      setCampaignEdit(null)
+      setLoadedPostStatus(null)
+      loadedPostRef.current = null
+    }
 
     // Before the first await, so an autosave racing the delete skips them.
     for (const id of sourceIds) retiredPostIdsRef.current.add(id)
@@ -2287,22 +2307,31 @@ export default function ComposePage() {
    * Task. Until 2026-11-19 this needed Unschedule first, and the send then
    * created every version again and deleted the old ones. The composer stays
    * on the post afterwards.
+   *
+   * `publishNow`: "Post now" on a scheduled post. The same in-place save, at a
+   * minute out (`publishNowTime`, as the post's page publishes), so the edit
+   * and the new time go in one request per document and the documents that
+   * were scheduled are the ones that publish, under their own ids. Until
+   * 2026-11-19 it created fresh copies and deleted the scheduled ones.
    */
-  const handleUpdateScheduled = useCallback(async ({ useComposerTime }: { useComposerTime: boolean }) => {
+  const handleUpdateScheduled = useCallback(async ({ useComposerTime, publishNow = false }: { useComposerTime: boolean; publishNow?: boolean }) => {
     if (!user?.uid || !workspaceId || !draftId) return
     if (selectedPlatforms.length === 0) {
       toast.error(tToasts('selectAtLeastOnePlatform'))
       return
     }
-    const wanted = useComposerTime && publishMode === 'schedule' && scheduledDate && scheduledTime
-      ? new Date(`${scheduledDate}T${scheduledTime}:00`)
-      : null
-    if (wanted && wanted <= new Date()) {
+    const wanted = publishNow
+      ? publishNowTime()
+      : useComposerTime && publishMode === 'schedule' && scheduledDate && scheduledTime
+        ? new Date(`${scheduledDate}T${scheduledTime}:00`)
+        : null
+    if (!publishNow && wanted && wanted <= new Date()) {
       toast.error(tToasts('scheduleTimePassed'))
       return
     }
 
-    setIsSaving(true)
+    const setBusy = publishNow ? setIsPublishing : setIsSaving
+    setBusy(true)
     try {
       const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
       const blobUrls = currentMediaUrls.filter(url => url.startsWith('blob:'))
@@ -2347,6 +2376,33 @@ export default function ComposePage() {
         mintCampaignId: () => crypto.randomUUID(),
       })
 
+      if (publishNow) {
+        // Followed and cleared like any Post now (`handleSuccess`), except
+        // that nothing is deleted: these are the documents that go out.
+        const accounts = socialAccountsRef.current
+        const sent: CreatePostResponse = {
+          campaignId: result.edit.campaignId || undefined,
+          posts: [
+            ...result.updated.map(p => ({
+              accountId: p.accountId,
+              platform: accounts.find(a => a.id === p.accountId)?.platform ?? null,
+              postId: p.postId,
+              status: 'queued' as const,
+              ...(p.pendingApproval ? { pendingApproval: true as const } : {}),
+            })),
+            ...(result.created as NonNullable<CreatePostResponse['posts']>),
+          ],
+        }
+        if (result.created.length > 0) {
+          emitPostCreated({ campaignId: sent.campaignId, posts: result.created as CreatePostResponse['posts'] }, 'published', mediaUrls.length)
+        }
+        const url = new URL(window.location.href)
+        url.searchParams.delete('postId')
+        window.history.replaceState({}, '', url.toString())
+        await handleSuccess(false, sent, { inPlace: true })
+        return
+      }
+
       const ids = Object.values(result.edit.postIdByAccount)
       const many = ids.length > 1
       setCampaignEdit(many ? result.edit : null)
@@ -2369,18 +2425,19 @@ export default function ComposePage() {
       await refreshPosts()
       toast.success(tToasts('scheduledPostUpdated', { count: Math.max(ids.length, 1) }))
     } catch (error) {
-      reportClientFailure(error, 'compose.update_scheduled')
+      if (publishNow) reportClientFailure(error, 'compose.publish_now_in_place')
+      else reportClientFailure(error, 'compose.update_scheduled')
       if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
         router.push(billingHref({ plan: 'builder', reason: 'post_limit', workspaceId }))
       }
-      toast.error(tToasts('scheduledPostUpdateFailed'), {
+      toast.error(publishNow ? tOutcome('sendFailed') : tToasts('scheduledPostUpdateFailed'), {
         description: error instanceof Error ? error.message : undefined,
         duration: 12000,
       })
     } finally {
-      setIsSaving(false)
+      setBusy(false)
     }
-  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, tToasts, router])
+  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, handleSuccess, tToasts, tOutcome, router])
 
   // Handle post now action
   const handlePostNow = useCallback(async () => {
@@ -2405,6 +2462,13 @@ export default function ComposePage() {
     // Use selectedPlatforms directly (contains account IDs) - save account IDs, not platform names
     if (!selectedPlatforms || selectedPlatforms.length === 0) {
       toast.error(tToasts('selectAtLeastOnePlatform'))
+      return
+    }
+
+    // Already scheduled: publish those same documents, edits included, rather
+    // than fresh copies of them (`handleUpdateScheduled`).
+    if (editsScheduledSet && draftId) {
+      await handleUpdateScheduled({ useComposerTime: false, publishNow: true })
       return
     }
 
@@ -2557,7 +2621,7 @@ export default function ComposePage() {
       setIsPublishing(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, editsScheduledSet, draftId, handleUpdateScheduled, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
 
   // One send at a time. Each call creates fresh post documents, so a second
   // tap while the first request is in flight is a second post, not a retry:
@@ -2615,9 +2679,9 @@ export default function ComposePage() {
       return
     }
 
-    // Already scheduled: Update writes over its own documents and keeps them
-    // scheduled, instead of sending fresh copies of them.
-    if (loadedPostStatus === 'scheduled' && draftId) {
+    // Already scheduled (the post or a version of it): Update writes over its
+    // own documents and keeps them scheduled, instead of sending fresh copies.
+    if (editsScheduledSet && draftId) {
       await handleUpdateScheduled({ useComposerTime: true })
       return
     }
@@ -2768,7 +2832,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, loadedPostStatus, draftId, handleUpdateScheduled, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, editsScheduledSet, draftId, handleUpdateScheduled, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
 
   const guardedSchedule = useCallback(() => sendOnce(handleSchedule), [sendOnce, handleSchedule])
   const guardedPostNow = useCallback(() => sendOnce(handlePostNow), [sendOnce, handlePostNow])

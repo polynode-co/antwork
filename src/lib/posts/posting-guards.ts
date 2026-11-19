@@ -287,18 +287,9 @@ export async function assertPostingAllowed(input: {
    * its final layout. Still compared for duplicates.
    */
   movingPostIds?: readonly string[];
-  /**
-   * Posts this commit stands in for: the composer sends a loaded post as
-   * fresh documents and deletes the old ones once this answers (its
-   * `replacesPostIds`). They are about to go, so neither check counts them:
-   * on 2026-11-19 a composer send with an X version was refused as a repeat
-   * of the scheduled X copy it was replacing.
-   */
-  replacingPostIds?: readonly string[];
 }): Promise<PostingGuardOutcome> {
   const { postId, workspaceId, accountId, platform, deliverAt } = input;
   const moving = new Set(input.movingPostIds ?? []);
-  const replacing = new Set(input.replacingPostIds ?? []);
   if (!accountId || !platform || !GUARDED_PLATFORMS.has(platform)) return {};
 
   const outcome: PostingGuardOutcome = {};
@@ -339,20 +330,16 @@ export async function assertPostingAllowed(input: {
     }
   }
 
-  const others = (await committedPosts(
+  const others = await committedPosts(
     { postId, workspaceId, accountId },
     new Date(deliverAt.getTime() - DUPLICATE_LOOKBACK_MS),
     new Date(deliverAt.getTime() + MIN_GAP_MS),
     60,
-  )).filter((o) => !replacing.has(o.id));
+  );
 
-  const text = input.text ?? '';
-  const duplicate = text ? others.find((o) => isSubstantiallySimilar(o.text, text)) : undefined;
-  if (duplicate) {
-    throw new PostingGuardRefusal({ code: 'duplicate_post', platform, duplicateOf: duplicate.id });
-  }
+  throwOnDuplicate(others, input.text, platform);
 
-  const staying = (o: CommittedPost) => !moving.has(o.id) && !replacing.has(o.id);
+  const staying = (o: CommittedPost) => !moving.has(o.id);
   if (others.some((o) => staying(o) && Math.abs(o.at.getTime() - deliverAt.getTime()) < MIN_GAP_MS)) {
     // The read above stops `MIN_GAP_MS` past `deliverAt`, so a slot found in it
     // alone can land on a post booked further out: on 2026-10-26 the retry
@@ -372,6 +359,43 @@ export async function assertPostingAllowed(input: {
     });
   }
   return outcome;
+}
+
+function throwOnDuplicate(others: readonly CommittedPost[], text: string | undefined, platform: string): void {
+  const duplicate = text ? others.find((o) => isSubstantiallySimilar(o.text, text)) : undefined;
+  if (duplicate) {
+    throw new PostingGuardRefusal({ code: 'duplicate_post', platform, duplicateOf: duplicate.id });
+  }
+}
+
+/**
+ * The duplicate check alone, for an edit of a post that stays committed at its
+ * own time: `updatePost` changing the text (or the account) of a scheduled
+ * post without moving it keeps its Cloud Task and never passes `commitPost`,
+ * so until 2026-11-19 a scheduled X post could be edited into a repeat of
+ * another one and go out as one. The same window and comparison as
+ * `assertPostingAllowed`, the post itself left out; the burst and X allowance
+ * checks do not run, since its slot and its count do not change.
+ *
+ * @throws PostingGuardRefusal `duplicate_post`.
+ */
+export async function assertNotDuplicate(input: {
+  postId: string;
+  workspaceId: string;
+  accountId?: string;
+  platform?: string;
+  text?: string;
+  deliverAt: Date;
+}): Promise<void> {
+  const { postId, workspaceId, accountId, platform, deliverAt } = input;
+  if (!accountId || !platform || !GUARDED_PLATFORMS.has(platform) || !input.text) return;
+  const others = await committedPosts(
+    { postId, workspaceId, accountId },
+    new Date(deliverAt.getTime() - DUPLICATE_LOOKBACK_MS),
+    new Date(deliverAt.getTime() + MIN_GAP_MS),
+    60,
+  );
+  throwOnDuplicate(others, input.text, platform);
 }
 
 /**

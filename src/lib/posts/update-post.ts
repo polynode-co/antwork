@@ -30,6 +30,9 @@
  * - scheduling, and moving a scheduled post to a new time, goes through
  *   `schedulePostById`, so `commitPost` re-checks the plan quota, the daily cap
  *   and the posting guards every time;
+ * - a new text (or account) on a scheduled post that keeps its time and task
+ *   is checked for repeats (`assertNotDuplicate`) before anything is written,
+ *   so the post stays as it was, still scheduled, when it is refused;
  * - moving a scheduled post back to `draft` cancels its Cloud Task;
  * - `updatedBy` is the verified actor, never a value from the request body.
  *
@@ -47,7 +50,7 @@ import { pinterestBoardBlocker } from './pinterest-board-gate';
 import { isBeyondOwnerHorizon } from './schedule-horizon';
 import { PostQuotaExceededError } from './commit-post';
 import { isDailyCapRefusal, type DailyCapRefusal } from './daily-cap';
-import { isPostingGuardRefusal, type PostingGuardRefusal } from './posting-guards';
+import { assertNotDuplicate, isPostingGuardRefusal, type PostingGuardRefusal } from './posting-guards';
 import { assessPost } from './post-readiness';
 import { isApproved } from './approval-gate';
 import { schedulePostById } from './schedule-post';
@@ -105,7 +108,12 @@ export type UpdateRefusal =
   | { kind: 'pinterest_board'; message: string }
   | { kind: 'quota'; error: PostQuotaExceededError }
   | { kind: 'daily_cap'; error: DailyCapRefusal }
-  | { kind: 'posting_guard'; error: PostingGuardRefusal }
+  /**
+   * `saved: false`: an in-place edit of a scheduled post refused as a repeat
+   * before anything was written; the post is unchanged and still scheduled.
+   * Otherwise the edit is saved and only the new schedule was refused.
+   */
+  | { kind: 'posting_guard'; error: PostingGuardRefusal; saved?: false }
   /** Cloud Tasks failed after the edit was written; the post was put back to its old schedule. */
   | { kind: 'schedule_failed'; error: unknown };
 
@@ -151,6 +159,11 @@ export function editRefusal(post: Json): Extract<UpdateRefusal, { kind: 'publish
   if (!EDITABLE_STATUSES.has(String(post.status))) return { kind: 'not_editable', status: post.status };
   return null;
 }
+
+const textOf = (post: Json): string => {
+  const text = isObject(post.content) ? post.content.text : undefined;
+  return typeof text === 'string' ? text : '';
+};
 
 /** Text, hashtags and media as one comparable value. */
 function contentKey(content: unknown): string {
@@ -338,6 +351,31 @@ export async function updatePost(input: UpdatePostInput): Promise<UpdatePostOutc
       baseUrl: input.baseUrl,
     });
     if (refusal) return { ok: false, refusal: { kind: 'dispatch', refusal } };
+  }
+
+  // A scheduled post whose text (or account) changes at its own time keeps its
+  // Cloud Task and never reaches `commitPost`, so its repeat check runs here,
+  // on every surface, before the write: refused, the post stays as it was.
+  // A moved time, a status change and a re-approval commit below instead,
+  // where all the guards run.
+  if (editsCommitted && current === 'scheduled' && storedAt) {
+    const next = candidate(post, input, postId);
+    if (textOf(next) !== textOf(post) || next.accountId !== post.accountId) {
+      try {
+        await assertNotDuplicate({
+          postId,
+          workspaceId: workspaceId as string,
+          accountId: typeof next.accountId === 'string' ? next.accountId : undefined,
+          platform: typeof next.platform === 'string' ? next.platform : undefined,
+          text: textOf(next),
+          deliverAt: storedAt,
+        });
+      } catch (error) {
+        // error-reporting: log-only — a repeat is a product outcome each caller answers.
+        if (isPostingGuardRefusal(error)) return { ok: false, refusal: { kind: 'posting_guard', error, saved: false } };
+        throw error;
+      }
+    }
   }
 
   await postRef.update(updateData);

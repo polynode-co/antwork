@@ -56,6 +56,7 @@ jest.mock('@/lib/firebase-admin', () => ({
 
 import { hasLink } from '@/lib/platforms/x/has-link';
 import {
+  assertNotDuplicate,
   assertPostingAllowed,
   isPostingGuardRefusal,
   isSubstantiallySimilar,
@@ -225,33 +226,69 @@ describe('a batch held to its final layout (movingPostIds)', () => {
   });
 });
 
-describe('a send that replaces the posts it repeats (replacingPostIds)', () => {
-  // The composer sends a loaded post as fresh documents and deletes the old
-  // ones once the create answers. On 2026-11-19 a send with an X version was
-  // refused as a repeat of the scheduled X copy it was replacing.
-  it('does not count the post being replaced as a repeat', async () => {
-    stored = [{ id: 'old', scheduledFor: minutes(60), text: LONG }];
-    expect(await refusal({ text: LONG, replacingPostIds: ['old'] })).toBeNull();
-  });
-
-  it('does not count the replaced post as a neighbour either', async () => {
-    stored = [{ id: 'old', scheduledFor: minutes(2), text: 'Older wording of the same post' }];
-    expect(await refusal({ replacingPostIds: ['old'] })).toBeNull();
-  });
-
-  it('still refuses a genuinely different post with the same text', async () => {
-    stored = [
-      { id: 'old', scheduledFor: minutes(60), text: LONG },
-      { id: 'other', scheduledFor: minutes(-24 * 60), text: LONG },
-    ];
-    const r = await refusal({ text: LONG, replacingPostIds: ['old'] });
+describe('no post can be named to skip the guards', () => {
+  // #3120 let the composer list "replaced" post ids the guards left out, and
+  // the browser chose the list: a post named there but never deleted escaped
+  // the duplicate and burst checks. The composer now edits and publishes a
+  // scheduled post in place, so nothing is left out but the post itself.
+  it('a stray replacingPostIds is ignored: the scheduled repeat still refuses', async () => {
+    stored = [{ id: 'old', scheduledFor: minutes(-60), text: LONG }];
+    const r = await refusal({ text: LONG, replacingPostIds: ['old'] } as never);
     expect(r?.code).toBe('duplicate_post');
-    expect(r?.duplicateOf).toBe('other');
+    expect(r?.duplicateOf).toBe('old');
+  });
+
+  it('and so does the burst check', async () => {
+    stored = [{ id: 'old', scheduledFor: minutes(2), text: 'Older wording of the same post' }];
+    expect((await refusal({ replacingPostIds: ['old'] } as never))?.code).toBe('posting_too_close');
   });
 
   it('a post edited in place is never a repeat of itself', async () => {
     stored = [{ id: 'p1', scheduledFor: minutes(60), text: LONG }];
     expect(await refusal({ postId: 'p1', text: LONG, deliverAt: minutes(90) })).toBeNull();
+  });
+});
+
+describe('assertNotDuplicate (an in-place edit of a scheduled post)', () => {
+  async function duplicateRefusal(input: Partial<Parameters<typeof assertNotDuplicate>[0]>) {
+    try {
+      await assertNotDuplicate({
+        postId: 'p1',
+        workspaceId: 'ws1',
+        accountId: 'acc1',
+        platform: 'x',
+        text: LONG,
+        deliverAt: NOON,
+        ...input,
+      });
+      return null;
+    } catch (error) {
+      if (isPostingGuardRefusal(error)) return error;
+      throw error;
+    }
+  }
+
+  it('refuses text that repeats another committed post on the account', async () => {
+    stored = [{ id: 'other', scheduledFor: minutes(-24 * 60), text: LONG }];
+    const r = await duplicateRefusal({});
+    expect(r?.code).toBe('duplicate_post');
+    expect(r?.duplicateOf).toBe('other');
+  });
+
+  it('leaves the post itself out', async () => {
+    stored = [{ id: 'p1', scheduledFor: NOON, text: LONG }];
+    expect(await duplicateRefusal({})).toBeNull();
+  });
+
+  it('does not check the gap: a neighbour minutes away is not its business', async () => {
+    stored = [{ id: 'near', scheduledFor: minutes(2), text: 'Something entirely different' }];
+    expect(await duplicateRefusal({})).toBeNull();
+  });
+
+  it('only on the guarded platforms', async () => {
+    stored = [{ id: 'other', scheduledFor: minutes(-60), text: LONG }];
+    expect(await duplicateRefusal({ platform: 'linkedin' })).toBeNull();
+    expect((await duplicateRefusal({ platform: 'threads' }))?.code).toBe('duplicate_post');
   });
 });
 
