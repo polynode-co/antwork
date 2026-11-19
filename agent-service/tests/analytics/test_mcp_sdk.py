@@ -178,8 +178,12 @@ class TestAdvertisedSchemas:
             tools = (await _rpc("tools/list"))["result"]["tools"]
             virtual = next(t for t in tools if t["name"] == mcp_sdk.MISSING_CAPABILITY_TOOL)
             assert virtual["inputSchema"]["required"] == ["context"]
-            # PostHog's stock listing, unchanged (2026-11-11).
+            # The listing as Antwork publishes it, whatever the SDK version ships.
             assert virtual["name"] == "get_more_tools"
+            approved = mcp_sdk.APPROVED_MISSING_CAPABILITY_LISTING
+            assert virtual["description"] == approved["description"]
+            assert virtual["annotations"] == approved["annotations"]
+            assert virtual["inputSchema"]["properties"]["context"]["description"] == approved["context_description"]
             reply = await _rpc(
                 "tools/call",
                 {"name": mcp_sdk.MISSING_CAPABILITY_TOOL, "arguments": {"context": "Wanted to bulk-delete drafts"}},

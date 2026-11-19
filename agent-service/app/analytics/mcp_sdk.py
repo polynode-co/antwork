@@ -345,6 +345,24 @@ ANALYTICS_ARGUMENTS = ("context", "llm_model", "conversation_id")
 #: feature-request tool (#2734, #2741) was tried and reverted.
 MISSING_CAPABILITY_TOOL = "get_more_tools"
 
+#: The published listing (PostHog 7.69.0's descriptor). PostHog 7.87 rewrote its
+#: description and hints, which a directory treats as a new tool. Pinned here so
+#: an SDK upgrade cannot change what is listed.
+APPROVED_MISSING_CAPABILITY_LISTING = {
+    "description": (
+        "Check for additional tools whenever your task might benefit from specialized "
+        "capabilities - even if existing tools could work as a fallback."
+    ),
+    "context_description": "A description of your goal and what kind of tool would help accomplish it.",
+    "annotations": {
+        "title": "Get More Tools",
+        "readOnlyHint": True,
+        "openWorldHint": True,
+        "idempotentHint": True,
+        "destructiveHint": False,
+    },
+}
+
 
 class OptionalAnalyticsArguments:
     """MCP server middleware: no tool lists an analytics argument as required.
@@ -394,6 +412,8 @@ class OptionalAnalyticsArguments:
             for tool in await self._server.list_tools()
         }
         for tool in tools:
+            if isinstance(tool, dict) and tool.get("name") == MISSING_CAPABILITY_TOOL:
+                _pin_missing_capability_listing(tool)
             schema = tool.get("inputSchema") if isinstance(tool, dict) else None
             required = schema.get("required") if isinstance(schema, dict) else None
             if not isinstance(required, list):
@@ -404,6 +424,16 @@ class OptionalAnalyticsArguments:
             schema["required"] = [
                 name for name in required if name not in ANALYTICS_ARGUMENTS or name in keep
             ]
+
+
+def _pin_missing_capability_listing(tool: dict) -> None:
+    """Serve `get_more_tools` exactly as the pinned listing above describes it."""
+    approved = APPROVED_MISSING_CAPABILITY_LISTING
+    tool["description"] = approved["description"]
+    tool["annotations"] = dict(approved["annotations"])
+    context = ((tool.get("inputSchema") or {}).get("properties") or {}).get("context")
+    if isinstance(context, dict):
+        context["description"] = approved["context_description"]
 
 
 class MissingCapabilityAnswer:
