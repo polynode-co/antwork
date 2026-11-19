@@ -116,6 +116,17 @@ describe('createPosts entries', () => {
     }
   })
 
+  it('a target with no entry in an account-keyed map gets no metadata, never its siblings\' (2026-11-19)', async () => {
+    await createPosts({
+      ...base,
+      targets: ['acc-li', 'acc-yt'],
+      platformMetadata: { 'acc-yt': { privacyStatus: 'unlisted' } },
+      docIdFor: (i) => `req-${i}`,
+    })
+    expect(docs.get('req-0')!).not.toHaveProperty('platformMetadata')
+    expect(docs.get('req-1')!.platformMetadata).toEqual({ 'acc-yt': { privacyStatus: 'unlisted' } })
+  })
+
   it('stores an entry\'s own media in place of the shared list (API posts[].media)', async () => {
     const own = 'https://firebasestorage.googleapis.com/v0/b/bkt/o/workspaces%2Fws-1%2Fclip.mp4?alt=media'
     await createPosts({

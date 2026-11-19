@@ -498,12 +498,23 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
   const sharedMedia = (content?.mediaUrls as string[] | undefined) || [];
   /** This target's media: its entry's own, else the request's. */
   const mediaFor = (target: Target): string[] => target.entry.mediaUrls ?? sharedMedia;
-  /** This target's `platformMetadata`: its entry's own, else the shared map (own entry when keyed by ref). */
+  /**
+   * This target's `platformMetadata`: its entry's own, else the shared map
+   * (own entry when keyed by ref). A map keyed by any of this request's
+   * targets is account-keyed, so a target with no entry of its own gets none
+   * rather than its siblings' (an added LinkedIn account was given the X
+   * version's `threadParts`, 2026-11-19). Only a map keyed by none of them is
+   * passed through whole.
+   */
+  const metadataKeyedByTarget =
+    !!platformMetadata && typeof platformMetadata === 'object' &&
+    targets.some(ref => Object.prototype.hasOwnProperty.call(platformMetadata, ref));
   const metadataFor = (target: Target): unknown => {
     if (target.entry.platformMetadata !== undefined) return target.entry.platformMetadata;
     if (!platformMetadata || typeof platformMetadata !== 'object') return undefined;
     const own = (platformMetadata as Record<string, unknown>)[target.ref];
-    return own !== undefined ? { [target.ref]: own } : platformMetadata;
+    if (own !== undefined) return { [target.ref]: own };
+    return metadataKeyedByTarget ? undefined : platformMetadata;
   };
 
   const diagnostics: CreatePostsDiagnostics = {

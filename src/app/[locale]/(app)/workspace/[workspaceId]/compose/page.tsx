@@ -31,6 +31,8 @@ import {
   publishNowTime,
   hydrateCampaign,
   planCampaignSave,
+  addedTargetsBody,
+  storedTextsOf,
   type CampaignEdit,
 } from '@/components/workspace/compose/campaign-targets'
 import { composerTextOf } from '@/components/workspace/compose/draft-text'
@@ -1398,6 +1400,8 @@ export default function ComposePage() {
     scheduledFor: Date
     platformMetadata: Record<string, Record<string, unknown>>
     userTags: UserTag[]
+    /** postId -> the stored copy of a loaded post, so an added account never inherits a removed one's. */
+    storedTexts: Record<string, string>
   }) => {
     if (!user?.uid) throw new Error('Not signed in')
     const token = await user.getIdToken()
@@ -1443,6 +1447,18 @@ export default function ComposePage() {
 
     if (plan.create.length > 0) {
       const added = plan.create
+      // Each added account's own copy and options, never a removed account's
+      // or another platform's (`addedTargetsBody`).
+      const body = addedTargetsBody({
+        added,
+        kept: plan.update.map(target => target.accountId),
+        text: args.text,
+        texts: args.texts,
+        removedTexts: plan.remove
+          .map(target => args.storedTexts[target.postId])
+          .filter((text): text is string => typeof text === 'string'),
+        platformMetadata: args.platformMetadata,
+      })
       const response = await fetch('/api/posts/create', {
         method: 'POST',
         headers,
@@ -1458,11 +1474,11 @@ export default function ComposePage() {
           accountIds: added,
           // Joining the campaign that is already open, not starting one.
           campaignId: args.edit.campaignId,
-          ...(Object.keys(args.texts).length > 0 && { texts: args.texts }),
+          texts: body.texts,
           scheduledFor: args.scheduledFor.toISOString(),
           status: 'draft',
-          ...(Object.keys(args.platformMetadata).length > 0 && {
-            platformMetadata: args.platformMetadata,
+          ...(Object.keys(body.platformMetadata).length > 0 && {
+            platformMetadata: body.platformMetadata,
           }),
         }),
       })
@@ -1527,6 +1543,7 @@ export default function ComposePage() {
         scheduledFor,
         platformMetadata,
         userTags: tags,
+        storedTexts: storedTextsOf(campaignEdit, workspacePosts),
       })
 
       if (selectedPlatforms.length > 1) {
@@ -1605,7 +1622,7 @@ export default function ComposePage() {
     baseUpdatedAtRef.current = Date.now()
     setDraftId(result.postId)
     return { savedDraftId: result.postId }
-  }, [user, workspaceId, buildPlatformMetadata, selectedPlatforms, campaignEdit, applyCampaignEdit, content, forkedTexts, draftId, socialAccounts, draftSaver])
+  }, [user, workspaceId, buildPlatformMetadata, selectedPlatforms, campaignEdit, applyCampaignEdit, content, forkedTexts, draftId, socialAccounts, draftSaver, workspacePosts])
 
   // Handle save and load
   const handleSaveAndLoadDraft = useCallback(async () => {
@@ -2350,10 +2367,10 @@ export default function ComposePage() {
         campaignId: '',
         postIdByAccount: { [loaded?.accountId ?? selectedPlatforms[0]]: draftId },
       }
-      const stored: Record<string, { status?: string; scheduledFor?: Date | string | null }> = {}
+      const stored: Record<string, { status?: string; scheduledFor?: Date | string | null; text?: string }> = {}
       for (const postId of Object.values(edit.postIdByAccount)) {
         const post = workspacePosts.find(p => p.id === postId) ?? (loaded?.id === postId ? loaded : undefined)
-        if (post) stored[postId] = { status: post.status, scheduledFor: post.scheduledFor as Date | string | undefined }
+        if (post) stored[postId] = { status: post.status, scheduledFor: post.scheduledFor as Date | string | undefined, text: composerTextOf(post) }
       }
       const loadedAt = loaded?.scheduledFor ? new Date(loaded.scheduledFor) : null
 

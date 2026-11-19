@@ -280,3 +280,62 @@ export function loadedSetIsScheduled(
 export function publishNowTime(now: Date = new Date()): Date {
   return new Date(now.getTime() + MINUTE_MS)
 }
+
+/**
+ * What an account added to a loaded campaign is created with: its copy and
+ * its options, and nothing that belongs to another account.
+ *
+ * - Copy: the account's own fork if the user wrote one, else the shared body.
+ *   The shared body is not always shared: `hydrateCampaign` breaks a tie with
+ *   the clicked post's text, so a campaign of an X post and a LinkedIn page
+ *   post opened from the page loads the page's own copy as the shared body
+ *   and the X copy as a fork. Swapping the page for another LinkedIn account
+ *   then handed the new account the removed page's copy (prd, 2026-11-19).
+ *   So a shared body that no kept account follows and that is exactly a
+ *   removed account's stored copy is that account's, not the post's, and the
+ *   added account starts from the first kept account's copy instead.
+ * - Options: only the account's own `platformMetadata` entry. The create
+ *   route hands a target with no entry of its own the whole map, so sending
+ *   the selection's map gave the new LinkedIn account the X version's
+ *   `threadParts` (and no first comment) on the same day.
+ */
+export function addedTargetsBody(input: {
+  /** Accounts the save creates a post for. */
+  added: readonly string[]
+  /** Accounts whose posts stay and are written over. */
+  kept: readonly string[]
+  /** The composer's shared body. */
+  text: string
+  /** accountId -> its own copy. */
+  texts: Readonly<Record<string, string>>
+  /** The stored copy of each post the save deletes. */
+  removedTexts: readonly string[]
+  platformMetadata: Readonly<Record<string, Record<string, unknown>>>
+}): { texts: Record<string, string>; platformMetadata: Record<string, Record<string, unknown>> } {
+  const keptFollowsShared = input.kept.some(id => input.texts[id] === undefined)
+  const sharedIsRemovedCopy = !keptFollowsShared && input.removedTexts.includes(input.text)
+  const firstKept = input.kept[0]
+  const base = sharedIsRemovedCopy && firstKept !== undefined
+    ? (input.texts[firstKept] ?? input.text)
+    : input.text
+
+  const texts: Record<string, string> = {}
+  const platformMetadata: Record<string, Record<string, unknown>> = {}
+  for (const id of input.added) {
+    texts[id] = input.texts[id] ?? base
+    const own = input.platformMetadata[id]
+    if (own !== undefined) platformMetadata[id] = own
+  }
+  return { texts, platformMetadata }
+}
+
+/** postId -> the copy of each loaded document, as the composer reads it, for `addedTargetsBody`. */
+export function storedTextsOf(
+  edit: CampaignEdit,
+  posts: readonly ScheduledPost[],
+): Record<string, string> {
+  const ids = new Set(Object.values(edit.postIdByAccount))
+  const out: Record<string, string> = {}
+  for (const post of posts) if (ids.has(post.id)) out[post.id] = composerTextOf(post)
+  return out
+}

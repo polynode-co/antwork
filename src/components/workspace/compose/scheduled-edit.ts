@@ -1,7 +1,7 @@
 import type { SocialAccount, UserTag } from '@/types/database'
 import { ApiResponseError, apiResponseError } from '@/lib/client-failure'
 import { buildTargetDraftPayload } from './draft-payload'
-import { planScheduledEdit, scheduledEditTiming, type CampaignEdit } from './campaign-targets'
+import { addedTargetsBody, planScheduledEdit, scheduledEditTiming, type CampaignEdit } from './campaign-targets'
 
 /**
  * Save an edit of a scheduled post over the documents it was loaded from.
@@ -32,8 +32,8 @@ export interface ScheduledEditInput {
   platformMetadata: Record<string, Record<string, unknown>>
   userTags: UserTag[]
   socialAccounts: readonly Pick<SocialAccount, 'id' | 'platform'>[]
-  /** postId -> what the composer last read of it. */
-  stored: Record<string, { status?: string; scheduledFor?: Date | string | null } | undefined>
+  /** postId -> what the composer last read of it (`text`: its copy as the composer reads it). */
+  stored: Record<string, { status?: string; scheduledFor?: Date | string | null; text?: string } | undefined>
   /** The composer's chosen time, or null to keep each post's own. */
   wanted: Date | null
   /** The loaded post's time: what an added account or a draft version is scheduled at without `wanted`. */
@@ -103,6 +103,18 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
   if (plan.create.length > 0) {
     const at = input.wanted ?? input.fallback
     if (!at) throw new ApiResponseError('Pick a date and time to schedule the new versions.', 400)
+    // Each added account's own copy and options, never a removed account's
+    // or another platform's (`addedTargetsBody`).
+    const added = addedTargetsBody({
+      added: plan.create,
+      kept: plan.update.map(target => target.accountId),
+      text: input.text,
+      texts,
+      removedTexts: plan.remove
+        .map(target => input.stored[target.postId]?.text)
+        .filter((text): text is string => typeof text === 'string'),
+      platformMetadata: input.platformMetadata,
+    })
     const response = await input.fetch('/api/posts/create', {
       method: 'POST',
       headers,
@@ -117,10 +129,10 @@ export async function saveScheduledEdit(input: ScheduledEditInput): Promise<Sche
         accountIds: plan.create,
         // Joining the post's own campaign, not starting another.
         ...(plan.campaignId ? { campaignId: plan.campaignId } : {}),
-        ...(Object.keys(texts).length > 0 && { texts }),
+        texts: added.texts,
         scheduledFor: at.toISOString(),
         status: 'scheduled',
-        ...(Object.keys(input.platformMetadata).length > 0 && { platformMetadata: input.platformMetadata }),
+        ...(Object.keys(added.platformMetadata).length > 0 && { platformMetadata: added.platformMetadata }),
       }),
     })
     if (!response.ok) throw await apiResponseError(response, 'Failed to add the new versions')

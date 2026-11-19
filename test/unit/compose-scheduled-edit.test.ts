@@ -10,8 +10,13 @@
  * own post, and nothing is unscheduled.
  */
 
+import type { ScheduledPost } from '@/types/database'
 import {
+  addedTargetsBody,
+  campaignSiblings,
+  hydrateCampaign,
   loadedSetIsScheduled,
+  storedTextsOf,
   planScheduledEdit,
   publishNowTime,
   scheduledEditTiming,
@@ -249,5 +254,143 @@ describe('loadedSetIsScheduled', () => {
     expect(loadedSetIsScheduled('draft', campaign, [{ id: 'px', status: 'draft' }, { id: 'pli', status: 'draft' }])).toBe(false)
     expect(loadedSetIsScheduled('draft', null, [{ id: 'other', status: 'scheduled' }])).toBe(false)
     expect(loadedSetIsScheduled('failed', null, [])).toBe(false)
+  })
+})
+
+/**
+ * The sequence: a scheduled post with an X version (the
+ * shared copy, a thread part) and a LinkedIn page version (its own copy, a
+ * first comment), opened from the page's version. The user took the page
+ * off, picked their personal LinkedIn account and pressed Update. The new
+ * personal post was created with the removed page's copy and the X version's
+ * `threadParts`. Separately, the personal account's own scheduled post
+ * (another campaign) and a Threads post went to draft: by two "Move to draft"
+ * clicks on their post pages (each a POST /api/posts/disapprove), not by the
+ * composer. Pinned:
+ * the composer's save never touches them either.
+ */
+describe('swapping an account on a scheduled post', () => {
+  const at = new Date('2026-11-23T09:00:00Z')
+  const SHARED = 'Black Friday at Antwork: half off your first year on any yearly plan.'
+  const PAGE_COPY = 'Black Friday: 50% off your first year of Antwork. From November 23 to 30, every yearly plan.'
+  const LINK = 'https://antwork.io/pricing'
+
+  const post = (over: Record<string, unknown>): ScheduledPost => ({
+    workspaceId: 'ws1',
+    status: 'scheduled',
+    scheduledFor: at,
+    ...over,
+  }) as unknown as ScheduledPost
+
+  const xVersion = post({ id: 'AdJg', accountId: 'xAcc', platform: 'x', campaignId: 'c-bf', content: { text: SHARED, mediaUrls: [] }, platformMetadata: { xAcc: { threadParts: [LINK] } } })
+  const pageVersion = post({ id: 'jDpo', accountId: 'liPage', platform: 'linkedin', campaignId: 'c-bf', content: { text: PAGE_COPY, mediaUrls: [] }, platformMetadata: { liPage: { firstComment: LINK } } })
+  const personalPost = post({ id: 'nusd', accountId: 'liMe', platform: 'linkedin', campaignId: 'c-me', content: { text: 'my own scheduled post', mediaUrls: [] } })
+  const threadsPost = post({ id: '736c', accountId: 'thAcc', platform: 'threads', campaignId: 'c-th', content: { text: 'threads post', mediaUrls: [] } })
+  const all = [xVersion, pageVersion, personalPost, threadsPost]
+
+  function jsonResponse(body: unknown) {
+    return { ok: true, status: 200, json: async () => body } as unknown as Response
+  }
+
+  async function update(platformMetadata: Record<string, Record<string, unknown>>) {
+    // Opened from the page's version: the tie goes to the clicked post, so the
+    // page's copy loads as the shared body and the X copy as a fork.
+    const siblings = campaignSiblings(pageVersion, all)
+    const hydrated = hydrateCampaign(pageVersion, siblings)
+    expect(hydrated.content).toBe(PAGE_COPY)
+    expect(hydrated.forkedTexts).toEqual({ xAcc: SHARED })
+
+    // Page off, personal account on.
+    const calls: { url: string; method: string; body: Record<string, unknown> }[] = []
+    const fetchMock = jest.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}'))
+      calls.push({ url: String(url), method: String(init?.method), body })
+      if (String(url) === '/api/posts/create') {
+        return jsonResponse({ success: true, posts: body.accountIds.map((a: string) => ({ accountId: a, postId: `new-${a}`, status: 'queued' })) })
+      }
+      return jsonResponse({ success: true })
+    })
+    const texts = storedTextsOf(hydrated.edit, all)
+    const stored: ScheduledEditInput['stored'] = {}
+    for (const p of siblings) stored[p.id] = { status: p.status, scheduledFor: p.scheduledFor as Date, text: texts[p.id] }
+    await saveScheduledEdit({
+      edit: hydrated.edit,
+      accountIds: ['xAcc', 'liMe'],
+      text: hydrated.content,
+      texts: hydrated.forkedTexts,
+      mediaUrls: [],
+      platformMetadata,
+      userTags: [],
+      socialAccounts: [{ id: 'xAcc', platform: 'x' }, { id: 'liPage', platform: 'linkedin' }, { id: 'liMe', platform: 'linkedin' }, { id: 'thAcc', platform: 'threads' }],
+      stored,
+      wanted: null,
+      fallback: at,
+      userId: 'u1',
+      workspaceId: 'ws1',
+      token: 't',
+      fetch: fetchMock as unknown as typeof fetch,
+      mintCampaignId: () => 'minted',
+    })
+    return calls
+  }
+
+  it('the same account\'s post in another campaign, and the Threads post, are not part of the set', () => {
+    expect(campaignSiblings(pageVersion, all).map(p => p.id).sort()).toEqual(['AdJg', 'jDpo'])
+  })
+
+  it('the new account starts from the shared copy, never the removed page\'s, and carries no other account\'s settings', async () => {
+    const calls = await update({ xAcc: { threadParts: [LINK] } })
+    const create = calls.find(c => c.url === '/api/posts/create')!
+    expect(create.body).toMatchObject({ accountIds: ['liMe'], campaignId: 'c-bf', status: 'scheduled' })
+    expect(create.body.texts).toEqual({ liMe: SHARED })
+    expect(create.body.platformMetadata).toBeUndefined()
+    // The X version is written over with its own copy and its own thread part only.
+    const put = calls.find(c => c.method === 'PUT')!
+    expect(put.body).toMatchObject({ postId: 'AdJg', content: { text: SHARED }, platformMetadata: { xAcc: { threadParts: [LINK] } } })
+    expect(put.body.status).toBeUndefined()
+  })
+
+  it('the new account\'s own first comment is the only setting it gets', async () => {
+    const calls = await update({ xAcc: { threadParts: [LINK] }, liMe: { firstComment: LINK } })
+    expect(calls.find(c => c.url === '/api/posts/create')!.body.platformMetadata).toEqual({ liMe: { firstComment: LINK } })
+  })
+
+  it('only the removed page\'s post is deleted; nothing is unscheduled, and the other posts are never touched', async () => {
+    const calls = await update({ xAcc: { threadParts: [LINK] } })
+    expect(calls.map(c => `${c.method} ${c.url}`)).toEqual(['PUT /api/posts/update', 'POST /api/posts/create', 'DELETE /api/posts/delete'])
+    expect(calls.find(c => c.method === 'DELETE')!.body.postId).toBe('jDpo')
+    expect(calls.some(c => c.url.includes('disapprove') || c.url.includes('/api/posts/draft'))).toBe(false)
+    const touched = calls.map(c => c.body.postId).filter(Boolean)
+    expect(touched).not.toContain('nusd')
+    expect(touched).not.toContain('736c')
+    expect(calls.every(c => c.body.status === undefined || c.body.status === 'scheduled')).toBe(true)
+  })
+})
+
+describe('addedTargetsBody', () => {
+  const base = { added: ['new1'], kept: ['x1'], text: 'Shared', texts: {}, removedTexts: [], platformMetadata: {} }
+
+  it('an added account follows the shared body when a kept account does', () => {
+    expect(addedTargetsBody({ ...base, removedTexts: ['Shared'] }).texts).toEqual({ new1: 'Shared' })
+  })
+
+  it('its own fork wins', () => {
+    expect(addedTargetsBody({ ...base, texts: { new1: 'Mine' } }).texts).toEqual({ new1: 'Mine' })
+  })
+
+  it('a shared body that is only a removed account\'s copy is not inherited', () => {
+    expect(addedTargetsBody({ ...base, texts: { x1: 'X copy' }, text: 'Page copy', removedTexts: ['Page copy'] }).texts)
+      .toEqual({ new1: 'X copy' })
+  })
+
+  it('a shared body the user edited after the removal is used', () => {
+    expect(addedTargetsBody({ ...base, texts: { x1: 'X copy' }, text: 'Rewritten', removedTexts: ['Page copy'] }).texts)
+      .toEqual({ new1: 'Rewritten' })
+  })
+
+  it('metadata: only the added account\'s own entry', () => {
+    expect(addedTargetsBody({ ...base, platformMetadata: { x1: { threadParts: ['l'] }, new1: { firstComment: 'c' } } }).platformMetadata)
+      .toEqual({ new1: { firstComment: 'c' } })
+    expect(addedTargetsBody({ ...base, platformMetadata: { x1: { threadParts: ['l'] } } }).platformMetadata).toEqual({})
   })
 })
