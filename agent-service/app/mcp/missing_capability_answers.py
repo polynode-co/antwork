@@ -28,7 +28,7 @@ _FALLBACK = (
 )
 
 # (patterns that must all match, answer). First match wins per topic; at most
-# three topics are answered.
+# three topics are answered, in this order.
 _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (
         (r"\b(music|song|audio|sound|track)s?\b",),
@@ -62,9 +62,9 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "or \"learn_more\" with a https://wa.me/<number> link.",
     ),
     (
-        (r"\b(dm|dms|direct messages?|inbox|messenger)\b",),
-        "Antwork does not read or send direct messages yet (planned after comment replies). "
-        "The user answers them in the network's app.",
+        (r"\b(dm|dms|direct[- ]messages?|inbox|messenger)\b",),
+        "Antwork does not read or send direct messages. The user answers them in the "
+        "network's app.",
     ),
     (
         # 2026-11-18: Codex asked to subscribe to an Autopilot routine's
@@ -77,10 +77,115 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
         "schedule the `setup.prompt` it returns in this client, or tell the user how to.",
     ),
     (
-        (r"\byoutube\b", r"\b(caption|subtitle|srt|edit (the )?(title|description)|change (the )?(title|description)|update (the )?(title|description))s?\b"),
-        "Editing a published YouTube video's title or description and uploading caption "
-        "files are not in Antwork yet. The user does it "
-        "in YouTube Studio: Content, the video, Details or Subtitles.",
+        (r"\byoutube\b", r"\b(caption|subtitle|srt|playlist|end screen|edit (the )?(title|description)|change (the )?(title|description)|update (the )?(title|description))s?\b"),
+        "Changing a published YouTube video (title, description, tags, caption files, "
+        "playlist) is built into update_post's platform_options, but it needs Google's "
+        "youtube.force-ssl permission, and an account without it answers "
+        "youtube_manage_unavailable. Then the user does it in YouTube Studio: "
+        "Content, the video, Details or Subtitles.",
+    ),
+    # 2026-11-19 (#3073): the asks below are for things Antwork already does, or
+    # things the AI should hear plainly it cannot. Each names the exact call.
+    (
+        (r"\bideas?\b", r"\b(edit\w*|update\w*|change|rename|notes?|titles?|links?|attach\w*|photos?|status|plan\w*)\b"),
+        "Saved ideas are editable: update_post(idea_id=..., title=..., text=...) changes its "
+        "title and notes (https links in the notes become its links), "
+        "add_media(..., attach_to_post_ids=[idea_id]) adds photos, and "
+        "attach_media(post_id=idea_id, media_urls=[...]) sets the exact list. "
+        "list_posts(status=\"idea\") lists them. Ideas have no date or status: a dated plan "
+        "is drafts with a proposed scheduled_for (they stay drafts until schedule_post).",
+    ),
+    (
+        (r"\b(remove|detach\w*|drop|take off|replace)\b", r"\b(media|photo\w*|image|picture|video|attachment)s?\b", r"\b(post|draft)s?\b"),
+        "attach_media(post_id=..., media_urls=[the files to keep]) sets a post's exact media "
+        "list: leaving a file out removes it from the post, [] removes them all. The file "
+        "stays in the media library (delete_media removes it there).",
+    ),
+    (
+        (r"\b(x|twitter|tweets?)\b", r"\b(thread|long post|premium|280|reply to (a |the )?(specific |existing )?(root )?tweet)\w*\b"),
+        "X threads: create_post(..., platform_options={\"threadParts\": [\"second post\", ...]}), "
+        "the post's text being the first. An X Premium account is detected when it connects "
+        "and gets 25,000 characters; otherwise the limit is 280. Posting as a reply to "
+        "another tweet is not in Antwork; reply_to_comment answers comments on the account's "
+        "own posts.",
+    ),
+    (
+        (r"\b(x|twitter|tweets?)\b", r"\b(search\w*|discover\w*|monitor\w*|mentions?|conversations?|trend\w*|find (and|relevant|recent))\b"),
+        "fetch_platform_posts(source=\"search\", query=...) reads recent public X posts on paid "
+        "plans (source=\"account\", handle=... for one account's posts); a reply to one is "
+        "drafted for the user and sent from X itself. Liking and following are not in "
+        "Antwork, and X's rules forbid automating them or unsolicited replies.",
+    ),
+    (
+        (r"\b(liking|favou?rit\w*|like (posts?|tweets?)|like_post|follow (linkedin )?(company )?(pages?|accounts?)|invit\w* .{0,40}follow|connection requests?)\b",),
+        "Likes, follows, connection requests and invites are not in Antwork: the networks' "
+        "APIs do not offer them to apps, or (X) forbid automating them. The user does them "
+        "in the network's app.",
+    ),
+    (
+        (r"\blinkedin\b", r"\b(headline|experience|skills|recruiters?|hiring|jobs?|job offers?)\b"),
+        "LinkedIn lets apps post and read posts, not edit a personal profile (headline, "
+        "About, experience, skills, photo), search people or jobs, or message. The user "
+        "does those on linkedin.com.",
+    ),
+    (
+        (r"\b(another person|other person|someone else|teammate|colleague|team member|co-?worker)\b",),
+        "Each person connects their own account while signed in as themselves: the "
+        "workspace owner invites them in the web app (Settings, Members; members are free), "
+        "then they connect from Connections in that workspace. get_connection_urls links "
+        "connect for the signed-in user only, so they are not links to share.",
+    ),
+    (
+        (r"\b(disconnect\w*|desconect\w*|unlink\w*|wrong (facebook )?page|replace (it|the page|.{0,30}page)|reemplaz\w*|remove .{0,30}(social )?account|move .{0,40}workspaces?|cross-workspace)\b",),
+        "Disconnecting or swapping a connected account happens in the web app: Connections, "
+        "the account, Disconnect, then connect the right one (on Facebook, choose only the "
+        "right Page in Facebook's picker). A post moves to another account of the same "
+        "workspace with update_post(post_id, account_id=...); posts do not move between "
+        "workspaces.",
+    ),
+    (
+        (r"\b(paused|stay active|active accounts?|reactivate)\b",),
+        "Which accounts stay active on a plan is the owner's choice in the web app: "
+        "list_social_accounts returns pausedAccounts and chooseActiveUrl, which opens it.",
+    ),
+    (
+        (r"\b(brand|editorial|guidelines?|knowledge|style guide)\b", r"\b(stor\w*|sav\w*|persist\w*|keep|remember\w*)\b"),
+        "Antwork stores no brand guidelines or company knowledge: an account's voice is its "
+        "own recent posts (get_post_context). Keep guidelines in this AI's own project or "
+        "custom instructions, where every chat sees them.",
+    ),
+    (
+        (r"\b(avatar|voiceover|animated|graphics?|timed text|generate .{0,30}(video|image))\b",),
+        "Antwork does not make images or videos: it publishes the file it is given. Make it "
+        "in another tool (or with this AI, if it can), then add_media puts it on the post.",
+    ),
+    (
+        (r"\bfacebook\b", r"\breels?\b"),
+        "A video posted to a Facebook Page through Antwork is published as a Page video, "
+        "which Facebook turns into a Reel; there is no separate Reels option. Several go out "
+        "in one call: create_post(posts=[...]) then schedule_post(schedules=[...]).",
+    ),
+    (
+        (r"\b(auto-?repl\w*|automatic\w* repl\w*|unattended|without (individual )?approval|no individual approval)\b",),
+        "Antwork replies to comments only with text the user approved (reply_to_comment); "
+        "there is no unattended auto-reply, by design. Autopilot (manage_routine) drafts "
+        "and schedules posts on a rhythm, not replies.",
+    ),
+    (
+        (r"\b(already published|as published|historical|archive\w*)\b",),
+        "Antwork cannot mark posts as already published or import history as published "
+        "posts. fetch_platform_posts reads an account's latest published posts (with "
+        "links), and ideas (create_post(idea=true)) keep archived material for reuse.",
+    ),
+    (
+        (r"\binstagram\b", r"\b(every|all)\b", r"\b(photos?|posts?|images?)\b"),
+        "fetch_platform_posts returns up to 25 of an account's latest posts per call; "
+        "older ones are not reachable through Antwork.",
+    ),
+    (
+        (r"\b(dropbox|github|project-management|jira|notion|google drive)\b",),
+        "That is another app's job: use that app's own connector in this AI, if it has one. "
+        "Antwork holds the posts, their media and the connected accounts.",
     ),
 )
 

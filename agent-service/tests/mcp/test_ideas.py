@@ -237,3 +237,41 @@ def test_attach_media_relays_an_idea_refusal():
 
 async def _ready(value):
     return value
+
+
+# Titles (#3073): an AI planning six dated ideas could not rename one (2026-11-19).
+
+
+def test_update_post_idea_id_sets_the_title_alone(calls):
+    out = asyncio.run(server.update_post_tool(idea_id="idea-3", title="  Week 2: the night shift  "))
+    assert out["success"] is True
+    (call,) = calls
+    assert call["title"] == "Week 2: the night shift"
+    assert "notes" not in call and "links" not in call
+
+
+def test_update_post_idea_id_sets_title_and_notes(calls):
+    asyncio.run(server.update_post_tool(idea_id="idea-3", title="Plan", text="Notes https://x.test/e"))
+    (call,) = calls
+    assert call["title"] == "Plan" and call["notes"] == "Notes https://x.test/e" and call["links"] == ["https://x.test/e"]
+
+
+def test_title_without_an_idea_is_refused(calls):
+    async def not_idea(*_a, **_k):
+        return False
+
+    with patch.object(server, "_is_idea", side_effect=not_idea):
+        out = asyncio.run(server.update_post_tool(post_id="p1", title="x"))
+    assert out["error"] == "invalid_arguments" and "idea_id" in out["message"]
+    assert calls == []
+
+
+def test_title_with_an_ideas_id_as_post_id_edits_the_idea(calls):
+    async def is_idea(*_a, **_k):
+        return True
+
+    with patch.object(server, "_is_idea", side_effect=is_idea):
+        out = asyncio.run(server.update_post_tool(post_id="idea-3", title="Renamed"))
+    assert out["success"] is True
+    (call,) = calls
+    assert call["ideaId"] == "idea-3" and call["title"] == "Renamed"

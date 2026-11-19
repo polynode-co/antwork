@@ -543,7 +543,7 @@ export const CAPABILITIES: readonly Capability[] = [
       'src/app/[locale]/(app)/workspace/[workspaceId]/posts/ideas/[ideaId]/page.tsx',
     ),
     mcp: okNote(
-      '`create_post(idea=true)` saves one, `list_posts(status="idea")` lists them, `create_post(idea_id=…)` marks one done once the AI wrote each account\'s draft itself. `update_post(idea_id=…, text=…)` rewrites its notes (an idea\'s id as `post_id` works too), `add_media(attach_to_post_ids=[ideaId])` / `attach_media(post_id=ideaId)` put photos on it, and `delete_post(idea_id=…)` deletes it (2026-11-16, #2945).',
+      '`create_post(idea=true)` saves one, `list_posts(status="idea")` lists them, `create_post(idea_id=…)` marks one done once the AI wrote each account\'s draft itself. `update_post(idea_id=…, text=…, title=…)` rewrites its notes and title (titles 2026-11-19, #3073; an idea\'s id as `post_id` works too), `add_media(attach_to_post_ids=[ideaId])` / `attach_media(post_id=ideaId)` put photos on it, and `delete_post(idea_id=…)` deletes it (2026-11-16, #2945).',
       'create_post',
       'list_posts',
       'update_post',

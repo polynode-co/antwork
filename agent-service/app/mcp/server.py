@@ -3032,29 +3032,40 @@ async def _mark_idea_converted(workspace_id: str | None, idea_id: str, result: d
     return {**result, "ideaConverted": idea_id}
 
 
-async def _edit_idea(workspace_id: str | None, idea_id: str, text: str | None) -> dict[str, Any]:
-    """update_post(idea_id=…, text=…): the idea's notes, through the engine the idea page uses.
+async def _edit_idea(
+    workspace_id: str | None, idea_id: str, text: str | None, title: str | None = None
+) -> dict[str, Any]:
+    """update_post(idea_id=…, text=…, title=…): the idea's notes and title, through the engine the idea page uses.
 
     An AI asked to "update the notes of existing Ideas" (2026-11-16) and found
     only web editing. Media goes on with add_media / attach_media and the
-    idea's id; this changes the words.
+    idea's id; this changes the words. Titles came on 2026-11-19 (#3073): an
+    AI planning six dated ideas could not rename one. Without `title` the
+    title is left as it is, unless the notes change and it was derived from them.
     """
-    if text is None:
+    if text is None and title is None:
         return {
             "error": "invalid_arguments",
             "message": (
-                "Nothing to change on the idea: pass `text` (its notes). Photos go on with "
+                "Nothing to change on the idea: pass `text` (its notes) or `title`. Photos go on with "
                 "add_media(..., attach_to_post_ids=[idea_id]), or attach_media(post_id=idea_id, ...) for the exact list."
             ),
         }
     wid = await _resolve_wid(workspace_id)
     if isinstance(wid, dict):
         return wid
-    notes = text.strip()
-    fields: dict[str, Any] = {"notes": notes, "title": ""}
-    links = re.findall(r"https://[^\s)>\]]+", notes)
-    if links:
-        fields["links"] = links[:10]
+    fields: dict[str, Any] = {}
+    if title is not None:
+        fields["title"] = title.strip()
+    if text is not None:
+        notes = text.strip()
+        fields["notes"] = notes
+        if title is None:
+            # The title follows the notes' first line, as before titles were editable here.
+            fields["title"] = ""
+        links = re.findall(r"https://[^\s)>\]]+", notes)
+        if links:
+            fields["links"] = links[:10]
     try:
         answer = await asyncio.to_thread(
             nextjs_client.ideas, wid, actor_id=get_user_id(), op="update", ideaId=idea_id, **fields
@@ -3413,6 +3424,7 @@ async def update_post_tool(
     variants: list[str] | None = None,
     updates: list[dict[str, Any]] | None = None,
     idea_id: str | None = None,
+    title: str | None = None,
 ) -> dict[str, Any]:
     """Change a draft or scheduled post; returns it as saved, with its links.
 
@@ -3431,8 +3443,8 @@ async def update_post_tool(
     schedule drafts each at its own time, schedule_post(schedules=...).
     `status: "idea"` with `post_ids` moves unscheduled drafts to Ideas (text,
     media, links kept; account dropped; the draft removed), answered per post
-    in `moved` / `notMoved`. `idea_id` with `text` rewrites a saved idea's
-    notes; photos go on an idea with add_media(attach_to_post_ids=[idea_id]).
+    in `moved` / `notMoved`. `idea_id` with `text` and/or `title` rewrites a
+    saved idea; photos go on an idea with add_media(attach_to_post_ids=[idea_id]).
 
     Args:
         post_id: The post ID to update.
@@ -3454,7 +3466,14 @@ async def update_post_tool(
         variants: Alternate texts rotated per repeat, so X and Threads' duplicate rule does not skip them.
         updates: One entry per post instead of post_id/post_ids: {post_id, text?, scheduled_for?, account_id?, hashtags?, goal?, status?, campaign_id?, pinterest_board_id?, slack_channel?, platform_options?}, each checked as a one-post call; no repeat or evergreen.
         idea_id: A saved idea (from list_posts(status="idea")) to change instead of a post: `text` replaces its notes.
+        title: With idea_id only: the idea's new title.
     """
+    if title is not None and idea_id is None:
+        # An idea's id where a post id goes, as below for `text`.
+        if post_id and not post_ids and await _is_idea(workspace_id, post_id):
+            idea_id, post_id = post_id, None
+        else:
+            return {"error": "invalid_arguments", "message": "`title` is for a saved idea: pass it with idea_id."}
     if idea_id is not None:
         others = {
             "post_id": post_id, "post_ids": post_ids, "updates": updates, "account_id": account_id,
@@ -3467,9 +3486,9 @@ async def update_post_tool(
         if mixed:
             return {
                 "error": "invalid_arguments",
-                "message": f"{', '.join(mixed)} cannot go beside idea_id: an idea has no account or time, only `text`.",
+                "message": f"{', '.join(mixed)} cannot go beside idea_id: an idea has no account or time, only `text` and `title`.",
             }
-        return await _edit_idea(workspace_id, idea_id, text)
+        return await _edit_idea(workspace_id, idea_id, text, title)
     if updates is not None:
         given = {
             "post_id": post_id, "post_ids": post_ids, "text": text, "account_id": account_id, "hashtags": hashtags,

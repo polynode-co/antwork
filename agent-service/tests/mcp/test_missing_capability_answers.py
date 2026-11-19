@@ -32,3 +32,47 @@ def test_anything_else_gets_the_plain_fallback():
 def test_at_most_three_topics():
     ask = "story link sticker, bio, boost, whatsapp, dm, music"
     assert sum(phrase in answer_for(ask) for phrase in ("add music", "link sticker", "edit a profile", "paid advertising", "WhatsApp button on a post", "direct messages")) == 3
+
+
+# #3073: asks Antwork already answers, or must answer plainly (paraphrased);
+# each gets its group's answer, never the fallback.
+REAL_ASKS = [
+    ("Attach a photo to an existing idea and edit its notes", "update_post(idea_id="),
+    ("Rename an idea and change its notes", "update_post(idea_id="),
+    ("Remove a photo from a draft post but keep it in the library", "attach_media(post_id="),
+    ("Publish a list on X as a thread or one long post over 280 characters", "threadParts"),
+    ("Post on X as a reply to an existing root tweet, as a thread", "threadParts"),
+    ("Search recent public X conversations about a topic and draft replies", "source=\"search\""),
+    ("Like posts on X", "Likes, follows"),
+    ("Follow LinkedIn company pages from my profile", "Likes, follows"),
+    ("Rewrite my LinkedIn headline and skills", "linkedin.com"),
+    ("Find recruiters and jobs on LinkedIn", "linkedin.com"),
+    ("Add another person to the workspace", "Settings, Members"),
+    ("Disconnect the TikTok account", "Connections, the account, Disconnect"),
+    ("Quiero desconectar una página de Facebook y poner otra", "Connections, the account, Disconnect"),
+    ("A post went to the wrong Facebook Page; fix the connection", "Connections, the account, Disconnect"),
+    ("Choose which accounts stay active and reactivate a paused one", "chooseActiveUrl"),
+    ("Store brand guidelines in the workspace", "custom instructions"),
+    ("Generate a TikTok video with an animated avatar and voiceover", "does not make images or videos"),
+    ("Make quote graphics and schedule them", "does not make images or videos"),
+    ("Auto-reply to Facebook comments without approval", "no unattended auto-reply"),
+    ("Mark imported drafts as already published", "cannot mark posts as already published"),
+    ("Upload an image to Dropbox", "another app's job"),
+    ("Read my GitHub activity", "another app's job"),
+    ("Edit YouTube video titles and make playlists", "youtube_manage_unavailable"),
+    ("Read my LinkedIn direct messages", "direct messages"),
+]
+
+
+@pytest.mark.parametrize(("ask", "expected"), REAL_ASKS)
+def test_real_asks_hear_the_call_that_does_it(ask, expected):
+    text = answer_for(ask)
+    assert not text.startswith("No Antwork tool does this today"), text
+    assert expected in text, text
+
+
+def test_no_answer_promises_a_feature():
+    from app.mcp.missing_capability_answers import _RULES
+
+    for _patterns, answer in _RULES:
+        assert "planned" not in answer and "coming soon" not in answer
