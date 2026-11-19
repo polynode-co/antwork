@@ -198,8 +198,9 @@ interface ComposeCanvasProps {
   onPlatformsChange?: (platforms: string[]) => void
   // Platforms passed from parent (used in review mode to sync with parent state)
   platforms?: string[]
-  // Force read-only mode (e.g. for scheduled posts in compose page)
-  forceReadOnly?: boolean
+  // The compose page has a scheduled post open: editable, saved in place
+  // (it stays scheduled), with Unschedule as its own action.
+  isScheduledPost?: boolean
   onUnschedule?: () => void
   // True while the unschedule request is in flight
   isUnscheduling?: boolean
@@ -355,7 +356,7 @@ export function ComposeCanvas({
   onValidationChange,
   onPlatformsChange,
   platforms: platformsProp,
-  forceReadOnly = false,
+  isScheduledPost = false,
   editorNotice,
   mobilePreviewOpen,
   onMobilePreviewOpenChange,
@@ -372,7 +373,7 @@ export function ComposeCanvas({
 
 
   // Derive read-only state from review decision or forced (scheduled posts)
-  const isReadOnly = reviewDecision != null || forceReadOnly
+  const isReadOnly = reviewDecision != null
   
   // Use draftPost if provided, otherwise use selectedPostId to find post
   const post = draftPost || (selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null)
@@ -1556,6 +1557,7 @@ export function ComposeCanvas({
       hasAccounts={socialAccounts.length > 0}
       sendBlockedReason={sendBlockedReason}
       isReadOnly={isReadOnly}
+      updatesScheduled={isScheduledPost}
       isPosting={isPosting}
       isSavingDraft={isSavingDraft}
       scheduledDate={scheduledDate}
@@ -1628,19 +1630,19 @@ export function ComposeCanvas({
           >
             <CardContent className="p-0 flex flex-col min-w-0">
               {/* Scheduled post banner */}
-              {forceReadOnly && onUnschedule && (
+              {isScheduledPost && onUnschedule && (
                 <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-band border-b border-rule">
                   <div className="flex items-center gap-2 font-sans text-[13px] text-ink-soft">
                     <Clock className="h-3.5 w-3.5 flex-shrink-0" />
-                    <span>{tMedia('scheduledReadOnly')}</span>
+                    <span>{tMedia('scheduledEditable')}</span>
                   </div>
                   <button
+                    type="button"
                     onClick={onUnschedule}
                     disabled={isUnscheduling}
                     className={flatButtonClass('neutral', 'xs', 'shrink-0')}
                   >
-                    <Pencil className="h-3 w-3" />
-                    {isUnscheduling ? tMedia('unscheduling') : tMedia('unscheduleToEdit')}
+                    {isUnscheduling ? tMedia('unscheduling') : tMedia('unschedule')}
                   </button>
                 </div>
               )}

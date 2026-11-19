@@ -25,6 +25,7 @@ export function ComposeSendButton({
   hasAccounts,
   sendBlockedReason,
   isReadOnly,
+  updatesScheduled = false,
   isPosting,
   isSavingDraft,
   scheduledDate,
@@ -39,6 +40,8 @@ export function ComposeSendButton({
   hasAccounts: boolean
   sendBlockedReason: string | null
   isReadOnly: boolean
+  /** A scheduled post is open: in schedule mode the send saves it in place ("Update"). */
+  updatesScheduled?: boolean
   isPosting: boolean
   isSavingDraft: boolean
   scheduledDate?: string
@@ -79,7 +82,7 @@ export function ComposeSendButton({
     isReadOnly || !hasAccounts || isSavingDraft || nothingSendable || Boolean(sendBlockedReason) ||
     missingTime || pastTime || (!scheduling && isPosting)
   const disabledReason = (() => {
-    if (isReadOnly) return t('disabledReasons.postIsScheduled')
+    if (isReadOnly) return t('disabledReasons.postIsReadOnly')
     if (!hasAccounts) return t('disabledReasons.noAccountsConnected')
     if (!scheduling && isPosting) return t('disabledReasons.currentlyPosting')
     if (isSavingDraft) return t('disabledReasons.currentlySavingDraft')
@@ -105,7 +108,9 @@ export function ComposeSendButton({
       <Icon className={cn('h-3.5 w-3.5 shrink-0', !scheduling && isPosting && 'animate-spin')} aria-hidden />
       <span className="truncate">
         {scheduling
-          ? sendLabel('schedule', 'scheduleAll', 'schedulePartial')
+          ? updatesScheduled
+            ? sendLabel('update', 'updateAll', 'updatePartial')
+            : sendLabel('schedule', 'scheduleAll', 'schedulePartial')
           : sendLabel('postNow', 'postNowAll', 'postNowPartial')}
       </span>
     </button>

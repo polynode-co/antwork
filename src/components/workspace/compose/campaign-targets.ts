@@ -171,3 +171,82 @@ export function draftsRetiredBySend(
       .map(([, postId]) => postId),
   ))
 }
+
+export interface ScheduledEditPlan {
+  /**
+   * Documents that stay: written over in place, never deleted and recreated.
+   * `rebind` is a single post moved to another account, which keeps its id.
+   */
+  update: { accountId: string; postId: string; rebind: boolean }[]
+  /** Accounts added in this edit: one new post each, in the same campaign and at the same time. */
+  create: string[]
+  /** Accounts dropped in this edit: only their own document goes. */
+  remove: { accountId: string; postId: string }[]
+  /** The campaign the set ends up in: null once one target is left. */
+  campaignId: string | null
+}
+
+/**
+ * What saving an edit of a scheduled post has to do.
+ *
+ * Until 2026-11-19 the composer opened a scheduled post read-only; editing it
+ * meant Unschedule, and the send then created every version again under new
+ * ids and a new campaign and deleted the old ones. Any X version still
+ * scheduled then refused the create as a repeat of itself. Now the documents
+ * stay, as MCP `update_post` keeps them: `planCampaignSave` per target, with
+ * two additions:
+ *
+ * - a single post whose one account was swapped is rebound in place rather
+ *   than deleted and recreated;
+ * - a single post that gains accounts becomes a campaign, under a minted id
+ *   (`mintCampaignId`), so its versions group like any other fan-out.
+ */
+export function planScheduledEdit(
+  edit: CampaignEdit,
+  selectedAccountIds: readonly string[],
+  mintCampaignId: () => string,
+): ScheduledEditPlan {
+  const base = planCampaignSave(edit, selectedAccountIds)
+  const loaded = Object.keys(edit.postIdByAccount).length
+  if (loaded === 1 && selectedAccountIds.length === 1 && base.update.length === 0) {
+    const [accountId] = selectedAccountIds
+    const postId = Object.values(edit.postIdByAccount)[0]
+    return { update: [{ accountId, postId, rebind: true }], create: [], remove: [], campaignId: null }
+  }
+  const targets = base.update.length + base.create.length
+  return {
+    update: base.update.map(target => ({ ...target, rebind: false })),
+    create: base.create,
+    remove: base.remove,
+    campaignId: targets > 1 ? (edit.campaignId || mintCampaignId()) : null,
+  }
+}
+
+/** One minute: the composer picks times to the minute, the store keeps seconds. */
+const MINUTE_MS = 60_000
+
+/**
+ * The status and time an in-place save sends for one stored post.
+ *
+ * - A scheduled post keeps its status. It sends a time only when the time
+ *   moved, which reschedules it and moves its Cloud Task; otherwise the task
+ *   stays and the post goes out with the edited copy.
+ * - A post held for approval gets the new time as its approval's intent.
+ * - A draft version of the same post (a campaign can mix them) is scheduled
+ *   with the rest, at the composer's time or else the loaded post's.
+ */
+export function scheduledEditTiming(
+  stored: { status?: string; scheduledFor?: Date | string | null },
+  wanted: Date | null,
+  fallback: Date | null,
+): { status?: 'scheduled'; scheduledFor?: string } {
+  const storedAt = stored.scheduledFor ? new Date(stored.scheduledFor) : null
+  const storedMs = storedAt && !Number.isNaN(storedAt.getTime()) ? storedAt.getTime() : null
+  if (stored.status === 'scheduled' || stored.status === 'pending_approval') {
+    if (!wanted) return {}
+    if (storedMs !== null && Math.floor(storedMs / MINUTE_MS) === Math.floor(wanted.getTime() / MINUTE_MS)) return {}
+    return { scheduledFor: wanted.toISOString() }
+  }
+  const at = wanted ?? fallback
+  return at ? { status: 'scheduled', scheduledFor: at.toISOString() } : {}
+}

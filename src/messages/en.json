@@ -5383,6 +5383,8 @@
       "deletePostError": "Failed to delete post",
       "saveDraftError": "Failed to clone post",
       "unscheduleError": "Failed to unschedule post",
+      "scheduledPostUpdated": "{count, plural, =1 {Post updated. It stays scheduled.} other {# versions updated. They stay scheduled.}}",
+      "scheduledPostUpdateFailed": "Couldn't save your changes",
       "postUnscheduled": "Post moved back to draft",
       "campaignScheduled": "Scheduled on {count} accounts",
       "campaignQueuedPartial": "Queued on {count} of {total}",
@@ -5571,12 +5573,15 @@
         "timeInPast": "That time has passed. Pick a later one.",
         "currentlySavingDraft": "Please wait while draft is being saved",
         "currentlyPosting": "Please wait while post is being published",
-        "postIsScheduled": "Unschedule the post first to make changes"
+        "postIsReadOnly": "This post can't be changed here"
       },
       "whoCanSeeThis": "Who can see this",
       "tiktokDisclosureSub": "Declare anything TikTok requires you to declare. Leave off if none apply.",
       "scheduleAll": "Schedule {count} posts",
       "schedulePartial": "Schedule {count} of {total}",
+      "update": "Update",
+      "updateAll": "Update {count} posts",
+      "updatePartial": "Update {count} of {total}",
       "postNowAll": "Post to {count} accounts",
       "postNowPartial": "Post to {count} of {total}",
       "needsVideo": "Video only",
@@ -5830,6 +5835,7 @@
       "placeholder": "Write your post here.",
       "publish": "Publish now",
       "saveDraft": "Save draft",
+      "saveChanges": "Save",
       "saving": "Saving…",
       "statusDraft": "Draft",
       "statusScheduled": "Scheduled",
@@ -5842,8 +5848,8 @@
       "media": {
         "addMedia": "Add media",
         "orPaste": "Paste ({shortcut}) or drop images here",
-        "scheduledReadOnly": "This post is scheduled, so it's read-only.",
-        "unscheduleToEdit": "Unschedule to edit",
+        "scheduledEditable": "This post is scheduled. Saved changes keep it scheduled.",
+        "unschedule": "Unschedule",
         "unscheduling": "Unscheduling…",
         "uploading": "Uploading {count, plural, one {# file} other {# files}}…",
         "uploaded": "Uploaded {count, plural, one {# file} other {# files}}",
@@ -5904,8 +5910,7 @@
       "breadcrumbLabel": "Breadcrumb",
       "breadcrumbPosts": "Posts",
       "newPostTitle": "New post",
-      "editPostTitle": "Edit post",
-      "subtitle": "One post, with a version for each account. Nothing goes out until you schedule or publish it."
+      "editPostTitle": "Edit post"
     },
     "suggestions": {
       "changesCount": "{count, plural, one {# change proposed} other {# changes proposed}}",

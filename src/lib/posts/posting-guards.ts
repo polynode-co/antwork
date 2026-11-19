@@ -287,9 +287,18 @@ export async function assertPostingAllowed(input: {
    * its final layout. Still compared for duplicates.
    */
   movingPostIds?: readonly string[];
+  /**
+   * Posts this commit stands in for: the composer sends a loaded post as
+   * fresh documents and deletes the old ones once this answers (its
+   * `replacesPostIds`). They are about to go, so neither check counts them:
+   * on 2026-11-19 a composer send with an X version was refused as a repeat
+   * of the scheduled X copy it was replacing.
+   */
+  replacingPostIds?: readonly string[];
 }): Promise<PostingGuardOutcome> {
   const { postId, workspaceId, accountId, platform, deliverAt } = input;
   const moving = new Set(input.movingPostIds ?? []);
+  const replacing = new Set(input.replacingPostIds ?? []);
   if (!accountId || !platform || !GUARDED_PLATFORMS.has(platform)) return {};
 
   const outcome: PostingGuardOutcome = {};
@@ -330,12 +339,12 @@ export async function assertPostingAllowed(input: {
     }
   }
 
-  const others = await committedPosts(
+  const others = (await committedPosts(
     { postId, workspaceId, accountId },
     new Date(deliverAt.getTime() - DUPLICATE_LOOKBACK_MS),
     new Date(deliverAt.getTime() + MIN_GAP_MS),
     60,
-  );
+  )).filter((o) => !replacing.has(o.id));
 
   const text = input.text ?? '';
   const duplicate = text ? others.find((o) => isSubstantiallySimilar(o.text, text)) : undefined;
@@ -343,7 +352,7 @@ export async function assertPostingAllowed(input: {
     throw new PostingGuardRefusal({ code: 'duplicate_post', platform, duplicateOf: duplicate.id });
   }
 
-  const staying = (o: CommittedPost) => !moving.has(o.id);
+  const staying = (o: CommittedPost) => !moving.has(o.id) && !replacing.has(o.id);
   if (others.some((o) => staying(o) && Math.abs(o.at.getTime() - deliverAt.getTime()) < MIN_GAP_MS)) {
     // The read above stops `MIN_GAP_MS` past `deliverAt`, so a slot found in it
     // alone can land on a post booked further out: on 2026-10-26 the retry

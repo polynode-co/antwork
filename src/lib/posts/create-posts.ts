@@ -1002,6 +1002,9 @@ export async function createPosts(input: CreatePostsInput): Promise<CreatePostsR
         fields: postData,
         publishNow: !!publishNow,
         actorId: ownerId,
+        // The posts this send replaces are deleted once it answers: they are
+        // not repeats of it, nor in its way (`assertPostingAllowed`).
+        replacingPostIds: input.replacesPostIds,
       });
       postId = committed.postId;
       if (committed.status === 'pending_approval') {

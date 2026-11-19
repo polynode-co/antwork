@@ -225,6 +225,36 @@ describe('a batch held to its final layout (movingPostIds)', () => {
   });
 });
 
+describe('a send that replaces the posts it repeats (replacingPostIds)', () => {
+  // The composer sends a loaded post as fresh documents and deletes the old
+  // ones once the create answers. On 2026-11-19 a send with an X version was
+  // refused as a repeat of the scheduled X copy it was replacing.
+  it('does not count the post being replaced as a repeat', async () => {
+    stored = [{ id: 'old', scheduledFor: minutes(60), text: LONG }];
+    expect(await refusal({ text: LONG, replacingPostIds: ['old'] })).toBeNull();
+  });
+
+  it('does not count the replaced post as a neighbour either', async () => {
+    stored = [{ id: 'old', scheduledFor: minutes(2), text: 'Older wording of the same post' }];
+    expect(await refusal({ replacingPostIds: ['old'] })).toBeNull();
+  });
+
+  it('still refuses a genuinely different post with the same text', async () => {
+    stored = [
+      { id: 'old', scheduledFor: minutes(60), text: LONG },
+      { id: 'other', scheduledFor: minutes(-24 * 60), text: LONG },
+    ];
+    const r = await refusal({ text: LONG, replacingPostIds: ['old'] });
+    expect(r?.code).toBe('duplicate_post');
+    expect(r?.duplicateOf).toBe('other');
+  });
+
+  it('a post edited in place is never a repeat of itself', async () => {
+    stored = [{ id: 'p1', scheduledFor: minutes(60), text: LONG }];
+    expect(await refusal({ postId: 'p1', text: LONG, deliverAt: minutes(90) })).toBeNull();
+  });
+});
+
 describe('movingPostIdsFrom', () => {
   it('takes a list of document ids and nothing else', () => {
     expect(movingPostIdsFrom(['a', 'b'])).toEqual(['a', 'b']);

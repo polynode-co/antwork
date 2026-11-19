@@ -5383,6 +5383,8 @@
       "deletePostError": "Error al eliminar el post",
       "saveDraftError": "Error al clonar el post",
       "unscheduleError": "Error al desprogramar el post",
+      "scheduledPostUpdated": "{count, plural, =1 {Post actualizado. Sigue programado.} other {# versiones actualizadas. Siguen programadas.}}",
+      "scheduledPostUpdateFailed": "No se pudieron guardar los cambios",
       "postUnscheduled": "El post ha vuelto a borrador",
       "campaignScheduled": "Programado en {count} cuentas",
       "campaignQueuedPartial": "En cola en {count} de {total}",
@@ -5589,7 +5591,7 @@
         "timeInPast": "Esa hora ya pasó. Elige una posterior.",
         "currentlySavingDraft": "Por favor espera mientras se guarda el borrador",
         "currentlyPosting": "Por favor espera mientras se publica el post",
-        "postIsScheduled": "Desprograma el post primero para hacer cambios"
+        "postIsReadOnly": "Este post no se puede cambiar aquí"
       },
       "markedForApproval": "Marcado para Aprobación",
       "saveAsDraft": "Borrador",
@@ -5614,6 +5616,9 @@
       "tiktokDisclosureSub": "Declara lo que TikTok te obligue a declarar. Déjalo desactivado si no aplica nada.",
       "scheduleAll": "Programar {count} publicaciones",
       "schedulePartial": "Programar {count} de {total}",
+      "update": "Actualizar",
+      "updateAll": "Actualizar {count} publicaciones",
+      "updatePartial": "Actualizar {count} de {total}",
       "postNowAll": "Publicar en {count} cuentas",
       "postNowPartial": "Publicar en {count} de {total}",
       "needsVideo": "Solo vídeo",
@@ -5846,6 +5851,7 @@
       "placeholder": "Escribe tu publicación aquí.",
       "publish": "Publicar ahora",
       "saveDraft": "Guardar borrador",
+      "saveChanges": "Guardar",
       "saving": "Guardando…",
       "statusDraft": "Borrador",
       "statusScheduled": "Programado",
@@ -5858,8 +5864,8 @@
       "media": {
         "addMedia": "Añadir multimedia",
         "orPaste": "Pega ({shortcut}) o suelta imágenes aquí",
-        "scheduledReadOnly": "Este post está programado, así que es de solo lectura.",
-        "unscheduleToEdit": "Desprogramar para editar",
+        "scheduledEditable": "Este post está programado. Los cambios que guardes lo mantienen programado.",
+        "unschedule": "Desprogramar",
         "unscheduling": "Desprogramando…",
         "uploading": "Subiendo {count, plural, one {# archivo} other {# archivos}}…",
         "uploaded": "{count, plural, one {# archivo subido} other {# archivos subidos}}",
@@ -5920,8 +5926,7 @@
       "breadcrumbLabel": "Ruta de navegación",
       "breadcrumbPosts": "Publicaciones",
       "newPostTitle": "Nueva publicación",
-      "editPostTitle": "Editar publicación",
-      "subtitle": "Una publicación, con una versión para cada cuenta. No sale nada hasta que la programes o la publiques."
+      "editPostTitle": "Editar publicación"
     },
     "picker": {
       "label": "Publicar en",

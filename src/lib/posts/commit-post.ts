@@ -100,6 +100,11 @@ export interface CommitPostInput {
    * layout rather than to the times its own posts are leaving.
    */
   movingPostIds?: readonly string[];
+  /**
+   * Posts this commit replaces (the composer's `replacesPostIds`, deleted once
+   * the create answers): the posting guards and the daily cap leave them out.
+   */
+  replacingPostIds?: readonly string[];
 }
 
 /**
@@ -161,6 +166,7 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     // Our own retry re-sends a post that was accepted before the X link rule.
     enforceXLinkRule: surface !== 'internal_retry',
     movingPostIds: input.movingPostIds,
+    replacingPostIds: input.replacingPostIds,
   });
 
   // Approvals before the cap and the quota: a held send takes neither, and
@@ -210,7 +216,10 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
     accountId: fields.accountId as string | undefined,
     platform: fields.platform as string | undefined,
     deliverAt,
-    movingPostIds: input.movingPostIds,
+    // A replaced post is about to be deleted, so its slot does not count either.
+    movingPostIds: input.replacingPostIds?.length
+      ? [...(input.movingPostIds ?? []), ...input.replacingPostIds]
+      : input.movingPostIds,
     units: 1 + subject.threadParts.length,
   });
 

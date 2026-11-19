@@ -51,6 +51,7 @@ import {
   type AnswerBook,
 } from '@/components/workspace/compose/server-readiness'
 import { createPostChecker } from '@/components/workspace/compose/post-checker'
+import { saveScheduledEdit } from '@/components/workspace/compose/scheduled-edit'
 import { selectionForLoadedPost } from '@/components/workspace/compose/loaded-selection'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 import { AiDraftingHint } from '@/components/workspace/compose/ai-drafting-hint'
@@ -621,7 +622,8 @@ export default function ComposePage() {
   const chatResetKey = 0
   const [isPublishing, setIsPublishing] = useState(false)
   // Free/Pro plans: opened when Free's monthly posts are used up.
-  // Tracks whether the loaded post is scheduled (read-only until unscheduled)
+  // The loaded post's status. A scheduled one is edited in place: its save
+  // keeps it scheduled (`saveScheduledEdit`), and only Unschedule unschedules.
   const [loadedPostStatus, setLoadedPostStatus] = useState<'draft' | 'scheduled' | 'failed' | 'pending_approval' | null>(null)
   // What the platform said about a failed post, shown above the editor until
   // the post is saved or sent again.
@@ -629,6 +631,9 @@ export default function ComposePage() {
   // In flight while the unschedule request runs, so the banner button says so
   // instead of looking like a click that did nothing.
   const [isUnscheduling, setIsUnscheduling] = useState(false)
+  // The post as it was loaded (its account and time), for an in-place save of
+  // a scheduled post whose document the workspace list does not hold yet.
+  const loadedPostRef = React.useRef<ScheduledPost | null>(null)
   // When the draft was last written, and a coarse clock to age it against. The
   // status line is the only thing on the page that says the work is safe, so it
   // has to keep moving on its own rather than only after the next save.
@@ -962,6 +967,7 @@ export default function ComposePage() {
       }
       
       setDraftId(asClone ? null : draftPost.id)
+      loadedPostRef.current = asClone ? null : draftPost
       // A post held for approval (Agency) says so: saving an edit to it asks
       // for a new approval, which the reviewer needs to see coming.
       const loadedStatus = asClone
@@ -1182,7 +1188,9 @@ export default function ComposePage() {
           const status = workspacePosts.find(p => p.id === target.postId)?.status
           return status === undefined || status === 'draft'
         })
-      : (draftId ? [{ accountId: selectedPlatforms[0], postId: draftId }] : [])
+      // A scheduled post is saved only by its explicit Save or Update, in
+      // place (`saveScheduledEdit`): a draft save would unschedule it.
+      : (draftId && loadedPostStatus !== 'scheduled' ? [{ accountId: selectedPlatforms[0], postId: draftId }] : [])
     const live = targets.filter(target => !retiredPostIdsRef.current.has(target.postId))
     if (live.length === 0) return []
 
@@ -1219,7 +1227,7 @@ export default function ComposePage() {
       }
     }
     return results
-  }, [user?.uid, workspaceId, campaignEdit, selectedPlatforms, workspacePosts, draftId, buildPlatformMetadata, forkedTexts, socialAccounts, draftSaver])
+  }, [user?.uid, workspaceId, campaignEdit, selectedPlatforms, workspacePosts, draftId, loadedPostStatus, buildPlatformMetadata, forkedTexts, socialAccounts, draftSaver])
 
   // Handle post selection from the sidebar — auto-saves current content silently
   const handleSidebarPostSelect = useCallback(async (postId: string) => {
@@ -1334,15 +1342,24 @@ export default function ComposePage() {
   // moment the user re-scheduled, the *old* task fired at the *old* time and
   // published early. The server path cancels the task and clears the field,
   // which is what the posts table has always done.
+  //
+  // Only this explicit action unschedules: opening, editing or saving a
+  // scheduled post keeps it scheduled. Every version of the post goes back to
+  // draft together, since they are one post.
   const handleUnschedule = useCallback(async () => {
     if (!draftId || !user?.uid) return
+    const postIds = campaignEdit
+      ? Array.from(new Set(Object.values(campaignEdit.postIdByAccount)))
+          .filter(id => (workspacePosts.find(p => p.id === id)?.status ?? 'scheduled') === 'scheduled')
+      : [draftId]
+    if (postIds.length === 0) return
     setIsUnscheduling(true)
     try {
       const token = await user.getIdToken()
       const response = await fetch('/api/posts/disapprove', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ postIds: [draftId], userId: user.uid }),
+        body: JSON.stringify({ postIds, userId: user.uid }),
       })
       // error-reporting: log-only — a non-JSON error body still leaves the
       // status check below to report the failure to the user
@@ -1360,7 +1377,7 @@ export default function ComposePage() {
     } finally {
       setIsUnscheduling(false)
     }
-  }, [draftId, user, refreshPosts, tToasts])
+  }, [draftId, campaignEdit, workspacePosts, user, refreshPosts, tToasts])
 
   /**
    * Write an edited campaign back over the documents it was loaded from.
@@ -1685,6 +1702,13 @@ export default function ComposePage() {
     // otherwise read as "drop every target" and delete the whole thing.
     if (selectedPlatforms.length === 0) {
       toast.error(tToasts('selectAtLeastOnePlatform'))
+      return
+    }
+
+    // A scheduled post's Save keeps it scheduled: written in place, at the
+    // composer's time when one is set. Unschedule is its own action.
+    if (loadedPostStatus === 'scheduled' && draftId) {
+      await handleUpdateScheduled({ useComposerTime: true })
       return
     }
 
@@ -2108,10 +2132,9 @@ export default function ComposePage() {
 
   // Ask the engine about the post on screen, ~600 ms after the last change.
   // Not for a state the page already has an exact answer for (a save just
-  // answered it), not while a file uploads, not for a scheduled post (read
-  // only until it is unscheduled).
+  // answered it), not while a file uploads.
   useEffect(() => {
-    if (!workspaceId || !checkTargets || checkTargets.length === 0 || loadedPostStatus === 'scheduled') {
+    if (!workspaceId || !checkTargets || checkTargets.length === 0) {
       postChecker.cancel()
       return
     }
@@ -2122,7 +2145,7 @@ export default function ComposePage() {
       return checkTargets.every(target => live[target.accountId]?.textCurrent)
     }
     postChecker.request(workspaceId, checkTargets, { answered })
-  }, [workspaceId, checkTargets, loadedPostStatus, postChecker])
+  }, [workspaceId, checkTargets, postChecker])
 
   // Handle draft update callback
   const handleDraftUpdate = React.useCallback(async (updates: Partial<ScheduledPost>) => {
@@ -2254,6 +2277,110 @@ export default function ComposePage() {
       }
     }
   }, [user?.uid, workspaceId, setContent, setScheduledDate, setScheduledTime, draftId, content, publishMode, scheduledDate, scheduledTime, uploadMediaFiles, draftPostForCanvas, autosaveExisting, refreshPosts])
+
+  /**
+   * Save the edit of a scheduled post in place: Save and Update (the send
+   * button in schedule mode) on a post that is already scheduled.
+   *
+   * The same documents are written over (`saveScheduledEdit`), so they keep
+   * their ids, their campaign and their status; a moved time moves the Cloud
+   * Task. Until 2026-11-19 this needed Unschedule first, and the send then
+   * created every version again and deleted the old ones. The composer stays
+   * on the post afterwards.
+   */
+  const handleUpdateScheduled = useCallback(async ({ useComposerTime }: { useComposerTime: boolean }) => {
+    if (!user?.uid || !workspaceId || !draftId) return
+    if (selectedPlatforms.length === 0) {
+      toast.error(tToasts('selectAtLeastOnePlatform'))
+      return
+    }
+    const wanted = useComposerTime && publishMode === 'schedule' && scheduledDate && scheduledTime
+      ? new Date(`${scheduledDate}T${scheduledTime}:00`)
+      : null
+    if (wanted && wanted <= new Date()) {
+      toast.error(tToasts('scheduleTimePassed'))
+      return
+    }
+
+    setIsSaving(true)
+    try {
+      const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
+      const blobUrls = currentMediaUrls.filter(url => url.startsWith('blob:'))
+      let mediaUrls = currentMediaUrls.filter(url => url.startsWith('http'))
+      if (blobUrls.length > 0) {
+        const blobFiles: MediaFile[] = await Promise.all(blobUrls.map(async (blobUrl) => {
+          const blob = await (await fetch(blobUrl)).blob()
+          const file = new File([blob], `media-${Date.now()}.${blob.type.split('/')[1] || 'png'}`, { type: blob.type })
+          return { file, preview: blobUrl, type: blob.type.startsWith('video/') ? 'video' : 'image' }
+        }))
+        mediaUrls = [...mediaUrls, ...(await uploadMediaFiles(blobFiles))]
+      }
+
+      const loaded = loadedPostRef.current
+      const edit: CampaignEdit = campaignEdit ?? {
+        campaignId: '',
+        postIdByAccount: { [loaded?.accountId ?? selectedPlatforms[0]]: draftId },
+      }
+      const stored: Record<string, { status?: string; scheduledFor?: Date | string | null }> = {}
+      for (const postId of Object.values(edit.postIdByAccount)) {
+        const post = workspacePosts.find(p => p.id === postId) ?? (loaded?.id === postId ? loaded : undefined)
+        if (post) stored[postId] = { status: post.status, scheduledFor: post.scheduledFor as Date | string | undefined }
+      }
+      const loadedAt = loaded?.scheduledFor ? new Date(loaded.scheduledFor) : null
+
+      const result = await saveScheduledEdit({
+        edit,
+        accountIds: selectedPlatforms,
+        text: content,
+        texts: forkedTexts,
+        mediaUrls,
+        platformMetadata: editor.buildPlatformMetadata(selectedPlatforms),
+        userTags: userTagsRef.current,
+        socialAccounts: socialAccountsRef.current,
+        stored,
+        wanted,
+        fallback: loadedAt && !Number.isNaN(loadedAt.getTime()) ? loadedAt : null,
+        userId: user.uid,
+        workspaceId,
+        token: await user.getIdToken(),
+        fetch: (input, init) => fetch(input, init),
+        mintCampaignId: () => crypto.randomUUID(),
+      })
+
+      const ids = Object.values(result.edit.postIdByAccount)
+      const many = ids.length > 1
+      setCampaignEdit(many ? result.edit : null)
+      const stayOn = ids.includes(draftId) ? draftId : (ids[0] ?? null)
+      setDraftId(stayOn)
+      if (loaded && wanted) loadedPostRef.current = { ...loaded, scheduledFor: wanted }
+      if (stayOn && stayOn !== draftId) {
+        loadedPostIdRef.current = stayOn
+        const url = new URL(window.location.href)
+        url.searchParams.set('postId', stayOn)
+        window.history.replaceState({}, '', url.toString())
+      }
+      if (result.created.length > 0) {
+        emitPostCreated({ campaignId: result.edit.campaignId || undefined, posts: result.created as CreatePostResponse['posts'] }, 'scheduled', mediaUrls.length)
+      }
+      isDirtyRef.current = false
+      baseUpdatedAtRef.current = Date.now()
+      clearPersistedState()
+      setLastSavedAt(Date.now())
+      await refreshPosts()
+      toast.success(tToasts('scheduledPostUpdated', { count: Math.max(ids.length, 1) }))
+    } catch (error) {
+      reportClientFailure(error, 'compose.update_scheduled')
+      if (error instanceof ApiResponseError && error.code === 'post_quota_exceeded') {
+        router.push(billingHref({ plan: 'builder', reason: 'post_limit', workspaceId }))
+      }
+      toast.error(tToasts('scheduledPostUpdateFailed'), {
+        description: error instanceof Error ? error.message : undefined,
+        duration: 12000,
+      })
+    } finally {
+      setIsSaving(false)
+    }
+  }, [user, workspaceId, draftId, selectedPlatforms, publishMode, scheduledDate, scheduledTime, draftPostForCanvas, uploadMediaFiles, campaignEdit, workspacePosts, content, forkedTexts, editor, clearPersistedState, refreshPosts, tToasts, router])
 
   // Handle post now action
   const handlePostNow = useCallback(async () => {
@@ -2488,6 +2615,13 @@ export default function ComposePage() {
       return
     }
 
+    // Already scheduled: Update writes over its own documents and keeps them
+    // scheduled, instead of sending fresh copies of them.
+    if (loadedPostStatus === 'scheduled' && draftId) {
+      await handleUpdateScheduled({ useComposerTime: true })
+      return
+    }
+
     setIsSaving(true)
     try {
       // Use currentMediaUrls from draftPostForCanvas as the single source of truth
@@ -2634,7 +2768,7 @@ export default function ComposePage() {
       setIsSaving(false)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
+  }, [user, workspaceId, content, selectedPlatforms, replacedDraftIds, scheduledDate, scheduledTime, loadedPostStatus, draftId, handleUpdateScheduled, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts, tToasts, pinterestBoardIds, pinterestPinTitles, pinterestLinks, tiktokConfigs, youtubeConfigs, instagramReelConfigs, instagramFacebookPostConfigs, forkedTexts, userTags, mediaFiles.length])
 
   const guardedSchedule = useCallback(() => sendOnce(handleSchedule), [sendOnce, handleSchedule])
   const guardedPostNow = useCallback(() => sendOnce(handlePostNow), [sendOnce, handlePostNow])
@@ -2755,7 +2889,7 @@ export default function ComposePage() {
                         disabled={isSaving || !content.trim()}
                         className={flatButtonClass('neutral')}
                       >
-                        {isSaving ? tCompose('saving') : tCompose('saveDraft')}
+                        {isSaving ? tCompose('saving') : loadedPostStatus === 'scheduled' ? tCompose('saveChanges') : tCompose('saveDraft')}
                       </button>
                       {sendButton}
                       {/* Phone only: the tab bar steps aside on Compose, so
@@ -2802,7 +2936,6 @@ export default function ComposePage() {
                         : tCompose('statusDraft')}
                     </span>
                   </div>
-                  <p className="font-sans text-[13.5px] text-ink-soft">{tCompose('subtitle')}</p>
                 </div>
                 </>
               }
@@ -2867,7 +3000,7 @@ export default function ComposePage() {
               onThreadPartsChange={handleThreadPartsChange}
               googleBusinessCtas={googleBusinessCtas}
               onGoogleBusinessCtaChange={handleGoogleBusinessCtaChange}
-              forceReadOnly={loadedPostStatus === 'scheduled'}
+              isScheduledPost={loadedPostStatus === 'scheduled'}
               // Only while the box is blank: that is the moment someone who
               // came for AI-written posts is looking for the button that is
               // not here. Once they are typing, they know what this page is.

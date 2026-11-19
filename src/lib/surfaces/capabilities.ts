@@ -168,7 +168,7 @@ export const CAPABILITIES: readonly Capability[] = [
     id: 'edit_post',
     group: 'drafting',
     label: 'Edit an existing post: text, hashtags, account',
-    web: okNote('Draft saves and auto-saves go through PUT /api/posts/draft; campaigns and schedules through PUT /api/posts/update.', 'PUT /api/posts/draft', 'PUT /api/posts/update', COMPOSE),
+    web: okNote('Draft saves and auto-saves go through PUT /api/posts/draft; campaigns and schedules through PUT /api/posts/update. A scheduled post opens editable and its Save / Update writes the same documents in place, staying scheduled, as MCP update_post does (2026-11-19, `saveScheduledEdit`): an added account joins its campaign, a removed one deletes only its post.','PUT /api/posts/draft', 'PUT /api/posts/update', COMPOSE),
     mcp: okNote('One post; with `post_ids` the same status, hashtags, goal, campaign, board or options on up to 50; with `updates` up to 50 posts each its own way (text, time, account), each entry the one-post engine and answered alone (2026-11-09); moves run in an order that never crosses a post still waiting, and the old times of posts still to move do not count against the gap or the cap (`movingPostIds`), so the batch is held to its final layout (2026-11-09). `status: "scheduled"` goes through the approval gate like schedule_post (`pending_approval`).', 'update_post'),
     api: okNote('Text and hashtags set, `options` merged, `accountId` rebinds; the same checks as MCP (`edit-input.ts`) and the same writer (`updatePost`).', 'PATCH /api/v1/posts/[postId]'),
   },
