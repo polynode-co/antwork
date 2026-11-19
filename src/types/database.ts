@@ -353,10 +353,12 @@ export interface ScheduledPost {
    * Set when the post failed for good on Antwork's side in a way that clears
    * by itself once we fix it (`isRecoverableOnOurSide`, e.g. our X app's
    * monthly spend cap). The hourly retry-our-side-failures cron requeues it
-   * for `OUR_SIDE_RETRY_WINDOW_MS` after `firstAt`. Deleted on any other
-   * failure, so only an our-side failure is ever retried.
+   * for `OUR_SIDE_RETRY_WINDOW_MS` after `firstAt` (`kind` can widen it).
+   * `retryAfter` holds it back until then: a YouTube upload waiting on our
+   * project's daily allowance retries after the next midnight Pacific. Deleted
+   * on any other failure, so only an our-side failure is ever retried.
    */
-  ourSideFailure?: { firstAt: Date; attempts: number };
+  ourSideFailure?: { firstAt: Date; attempts: number; kind?: 'youtube_upload_quota'; retryAfter?: Date };
   createdAt: Date;
   updatedAt: Date;
   createdBy: string; // User ID who created this post

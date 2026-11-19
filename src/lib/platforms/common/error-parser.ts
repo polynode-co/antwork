@@ -125,6 +125,21 @@ const GOOGLE_DAILY_QUOTA_REASONS = /\b(quotaexceeded|dailylimitexceeded|uploadli
 const GOOGLE_RATE_LIMIT_REASONS = /\b(ratelimitexceeded|userratelimitexceeded)\b/;
 
 /**
+ * YouTube refusing an upload because **Antwork's project** has used its uploads
+ * for the day: 429, reason `rateLimitExceeded`, "Quota exceeded for quota
+ * metric 'Video Uploads' and limit 'Video Uploads per day' of service
+ * 'youtube.googleapis.com'". Shared by every user and reset at midnight
+ * Pacific. Read as a short-term rate limit, it would be retried within seconds
+ * and then fail for good (#3065). Not the
+ * then failed for good (#3065). Not the
+ * channel's own limit (`isYouTubeUploadLimit`), which the owner has to wait out.
+ */
+export function isYouTubeProjectUploadQuota(errorMessage: string): boolean {
+  const lower = errorMessage.toLowerCase();
+  return lower.includes('video uploads per day') || lower.includes("quota metric 'video uploads'");
+}
+
+/**
  * YouTube refusing an upload because the **channel** has uploaded as many
  * videos as YouTube lets it in a day: 400, reason `uploadLimitExceeded`, "The
  * user has exceeded the number of videos they may upload." A `daily` quota for
@@ -140,6 +155,10 @@ export function isYouTubeUploadLimit(errorMessage: string): boolean {
 
 export function googleQuotaKind(errorMessage: string): GoogleQuotaKind | null {
   const lower = errorMessage.toLowerCase();
+  // Antwork's project allowance of uploads per day (`isYouTubeProjectUploadQuota`).
+  // It arrives as 429 `rateLimitExceeded`, the short-term reason, so it is
+  // matched before the reasons below or it would read as a rate limit.
+  if (isYouTubeProjectUploadQuota(errorMessage)) return 'daily';
   // Daily first: `userRateLimitExceeded` and `quotaExceeded` can both appear in
   // one response, and the daily ceiling is the one that governs what to do.
   if (GOOGLE_DAILY_QUOTA_REASONS.test(lower)) return 'daily';
@@ -362,7 +381,10 @@ export function parsePlatformError(
   // auth branch or it reads as an expired token; and its body can contain the
   // words "rate limit", so it must also beat the 429 branch. See
   // `googleQuotaKind` for why the two kinds are told apart.
-  if (platform === 'youtube' && isYouTubeUploadLimit(errorMessage)) {
+  if (platform === 'youtube' && isYouTubeProjectUploadQuota(errorMessage)) {
+    actionableAdvice = "YouTube's daily upload allowance for Antwork is used up. This is on Antwork's side, and your channel and connection are fine. Antwork publishes this video for you after the allowance resets at midnight Pacific Time.";
+  }
+  else if (platform === 'youtube' && isYouTubeUploadLimit(errorMessage)) {
     actionableAdvice = "YouTube limits how many videos a channel can upload in a day, and this channel has reached it. Your connection is fine. Schedule this video for at least 24 hours after the latest uploads, and space the next ones out. Verifying the channel at youtube.com/verify can raise the limit.";
   }
   else if (quotaKind === 'daily') {

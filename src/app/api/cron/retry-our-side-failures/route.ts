@@ -5,7 +5,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
 import { requeueFailedPost } from '@/lib/posts/retry-post';
-import { OUR_SIDE_RETRY_WINDOW_MS } from '@/lib/posts/our-side-failure';
+import { MAX_OUR_SIDE_RETRY_WINDOW_MS, withinOurSideWindow, type OurSideFailureKind } from '@/lib/posts/our-side-failure';
 import { isPostingGuardRefusal } from '@/lib/posts/posting-guards';
 import { mintDueDeferredTasks, type DeferredMintRun } from '@/lib/posts/deferred-tasks';
 import { markMissedRoutineRuns } from '@/lib/routines/routines';
@@ -30,8 +30,10 @@ const MAX_SLOT_HOPS = 12;
  * fine; it fails only until we fix our side. So instead of asking every owner
  * to come back and press Retry, it is requeued here, the same transition as
  * that button (`requeueFailedPost`), until it publishes or
- * `OUR_SIDE_RETRY_WINDOW_MS` has passed since its first such failure. While
- * the cause stands each retry fails again at once, which X does not bill.
+ * its window has passed since its first such failure (`withinOurSideWindow`).
+ * While the cause stands each retry fails again at once, which X does not bill.
+ * A post with `retryAfter` (a YouTube upload waiting on our project's daily
+ * allowance, #3065) is left alone until then.
  *
  * Reads only marked posts (single-field index on `ourSideFailure.firstAt`), so
  * a normal hour costs one empty query.
@@ -79,7 +81,8 @@ export async function GET() {
     }
 
     const db = getAdminDb();
-    const cutoff = Timestamp.fromMillis(Date.now() - OUR_SIDE_RETRY_WINDOW_MS);
+    const now = Date.now();
+    const cutoff = Timestamp.fromMillis(now - MAX_OUR_SIDE_RETRY_WINDOW_MS);
     const snap = await db
       .collection('posts')
       .where('ourSideFailure.firstAt', '>=', cutoff)
@@ -93,6 +96,11 @@ export async function GET() {
       const data = doc.data();
       // Published since, or already requeued and waiting on its task.
       if (data.status !== 'failed' || !data.platform) continue;
+      // The query reads the longest window; each kind keeps its own.
+      const mark = data.ourSideFailure as { firstAt?: Timestamp; kind?: OurSideFailureKind; retryAfter?: Timestamp } | undefined;
+      if (mark?.firstAt && !withinOurSideWindow(mark.kind, mark.firstAt.toMillis(), now)) continue;
+      // Waiting for a reset, e.g. midnight Pacific for YouTube uploads.
+      if (mark?.retryAfter && mark.retryAfter.toMillis() > now) continue;
       try {
         await requeueSpaced(doc, data.workspaceId as string);
         await doc.ref.update({ 'ourSideFailure.attempts': ((data.ourSideFailure?.attempts as number) ?? 0) + 1 });

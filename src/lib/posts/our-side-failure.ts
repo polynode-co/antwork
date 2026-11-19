@@ -1,4 +1,4 @@
-import { isXSpendCap } from '@/lib/platforms/common/error-parser';
+import { isXSpendCap, isYouTubeProjectUploadQuota } from '@/lib/platforms/common/error-parser';
 import type { PlatformError } from '@/types/database';
 
 /**
@@ -9,10 +9,25 @@ import type { PlatformError } from '@/types/database';
 export const OUR_SIDE_RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
+ * The window for a YouTube upload that waits on our project's daily allowance
+ * (`isYouTubeProjectUploadQuota`). Each wait runs to the next midnight Pacific,
+ * so this allows about three of them: if the allowance is used up again before
+ * a deferred upload gets its turn, it waits for the following reset, and after
+ * three days it stays failed for the owner to reschedule.
+ */
+export const YOUTUBE_QUOTA_RETRY_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** The longest window, which bounds the cron's query. */
+export const MAX_OUR_SIDE_RETRY_WINDOW_MS = Math.max(OUR_SIDE_RETRY_WINDOW_MS, YOUTUBE_QUOTA_RETRY_WINDOW_MS);
+
+/** Why the post waits on us; absent on posts marked before kinds existed (X). */
+export type OurSideFailureKind = 'youtube_upload_quota';
+
+/**
  * A failure that is Antwork's, not the post's or the account's, and that clears
  * without the user once we fix it: our X app's monthly spend cap
- * (`isXSpendCap`) or its usage cap (402). Every X publish fails
- * the same way until it is raised, so these posts are retried for the owner
+ * (`isXSpendCap`) or its usage cap (402), and our YouTube project's uploads
+ * per day (`isYouTubeProjectUploadQuota`), which resets at midnight Pacific. These posts are retried for the owner
  * (`ourSideFailure` on the post, the retry-our-side-failures cron).
  *
  * Narrower than `failureKind === 'ours'` on purpose: TikTok's unaudited-client
@@ -23,6 +38,54 @@ export function isRecoverableOnOurSide(
   platform: string,
   error: Pick<PlatformError, 'statusCode' | 'errorMessage'>,
 ): boolean {
+  if (platform === 'youtube') return isYouTubeProjectUploadQuota(error.errorMessage || '');
   if (platform !== 'x' && platform !== 'twitter') return false;
   return error.statusCode === 402 || isXSpendCap(error.errorMessage || '');
+}
+
+/** The kind to stamp on `ourSideFailure`, when the failure has one. */
+export function ourSideFailureKind(
+  platform: string,
+  error: Pick<PlatformError, 'errorMessage'>,
+): OurSideFailureKind | null {
+  return platform === 'youtube' && isYouTubeProjectUploadQuota(error.errorMessage || '') ? 'youtube_upload_quota' : null;
+}
+
+/** How many minutes after midnight Pacific a deferred upload waits, so the reset has certainly happened. */
+const RESET_MARGIN_MS = 5 * 60 * 1000;
+
+/**
+ * The next midnight in America/Los_Angeles after `now`, plus a margin: when
+ * Google resets the project's daily quotas. Worked out from the zone's offset
+ * at that moment, so daylight-saving changes are followed.
+ */
+export function nextPacificMidnight(now: Date): Date {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  // Tomorrow's calendar date in Los Angeles, as a UTC midnight to shift.
+  const tomorrowUtc = Date.UTC(get('year'), get('month') - 1, get('day') + 1);
+  // Los Angeles is UTC-8 or UTC-7; the right one is the one whose local time
+  // at the candidate instant reads 00:00.
+  for (const offsetHours of [8, 7]) {
+    const candidate = new Date(tomorrowUtc + offsetHours * 60 * 60 * 1000);
+    const hour = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Los_Angeles', hour: '2-digit', hourCycle: 'h23',
+    }).format(candidate);
+    if (Number(hour) === 0) return new Date(candidate.getTime() + RESET_MARGIN_MS);
+  }
+  return new Date(tomorrowUtc + 8 * 60 * 60 * 1000 + RESET_MARGIN_MS);
+}
+
+/** When the cron may retry a post of this kind: null means at its next run. */
+export function ourSideRetryAfter(kind: OurSideFailureKind | null, now: Date): Date | null {
+  return kind === 'youtube_upload_quota' ? nextPacificMidnight(now) : null;
+}
+
+/** Whether a marked post is still inside its retry window. */
+export function withinOurSideWindow(kind: OurSideFailureKind | null | undefined, firstAtMs: number, nowMs: number): boolean {
+  const window = kind === 'youtube_upload_quota' ? YOUTUBE_QUOTA_RETRY_WINDOW_MS : OUR_SIDE_RETRY_WINDOW_MS;
+  return nowMs - firstAtMs <= window;
 }

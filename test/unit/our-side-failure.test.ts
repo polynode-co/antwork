@@ -30,7 +30,10 @@ jest.mock('@/lib/firebase-admin', () => ({
 }))
 
 import { GET } from '@/app/api/cron/retry-our-side-failures/route'
-import { isRecoverableOnOurSide } from '@/lib/posts/our-side-failure'
+import { Timestamp } from 'firebase-admin/firestore'
+import { isRecoverableOnOurSide, nextPacificMidnight, ourSideFailureKind, ourSideRetryAfter, withinOurSideWindow } from '@/lib/posts/our-side-failure'
+import { failureKind } from '@/lib/posts/failure-kind'
+import { googleQuotaKind, isYouTubeProjectUploadQuota, parsePlatformError } from '@/lib/platforms/common/error-parser'
 import { firstPublishFailed } from '@/lib/emails/lifecycle/first-publish-failed'
 import { PostingGuardRefusal } from '@/lib/posts/posting-guards'
 
@@ -151,5 +154,106 @@ describe('retry-our-side-failures cron', () => {
     requeue.mockRejectedValue(new PostingGuardRefusal({ code: 'posting_too_close', platform: 'x', nextAvailableAt: new Date() }))
     expect(await (await GET()).json()).toMatchObject({ requeued: 0, skipped: 1 })
     expect(requeue).toHaveBeenCalledTimes(13)
+  })
+})
+
+// What YouTube answers an upload once the project's daily upload quota is spent (#3065).
+const YT_PROJECT_QUOTA = `YouTube API error (429): {
+  "error": {
+    "code": 429,
+    "message": "Quota exceeded for quota metric 'Video Uploads' and limit 'Video Uploads per day' of service 'youtube.googleapis.com' for consumer 'project_number:000000000000'.",
+    "errors": [{ "message": "Quota exceeded", "domain": "global", "reason": "rateLimitExceeded" }],
+    "status": "RESOURCE_EXHAUSTED"
+  }
+}`
+const YT_CHANNEL_LIMIT = 'YouTube API error (400): {"error":{"code":400,"message":"The user has exceeded the number of videos they may upload.","errors":[{"reason":"uploadLimitExceeded"}]}}'
+
+describe("YouTube's project upload quota", () => {
+  it('is a daily quota, not the short-term rate limit its reason names', () => {
+    expect(isYouTubeProjectUploadQuota(YT_PROJECT_QUOTA)).toBe(true)
+    expect(googleQuotaKind(YT_PROJECT_QUOTA)).toBe('daily')
+  })
+
+  it("is not the channel's own upload limit, which stays the owner's", () => {
+    expect(isYouTubeProjectUploadQuota(YT_CHANNEL_LIMIT)).toBe(false)
+    expect(isRecoverableOnOurSide('youtube', { statusCode: 400, errorMessage: YT_CHANNEL_LIMIT })).toBe(false)
+  })
+
+  it('survives the parser clipping the message, and reads as ours, retried for the owner', () => {
+    const parsed = parsePlatformError(new Error(YT_PROJECT_QUOTA), 'youtube')
+    expect(isRecoverableOnOurSide('youtube', parsed)).toBe(true)
+    expect(ourSideFailureKind('youtube', parsed)).toBe('youtube_upload_quota')
+    expect(failureKind('youtube', parsed)).toBe('ours')
+    expect(parsed.actionableAdvice).toContain('Antwork publishes this video for you')
+  })
+
+  it('is not X, and an X spend cap has no reset to wait for', () => {
+    expect(ourSideFailureKind('x', { errorMessage: CAPPED })).toBeNull()
+    expect(ourSideRetryAfter(null, new Date())).toBeNull()
+  })
+})
+
+describe('nextPacificMidnight', () => {
+  it('is the next midnight in Los Angeles plus a margin, in winter and summer time', () => {
+    // 07:20 UTC in November is 23:20 the night before in Los Angeles (PST).
+    expect(nextPacificMidnight(new Date('2026-11-19T07:20:00Z')).toISOString()).toBe('2026-11-19T08:05:00.000Z')
+    // Just after midnight it waits for the next one.
+    expect(nextPacificMidnight(new Date('2026-11-19T08:10:00Z')).toISOString()).toBe('2026-11-20T08:05:00.000Z')
+    expect(nextPacificMidnight(new Date('2026-07-01T12:00:00Z')).toISOString()).toBe('2026-07-02T07:05:00.000Z')
+  })
+
+  it('follows the clock change', () => {
+    // Noon PST on the Saturday before DST starts: midnight is still PST.
+    expect(nextPacificMidnight(new Date('2026-03-07T20:00:00Z')).toISOString()).toBe('2026-03-08T08:05:00.000Z')
+    // Noon PDT on the Saturday before DST ends: midnight is still PDT.
+    expect(nextPacificMidnight(new Date('2026-10-31T19:00:00Z')).toISOString()).toBe('2026-11-01T07:05:00.000Z')
+  })
+})
+
+describe('withinOurSideWindow', () => {
+  const day = 24 * 60 * 60 * 1000
+  it('gives a YouTube upload about three resets, and an X failure one day', () => {
+    expect(withinOurSideWindow('youtube_upload_quota', 0, 2.5 * day)).toBe(true)
+    expect(withinOurSideWindow('youtube_upload_quota', 0, 3.5 * day)).toBe(false)
+    expect(withinOurSideWindow(undefined, 0, 0.5 * day)).toBe(true)
+    expect(withinOurSideWindow(undefined, 0, 1.5 * day)).toBe(false)
+  })
+})
+
+describe('retry-our-side-failures cron, posts waiting on a reset', () => {
+  const doc = (id: string, data: Record<string, unknown>) => ({ id, data: () => data, ref: { update: jest.fn() } })
+
+  beforeEach(() => {
+    verify.mockReset()
+    requeue.mockReset()
+    verify.mockResolvedValue(true)
+    requeue.mockResolvedValue({})
+  })
+
+  it('leaves a YouTube upload alone until its retryAfter, then requeues it', async () => {
+    const now = Date.now()
+    const mark = (retryAfterMs: number) => ({
+      firstAt: Timestamp.fromMillis(now - 60 * 60 * 1000),
+      attempts: 0,
+      kind: 'youtube_upload_quota',
+      retryAfter: Timestamp.fromMillis(retryAfterMs),
+    })
+    docs = [
+      doc('waiting', { status: 'failed', platform: 'youtube', workspaceId: 'w', ourSideFailure: mark(now + 60 * 60 * 1000) }),
+      doc('due', { status: 'failed', platform: 'youtube', workspaceId: 'w', ourSideFailure: mark(now - 60 * 1000) }),
+    ]
+    expect(await (await GET()).json()).toMatchObject({ requeued: 1 })
+    expect(requeue).toHaveBeenCalledTimes(1)
+    expect(requeue.mock.calls[0][0].id).toBe('due')
+  })
+
+  it('keeps a YouTube upload past one day, but an X failure stops at one', async () => {
+    const twoDaysAgo = Timestamp.fromMillis(Date.now() - 2 * 24 * 60 * 60 * 1000)
+    docs = [
+      doc('yt', { status: 'failed', platform: 'youtube', workspaceId: 'w', ourSideFailure: { firstAt: twoDaysAgo, attempts: 1, kind: 'youtube_upload_quota' } }),
+      doc('x', { status: 'failed', platform: 'x', workspaceId: 'w', ourSideFailure: { firstAt: twoDaysAgo, attempts: 5 } }),
+    ]
+    expect(await (await GET()).json()).toMatchObject({ requeued: 1 })
+    expect(requeue.mock.calls[0][0].id).toBe('yt')
   })
 })

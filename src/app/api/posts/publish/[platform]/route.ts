@@ -55,7 +55,7 @@ import { claimPublish, heldClaimOutcome, releasePublishClaim } from '@/lib/posts
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
 import { captureServer } from '@/lib/server-analytics';
 import { failureKind } from '@/lib/posts/failure-kind';
-import { isRecoverableOnOurSide } from '@/lib/posts/our-side-failure';
+import { isRecoverableOnOurSide, ourSideFailureKind, ourSideRetryAfter } from '@/lib/posts/our-side-failure';
 import { EVENTS } from '@/lib/events';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { log } from '@/lib/log';
@@ -957,6 +957,11 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // post that later fails for its own reasons is never auto-retried.
       const autoRetry = giveUp && isRecoverableOnOurSide(platform, parsed);
       const firstOurSideAt = (post.ourSideFailure?.firstAt as unknown as Timestamp | undefined) ?? Timestamp.now();
+      // Some our-side failures wait for a reset rather than the next cron run:
+      // a YouTube upload refused by our project's daily allowance retries after
+      // midnight Pacific, when the allowance is back (#3065).
+      const ourSideKind = autoRetry ? ourSideFailureKind(platform, parsed) : null;
+      const retryAfter = ourSideRetryAfter(ourSideKind, new Date());
 
       await postRef.update({
         [`platformStatus.${platform}`]: cleaned,
@@ -973,7 +978,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
         // a failure, not a dead letter, and conflating them would make every
         // rejected post look like a transport problem.
         ...(autoRetry
-          ? { ourSideFailure: { firstAt: firstOurSideAt, attempts: post.ourSideFailure?.attempts ?? 0 } }
+          ? {
+              ourSideFailure: {
+                firstAt: firstOurSideAt,
+                attempts: post.ourSideFailure?.attempts ?? 0,
+                ...(ourSideKind ? { kind: ourSideKind } : {}),
+                ...(retryAfter ? { retryAfter: Timestamp.fromDate(retryAfter) } : {}),
+              },
+            }
           : giveUp && post.ourSideFailure
             ? { ourSideFailure: FieldValue.delete() }
             : {}),
@@ -1022,6 +1034,19 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
       // Developer Console, and X's API exposes the balance but not the cap.
       // Logged for the `x_spend_cap_reached` alert, which mails the admin at
       // the first one, so the failures are never unseen.
+      // Our YouTube project's uploads per day: every YouTube upload fails until
+      // midnight Pacific. The posts wait for the reset (`retryAfter`); this line
+      // is the count to watch against the project's quota (#3065).
+      if (ourSideKind === 'youtube_upload_quota') {
+        log.warn('YouTube project upload quota reached', {
+          event: 'youtube_upload_quota_reached',
+          scope: 'publish.youtube',
+          postId,
+          workspaceId: post.workspaceId,
+          retryAfter: retryAfter?.toISOString() ?? null,
+        });
+      }
+
       if (isXCapped) {
         log.error('X spend cap or credits exhausted', {
           event: 'x_spend_cap_reached',
@@ -1135,6 +1160,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ plat
           // `platform_rejected` cannot say. `auto_retry`: the cron will retry it.
           failure_kind: failureKind(platform, parsed),
           auto_retry: autoRetry,
+          // When the cron will try it again, for a failure that waits on a reset.
+          retry_after: retryAfter ? retryAfter.toISOString() : null,
         },
       );
 
