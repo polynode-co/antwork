@@ -10921,7 +10921,12 @@
           "switchToMonthly": "Pasar a mensual",
           "yourCurrent": "Tu plan actual"
         },
-        "taxNote": "Precios en dólares estadounidenses, sin impuestos. El IVA o el impuesto local se añade al pagar cuando corresponde."
+        "taxNote": "Precios en dólares estadounidenses, sin impuestos. El IVA o el impuesto local se añade al pagar cuando corresponde.",
+        "blackFriday": {
+          "title": "Black Friday: {percent}% de descuento el primer año",
+          "line": "En cualquier plan anual, hasta el {date}. Después, el anual tiene un {yearlySave}% de descuento.",
+          "endsIn": "Termina en {days} d {hours} h {minutes} min"
+        }
       },
       "faqEyebrow": "FAQ",
       "compare": {
@@ -14959,7 +14964,9 @@
         "text": "{percent}% de descuento el primer año en anual, hasta el {date}.",
         "plan": "{plan} anual: ${first} el primer año, después ${full}.",
         "switchToYearly": "Pasar a anual",
-        "seeYearly": "Ver precios anuales"
+        "seeYearly": "Ver precios anuales",
+        "blackFridayLabel": "Black Friday",
+        "endsIn": "· termina en {days} d {hours} h {minutes} min"
       },
       "usage": {
         "title": "Uso",

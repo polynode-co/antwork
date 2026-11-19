@@ -10921,7 +10921,12 @@
           "switchToMonthly": "Switch to monthly",
           "yourCurrent": "Your current plan"
         },
-        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies."
+        "taxNote": "Prices in US dollars, before tax. VAT or sales tax is added at checkout where it applies.",
+        "blackFriday": {
+          "title": "Black Friday: {percent}% off your first year",
+          "line": "On any yearly plan, until {date}. After that, yearly is {yearlySave}% off.",
+          "endsIn": "Ends in {days}d {hours}h {minutes}m"
+        }
       },
       "faqEyebrow": "FAQ",
       "compare": {
@@ -14959,7 +14964,9 @@
         "text": "{percent}% off your first year on yearly, until {date}.",
         "plan": "{plan} yearly: ${first} the first year, then ${full}.",
         "switchToYearly": "Switch to yearly",
-        "seeYearly": "See yearly prices"
+        "seeYearly": "See yearly prices",
+        "blackFridayLabel": "Black Friday",
+        "endsIn": "· ends in {days}d {hours}h {minutes}m"
       },
       "usage": {
         "title": "Usage",

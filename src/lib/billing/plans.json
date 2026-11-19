@@ -142,6 +142,13 @@
     "couponId": "founding-50-first-year",
     "percentOff": 50
   },
+  "blackFridayOffer": {
+    "enabled": true,
+    "couponId": "founding-50-first-year",
+    "percentOff": 50,
+    "startsAt": "2026-11-23T00:00:00Z",
+    "endsAt": "2026-11-30T23:59:59Z"
+  },
   "launchOffer": {
     "enabled": false,
     "couponId": "launch-offer-coupon",

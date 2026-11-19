@@ -47,9 +47,10 @@ const F = PLANS.free
 const OFF = OFFER_PERCENT
 
 /**
- * The founding offer is still open (`founding_offer_active`): the migrated
- * users, whose offer ends with this trial. The email then leads with its
- * last call; everyone else gets the plain reminder.
+ * A yearly offer is still open (`founding_offer_active`): the founding offer,
+ * or any trial inside the Black Friday window (`PLANS.blackFridayOffer`,
+ * 23-30 Nov; the sweep sets the same prop from `activeYearlyOffer`). The
+ * email then leads with its last call; everyone else gets the plain reminder.
  */
 const OFFER = `${P}.founding_offer_active`
 const offerBranch = (offer: string, plain: string) => `{% if ${OFFER} %}${offer}{% else %}${plain}{% endif %}`

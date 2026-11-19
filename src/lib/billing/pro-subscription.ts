@@ -391,7 +391,7 @@ export async function createProCheckoutSession(input: {
   }
 
   const metadata = { firebase_uid: input.userId, flow: PRO_PLAN_FLOW };
-  // The founding or launch offer goes on by itself: the user never types a
+  // The founding, Black Friday or launch offer goes on by itself: the user never types a
   // code. Stripe takes either a discount or the promotion-code field, never
   // both, and the coupon is `duration: once`, so on a yearly price it is the
   // first year.
@@ -441,6 +441,7 @@ export async function createProCheckoutSession(input: {
     interval: input.interval,
     extra_accounts: extras,
     founding_offer: offer?.kind === 'founding',
+    black_friday_offer: offer?.kind === 'black_friday',
     launch_offer: offer?.kind === 'launch',
   });
   return { url: session.url, sessionId: session.id };

@@ -1,6 +1,8 @@
 import {
   activeFoundingOfferEnd,
+  activeBlackFridayOfferEnd,
   activeLaunchOfferEnd,
+  canTakeBlackFridayOffer,
   activeYearlyOffer,
   billsExtraAccounts,
   compPlanOf,
@@ -455,6 +457,57 @@ describe('the launch offer (PLANS.launchOffer)', () => {
     const founding = activeYearlyOffer({ foundingOfferEndsAt: new Date(at + DAY) }, at)
     expect(founding?.kind).toBe('founding')
     expect(founding?.couponId).toBe(PLANS.foundingOffer.couponId)
+  })
+})
+
+describe('the Black Friday offer (PLANS.blackFridayOffer, 23 to 30 November)', () => {
+  const START = Date.parse(PLANS.blackFridayOffer.startsAt)
+  const END = Date.parse(PLANS.blackFridayOffer.endsAt)
+  const enabled = PLANS.blackFridayOffer.enabled
+  afterEach(() => {
+    PLANS.blackFridayOffer.enabled = enabled
+  })
+
+  it('runs from 23 November 00:00 UTC and ends with the founding offer', () => {
+    expect(enabled).toBe(true)
+    expect(PLANS.blackFridayOffer.startsAt).toBe('2026-11-23T00:00:00Z')
+    expect(PLANS.blackFridayOffer.endsAt).toBe('2026-11-30T23:59:59Z')
+    expect(PLANS.blackFridayOffer.couponId).toBe(PLANS.foundingOffer.couponId)
+    expect(activeBlackFridayOfferEnd(START - 1)).toBeNull()
+    expect(activeBlackFridayOfferEnd(START)).toBe(END)
+    expect(activeBlackFridayOfferEnd(END - 1)).toBe(END)
+    expect(activeBlackFridayOfferEnd(END)).toBeNull()
+  })
+
+  it('switched off, nobody gets it', () => {
+    PLANS.blackFridayOffer.enabled = false
+    expect(activeBlackFridayOfferEnd(START + DAY)).toBeNull()
+    expect(activeYearlyOffer({}, START + DAY)).toBeNull()
+  })
+
+  it('is open to Free, trials and visitors inside the window, and to nobody outside it', () => {
+    const at = START + DAY
+    const expected = { kind: 'black_friday', couponId: PLANS.blackFridayOffer.couponId, percentOff: 50, endsAt: END }
+    expect(activeYearlyOffer({}, at)).toEqual(expected)
+    expect(activeYearlyOffer({ proTrialEndsAt: new Date(at + 3 * DAY) }, at)).toEqual(expected)
+    expect(activeYearlyOffer(undefined, at)).toEqual(expected)
+    expect(activeYearlyOffer({}, START - 1)).toBeNull()
+    expect(activeYearlyOffer({}, END)).toBeNull()
+  })
+
+  it('is not open to a payer or a comped account', () => {
+    const at = START + DAY
+    const payer = { proStatus: 'active', proPlan: 'builder', proInterval: 'month', proSubscriptionId: 'sub_1' }
+    expect(canTakeBlackFridayOffer(payer)).toBe(false)
+    expect(activeYearlyOffer(payer, at)).toBeNull()
+    expect(canTakeBlackFridayOffer({ compPlan: 'business' })).toBe(false)
+    expect(activeYearlyOffer({ compPlan: 'business' }, at)).toBeNull()
+    expect(canTakeBlackFridayOffer({})).toBe(true)
+  })
+
+  it('a founding offer still running comes first', () => {
+    const at = START + DAY
+    expect(activeYearlyOffer({ foundingOfferEndsAt: new Date(END) }, at)?.kind).toBe('founding')
   })
 })
 

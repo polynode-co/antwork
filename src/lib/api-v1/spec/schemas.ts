@@ -865,6 +865,11 @@ export const schemas: { [name: string]: JsonSchema } = {
             description: 'A time-limited offer open to every account: `percentOff` off the first year of any yearly plan, bought before `endsAt`.',
             properties: { percentOff: { type: 'integer' }, endsAt: { type: 'string', format: 'date-time' } },
           },
+          blackFridayOffer: {
+            type: 'object',
+            description: 'The Black Friday offer, for accounts not paying: `percentOff` off the first year of any yearly plan, bought before `endsAt`.',
+            properties: { percentOff: { type: 'integer' }, endsAt: { type: 'string', format: 'date-time' } },
+          },
           unlimitedPostsUntil: { type: 'string', format: 'date-time', description: 'Unlimited posts end then; Free allows `postsPerMonthAfter` a month after.' },
           postsPerMonthAfter: { type: 'integer' },
         },

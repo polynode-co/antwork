@@ -55,4 +55,26 @@ describe('billingContext', () => {
     const c = billingContext({ billingModel: 'plans', freeGraceEndsAt: OFFER_END, foundingOfferEndsAt: OFFER_END }, Date.parse('2026-12-01T00:00:00Z'))
     expect(Object.keys(c)).toEqual(['billingUrl'])
   })
+
+  describe('the Black Friday offer (23 to 30 November)', () => {
+    const IN = Date.parse('2026-11-25T12:00:00Z')
+
+    it('tells a Free user or a trial about it, with its end', () => {
+      expect(billingContext({ billingModel: 'plans', proTrialEndsAt: new Date('2026-10-30') }, IN).blackFridayOffer).toEqual({
+        percentOff: 50,
+        endsAt: OFFER_END.toISOString(),
+      })
+      expect(billingContext({ billingModel: 'plans', proTrialEndsAt: new Date('2026-11-27') }, IN).blackFridayOffer).toMatchObject({ percentOff: 50 })
+    })
+
+    it('says nothing of it to a payer, a founding-offer holder, or outside the window', () => {
+      const payer = { billingModel: 'plans', proSubscriptionId: 'sub', proStatus: 'active', proPlan: 'builder', proInterval: 'month' }
+      expect(billingContext(payer, IN).blackFridayOffer).toBeUndefined()
+      const founding = billingContext({ billingModel: 'plans', foundingOfferEndsAt: OFFER_END, proTrialEndsAt: new Date('2026-10-30') }, IN)
+      expect(founding.blackFridayOffer).toBeUndefined()
+      expect(founding.foundingOffer).toBeDefined()
+      expect(billingContext({ billingModel: 'plans', proTrialEndsAt: new Date('2026-10-30') }, NOW).blackFridayOffer).toBeUndefined()
+      expect(billingContext({ billingModel: 'plans', proTrialEndsAt: new Date('2026-10-30') }, Date.parse('2026-12-01T00:00:00Z')).blackFridayOffer).toBeUndefined()
+    })
+  })
 })

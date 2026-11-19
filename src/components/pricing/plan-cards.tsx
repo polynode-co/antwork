@@ -7,7 +7,7 @@ import { StartLink } from '@/components/marketing/start-link';
 import { planButtonClass } from './plan-card';
 import { cn } from '@/lib/utils';
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
-import { PLANS, activeLaunchOfferEnd, isPaidPlan, publicPlanId, type PaidPlan } from '@/lib/billing/entitlements';
+import { PLANS, activeBlackFridayOfferEnd, activeLaunchOfferEnd, isPaidPlan, publicPlanId, type PaidPlan } from '@/lib/billing/entitlements';
 import { useSubscriptionContext } from '@/contexts/subscription-context';
 import { useAuth } from '@/components/auth/auth-context';
 import { trackEvent } from '@/lib/analytics';
@@ -45,24 +45,29 @@ export function usePlanReader() {
   // who can take one), or for a visitor with no summary the launch window,
   // which is open to everyone. Read on the client only, so server HTML never
   // carries a time-dependent offer and hydration always matches.
+  // Black Friday is open to every visitor too (a visitor pays nothing).
   const launchEnd = useSyncExternalStore(noSubscribe, readLaunchOfferEnd, noLaunchOffer);
+  const blackFridayEnd = useSyncExternalStore(noSubscribe, readBlackFridayOfferEnd, noLaunchOffer);
   const yearlyOffer: YearlyOfferShown | null = plans
     ? (plans.yearlyOffer ?? null)
-    : launchEnd !== null
-      ? { kind: 'launch', percentOff: PLANS.launchOffer.percentOff, endsAt: new Date(launchEnd).toISOString() }
-      : null;
+    : blackFridayEnd !== null
+      ? { kind: 'black_friday', percentOff: PLANS.blackFridayOffer.percentOff, endsAt: new Date(blackFridayEnd).toISOString() }
+      : launchEnd !== null
+        ? { kind: 'launch', percentOff: PLANS.launchOffer.percentOff, endsAt: new Date(launchEnd).toISOString() }
+        : null;
   return { resolving, signedIn: !authLoading && user !== null, plans, tier, paidTier, trialPlan, currentCard, canTrial, yearlyOffer };
 }
 
 /** A yearly offer as the plan pages show it. */
 export interface YearlyOfferShown {
-  kind: 'founding' | 'launch';
+  kind: 'founding' | 'black_friday' | 'launch';
   percentOff: number;
   endsAt: string;
 }
 
 const noSubscribe = () => () => {};
 const readLaunchOfferEnd = () => activeLaunchOfferEnd();
+const readBlackFridayOfferEnd = () => activeBlackFridayOfferEnd();
 const noLaunchOffer = () => null;
 
 export type Reader = ReturnType<typeof usePlanReader>;

@@ -1,7 +1,9 @@
 import {
   PLANS,
   activeFoundingOfferEnd,
+  activeBlackFridayOfferEnd,
   activeLaunchOfferEnd,
+  canTakeBlackFridayOffer,
   activeGraceEnd,
   isPaidPlan,
   paidPlanOf,
@@ -41,6 +43,12 @@ export interface BillingContext {
    * user holds the founding offer, which a checkout takes first.
    */
   launchOffer?: { percentOff: number; endsAt: string };
+  /**
+   * The Black Friday offer (`PLANS.blackFridayOffer`, 2026-11-23 to 11-30):
+   * the same discount for anyone not paying (Free or a trial). Absent while the
+   * user holds the founding offer, which a checkout takes first.
+   */
+  blackFridayOffer?: { percentOff: number; endsAt: string };
   /**
    * Users moved from the old model keep unlimited posts until then, when
    * Free's monthly limit (`postsPerMonthAfter`) starts.
@@ -89,7 +97,15 @@ export function billingContext(
   if (offerEnd !== null) {
     context.foundingOffer = { percentOff: PLANS.foundingOffer.percentOff, endsAt: new Date(offerEnd).toISOString() };
   }
-  const launchEnd = offerOpen && offerEnd === null ? activeLaunchOfferEnd(nowMs) : null;
+  const blackFridayEnd =
+    offerOpen && offerEnd === null && canTakeBlackFridayOffer(user) ? activeBlackFridayOfferEnd(nowMs) : null;
+  if (blackFridayEnd !== null) {
+    context.blackFridayOffer = {
+      percentOff: PLANS.blackFridayOffer.percentOff,
+      endsAt: new Date(blackFridayEnd).toISOString(),
+    };
+  }
+  const launchEnd = offerOpen && offerEnd === null && blackFridayEnd === null ? activeLaunchOfferEnd(nowMs) : null;
   if (launchEnd !== null) {
     context.launchOffer = { percentOff: PLANS.launchOffer.percentOff, endsAt: new Date(launchEnd).toISOString() };
   }

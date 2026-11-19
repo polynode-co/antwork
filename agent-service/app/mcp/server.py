@@ -1061,7 +1061,7 @@ async def list_workspaces() -> dict[str, Any]:
     plan still allows this cycle.
 
     `account.billing.billingUrl` is the page where the plan is changed or
-    cancelled. `foundingOffer` (or `launchOffer`, open to everyone) is a
+    cancelled. `foundingOffer` (or a time-limited `blackFridayOffer` / `launchOffer`) is a
     discount (`percentOff` off the first year of a yearly plan) that ends at
     `endsAt`; `unlimitedPostsUntil` is the
     date after which Free allows `postsPerMonthAfter` posts a month. A

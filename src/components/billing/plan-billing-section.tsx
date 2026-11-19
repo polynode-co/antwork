@@ -1,5 +1,6 @@
 'use client';
 
+import { OfferCountdown } from '@/components/pricing/offer-countdown';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -644,9 +645,22 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
             <div className="flex flex-col gap-3 bg-flame-tint px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="min-w-0 font-sans text-[13px] leading-[19px] text-ink">
                 <span className="mr-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-flame">
-                  [{t(offer.kind === 'launch' ? 'offer.launchLabel' : 'offer.label')}]
+                  [{t(
+                    offer.kind === 'launch'
+                      ? 'offer.launchLabel'
+                      : offer.kind === 'black_friday'
+                        ? 'offer.blackFridayLabel'
+                        : 'offer.label'
+                  )}]
                 </span>
                 {t('offer.text', { percent: offerPercent, date: shortDate(offer.endsAt) })}{' '}
+                {offer.kind === 'black_friday' && (
+                  <OfferCountdown
+                    endsAt={offer.endsAt}
+                    className="mr-1 font-mono text-[11px] text-flame"
+                    format={(left) => t('offer.endsIn', left)}
+                  />
+                )}{' '}
                 {offerFirst &&
                   t('offer.plan', { plan: tPage(`tier.${offerPlan}`), first: offerFirst, full: usd(PLANS[offerPlan].yearlyUsd) })}
               </p>

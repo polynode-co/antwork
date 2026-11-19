@@ -949,7 +949,43 @@ describe('createProCheckoutSession: the launch offer', () => {
   })
 })
 
+describe('createProCheckoutSession: the Black Friday offer', () => {
+  const inside = Date.parse(PLANS.blackFridayOffer.startsAt) + DAY
+  const after = Date.parse(PLANS.blackFridayOffer.endsAt) + 1
+  const start = (interval: 'month' | 'year') =>
+    createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('inside the window, a yearly checkout takes the coupon; monthly does not', async () => {
+    jest.useFakeTimers({ now: inside, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    userDoc = {}
+    await start('year')
+    await start('month')
+    expect(checkoutCalls[0].discounts).toEqual([{ coupon: PLANS.blackFridayOffer.couponId }])
+    expect(checkoutCalls[1].discounts).toBeUndefined()
+  })
+
+  it('after the window, a yearly checkout is at list price', async () => {
+    jest.useFakeTimers({ now: after, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    userDoc = {}
+    await start('year')
+    expect(checkoutCalls[0].discounts).toBeUndefined()
+    expect(checkoutCalls[0].allow_promotion_codes).toBe(true)
+  })
+})
+
 describe('createProCheckoutSession: a personal offer on the account', () => {
+  // These test the account's own offers; the public Black Friday window
+  // (23-30 Nov) would otherwise put its coupon on every yearly checkout run then.
+  const blackFriday = PLANS.blackFridayOffer.enabled
+  beforeEach(() => {
+    PLANS.blackFridayOffer.enabled = false
+  })
+  afterEach(() => {
+    PLANS.blackFridayOffer.enabled = blackFriday
+  })
   const start = (interval: 'month' | 'year', promoCode?: string) =>
     createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval, promoCode })
   const offer = (over: Record<string, unknown> = {}) => ({
@@ -1021,6 +1057,15 @@ describe('createProCheckoutSession: a promotion code from a personal link', () =
 })
 
 describe('createProCheckoutSession: the founding offer', () => {
+  // These test the account's own offers; the public Black Friday window
+  // (23-30 Nov) would otherwise put its coupon on every yearly checkout run then.
+  const blackFriday = PLANS.blackFridayOffer.enabled
+  beforeEach(() => {
+    PLANS.blackFridayOffer.enabled = false
+  })
+  afterEach(() => {
+    PLANS.blackFridayOffer.enabled = blackFriday
+  })
   const start = (interval: 'month' | 'year') =>
     createProCheckoutSession({ userId: 'u1', userEmail: 'u1@example.com', plan: 'builder', interval })
 

@@ -303,6 +303,30 @@ export function activeLaunchOfferEnd(nowMs: number = Date.now()): number | null 
 }
 
 /**
+ * When the Black Friday offer (`PLANS.blackFridayOffer`) ends, while it is
+ * open: 50% off the first year of any yearly plan, 2026-11-23 to 2026-11-30
+ * (the founding offer's end), for everyone who is not paying. Same Stripe
+ * coupon as the founding offer (`founding-50-first-year`, no expiry or
+ * redemption limit). `enabled: false` switches it off.
+ */
+export function activeBlackFridayOfferEnd(nowMs: number = Date.now()): number | null {
+  const offer = PLANS.blackFridayOffer;
+  if (!offer.enabled) return null;
+  const start = Date.parse(offer.startsAt);
+  const end = Date.parse(offer.endsAt);
+  return nowMs >= start && nowMs < end ? end : null;
+}
+
+/**
+ * Who can take the Black Friday offer: anyone not paying and not comped
+ * (Free, a trial, a visitor). A monthly payer cannot: switching to yearly at
+ * half price would cost more than it brings (Iker, 2026-11-19).
+ */
+export function canTakeBlackFridayOffer(user: Record<string, unknown> | undefined): boolean {
+  return paidPlanOf(user) === null && !isComped(user);
+}
+
+/**
  * `users/<uid>.personalOffer = { couponId, endsAt, interval? }`. A monthly
  * checkout (or the offer's own `interval`) takes the coupon until `endsAt`,
  * with no code, so it cannot be passed on. Server-written only
@@ -331,7 +355,7 @@ export function activePersonalOffer(
 
 /** The yearly offer a checkout takes now, and what the plan pages show. */
 export interface YearlyOffer {
-  kind: 'founding' | 'launch';
+  kind: 'founding' | 'black_friday' | 'launch';
   couponId: string;
   percentOff: number;
   /** Epoch ms. */
@@ -340,7 +364,8 @@ export interface YearlyOffer {
 
 /**
  * The offer a yearly checkout takes for this user now: their own founding
- * offer first (it ends 2026-11-30, before the launch), else the launch window.
+ * offer first, else Black Friday (not paying, 2026-11-23 to 11-30), else the
+ * launch window.
  */
 export function activeYearlyOffer(
   user: Record<string, unknown> | undefined,
@@ -349,6 +374,15 @@ export function activeYearlyOffer(
   const founding = activeFoundingOfferEnd(user, nowMs);
   if (founding !== null) {
     return { kind: 'founding', couponId: PLANS.foundingOffer.couponId, percentOff: PLANS.foundingOffer.percentOff, endsAt: founding };
+  }
+  const blackFriday = canTakeBlackFridayOffer(user) ? activeBlackFridayOfferEnd(nowMs) : null;
+  if (blackFriday !== null) {
+    return {
+      kind: 'black_friday',
+      couponId: PLANS.blackFridayOffer.couponId,
+      percentOff: PLANS.blackFridayOffer.percentOff,
+      endsAt: blackFriday,
+    };
   }
   const launch = activeLaunchOfferEnd(nowMs);
   if (launch !== null) {

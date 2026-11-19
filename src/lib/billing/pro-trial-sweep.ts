@@ -9,6 +9,7 @@ import {
   publicPlanId,
   PLANS,
   activeFoundingOfferEnd,
+  activeYearlyOffer,
   activeGraceEnd,
   hasPaidPro,
   isComped,
@@ -201,7 +202,10 @@ async function noticeFacts(
   // can name the number rather than describe the rule.
   const hold = await planFreePostHold({ userId, user, fromMs: endMs, pausingAccountIds: new Set(pausing) });
   const overFree = Math.max(0, accounts - PLANS.free.accounts);
-  const offerEnd = activeFoundingOfferEnd(user, nowMs);
+  // The offer a yearly checkout would take now: the founding offer, or inside
+  // the Black Friday window any trial (not paying), so a trial ending then
+  // leads with it. The copy reads the same for both.
+  const offerEnd = activeYearlyOffer(user, nowMs)?.endsAt ?? null;
   return {
     props: {
       days_left: Math.ceil((endMs - nowMs) / DAY),
