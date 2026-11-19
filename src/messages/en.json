@@ -10840,8 +10840,8 @@
         "yearly": "Yearly",
         "yearlySave": "−{yearlySave}%",
         "yearlyOffer": "−{percent}% until {date}",
-        "offerLine": "Founding offer: {percent}% off your first year on any yearly plan, only until {date}. After that, yearly is {yearlySave}% off.",
-        "launchOfferLine": "Launch offer: {percent}% off your first year on any yearly plan, for a limited time, until {date}. After that, yearly is {yearlySave}% off.",
+        "offerLine": "Founding offer: {first} for your first year of Pro, then {yearly} a year. {percent}% off the first year of any yearly plan, only until {date}.",
+        "launchOfferLine": "Launch offer: {first} for your first year of Pro, then {yearly} a year. {percent}% off the first year of any yearly plan, for a limited time, until {date}.",
         "perMonth": "/mo",
         "accountsUnit": "{count, plural, one {social account} other {social accounts}}",
         "groups": {
@@ -14969,8 +14969,8 @@
       "offer": {
         "label": "Founding offer",
         "launchLabel": "Launch offer",
-        "text": "{percent}% off your first year on yearly, until {date}.",
-        "plan": "{plan} yearly: ${first} the first year, then ${full}.",
+        "text": "{percent}% off the first year of any yearly plan, until {date}.",
+        "plan": "{plan}: ${first} for your first year, then ${full} a year.",
         "switchToYearly": "Switch to yearly",
         "seeYearly": "See yearly prices",
         "blackFridayLabel": "Black Friday",
@@ -15365,17 +15365,18 @@
   },
   "blackFriday": {
     "bar": {
-      "message": "{percent, select, 50 {Black Friday: half off your first year of Antwork} other {Black Friday: {percent}% off your first year of Antwork}}",
-      "shortMessage": "Black Friday: {percent}% off",
+      "message": "{kind, select, founding {Your founding offer: {first} for your first year of Pro, then {yearly} a year} other {Black Friday: {first} for your first year of Pro, then {yearly} a year}}",
+      "shortMessage": "{kind, select, founding {Founding offer: Pro {first} the first year} other {Black Friday: Pro {first} the first year}}",
       "cta": "Get {percent}% off",
       "countdownLabel": "Offer ends in"
     },
     "stamp": {
-      "label": "Black Friday · ends {date}",
-      "title": "{percent}% off your first year, any yearly plan"
+      "label": "{kind, select, founding {Founding offer · ends {date}} other {Black Friday · ends {date}}}",
+      "title": "{first} for your first year of Pro, then {yearly} a year",
+      "sub": "{percent}% off the first year of any yearly plan"
     },
     "app": {
-      "message": "Black Friday: {percent}% off your first year on any yearly plan",
+      "message": "{kind, select, founding {Your founding offer: {first} for your first year of Pro, then {yearly} a year} other {Black Friday: {first} for your first year of Pro, then {yearly} a year}}",
       "cta": "See the offer",
       "dismiss": "Hide this offer"
     },

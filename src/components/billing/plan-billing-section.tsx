@@ -653,16 +653,14 @@ export function PlanBillingSection({ initial }: { initial: PlansSummary }) {
                         : 'offer.label'
                   )}]
                 </span>
-                {t('offer.text', { percent: offerPercent, date: shortDate(offer.endsAt) })}{' '}
-                {offer.kind === 'black_friday' && (
-                  <OfferCountdown
-                    endsAt={offer.endsAt}
-                    className="mr-1 font-mono text-[11px] text-flame"
-                    format={(left) => t('offer.endsIn', { ...left })}
-                  />
-                )}{' '}
                 {offerFirst &&
-                  t('offer.plan', { plan: tPage(`tier.${offerPlan}`), first: offerFirst, full: usd(PLANS[offerPlan].yearlyUsd) })}
+                  t('offer.plan', { plan: tPage(`tier.${offerPlan}`), first: offerFirst, full: usd(PLANS[offerPlan].yearlyUsd) })}{' '}
+                {t('offer.text', { percent: offerPercent, date: shortDate(offer.endsAt) })}{' '}
+                <OfferCountdown
+                  endsAt={offer.endsAt}
+                  className="font-mono text-[11px] text-flame"
+                  format={(left) => t('offer.endsIn', { ...left })}
+                />
               </p>
               {interval !== 'year' || (paid && plans.proInterval === 'month') ? (
                 <button

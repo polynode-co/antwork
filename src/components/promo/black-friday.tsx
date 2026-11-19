@@ -7,7 +7,7 @@ import { X } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { useSubscriptionContext } from '@/contexts/subscription-context';
 import { PLANS } from '@/lib/billing/entitlements';
-import { blackFridayBannerEnd } from '@/lib/billing/black-friday-visibility';
+import { offerFigures, promoOffer, type PromoOffer } from '@/lib/billing/black-friday-visibility';
 import { useTimeLeft, type TimeLeft } from '@/components/pricing/offer-countdown';
 
 /**
@@ -28,15 +28,22 @@ const readNow = () => Math.floor(Date.now() / 60_000) * 60_000;
 const noNow = () => null;
 
 /**
- * When the Black Friday offer ends, for this reader, or null when it is not
- * theirs to see (`blackFridayBannerEnd`). Read in the browser only.
+ * The offer this reader sees during Black Friday, or null when it is not
+ * theirs to see (`promoOffer`): a founding-offer holder sees it as their
+ * founding offer, everyone else as Black Friday. Read in the browser only.
  */
-export function useBlackFridayOfferEnd(): string | null {
+export function usePromoOffer(): PromoOffer | null {
   const now = useSyncExternalStore(noSubscribe, readNow, noNow);
   const { subscription } = useSubscriptionContext();
   if (now === null) return null;
   const plans = subscription?.billingModel === 'plans' ? (subscription.plans ?? null) : null;
-  return blackFridayBannerEnd(now, plans);
+  return promoOffer(now, plans);
+}
+
+/** The words every surface fills in: the offer in money, and whose it is. */
+function offerVars(kind: PromoOffer['kind']) {
+  const percent = PLANS.blackFridayOffer.percentOff;
+  return { kind, percent, ...offerFigures(percent) };
 }
 
 /** Hide a component once its countdown runs out, without a reload. */
@@ -70,10 +77,11 @@ export function CountdownChips({ left, compact = false }: { left: TimeLeft; comp
 /** The bar above the site header on every public page. */
 export function BlackFridayBar() {
   const t = useTranslations('blackFriday');
-  const endsAt = useBlackFridayOfferEnd();
-  const left = useLive(endsAt);
-  if (!endsAt || !left) return null;
-  const percent = PLANS.blackFridayOffer.percentOff;
+  const offer = usePromoOffer();
+  const left = useLive(offer?.endsAt ?? null);
+  if (!offer || !left) return null;
+  const vars = offerVars(offer.kind);
+  const { percent } = vars;
   return (
     <div className="bg-flame text-ink">
       <Link
@@ -82,8 +90,8 @@ export function BlackFridayBar() {
       >
         <Image src={ANTY_CHEER} alt="" width={30} height={35} className="hidden h-[35px] w-[30px] shrink-0 sm:block" aria-hidden />
         <span className="font-ibm-plex text-[14px] font-semibold leading-tight sm:text-[16px]">
-          <span className="hidden md:inline">{t('bar.message', { percent })}</span>
-          <span className="md:hidden">{t('bar.shortMessage', { percent })}</span>
+          <span className="hidden md:inline">{t('bar.message', vars)}</span>
+          <span className="md:hidden">{t('bar.shortMessage', vars)}</span>
         </span>
         <CountdownChips left={left} compact />
         <span className="hidden bg-ink px-3 py-1.5 font-sans text-[13px] font-semibold text-paper sm:inline">
@@ -98,23 +106,25 @@ export function BlackFridayBar() {
 }
 
 /** The tilted stamp card on the pricing hero (and the landing's pricing section). */
-export function BlackFridayStamp({ endsAt }: { endsAt: string }) {
+export function BlackFridayStamp({ offer }: { offer: PromoOffer }) {
   const t = useTranslations('blackFriday');
   const locale = useLocale();
+  const { endsAt } = offer;
   const left = useTimeLeft(endsAt);
   if (!left) return null;
-  const percent = PLANS.blackFridayOffer.percentOff;
+  const vars = offerVars(offer.kind);
   const date = new Date(endsAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return (
     <div className="mt-2 flex -rotate-2 items-center gap-5 border-2 border-flame bg-flame-tint px-5 py-[18px] text-left shadow-[4px_4px_0_#1A1A1A] sm:px-7">
       <Image src={ANTY_CHEER} alt="" width={72} height={83} className="hidden h-[83px] w-[72px] shrink-0 sm:block" aria-hidden />
       <div className="flex flex-col gap-2">
         <span className="font-mono text-[12px] font-semibold uppercase tracking-[0.12em] text-[#C2410C]">
-          {t('stamp.label', { date })}
+          {t('stamp.label', { ...vars, date })}
         </span>
         <span className="font-ibm-plex text-[20px] font-semibold leading-tight text-ink sm:text-[22px]">
-          {t('stamp.title', { percent })}
+          {t('stamp.title', vars)}
         </span>
+        <span className="font-sans text-[13px] leading-[18px] text-ink-soft">{t('stamp.sub', vars)}</span>
         <CountdownChips left={left} />
       </div>
     </div>
@@ -135,12 +145,13 @@ const noDismissed = () => null;
 /** A slim strip at the top of the app for readers who can still take the offer. */
 export function BlackFridayAppStrip() {
   const t = useTranslations('blackFriday');
-  const endsAt = useBlackFridayOfferEnd();
+  const offer = usePromoOffer();
+  const endsAt = offer?.endsAt ?? null;
   const left = useLive(endsAt);
   const stored = useSyncExternalStore(noSubscribe, readDismissed, noDismissed);
   const [hidden, setHidden] = useState(false);
-  if (!endsAt || !left || hidden || stored === endsAt) return null;
-  const percent = PLANS.blackFridayOffer.percentOff;
+  if (!offer || !endsAt || !left || hidden || stored === endsAt) return null;
+  const vars = offerVars(offer.kind);
   const dismiss = () => {
     setHidden(true);
     try {
@@ -153,7 +164,7 @@ export function BlackFridayAppStrip() {
     <div className="flex shrink-0 items-center gap-3 bg-flame px-3 py-1.5 text-ink sm:px-4">
       <Link href="/billing" className="flex min-w-0 flex-1 items-center justify-center gap-3">
         <Image src={ANTY_CHEER} alt="" width={20} height={23} className="hidden h-[23px] w-[20px] shrink-0 sm:block" aria-hidden />
-        <span className="truncate font-ibm-plex text-[13px] font-semibold">{t('app.message', { percent })}</span>
+        <span className="truncate font-ibm-plex text-[13px] font-semibold">{t('app.message', vars)}</span>
         <span className="hidden sm:inline">
           <CountdownChips left={left} compact />
         </span>

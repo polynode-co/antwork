@@ -10840,8 +10840,8 @@
         "yearly": "Anual",
         "yearlySave": "−{yearlySave}%",
         "yearlyOffer": "−{percent}% hasta el {date}",
-        "offerLine": "Oferta fundadora: {percent}% de descuento el primer año en cualquier plan anual, solo hasta el {date}. Después, el anual tiene un {yearlySave}% de descuento.",
-        "launchOfferLine": "Oferta de lanzamiento: {percent}% de descuento el primer año en cualquier plan anual, por tiempo limitado, hasta el {date}. Después, el anual tiene un {yearlySave}% de descuento.",
+        "offerLine": "Oferta fundadora: {first} el primer año de Pro, luego {yearly} al año. {percent}% de descuento el primer año de cualquier plan anual, solo hasta el {date}.",
+        "launchOfferLine": "Oferta de lanzamiento: {first} el primer año de Pro, luego {yearly} al año. {percent}% de descuento el primer año de cualquier plan anual, por tiempo limitado, hasta el {date}.",
         "perMonth": "/mes",
         "accountsUnit": "{count, plural, one {cuenta social} other {cuentas sociales}}",
         "groups": {
@@ -14969,8 +14969,8 @@
       "offer": {
         "label": "Oferta fundadora",
         "launchLabel": "Oferta de lanzamiento",
-        "text": "{percent}% de descuento el primer año en anual, hasta el {date}.",
-        "plan": "{plan} anual: ${first} el primer año, después ${full}.",
+        "text": "{percent}% de descuento el primer año de cualquier plan anual, hasta el {date}.",
+        "plan": "{plan}: ${first} el primer año, luego ${full} al año.",
         "switchToYearly": "Pasar a anual",
         "seeYearly": "Ver precios anuales",
         "blackFridayLabel": "Black Friday",
@@ -15365,17 +15365,18 @@
   },
   "blackFriday": {
     "bar": {
-      "message": "{percent, select, 50 {Black Friday: tu primer año de Antwork a mitad de precio} other {Black Friday: {percent}% de descuento en tu primer año de Antwork}}",
-      "shortMessage": "Black Friday: {percent}% menos",
+      "message": "{kind, select, founding {Tu oferta fundadora: {first} el primer año de Pro, luego {yearly} al año} other {Black Friday: {first} el primer año de Pro, luego {yearly} al año}}",
+      "shortMessage": "{kind, select, founding {Oferta fundadora: Pro a {first} el primer año} other {Black Friday: Pro a {first} el primer año}}",
       "cta": "Consigue un {percent}% menos",
       "countdownLabel": "La oferta termina en"
     },
     "stamp": {
-      "label": "Black Friday · termina el {date}",
-      "title": "{percent}% de descuento el primer año, en cualquier plan anual"
+      "label": "{kind, select, founding {Oferta fundadora · termina el {date}} other {Black Friday · termina el {date}}}",
+      "title": "{first} el primer año de Pro, luego {yearly} al año",
+      "sub": "{percent}% de descuento el primer año de cualquier plan anual"
     },
     "app": {
-      "message": "Black Friday: {percent}% de descuento el primer año en cualquier plan anual",
+      "message": "{kind, select, founding {Tu oferta fundadora: {first} el primer año de Pro, luego {yearly} al año} other {Black Friday: {first} el primer año de Pro, luego {yearly} al año}}",
       "cta": "Ver la oferta",
       "dismiss": "Ocultar esta oferta"
     },

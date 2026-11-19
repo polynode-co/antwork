@@ -1,5 +1,5 @@
 import { splitTimeLeft } from '@/components/pricing/offer-countdown';
-import { blackFridayBannerEnd } from '@/lib/billing/black-friday-visibility';
+import { blackFridayBannerEnd, offerFigures, promoOffer } from '@/lib/billing/black-friday-visibility';
 import { PLANS } from '@/lib/billing/entitlements';
 
 describe('splitTimeLeft', () => {
@@ -42,5 +42,49 @@ describe('blackFridayBannerEnd', () => {
   it('hides it from a payer or a comp (no yearly offer in their summary)', () => {
     expect(blackFridayBannerEnd(inside, { yearlyOffer: null })).toBeNull();
     expect(blackFridayBannerEnd(inside, {})).toBeNull();
+  });
+});
+
+describe('promoOffer', () => {
+  const start = Date.parse(PLANS.blackFridayOffer.startsAt);
+  const end = Date.parse(PLANS.blackFridayOffer.endsAt);
+  const inside = start + 60_000;
+  const endIso = new Date(end).toISOString();
+
+  it('shows Black Friday to a visitor', () => {
+    expect(promoOffer(inside, null)).toEqual({ kind: 'black_friday', endsAt: endIso });
+  });
+
+  it('shows Black Friday to a reader whose offer is Black Friday', () => {
+    expect(promoOffer(inside, { yearlyOffer: { kind: 'black_friday', endsAt: endIso } })?.kind).toBe('black_friday');
+  });
+
+  it('shows a founding-offer holder their founding offer, counting down to its own end', () => {
+    const own = new Date(end - 3_600_000).toISOString();
+    expect(promoOffer(inside, { yearlyOffer: { kind: 'founding', endsAt: own } })).toEqual({ kind: 'founding', endsAt: own });
+  });
+
+  it('shows nothing outside the window, even to a founding-offer holder', () => {
+    expect(promoOffer(start - 1, { yearlyOffer: { kind: 'founding', endsAt: endIso } })).toBeNull();
+  });
+
+  it('shows nothing to a payer or a comp', () => {
+    expect(promoOffer(inside, { yearlyOffer: null })).toBeNull();
+  });
+});
+
+describe('offerFigures', () => {
+  it('says the offer in money from plans.json, Pro by default', () => {
+    const percent = PLANS.blackFridayOffer.percentOff;
+    const yearly = PLANS.builder.yearlyUsd;
+    expect(offerFigures(percent)).toEqual({
+      first: '$' + String((yearly * (100 - percent)) / 100),
+      yearly: '$' + String(yearly),
+    });
+  });
+
+  it('works for any paid plan', () => {
+    const yearly = PLANS.business.yearlyUsd;
+    expect(offerFigures(50, 'business')).toEqual({ first: '$' + String(yearly / 2), yearly: '$' + String(yearly) });
   });
 });

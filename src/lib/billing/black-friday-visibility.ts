@@ -1,17 +1,48 @@
-import { activeBlackFridayOfferEnd } from './entitlements';
+import { activeBlackFridayOfferEnd, PLANS, type PaidPlan } from './entitlements';
+import { usd } from './plan-copy-vars';
+
+/** Which offer the Black Friday surfaces show, and when it ends. */
+export interface PromoOffer {
+  /**
+   * `founding` for a reader who holds the founding offer (same coupon, same
+   * end): they see it under that name, as on their billing page and in their
+   * emails, so nobody is shown two offers for one discount. `black_friday` for
+   * everyone else who can take it, visitors included.
+   */
+  kind: 'black_friday' | 'founding';
+  endsAt: string;
+}
+
+type PlansWithOffer = { yearlyOffer?: { kind?: string; endsAt?: string } | null } | null;
 
 /**
- * When the Black Friday banners should count down to, for one reader, or null
- * when they show nothing: outside the window (`blackFridayOffer` in
- * plans.json), or a signed-in reader whose plans summary has no yearly offer
- * (a payer, a comp). A visitor, with no summary, sees it.
+ * The offer the Black Friday banners show this reader, or null when they show
+ * nothing: outside the window (`blackFridayOffer` in plans.json), or a
+ * signed-in reader whose plans summary has no yearly offer (a payer, a comp).
+ * A visitor, with no summary, sees Black Friday.
  */
-export function blackFridayBannerEnd(
-  nowMs: number,
-  plans: { yearlyOffer?: unknown } | null
-): string | null {
+export function promoOffer(nowMs: number, plans: PlansWithOffer): PromoOffer | null {
   const end = activeBlackFridayOfferEnd(nowMs);
   if (end === null) return null;
   if (plans && !plans.yearlyOffer) return null;
-  return new Date(end).toISOString();
+  if (plans?.yearlyOffer?.kind === 'founding') {
+    const own = plans.yearlyOffer.endsAt ? Date.parse(plans.yearlyOffer.endsAt) : Number.NaN;
+    return { kind: 'founding', endsAt: new Date(Number.isFinite(own) ? own : end).toISOString() };
+  }
+  return { kind: 'black_friday', endsAt: new Date(end).toISOString() };
+}
+
+/** When the Black Friday banners should count down to, for one reader, or null. */
+export function blackFridayBannerEnd(nowMs: number, plans: PlansWithOffer): string | null {
+  return promoOffer(nowMs, plans)?.endsAt ?? null;
+}
+
+/**
+ * The offer said in money rather than percentages, so the 50% never reads as
+ * stacking on yearly's own discount: what a plan's first year costs with it,
+ * and what the plan costs every year after. From plans.json; Pro by default.
+ */
+export function offerFigures(percentOff: number, plan: PaidPlan = 'builder'): { first: string; yearly: string } {
+  const yearly = PLANS[plan].yearlyUsd;
+  return { first: '$' + usd((yearly * (100 - percentOff)) / 100), yearly: '$' + usd(yearly) };
 }

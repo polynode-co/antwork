@@ -6,7 +6,8 @@ import { PLATFORM_BRAND, PUBLIC_PLATFORM_ORDER } from '@/components/socials/plat
 import { PLAN_COPY_VARS } from '@/lib/billing/plan-copy-vars';
 import { BracketLabel, IntervalToggle } from './plan-card';
 import { usePlanReader } from './plan-cards';
-import { BlackFridayStamp } from '@/components/promo/black-friday';
+import { BlackFridayStamp, usePromoOffer } from '@/components/promo/black-friday';
+import { offerFigures } from '@/lib/billing/black-friday-visibility';
 import type { Interval } from './plan-prices';
 
 /**
@@ -29,6 +30,9 @@ export function PricingHeader({
   // A reader who still holds the founding offer, or any visitor during the
   // launch window, sees what yearly saves them, and that it ends.
   const yearlyOffer = usePlanReader().yearlyOffer;
+  // During Black Friday the stamp shows for every reader who can take it: a
+  // founding-offer holder sees it under that name, everyone else as Black Friday.
+  const promo = usePromoOffer();
   const offer = yearlyOffer
     ? {
         percent: yearlyOffer.percentOff,
@@ -56,13 +60,17 @@ export function PricingHeader({
           }
         />
       </div>
-      {offer && yearlyOffer?.kind === 'black_friday' ? (
+      {promo ? (
         // Black Friday: Option B's tilted stamp, for every reader who is not
-        // paying (visitors, Free, trials).
-        <BlackFridayStamp endsAt={yearlyOffer.endsAt} />
+        // paying (visitors, Free, trials, founding-offer holders).
+        <BlackFridayStamp offer={promo} />
       ) : offer ? (
         <p className="max-w-[560px] font-sans text-[14px] font-medium text-flame">
-          {t(yearlyOffer?.kind === 'launch' ? 'plans.launchOfferLine' : 'plans.offerLine', { ...PLAN_COPY_VARS, ...offer })}
+          {t(yearlyOffer?.kind === 'launch' ? 'plans.launchOfferLine' : 'plans.offerLine', {
+            ...PLAN_COPY_VARS,
+            ...offer,
+            ...offerFigures(offer.percent),
+          })}
         </p>
       ) : null}
       {/* Every network, said with logos instead of a sentence. Decorative: the
