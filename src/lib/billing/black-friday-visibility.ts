@@ -17,21 +17,26 @@ type PlansWithOffer = { yearlyOffer?: { kind?: string; endsAt?: string } | null 
 
 /**
  * The offer the Black Friday banners show this reader, or null when they show
- * nothing: outside the window (`blackFridayOffer` in plans.json), or a
+ * nothing: a founding-offer holder sees theirs whenever it is active; anyone
+ * else only inside the window (`blackFridayOffer` in plans.json); and a
  * signed-in reader without a loaded plans summary that holds a yearly offer.
  * A signed-in reader is shown nothing until their summary has loaded, so a
  * payer or a comp never sees the bar, not even for a moment, and neither does
  * one whose summary is missing. A visitor (`signedIn` false) sees Black Friday.
  */
 export function promoOffer(nowMs: number, plans: PlansWithOffer, signedIn = false): PromoOffer | null {
-  const end = activeBlackFridayOfferEnd(nowMs);
-  if (end === null) return null;
   if (signedIn && !plans) return null;
   if (plans && !plans.yearlyOffer) return null;
+  // A founding-offer holder sees their own offer for as long as it runs, with
+  // or without the Black Friday window (Iker, 2026-11-19), counting down to
+  // its own end.
   if (plans?.yearlyOffer?.kind === 'founding') {
     const own = plans.yearlyOffer.endsAt ? Date.parse(plans.yearlyOffer.endsAt) : Number.NaN;
-    return { kind: 'founding', endsAt: new Date(Number.isFinite(own) ? own : end).toISOString() };
+    if (Number.isFinite(own) && own > nowMs) return { kind: 'founding', endsAt: new Date(own).toISOString() };
+    return null;
   }
+  const end = activeBlackFridayOfferEnd(nowMs);
+  if (end === null) return null;
   return { kind: 'black_friday', endsAt: new Date(end).toISOString() };
 }
 

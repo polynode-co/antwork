@@ -64,8 +64,22 @@ describe('promoOffer', () => {
     expect(promoOffer(inside, { yearlyOffer: { kind: 'founding', endsAt: own } })).toEqual({ kind: 'founding', endsAt: own });
   });
 
-  it('shows nothing outside the window, even to a founding-offer holder', () => {
-    expect(promoOffer(start - 1, { yearlyOffer: { kind: 'founding', endsAt: endIso } })).toBeNull();
+  it('shows a founding-offer holder their offer before the window opens, to its own end', () => {
+    expect(promoOffer(start - 86_400_000, { yearlyOffer: { kind: 'founding', endsAt: endIso } }, true)).toEqual({
+      kind: 'founding',
+      endsAt: endIso,
+    });
+  });
+
+  it('shows nothing to a founding-offer holder once their own offer has ended', () => {
+    expect(promoOffer(end + 1, { yearlyOffer: { kind: 'founding', endsAt: endIso } }, true)).toBeNull();
+  });
+
+  it('before the window, hides it from everyone else', () => {
+    const before = start - 86_400_000;
+    expect(promoOffer(before, null)).toBeNull();
+    expect(promoOffer(before, { yearlyOffer: { kind: 'black_friday', endsAt: endIso } }, true)).toBeNull();
+    expect(promoOffer(before, { yearlyOffer: null }, true)).toBeNull();
   });
 
   it('shows nothing to a payer or a comp', () => {
