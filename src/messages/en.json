@@ -12422,7 +12422,7 @@
         "recurrence_unsupported_platform": "`409` — this network's posts cannot repeat. TikTok has the user confirm the settings of every post themselves.",
         "post_not_bound": "`409` — the post is not bound to one connected account, so Antwork cannot make more of it.",
         "repeat_needs_scheduled_post": "`409` — only a scheduled or published post can repeat: its time is where the repeats start. Schedule it first.",
-        "discovery_requires_upgrade": "`402`: reading other people's posts (`platform-posts:fetch` with `source`) is part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link.",
+        "discovery_requires_upgrade": "`402`: reading other people's posts (`platform-posts:fetch` with `source`) is part of every paid plan, and the workspace owner is on Free. The message carries the upgrade link and, when the read found posts at no cost to us (not a new X search), how many and their top topics, never the posts.",
         "discovery_x_weekly_limit": "`429`: the workspace owner has used this week's uncached X searches. Searches already made are kept for a day and still answer; new ones open on Monday (UTC), named in `X-Discovery-Resets-At`.",
         "creator_not_found": "`404`: the network has no account with that `handle` (on Instagram, no public Business or Creator account).",
         "instagram_reconnect_for_discovery": "`409`: reading Instagram creators needs an Instagram account connected through the Facebook-based login, and this one uses the Instagram login. Reconnect it with \"Reconnect with Facebook login\" in the account's menu on Connections; its posts and schedule stay.",

@@ -11,6 +11,7 @@ import { usesInstagramGraph } from '@/lib/platforms/instagram/graph-host'
 import { instagramCreatorReadsReauthUrl } from './instagram-reconnect-link'
 import type { SocialAccount } from '@/types/database'
 import { rankDiscovered } from './rank'
+import { discoveryPreview, type DiscoveryPreview } from './preview'
 import {
   X_DISCOVERY_WEEKLY_READS,
   discoveryCacheKey,
@@ -48,9 +49,11 @@ import { discoverInstagram } from './instagram'
  * The order of checks: arguments, the network (X, YouTube, Bluesky and
  * Mastodon have a read path, Instagram for a creator only; every other one,
  * and an Instagram search, answers `unsupported` with the way around it and
- * spends nothing), the plan (Free goes without), the account whose token
+ * spends nothing), the account whose token
  * makes the read (on Instagram a Facebook or Unified Login one, since
- * Business Discovery is not on graph.instagram.com), the 24-hour cache, the
+ * Business Discovery is not on graph.instagram.com), the plan (Free gets a
+ * preview without the posts, from the cache or a read X does not bill), the
+ * 24-hour cache, the
  * weekly X budget, then the network.
  */
 
@@ -135,6 +138,8 @@ export type DiscoveryOutcome =
       message: string
       userMessage?: string
       upgradeUrl?: string
+      /** `discovery_requires_upgrade`: what the read found (count, top topics, formats), without the posts. */
+      preview?: DiscoveryPreview
       /** A plan refusal: the yearly offer the owner can take now (`refusal-offer.ts`). */
       offer?: OfferFacts
       resetsAt?: string
@@ -228,14 +233,28 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
 
   const db = getAdminDb()
   const ownerId = (await db.collection('workspaces').doc(workspaceId).get()).data()?.ownerId as string | undefined
-  if (!(await ownerHasDiscovery(ownerId))) {
+  const paid = await ownerHasDiscovery(ownerId)
+  /**
+   * Free goes without the posts, but not without the answer (#2944): the
+   * refusal carries `preview` (how many posts, their top topics and formats)
+   * when one is at hand at no cost: the day's cache, or a read on a network
+   * that does not bill Antwork for it. X bills every post it returns, so a
+   * Free X search is answered from the cache or without a preview.
+   */
+  const freeRefusal = async (preview?: DiscoveryPreview): Promise<DiscoveryOutcome> => {
     const reply = limitReply('discovery', { workspaceId })
-    return refuse(
+    const lead = preview
+      ? preview.postCount
+        ? `The read found ${preview.postCount} posts; \`preview\` has their top topics and formats, not the posts. Tell the user what is trending from it, then offer the upgrade. `
+        : 'The read found no posts for this. '
+      : ''
+    const outcome = refuse(
       'discovery_requires_upgrade',
       402,
-      `${reply.instruction} Reading other people's posts is part of every paid plan; this workspace's owner is on Free. The account's own posts (source "own") keep working.`,
+      `${lead}${reply.instruction} Reading other people's posts is part of every paid plan; this workspace's owner is on Free. The account's own posts (source "own") keep working.`,
       await withWorkspaceOffer({ userMessage: reply.userMessage, upgradeUrl: reply.upgradeUrl }, workspaceId),
     )
+    return preview && !outcome.ok ? { ...outcome, preview } : outcome
   }
 
   const accounts = (await workspaceSocialAccountsForAgent(workspaceId)).filter(
@@ -243,6 +262,7 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
   )
   const candidates = req.accountId ? accounts.filter((a) => a.id === req.accountId) : accounts
   if (!candidates.length) {
+    if (!paid) return freeRefusal()
     const name = getPlatformDisplayName(platform)
     return refuse(
       'no_connected_account',
@@ -263,7 +283,7 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
     // (graph.instagram.com) is answered with the move that fixes it.
     const loaded = await Promise.all(candidates.map((a) => loadAccount(String(a.id))))
     const reader = loaded.find((a) => !usesInstagramGraph(a))
-    if (!reader) return instagramReconnectRefusal(workspaceId, String(loaded[0].id), req.actorId)
+    if (!reader) return paid ? instagramReconnectRefusal(workspaceId, String(loaded[0].id), req.actorId) : freeRefusal()
     account = reader
   } else {
     account = await loadAccount(String(candidates[0].id))
@@ -287,6 +307,23 @@ export async function discoverPlatformPosts(req: DiscoveryRequest): Promise<Disc
     ok: true,
     result: { ...base, sinceDays, accountId, cached, scoreBasis, posts, postCount: posts.length, ...(note ? { note } : {}) },
   })
+
+  if (!paid) {
+    const cached = await readDiscoveryCache(key, 0)
+    if (cached) return freeRefusal(discoveryPreview(cached.posts, term))
+    if (platform === 'x') return freeRefusal()
+    try {
+      const pool = poolFor(platform, source, limit)
+      const fetched = await FETCHERS[platform](account, { source, query, handle, since: new Date(Date.now() - sinceDays * 86_400_000), pool })
+      const ranked = rankDiscovered(platform, fetched, source)
+      await writeDiscoveryCache(key, { posts: ranked.posts, scoreBasis: ranked.scoreBasis, requested: pool, platform, source })
+      return freeRefusal(discoveryPreview(ranked.posts, term))
+    } catch (error) {
+      // error-reporting: log-only — the preview is best effort; the plan refusal is the answer either way.
+      log.warn('[discovery] free preview read failed', { platform, source, kind: discoveryErrorKind(error) ?? 'unknown' })
+      return freeRefusal()
+    }
+  }
 
   const hit = await readDiscoveryCache(key, limit)
   if (hit) return answer(hit.posts, hit.scoreBasis, true)

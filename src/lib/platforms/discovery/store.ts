@@ -56,7 +56,7 @@ interface CacheDoc {
 
 /**
  * A fresh copy holding at least `limit` posts, or every post the network had
- * (it returned fewer than were asked for).
+ * (it returned fewer than were asked for). `limit` 0: any fresh copy, whole.
  */
 export async function readDiscoveryCache(key: string, limit: number, now = Date.now()): Promise<CachedDiscovery | null> {
   try {
@@ -66,8 +66,8 @@ export async function readDiscoveryCache(key: string, limit: number, now = Date.
     if (!doc.expireAt || doc.expireAt.toMillis() <= now || typeof doc.posts !== 'string') return null
     const posts = JSON.parse(doc.posts) as DiscoveredPost[]
     const exhausted = posts.length < (doc.requested ?? 0)
-    if (posts.length < limit && !exhausted) return null
-    return { posts: posts.slice(0, limit), scoreBasis: doc.scoreBasis ?? 'set', cachedAt: doc.cachedAt?.toDate() ?? new Date(now) }
+    if (limit > 0 && posts.length < limit && !exhausted) return null
+    return { posts: limit > 0 ? posts.slice(0, limit) : posts, scoreBasis: doc.scoreBasis ?? 'set', cachedAt: doc.cachedAt?.toDate() ?? new Date(now) }
   } catch (error) {
     // error-reporting: log-only — a cache read that fails is a miss; the live read follows.
     console.warn('[discovery] cache read failed:', error)
