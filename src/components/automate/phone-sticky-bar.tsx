@@ -34,8 +34,11 @@ export function PhoneStickyBar({ children }: { children: React.ReactNode }) {
   return (
     <div
       ref={bar}
+      // Text a child draws on the bar itself (the handoff fallback line) reads
+      // this to stay legible on the footer's colour.
+      data-surface={onFooter ? 'dark' : 'light'}
       className={cn(
-        'md:hidden fixed inset-x-0 bottom-0 z-40 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t transition-colors duration-200',
+        'group/bar md:hidden fixed inset-x-0 bottom-0 z-40 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t transition-colors duration-200',
         onFooter ? 'bg-[#292824] border-white/10' : 'bg-paper/95 backdrop-blur border-rule'
       )}
     >

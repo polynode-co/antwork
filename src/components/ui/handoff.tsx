@@ -73,6 +73,9 @@ const COPY = {
   },
 } as const
 
+/** The fallback's two actions: ink on paper, white on the sticky bar's dark state. */
+const FALLBACK_LINK = 'text-ink group-data-[surface=dark]/bar:text-white'
+
 /**
  * Shown once a handoff stalled: the same page in this tab, and the link to
  * copy. A plain same-tab anchor, so nothing the browser does with new tabs or
@@ -81,14 +84,19 @@ const COPY = {
 export function HandoffFallback({ url, app, className }: { url: string; app: string; className?: string }) {
   const t = COPY[useLocale() === 'es' ? 'es' : 'en']
   return (
-    // A span, because the /automate hero puts its action inside one.
-    <span role="status" className={cn('block font-sans text-[12.5px] leading-[18px] text-ink-soft', className)}>
+    // A span, because the /automate hero puts its action inside one. The
+    // `group-data-[surface=dark]/bar` colours are for the phone's sticky bar
+    // while it sits over the dark footer (`PhoneStickyBar`): ink on ink there.
+    <span
+      role="status"
+      className={cn('block font-sans text-[12.5px] leading-[18px] text-ink-soft group-data-[surface=dark]/bar:text-white/75', className)}
+    >
       {t.lead(app)}{' '}
-      <a href={sameTabUrl(url)} className="font-semibold text-ink underline underline-offset-2">
+      <a href={sameTabUrl(url)} className={cn('font-semibold underline underline-offset-2', FALLBACK_LINK)}>
         {t.here}
       </a>{' '}
       {t.or}{' '}
-      <CopyButton value={url} label={t.copy} copiedLabel={t.copied} className="align-baseline text-ink underline underline-offset-2" />
+      <CopyButton value={url} label={t.copy} copiedLabel={t.copied} className={cn('align-baseline underline underline-offset-2', FALLBACK_LINK)} />
       .
     </span>
   )
