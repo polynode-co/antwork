@@ -40,8 +40,8 @@ export function failureKind(platform: string, error: Pick<PlatformError, 'status
   // them after the reset, so neither the channel's limit nor "wait and resend".
   if (platform === 'youtube' && isYouTubeProjectUploadQuota(error.errorMessage || '')) return 'ours';
 
-  // A 400 the user clears in Instagram, not in the post: neither fix nor reconnect.
-  if (platform === 'instagram' && isInstagramCheckpoint(error.errorMessage || '')) return 'retry';
+  // A 400 the user clears in Instagram or Threads, not in the post: neither fix nor reconnect.
+  if ((platform === 'instagram' || platform === 'threads') && isInstagramCheckpoint(error.errorMessage || '')) return 'retry';
 
   // The parser's advice already resolved the ambiguous cases (a Google quota
   // arrives as 403 and must not read as an expired token), so it is read first.

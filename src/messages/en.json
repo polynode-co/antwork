@@ -6446,10 +6446,12 @@
       "needsYouHint": "Posts to these accounts fail until each one is fixed.",
       "posting": "Posting · {count}",
       "openInstagram": "Open Instagram",
+      "openThreads": "Open Threads",
       "openX": "Open X",
       "fix": {
         "reconnect": "{count, plural, =0 {Posts fail until you reconnect. Takes ten seconds.} one {# scheduled post fails until you reconnect. Takes ten seconds.} other {# scheduled posts fail until you reconnect. Takes ten seconds.}}",
         "instagramCheckpoint": "Confirm the notice in Instagram. Reconnecting won't help.",
+        "threadsCheckpoint": "Complete the checkpoint in Threads. Reconnecting won't help.",
         "instagramBlocked": "Instagram is limiting this account, so Antwork holds its posts for a day. Reconnecting won't help.",
         "xRestricted": "Clear the notice in X as this account. Reconnecting won't help."
       },
@@ -6460,6 +6462,7 @@
         "expired": "Expired",
         "needsReconnection": "Needs reconnecting",
         "instagramCheckpoint": "Instagram checkpoint",
+        "threadsCheckpoint": "Threads checkpoint",
         "instagramBlocked": "Blocked by Instagram",
         "xRestricted": "Restricted by X",
         "unknown": "Unknown"

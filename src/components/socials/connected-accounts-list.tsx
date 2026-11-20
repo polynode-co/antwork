@@ -109,8 +109,9 @@ function accountKind(account: SocialAccount): 'personal' | 'organization' | 'pag
 }
 
 /** Where a platform hold is cleared: the platform's own app, never a reconnect. */
-const HOLD_APP: Partial<Record<AttentionKind, { href: string; label: 'openInstagram' | 'openX' }>> = {
+const HOLD_APP: Partial<Record<AttentionKind, { href: string; label: 'openInstagram' | 'openThreads' | 'openX' }>> = {
   instagramCheckpoint: { href: 'https://www.instagram.com/', label: 'openInstagram' },
+  threadsCheckpoint: { href: 'https://www.threads.net/', label: 'openThreads' },
   instagramBlocked: { href: 'https://www.instagram.com/', label: 'openInstagram' },
   xRestricted: { href: 'https://x.com/', label: 'openX' },
 };
