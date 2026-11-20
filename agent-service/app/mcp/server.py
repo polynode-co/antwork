@@ -6512,7 +6512,13 @@ def _url_upload_failure_response(
     elif failure.code == "empty_file":
         msg = "The link returned an empty or truncated file. Ask the user for a working direct link."
     elif failure.code == "blocked_url":
-        msg = "That URL is not a public internet address, so it cannot be fetched. Use a public https link."
+        # An AI holding a local or sandbox file has no public link to give, so
+        # without a way forward it retries other forms of the same address (#3064).
+        msg = (
+            "That URL is not a public internet address (localhost, a private or internal host), "
+            "so it cannot be fetched. Do not retry this address or another form of it. Use a "
+            f"public https link. {_LOCAL_FILE_HINT}"
+        )
     elif failure.code == "fetch_timeout":
         msg = f"The host took too long to send the file. Try again. {_LOCAL_FILE_HINT}"
     elif failure.code == "fetch_failed":
