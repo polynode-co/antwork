@@ -296,6 +296,20 @@ const FAILURE_NEXT_STEP: Record<string, string> = {
   state_expired: `The connect expired: a link lasts ${minutes(SOCIAL_CONNECT_TTL_SECONDS)} minutes and the platform sign-in ${minutes(STATE_TTL_SECONDS)}. A fresh link from get_connection_urls, opened right away.`,
 }
 
+/**
+ * A Facebook "decline" need not be a no (#3055): Meta's dialog ends as
+ * `access_denied` when the user presses Edit access and gets lost in the
+ * Business portfolio and Page steps, or unticks a permission. So the step
+ * says what to pick, like the web panel (`FacebookPageRecovery`, `declined`).
+ */
+const FACEBOOK_DECLINED =
+  'Facebook reported the dialog as declined, which usually means a step in it was missed rather than a no. A fresh link from get_connection_urls; in Meta\'s window the user presses Continue (or Edit access), picks the Business portfolio that owns their Page, ticks the Page, and leaves every permission on: Antwork cannot post without them. With no Page yet, they create one at facebook.com/pages/create first.'
+
+const nextStepForFailure = (platform: string, reason: string | undefined): string =>
+  (reason === 'user_denied' && platform === 'facebook' && FACEBOOK_DECLINED) ||
+  (reason && FAILURE_NEXT_STEP[reason]) ||
+  GENERIC_FAILURE
+
 const SAME_CHANNEL_AGAIN =
   'Google granted a channel this workspace already had, so nothing new was connected. To add the other channel, a fresh link from get_connection_urls; in Google\'s account chooser the user picks that channel\'s Brand Account (listed under their email), not their own name. Tell them which channel is connected (list_social_accounts `channelUrl`) before anything is posted.'
 
@@ -359,7 +373,7 @@ export async function recentConnectAttempts(
           outcome: 'failed',
           ...(reason ? { reason } : {}),
           at: isoOf(data.resolvedAt),
-          nextStep: (reason && FAILURE_NEXT_STEP[reason]) || GENERIC_FAILURE,
+          nextStep: nextStepForFailure(platform, reason),
         })
       } else if (status === 'abandoned') {
         latest.set(platform, { platform, outcome: 'abandoned', at: isoOf(data.resolvedAt), nextStep: OUTCOME_NEXT_STEP.abandoned })

@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import en from '@/messages/en.json'
 import es from '@/messages/es.json'
-import { FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery'
+import { FACEBOOK_DECLINE_GUIDE, FACEBOOK_PAGE_RECOVERY } from '@/lib/socials/facebook-page-recovery'
 
 /**
  * Facebook returning no Pages ends on a recovery panel, not a toast.
@@ -21,7 +21,7 @@ describe('Facebook no-Pages recovery', () => {
 
   it('answers both no-Pages codes with the panel', () => {
     expect(tab).toMatch(
-      /case 'no_facebook_pages':\s*case 'no_facebook_pages_retry_business':\s*setFacebookNoPages\(error\)/
+      /case 'no_facebook_pages':\s*case 'no_facebook_pages_retry_business':\s*setFacebookRecovery\(error\)/
     )
     expect(tab).toContain('<FacebookPageRecovery')
   })
@@ -38,16 +38,31 @@ describe('Facebook no-Pages recovery', () => {
     expect(branch).not.toContain('reportServerError')
   })
 
-  it('tags a retry from the panel, allowlisted', () => {
-    expect(connect).toContain("searchParams.get('recovery') === FACEBOOK_PAGE_RECOVERY")
+  it('tags a retry from either panel, allowlisted', () => {
+    expect(connect).toContain('const PANEL_RECOVERIES = [FACEBOOK_PAGE_RECOVERY, FACEBOOK_DECLINE_GUIDE] as const')
+    expect(connect).toContain("PANEL_RECOVERIES.find((r) => r === searchParams.get('recovery'))")
     expect(FACEBOOK_PAGE_RECOVERY).toBe('facebook_page_guide')
+    expect(FACEBOOK_DECLINE_GUIDE).toBe('facebook_decline_guide')
+    expect(tab).toContain("recovery: facebookRecovery === 'declined' ? FACEBOOK_DECLINE_GUIDE : FACEBOOK_PAGE_RECOVERY")
+  })
+
+  it('answers a Facebook decline with the guide, not the cancelled toast (#3055)', () => {
+    // Meta reports a dialog left at its Business portfolio or Page step as a
+    // decline, though it need not be a real no.
+    const cancelled = tab.slice(tab.indexOf("case 'connect_cancelled':"), tab.indexOf("case 'connect_expired':"))
+    const facebook = cancelled.slice(cancelled.indexOf("=== 'facebook'"))
+    expect(facebook).toMatch(/^=== 'facebook'\) \{\s*setFacebookRecovery\('declined'\);\s*break;/)
+    const panel = read('src/components/socials/facebook-page-recovery.tsx')
+    const declined = panel.slice(panel.indexOf("if (reason === 'declined')"), panel.indexOf("if (reason === 'no_facebook_pages')"))
+    for (const key of ['title', 'body', 'step1', 'step2', 'step3', 'noPage', 'retry']) expect(declined).toContain(`t('declined.${key}')`)
+    expect(declined).toContain("createPageLink(t('noPage.link')")
   })
 
   it('retries with business access only', () => {
     // A plain retry re-sends the grant Meta already holds and comes back with
     // the same zero Pages, so it would only loop.
     const panel = read('src/components/socials/facebook-page-recovery.tsx')
-    expect(panel.match(/onRetry\(\{ businessAccess: true \}\)/g)?.length).toBe(2)
+    expect(panel.match(/onRetry\(\{ businessAccess: true \}\)/g)?.length).toBe(3)
     expect(panel).not.toContain('businessAccess: false')
   })
 
@@ -96,6 +111,13 @@ describe('Facebook no-Pages recovery', () => {
         r.stillNone.step3,
         r.stillNone.someoneElse,
         r.stillNone.retry,
+        r.declined.title,
+        r.declined.body,
+        r.declined.step1,
+        r.declined.step2,
+        r.declined.step3,
+        r.declined.noPage,
+        r.declined.retry,
         messages.socials.networkGuide.facebook.need,
       ]) {
         expect(typeof value).toBe('string')

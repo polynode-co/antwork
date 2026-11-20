@@ -6767,6 +6767,15 @@
         "step3": "Connect again and, when Facebook asks which Pages Antwork can use, tick the new Page.",
         "someoneElse": "Someone else made the Page? Ask them to give you full control of it in the Page's settings, then connect again.",
         "retry": "I've created a Page, connect again"
+      },
+      "declined": {
+        "title": "Facebook didn't finish connecting",
+        "body": "Meta's window counts any step left unfinished as a cancel. When you try again:",
+        "step1": "Press Continue, or Edit access if Facebook shows it.",
+        "step2": "Pick the Business portfolio that owns your Page, then tick the Page.",
+        "step3": "Leave every permission on. Antwork can't post without them.",
+        "noPage": "No Page yet? Create one first, it's free.",
+        "retry": "Try again"
       }
     },
     "youtubeRecovery": {
