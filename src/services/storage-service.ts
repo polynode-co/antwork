@@ -1,6 +1,7 @@
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { storage, auth } from '@/lib/firebase';
 import { apiResponseError } from '@/lib/client-failure';
+import { settledFileSize } from '@/lib/media/readable-file';
 
 /**
  * Client-side storage access.
@@ -51,6 +52,10 @@ export class StorageService {
     signal?: AbortSignal
   ): Promise<string> {
     const contentType = file.type || 'application/octet-stream';
+    // Not `file.size` as it reads right now: Chrome asks the disk on every
+    // read, and a file still being written reads 0 (#3061). Throws
+    // `UnreadableFileError` for a file that stays empty.
+    const size = await settledFileSize(file, { signal });
 
     const res = await fetch('/api/media/upload-url', {
       method: 'POST',
@@ -60,7 +65,7 @@ export class StorageService {
         workspaceId,
         fileName: file.name,
         contentType,
-        size: file.size,
+        size,
         kind,
       }),
     });

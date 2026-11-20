@@ -49,6 +49,7 @@ import { resolveVideoDurationForUpload } from '@/lib/media/video-duration-probe'
 import { uploadAndRegisterComposeMedia, composeMediaTypeFor, uploadFailureDetail, type ComposeUploadStage } from '@/lib/media/compose-upload'
 import { attachedMediaTypes } from '@/lib/media/attached-media'
 import { isStorageLimitError, showStorageLimitToast } from '@/lib/media/storage-limit-client'
+import { isUnreadableFileError } from '@/lib/media/readable-file'
 import type { TikTokPostConfig } from '@/lib/platforms/tiktok/creator-info'
 import type { LiveReadiness } from './compose/server-readiness'
 import { PostReplies } from './compose/post-replies'
@@ -823,10 +824,15 @@ export function ComposeCanvas({
       await uploadAndAttachRef.current(failed, { resumed: true })
       return
     }
+    // Files the browser could not read (empty or gone from disk, #3061) say
+    // so, with what to do, when that is all that went wrong.
+    const unreadable = results.filter((result) => result.status === 'rejected' && isUnreadableFileError(result.reason)).length
     toast.error(
       timedOut
         ? tMedia('uploadTimedOut', { count: failed.length })
-        : tMedia('uploadFailed', { count: failed.length }),
+        : unreadable === failed.length
+          ? tMedia('fileUnreadable', { count: failed.length })
+          : tMedia('uploadFailed', { count: failed.length }),
       {
         id: toastId,
         // Stays until dismissed or retried: an error that fades on its own is

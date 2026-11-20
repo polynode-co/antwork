@@ -5873,6 +5873,7 @@
         "uploaded": "Uploaded {count, plural, one {# file} other {# files}}",
         "uploadFailed": "{count, plural, one {A file couldn't be uploaded, so it wasn't attached.} other {# files couldn't be uploaded, so they weren't attached.}}",
         "uploadTimedOut": "{count, plural, one {An upload stopped responding, so the file wasn't attached.} other {# uploads stopped responding, so those files weren't attached.}}",
+        "fileUnreadable": "{count, plural, one {This file could not be read, so it wasn't attached. Save it on this computer and pick it again.} other {# files could not be read, so they weren't attached. Save them on this computer and pick them again.}}",
         "uploadPartial": "{count, plural, one {# file was} other {# files were}} attached.",
         "retryUpload": "Retry",
         "keepScreenOpen": "Keep this screen open until it finishes.",

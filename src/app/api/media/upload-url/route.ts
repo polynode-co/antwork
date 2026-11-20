@@ -64,7 +64,14 @@ export async function POST(request: NextRequest) {
     }
 
     if (typeof size !== 'number' || !Number.isFinite(size) || size <= 0) {
-      return NextResponse.json({ error: 'A positive size is required', code: 'size_invalid' }, { status: 400 });
+      // Says what arrived, never the value of anything but a number: the
+      // client's failure event carries this message, and "0", "missing" and
+      // "a string" are three different defects (#3061).
+      const received = size === undefined || size === null ? 'none' : typeof size === 'number' ? String(size) : `a ${typeof size}`;
+      return NextResponse.json(
+        { error: `A positive size is required (received ${received})`, code: 'size_invalid' },
+        { status: 400 }
+      );
     }
 
     if (!isAllowedContentType(uploadKind, contentType)) {

@@ -5889,6 +5889,7 @@
         "uploaded": "{count, plural, one {# archivo subido} other {# archivos subidos}}",
         "uploadFailed": "{count, plural, one {Un archivo no se pudo subir y no se adjuntó.} other {# archivos no se pudieron subir y no se adjuntaron.}}",
         "uploadTimedOut": "{count, plural, one {Una subida dejó de responder y el archivo no se adjuntó.} other {# subidas dejaron de responder y esos archivos no se adjuntaron.}}",
+        "fileUnreadable": "{count, plural, one {Este archivo no se pudo leer y no se adjuntó. Guárdalo en este ordenador y vuelve a elegirlo.} other {# archivos no se pudieron leer y no se adjuntaron. Guárdalos en este ordenador y vuelve a elegirlos.}}",
         "uploadPartial": "{count, plural, one {Se adjuntó # archivo} other {Se adjuntaron # archivos}}.",
         "retryUpload": "Reintentar",
         "keepScreenOpen": "Mantén esta pantalla abierta hasta que termine.",

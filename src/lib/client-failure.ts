@@ -3,6 +3,7 @@
 import { EVENTS } from '@/lib/events'
 import { isNetworkFailure, reportHandledError, trackNetworkFailure, unattendedReason } from '@/lib/error-reporting'
 import { trackEvent } from '@/lib/analytics'
+import { isUnreadableFileError } from '@/lib/media/readable-file'
 
 /**
  * Which client-side failures are worth an `$exception`, and which are outcomes.
@@ -165,6 +166,10 @@ export function classifyClientFailure(error: unknown): ClientFailure {
     if (error.status >= 200 && error.status < 300) return { reason: 'targets_refused', report: false }
     return { reason: `api_${error.status}`, report: false }
   }
+
+  // A picked file the browser could not read (`settledFileSize`, #3061): the
+  // file's state on that computer, counted, with no line of ours to change.
+  if (isUnreadableFileError(error)) return { reason: 'file_unreadable', report: false }
 
   if (isNetworkFailure(error)) {
     // Still `report: false` either way — none of these is a line of ours to
