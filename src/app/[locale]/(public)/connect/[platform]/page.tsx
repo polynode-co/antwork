@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Copy, ExternalLink } from 'lucide-react';
+import { Copy, ExternalLink, Loader2 } from 'lucide-react';
+import { CONNECT_TAP_WINDOW_MS, createTapGuard, type TapGuard } from '@/lib/connections/tap-guard';
 import { RaisedButton } from '@/components/ui/raised-button';
 import { trackEvent } from '@/lib/analytics';
 import { EVENTS } from '@/lib/events';
@@ -107,8 +108,33 @@ export default function ConnectHandoffPage() {
       action,
     });
 
+  // One tap per window (#3134): the navigation can take seconds to show on a
+  // phone, and every extra tap started another connect.
+  const tapGuard = useRef<TapGuard>(createTapGuard());
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    if (!opening) return;
+    const timer = window.setTimeout(() => {
+      tapGuard.current.reset();
+      setOpening(false);
+    }, CONNECT_TAP_WINDOW_MS);
+    return () => window.clearTimeout(timer);
+  }, [opening]);
+  // Back from the platform's login restores this page from the back/forward
+  // cache with the button still disabled; it opens again at once.
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      tapGuard.current.reset();
+      setOpening(false);
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
   const continueHere = () => {
-    if (!connectUrl) return;
+    if (!connectUrl || !tapGuard.current.take()) return;
+    setOpening(true);
     track('continue');
     window.location.assign(connectUrl);
   };
@@ -235,9 +261,12 @@ export default function ConnectHandoffPage() {
         <RaisedButton
           variant={metaInApp ? 'neutral' : 'primary'}
           onClick={continueHere}
-          className="w-full justify-center px-4 py-3 text-[15px] font-semibold"
+          disabled={opening}
+          aria-busy={opening}
+          className="w-full justify-center gap-2 px-4 py-3 text-[15px] font-semibold"
         >
-          {t('continue', { platform: name })}
+          {opening && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          {opening ? t('opening', { platform: name }) : t('continue', { platform: name })}
         </RaisedButton>
         {handoff && (
           <RaisedButton
