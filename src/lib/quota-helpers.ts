@@ -14,9 +14,11 @@ import {
 } from './plan-limits';
 import { getBillingModel, isUsageBilled, resolveBillingModel } from './billing/billing-model';
 import {
+  PAID_PLAN_NAMES,
   PLANS,
   billsExtraAccounts,
   parsePaidPlan,
+  publicPlanId,
   resolvePlanEntitlements,
   type PaidPlan,
   type PlanEntitlements,
@@ -31,6 +33,7 @@ import { captureServer } from './server-analytics';
 import { captureAccountPaywallReached } from './billing-analytics';
 import { reportServerError } from './server-error-reporting';
 import { EVENTS } from './events';
+import { emailDates } from './emails/email-dates';
 
 /** Statuses that consume a post slot. Drafts and failures are free. */
 export const COMMITTED_STATUSES = ['scheduled', 'published'] as const;
@@ -330,6 +333,8 @@ export async function recordQuotaOutcome(input: {
    * miscount; without this the event reads as a bug.
    */
   requested?: number;
+  /** `posts_per_cycle`: the plan the refusal offered (the one they tried, else Pro). */
+  upgradePlan?: PaidPlan | null;
 }): Promise<void> {
   await captureServer(input.userId, EVENTS.QUOTA_LIMIT_REACHED, {
     quota: input.quota,
@@ -346,7 +351,28 @@ export async function recordQuotaOutcome(input: {
     cycle_end: input.cycle?.end.toISOString(),
     post_id: input.postId,
     requested: input.requested,
+    ...(input.quota === 'posts_per_cycle' ? postLimitEmailProps(input.cycle, input.upgradePlan) : {}),
   });
+}
+
+/**
+ * What the once-per-cycle "post limit reached" email prints
+ * (`emails/lifecycle/post-limit-reached.ts`), which PostHog sends on this
+ * event: the day new posts fit again, in both languages, and the plan the
+ * refusal offered with its monthly price, the same one `limitReply('posts')`
+ * names to the user's AI.
+ */
+export function postLimitEmailProps(
+  cycle: BillingCycle | undefined,
+  upgradePlan: PaidPlan | null | undefined
+): Record<string, string | number> {
+  const plan = upgradePlan ?? 'builder';
+  return {
+    ...(cycle ? emailDates('posts_reset_on', cycle.end.getTime()) : {}),
+    upgrade_plan_id: publicPlanId(plan),
+    upgrade_plan_name: PAID_PLAN_NAMES[plan],
+    upgrade_plan_monthly_usd: PLANS[plan].monthlyUsd,
+  };
 }
 
 /**

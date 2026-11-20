@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { captureServer } from '@/lib/server-analytics';
 import { reportServerError } from '@/lib/server-error-reporting';
 import { EVENTS } from '@/lib/events';
+import { emailDates } from '@/lib/emails/email-dates';
 import { countBillableAccounts, countCommittedPosts, getPostQuotaSnapshot } from '@/lib/quota-helpers';
 import {
   PAID_PLAN_NAMES,
@@ -51,17 +52,6 @@ export const FOUNDING_OFFER_NOTICE_DAYS = 7;
  */
 export const FREE_GRACE_NOTICE_MS = 3 * DAY + 10 * 60 * 60 * 1000;
 export const FREE_GRACE_TODAY_MS = 14 * 60 * 60 * 1000;
-
-/**
- * A day as the emails print it, in each language ("December 2", "2 de
- * diciembre"). Event properties rather than a Liquid `date` filter, which
- * only knows English month names. UTC, like every stored end.
- */
-export function emailDates(prefix: string, ms: number): Record<string, string> {
-  const day = (locale: string) =>
-    new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(ms);
-  return { [`${prefix}_en`]: day('en-US'), [`${prefix}_es`]: day('es-ES') };
-}
 
 /** "October 2026" / "octubre de 2026": the month someone started using Antwork, for the grace emails. */
 function sinceFacts(createdAtMs: number): Record<string, string> {

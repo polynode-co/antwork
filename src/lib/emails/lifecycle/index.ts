@@ -13,6 +13,7 @@ import { freeGraceEnding } from './free-grace-ending'
 import { freeGraceEndingToday } from './free-grace-ending-today'
 import { freeGraceEnded } from './free-grace-ended'
 import { mediaUploadMissed } from './media-upload-missed'
+import { postLimitReached } from './post-limit-reached'
 import { pricingChangeNotice } from './pricing-change-notice'
 import { routineMissed } from './routine-missed'
 import { routineStarter } from './routine-starter'
@@ -59,6 +60,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   proTrialEnding,
   proTrialEndingUpdate,
   proTrialEnded,
+  postLimitReached,
   pricingChangeNotice,
   postApproved,
   postChangesRequested,

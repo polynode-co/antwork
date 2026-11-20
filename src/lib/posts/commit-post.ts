@@ -274,6 +274,7 @@ export async function commitPost(input: CommitPostInput): Promise<CommitPostResu
         surface,
         cycle: quota.cycle,
         postId,
+        upgradePlan: quota.trialPlan ?? null,
       });
 
       throw new PostQuotaExceededError(quota, postId);
