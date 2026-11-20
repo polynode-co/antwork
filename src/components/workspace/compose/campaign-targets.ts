@@ -31,6 +31,23 @@ export interface HydratedCampaign {
 }
 
 /**
+ * What a Duplicate copies: every version of `post`, sent, failed or not, as
+ * long as no other version holds its account (the clicked post wins its own).
+ */
+export function cloneSources(
+  post: ScheduledPost,
+  all: readonly ScheduledPost[],
+): ScheduledPost[] {
+  if (!post.campaignId) return [post]
+  const versions = all.filter(
+    (candidate) => candidate.id !== post.id &&
+      candidate.campaignId === post.campaignId &&
+      candidate.workspaceId === post.workspaceId,
+  )
+  return [post, ...versions]
+}
+
+/**
  * Every editable post in the same campaign as `post`, `post` itself included.
  *
  * Published and failed siblings are excluded: the composer can only edit a

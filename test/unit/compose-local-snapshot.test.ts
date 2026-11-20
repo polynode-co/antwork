@@ -1,6 +1,14 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { snapshotStandsInForPost, updatedAtMs } from '@/lib/compose/local-snapshot'
+import {
+  holdsUnsavedNewPost,
+  latestUpdatedMs,
+  reuseOpenAction,
+  snapshotPostIds,
+  snapshotRestorableAsNewPost,
+  snapshotStandsInForPost,
+  updatedAtMs,
+} from '@/lib/compose/local-snapshot'
 
 /**
  * #2990: a composer's local snapshot hid a video attached over MCP. The snapshot
@@ -33,6 +41,71 @@ describe('snapshotStandsInForPost', () => {
     expect(snapshotStandsInForPost({ draftId: 'p1' }, 'p1', T0)).toBe(false)
     expect(snapshotStandsInForPost(null, 'p1', T0)).toBe(false)
   })
+
+  it('stands in for any version of a multi-account post, whose save leaves draftId null', () => {
+    const campaign = { draftId: null, postIds: ['p1', 'p2', 'p3'], baseUpdatedAt: T0 }
+    expect(snapshotStandsInForPost(campaign, 'p2', T0)).toBe(true)
+    expect(snapshotStandsInForPost(campaign, 'p9', T0)).toBe(false)
+    expect(snapshotStandsInForPost(campaign, 'p2', T_MCP)).toBe(false)
+  })
+})
+
+/**
+ * 2026-11-20: New post opened with a copy of an edit. A multi-account post's
+ * save leaves `draftId` null, so its snapshot looked like an unsaved new post;
+ * New post restored its six accounts and Monday slot, one click from sending
+ * those posts twice. A single scheduled post's unsaved edit did the same.
+ */
+describe('snapshotRestorableAsNewPost', () => {
+  it('restores a new post that was never saved', () => {
+    expect(snapshotRestorableAsNewPost({ draftId: null, postIds: [] })).toBe(true)
+  })
+
+  it('never restores a copy of an existing post or of a multi-account post', () => {
+    expect(snapshotRestorableAsNewPost({ draftId: 'p1', postIds: ['p1'], baseUpdatedAt: T0 })).toBe(false)
+    expect(snapshotRestorableAsNewPost({ draftId: null, postIds: ['p1', 'p2'], baseUpdatedAt: T0 })).toBe(false)
+    expect(snapshotRestorableAsNewPost({ draftId: 'p1' })).toBe(false)
+  })
+
+  it('never restores a snapshot that cannot say what it was (written before postIds)', () => {
+    expect(snapshotRestorableAsNewPost({ draftId: null, baseUpdatedAt: null })).toBe(false)
+    expect(snapshotRestorableAsNewPost(null)).toBe(false)
+  })
+})
+
+describe('reuseOpenAction (Duplicate)', () => {
+  const blank = { content: '', mediaCount: 0, draftId: null, campaignEdit: null }
+
+  it('loads the copy straight away over an empty composer', () => {
+    expect(reuseOpenAction(blank)).toBe('load')
+  })
+
+  it('loads it over an edit of a saved post or multi-account post: nothing new to lose', () => {
+    expect(reuseOpenAction({ ...blank, content: 'Black Friday', draftId: 'p1' })).toBe('load')
+    expect(reuseOpenAction({ ...blank, content: 'Black Friday', campaignEdit: { postIdByAccount: { a: 'p1', b: 'p2' } } })).toBe('load')
+  })
+
+  it('asks, and never saves on its own, when a new post was never saved', () => {
+    expect(reuseOpenAction({ ...blank, content: 'half a thought' })).toBe('ask')
+    expect(reuseOpenAction({ ...blank, mediaCount: 1 })).toBe('ask')
+    expect(holdsUnsavedNewPost({ ...blank, content: '   ' })).toBe(false)
+  })
+})
+
+describe('snapshotPostIds', () => {
+  it('is the open post and every version, once each', () => {
+    expect(snapshotPostIds(null, [])).toEqual([])
+    expect(snapshotPostIds('p1')).toEqual(['p1'])
+    expect(snapshotPostIds(null, ['p1', 'p2'])).toEqual(['p1', 'p2'])
+    expect(snapshotPostIds('p2', ['p1', 'p2', ''])).toEqual(['p2', 'p1'])
+  })
+})
+
+describe('latestUpdatedMs', () => {
+  it('is the newest readable version', () => {
+    expect(latestUpdatedMs([new Date(T0), T_MCP, undefined])).toBe(T_MCP)
+    expect(latestUpdatedMs([undefined])).toBeNaN()
+  })
 })
 
 describe('updatedAtMs', () => {
@@ -45,6 +118,20 @@ describe('updatedAtMs', () => {
 })
 
 describe('the composer uses the base, not the snapshot timestamp', () => {
+  it('restores only a new post into New post, and records every version edited', () => {
+    expect(page).toContain('return snapshotRestorableAsNewPost(snapshot) ? snapshot : null')
+    expect(page).toContain('snapshotPostIds(draftId, campaignEdit ? Object.values(campaignEdit.postIdByAccount) : [])')
+  })
+
+  it('never saves behind the user on a Duplicate', () => {
+    expect(page).not.toContain('handleSaveAndLoadDraftRef')
+    expect(page).toContain("reuseOpenAction({ content, mediaCount: mediaFiles.length, draftId, campaignEdit }) === 'ask'")
+  })
+
+  it('stamps the snapshot only when its state changed', () => {
+    expect(page).toContain('if (body === lastSnapshotBodyRef.current) return')
+  })
+
   const page = readFileSync(join(process.cwd(), 'src/app/[locale]/(app)/workspace/[workspaceId]/compose/page.tsx'), 'utf8')
 
   it('decides with snapshotStandsInForPost', () => {
@@ -53,7 +140,7 @@ describe('the composer uses the base, not the snapshot timestamp', () => {
   })
 
   it('stores the base with every snapshot and moves it on its own saves', () => {
-    expect(page).toContain('baseUpdatedAt: currentDraftId ? baseUpdatedAtRef.current : null')
+    expect(page).toContain('baseUpdatedAt: identity.postIds.length > 0 ? baseUpdatedAtRef.current : null')
     expect(page).toContain('if (results.some(result => result.ok)) baseUpdatedAtRef.current = Date.now()')
   })
 })

@@ -96,6 +96,15 @@ export function ComposeSendButton({
     return ''
   })()
 
+  const [single, all, partial] = scheduling
+    ? updatesScheduled ? ['update', 'updateAll', 'updatePartial'] : ['schedule', 'scheduleAll', 'schedulePartial']
+    : ['postNow', 'postNowAll', 'postNowPartial']
+  // The button keeps one width while accounts are picked: it is as wide as
+  // the longest label its mode can show, two-digit counts included. When the
+  // label grew with the count, "Save draft" beside it slid left, and a click
+  // where it had been landed on this button and published (2026-11-20).
+  const widestLabels = [t(single), t(all, { count: 88 }), t(partial, { count: 88, total: 88 })]
+
   const Icon = !scheduling && isPosting ? Loader2 : scheduling ? CalendarClock : Send
   const button = (
     <button
@@ -106,12 +115,11 @@ export function ComposeSendButton({
       className={flatButtonClass('primary', 'sm', className)}
     >
       <Icon className={cn('h-3.5 w-3.5 shrink-0', !scheduling && isPosting && 'animate-spin')} aria-hidden />
-      <span className="truncate">
-        {scheduling
-          ? updatesScheduled
-            ? sendLabel('update', 'updateAll', 'updatePartial')
-            : sendLabel('schedule', 'scheduleAll', 'schedulePartial')
-          : sendLabel('postNow', 'postNowAll', 'postNowPartial')}
+      <span className="grid justify-items-center">
+        <span className="col-start-1 row-start-1 truncate">{sendLabel(single, all, partial)}</span>
+        {widestLabels.map((label, i) => (
+          <span key={i} aria-hidden className="invisible col-start-1 row-start-1 whitespace-nowrap">{label}</span>
+        ))}
       </span>
     </button>
   )

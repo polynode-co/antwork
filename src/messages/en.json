@@ -5887,7 +5887,7 @@
       },
       "sharedTab": "Shared · {count}",
       "allAccountsTab": "All {count} accounts",
-      "scopeShared": "This text goes to all {count} accounts. Open an account above to write a separate version for it.",
+      "scopeShared": "{count, plural, one {This text goes to # account.} other {This text goes to all # accounts.}} Open an account above to write a separate version for it.",
       "scopeTailored": "{account} has its own copy. Edits to the shared text no longer reach it.",
       "useSharedText": "Use the shared text instead",
       "close": "Close",
