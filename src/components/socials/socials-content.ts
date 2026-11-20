@@ -903,6 +903,14 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
     },
     pill: { en: 'TikTok scheduler', es: 'Programador de TikTok' },
+    crossLink: {
+      line: {
+        en: 'Posting the same video to YouTube Shorts and Instagram Reels too? There is a page for that.',
+        es: '¿Publicas el mismo vídeo también en YouTube Shorts e Instagram Reels? Hay una página para eso.',
+      },
+      href: '/for/creators',
+      label: { en: 'Shorts, TikTok and Reels from one chat', es: 'Shorts, TikTok y Reels desde un solo chat' },
+    },
     h1: { en: 'The TikTok scheduler for ChatGPT and Claude.', es: 'El programador de TikTok para ChatGPT y Claude.' },
     lede: {
       en: 'Tell ChatGPT or Claude what each video is about and how you write. It drafts the captions with you, you choose who can see each one, and your videos go out on schedule.',
@@ -1009,6 +1017,14 @@ export const SOCIAL_CONTENT: Record<SocialSlug, SocialContent> = {
       },
     },
     pill: { en: 'YouTube scheduler', es: 'Programador de YouTube' },
+    crossLink: {
+      line: {
+        en: 'Posting the same Short to TikTok and Instagram Reels too? There is a page for that.',
+        es: '¿Publicas el mismo Short también en TikTok e Instagram Reels? Hay una página para eso.',
+      },
+      href: '/for/creators',
+      label: { en: 'Shorts, TikTok and Reels from one chat', es: 'Shorts, TikTok y Reels desde un solo chat' },
+    },
     h1: { en: 'Schedule YouTube videos and Shorts from ChatGPT or Claude.', es: 'Programa vídeos y Shorts de YouTube desde ChatGPT o Claude.' },
     lede: {
       en: 'Tell ChatGPT or Claude what each video is about. It drafts titles and descriptions that sound like your channel, sets visibility and category, and your videos and Shorts go up on time.',

@@ -235,3 +235,11 @@ def test_restricted_drive_file_still_gets_the_picker_when_live():
         )
     assert out["driveUrl"].endswith("/workspace/ws1/media?source=drive")
     assert out["error"].count("one Drive folder") == 0
+
+
+def test_blocked_url_says_not_to_retry_and_points_at_the_upload_ticket():
+    """#3064: two AIs sent 18 non-public links in 7 minutes, one into the rate limit."""
+    out = server._url_upload_failure_response(UrlUploadFailure("blocked_url"))
+    assert out["code"] == "blocked_url"
+    assert "Do not retry this address" in out["error"]
+    assert server._LOCAL_FILE_HINT in out["error"]
