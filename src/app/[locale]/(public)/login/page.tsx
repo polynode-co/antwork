@@ -170,6 +170,9 @@ function LoginDecorations() {
   );
 }
 
+/** How long "Send it again" stays locked: long enough for the first email to arrive before a second is sent. */
+const RESEND_WAIT_SECONDS = 30;
+
 function AuthForm() {
   const t = useTranslations('login');
   const tMagic = useTranslations('login.magicLink');
@@ -181,6 +184,16 @@ function AuthForm() {
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [linkSent, setLinkSent] = useState(false);
+  // Seconds until "Send it again" unlocks. The only way out of the sent screen
+  // used to be "use a different email", and people who had typed the right
+  // address retyped others instead of waiting for the first one (#3022).
+  const [resendIn, setResendIn] = useState(0);
+  const [resending, setResending] = useState(false);
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
   const [oauthLoading, setOauthLoading] = useState(false);
   // Set when Google failed for a reason the email link does not share, so the
   // form below says to use it instead of leaving a toast and a dead button.
@@ -248,10 +261,10 @@ function AuthForm() {
     try {
       setSending(true);
       authAnalytics.attempted('email');
-      await sendSignInLink(email, continueParams());
-      authAnalytics.magicLinkSent();
+      authAnalytics.magicLinkSent(await sendSignInLink(email, continueParams()));
       localStorage.setItem('antwork_last_auth_provider', 'email');
       setLinkSent(true);
+      setResendIn(RESEND_WAIT_SECONDS);
     } catch (error) {
       // error-reporting: log-only — `handleAuthFailure` owns the decision: it
       // always emits a product event, and files an $exception only for failures
@@ -259,6 +272,21 @@ function AuthForm() {
       handleAuthFailure('email', error);
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleResend = async () => {
+    try {
+      setResending(true);
+      authAnalytics.attempted('email');
+      authAnalytics.magicLinkSent(await sendSignInLink(email, continueParams()), true);
+      setResendIn(RESEND_WAIT_SECONDS);
+      toast.success(tMagic('resent'));
+    } catch (error) {
+      // error-reporting: log-only — `handleAuthFailure` owns the decision, as in `handleSendLink`.
+      handleAuthFailure('email', error);
+    } finally {
+      setResending(false);
     }
   };
 
@@ -320,16 +348,27 @@ function AuthForm() {
                   {tMagic('sentDescription', { email })}
                 </p>
               </div>
-              <p className="font-sans text-[12px] text-[#777777] leading-[1.5]">
-                {tMagic('sentHint')}{' '}
-                <button
-                  type="button"
-                  onClick={() => { setLinkSent(false); setEmail(''); }}
-                  className="text-[#FF6D1F] font-semibold hover:underline"
-                >
-                  {tMagic('tryAgain')}
-                </button>
-              </p>
+              <div className="space-y-2">
+                <p className="font-sans text-[12px] text-[#777777] leading-[1.5]">{tMagic('sentHint')}</p>
+                <p className="font-sans text-[12px] text-[#777777] leading-[1.5] flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                  <button
+                    type="button"
+                    onClick={handleResend}
+                    disabled={resendIn > 0 || resending}
+                    className="text-[#FF6D1F] font-semibold hover:underline disabled:text-[#999999] disabled:no-underline disabled:cursor-default"
+                  >
+                    {resendIn > 0 ? tMagic('resendIn', { seconds: resendIn }) : tMagic('resend')}
+                  </button>
+                  <span aria-hidden>·</span>
+                  <button
+                    type="button"
+                    onClick={() => { setLinkSent(false); setEmail(''); }}
+                    className="text-[#FF6D1F] font-semibold hover:underline"
+                  >
+                    {tMagic('tryAgain')}
+                  </button>
+                </p>
+              </div>
             </div>
           ) : (
             <>

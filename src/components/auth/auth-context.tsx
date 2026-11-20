@@ -30,6 +30,18 @@ import { DEFAULT_ACCESS_FLAGS, type AccessFlags } from '@/lib/access/flags';
 import { getLocale, localeFromPathname } from '@/i18n/config';
 import { AllowlistRejectedError, EMAIL_REQUIRED_CODE } from '@/lib/auth-error';
 
+/**
+ * Query parameter on the finish URL carrying a sign-in link's id. It is a
+ * random label for analytics only: it grants nothing and names no one.
+ */
+export const SIGN_IN_LINK_ID_PARAM = 'lid';
+
+function newSignInLinkId(): string {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 // localStorage key holding the email a magic link was sent to, so the
 // /auth/finish callback can complete sign-in without re-prompting (Firebase
 // requires the original email to redeem the link).
@@ -45,7 +57,7 @@ interface AuthContextType {
   /** Send a passwordless magic sign-in link. `continueParams` are appended to
    *  the /auth/finish callback URL (e.g. returnUrl, website) and survive the
    *  round-trip through the email link. */
-  sendSignInLink: (email: string, continueParams?: Record<string, string | undefined>) => Promise<void>;
+  sendSignInLink: (email: string, continueParams?: Record<string, string | undefined>) => Promise<string>;
   /** True if the given URL is a Firebase email sign-in link. */
   isEmailSignInLink: (href: string) => boolean;
   /** Complete sign-in from a magic link. Pass `emailOverride` when the stored
@@ -396,7 +408,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const sendSignInLink = async (
     email: string,
     continueParams?: Record<string, string | undefined>,
-  ): Promise<void> => {
+  ): Promise<string> => {
     if (!(await isAllowedEmail(email))) {
       throw new AllowlistRejectedError();
     }
@@ -411,6 +423,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (value) finishUrl.searchParams.set(key, value);
       }
     }
+    // Names this one link, so the request and the opening can be counted as a
+    // pair even when they happen in different browsers (#3022).
+    const linkId = newSignInLinkId();
+    finishUrl.searchParams.set(SIGN_IN_LINK_ID_PARAM, linkId);
 
     // Firebase writes the email in `auth.languageCode`, English when unset, so
     // a reader of the Spanish pages gets the sign-in email in Spanish.
@@ -426,6 +442,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(EMAIL_FOR_SIGNIN_KEY, email);
     }
+    return linkId;
   };
 
   const isEmailSignInLink = (href: string): boolean => isSignInWithEmailLink(auth, href);

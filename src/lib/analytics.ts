@@ -42,22 +42,29 @@ export const authAnalytics = {
     trackEvent(EVENTS.SIGN_IN_ATTEMPTED, { method })
   },
 
-  magicLinkSent: () => {
-    trackEvent(EVENTS.MAGIC_LINK_SENT, { method: 'email' })
+  magicLinkSent: (linkId: string, resend = false) => {
+    trackEvent(EVENTS.MAGIC_LINK_SENT, { method: 'email', link_id: linkId, resend })
+  },
+
+  // The emailed link reached the finish page; pairs with `magicLinkSent` on
+  // `link_id`. Links sent before ids existed open with none.
+  magicLinkOpened: (linkId: string | null, sameBrowser: boolean) => {
+    trackEvent(EVENTS.MAGIC_LINK_OPENED, { method: 'email', link_id: linkId, same_browser: sameBrowser })
   },
 
   // The link opened in a browser that did not ask for it (another device, a
   // mail app's browser, a mail scanner), so the finish page asks for the email.
-  emailPrompted: () => {
-    trackEvent(EVENTS.MAGIC_LINK_EMAIL_PROMPTED, { method: 'email' })
+  emailPrompted: (linkId: string | null) => {
+    trackEvent(EVENTS.MAGIC_LINK_EMAIL_PROMPTED, { method: 'email', link_id: linkId })
   },
 
-  completed: (method: string) => {
-    trackEvent(EVENTS.SIGN_IN_COMPLETED, { method })
+  // `linkId` only from the finish page, where a link is what signed them in.
+  completed: (method: string, linkId?: string | null) => {
+    trackEvent(EVENTS.SIGN_IN_COMPLETED, linkId ? { method, link_id: linkId } : { method })
   },
 
-  failed: (method: string, reason: string) => {
-    trackEvent(EVENTS.SIGN_IN_FAILED, { method, reason })
+  failed: (method: string, reason: string, linkId?: string | null) => {
+    trackEvent(EVENTS.SIGN_IN_FAILED, linkId ? { method, reason, link_id: linkId } : { method, reason })
   },
 
   inAppHandoff: (hostApp: string, method: 'scheme' | 'manual') => {

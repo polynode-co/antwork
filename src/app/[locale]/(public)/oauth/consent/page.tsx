@@ -472,8 +472,7 @@ export default function OAuthConsentPage() {
     try {
       authAnalytics.attempted('email')
       // Round-trip back to this exact consent URL once the link is redeemed.
-      await sendSignInLink(signInEmail, { returnUrl: window.location.href })
-      authAnalytics.magicLinkSent()
+      authAnalytics.magicLinkSent(await sendSignInLink(signInEmail, { returnUrl: window.location.href }))
       setLinkSent(true)
     } catch (err) {
       // error-reporting: log-only — the Firebase auth code is parsed out below

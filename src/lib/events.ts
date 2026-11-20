@@ -62,6 +62,14 @@ export const EVENTS = {
   SIGN_IN_ATTEMPTED: 'sign_in_attempted',
   MAGIC_LINK_SENT: 'magic_link_sent',
   MAGIC_LINK_EMAIL_PROMPTED: 'magic_link_email_prompted',
+  // The emailed link reached the finish page. `link_id` is the same id
+  // `magic_link_sent` carries, so opened / requested is a join on it and does
+  // not depend on the two being the same PostHog person: a visitor without
+  // stored cookies is a new anonymous person on every page, which made
+  // real sign-ins read as far fewer (#3022). `same_browser` is false when
+  // the browser does not remember the address (another device, a mail app, a
+  // mail scanner). `resend` on `magic_link_sent` marks "send it again".
+  MAGIC_LINK_OPENED: 'magic_link_opened',
   SIGN_IN_COMPLETED: 'sign_in_completed',
   SIGN_IN_FAILED: 'sign_in_failed',
   // The login page inside a social app's WebView, where Google sign-in cannot

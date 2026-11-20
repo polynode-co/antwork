@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useRouter } from '@/i18n/routing';
 import { Loader2, Mail, ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useAuth, EMAIL_FOR_SIGNIN_KEY } from '@/components/auth/auth-context';
+import { useAuth, EMAIL_FOR_SIGNIN_KEY, SIGN_IN_LINK_ID_PARAM } from '@/components/auth/auth-context';
 import { AntworkLogo } from '@/components/ui/antwork-logo';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { Button } from '@/components/ui/button';
@@ -48,6 +48,7 @@ function FinishContent() {
   const [resendError, setResendError] = useState(false);
   const [linkFailure, setLinkFailure] = useState<LinkFailure | null>(null);
   const attempted = useRef(false);
+  const linkId = searchParams.get(SIGN_IN_LINK_ID_PARAM);
 
   // An expired or already-used link is an ordinary outcome (links are short-lived
   // and mail scanners pre-open them), so the error phase offers a fresh link in
@@ -86,13 +87,13 @@ function FinishContent() {
   const finish = React.useCallback(async (emailOverride?: string) => {
     try {
       await completeSignInWithEmailLink(emailOverride);
-      authAnalytics.completed('email');
+      authAnalytics.completed('email', linkId);
       redirectAfterSignIn();
     } catch (err) {
       // error-reporting: log-only — deferred: the effect below reports it (reportHandledError) once auth state is known
       if (extractAuthErrorCode(err) === EMAIL_REQUIRED_CODE) {
         // Not a failure — the link opened without the stored email, so prompt.
-        authAnalytics.emailPrompted();
+        authAnalytics.emailPrompted(linkId);
         setPhase('needEmail');
         return;
       }
@@ -100,7 +101,7 @@ function FinishContent() {
       // of someone already signed in is not a failure.
       setLinkFailure({ ...classifyAuthFailure(err), error: err });
     }
-  }, [completeSignInWithEmailLink, redirectAfterSignIn]);
+  }, [completeSignInWithEmailLink, redirectAfterSignIn, linkId]);
 
   // A spent link from someone who is already signed in (the same email opened
   // twice) sends them on; anyone else gets the error with a fresh-link form.
@@ -113,23 +114,24 @@ function FinishContent() {
       return;
     }
     showError();
-    authAnalytics.failed('email', reason);
+    authAnalytics.failed('email', reason, linkId);
     if (report) {
       reportHandledError(error, 'auth.sign_in.finish', { reason });
     }
-  }, [linkFailure, loading, user, redirectAfterSignIn, showError]);
+  }, [linkFailure, loading, user, redirectAfterSignIn, showError, linkId]);
 
   // Attempt completion once on mount.
   useEffect(() => {
     if (attempted.current) return;
     attempted.current = true;
+    authAnalytics.magicLinkOpened(linkId, Boolean(rememberedEmail()));
 
     if (!isEmailSignInLink(window.location.href)) {
       setLinkFailure({ reason: 'invalid_link', report: false, error: null });
       return;
     }
     finish();
-  }, [finish, isEmailSignInLink]);
+  }, [finish, isEmailSignInLink, linkId]);
 
   const handleConfirmEmail = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,11 +150,11 @@ function FinishContent() {
       authAnalytics.attempted('email');
       // Same destination the dead link carried, so the fresh one lands where
       // the user was headed.
-      await sendSignInLink(email, {
+      const newLinkId = await sendSignInLink(email, {
         returnUrl: searchParams.get('returnUrl') || undefined,
         website: searchParams.get('website') || undefined,
       });
-      authAnalytics.magicLinkSent();
+      authAnalytics.magicLinkSent(newLinkId, true);
       setPhase('resent');
     } catch (err) {
       setResendError(true);
